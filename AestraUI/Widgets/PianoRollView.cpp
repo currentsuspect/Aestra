@@ -275,6 +275,7 @@ void PianoRollView::renderShortcutHelp(NUIRenderer& renderer) {
         {"Shift+Drag", "paint a run of notes"},
         {"Ctrl+Drag", "marquee select (any tool)"},
         {"Alt+Drag", "clone the selection"},
+        {"Alt+Click a ghost note", "open the pattern or sound it is in"},
         {"Hold Alt", "bypass snap while dragging"},
         {"Alt+Wheel", "adjust velocity under cursor"},
         {"Right-click", "erase"},

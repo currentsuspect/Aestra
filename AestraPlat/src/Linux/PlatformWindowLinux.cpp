@@ -225,7 +225,16 @@ bool PlatformWindowLinux::pollEvents() {
             }
             break;
 
+        case SDL_DROPBEGIN:
+        case SDL_DROPFILE:
+        case SDL_DROPTEXT:
+        case SDL_DROPCOMPLETE:
+            collectDrop(e);
+            break;
+
         case SDL_MOUSEMOTION:
+            if (m_dropWaitsForPointer)
+                deliverDrop(e.motion.x, e.motion.y);
             if (m_pointerLocked) {
                 // Locked (a knob drag): the absolute position is meaningless, the hand's motion is in xrel/yrel.
                 // Report a virtual position that starts at the anchor and follows the hand.

@@ -174,6 +174,16 @@ AestraUI::DropResult TrackManagerUI::onDrop(const AestraUI::DragData& data, cons
     return result;
 }
 
+std::optional<AestraUI::DropResult> TrackManagerUI::onDropAnother(const AestraUI::DragData& data, const AestraUI::NUIPoint& position, int index) {
+    // Several files at once: the same moment, each on the next track down.
+    AestraUI::NUIPoint at = position;
+    const auto heights = rowHeights();
+    const int first = std::max(0, getTrackAtPosition(position.y));
+    for (int row = first; row < first + index; ++row)
+        at.y += heights.at(static_cast<size_t>(row)) + static_cast<float>(m_trackSpacing);
+    return onDrop(data, at);
+}
+
 AestraUI::DropResult TrackManagerUI::placeDrop(const AestraUI::DragData& data, const AestraUI::NUIPoint& position) {
     AestraUI::DropResult result;
     if (data.type == AestraUI::DragDataType::Project) {

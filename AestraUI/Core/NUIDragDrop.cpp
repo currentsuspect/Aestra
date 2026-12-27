@@ -141,6 +141,42 @@ void NUIDragDropManager::endDrag(const NUIPoint& position) {
     m_dragData = DragData{};
 }
 
+int NUIDragDropManager::dropFiles(const std::vector<DragData>& files, const NUIPoint& position, std::string* refusal) {
+    if (files.empty()) return 0;
+    if (m_isDragging) cancelDrag();
+    const auto target = findTargetAt(position);
+    // Held now: taking the first file can rebuild the row it landed on.
+    std::vector<std::shared_ptr<NUIComponent>> around;
+    if (auto* component = dynamic_cast<NUIComponent*>(target.get()))
+        for (; component; component = component->getParent())
+            if (dynamic_cast<IDropTarget*>(component)) around.push_back(component->shared_from_this());
+
+    const auto wanted = [&](const DragData& file) {
+        const auto feedback = target ? target->onDragEnter(file, position) : DropFeedback::None;
+        return feedback == DropFeedback::Copy || feedback == DropFeedback::Move;
+    };
+    int landed = 0;
+    for (const auto& file : files) {
+        DropResult result;
+        if (landed == 0) {
+            if (wanted(file)) result = target->onDrop(file, position);
+        } else {
+            for (const auto& component : around) {
+                if (auto answer = dynamic_cast<IDropTarget*>(component.get())->onDropAnother(file, position, landed)) {
+                    result = *answer;
+                    break;
+                }
+            }
+        }
+        if (result.accepted) ++landed;
+        else if (refusal) *refusal = result.message;
+        Aestra::Log::info("[DragDrop] File from outside " + std::string(result.accepted ? "taken: " : "not taken: ") + file.displayName +
+                          (result.message.empty() ? "" : " (" + result.message + ")"));
+    }
+    if (target) target->onDragLeave();
+    return landed;
+}
+
 void NUIDragDropManager::cancelDrag() {
     if (!m_isDragging) return;
     

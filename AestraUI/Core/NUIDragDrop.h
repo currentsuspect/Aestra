@@ -2,6 +2,8 @@
 #pragma once
 
 #include "NUITypes.h"
+#include <vector>
+#include <optional>
 #include <string>
 #include <memory>
 #include <functional>
@@ -103,6 +105,10 @@ public:
      */
     virtual NUIRect getDropBounds() const = 0;
 
+    /// The next file of a drop of several, whose first landed at @p position (@p index counts from 1). A target that has a
+    /// place of its own for each says how it went; one that holds a single thing leaves it to the target around it.
+    virtual std::optional<DropResult> onDropAnother(const DragData&, const NUIPoint& /*position*/, int /*index*/) { return std::nullopt; }
+
     /// True when the target draws the thing itself where it will land (the timeline's clip), so the pointer need not
     /// carry it as well.
     virtual bool drawsLandingPreview() const { return false; }
@@ -122,6 +128,10 @@ public:
     void beginDrag(const DragData& data, const NUIPoint& startPosition, NUIComponent* source);
     void updateDrag(const NUIPoint& position);
     void endDrag(const NUIPoint& position);
+
+    /// Files let go over the window by another program: no drag to follow, only where they landed. Returns how many
+    /// were taken; @p refusal gets the reason of the last one that was not.
+    int dropFiles(const std::vector<DragData>& files, const NUIPoint& position, std::string* refusal = nullptr);
 
     // Why a drop at @p position would land nowhere, in one line for the log: every registered target under the
     // pointer and why it cannot take the drop (hidden, takes no pointer, transparent, covered by what is drawn

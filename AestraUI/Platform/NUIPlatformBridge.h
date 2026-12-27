@@ -83,6 +83,8 @@ public:
     void setCloseCallback(std::function<void()> callback);
     void setDPIChangeCallback(std::function<void(float)> callback);
     void setFocusCallback(std::function<void(bool focused)> callback);
+    /// Files dropped on the window from another program. Not called while a modal owns the pointer.
+    void setFileDropCallback(std::function<void(const std::vector<std::string>& paths, int x, int y)> callback);
     void setHitTestCallback(Aestra::HitTestCallback callback);
     
     // AestraUI-specific: Root component

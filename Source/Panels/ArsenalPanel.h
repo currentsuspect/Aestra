@@ -64,6 +64,8 @@ public:
     void onDragLeave() override;
     /** @brief Commit a drop operation onto the Arsenal panel. */
     AestraUI::DropResult onDrop(const AestraUI::DragData& data, const AestraUI::NUIPoint& position) override;
+    /// Over no row: every further sound gets a row of its own, never the place of the one before it.
+    std::optional<AestraUI::DropResult> onDropAnother(const AestraUI::DragData& data, const AestraUI::NUIPoint&, int) override { return onDrop(data, {-1.0f, -1.0f}); }
     /** @brief Get the drop target bounds for the Arsenal panel. */
     AestraUI::NUIRect getDropBounds() const override;
     /** @brief Register the panel and current rows for lifecycle-scoped drag/drop. */

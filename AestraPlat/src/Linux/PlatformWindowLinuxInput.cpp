@@ -2,6 +2,7 @@
 // an embedded plugin editor. Split out so PlatformWindowLinux.cpp stays about the window.
 
 #include "PlatformWindowLinux.h"
+#include <utility>
 
 #include "AestraInputTrace.h"
 
@@ -163,6 +164,32 @@ bool PlatformWindowLinux::inputFocusInsideChild(std::uintptr_t child) const {
     (void)child;
     return false;
 #endif
+}
+
+void PlatformWindowLinux::collectDrop(const SDL_Event& e) {
+    const bool ours = e.drop.windowID == 0 || e.drop.windowID == SDL_GetWindowID(m_window);
+    if (e.type == SDL_DROPBEGIN) {
+        m_droppedFiles.clear();
+        m_dropWaitsForPointer = false;
+    } else if (e.type == SDL_DROPFILE && ours && e.drop.file) {
+        m_droppedFiles.emplace_back(e.drop.file);
+    } else if (e.type == SDL_DROPCOMPLETE && !m_droppedFiles.empty()) {
+        int x = 0, y = 0;
+        bool buttonDown = false;
+        if (queryPointer(x, y, buttonDown))
+            deliverDrop(x, y);
+        else
+            m_dropWaitsForPointer = true;
+    }
+    if ((e.type == SDL_DROPFILE || e.type == SDL_DROPTEXT) && e.drop.file)
+        SDL_free(e.drop.file);
+}
+
+void PlatformWindowLinux::deliverDrop(int x, int y) {
+    m_dropWaitsForPointer = false;
+    const auto files = std::exchange(m_droppedFiles, {});
+    if (m_fileDropCallback && !files.empty())
+        m_fileDropCallback(files, x, y);
 }
 
 } // namespace Aestra

@@ -10,6 +10,7 @@
 #include "PlatformDPIWin32.h"
 
 #include <windowsx.h>
+#include <shellapi.h>
 
 namespace Aestra {
 
@@ -112,6 +113,7 @@ bool PlatformWindowWin32::create(const WindowDesc& desc) {
         AESTRA_LOG_ERROR("Failed to create window");
         return false;
     }
+    DragAcceptFiles(m_hwnd, TRUE); // sounds dragged in from Explorer arrive as WM_DROPFILES
 
     // Enable DWM Shadows and disable NC rendering using explicit linking
     HMODULE hDwmapi = LoadLibraryA("dwmapi.dll");
@@ -819,6 +821,25 @@ LRESULT PlatformWindowWin32::handleMessage(UINT msg, WPARAM wParam, LPARAM lPara
         if (m_mouseButtonCallback) {
             m_mouseButtonCallback(button, false, x, y);
         }
+        return 0;
+    }
+
+    case WM_DROPFILES: {
+        const HDROP drop = reinterpret_cast<HDROP>(wParam);
+        POINT at{};
+        const bool inside = DragQueryPoint(drop, &at) != FALSE; // client pixels, like every mouse message
+        std::vector<std::string> files;
+        for (UINT i = 0, count = DragQueryFileW(drop, 0xFFFFFFFF, nullptr, 0); i < count; ++i) {
+            std::wstring wide(DragQueryFileW(drop, i, nullptr, 0) + 1u, L'\0');
+            const UINT length = DragQueryFileW(drop, i, wide.data(), static_cast<UINT>(wide.size()));
+            const int bytes = WideCharToMultiByte(CP_UTF8, 0, wide.data(), static_cast<int>(length), nullptr, 0, nullptr, nullptr);
+            if (bytes <= 0) continue;
+            std::string path(static_cast<size_t>(bytes), '\0');
+            WideCharToMultiByte(CP_UTF8, 0, wide.data(), static_cast<int>(length), path.data(), bytes, nullptr, nullptr);
+            files.push_back(std::move(path));
+        }
+        DragFinish(drop);
+        if (inside && m_fileDropCallback && !files.empty()) m_fileDropCallback(files, at.x, at.y);
         return 0;
     }
 
