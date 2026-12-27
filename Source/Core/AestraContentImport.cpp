@@ -38,6 +38,13 @@ void AestraContent::addSampleToArsenal(const std::string& filePath) {
     showToast("Added " + name + " to the Arsenal");
 }
 
+void AestraContent::addSoundWhereYouAre(const std::string& filePath) {
+    if (WorkspaceFocusModel::previewAddTarget(m_viewFocus) == WorkspaceFocusModel::PreviewAddTarget::Timeline)
+        loadSampleIntoSelectedTrack(filePath);
+    else
+        addSampleToArsenal(filePath);
+}
+
 void AestraContent::loadSampleIntoSelectedTrack(const std::string& filePath) {
     AESTRA_LOG_DEBUG("=== Loading sample into arrangement: " + filePath + " ===");
 
