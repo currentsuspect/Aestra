@@ -19,9 +19,14 @@
 #include "TrackUIComponent.h"
 
 #include <algorithm>
+#include <chrono>
+#include <filesystem>
+#include <fstream>
 #include <iostream>
 #include <memory>
+#include <optional>
 #include <string>
+#include <thread>
 
 using namespace Aestra::Audio;
 
@@ -283,9 +288,50 @@ void testAMidiFileLandsWhereItIsDropped() {
     check(!f.manager->onDrop(data, at).accepted && clips() == 3, "a file with nothing in it is refused and leaves nothing");
 }
 
+void writeWav(const std::filesystem::path& path) {
+    const uint32_t frames = 4800, rate = 48000, bytes = frames * 2;
+    std::ofstream out(path, std::ios::binary);
+    const auto put = [&](uint32_t v, int n) { for (int i = 0; i < n; ++i) out.put(static_cast<char>(v >> (8 * i))); };
+    out << "RIFF"; put(36 + bytes, 4); out << "WAVEfmt "; put(16, 4); put(1, 2); put(1, 2); put(rate, 4); put(rate * 2, 4); put(2, 2); put(16, 2);
+    out << "data"; put(bytes, 4);
+    for (uint32_t i = 0; i < frames; ++i) put(i % 100 < 50 ? 4000 : 61536, 2);
+}
+
+// 27 Dec 2026: two sounds dropped together under the tracks both landed on Track 1. The first was still loading, so its
+// track looked empty to the second.
+void testSoundsDroppedTogetherGetATrackEach() {
+    const auto dir = std::filesystem::temp_directory_path() / ("aestra-drop-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+    std::filesystem::create_directories(dir);
+    Fixture f;
+    f.build(2);
+    auto& playlist = f.trackManager->getPlaylistModel();
+    const auto at = f.foldRowPoint();
+    for (int i = 0; i < 3; ++i) {
+        AestraUI::DragData data;
+        data.type = AestraUI::DragDataType::File;
+        data.displayName = "sound " + std::to_string(i) + ".wav";
+        data.filePath = (dir / data.displayName).string();
+        writeWav(data.filePath);
+        const auto landed = i == 0 ? std::optional(f.manager->onDrop(data, at)) : f.manager->onDropAnother(data, at, i);
+        check(landed && landed->accepted, data.displayName + " is taken");
+    }
+    const auto clipsOn = [&](size_t lane) { return lane < playlist.getLaneCount() ? playlist.getLane(playlist.getLaneId(lane))->clips.size() : size_t{0}; };
+    Aestra::Testing::NullRenderer renderer;
+    const auto until = std::chrono::steady_clock::now() + std::chrono::seconds(20);
+    while (clipsOn(0) + clipsOn(1) + clipsOn(2) < 3 && std::chrono::steady_clock::now() < until) {
+        f.root->onRender(renderer);
+        std::this_thread::sleep_for(std::chrono::milliseconds(5));
+    }
+    check(clipsOn(0) == 1 && clipsOn(1) == 1 && clipsOn(2) == 1, "three sounds dropped together get a track each, got " +
+          std::to_string(clipsOn(0)) + ", " + std::to_string(clipsOn(1)) + ", " + std::to_string(clipsOn(2)));
+    check(f.laneCount() == 3, "two empty tracks are filled and one is made, got " + std::to_string(f.laneCount()));
+    std::filesystem::remove_all(dir);
+}
+
 } // namespace
 
 int main() {
+    testSoundsDroppedTogetherGetATrackEach();
     testAMidiFileLandsWhereItIsDropped();
     testAProjectDroppedOnTheTimelineOpens();
     testAnAddedTrackIsInViewUntilHidden();
