@@ -3,6 +3,7 @@
 
 #include "AestraLog.h"
 #include "WasapiDiagnostics.h"
+#include "WasapiEndpoints.h"
 #include "AudioTelemetry.h"
 #include "DitherUtils.h"
 
@@ -220,7 +221,7 @@ bool WASAPISharedDriver::enumerateDevices(std::vector<AudioDeviceInfo>& devices)
                 info.maxInputChannels = 0;
                 info.preferredSampleRate = 48000;
                 info.supportedSampleRates = {44100, 48000, 96000};
-                info.isDefaultOutput = (i == 0); // First device is default
+                info.isDefaultOutput = isWindowsDefault(reinterpret_cast<IMMDeviceEnumerator*>(m_deviceEnumerator), device, eRender);
                 info.isDefaultInput = false;
 
                 // Get device name
@@ -253,55 +254,7 @@ bool WASAPISharedDriver::enumerateDevices(std::vector<AudioDeviceInfo>& devices)
         deviceCollection->Release();
     }
 
-    // 2. Enumerate INPUT devices (eCapture)
-    hr = reinterpret_cast<IMMDeviceEnumerator*>(m_deviceEnumerator)
-             ->EnumAudioEndpoints(eCapture, DEVICE_STATE_ACTIVE, &deviceCollection);
-
-    if (SUCCEEDED(hr)) {
-        UINT count = 0;
-        deviceCollection->GetCount(&count);
-
-        for (UINT i = 0; i < count; ++i) {
-            IMMDevice* device = nullptr;
-            if (SUCCEEDED(deviceCollection->Item(i, &device))) {
-                AudioDeviceInfo info;
-                info.id = deviceIdCounter++;
-                info.maxOutputChannels = 0;
-                info.maxInputChannels = 2; // Default to stereo input
-                info.preferredSampleRate = 48000;
-                info.supportedSampleRates = {44100, 48000, 96000};
-                info.isDefaultOutput = false;
-                info.isDefaultInput = (i == 0); // First capture device is default
-
-                // Get device name
-                LPWSTR deviceId = nullptr;
-                if (SUCCEEDED(device->GetId(&deviceId))) {
-                    IPropertyStore* propertyStore = nullptr;
-                    if (SUCCEEDED(device->OpenPropertyStore(STGM_READ, &propertyStore))) {
-                        PROPVARIANT varName;
-                        PropVariantInit(&varName);
-                        if (SUCCEEDED(propertyStore->GetValue(PKEY_Device_FriendlyName, &varName))) {
-                            // Convert wide string to narrow
-                            int len =
-                                WideCharToMultiByte(CP_UTF8, 0, varName.pwszVal, -1, nullptr, 0, nullptr, nullptr);
-                            if (len > 0) {
-                                std::string name(len - 1, '\0');
-                                WideCharToMultiByte(CP_UTF8, 0, varName.pwszVal, -1, &name[0], len, nullptr, nullptr);
-                                info.name = name;
-                            }
-                            PropVariantClear(&varName);
-                        }
-                        propertyStore->Release();
-                    }
-                    CoTaskMemFree(deviceId);
-                }
-
-                devices.push_back(info);
-                device->Release();
-            }
-        }
-        deviceCollection->Release();
-    }
+    // Recording devices are not listed: this driver only plays, so a take from one would be silent.
 
     if (devices.empty()) {
         static bool reported = false; // once: callers ask repeatedly while waiting
@@ -358,9 +311,8 @@ bool WASAPISharedDriver::openDevice(uint32_t deviceId) {
         return false;
     }
 
-    // Get default device for now (deviceId ignored)
-    HRESULT hr = reinterpret_cast<IMMDeviceEnumerator*>(m_deviceEnumerator)
-                     ->GetDefaultAudioEndpoint(eRender, eConsole, (IMMDevice**)&m_device);
+    HRESULT hr = openPlaybackEndpoint(reinterpret_cast<IMMDeviceEnumerator*>(m_deviceEnumerator), deviceId,
+                                      reinterpret_cast<IMMDevice**>(&m_device));
 
     if (FAILED(hr)) {
         setError(DriverError::DEVICE_NOT_FOUND, "Failed to get default audio device: " + HResultToString(hr));

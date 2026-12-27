@@ -31,6 +31,7 @@
 
 #include "AestraLog.h"
 #include "WasapiDiagnostics.h"
+#include "WasapiEndpoints.h"
 
 namespace Aestra {
 namespace Audio {
@@ -216,7 +217,7 @@ bool WASAPIExclusiveDriver::enumerateDevices(std::vector<AudioDeviceInfo>& devic
                 info.id = i;
                 info.maxOutputChannels = 2;
                 info.maxInputChannels = 0;
-                info.isDefaultOutput = (i == 0);
+                info.isDefaultOutput = isWindowsDefault(reinterpret_cast<IMMDeviceEnumerator*>(m_deviceEnumerator), device, eRender);
                 info.isDefaultInput = false;
 
                 // Get supported exclusive sample rates
@@ -363,8 +364,8 @@ bool WASAPIExclusiveDriver::openDevice(uint32_t deviceId) {
         return false;
     }
 
-    HRESULT hr = reinterpret_cast<IMMDeviceEnumerator*>(m_deviceEnumerator)
-                     ->GetDefaultAudioEndpoint(eRender, eConsole, (IMMDevice**)&m_device);
+    HRESULT hr = openPlaybackEndpoint(reinterpret_cast<IMMDeviceEnumerator*>(m_deviceEnumerator), deviceId,
+                                      reinterpret_cast<IMMDevice**>(&m_device));
 
     if (FAILED(hr)) {
         setError(DriverError::DEVICE_NOT_FOUND, "Failed to get audio device: " + HResultToString(hr));

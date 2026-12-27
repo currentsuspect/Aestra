@@ -1548,12 +1548,12 @@ void AestraApp::finalizeAudioSetup() {
         // it against a live stream races the audio thread that is using that pool.
         applyPersistedEngineSettings();
 
-        m_audioController->startStream();
+        streamOpened = m_audioController->startStream(); // open but not running is no sound either: it is said below
         if (m_content) {
-            m_content->setAudioStatus(true);
+            m_content->setAudioStatus(streamOpened);
         }
         connectAudioToUI(); // Sync configs now that stream is open
-        m_audioStreamReady = true;
+        m_audioStreamReady = streamOpened;
 
         // Re-wire the performance HUD in case the engine wasn't constructed
         // yet when the HUD was created in initializeContent() (e.g. audio init

@@ -215,6 +215,31 @@ bool AudioDeviceManager::tryDriver(IAudioDriver* driver, const AudioStreamConfig
     return false;
 }
 
+namespace {
+/// @p driver's own id for the output listed as @p id and @p name, perhaps by another driver; its default output when it
+/// has no such device. The silent driver keeps the id: it is how the real device is found again.
+uint32_t outputIdFor(IAudioDriver& driver, uint32_t id, const std::string& name) {
+    if (driver.getDriverType() == AudioDriverType::DUMMY || !driver.isAvailable()) return id;
+    const auto plain = [](std::string text) { // the exclusive driver's names say so
+        const std::string suffix = " (Exclusive)";
+        if (text.size() > suffix.size() && text.compare(text.size() - suffix.size(), suffix.size(), suffix) == 0)
+            text.resize(text.size() - suffix.size());
+        return text;
+    };
+    const auto devices = driver.getDevices();
+    const AudioDeviceInfo* same = nullptr;
+    const AudioDeviceInfo* standard = nullptr;
+    for (const auto& device : devices) {
+        if (device.maxOutputChannels == 0) continue;
+        const bool named = plain(device.name) == plain(name);
+        if (named && device.id == id) return id; // two devices can have one name
+        if (named && !same) same = &device;
+        if (device.isDefaultOutput && !standard) standard = &device;
+    }
+    return same ? same->id : standard ? standard->id : id;
+}
+} // namespace
+
 bool AudioDeviceManager::openStreamLocked(const AudioStreamConfig& config, AudioCallback callback, void* userData) {
     AESTRA_LOG_DEBUG("[AudioDeviceManager] openStream called. Rate: " + std::to_string(config.sampleRate) +
                      "Hz, Output Device: " + std::to_string(config.deviceId) +
@@ -242,13 +267,21 @@ bool AudioDeviceManager::openStreamLocked(const AudioStreamConfig& config, Audio
     std::string firstFailureReason;
     bool firstAttempt = true;
 
+    std::string wanted; // a device id is one driver's; the others know the device by its name
+    for (const auto& device : getDevicesLocked()) {
+        if (device.id == config.deviceId) wanted = device.name;
+    }
+
     for (auto& driver : m_drivers) {
-        if (tryDriver(driver.get(), config, callback, userData)) {
+        AudioStreamConfig own = config;
+        own.deviceId = outputIdFor(*driver, config.deviceId, wanted);
+        if (tryDriver(driver.get(), own, callback, userData)) {
+            m_currentConfig.deviceId = own.deviceId;
             // Remember which device is really in use, so a later notice can name it (#650).
             if (m_activeDriver && m_activeDriver->getDriverType() != AudioDriverType::DUMMY) {
                 m_activeDeviceName.clear();
                 for (const auto& device : m_activeDriver->getDevices()) {
-                    if (device.id == config.deviceId) {
+                    if (device.id == own.deviceId) {
                         m_activeDeviceName = device.name;
                         break;
                     }

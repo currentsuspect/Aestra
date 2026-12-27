@@ -48,8 +48,11 @@ public:
     AudioDriverType getDriverType() const override { return m_type; }
     std::vector<AudioDeviceInfo> getDevices() override { return m_devices; }
     bool openStream(const AudioStreamConfig& config, AudioCallback callback, void* userData) override {
-        return !m_devices.empty() && DummyAudioDriver::openStream(config, callback, userData);
+        opened = config.deviceId;
+        return works && !m_devices.empty() && DummyAudioDriver::openStream(config, callback, userData);
     }
+    bool works = true;
+    uint32_t opened = 999; ///< the id it was last asked for
 
 private:
     AudioDriverType m_type;
@@ -144,6 +147,36 @@ int main() {
         check(manager->getDefaultOutputDevice().name == "Speakers", "and the default output is one of them");
         check(manager->openStream(silentConfig(*manager), silentCallback, nullptr), "and it opens");
         check(manager->getActiveDriverType() == AudioDriverType::WASAPI_SHARED, "on the real driver, not the silent one");
+        manager->closeStream();
+    }
+
+    {
+        // An ASIO driver that will not open: the next driver has its own ids, so it gets its own device.
+        const auto device = [](uint32_t id, const char* name, bool standard) {
+            AudioDeviceInfo d;
+            d.id = id;
+            d.name = name;
+            d.maxOutputChannels = 2;
+            d.isDefaultOutput = standard;
+            d.supportedSampleRates = {48000};
+            return d;
+        };
+        auto manager = std::make_unique<AudioDeviceManager>();
+        manager->initialize(false);
+        auto asio = std::make_unique<ListedDriver>(AudioDriverType::ASIO_EXTERNAL,
+                                                   std::vector<AudioDeviceInfo>{device(0, "ASIO4ALL", false), device(1, "Headphones", false)});
+        asio->works = false;
+        auto windows = std::make_unique<ListedDriver>(AudioDriverType::WASAPI_SHARED,
+                                                      std::vector<AudioDeviceInfo>{device(0, "Headphones", false), device(1, "Speakers", true)});
+        const ListedDriver* played = windows.get();
+        manager->addDriver(std::move(asio));
+        manager->addDriver(std::move(windows));
+        AudioStreamConfig config = silentConfig(*manager);
+        check(manager->openStream(config, silentCallback, nullptr) && played->opened == 1,
+              "a device the next driver does not have: its default output, not whatever has that number");
+        manager->closeStream();
+        config.deviceId = 1;
+        check(manager->openStream(config, silentCallback, nullptr) && played->opened == 0, "one it does have: found by its name");
         manager->closeStream();
     }
 
