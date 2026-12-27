@@ -228,17 +228,15 @@ bool AudioDeviceManager::tryDriver(IAudioDriver* driver, const AudioStreamConfig
 }
 
 namespace {
-/// @p driver's own id for the output listed as @p id and @p name, perhaps by another driver; its default output when it
-/// has no such device. The silent driver keeps the id: it is how the real device is found again.
-uint32_t outputIdFor(IAudioDriver& driver, uint32_t id, const std::string& name) {
-    if (driver.getDriverType() == AudioDriverType::DUMMY || !driver.isAvailable()) return id;
+/// The number of the output called @p name in @p devices, @p id when that is still the one; the default output when it is
+/// not listed.
+uint32_t outputNumber(const std::vector<AudioDeviceInfo>& devices, uint32_t id, const std::string& name) {
     const auto plain = [](std::string text) { // the exclusive driver's names say so
         const std::string suffix = " (Exclusive)";
         if (text.size() > suffix.size() && text.compare(text.size() - suffix.size(), suffix.size(), suffix) == 0)
             text.resize(text.size() - suffix.size());
         return text;
     };
-    const auto devices = driver.getDevices();
     const AudioDeviceInfo* same = nullptr;
     const AudioDeviceInfo* standard = nullptr;
     for (const auto& device : devices) {
@@ -250,9 +248,22 @@ uint32_t outputIdFor(IAudioDriver& driver, uint32_t id, const std::string& name)
     }
     return same ? same->id : standard ? standard->id : id;
 }
+
+std::string outputName(const std::vector<AudioDeviceInfo>& devices, uint32_t id) {
+    for (const auto& device : devices) {
+        if (device.id == id) return device.name;
+    }
+    return {};
+}
 } // namespace
 
-bool AudioDeviceManager::openStreamLocked(const AudioStreamConfig& config, AudioCallback callback, void* userData) {
+uint32_t AudioDeviceManager::currentNumberLocked(const AudioStreamConfig& config) const {
+    return config.outputName.empty() ? config.deviceId : outputNumber(getDevicesLocked(), config.deviceId, config.outputName);
+}
+
+bool AudioDeviceManager::openStreamLocked(const AudioStreamConfig& requested, AudioCallback callback, void* userData) {
+    AudioStreamConfig config = requested; // a copy: it is usually m_currentConfig, which is written below
+    config.deviceId = currentNumberLocked(requested);
     AESTRA_LOG_DEBUG("[AudioDeviceManager] openStream called. Rate: " + std::to_string(config.sampleRate) +
                      "Hz, Output Device: " + std::to_string(config.deviceId) +
                      ", Input Device: " + std::to_string(config.inputDeviceId));
@@ -272,6 +283,8 @@ bool AudioDeviceManager::openStreamLocked(const AudioStreamConfig& config, Audio
     m_restorePending = false;
     m_restoreSightings = 0;
 
+    // A device id is one driver's; the others know the device by its name.
+    if (config.outputName.empty()) config.outputName = outputName(getDevicesLocked(), config.deviceId);
     m_currentConfig = config;
     m_currentCallback = callback;
     m_currentUserData = userData;
@@ -279,14 +292,11 @@ bool AudioDeviceManager::openStreamLocked(const AudioStreamConfig& config, Audio
     std::string firstFailureReason;
     bool firstAttempt = true;
 
-    std::string wanted; // a device id is one driver's; the others know the device by its name
-    for (const auto& device : getDevicesLocked()) {
-        if (device.id == config.deviceId) wanted = device.name;
-    }
-
     for (auto& driver : m_drivers) {
         AudioStreamConfig own = config;
-        own.deviceId = outputIdFor(*driver, config.deviceId, wanted);
+        // The silent driver keeps the id: it is how the real device is found again.
+        if (driver->getDriverType() != AudioDriverType::DUMMY && driver->isAvailable())
+            own.deviceId = outputNumber(driver->getDevices(), config.deviceId, config.outputName);
         if (tryDriver(driver.get(), own, callback, userData)) {
             m_currentConfig.deviceId = own.deviceId;
             if (!onSafetyDriverLocked()) m_idDriver = m_activeDriver;
@@ -295,7 +305,7 @@ bool AudioDeviceManager::openStreamLocked(const AudioStreamConfig& config, Audio
                 m_activeDeviceName.clear();
                 for (const auto& device : m_activeDriver->getDevices()) {
                     if (device.id == own.deviceId) {
-                        m_activeDeviceName = device.name;
+                        m_currentConfig.outputName = m_activeDeviceName = device.name;
                         break;
                     }
                 }
@@ -490,15 +500,15 @@ bool AudioDeviceManager::switchDevice(uint32_t deviceId) {
     {
         std::lock_guard<std::mutex> lock(m_mutex);
         const bool wasSilent = onSafetyDriverLocked();
+        const std::string name = outputName(getDevicesLocked(), deviceId);
         if (!m_initialized) {
             result = false;
-        } else if (m_currentConfig.deviceId == deviceId && !wasSilent) {
+        } else if (m_currentConfig.deviceId == deviceId && m_currentConfig.outputName == name && !wasSilent) {
             result = true;
         } else if (!validateDeviceConfigLocked(deviceId, m_currentConfig.sampleRate)) {
             result = false;
         } else {
-            const uint32_t previousDevice = m_currentConfig.deviceId;
-            const auto playedOn = std::make_pair(m_currentConfig.deviceId, m_idDriver);
+            const auto playedOn = std::make_tuple(m_currentConfig.deviceId, m_currentConfig.outputName, m_idDriver);
             m_wasRunning = isStreamRunningLocked();
             if (m_wasRunning) {
                 stopStreamLocked();
@@ -506,9 +516,10 @@ bool AudioDeviceManager::switchDevice(uint32_t deviceId) {
             closeStreamLocked();
 
             m_currentConfig.deviceId = deviceId;
+            m_currentConfig.outputName = name;
             if (!openStreamLocked(m_currentConfig, m_currentCallback, m_currentUserData)) {
                 // Roll back to the previous device so we do not leave a dead stream.
-                m_currentConfig.deviceId = previousDevice;
+                std::tie(m_currentConfig.deviceId, m_currentConfig.outputName, m_idDriver) = playedOn;
                 if (openStreamLocked(m_currentConfig, m_currentCallback, m_currentUserData) && m_wasRunning) {
                     startStreamLocked();
                 }
@@ -516,8 +527,7 @@ bool AudioDeviceManager::switchDevice(uint32_t deviceId) {
             } else if (!firePreRestartConfigCallbackLocked()) {
                 // Callback rejected the configuration; roll back.
                 closeStreamLocked();
-                std::tie(m_currentConfig.deviceId, m_idDriver) = playedOn;
-                m_currentConfig.deviceId = previousDevice;
+                std::tie(m_currentConfig.deviceId, m_currentConfig.outputName, m_idDriver) = playedOn;
                 if (openStreamLocked(m_currentConfig, m_currentCallback, m_currentUserData) && m_wasRunning) {
                     startStreamLocked();
                 }
@@ -556,7 +566,7 @@ bool AudioDeviceManager::switchInputDevice(uint32_t deviceId) {
             } else {
                 const uint32_t previousInput = m_currentConfig.inputDeviceId;
                 const uint32_t previousInChans = m_currentConfig.numInputChannels;
-                const auto playedOn = std::make_pair(m_currentConfig.deviceId, m_idDriver);
+                const auto playedOn = std::make_tuple(m_currentConfig.deviceId, m_currentConfig.outputName, m_idDriver);
                 m_wasRunning = isStreamRunningLocked();
                 if (m_wasRunning) {
                     stopStreamLocked();
@@ -578,7 +588,7 @@ bool AudioDeviceManager::switchInputDevice(uint32_t deviceId) {
                 } else if (!firePreRestartConfigCallbackLocked()) {
                     // Callback rejected the configuration; roll back.
                     closeStreamLocked();
-                    std::tie(m_currentConfig.deviceId, m_idDriver) = playedOn;
+                    std::tie(m_currentConfig.deviceId, m_currentConfig.outputName, m_idDriver) = playedOn;
                     m_currentConfig.inputDeviceId = previousInput;
                     m_currentConfig.numInputChannels = previousInChans;
                     if (openStreamLocked(m_currentConfig, m_currentCallback, m_currentUserData) && m_wasRunning) {
@@ -613,11 +623,11 @@ bool AudioDeviceManager::setSampleRate(uint32_t sampleRate) {
                    sampleRate != 176400 && sampleRate != 192000) {
             Aestra::Log::error("[AudioDeviceManager] setSampleRate failed: Invalid rate " + std::to_string(sampleRate));
             result = false;
-        } else if (!validateDeviceConfigLocked(m_currentConfig.deviceId, sampleRate)) {
+        } else if (!validateDeviceConfigLocked(currentNumberLocked(m_currentConfig), sampleRate)) {
             result = false;
         } else {
             const uint32_t previousSampleRate = m_currentConfig.sampleRate;
-            const auto playedOn = std::make_pair(m_currentConfig.deviceId, m_idDriver);
+            const auto playedOn = std::make_tuple(m_currentConfig.deviceId, m_currentConfig.outputName, m_idDriver);
             m_wasRunning = isStreamRunningLocked();
             if (m_wasRunning) {
                 stopStreamLocked();
@@ -645,7 +655,7 @@ bool AudioDeviceManager::setSampleRate(uint32_t sampleRate) {
                                    std::to_string(sampleRate) + ", rolling back to " +
                                    std::to_string(previousSampleRate));
                 closeStreamLocked();
-                std::tie(m_currentConfig.deviceId, m_idDriver) = playedOn;
+                std::tie(m_currentConfig.deviceId, m_currentConfig.outputName, m_idDriver) = playedOn;
                 m_currentConfig.sampleRate = previousSampleRate;
                 if (!openStreamLocked(m_currentConfig, m_currentCallback, m_currentUserData)) {
                     Aestra::Log::error("[AudioDeviceManager] CRITICAL: Failed to restore previous sample rate!");
@@ -678,7 +688,7 @@ bool AudioDeviceManager::setBufferSize(uint32_t bufferSize) {
             result = false;
         } else {
             const uint32_t previousBufferSize = m_currentConfig.bufferSize;
-            const auto playedOn = std::make_pair(m_currentConfig.deviceId, m_idDriver);
+            const auto playedOn = std::make_tuple(m_currentConfig.deviceId, m_currentConfig.outputName, m_idDriver);
             m_wasRunning = isStreamRunningLocked();
             if (m_wasRunning) {
                 stopStreamLocked();
@@ -703,7 +713,7 @@ bool AudioDeviceManager::setBufferSize(uint32_t bufferSize) {
                                  std::to_string(bufferSize) + ", rolling back to " +
                                  std::to_string(previousBufferSize));
                 closeStreamLocked();
-                std::tie(m_currentConfig.deviceId, m_idDriver) = playedOn;
+                std::tie(m_currentConfig.deviceId, m_currentConfig.outputName, m_idDriver) = playedOn;
                 m_currentConfig.bufferSize = previousBufferSize;
                 if (!openStreamLocked(m_currentConfig, m_currentCallback, m_currentUserData)) {
                     AESTRA_LOG_ERROR("[AudioDeviceManager] CRITICAL: Failed to restore previous buffer size!");
@@ -1164,6 +1174,7 @@ bool AudioDeviceManager::tryRestoreLocked(PendingModeChange& outPending) {
     const AudioStreamConfig previousConfig = m_currentConfig;
     AudioStreamConfig config = m_currentConfig;
     config.deviceId = targetDeviceId;
+    config.outputName = m_activeDeviceName;
 
     IAudioDriver* const previousIdDriver = m_idDriver;
     IAudioDriver* dummy = m_activeDriver;

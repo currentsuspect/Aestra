@@ -492,6 +492,8 @@ private:
     void captureSoundIsBackLocked(PendingModeChange& outPending);
     bool isStreamRunningLocked() const;
     bool openStreamLocked(const AudioStreamConfig& config, AudioCallback callback, void* userData);
+    /// @p config's output by its number in the list as it is now (see AudioStreamConfig::outputName).
+    uint32_t currentNumberLocked(const AudioStreamConfig& config) const;
     void closeStreamLocked();
     bool startStreamLocked();
     void stopStreamLocked();

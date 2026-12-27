@@ -252,7 +252,8 @@ bool WASAPIExclusiveDriver::enumerateDevices(std::vector<AudioDeviceInfo>& devic
                 }
 
                 devices.push_back(info);
-                m_endpointIds.push_back(endpointId(device));
+                m_endpointIds.resize(info.id + 1); // by number: Windows can refuse one in the middle
+                m_endpointIds[info.id] = endpointId(device);
                 device->Release();
             }
         }

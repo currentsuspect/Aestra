@@ -51,6 +51,10 @@ public:
         opened = config.deviceId;
         return works && !m_devices.empty() && DummyAudioDriver::openStream(config, callback, userData);
     }
+    void unplugFirst() {
+        m_devices.erase(m_devices.begin());
+        for (auto& device : m_devices) --device.id;
+    }
     bool works = true;
     uint32_t opened = 999; ///< the id it was last asked for
 
@@ -191,6 +195,23 @@ int main() {
               "one that is refused goes back to it");
         check(!manager->switchDevice(1) && played->opened == 0, "and so does a refused change of device");
         manager->setPreRestartConfigCallback(nullptr);
+        manager->closeStream();
+
+        // Something listed before it is unplugged: the same device has another number now.
+        manager = std::make_unique<AudioDeviceManager>();
+        manager->initialize(false);
+        auto only = std::make_unique<ListedDriver>(
+            AudioDriverType::WASAPI_SHARED,
+            std::vector<AudioDeviceInfo>{device(0, "A", true), device(1, "B", false), device(2, "C", false)});
+        ListedDriver* list = only.get();
+        manager->addDriver(std::move(only));
+        config.deviceId = 1;
+        manager->openStream(config, silentCallback, nullptr);
+        list->unplugFirst();
+        check(manager->setBufferSize(512) && list->opened == 0 && manager->getCurrentConfig().outputName == "B",
+              "a device unplugged before it in the list: still the same one after a new buffer size");
+        check(manager->setSampleRate(44100) && list->opened == 0, "and after a new sample rate");
+        check(manager->switchDevice(1) && list->opened == 1 && manager->getCurrentConfig().outputName == "C", "and the next one can be picked");
         manager->closeStream();
     }
 
