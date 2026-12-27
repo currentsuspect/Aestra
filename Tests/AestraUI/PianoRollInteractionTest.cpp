@@ -576,6 +576,47 @@ static void test_grid_tiers_follow_snap() {
 // bounds, releases included, so a minimap drag released above the editor never ended: back
 // over the editor, plain mouse moves kept scrolling the view. A release now always reaches
 // the children, wherever the button comes up.
+// Owner, 27 Dec 2026: "the bottom scroll bar should not be there ... the minimap is the scroll bar. Also, the right scroll
+// bar is just off looking." One horizontal bar (the minimap); the vertical one lies on the grid's edge and rests unseen.
+static void test_scroll_bars_stay_out_of_the_way() {
+    PianoRollView view;
+    view.setBounds({200.0f, 120.0f, 1200.0f, 700.0f});
+    view.onResize(1200, 700);
+    view.setBeatsPerBar(4);
+    view.setTotalDurationBeats(16.0);
+    view.setNotes({});
+    std::shared_ptr<NUIScrollbar> across, down;
+    for (const auto& child : view.getChildren())
+        if (auto bar = std::dynamic_pointer_cast<NUIScrollbar>(child))
+            (bar->getOrientation() == NUIScrollbar::Orientation::Horizontal ? across : down) = bar;
+    ASSERT(across && down, "both bars exist");
+    ASSERT(!across->isVisible(), "the minimap is the horizontal scroll bar");
+    const NUIRect grid = view.getGridBounds();
+    ASSERT(std::abs(down->getBounds().right() - grid.right()) < 0.5f, "the grid runs to the edge, under the vertical bar");
+    view.setLocalMinimapVisible(false);
+    ASSERT(across->isVisible(), "without the minimap the horizontal bar comes back");
+    view.setLocalMinimapVisible(true);
+
+    for (int i = 0; i < 180; ++i) view.onUpdate(1.0 / 60.0);
+    ASSERT(down->getOpacity() < 0.01f, "at rest the vertical bar is not drawn");
+    const double before = down->getCurrentRangeStart();
+    NUIMouseEvent wheel;
+    wheel.type = NUIMouseEventType::Scroll;
+    wheel.position = {grid.right() - 3.0f, grid.y + grid.height * 0.5f};
+    wheel.wheelDelta = 1.0f;
+    view.onMouseEvent(wheel);
+    for (int i = 0; i < 20; ++i) view.onUpdate(1.0 / 60.0);
+    ASSERT(std::abs(down->getCurrentRangeStart() - before) > 10.0, "the wheel over the bar scrolls the notes");
+    ASSERT(down->getOpacity() > 0.99f, "scrolling shows the bar");
+    NUIMouseEvent away;
+    away.type = NUIMouseEventType::Move;
+    away.position = {grid.x + 50.0f, grid.y + 50.0f};
+    view.onMouseEvent(away);
+    for (int i = 0; i < 180; ++i) view.onUpdate(1.0 / 60.0);
+    ASSERT(down->getOpacity() < 0.01f, "and it fades again");
+    PASS("scroll bars stay out of the way");
+}
+
 static void test_minimap_drag_released_outside_the_editor_ends() {
     PianoRollView view;
     view.setBounds({200.0f, 120.0f, 900.0f, 600.0f}); // away from the window origin
@@ -1603,6 +1644,7 @@ int main() {
     test_snap_tiers_are_visible_not_just_present();
     test_scroll_domain_floor_and_growth();
     test_minimap_drag_released_outside_the_editor_ends();
+    test_scroll_bars_stay_out_of_the_way();
     test_ruler_draws_and_clears_a_loop_zone();
     test_pressed_notes_press_their_keys();
     test_velocity_lane_lines_up_with_the_grid();

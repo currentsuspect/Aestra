@@ -13,6 +13,7 @@
 
 #include "../Common/MusicHelpers.h"
 #include "../Core/NUICanvasBed.h"
+#include "../Core/NUIOklch.h"
 #include "../Core/NUIThemeSystem.h"
 #include "../Core/NUITypes.h"
 #include "TrackColorPalette.h"
@@ -99,7 +100,25 @@ inline NUIColor accidentalKey() {
     return lightTheme() ? NUIColor::lerp(t.backgroundPrimary, t.textPrimary, 0.80f).withAlpha(1.0f) : t.backgroundPrimary;
 }
 
-/// A row's fill (FD-63, board A + C): the root's row warm, the scale's rows a step off the rest. With no scale set, the
+/// A row the harmony suggests (owner, 27 Dec 2026: "I don't like the brown at all"): the theme's row, moved a little in
+/// lightness, with a breath of the brand's violet in it. Quiet enough that the notes stay the brightest thing here.
+inline NUIColor hintRow(const NUIColor& step, bool root) {
+    constexpr float kVioletHue = 5.10f; // radians, 292 degrees
+    const float l = toOklch(step).l, strength = root ? 1.7f : 1.0f;
+    if (lightTheme()) return fromOklch({l - (root ? 0.065f : 0.030f), 0.022f * strength, kVioletHue});
+    return fromOklch({l + (root ? 0.085f : 0.045f), 0.036f * strength, kVioletHue});
+}
+/// Another sound's note: grey with a trace of its own hue, close to the bed, so it reads as somewhere else.
+inline NUIColor ghostFill(const NUIColor& unit, bool otherPattern) {
+    auto c = toOklch(unit);
+    // A violet sound would melt into the violet rows, so it keeps more lightness between itself and them.
+    const float nearRows = std::max(0.0f, std::cos(c.h - 5.10f));
+    c.c *= 0.38f;
+    c.l = lightTheme() ? (otherPattern ? 0.85f : 0.79f) - 0.05f * nearRows : (otherPattern ? 0.40f : 0.46f) + 0.06f * nearRows;
+    return fromOklch(c);
+}
+
+/// A row's fill (FD-63, board A + C): the root's row violet, the scale's rows a step off the rest. With no scale set, the
 /// naturals take the scale's step, like a keyboard's white keys. Mixed from theme tokens, so the look follows every
 /// theme. On light the step is up to the card's paper with the rest shaded, on dark it is up from the bed.
 inline NUIColor rowFill(int pitch, int rootKey, ScaleType scale) {
@@ -110,7 +129,9 @@ inline NUIColor rowFill(int pitch, int rootKey, ScaleType scale) {
     const NUIColor rest = light ? t.surfaceTertiary : bed; // the theme's own deeper paper: ink mixed into it went grey
     const int pc = ((pitch % 12) + 12) % 12;
     if (scale == ScaleType::Chromatic) return isAccidental(pitch) ? rest : step;
-    if (pc == ((rootKey % 12) + 12) % 12) return NUIColor::lerp(step, t.warning, 0.14f).withAlpha(1.0f);
+    if (pc == ((rootKey % 12) + 12) % 12) {
+        return hintRow(step, true);
+    }
     return MusicTheory::isNoteInScale(pitch, rootKey, scale) ? step : rest;
 }
 
@@ -152,7 +173,8 @@ inline NUIColor noteFill(const NUIColor& unit, const NoteState& state) {
 /// The unit's colour at a velocity: 45% of it at velocity 0, all of it at full velocity. Always opaque.
 /// A quiet note recedes: toward black on dark, toward the paper on light, where darker would mean louder.
 inline NUIColor velocityFill(const NUIColor& unit, float velocity) {
-    const float k = 0.45f + 0.55f * std::clamp(velocity, 0.0f, 1.0f);
+    const float under = 1.0f - std::clamp(velocity, 0.0f, 1.0f);
+    const float k = 1.0f - 0.55f * under * under; // an ordinary note (0.8) keeps 98% of its colour, a soft one drops away
     if (lightTheme()) return NUIColor::lerp(canvasBed(), noteBody(unit), k).withAlpha(1.0f);
     return NUIColor(unit.r * k, unit.g * k, unit.b * k, 1.0f);
 }
