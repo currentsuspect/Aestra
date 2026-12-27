@@ -88,6 +88,8 @@ public:
     void onRender(AestraUI::NUIRenderer& renderer) final;
     /// Visible, or still fading out after a close (draw your extras while this is true, not only while isVisible()).
     bool isOnScreen() const { return isVisible() || m_motion.closing(); }
+    /// Nothing under @p area shows: the panel's body is an opaque square-cornered rectangle, once it has opened.
+    bool hides(const AestraUI::NUIRect& area) const;
     /// Opens or closes with motion (fade + scale, theme durations). Hides NUIComponent::setVisible for calls made
     /// through a panel type; a close is logically immediate and its fading copy is drawn by renderClosing().
     void setVisible(bool visible);
