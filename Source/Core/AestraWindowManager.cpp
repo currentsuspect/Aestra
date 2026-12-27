@@ -153,6 +153,7 @@ bool AestraWindowManager::initialize(const WindowConfig& config) {
             Log::error("Failed to initialize UI renderer");
             return false;
         }
+        Log::info("[Computer] Graphics: " + glRenderer->deviceDescription()); // early: a start that fails later still says it
 
         // The GL widget cache is enabled on every platform. The Linux
         // divergence that used to sit here was V8-C2, and its blocker was

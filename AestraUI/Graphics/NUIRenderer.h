@@ -38,6 +38,9 @@ public:
      * Initialize the renderer with the given viewport size.
      */
     virtual bool initialize(int width, int height) = 0;
+
+    /** The graphics card and driver in use, for a bug report. Empty before initialize(). */
+    virtual std::string deviceDescription() const { return {}; }
     
     /**
      * Shutdown and cleanup resources.

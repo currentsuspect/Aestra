@@ -241,6 +241,19 @@ std::string PlatformUtilsWin32::getClipboardText() const {
 // System Info
 // =============================================================================
 
+std::string PlatformUtilsWin32::getPlatformName() const {
+    // GetVersionEx answers "Windows 8" to a program that does not name newer ones; this one does not pretend.
+    using RtlGetVersionFn = LONG(WINAPI*)(OSVERSIONINFOW*);
+    const HMODULE ntdll = GetModuleHandleW(L"ntdll.dll");
+    const auto getVersion = ntdll ? reinterpret_cast<RtlGetVersionFn>(GetProcAddress(ntdll, "RtlGetVersion")) : nullptr;
+    OSVERSIONINFOW v{};
+    v.dwOSVersionInfoSize = sizeof(v);
+    if (!getVersion || getVersion(&v) != 0) return "Windows";
+    const std::string name = v.dwMajorVersion != 10 ? std::to_string(v.dwMajorVersion) + "." + std::to_string(v.dwMinorVersion)
+                             : v.dwBuildNumber >= 22000 ? "11" : "10";
+    return "Windows " + name + " (build " + std::to_string(v.dwBuildNumber) + ")";
+}
+
 int PlatformUtilsWin32::getProcessorCount() const {
     SYSTEM_INFO sysInfo;
     GetSystemInfo(&sysInfo);
