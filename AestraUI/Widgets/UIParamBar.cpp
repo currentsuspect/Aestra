@@ -138,7 +138,7 @@ bool UIParamBar::onMouseEvent(const NUIMouseEvent& event) {
             repaint();
         }
         // Its owner may hand it raw events, without the enter that shows a component's own hint.
-        if (!tooltipText_.empty()) showHints(event, {{b, tooltipText_.c_str()}});
+        if (!getTooltip().empty()) showHints(event, {{b, getTooltip().c_str()}});
         return false;
     }
     if (!inside && !m_dragging)

@@ -193,6 +193,12 @@ public:
     /// Open @p unit's row so its sound strip shows (a folder of sounds was just loaded into it), listing its sounds afresh.
     void reveal(Audio::UnitID unit) { m_open.insert(unit); m_stale.insert(unit); }
 
+    /// The open-lanes key: a 20 px key after S at the end of the row's head, centred on the row.
+    static AestraUI::NUIRect caretRect(const AestraUI::UnitRow& row) {
+        const auto b = row.getBounds();
+        return {b.x + row.headRight() - 8.0f - 20.0f, b.y + (b.height - 20.0f) * 0.5f, 20.0f, 20.0f};
+    }
+
 private:
     /// The unit's strip, listing its sound set when it has one and its folder otherwise.
     ArsenalSoundStrip& syncStrip(Audio::TrackManager& tm, Audio::UnitID id) const {
@@ -247,11 +253,6 @@ private:
     static AestraUI::NUIRect soundRect(const AestraUI::UnitRow& row) {
         const auto b = row.getBounds();
         return {b.x, b.bottom() + 2.0f, b.width, ArsenalSoundStrip::kHeight};
-    }
-    /// The open-lanes key: a 20 px key after S at the end of the row's head, centred on the row.
-    static AestraUI::NUIRect caretRect(const AestraUI::UnitRow& row) {
-        const auto b = row.getBounds();
-        return {b.x + row.headRight() - 8.0f - 20.0f, b.y + (b.height - 20.0f) * 0.5f, 20.0f, 20.0f};
     }
     static const ArsenalRackItem* itemFor(const ArsenalRackLayout& rack, size_t rowIndex) {
         for (const auto& i : rack.items)
