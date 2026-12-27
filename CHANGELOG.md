@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-The public repository is currently on a `0.x` pre-beta line. The release target tracked in the roadmap is **v1 Beta in December 2026**.
+Aestra is in beta (0.9).
 
 ## v0.4.0-alpha — Hardening Milestone (2026-05-20)
 
