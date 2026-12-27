@@ -136,6 +136,13 @@ inline bool nudgeSelectedNotes(std::vector<MidiNote>& notes, double beats) {
     return true;
 }
 
+/// The next note of the key above (@p way 1) or below (-1) @p pitch, or @p pitch itself when the key has none left.
+inline int stepInKey(int pitch, int way, int rootKey, ScaleType scale) {
+    const int next = way > 0 ? MusicTheory::nextPitchInScale(pitch, rootKey, scale)
+                             : MusicTheory::previousPitchInScale(pitch, rootKey, scale);
+    return MusicTheory::isNoteInScale(next, rootKey, scale) ? next : pitch;
+}
+
 /// Moves the selected notes in pitch as one: @p next gives a note's new pitch. When one of them has nowhere to go, all stay.
 template <typename Next>
 bool transposeSelectedNotes(std::vector<MidiNote>& notes, Next next) {
