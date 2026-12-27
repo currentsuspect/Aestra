@@ -281,6 +281,11 @@ int main() {
             view.setNotes({note(60, 2.0, 0.5, true)});
             view.onKeyEvent(ctrlL);
             check(near(endOf(0), 4.0), "in a one-bar pattern it ends with that bar");
+            view.setLoopZone(std::make_pair(0.0, 8.0));
+            view.setNotes({note(60, 2.0, 0.5, true)});
+            view.onKeyEvent(ctrlL);
+            check(near(endOf(0), 4.0), "also with a loop drawn past it");
+            view.setLoopZone(std::nullopt);
         }
     }
 
