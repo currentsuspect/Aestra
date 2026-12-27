@@ -1088,6 +1088,7 @@ void PianoRollView::setPatternLengthBeats(double beats) {
     } else {
         repaint();
     }
+    m_notes->setPatternEnd(beats);
 }
 
 void PianoRollView::applyZoom(float factor, float anchorX) {
@@ -1165,6 +1166,7 @@ bool PianoRollView::isKeyPlaying(int pitch) const { return m_keys && m_keys->isK
 
 void PianoRollView::setTotalDurationBeats(double beats) {
     m_totalDurationBeats = std::max(8.0, beats);
+    m_notes->setPatternEnd(beats);
     m_patternLengthBeats = m_totalDurationBeats;
     if (m_toolbar) {
         m_toolbar->setPatternLengthBeats(m_patternLengthBeats);

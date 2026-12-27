@@ -706,6 +706,8 @@ public:
     void setScrollOffsetY(float offset);
     void setTotalDurationBeats(double beats) { totalDurationBeats_ = beats; }
     void setLoopZone(std::optional<std::pair<double, double>> zone) { loopZone_ = zone; }
+    /** @brief Where the pattern ends and comes round. The view shows at least two bars, so it can end before the grid does. */
+    void setPatternEnd(double beat) { patternEnd_ = beat; }
     double getTotalDurationBeats() const { return totalDurationBeats_; }
 
     /** @brief Call during drag to update edge scrolling and apply scroll offset. */
@@ -829,6 +831,7 @@ private:
     double playheadBeat_ = 0.0;
     double totalDurationBeats_ = 400.0;
     std::optional<std::pair<double, double>> loopZone_; // the loop drawn on the ruler
+    std::optional<double> patternEnd_;
     bool isPlaying_ = false;
     int beatsPerBar_ = 4;
 
