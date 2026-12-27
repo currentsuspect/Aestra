@@ -108,6 +108,8 @@ public:
 
     // Track Management
     void addTrack(const std::string& name = "");
+    /** @brief The toolbar's controls as laid out (tests): the eight tools, Keep pitch, snap, follow, menu, Fit song, + Track. Empty = not in the row. */
+    std::array<AestraUI::NUIRect, 14> toolbarControls() const;
     void refreshTracks();
     /// Full row rebuilds so far (#673/#994: the log shows how often the timeline rebuilds every row).
     uint64_t refreshCount() const { return m_refreshCount; }
@@ -1085,6 +1087,8 @@ private:
     // Tool icons initialization and rendering
     void createToolIcons();
     void updateToolbarBounds();
+    void addToolbarOverflow(AestraUI::NUIContextMenu& menu);
+    bool m_toolNameShown{true}; // a narrow row gives the active tool's name up first
     void renderToolbar(::AestraUI::NUIRenderer& renderer);
     bool handleToolbarClick(const ::AestraUI::NUIPoint& position);
     void renderToolCursor(::AestraUI::NUIRenderer& renderer, const ::AestraUI::NUIPoint& position);
