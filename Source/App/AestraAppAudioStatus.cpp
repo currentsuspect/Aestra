@@ -25,6 +25,12 @@ void AestraApp::showAudioNotice(const AudioDeviceNotice& notice) {
     m_content->showActionToast(std::move(spec));
 }
 
+void AestraApp::soundStarted() {
+    if (!m_content) return;
+    m_content->setAudioStatus(true);
+    if (m_audioDeviceNotice.onStartedAfterAll()) m_content->dismissLastingToast();
+}
+
 void AestraApp::watchAudioDevice() {
     if (!m_audioController) return;
     auto* manager = m_audioController->getDeviceManager();

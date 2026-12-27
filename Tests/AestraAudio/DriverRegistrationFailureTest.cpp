@@ -161,22 +161,36 @@ int main() {
             d.supportedSampleRates = {48000};
             return d;
         };
-        auto manager = std::make_unique<AudioDeviceManager>();
-        manager->initialize(false);
-        auto asio = std::make_unique<ListedDriver>(AudioDriverType::ASIO_EXTERNAL,
-                                                   std::vector<AudioDeviceInfo>{device(0, "ASIO4ALL", false), device(1, "Headphones", false)});
-        asio->works = false;
-        auto windows = std::make_unique<ListedDriver>(AudioDriverType::WASAPI_SHARED,
-                                                      std::vector<AudioDeviceInfo>{device(0, "Headphones", false), device(1, "Speakers", true)});
-        const ListedDriver* played = windows.get();
-        manager->addDriver(std::move(asio));
-        manager->addDriver(std::move(windows));
+        const ListedDriver* played = nullptr;
+        const auto twoDrivers = [&] {
+            auto manager = std::make_unique<AudioDeviceManager>();
+            manager->initialize(false);
+            auto asio = std::make_unique<ListedDriver>(AudioDriverType::ASIO_EXTERNAL,
+                                                       std::vector<AudioDeviceInfo>{device(0, "ASIO4ALL", false), device(1, "Headphones", false)});
+            asio->works = false;
+            auto windows = std::make_unique<ListedDriver>(AudioDriverType::WASAPI_SHARED,
+                                                          std::vector<AudioDeviceInfo>{device(0, "Headphones", false), device(1, "Speakers", true)});
+            played = windows.get();
+            manager->addDriver(std::move(asio));
+            manager->addDriver(std::move(windows));
+            return manager;
+        };
+        auto manager = twoDrivers();
         AudioStreamConfig config = silentConfig(*manager);
         check(manager->openStream(config, silentCallback, nullptr) && played->opened == 1,
               "a device the next driver does not have: its default output, not whatever has that number");
+        check(manager->setBufferSize(512) && played->opened == 1, "and a new buffer size leaves it playing there");
         manager->closeStream();
+        manager = twoDrivers();
         config.deviceId = 1;
         check(manager->openStream(config, silentCallback, nullptr) && played->opened == 0, "one it does have: found by its name");
+        // A new buffer size closes and reopens. The device number is the second driver's by now, not the first one's.
+        check(manager->setBufferSize(512) && played->opened == 0, "a new buffer size stays on the same device");
+        manager->setPreRestartConfigCallback([](const AudioStreamConfig&) { return false; });
+        check(!manager->setBufferSize(1024) && played->opened == 0 && manager->getCurrentConfig().bufferSize == 512,
+              "one that is refused goes back to it");
+        check(!manager->switchDevice(1) && played->opened == 0, "and so does a refused change of device");
+        manager->setPreRestartConfigCallback(nullptr);
         manager->closeStream();
     }
 
