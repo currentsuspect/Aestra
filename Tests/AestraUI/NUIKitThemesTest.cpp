@@ -153,10 +153,10 @@ void testInk() {
     check(same(dark.timelineBed, hex(0x100e0c)) && same(dark.editorWell, hex(0x100e0c)) &&
               same(dark.meterBackground, hex(0x100e0c)),
           "Ink dark: the outer bed, editor well and meter background are the panel ground (FD-112, 15 Dec)");
-    check(same(dark.backgroundPrimary, hex(0x100e0c)) && same(dark.backgroundSecondary, hex(0x181513)) &&
+    check(same(dark.backgroundPrimary, hex(0x100e0c)) && same(dark.backgroundSecondary, hex(0x191614)) &&
               same(dark.surfaceTertiary, hex(0x272421)) && same(dark.surfaceRaised, hex(0x36322f)),
           "Ink dark surfaces are the deep warm black ladder (owner, 27 Dec 2026): panel, card, control, raised");
-    check(same(dark.mixerStripBg, hex(0x181513)) && same(dark.editorCard, hex(0x181513)) &&
+    check(same(dark.mixerStripBg, hex(0x191614)) && same(dark.editorCard, hex(0x191614)) &&
               same(dark.editorControl, hex(0x100e0c)),
           "Ink dark mixer strip, editor card and control");
     check(same(dark.borderSubtle, hex(0x272421)) && same(dark.border, hex(0x4f4943)) &&
