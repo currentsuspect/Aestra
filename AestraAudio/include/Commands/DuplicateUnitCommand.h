@@ -1,7 +1,6 @@
 // © 2026 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #pragma once
 
-#include "Commands/AssignUnitToFirstFreeMixerChannelCommand.h"
 #include "Commands/CommandTransaction.h"
 #include "Commands/ICommand.h"
 #include "Models/TrackManager.h"
@@ -163,10 +162,13 @@ struct DuplicatedUnits {
 };
 
 /**
- * @brief Duplicate @p sources and give each copy its own mixer channel, as one undo step. @p withNotes copies the notes too.
+ * @brief Duplicate @p sources as one undo step. @p withNotes copies the notes too.
+ *
+ * Each copy stays on its source's mixer channel, so it goes through the same effects and sounds the same (owner,
+ * 27 Dec 2026). It used to get the first free channel.
  *
  * Runs the edits now and returns an executed transaction for the caller to record with
- * CommandHistory::pushExecuted. A copy whose channel can't be assigned keeps the route it copied, as before.
+ * CommandHistory::pushExecuted.
  */
 inline DuplicatedUnits duplicateUnitsAsOneStep(TrackManager& manager, const std::vector<UnitID>& sources,
                                                bool withNotes = false) {
@@ -179,13 +181,6 @@ inline DuplicatedUnits duplicateUnitsAsOneStep(TrackManager& manager, const std:
             continue;
         transaction->add(duplicate);
         const UnitID copy = duplicate->getCopyId();
-        if (const auto* unit = manager.getUnitManager().getUnit(copy)) {
-            auto route = std::make_shared<AssignUnitToFirstFreeMixerChannelCommand>(
-                manager, copy, unit->name.empty() ? "Mixer Channel" : unit->name, unit->color);
-            route->execute();
-            if (route->isUndoable())
-                transaction->add(route);
-        }
         if (withNotes) {
             auto notes = std::make_shared<CopyUnitNotesCommand>(manager, source, copy);
             notes->execute();

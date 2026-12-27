@@ -273,7 +273,7 @@ void ArsenalPanel::duplicateUnits(UnitID clicked, bool withNotes) {
     std::vector<UnitID> targets;
     for (const uint64_t selected : selectedUnitIds()) targets.push_back(selected);
     if (std::find(targets.begin(), targets.end(), clicked) == targets.end()) targets = {clicked};
-    // The copies and their mixer channels are one undo step (#1435).
+    // The copies are one undo step (#1435), on the channels of the units they came from.
     auto duplicated = duplicateUnitsAsOneStep(*m_trackManager, targets, withNotes);
     if (duplicated.copies.empty()) return;
     m_trackManager->getCommandHistory().pushExecuted(duplicated.step);

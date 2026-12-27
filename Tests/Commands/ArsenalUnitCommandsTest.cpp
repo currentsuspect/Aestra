@@ -147,7 +147,7 @@ int main() {
 
     {
         // #1435: duplicating units (one or a selection) is one undo step. Undo takes out the copies, their
-        // default patterns and the mixer channels made for them; redo puts back the same ids.
+        // default patterns; redo puts back the same ids. The copies share their sources' mixer channels.
         TrackManager manager;
         manager.getUnitManager().setPatternManager(&manager.getPatternManager()); // the app wires this (AestraContent)
         auto& units = manager.getUnitManager();
@@ -156,6 +156,10 @@ int main() {
         const UnitID snare = units.createUnit("Snare", UnitType::Sampler);
         auto* source = manager.getPatternManager().getPattern(units.getUnit(kick)->defaultPatternId);
         source->getMidiNotes().push_back(MidiNote{36, 0.0, 0.25, 0.8f, 0.0f, kick});
+
+        const auto bus = manager.addChannel("Kick bus");
+        manager.addChannel("Free"); // empty: a copy used to be put here
+        units.setUnitMixerChannel(kick, bus->getChannelId());
 
         const size_t unitsBefore = units.getUnitCount();
         const size_t patternsBefore = manager.getPatternManager().getAllPatterns().size();
@@ -177,8 +181,10 @@ int main() {
         check(copyInfo && copyInfo->name == "Kick Copy", "the copy is named after its source");
         check(copyPattern.isValid() && copyPattern != units.getUnit(kick)->defaultPatternId,
               "the copy has its own default pattern");
-        check(copyChannel != MASTER_MIXER_CHANNEL_ID && copyChannel != units.getUnitMixerChannel(kick),
-              "the copy gets its own mixer channel");
+        check(copyChannel == bus->getChannelId() && units.getUnitMixerChannel(kick) == copyChannel,
+              "the copy is on its source's mixer channel");
+        check(units.getUnitMixerChannel(duplicated.copies.back()) == units.getUnitMixerChannel(snare) &&
+                  manager.getChannelCount() == channelsBefore, "a source on the master stays there, and no channel is made");
 
         check(manager.getPatternManager().getPattern(copyPattern)->getMidiNotes().empty(), "a plain copy has no notes");
 
@@ -186,7 +192,7 @@ int main() {
         check(units.getUnit(kickCopy) == nullptr && units.getUnitCount() == unitsBefore, "undo removes the copies");
         check(manager.getPatternManager().getAllPatterns().size() == patternsBefore,
               "undo removes the copies' default patterns");
-        check(manager.getChannelCount() == channelsBefore, "undo removes the mixer channels made for the copies");
+        check(manager.getChannelCount() == channelsBefore, "undo leaves the mixer as it was");
         check(units.getUnit(kick) && units.getUnit(kick)->name == "Kick" &&
                   manager.getPatternManager().getPattern(units.getUnit(kick)->defaultPatternId)->getMidiNotes().size() == 1,
               "undo leaves the source unit and its notes alone");
