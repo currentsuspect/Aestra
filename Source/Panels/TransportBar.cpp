@@ -61,7 +61,7 @@ constexpr float CHIP_ICON = 16.0f;
 constexpr float CHIP_METRONOME_W = CHIP_PAD_X * 2.0f + CHIP_LAMP + CHIP_LAMP_GAP + CHIP_ICON;
 
 // Panel switches (mixer / Arsenal / piano roll): icon keys with tooltips.
-constexpr float PANEL_BTN_W = 28.0f;
+constexpr float PANEL_BTN_W = 29.0f; // odd, as the three drawings are odd numbers of pixels wide: they centre exactly
 constexpr float PANEL_BTN_H = TransportPill::kHeight;
 constexpr float PANEL_GAP = 4.0f;
 constexpr float PANEL_ICON = 16.0f; // the size they are drawn for
@@ -645,10 +645,9 @@ void TransportBar::renderButtonIcons(AestraUI::NUIRenderer& renderer) {
     const AestraUI::NUIColor lampOff = theme.getColor("textDisabled");
 
     const auto drawIcon = [&](const std::shared_ptr<AestraUI::NUIIcon>& icon, const AestraUI::NUIRect& area,
-                              float size, const AestraUI::NUIColor& color, float opticalDy = 0.0f) {
+                              float size, const AestraUI::NUIColor& color) {
         if (!icon) return;
-        icon->setBounds(AestraUI::NUIRect(std::round(area.x + (area.width - size) * 0.5f),
-                                          std::round(area.y + (area.height - size) * 0.5f + opticalDy), size, size));
+        icon->setBounds(Aestra::TransportPill::centredIcon(area, size));
         icon->setColor(color);
         icon->onRender(renderer);
     };
@@ -730,7 +729,7 @@ void TransportBar::renderButtonIcons(AestraUI::NUIRenderer& renderer) {
             renderer.drawText(label,
                               {contentX, std::round(renderer.calculateOpticalTextY(rect, CHIP_FONT))}, CHIP_FONT, text);
         } else {
-            drawIcon(icon, AestraUI::NUIRect(contentX, rect.y, CHIP_ICON, rect.height), CHIP_ICON, text, Aestra::TransportPill::kGlyphOpticalDy);
+            drawIcon(icon, AestraUI::NUIRect(contentX, rect.y, CHIP_ICON, rect.height), CHIP_ICON, text);
         }
     };
     lampChip(m_countInButton, m_countInActive, TRANSPORT_LABEL_COUNT_IN, nullptr);
@@ -760,8 +759,7 @@ void TransportBar::renderButtonIcons(AestraUI::NUIRenderer& renderer) {
             const AestraUI::NUIRect t = Aestra::TransportPill::thumb(rect);
             renderer.strokeRoundedRect(t, Aestra::TransportPill::radius(t), kCoveredRing, selectedFill);
         }
-        drawIcon(icon, rect, PANEL_ICON, front ? selectedInk : ((covered || hovered) ? ink : inkQuiet),
-                 Aestra::TransportPill::kGlyphOpticalDy);
+        drawIcon(icon, rect, PANEL_ICON, front ? selectedInk : ((covered || hovered) ? ink : inkQuiet));
     };
     panelKey(m_mixerButton, m_mixerIcon, m_mixerPresence);
     panelKey(m_sequencerButton, m_sequencerIcon, m_sequencerPresence);
@@ -898,7 +896,10 @@ void TransportBar::layoutComponents() {
         const auto row = rowIn(module, "panels", panelY, PANEL_BTN_H,
                                std::vector<float>(panelButtons.size(), PANEL_BTN_W), PANEL_GAP, TM::kPadX);
         for (std::size_t b = 0; b < row.size(); ++b) {
-            panelButtons[b]->setBounds(toWindow(row[b]));
+            auto cell = toWindow(row[b]);
+            cell.x = std::round(cell.x); // whole pixels, or the drawing and its thumb round apart
+            cell.y = std::round(cell.y);
+            panelButtons[b]->setBounds(cell);
         }
         m_moduleMarks.push_back({"PANELS", module.x, module.width});
     }
