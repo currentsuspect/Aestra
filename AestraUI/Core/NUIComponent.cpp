@@ -945,6 +945,9 @@ void NUIComponent::showRemoteTooltip(const std::string& text, const NUIRect& anc
             s_tooltipState.immediate = true;
             s_tooltipState.forced = true;
             s_tooltipState.delayTimer = kTooltipDelaySeconds;
+        } else if (anchor.width > 0.0f) {
+            s_tooltipState.position = anchorPoint; // it may be the next row's button, with the same words
+            s_tooltipState.anchor = anchor;
         }
         return;
     }

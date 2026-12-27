@@ -4594,7 +4594,7 @@ bool AestraContent::onKeyEvent(const AestraUI::NUIKeyEvent& event) {
         event.keyCode == AestraUI::NUIKeyCode::F2 ||
         ((event.modifiers & AestraUI::NUIModifiers::Ctrl) && ArsenalPanel::takesCtrlKey(event.keyCode));
     const bool pianoRollShown = m_pianoRollPanel && m_pianoRollPanel->isVisible();
-    if (arsenalPanelKey && !(event.keyCode == AestraUI::NUIKeyCode::Escape && pianoRollShown && m_pianoRollPanel->wantsEscape()) && WorkspaceFocusModel::arsenalOwnsSelectionKeys(m_viewFocus, pianoRollShown, m_keySurface) &&
+    if (arsenalPanelKey && !(event.keyCode == AestraUI::NUIKeyCode::Escape && pianoRollShown && m_pianoRollPanel->wantsEscape(event.repeat)) && WorkspaceFocusModel::arsenalOwnsSelectionKeys(m_viewFocus, pianoRollShown, m_keySurface) &&
         m_sequencerPanel &&
         m_sequencerPanel->isVisible() &&
         dynamic_cast<AestraUI::NUITextInput*>(AestraUI::NUIComponent::getFocusedComponent()) == nullptr &&

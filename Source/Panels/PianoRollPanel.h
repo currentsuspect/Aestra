@@ -118,8 +118,9 @@ public:
     const std::vector<AestraUI::MidiNote>& getNotes() const { return m_pianoRoll->getNotes(); }
     /** @brief The playhead the editor shows, in pattern-local beats. */
     double getPlayheadBeat() const { return m_pianoRoll->getPlayheadBeat(); }
-    /** @brief Whether Escape has something to clear here first: the highlight, or its loop. */
-    bool wantsEscape() const { return isVisible() && m_pianoRoll->getLoopZone().has_value(); }
+    /** @brief Whether Escape is this panel's first: it has a highlight or its loop to clear, or the key is only being held
+     *  (@p repeat), which is still the press that cleared one and must not go on to the next panel. */
+    bool wantsEscape(bool repeat) const { return isVisible() && (repeat || m_pianoRoll->getLoopZone().has_value()); }
     AestraUI::PianoRollView& view() { return *m_pianoRoll; }
     /**
      * @brief Bind the live audio engine used for transport/playhead sync.

@@ -239,7 +239,7 @@ private:
     struct GainDrag {
         uint32_t id{0};
         uint64_t sendId{0};
-        float startDb{0.0f}, db{0.0f};
+        float db{0.0f};
         bool moved{false};   ///< far enough to be a drag, not a click
         bool changed{false}; ///< and the level followed
         NUIPoint last{0, 0};

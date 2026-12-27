@@ -348,6 +348,35 @@ int main() {
         press(NUIMouseButton::Left, ruler.x + static_cast<float>(6.0 * ppb), ruler.bottom() - 6.0f);
         check(view.getLoopZone().has_value(), "inside it, it only moves the playhead");
 
+        // Ctrl+drag out and back to where it began: nothing was drawn, so the zone and its stripes are as they were.
+        for (const bool striped : {true, false}) {
+            raise();
+            if (!striped) {
+                NUIKeyEvent off;
+                off.keyCode = NUIKeyCode::Escape;
+                off.pressed = true;
+                view.onKeyEvent(off);
+            }
+            const auto had = view.getLoopZone();
+            const float ry = ruler.bottom() - 6.0f;
+            const auto at = [&](double beat, bool down, bool up) {
+                NUIMouseEvent e;
+                e.position = {ruler.x + static_cast<float>(beat * ppb), ry};
+                e.button = down || up ? NUIMouseButton::Left : NUIMouseButton::None;
+                e.pressed = down;
+                e.released = up;
+                e.modifiers = NUIModifiers::Ctrl;
+                view.onMouseEvent(e);
+            };
+            at(10.0, true, false);
+            at(13.0, false, false);
+            check(view.getLoopZone() != had, "a Ctrl+drag shows the new range as it is drawn");
+            at(10.0, false, false);
+            at(10.0, false, true);
+            check(had && view.getLoopZone() == had && view.isLoopZoneHighlighted() == striped,
+                  "back where it began, the old one returns as it was");
+        }
+
         raise();
         press(NUIMouseButton::Left, grid.x - 20.0f, gy);
         check(view.getLoopZone().has_value(), "a press outside the grid (the key lane) is not 'outside the highlight'");

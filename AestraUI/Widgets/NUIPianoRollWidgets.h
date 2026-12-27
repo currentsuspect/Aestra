@@ -252,6 +252,8 @@ public:
     std::function<void(double startBeat, double endBeat)> onLoopZoneDrawn;
     /** @brief A zone gesture (right-click, Ctrl+click) that ended without dragging out a range: the owner clears the zone. */
     std::function<void()> onLoopZoneCleared;
+    /** @brief A Ctrl+left drag came back to where it began: drop its previews. */
+    std::function<void()> onLoopZoneAbandoned;
     /** @brief The zone while it is being drawn, moved or resized, so the grid can follow it. */
     std::function<void(double startBeat, double endBeat)> onLoopZonePreview;
     /** @brief The last beat a zone may reach (the pattern's end); unset = no limit. */
@@ -1215,6 +1217,11 @@ private:
     std::shared_ptr<PianoRollMinimap> m_minimap;
     std::optional<std::pair<double, double>> m_loopZone;
     bool m_zoneStriped = false;
+    struct ZoneLook {
+        std::optional<std::pair<double, double>> zone;
+        bool striped;
+    };
+    std::optional<ZoneLook> m_zoneBeforeDraw; ///< what a drag on the ruler is previewing over
     std::function<void(std::optional<std::pair<double, double>>)> m_onLoopZoneChanged;
     void applyLoopZone(std::optional<std::pair<double, double>> zone, bool notify);
     std::shared_ptr<PianoRollToolbar> m_toolbar;

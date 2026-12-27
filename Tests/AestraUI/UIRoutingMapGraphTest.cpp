@@ -410,6 +410,17 @@ int main() {
         rig.release(x - 60, y);
         check(near(volume(), start) && !rig.tm.getCommandHistory().canUndo(), "Escape puts it back and records nothing");
 
+        dragLeft();
+        const float saved = volume();
+        rig.vm.settleDrags(); // Ctrl+S with the gain still held
+        rig.move(x - 90, y);
+        check(volume() < saved, "the drag goes on after a save");
+        rig.map->onKeyEvent(esc);
+        rig.release(x - 90, y);
+        check(near(volume(), saved), "Escape then goes back to what was saved");
+        check(rig.tm.getCommandHistory().undo() && near(volume(), start) && !rig.tm.getCommandHistory().canUndo(),
+              "and the saved part is the only edit");
+
         rig.press(x, y);
         rig.release(x, y);
         check(rig.map->editingGain() && stayed(), "a click opens the field to type in");
@@ -485,6 +496,22 @@ int main() {
         rig.release(x - 60, y);
         rig.frame();
         check(near(level(), start) && !rig.tm.getCommandHistory().canUndo(), "and letting go afterwards brings nothing old back");
+        dragLeft();
+        rig.vm.settleDrags();
+        rig.tm.getCommandHistory().undo();
+        rig.frame();
+        rig.release(x - 60, y); // Ctrl+Z, then let go without another move
+        rig.frame();
+        check(near(level(), start) && rig.tm.getCommandHistory().canRedo(), "letting go after Ctrl+Z keeps the undo, and its redo");
+        dragLeft();
+        rig.vm.settleDrags();
+        rig.tm.getCommandHistory().undo();
+        rig.frame();
+        rig.move(x - 62, y);
+        check(level() > start * 0.8f, "moving on after Ctrl+Z starts from the level that came back");
+        rig.map->onKeyEvent(esc);
+        rig.release(x - 62, y);
+        rig.frame();
         rig.vm.previewFader(lead, -20.0f);
         rig.vm.settleDrags();
         check(rig.tm.getCommandHistory().canUndo() && rig.tm.getCommandHistory().undo() &&

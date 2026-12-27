@@ -172,6 +172,13 @@ void testSameOwnerCanReassertWithinResumeWindow() {
     check(resumed.position.x == 10.0f && resumed.position.y == 10.0f,
           "brief same-owner reassertion preserves the stable anchor");
 
+    // The same words on another row's button, reached across a gap: the hint goes to that row.
+    NUIComponent::hideRemoteTooltip(&owner);
+    NUIComponent::updateGlobalTooltip(0.25);
+    NUIComponent::showRemoteTooltip("Stable", NUIRect{40.0f, 80.0f, 20.0f, 20.0f}, &owner);
+    check(resumed.active && resumed.position.x == 40.0f && resumed.position.y == 100.0f,
+          "a control's own box moves the hint, though the words are the same");
+
     NUIComponent::hideRemoteTooltip(&owner);
     NUIComponent::updateGlobalTooltip(0.51);
     const auto& cleared = NUIComponent::getGlobalTooltipState();

@@ -124,6 +124,7 @@ PianoRollView::PianoRollView()
     };
     m_ruler->onLoopZoneDrawn = [this](double start, double end) {
         const bool drawn = !m_ruler->movedByItsBar();
+        m_zoneBeforeDraw.reset();
         m_zoneStriped = m_zoneStriped || drawn;
         // Clamped to the pattern, like the scrub: past its end there is only silence to loop. A
         // zone entirely past the end becomes empty, and applyLoopZone drops it.
@@ -138,11 +139,19 @@ PianoRollView::PianoRollView()
         if (bars > 0 && m_toolbar) m_toolbar->requestPatternBars(bars);
     });
     m_ruler->onLoopZonePreview = [this](double start, double end) {
+        if (!m_zoneBeforeDraw) m_zoneBeforeDraw = ZoneLook{m_loopZone, m_zoneStriped};
         m_zoneStriped = m_zoneStriped || !m_ruler->movedByItsBar();
         applyLoopZone(std::make_pair(start, end), false);
     };
     m_ruler->zoneLimitBeat = [this]() { return m_totalDurationBeats; };
+    m_ruler->onLoopZoneAbandoned = [this]() {
+        if (const auto before = std::exchange(m_zoneBeforeDraw, std::nullopt)) {
+            m_zoneStriped = before->striped;
+            applyLoopZone(before->zone, false); // playback never left it
+        }
+    };
     m_ruler->onLoopZoneCleared = [this]() {
+        m_zoneBeforeDraw.reset();
         if (m_loopZone) applyLoopZone(std::nullopt, true);
     };
     m_minimap->onViewChanged = [this](double start, double duration) {

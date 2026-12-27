@@ -117,6 +117,8 @@ bool PianoRollRuler::onMouseEvent(const NUIMouseEvent& event) {
                 onLoopZoneDrawn(start, end);
             } else if (event.button == NUIMouseButton::Right && onLoopZoneCleared) {
                 onLoopZoneCleared(); // a right click, not a drag: it clears the highlight
+            } else if (event.button == NUIMouseButton::Left && onLoopZoneAbandoned) {
+                onLoopZoneAbandoned(); // out and back again: the zone from before the press
             }
         }
         repaint();

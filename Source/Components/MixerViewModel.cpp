@@ -903,6 +903,11 @@ void MixerViewModel::previewFader(uint32_t channelId, float db) {
     graphDirty.emit();
 }
 
+void MixerViewModel::cancelFader() {
+    if (const auto drag = m_faderDrag)
+        setFader(drag->channelId, drag->startVolume > 0.0f ? 20.0f * std::log10(drag->startVolume) : -90.0f);
+}
+
 void MixerViewModel::setFader(uint32_t channelId, float db) {
     const auto drag = std::exchange(m_faderDrag, std::nullopt);
     auto* ch = getChannelById(channelId);

@@ -327,6 +327,13 @@ public:
     void previewSendLevel(uint32_t channelId, uint64_t sendId, float linearGain);
     /// Drops the drag: the exact level it began at comes back, and it is not an edit.
     void cancelSendLevel() { if (const auto drag = m_sendDrag) setSendLevel(drag->channelId, drag->sendId, drag->startGain); }
+    void cancelFader(); ///< the same for a fader: previewFader() is forgotten
+    /// A drag of this level is open: previewed, and not yet kept, dropped or settled. @p sendId 0 is the channel's own fader.
+    /// Whoever holds the mouse asks before ending the drag: after a settle and an undo there is nothing left to keep.
+    bool dragsLevel(uint32_t channelId, uint64_t sendId) const {
+        if (sendId == 0) return m_faderDrag && m_faderDrag->channelId == channelId;
+        return m_sendDrag && m_sendDrag->channelId == channelId && m_sendDrag->sendId == sendId;
+    }
     /// A level still under the mouse becomes an edit, exactly as if it had been let go. Call before anything that treats the
     /// mix as final: saving, undo, redo. The drag goes on from there.
     void settleDrags();

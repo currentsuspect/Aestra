@@ -383,6 +383,12 @@ void testStoppedTimelinePlayheadShowsAndSeeks() {
     expect(near(songBeat(), 13.0), "a click on the ruler moves the song, inside this clip");
     expect(near(editor.getPlayheadBeat(), 5.0), "and the playhead stays there on the next frame");
     expect(editor.view().getLoopZone().has_value(), "the highlight is kept");
+    editor.setVisible(true);
+    expect(editor.wantsEscape(false), "with a highlight, Escape is the piano roll's");
+    editor.view().setLoopZone(std::nullopt);
+    expect(!editor.wantsEscape(false), "with none, a fresh Escape may go to the Arsenal");
+    expect(editor.wantsEscape(true), "but not a held one, which has just cleared the highlight");
+    editor.view().setLoopZone(std::make_pair(1.0, 2.0));
 
     trackManager->setPosition(35.0 * beatSeconds); // the song is in the second clip now
     editor.onUpdate(1.0 / 60.0);
