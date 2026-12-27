@@ -4,6 +4,7 @@
 #include "Commands/EffectCommands.h"
 #include "../AestraCore/include/AestraLog.h"
 #include "Commands/RoutingCommands.h"
+#include "Commands/SetVolumeCommand.h"
 #include "AudioDeviceManager.h"
 #include "../App/ServiceLocator.h"
 #include "../Core/AestraAudioController.h"
@@ -859,6 +860,45 @@ void MixerViewModel::setSendLevel(uint32_t channelId, uint64_t sendId, float lin
         graphDirty.emit();
         projectModified.emit();
     }
+}
+
+namespace {
+float faderVolume(float db) { return db <= -90.0f ? 0.0f : std::pow(10.0f, db / 20.0f); }
+} // namespace
+
+void MixerViewModel::showFader(ChannelViewModel& ch, float db) {
+    ch.faderGainDb = db;
+    if (!m_trackManager) return;
+    if (const auto live = m_trackManager->getContinuousParams()) live->setFaderDb(ch.slotIndex, db); // the strips read this
+}
+
+void MixerViewModel::previewFader(uint32_t channelId, float db) {
+    auto* ch = getChannelById(channelId);
+    if (!ch || !ch->channel || !std::isfinite(db)) return;
+    if (!m_faderDrag || m_faderDrag->channelId != channelId) m_faderDrag = FaderDrag{channelId, ch->channel->getVolume()};
+    db = std::clamp(db, -90.0f, 6.0f);
+    ch->channel->setVolume(faderVolume(db));
+    showFader(*ch, db);
+    graphDirty.emit();
+}
+
+void MixerViewModel::setFader(uint32_t channelId, float db) {
+    const auto drag = std::exchange(m_faderDrag, std::nullopt);
+    auto* ch = getChannelById(channelId);
+    if (!ch || !ch->channel || !std::isfinite(db)) return;
+    auto* mc = ch->channel;
+    db = std::clamp(db, -90.0f, 6.0f);
+    if (drag && drag->channelId == channelId) mc->setVolume(drag->startVolume);
+    showFader(*ch, db);
+    const float volume = faderVolume(db);
+    if (std::abs(volume - mc->getVolume()) > 1e-4f) {
+        if (m_commandHistory && m_trackManager)
+            m_commandHistory->pushAndExecute(std::make_shared<Audio::SetVolumeCommand>(*m_trackManager, *mc, volume));
+        else
+            mc->setVolume(volume);
+        projectModified.emit();
+    }
+    graphDirty.emit();
 }
 
 void MixerViewModel::setSendDestination(uint32_t channelId, uint64_t sendId, uint32_t targetId) {

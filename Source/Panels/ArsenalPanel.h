@@ -103,7 +103,8 @@ public:
     void setOnConfirmPaste(ConfirmDialogRequest callback) { m_onConfirmPaste = std::move(callback); }
     /// The Ctrl keys the panel answers when no text field is being typed in.
     static bool takesCtrlKey(::AestraUI::NUIKeyCode key) {
-        return key == ::AestraUI::NUIKeyCode::A || key == ::AestraUI::NUIKeyCode::C || key == ::AestraUI::NUIKeyCode::V;
+        return key == ::AestraUI::NUIKeyCode::A || key == ::AestraUI::NUIKeyCode::C || key == ::AestraUI::NUIKeyCode::V ||
+               key == ::AestraUI::NUIKeyCode::D;
     }
     
     /** @brief Set the callback used to open a unit editor. */
@@ -288,6 +289,10 @@ private:
     static uint64_t stepSelectionId(UnitID unitId, int step);
     static bool decodeStepSelectionId(uint64_t id, UnitID& unitId, int& step);
 
+    /// Copy the selected units, or only @p clicked when it is not one of them. One undo step; the copies are selected.
+    void duplicateUnits(UnitID clicked);
+    /// Ctrl+D: the selected steps when a row has some, else the selected units.
+    bool duplicateSelection(const ::AestraUI::NUIKeyEvent& event);
     bool removeSelectedUnit();
     bool removeSelectedUnits();
     bool removeSelectedPatterns();

@@ -6,6 +6,7 @@
 #include "PatternBrowserPanel.h"
 #include "Commands/CommandTransaction.h"
 #include "Commands/DeleteUnitCommand.h"
+#include "Commands/DuplicateUnitCommand.h"
 #include "Commands/EditPatternNotesCommand.h"
 #include "Commands/PatternMenuCommands.h"
 #include "../AestraCore/include/AestraLog.h"
@@ -265,6 +266,32 @@ void ArsenalPanel::resetToDefault() {
     if (m_trackManager) ensureDefaultUnit();
     m_scrollY = m_targetScrollY = 0.0f; // the last song's scroll is not this one's
     refreshUnits();
+}
+
+void ArsenalPanel::duplicateUnits(UnitID clicked) {
+    if (!m_trackManager) return;
+    std::vector<UnitID> targets;
+    for (const uint64_t selected : selectedUnitIds()) targets.push_back(selected);
+    if (std::find(targets.begin(), targets.end(), clicked) == targets.end()) targets = {clicked};
+    // The copies and their mixer channels are one undo step (#1435).
+    auto duplicated = duplicateUnitsAsOneStep(*m_trackManager, targets);
+    if (duplicated.copies.empty()) return;
+    m_trackManager->getCommandHistory().pushExecuted(duplicated.step);
+    m_unitSelectionAnchor = duplicated.copies.back();
+    m_patternSelectionAnchor = 0;
+    selectUnits(duplicated.copies, Reason::Command);
+    refreshUnits();
+}
+
+bool ArsenalPanel::duplicateSelection(const ::AestraUI::NUIKeyEvent& event) {
+    if (const UnitID owner = stepOwner(); owner != 0 && !selectedSteps(owner).empty()) {
+        for (const auto& row : m_unitRows)
+            if (row && row->getUnitId() == owner) return row->onKeyEvent(event);
+        return false;
+    }
+    if (selectedUnitIds().empty()) return false;
+    if (!event.repeat) duplicateUnits(selectedUnitIds().back()); // a held key makes one copy, not a rack full
+    return true;
 }
 
 bool ArsenalPanel::removeSelectedUnit() {

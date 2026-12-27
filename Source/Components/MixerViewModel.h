@@ -335,6 +335,12 @@ public:
     using RoutingPlacement = std::pair<uint32_t, std::optional<Audio::MixerChannel::RoutingPosition>>;
     void arrangeRouting(const std::vector<RoutingPlacement>& boxes);
 
+    /// A channel's fader in dB (at or below -90 is silence). One undo step; after previewFader() calls for the same
+    /// channel that step goes back to before the first of them, and setting the value it began at records nothing.
+    void setFader(uint32_t channelId, float db);
+    /// Heard at once, no undo step: every move of a drag. End the drag with setFader().
+    void previewFader(uint32_t channelId, float db);
+
     // Mute / Solo
     void toggleMute(uint32_t channelId);
     void toggleSolo(uint32_t channelId);
@@ -366,6 +372,12 @@ private:
     };
     std::optional<MixDrag> m_mixDrag; ///< an insert's dry/wet being dragged
     std::optional<SendDrag> m_sendDrag; ///< a send level being dragged
+    struct FaderDrag {
+        uint32_t channelId;
+        float startVolume;
+    };
+    std::optional<FaderDrag> m_faderDrag; ///< a channel's fader being dragged
+    void showFader(ChannelViewModel& ch, float db);
 
     /// Stable storage - pointers remain valid across add/remove
     std::vector<std::unique_ptr<ChannelViewModel>> m_channels;
