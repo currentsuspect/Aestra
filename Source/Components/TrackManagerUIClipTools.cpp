@@ -111,8 +111,8 @@ bool TrackManagerUI::handleClipToolMouse(const AestraUI::NUIMouseEvent& event) {
             showRemoteTooltip(over == kKeepPitch ? "Keep pitch\nOff: slower is lower, like tape"
                                                  : clipTools()[static_cast<size_t>(over)].tip,
                               over == kKeepPitch ? m_keepPitchBounds : m_clipToolBounds[static_cast<size_t>(over)], this);
-        else
-            hideRemoteTooltip(this);
+        else if (!m_selectToolHovered && !m_paintToolHovered && !m_splitToolHovered && !m_muteToolHovered)
+            hideRemoteTooltip(this); // straight from Stretch onto Mute, the tooltip is already Mute's
         AestraUI::NUIComponent::setDirty(true);
     }
     if (!event.pressed || over < 0) return false;
