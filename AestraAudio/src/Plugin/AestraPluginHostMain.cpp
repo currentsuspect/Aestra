@@ -1097,8 +1097,9 @@ int main(int argc, char** argv) {
                     << e.key << ':' << e.velocity << ':' << static_cast<int>(e.midi[0]) << ':'
                     << static_cast<int>(e.midi[1]) << ':' << static_cast<int>(e.midi[2]) << ':' << e.block;
             }
-            out << " heard:" << fakeclap::g_state.blocksWithInput; // blocks that brought audio in
             reply(out.str());
+        } else if (command == "TESTHEARD") { // how many blocks brought audio in
+            reply("OK " + std::to_string(fakeclap::g_state.blocksWithInput));
 #endif
 #if defined(AESTRA_ENABLE_TEST_HOOKS) && !defined(_WIN32)
         } else if (command == "TESTFDS") {
