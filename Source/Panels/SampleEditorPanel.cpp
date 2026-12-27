@@ -702,7 +702,7 @@ void SampleEditorPanel::buildUI() {
     m_reverseBtn = std::make_shared<NUIButton>("Reverse");
     m_reverseBtn->setTooltip("Play the sample backwards");
     m_oneShotModeBtn = std::make_shared<NUIButton>("One-Shot");
-    m_oneShotModeBtn->setTooltip("Plays the whole sample, however short the note");
+    m_oneShotModeBtn->setTooltip("Plays the sample once, without repeating");
     m_loopModeBtn = std::make_shared<NUIButton>("Loop");
     m_loopModeBtn->setTooltip("Repeats while the note is held");
     m_pingPongModeBtn = std::make_shared<NUIButton>("Ping-Pong");

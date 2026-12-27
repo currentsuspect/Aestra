@@ -150,6 +150,7 @@ void WindowPanel::setMinimized(bool minimized) {
     if (m_minimized == minimized) return;
     
     m_minimized = minimized;
+    m_minimizeButton->setTooltip(minimized ? "Open it again" : "Roll up to the title bar");
     
     if (m_minimized) {
         // Save current height before minimizing

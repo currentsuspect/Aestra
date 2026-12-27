@@ -471,6 +471,18 @@ int main() {
         rig.release(x - 60, y);
         rig.frame();
         check(near(level(), start), "Escape puts it back");
+        check(!rig.tm.getCommandHistory().canUndo() && rig.tm.getCommandHistory().canRedo(),
+              "and it was not an edit: what was undone before can still be redone");
+
+        const float quiet = std::pow(10.0f, -70.0f / 20.0f); // under the bottom of the drag
+        rig.vm.setSendLevel(lead, send, quiet);
+        rig.frame();
+        rig.move(x, y);
+        rig.press(x, y);
+        rig.move(x + 6, y);
+        rig.release(x + 6, y);
+        check(std::abs(level() - quiet) < 1e-6f, "a nudge too small to change a quiet level does not silence it");
+        rig.frame();
 
         rig.move(x, y);
         rig.press(x, y);

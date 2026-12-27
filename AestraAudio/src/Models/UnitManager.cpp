@@ -403,6 +403,7 @@ UnitID UnitManager::duplicateUnit(UnitID sourceId) {
     dst->routeMode        = src->routeMode;
     dst->bridgeMode       = src->bridgeMode;
     dst->color            = src->color;
+    dst->gain             = src->gain;
     dst->isMuted          = src->isMuted;
     dst->isSolo           = src->isSolo;
     dst->isArmed          = src->isArmed;

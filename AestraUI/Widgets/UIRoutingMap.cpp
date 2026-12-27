@@ -668,6 +668,7 @@ void UIRoutingMap::dragGain(const NUIMouseEvent& event) {
     drag.last = p;
     drag.db = std::clamp(drag.db + travel * ((event.modifiers & NUIModifiers::Shift) ? 0.05f : 0.25f), kBarFloorDb,
                          drag.sendId ? kSendTopDb : kFaderTopDb);
+    drag.changed = true;
     setGain(drag.id, drag.sendId, drag.db <= kBarFloorDb ? kFaderFloorDb : drag.db, true);
     repaint();
 }
@@ -675,7 +676,7 @@ void UIRoutingMap::dragGain(const NUIMouseEvent& event) {
 void UIRoutingMap::cancelGain() {
     if (!m_gainDrag) return;
     const GainDrag drag = *std::exchange(m_gainDrag, std::nullopt);
-    if (drag.moved) setGain(drag.id, drag.sendId, drag.startDb, false);
+    if (drag.changed) setGain(drag.id, drag.sendId, drag.startDb, false);
     repaint();
 }
 
@@ -928,7 +929,7 @@ bool UIRoutingMap::onMouseEvent(const NUIMouseEvent& event) {
         } else if (event.released && event.button == NUIMouseButton::Left) {
             const GainDrag drag = *std::exchange(m_gainDrag, std::nullopt);
             if (!drag.moved) typeGain(drag.id, drag.sendId);
-            else setGain(drag.id, drag.sendId, drag.db <= kBarFloorDb ? kFaderFloorDb : drag.db, false);
+            else if (drag.changed) setGain(drag.id, drag.sendId, drag.db <= kBarFloorDb ? kFaderFloorDb : drag.db, false);
             updateCursor(p);
             repaint();
         }
@@ -1133,7 +1134,7 @@ bool UIRoutingMap::onMouseEvent(const NUIMouseEvent& event) {
         }
         if (m_gainHover) {
             const float db = gainDb(m_gainHover->id, m_gainHover->sendId).value_or(0.0f);
-            m_gainDrag = GainDrag{m_gainHover->id, m_gainHover->sendId, db, std::max(db, kBarFloorDb), false, p};
+            m_gainDrag = GainDrag{m_gainHover->id, m_gainHover->sendId, db, std::max(db, kBarFloorDb), false, false, p};
             return true;
         }
         const int port = hitOutputPort(p);
