@@ -93,6 +93,7 @@ PianoRollView::PianoRollView()
     // No styling here: drawOverlayScrollbar() owns how every scrollbar looks
     // (spec 2 §2), and the pixel thumb floor is enforced by the component.
     m_vScroll->setMinimumThumbSize(0.06);
+    m_vScroll->setFadesAtRest(true);
 
     // Initial default layout config
     m_minimap->setVisible(true);
@@ -101,7 +102,6 @@ PianoRollView::PianoRollView()
     m_hScroll = std::make_shared<NUIScrollbar>(NUIScrollbar::Orientation::Horizontal);
     m_hScroll->setOrientation(NUIScrollbar::Orientation::Horizontal);
     m_hScroll->setMinimumThumbSize(0.06);
-    m_hScroll->setVisible(true);
 
     // Ruler Zoom Callback
     m_ruler->onZoomRequested = [this](float delta, float mouseX) {
@@ -456,8 +456,9 @@ void PianoRollView::layoutChildren() {
     float topTotalH = toolbarH + miniMapH + minimapGap + rulerH;
 
     float keyW = std::max(40.0f, m_keyLaneWidth);
-    const float hScrollH = kOverlayScrollbarThickness; // Horizontal scrollbar row below the grid
-    float contentW = std::max(0.0f, b.width - keyW - sbSize);
+    // The minimap is the horizontal scroll bar; one of its own is shown only when the minimap is off.
+    const float hScrollH = m_showLocalMinimap ? 0.0f : kOverlayScrollbarThickness;
+    float contentW = std::max(0.0f, b.width - keyW); // the vertical bar lies on the grid's edge, not in a strip of its own
     float contentH = std::max(0.0f, b.height - topTotalH - m_controlPanelHeight - hScrollH - kStatusHeight);
 
     // 1. Minimap (Top)
@@ -482,6 +483,7 @@ void PianoRollView::layoutChildren() {
 
     // 5b. H-Scroll (below the grid, spans the content width)
     if (m_hScroll) {
+        m_hScroll->setVisible(!m_showLocalMinimap);
         m_hScroll->setBounds(NUIRect(b.x + keyW, b.y + topTotalH + contentH, contentW, hScrollH));
     }
     

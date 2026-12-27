@@ -12,6 +12,10 @@
 
 namespace AestraUI {
 
+namespace {
+constexpr double kFadeHoldSeconds = 0.9, kFadeInSeconds = 0.08, kFadeOutSeconds = 0.25;
+}
+
 void drawOverlayScrollbar(NUIRenderer& renderer, const NUIRect& gutter, const NUIRect& thumb,
                           const ScrollbarPaintState& state)
 {
@@ -113,7 +117,26 @@ void NUIScrollbar::onUpdate(double deltaTime)
         }
     }
 
+    if (fadesAtRest_) {
+        const bool held = isHovered_ || isDragging_ || hoveredPart_ != Part::None;
+        shownFor_ = held ? kFadeHoldSeconds : std::max(0.0, shownFor_ - deltaTime);
+        const float step = static_cast<float>(deltaTime / (shownFor_ > 0.0 ? kFadeInSeconds : kFadeOutSeconds));
+        const float next = std::clamp(opacity_ + (shownFor_ > 0.0 ? step : -step), 0.0f, 1.0f);
+        if (next != opacity_) {
+            opacity_ = next;
+            setDirty(true);
+        }
+    }
+
     NUIComponent::onUpdate(deltaTime);
+}
+
+void NUIScrollbar::setFadesAtRest(bool fades)
+{
+    fadesAtRest_ = fades;
+    opacity_ = fades ? 0.0f : 1.0f;
+    shownFor_ = 0.0;
+    setDirty(true);
 }
 
 bool NUIScrollbar::onMouseEvent(const NUIMouseEvent& event)
@@ -186,6 +209,7 @@ bool NUIScrollbar::onMouseEvent(const NUIMouseEvent& event)
     }
     else if (event.wheelDelta != 0.0f && bounds.contains(event.position))
     {
+        if (fadesAtRest_) return false; // it lies on the content: the wheel is the content's
         const double direction = (event.wheelDelta > 0.0f) ? -1.0 : 1.0;
         scrollBy(direction * singleStepSize_ * 2.0);
         return true;
@@ -344,7 +368,9 @@ void NUIScrollbar::setCurrentRange(double start, double size)
     double maxStart = rangeLimitStart_ + rangeLimitSize_ - currentRangeSize_;
     maxStart = std::max(maxStart, rangeLimitStart_);  // Ensure max >= min
     
-    currentRangeStart_ = std::clamp(start, rangeLimitStart_, maxStart);
+    const double next = std::clamp(start, rangeLimitStart_, maxStart);
+    if (std::abs(next - currentRangeStart_) > 1e-6) shownFor_ = kFadeHoldSeconds;
+    currentRangeStart_ = next;
     
     updateThumbSize();
     updateThumbPosition();
@@ -518,6 +544,7 @@ void NUIScrollbar::drawThumb(NUIRenderer& renderer)
     if (currentRangeSize_ >= rangeLimitSize_) return; // Content fits: draw nothing at all.
 
     ScrollbarPaintState state;
+    state.opacity = opacity_;
     state.hovered = isHovered_ || hoveredPart_ == Part::Thumb;
     state.pressed = isDragging_ || (isPressed_ && pressedPart_ == Part::Thumb);
     drawOverlayScrollbar(renderer, getTrackRect(), getThumbRect(), state);

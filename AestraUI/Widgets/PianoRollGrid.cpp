@@ -39,15 +39,15 @@ void PianoRollGrid::onRender(NUIRenderer& renderer) {
     for (int pitch = startPitch; pitch >= endPitch; --pitch) {
         const float y = bounds.y + (127 - pitch) * keyHeight_ - scrollY_;
         const NUIRect row(bounds.x, y, bounds.width, keyHeight_);
-        // FD-63, board "A + C": the root's row warm, the scale's rows a step off black, a line under each.
+        // FD-63, board "A + C": the root's row violet, the scale's rows a step off black, a line under each.
         renderer.fillRect(row, PianoRollLook::rowFill(pitch, rootKey_, scaleType_));
         renderer.drawLine(NUIPoint(bounds.x, row.bottom() - 0.5f), NUIPoint(bounds.right(), row.bottom() - 0.5f), 1.0f,
                           PianoRollLook::rowLine(pitch));
     }
 
-    // FD-63 chord-tone rows: over each chord's span, the rows of its tones are banded in the warm accent (board A + C).
+    // FD-63 chord-tone rows: over each chord's span, the rows of its tones carry a quiet violet (PianoRollLook::hintRow).
     if (chords_) {
-        const auto band = theme.getColor("warning").withAlpha(0.10f);
+        const auto band = PianoRollLook::hintRow(PianoRollLook::rowFill(rootKey_ + 2, rootKey_, ScaleType::Major), false);
         for (const auto& c : *chords_) {
             if (c.root < 0 || c.toneMask == 0) continue;
             const float x1 = std::max(bounds.x, bounds.x + static_cast<float>(c.startBeat * pixelsPerBeat_) - scrollX_);
@@ -56,6 +56,7 @@ void PianoRollGrid::onRender(NUIRenderer& renderer) {
             for (int pitch = startPitch; pitch >= endPitch; --pitch) {
                 if (!(c.toneMask & (1u << (pitch % 12)))) continue;
                 const float y = bounds.y + (127 - pitch) * keyHeight_ - scrollY_;
+                if (((pitch - rootKey_) % 12 + 12) % 12 == 0 && scaleType_ != ScaleType::Chromatic) continue; // the root's row already says so
                 renderer.fillRect(NUIRect(x1, y, x2 - x1, keyHeight_ - 1.0f), band);
             }
         }
