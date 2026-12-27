@@ -452,6 +452,12 @@ bool FilePreviewPanel::onMouseEvent(const NUIMouseEvent& event) {
         return false;
     }
 
+    showHints(event, {{playButtonBounds_, "Play or stop"},
+                      {autoPlayBounds_, "Auto play\nPlays a sound as soon as you pick it"},
+                      {followBounds_, "Follow tempo\nPlays loops at the song's speed"},
+                      {addBounds_, "Add\nPuts this sound in the song"},
+                      {scrubberBounds_, "Click to play from there"}});
+
     auto seekFromPosition = [&](const NUIPoint& pos) {
         if (duration_ <= 0.0 || scrubberBounds_.width <= 0.0f) return;
         float relativeX = pos.x - scrubberBounds_.x;

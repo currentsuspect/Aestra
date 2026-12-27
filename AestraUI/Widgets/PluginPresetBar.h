@@ -31,6 +31,7 @@ class NUIRenderer;
 class PluginPresetBar : public PanelTitleAccessory {
 public:
     explicit PluginPresetBar(std::unique_ptr<Aestra::Audio::Presets::PresetSession> session);
+    ~PluginPresetBar() override;
 
     void render(NUIRenderer& renderer, const NUIRect& titleBar) override;
     void renderOverlay(NUIRenderer& renderer, const NUIRect& window) override;

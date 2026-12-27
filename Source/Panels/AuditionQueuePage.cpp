@@ -180,6 +180,9 @@ bool AuditionQueuePage::onMouseEvent(const NUIMouseEvent& event) {
     if (event.type == NUIMouseEventType::Move) {
         const int row = rowAt(p, l);
         const bool clear = count > 0 && l.clear.contains(p);
+        const NUIRect under{l.list.x, l.list.y + static_cast<float>(std::max(0, row)) * kRowH - m_scroll, l.list.width, kRowH};
+        showHints(event, {{clear ? l.clear : NUIRect{}, "Clear\nTakes everything out of the queue"},
+                          {row >= 0 ? removeButton(under) : NUIRect{}, "Remove from the queue"}});
         if (row != m_hover || clear != m_hoverClear) { m_hover = row; m_hoverClear = clear; setDirty(true); }
         if (m_pressed >= 0 && event.pressed) {
             const float dy = p.y - m_pressPos.y;

@@ -238,6 +238,31 @@ void AestraLFOEditor::drawOverlay(NUIRenderer& renderer) {
     if (m_instance) m_division.drawMenu(renderer, *m_instance, hoverPoint(), getBounds());
 }
 
+void AestraLFOEditor::collectHints(std::vector<Hint>& hints) const {
+    if (m_division.open) return;
+    const auto what = [](uint32_t id) -> const char* {
+        switch (id) {
+        case LFO::kTarget: return "Target\nWhat the movement changes";
+        case LFO::kWave: return "Wave\nThe shape of the movement";
+        case LFO::kSyncMode: return "Free or Sync\nSync follows the song's tempo";
+        case LFO::kRateHz: return "Rate\nHow fast it moves";
+        case LFO::kNoteDivision: return "Note length\nOne round of the movement, in the song's tempo";
+        case LFO::kDepth: return "Depth\nHow far it moves";
+        case LFO::kPhase: return "Phase\nWhere in the wave it starts";
+        case LFO::kSmooth: return "Smooth\nRounds off sharp corners, so jumps do not click";
+        default: return nullptr;
+        }
+    };
+    const auto add = [&](const NUIRect& area, uint32_t id) {
+        if (const char* text = what(id)) hints.push_back({area, text});
+    };
+    for (const auto& cell : m_board.cells()) add(cell.rect, cell.spec.param);
+    add(m_target.rect, m_target.param);
+    add(m_wave.rect, m_wave.param);
+    add(m_sync.rect, m_sync.param);
+    if (m_division.enabled) add(m_division.rect, m_division.param);
+}
+
 bool AestraLFOEditor::onMouseEvent(const NUIMouseEvent& event) {
     if (!isVisible()) return false;
     if (AestraPanelWindow::onMouseEvent(event)) return true;

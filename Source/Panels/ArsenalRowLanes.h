@@ -190,6 +190,7 @@ public:
         return true;
     }
     bool drawerOpen() const { return m_drawerUnit != 0; }
+    bool isOpen(const AestraUI::UnitRow& row) const { return m_open.count(row.getUnitId()) > 0; }
     /// Open @p unit's row so its sound strip shows (a folder of sounds was just loaded into it), listing its sounds afresh.
     void reveal(Audio::UnitID unit) { m_open.insert(unit); m_stale.insert(unit); }
 

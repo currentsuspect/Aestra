@@ -348,6 +348,23 @@ void PlatformWindowLinux::getSize(int& width, int& height) const {
         SDL_GetWindowSize(m_window, &width, &height);
 }
 
+WindowPlacement::Rect PlatformWindowLinux::usableScreenArea(const WindowPlacement::Rect& window) const {
+    // The screen the most of it is on; none (a screen that is gone) means the first.
+    int best = 0, bestArea = 0;
+    for (int i = 0; i < SDL_GetNumVideoDisplays(); ++i) {
+        SDL_Rect screen, shared;
+        const SDL_Rect wanted{window.x, window.y, window.width, window.height};
+        if (SDL_GetDisplayBounds(i, &screen) != 0 || !SDL_IntersectRect(&screen, &wanted, &shared)) continue;
+        if (shared.w * shared.h > bestArea) {
+            best = i;
+            bestArea = shared.w * shared.h;
+        }
+    }
+    SDL_Rect usable;
+    if (SDL_GetDisplayUsableBounds(best, &usable) != 0) return {};
+    return {usable.x, usable.y, usable.w, usable.h};
+}
+
 void PlatformWindowLinux::setPosition(int x, int y) {
     if (m_window)
         SDL_SetWindowPosition(m_window, x, y);

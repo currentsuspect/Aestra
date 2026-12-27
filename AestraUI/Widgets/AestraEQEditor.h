@@ -33,6 +33,9 @@ public:
     using AestraPanelWindow::onResize;
     void onResize() { layoutControls(); }
 
+protected:
+    void collectHints(std::vector<Hint>& hints) const override;
+
 private:
     // onMouseEvent decomposition — called by the dispatcher in this order;
     // bool handlers return true when the event was consumed.

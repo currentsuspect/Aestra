@@ -984,6 +984,16 @@ void PlatformWindowWin32::getSize(int& width, int& height) const {
     height = m_height;
 }
 
+WindowPlacement::Rect PlatformWindowWin32::usableScreenArea(const WindowPlacement::Rect& window) const {
+    const RECT wanted{window.x, window.y, window.x + window.width, window.y + window.height};
+    MONITORINFO info{};
+    info.cbSize = sizeof(info);
+    if (!GetMonitorInfo(MonitorFromRect(&wanted, MONITOR_DEFAULTTONEAREST), &info)) return {};
+    const RECT& work = info.rcWork;
+    return {static_cast<int>(work.left), static_cast<int>(work.top), static_cast<int>(work.right - work.left),
+            static_cast<int>(work.bottom - work.top)};
+}
+
 void PlatformWindowWin32::setPosition(int x, int y) {
     SetWindowPos(m_hwnd, nullptr, x, y, 0, 0, SWP_NOSIZE | SWP_NOZORDER);
 }

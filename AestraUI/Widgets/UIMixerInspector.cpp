@@ -1016,6 +1016,9 @@ bool UIMixerInspector::onMouseEvent(const NUIMouseEvent& event)
                               {seen(m_addFxRect), "Send a copy of this channel to another one"},
                               {seen(m_addSidechainRect), "Sidechain\nLets this channel duck or trigger another one"}});
         else hideRemoteTooltip(this);
+        if (!inView) // a control scrolled under the header has no hint there
+            for (const auto& child : kids)
+                if (child != m_mainOutputDropdown && child != m_ioInputDropdown) hideRemoteTooltip(child.get());
         if (monHover != m_hoveredMonitor) { m_hoveredMonitor = monHover; repaint(); }
         const bool addHover = (m_viewModel && m_viewModel->getSelectedChannel()) && m_addFxRect.contains(event.position);
         const bool sidechainHover =

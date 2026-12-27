@@ -312,7 +312,9 @@ public:
     };
     /// For a component that draws several controls itself: call it with every mouse event. Shows the hint of the first
     /// area under the pointer, and takes this component's own hint away when there is none.
-    void showHints(const NUIMouseEvent& event, std::initializer_list<Hint> hints);
+    void showHints(const NUIMouseEvent& event, std::initializer_list<Hint> hints) { showHints(event, hints.begin(), hints.size()); }
+    void showHints(const NUIMouseEvent& event, const std::vector<Hint>& hints) { showHints(event, hints.data(), hints.size()); }
+    void showHints(const NUIMouseEvent& event, const Hint* hints, size_t count);
     /**
      * @brief A dropdown, menu or picker tells the tooltip system it is open (or closed).
      *

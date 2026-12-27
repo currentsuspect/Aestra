@@ -60,6 +60,9 @@ public:
     // For tests and the screenshot recipe: the session the screen draws.
     const Aestra::Plugins::RumbleFindSession& session() const { return *m_session; }
 
+protected:
+    void collectHints(std::vector<Hint>& hints) const override;
+
 private:
     enum class Handle { None, Length, Drop };
 
