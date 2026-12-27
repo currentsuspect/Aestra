@@ -130,19 +130,20 @@ std::vector<AudioDeviceInfo> AudioDeviceManager::getDevicesLocked() const {
     if (m_activeDriver && !onSafetyDriverLocked()) {
         return m_activeDriver->getDevices();
     }
-    // On the silent safety driver its one made-up output is no use to anybody: list what could be heard instead, so
-    // the settings offer a real device to pick (and picking it opens it).
-    if (m_activeDriver) {
-        for (const auto& driver : m_drivers) {
-            if (!driver || driver->getDriverType() == AudioDriverType::DUMMY || !driver->isAvailable()) {
-                continue;
-            }
-            auto devices = driver->getDevices();
-            if (std::any_of(devices.begin(), devices.end(),
-                            [](const AudioDeviceInfo& device) { return device.maxOutputChannels > 0; })) {
-                return devices;
-            }
+    // Nothing is open yet, or only the silent safety driver, whose one made-up output is no use to anybody: list what
+    // could be heard. The first driver is not enough: on Windows that is ASIO, which says it is available on every PC
+    // and has no devices on one without an ASIO driver, so Aestra started with no sound there (beta report, 27 Dec 2026).
+    for (const auto& driver : m_drivers) {
+        if (!driver || driver->getDriverType() == AudioDriverType::DUMMY || !driver->isAvailable()) {
+            continue;
         }
+        auto devices = driver->getDevices();
+        if (std::any_of(devices.begin(), devices.end(),
+                        [](const AudioDeviceInfo& device) { return device.maxOutputChannels > 0; })) {
+            return devices;
+        }
+    }
+    if (m_activeDriver) {
         return m_activeDriver->getDevices();
     }
     for (const auto& driver : m_drivers) {

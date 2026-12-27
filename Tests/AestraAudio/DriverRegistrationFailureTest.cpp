@@ -41,6 +41,21 @@ std::unique_ptr<AudioDeviceManager> managerWithOnlyTheSilentDriver() {
     return manager;
 }
 
+// A driver that says it is available, with the devices it is given: ASIO on a PC without one has none.
+class ListedDriver : public DummyAudioDriver {
+public:
+    ListedDriver(AudioDriverType type, std::vector<AudioDeviceInfo> devices) : m_type(type), m_devices(std::move(devices)) {}
+    AudioDriverType getDriverType() const override { return m_type; }
+    std::vector<AudioDeviceInfo> getDevices() override { return m_devices; }
+    bool openStream(const AudioStreamConfig& config, AudioCallback callback, void* userData) override {
+        return !m_devices.empty() && DummyAudioDriver::openStream(config, callback, userData);
+    }
+
+private:
+    AudioDriverType m_type;
+    std::vector<AudioDeviceInfo> m_devices;
+};
+
 AudioStreamConfig silentConfig(AudioDeviceManager& manager) {
     AudioStreamConfig config;
     config.sampleRate = 48000;
@@ -109,6 +124,27 @@ int main() {
               "a new initialization does not keep a fallback reason built from the previous cause");
         manager->shutdown();
 #endif
+    }
+
+    {
+        // Windows without an ASIO driver (beta report, 27 Dec 2026): ASIO comes first, is "available" and lists nothing.
+        AudioDeviceInfo speakers;
+        speakers.id = 0;
+        speakers.name = "Speakers";
+        speakers.maxOutputChannels = 2;
+        speakers.isDefaultOutput = true;
+        speakers.supportedSampleRates = {48000};
+        auto manager = std::make_unique<AudioDeviceManager>();
+        manager->initialize(false);
+        manager->addDriver(std::make_unique<ListedDriver>(AudioDriverType::ASIO_EXTERNAL, std::vector<AudioDeviceInfo>{}));
+        manager->addDriver(std::make_unique<ListedDriver>(AudioDriverType::WASAPI_SHARED, std::vector<AudioDeviceInfo>{speakers}));
+        manager->addDriver(std::make_unique<DummyAudioDriver>());
+        const auto devices = manager->getDevices();
+        check(devices.size() == 1 && devices[0].name == "Speakers", "no ASIO driver: Windows' own devices are listed");
+        check(manager->getDefaultOutputDevice().name == "Speakers", "and the default output is one of them");
+        check(manager->openStream(silentConfig(*manager), silentCallback, nullptr), "and it opens");
+        check(manager->getActiveDriverType() == AudioDriverType::WASAPI_SHARED, "on the real driver, not the silent one");
+        manager->closeStream();
     }
 
     if (g_failures > 0) {
