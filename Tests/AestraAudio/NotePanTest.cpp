@@ -196,6 +196,26 @@ void clapSynth(const char* helper) {
     }
     check(got.find(" 0:10:0:0:60:0.787402:") != std::string::npos && got.find(" 4:10:0:0:60:1:") != std::string::npos,
           "the note arrives, then its pan as a note expression (" + got + ")");
+
+    // Play: All Sound Off and the first note at once. Surge silences the whole block that carries the former.
+    MidiBuffer play;
+    const uint8_t soundOff[3] = {0xB0, 120, 0};
+    play.addEvent(0, soundOff, 3);
+    on(play, 0, 62);
+    created->process(in, out, 2, 2, 256, &play);
+    for (int i = 0; i < 100 && got.rfind("OK 4", 0) != 0; ++i) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+        got = instance.sendRawCommandForTest("TESTNOTES");
+    }
+    // The block number is the last field of an event.
+    const auto blockOf = [&](const std::string& event) {
+        const size_t at = got.find(event);
+        if (at == std::string::npos) return -1;
+        const std::string token = got.substr(at + 1, got.find(' ', at + 1) - at - 1);
+        return std::stoi(token.substr(token.rfind(':') + 1));
+    };
+    const int ended = blockOf(" 1:0:0:0:60:"), started = blockOf(" 0:0:0:0:62:");
+    check(ended > 0 && started > ended, "a first note is not in the block that silences the plugin (" + got + ")");
 }
 } // namespace
 

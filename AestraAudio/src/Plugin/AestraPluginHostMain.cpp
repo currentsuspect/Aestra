@@ -1087,14 +1087,14 @@ int main(int argc, char** argv) {
         } else if (command == "TESTNOTES") {
             // Dump the events the fake CLAP plugin actually received through
             // process.in_events (#244). Format: "OK <n>" then one token per event:
-            //   type:time:port:channel:key:velocity:m0:m1:m2
+            //   type:time:port:channel:key:velocity:m0:m1:m2:block
             // (channel/key/velocity are the note fields; m0..m2 the raw MIDI bytes).
             std::ostringstream out;
             out << "OK " << fakeclap::g_state.events.size();
             for (const auto& e : fakeclap::g_state.events) {
                 out << ' ' << e.type << ':' << e.time << ':' << e.portIndex << ':' << e.channel << ':'
                     << e.key << ':' << e.velocity << ':' << static_cast<int>(e.midi[0]) << ':'
-                    << static_cast<int>(e.midi[1]) << ':' << static_cast<int>(e.midi[2]);
+                    << static_cast<int>(e.midi[1]) << ':' << static_cast<int>(e.midi[2]) << ':' << e.block;
             }
             reply(out.str());
 #endif
