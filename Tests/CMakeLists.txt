@@ -6454,6 +6454,7 @@ if(AESTRA_ENABLE_UI)
         ${CMAKE_SOURCE_DIR}/Source/Components/BrowserLibrary.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/BrowserLibraryIndex.cpp
     )
+    aestra_utf8_file_names(FileBrowserLibraryTest) # as the app
     target_link_libraries(FileBrowserLibraryTest PRIVATE
         AestraUI_Core AestraUI_Platform AestraUI_OpenGL AestraAudio AestraCore AestraPlat)
     target_include_directories(FileBrowserLibraryTest PRIVATE

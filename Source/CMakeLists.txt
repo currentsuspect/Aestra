@@ -262,6 +262,7 @@ set(Aestra_SOURCES
 
 
 add_executable(Aestra ${Aestra_SOURCES})
+aestra_utf8_file_names(Aestra)
 
 if(AESTRA_ENABLE_TEST_LICENSES)
 	target_compile_definitions(Aestra PRIVATE AESTRA_ENABLE_TEST_LICENSES=1)

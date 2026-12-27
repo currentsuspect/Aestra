@@ -121,12 +121,11 @@ std::vector<FileItem> FileBrowser::scanDirectory(const std::string& path, int de
 
             const auto& entry = *it;
 
-            const std::string name = entry.path().filename().string();
+            std::string name, entryPath;
+            if (!BrowserLibrary::readName(entry.path(), name, entryPath)) continue; // the rest of the folder still shows
             if (!showHidden && !name.empty() && name[0] == '.') {
                 continue;
             }
-
-            const std::string entryPath = entry.path().string();
 
             // --- SMART FILTER APPLIED HERE ---
             // If it's not a directory and not in our whitelist, skip it.

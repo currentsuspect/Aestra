@@ -145,6 +145,14 @@ if(WIN32)
     add_compile_definitions(NOMINMAX)
 endif()
 
+# File names are UTF-8 text in Aestra. Windows hands a program its old regional code page unless it asks for UTF-8, and there a
+# name with an emoji or a foreign letter cannot be written: std::filesystem::path::string() throws. (Windows 10 1903 and later.)
+function(aestra_utf8_file_names target)
+    if(MSVC)
+        target_sources(${target} PRIVATE ${CMAKE_SOURCE_DIR}/cmake/aestra-utf8.manifest)
+    endif()
+endfunction()
+
 add_subdirectory(AestraCore)
 
 if(AESTRA_PLATFORM_LINUX)
