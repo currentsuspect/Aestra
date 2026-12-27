@@ -82,7 +82,7 @@ int main(int argc, char** argv) {
     info.vendor = "stress";
     info.version = "1";
     info.category = "Instrument";
-    info.format = PluginFormat::CLAP;
+    info.format = std::string(pluginPath).find(".vst3") != std::string::npos ? PluginFormat::VST3 : PluginFormat::CLAP;
     info.type = PluginType::Instrument;
     info.path = pluginPath;
     info.numAudioInputs = 0;

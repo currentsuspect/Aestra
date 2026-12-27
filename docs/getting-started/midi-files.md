@@ -8,7 +8,7 @@ Both commands live in the **File** menu.
 
 ## Import MIDI File...
 
-**File → Import MIDI File...** turns a MIDI file into patterns.
+**File → Import → MIDI file...** turns a MIDI file into patterns.
 
 - **One pattern per MIDI track that has notes.** Each track becomes a pattern in the Arsenal, named
   after the track. A track with no name takes the file's name (`Song`, `Song 2`, ...).
