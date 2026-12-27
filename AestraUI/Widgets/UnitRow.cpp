@@ -272,13 +272,13 @@ void UnitRow::drawDragHandle(NUIRenderer& renderer, const NUIRect& bounds) {
 }
 
 // A lettered key as the board draws it: a filled key, no outline, solid in its colour when on.
-static void drawKey(NUIRenderer& renderer, const NUIRect& bounds, const char* label, bool active, const UnitRowLook::Row& look, const NUIColor& on) {
+static void drawKey(NUIRenderer& renderer, const NUIRect& bounds, const char* label, bool active, const UnitRowLook::Row& look, const NUIColor& on, const NUIColor& letter) {
     renderer.fillRoundedRect(bounds, buttonRadius(bounds.height), active ? on : look.keyFill);
-    renderer.drawTextCentered(label, bounds, 10.0f, active ? look.keyOnLabel : look.keyLabel);
+    renderer.drawTextCentered(label, bounds, 10.0f, active ? letter : look.keyLabel);
 }
 
-void UnitRow::drawMuteIcon(NUIRenderer& renderer, const NUIRect& bounds, bool active, bool engaged) { drawKey(renderer, bounds, "M", active, m_look, m_look.muteFill); }
-void UnitRow::drawSoloIcon(NUIRenderer& renderer, const NUIRect& bounds, bool active, bool engaged) { drawKey(renderer, bounds, "S", active, m_look, m_look.soloFill); }
+void UnitRow::drawMuteIcon(NUIRenderer& renderer, const NUIRect& bounds, bool active, bool engaged) { drawKey(renderer, bounds, "M", active, m_look, m_look.muteFill, m_look.muteLabel); }
+void UnitRow::drawSoloIcon(NUIRenderer& renderer, const NUIRect& bounds, bool active, bool engaged) { drawKey(renderer, bounds, "S", active, m_look, m_look.soloFill, m_look.soloLabel); }
 
 std::array<NUIRect, 3> UnitRow::controlPillRects(const NUIRect& controlBounds) const {
     // The mock: M and S close the row's head; the output chip ends the row. The control rect starts 42 px in, in
