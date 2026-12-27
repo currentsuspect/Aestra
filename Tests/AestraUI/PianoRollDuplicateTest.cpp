@@ -237,6 +237,37 @@ int main() {
         check(commits == 0 && view.getNotes().size() == 1, "nothing selected, nothing happens");
     }
 
+    std::cout << "[8b] in the real view: Ctrl+L stops where the music loops, not at the next grid line after it\n";
+    {
+        PianoRollView view;
+        view.setBounds({0.0f, 0.0f, 900.0f, 600.0f});
+        view.onResize(900, 600);
+        view.setBeatsPerBar(4);
+        view.setTotalDurationBeats(20.0); // five bars
+        view.setViewWindow(0.0, 20.0);
+        view.setSnap(SnapGrid::Bar);
+        NUIKeyEvent ctrlL;
+        ctrlL.keyCode = NUIKeyCode::L;
+        ctrlL.pressed = true;
+        ctrlL.modifiers = NUIModifiers::Ctrl;
+        const auto endOf = [&](size_t i) { return view.getNotes()[i].startBeat + view.getNotes()[i].durationBeats; };
+        view.setNotes({note(60, 16.0, 0.5, true), note(62, 19.0, 0.5, true), note(65, 19.0, 0.25, true)});
+        view.onKeyEvent(ctrlL);
+        check(near(endOf(0), 19.0) && near(endOf(1), 20.0) && near(endOf(2), 20.0), "the last chord ends with the fifth bar");
+        view.onKeyEvent(ctrlL);
+        check(near(endOf(1), 20.0) && near(endOf(2), 20.0), "pressed again, it stays there");
+
+        view.setLoopZone(std::make_pair(4.0, 8.0));
+        view.setNotes({note(60, 6.0, 0.5, true), note(62, 9.0, 0.5, false), note(64, 18.0, 0.5, true)});
+        view.onKeyEvent(ctrlL);
+        check(near(endOf(0), 8.0), "inside a loop drawn on the ruler, it ends with that loop");
+        check(near(endOf(2), 20.0), "a note outside it still ends with the pattern");
+        view.setLoopZone(std::nullopt);
+        view.setNotes({note(60, 6.0, 0.5, true), note(62, 9.0, 0.5, false)});
+        view.onKeyEvent(ctrlL);
+        check(near(endOf(0), 9.0), "with the loop cleared, it reaches the next note again");
+    }
+
     std::cout << "[9] the highlight clears two ways: a left press outside it, or a right press\n";
     {
         PianoRollView view;
