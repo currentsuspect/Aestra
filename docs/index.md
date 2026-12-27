@@ -40,7 +40,7 @@ Core, platform, audio, UI, and app layers are split into distinct modules with s
 <div class="feature-card" markdown="1">
 <span class="icon">🧩</span>
 ### Source Available
-The public repo is intended for transparency, contribution, and engineering collaboration under ASSAL v1.1.
+The public repo is intended for transparency, contribution, and engineering collaboration under ASSAL v1.2.
 </div>
 
 <div class="feature-card" markdown="1">
@@ -326,7 +326,7 @@ Aestra is built by musicians, for musicians. Your feedback, contributions, and s
 
 ## 📜 License
 
-Aestra is licensed under the **Aestra Studios Source-Available License (ASSAL) v1.1**.
+Aestra is licensed under the **Aestra Studios Source-Available License (ASSAL) v1.2**.
 
 The source code is publicly visible for transparency and education, but is **NOT open-source**. All rights reserved by Dylan Makori / Aestra Studios.
 
