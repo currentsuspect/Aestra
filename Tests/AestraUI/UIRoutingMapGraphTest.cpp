@@ -6,6 +6,7 @@
 // routing change.
 
 #include "MixerViewModel.h"
+#include "NUITextInput.h"
 #include "RoutingGraphLayout.h"
 #include "UIRoutingMap.h"
 
@@ -359,6 +360,66 @@ int main() {
                 most = std::max(most, rig.root->getChildren().size());
             }
         check(most > resting && most <= resting + 1, "one menu at a time (" + std::to_string(most - resting) + ")");
+    }
+
+    std::cout << "[11] the gain on the opened card\n"; // owner, 2026-12-27: a press on it went to the graph behind
+    {
+        using AestraUI::NUIMouseEventType;
+        Rig rig;
+        const uint32_t kick = rig.add("Kick"), bus = rig.add("Bus");
+        rig.tm.getChannelById(kick)->setMainOutputId(bus);
+        rig.frame();
+        rig.frame();
+        rig.vm.setSelectedChannelId(static_cast<int32_t>(kick));
+        rig.frame();
+        check(rig.map->gainRect().isEmpty(), "no card, no gain, until you zoom in");
+        const auto box = rig.map->boxRect(kick);
+        for (int i = 0; i < 12; ++i)
+            rig.mouse(NUIMouseEventType::Scroll, box.x + 5, box.y + 5, AestraUI::NUIMouseButton::None, false, false, AestraUI::NUIModifiers::None, 1.0f);
+        rig.frame();
+        const auto g = rig.map->gainRect();
+        check(!g.isEmpty(), "the zoomed-in card shows its gain");
+        const float x = g.x + g.width * 0.5f, y = g.y + g.height * 0.5f;
+        const auto volume = [&] { return rig.tm.getChannelById(kick)->getVolume(); };
+        const auto near = [](float a, float b) { return std::abs(a - b) < 0.01f; };
+        const auto before = rig.map->boxRect(kick);
+        const auto stayed = [&] { return near(rig.map->boxRect(kick).x, before.x) && !rig.map->arranged() && rig.vm.getSelectedChannelId() == static_cast<int32_t>(kick); };
+        const float start = volume();
+        const auto dragLeft = [&] {
+            rig.move(x, y);
+            rig.press(x, y);
+            for (int i = 1; i <= 10; ++i) rig.move(x - 6.0f * i, y);
+        };
+
+        dragLeft();
+        const float heard = volume();
+        check(heard < start * 0.5f, "dragging it left is heard at once (" + std::to_string(heard) + ")");
+        rig.release(x - 60, y);
+        rig.frame();
+        check(near(volume(), heard) && stayed(), "letting go keeps it; the box and the view did not move");
+        check(rig.tm.getCommandHistory().undo() && near(volume(), start), "one undo goes back to before the drag");
+        check(!rig.tm.getCommandHistory().canUndo(), "the drag was one step");
+        rig.vm.previewFader(kick, 0.0f);
+        rig.vm.setFader(kick, 20.0f * std::log10(start));
+
+        dragLeft();
+        AestraUI::NUIKeyEvent esc;
+        esc.keyCode = AestraUI::NUIKeyCode::Escape;
+        esc.pressed = true;
+        rig.map->onKeyEvent(esc);
+        rig.release(x - 60, y);
+        check(near(volume(), start) && !rig.tm.getCommandHistory().canUndo(), "Escape puts it back and records nothing");
+
+        rig.press(x, y);
+        rig.release(x, y);
+        check(rig.map->editingGain() && stayed(), "a click opens the field to type in");
+        auto* field = dynamic_cast<AestraUI::NUITextInput*>(rig.map->getChildren().back().get());
+        check(field != nullptr, "the field is there");
+        if (field) field->setText("-6");
+        rig.press(700, 420); // a press elsewhere keeps it
+        rig.release(700, 420);
+        check(!rig.map->editingGain() && near(volume(), 0.501f), "-6 is typed and kept (" + std::to_string(volume()) + ")");
+        check(rig.tm.getCommandHistory().undo() && near(volume(), start), "and undone in one step");
     }
 
     std::cout << "[12] moving around and arranging\n";

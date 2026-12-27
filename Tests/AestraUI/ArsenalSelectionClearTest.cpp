@@ -96,9 +96,44 @@ void testPastePads() {
     arsenal->onKeyEvent(ctrl(K::V));
     check(pads(*tm, pattern, kick) == 3 && asked == 2, "a copy of an empty unit wipes nothing");
 }
+
+// Owner, 2026-12-27: Ctrl+D in the Arsenal duplicates the selected sound, or every selected sound.
+void testDuplicateKey() {
+    using namespace Aestra::Audio;
+    using K = AestraUI::NUIKeyCode;
+    auto tm = std::make_shared<TrackManager>();
+    auto& units = tm->getUnitManager();
+    units.createUnit("Kick", UnitType::Sampler);
+    const UnitID snare = units.createUnit("Snare", UnitType::Sampler);
+    units.createUnit("Hat", UnitType::Sampler);
+    auto arsenal = std::make_shared<ArsenalPanel>(tm);
+    arsenal->setBounds({260.0f, 90.0f, 1100.0f, 670.0f});
+    arsenal->setVisible(true);
+    arsenal->refreshUnits();
+    const auto count = [&] { return units.getAllUnitIDs().size(); };
+    check(ArsenalPanel::takesCtrlKey(K::D), "the app hands the panel Ctrl+D");
+    check(!arsenal->onKeyEvent(ctrl(K::D)) && count() == 3, "with nothing selected Ctrl+D is left for the timeline");
+
+    arsenal->setSelectedUnit(snare);
+    check(arsenal->onKeyEvent(ctrl(K::D)) && count() == 4, "Ctrl+D copies the selected sound");
+    const UnitID copy = arsenal->getSelectedUnitId();
+    check(copy != snare && units.getUnit(copy) != nullptr, "and the copy is selected");
+    auto held = ctrl(K::D);
+    held.repeat = true;
+    check(arsenal->onKeyEvent(held) && count() == 4, "holding the key does not fill the rack");
+    tm->getCommandHistory().undo();
+    arsenal->refreshUnits();
+    check(count() == 3, "one undo takes the copy away");
+
+    arsenal->onKeyEvent(ctrl(K::A));
+    check(arsenal->onKeyEvent(ctrl(K::D)) && count() == 6, "with three selected it copies all three");
+    tm->getCommandHistory().undo();
+    check(count() == 3, "in one undo step");
+}
 } // namespace
 
 int main() {
+    testDuplicateKey();
     testPastePads();
     using namespace Aestra::Audio;
 

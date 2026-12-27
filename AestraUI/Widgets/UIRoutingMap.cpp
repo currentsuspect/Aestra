@@ -15,6 +15,7 @@
 #include <cmath>
 #include <functional>
 #include <unordered_set>
+#include <utility>
 
 namespace AestraUI {
 
@@ -37,6 +38,16 @@ constexpr float kWireHit = 6.0f;
 constexpr float kDragStart = 5.0f;   // a press that travels less is a click
 constexpr float kSnap = 8.0f;        // boxes settle on an 8 unit grid (rows and columns are multiples of it)
 constexpr float kWorldLimit = 8000.0f;
+// The opened card, in pixels
+constexpr float kCardMinW = 280.0f;
+constexpr float kCardHeadH = 48.0f;
+constexpr float kCardLabelH = 26.0f;
+constexpr float kCardRowH = 32.0f;
+constexpr float kCardOutputH = 62.0f;
+constexpr float kCardBarW = 72.0f;
+constexpr float kBarFloorDb = -60.0f; // the bar's left end
+constexpr float kFaderFloorDb = -90.0f; // silence, as on the mixer's faders
+constexpr float kFaderTopDb = 6.0f;
 constexpr float kEdgeZone = 36.0f;   // a drag this close to the edge scrolls
 constexpr float kEdgeSpeed = 900.0f; // px per second at the very edge
 constexpr uint32_t kNoOutput = 0xFFFFFFFFu;
@@ -249,6 +260,7 @@ void UIRoutingMap::onUpdate(double deltaTime) {
         m_lastVmSelection = vmSel;
         selectChannel(vmSel > 0 ? static_cast<uint32_t>(vmSel) : 0);
     }
+    closeStrayGainEntry();
     refreshLiveState();
     scrollAtEdge(static_cast<float>(deltaTime));
 
@@ -444,6 +456,8 @@ void UIRoutingMap::commitMove() {
 }
 
 void UIRoutingMap::letGo() {
+    cancelGain();
+    m_gainEntry.commit();
     if (m_moving) cancelMove();
     m_patching = m_panning = m_searchOpen = false;
     m_patchWire.reset();
@@ -513,7 +527,9 @@ void UIRoutingMap::updateCursor(const NUIPoint& p) {
     if (!m_platformBridge) return;
     const Geometry g = geometry();
     std::optional<NUICursorStyle> style;
-    if (m_moving || m_panning || m_patching) style = m_cursorClaim.inside(NUICursorStyle::Grabbing);
+    const auto card = openCard();
+    if (m_gainDrag || (card && card->gain.contains(p))) style = m_cursorClaim.inside(NUICursorStyle::ResizeEW);
+    else if (m_moving || m_panning || m_patching) style = m_cursorClaim.inside(NUICursorStyle::Grabbing);
     else if (g.canvas.contains(p) && !overRail(p))
         style = m_cursorClaim.inside(hitOutputPort(p) >= 0 ? NUICursorStyle::Crosshair : NUICursorStyle::Grab);
     else style = m_cursorClaim.outside();
@@ -521,7 +537,7 @@ void UIRoutingMap::updateCursor(const NUIPoint& p) {
 }
 
 void UIRoutingMap::onMouseLeave() {
-    if (m_platformBridge && !m_moving && !m_panning && !m_patching)
+    if (m_platformBridge && !m_moving && !m_panning && !m_patching && !m_gainDrag)
         if (const auto style = m_cursorClaim.outside()) m_platformBridge->setCursorStyle(*style);
     NUIComponent::onMouseLeave();
 }
@@ -560,6 +576,7 @@ float UIRoutingMap::railPortY(float y) const {
 
 int UIRoutingMap::hitNode(const NUIPoint& p) const {
     if (!geometry().canvas.contains(p)) return -1;
+    if (const auto card = openCard(); card && card->rect.contains(p)) return card->node; // it lies over its neighbours
     for (int i = static_cast<int>(m_nodes.size()) - 1; i >= 0; --i)
         if (nodeRect(m_nodes[i]).contains(p)) return i;
     return -1;
@@ -567,7 +584,10 @@ int UIRoutingMap::hitNode(const NUIPoint& p) const {
 
 int UIRoutingMap::hitOutputPort(const NUIPoint& p) const {
     if (!geometry().canvas.contains(p)) return -1;
+    const auto card = openCard();
+    const int only = card && card->rect.contains(p) ? card->node : -1; // no port behind the card answers
     for (int i = 0; i < static_cast<int>(m_nodes.size()); ++i) {
+        if (only >= 0 && i != only) continue;
         const NUIPoint o = outputPort(m_nodes[i]);
         if (std::abs(p.x - o.x) <= kPortHit && std::abs(p.y - o.y) <= kPortHit) return i;
     }
@@ -607,6 +627,72 @@ bool UIRoutingMap::overRail(const NUIPoint& p) const {
 
 bool UIRoutingMap::refuses(uint32_t id) const {
     return std::find(m_patchRefused.begin(), m_patchRefused.end(), id) != m_patchRefused.end();
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// The opened card
+
+std::optional<UIRoutingMap::Card> UIRoutingMap::openCard() const {
+    if (m_zoom < 1.4f || m_patching || m_selectedId == 0 || !m_viewModel) return std::nullopt;
+    const auto* ch = m_viewModel->getChannelById(m_selectedId);
+    Card card;
+    for (size_t i = 0; i < m_nodes.size(); ++i)
+        if (m_nodes[i].id == m_selectedId) card.node = static_cast<int>(i);
+    if (!ch || card.node < 0) return std::nullopt;
+    size_t inserts = 0;
+    for (const auto& ins : ch->inserts) inserts += !ins.isEmpty && !ins.name.empty();
+    const NUIRect box = nodeRect(m_nodes[static_cast<size_t>(card.node)]);
+    card.outputY = kCardHeadH + kCardLabelH + static_cast<float>(std::max<size_t>(1, inserts)) * kCardRowH;
+    card.rect = {box.x, box.y, std::max(box.width, kCardMinW), card.outputY + kCardOutputH};
+    card.outputY += box.y;
+    card.bar = {card.rect.right() - 16.0f - kCardBarW, card.outputY + 38.0f, kCardBarW, 6.0f};
+    card.gain = {card.bar.x - 82.0f, card.outputY + 27.0f, kCardBarW + 90.0f, 28.0f};
+    return card;
+}
+
+NUIRect UIRoutingMap::gainRect() const {
+    const auto card = openCard();
+    return card ? card->gain : NUIRect{0, 0, 0, 0};
+}
+
+void UIRoutingMap::dragGain(const NUIMouseEvent& event) {
+    auto& drag = *m_gainDrag;
+    const NUIPoint& p = event.position;
+    if (!drag.moved) { // a press that travels less is a click, which types
+        drag.moved = std::abs(p.x - drag.last.x) + std::abs(p.y - drag.last.y) > kDragStart;
+        if (drag.moved) drag.last = p;
+        return;
+    }
+    // Right and up are louder. Shift is fine. The bottom of the bar is silence.
+    const float travel = (p.x - drag.last.x) - (p.y - drag.last.y);
+    drag.last = p;
+    drag.db = std::clamp(drag.db + travel * ((event.modifiers & NUIModifiers::Shift) ? 0.05f : 0.25f), kBarFloorDb, kFaderTopDb);
+    if (m_viewModel) m_viewModel->previewFader(drag.id, drag.db <= kBarFloorDb ? kFaderFloorDb : drag.db);
+    repaint();
+}
+
+void UIRoutingMap::cancelGain() {
+    if (!m_gainDrag) return;
+    const GainDrag drag = *std::exchange(m_gainDrag, std::nullopt);
+    if (drag.moved && m_viewModel) m_viewModel->setFader(drag.id, drag.startDb);
+    repaint();
+}
+
+void UIRoutingMap::typeGain(uint32_t id) {
+    const auto card = openCard();
+    const auto* ch = m_viewModel ? m_viewModel->getChannelById(id) : nullptr;
+    if (!card || !ch) return;
+    m_gainEntryAt = {card->gain.x, card->gain.y, 78.0f, card->gain.height};
+    m_gainEntry.onCommit = [this, id](std::optional<float> db) {
+        if (m_viewModel) m_viewModel->setFader(id, db.value_or(kFaderFloorDb));
+    };
+    m_gainEntry.open(*this, m_gainEntryAt, ch->faderGainDb, kFaderFloorDb, m_accent);
+}
+
+void UIRoutingMap::closeStrayGainEntry() {
+    if (!m_gainEntry.isOpen()) return;
+    const NUIRect at = gainRect(); // the view moved, zoomed out or another track was picked: keep what was typed
+    if (std::abs(at.x - m_gainEntryAt.x) > 0.5f || std::abs(at.y - m_gainEntryAt.y) > 0.5f) m_gainEntry.commit();
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -785,6 +871,24 @@ void UIRoutingMap::openNodeMenu(const NUIPoint& at, uint32_t channelId) {
 
 bool UIRoutingMap::onMouseEvent(const NUIMouseEvent& event) {
     const NUIPoint& p = event.position;
+    if (m_gainEntry.isOpen()) {
+        if (m_gainEntry.onMouseEvent(event)) return true;
+        if (event.type == NUIMouseEventType::Scroll) m_gainEntry.commit();
+    }
+    if (m_gainDrag) { // the card's gain is held: it owns the pointer until it is let go
+        if (event.type == NUIMouseEventType::Move) {
+            dragGain(event);
+        } else if (event.pressed && event.button == NUIMouseButton::Right) {
+            cancelGain();
+        } else if (event.released && event.button == NUIMouseButton::Left) {
+            const GainDrag drag = *std::exchange(m_gainDrag, std::nullopt);
+            if (!drag.moved) typeGain(drag.id);
+            else if (m_viewModel) m_viewModel->setFader(drag.id, drag.db <= kBarFloorDb ? kFaderFloorDb : drag.db);
+            updateCursor(p);
+            repaint();
+        }
+        return true;
+    }
     if (!getBounds().contains(p) && !m_patching && !m_panning && m_pressId == 0 && !m_pressWire) return false; // a press owns its release
     if (event.pressed && !isFocused()) setFocused(true); // so F fits, and Escape puts back what is held
     const Geometry g = geometry();
@@ -794,6 +898,11 @@ bool UIRoutingMap::onMouseEvent(const NUIMouseEvent& event) {
         const int hn = hitNode(p);
         const int hd = hitDirect(p);
         const int he = hn < 0 ? hitEdge(p) : -1;
+        const auto card = openCard();
+        if (const bool on = card && g.canvas.contains(p) && !overRail(p) && card->gain.contains(p); on != m_gainHover) {
+            m_gainHover = on;
+            repaint();
+        }
         int hb = -1;
         for (int i = 0; i < 5; ++i)
             if (m_buttons[i].contains(p)) hb = i;
@@ -965,6 +1074,12 @@ bool UIRoutingMap::onMouseEvent(const NUIMouseEvent& event) {
             m_pressPos = p;
             return true;
         }
+        if (m_gainHover) {
+            const auto* ch = m_viewModel->getChannelById(m_selectedId);
+            const float db = ch ? ch->faderGainDb : 0.0f;
+            m_gainDrag = GainDrag{m_selectedId, db, std::max(db, kBarFloorDb), false, p};
+            return true;
+        }
         const int port = hitOutputPort(p);
         if (port >= 0) {
             beginPatch(m_nodes[port].id, outputPort(m_nodes[port]), p);
@@ -1037,6 +1152,7 @@ bool UIRoutingMap::onKeyEvent(const NUIKeyEvent& event) {
         repaint();
     }
     if (!event.pressed || !isVisible()) return false;
+    if (m_gainEntry.isOpen()) return m_gainEntry.onKeyEvent(event);
 
     if (m_searchOpen) {
         if (event.keyCode == NUIKeyCode::Escape) {
@@ -1076,6 +1192,10 @@ bool UIRoutingMap::onKeyEvent(const NUIKeyEvent& event) {
     }
 
     if (event.keyCode == NUIKeyCode::Escape) {
+        if (m_gainDrag) {
+            cancelGain();
+            return true;
+        }
         if (m_moving) {
             cancelMove();
             return true;

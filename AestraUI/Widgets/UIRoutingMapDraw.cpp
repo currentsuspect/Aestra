@@ -40,7 +40,7 @@ std::string fit(NUIRenderer& r, const std::string& text, float size, float maxW)
 }
 
 std::string formatDb(float db) {
-    if (db <= -100.0f) return "-inf dB";
+    if (db <= -90.0f) return "-inf dB";
     char buf[24];
     std::snprintf(buf, sizeof(buf), "%+.1f dB", static_cast<double>(db));
     std::string s = buf;
@@ -86,6 +86,7 @@ void UIRoutingMap::drawWire(NUIRenderer& r, NUIPoint a, NUIPoint b, float thickn
 }
 
 void UIRoutingMap::onRender(NUIRenderer& r) {
+    m_gainEntry.releaseClosed();
     const NUIRect b = getBounds();
     if (b.isEmpty()) return;
     const Geometry g = geometry();
@@ -411,20 +412,19 @@ void UIRoutingMap::drawNodes(NUIRenderer& r, const Geometry&) {
             r.strokeRoundedRect({rc.x - 4, rc.y - 4, rc.width + 8, rc.height + 8}, radius + 4.0f, 1.5f, m_accent.withAlpha(0.7f));
     }
     // Near (from 140 %): the selected node opens into its chain, drawn over its neighbours.
-    if (m_zoom >= 1.4f && !m_patching)
-        if (const Node* sel = nodeById(m_selectedId)) drawExpanded(r, *sel);
+    if (const auto card = openCard()) drawExpanded(r, *card);
+    if (m_gainEntry.isOpen()) m_gainEntry.render(r);
 }
 
-void UIRoutingMap::drawExpanded(NUIRenderer& r, const Node& n) {
+void UIRoutingMap::drawExpanded(NUIRenderer& r, const Card& open) {
+    const Node& n = m_nodes[static_cast<size_t>(open.node)];
     const auto* ch = m_viewModel ? m_viewModel->getChannelById(n.id) : nullptr;
     if (!ch) return;
     std::vector<const Aestra::ChannelViewModel::InsertViewModel*> inserts;
     for (const auto& ins : ch->inserts)
         if (!ins.isEmpty && !ins.name.empty()) inserts.push_back(&ins);
-    const NUIRect rc = nodeRect(n);
-    constexpr float kHead = 48.0f, kLabel = 26.0f, kRow = 32.0f, kOut = 62.0f;
-    const float h = kHead + kLabel + std::max<size_t>(1, inserts.size()) * kRow + kOut;
-    const NUIRect card{rc.x, rc.y, std::max(rc.width, 280.0f), h};
+    constexpr float kHead = 48.0f, kLabel = 26.0f, kRow = 32.0f;
+    const NUIRect& card = open.rect;
     r.fillRect(card, m_node);
     r.strokeRect(card, 1.5f, m_accent);
 
@@ -453,14 +453,15 @@ void UIRoutingMap::drawExpanded(NUIRenderer& r, const Node& n) {
     std::string out = "Master";
     if (ch->mainOutputId != 0 && ch->mainOutputId != kNoOutput)
         if (const auto* t = m_viewModel->getChannelById(ch->mainOutputId)) out = channelDisplayName(t->id, t->name);
-    r.drawText(out, {card.x + 16.0f, y + 34.0f}, 12.5f, m_text);
-    const float barW = 72.0f;
-    const NUIRect bar{card.right() - 16.0f - barW, y + 40.0f, barW, 4.0f};
-    r.fillRect(bar, m_raised);
+    r.drawText(fit(r, out, 12.5f, open.gain.x - card.x - 20.0f), {card.x + 16.0f, y + 34.0f}, 12.5f, m_text);
+    const NUIRect& bar = open.bar;
+    const bool held = m_gainHover || m_gainDrag;
+    if (held) r.fillRoundedRect(open.gain, buttonRadius(open.gain.height), m_raised);
+    r.fillRect(bar, held ? m_bg : m_raised);
     const float f = std::clamp((ch->faderGainDb + 60.0f) / 66.0f, 0.0f, 1.0f);
     r.fillRect({bar.x, bar.y, bar.width * f, bar.height}, m_live);
     const std::string db = formatDb(ch->faderGainDb);
-    r.drawText(db, {bar.x - 10.0f - r.measureText(db, 11.5f).width, y + 34.0f}, 11.5f, m_textSecondary);
+    r.drawText(db, {bar.x - 10.0f - r.measureText(db, 11.5f).width, y + 34.0f}, 11.5f, held ? m_text : m_textSecondary);
 }
 
 void UIRoutingMap::drawRail(NUIRenderer& r, const Geometry& g) {

@@ -2,6 +2,7 @@
 #pragma once
 
 #include "../Core/NUIHoverCursorClaim.h"
+#include "InlineDbEntry.h"
 #include "NUIComponent.h"
 #include "NUIContextMenu.h"
 #include "NUIRenderer.h"
@@ -38,6 +39,7 @@ class NUIPlatformBridge;
  * wheel to go sideways, F to fit. Drag a box to put it where you want it: from then on every box stays where it is, the
  * places are saved with the project, and "Tidy up" on the background's menu hands them back to the automatic layout. Pull a
  * wire off its box and drop it on another to move that route. A box or a wire held at the edge scrolls the graph.
+ * Zoomed in, the selected box opens into a card with its inserts, output and gain: drag the gain, or click it to type.
  */
 class UIRoutingMap : public NUIComponent {
 public:
@@ -104,13 +106,16 @@ public:
 
     /// Where a channel's box is on screen (empty when it is not drawn).
     NUIRect boxRect(uint32_t channelId) const;
+    /// The gain on the opened card (empty when no card is open): drag it, or click it to type.
+    NUIRect gainRect() const;
+    bool editingGain() const { return m_gainEntry.isOpen(); }
     /// A point on the wire between two channels (@p target 0 = Master), or nullopt when there is none.
     std::optional<NUIPoint> wireMiddle(uint32_t source, uint32_t target) const;
     /// True once a box was placed by hand.
     bool arranged() const { return m_arranged; }
     /// Escape while something is held, and every key while the search is open, are the map's before the app's.
     bool wantsKeyFirst(bool escape) const { return escape || m_searchOpen; }
-    void letGo(); ///< the map is closing: drop what is held and close the search
+    void letGo(); ///< the map is closing: drop what is held, keep a typed gain and close the search
     /// Every box back to the automatic layout, and the view fitted to it.
     void tidyUp();
 
@@ -211,6 +216,28 @@ private:
     bool m_searchOpen{false};
     std::string m_search;
 
+    // The opened card: the selected box from 140 %, drawn over its neighbours
+    struct Card {
+        int node{-1};
+        NUIRect rect, gain, bar; // gain = the value and its bar, what a press takes hold of
+        float outputY{0.0f};
+    };
+    std::optional<Card> openCard() const;
+    struct GainDrag {
+        uint32_t id{0};
+        float startDb{0.0f}, db{0.0f};
+        bool moved{false};
+        NUIPoint last{0, 0};
+    };
+    std::optional<GainDrag> m_gainDrag; ///< the card's gain under the press
+    bool m_gainHover{false};
+    InlineDbEntry m_gainEntry;
+    NUIRect m_gainEntryAt{0, 0, 0, 0};
+    void dragGain(const NUIMouseEvent& event);
+    void cancelGain();
+    void typeGain(uint32_t id);
+    void closeStrayGainEntry();
+
     // Detail strip hit rects (rebuilt each render)
     NUIRect m_outputBox{0, 0, 0, 0};
     NUIRect m_addSendRect{0, 0, 0, 0};
@@ -288,7 +315,7 @@ private:
     void drawColumnHeadings(NUIRenderer& r, const Geometry& g);
     void drawEdges(NUIRenderer& r, const Geometry& g);
     void drawNodes(NUIRenderer& r, const Geometry& g);
-    void drawExpanded(NUIRenderer& r, const Node& n);
+    void drawExpanded(NUIRenderer& r, const Card& card);
     void drawRail(NUIRenderer& r, const Geometry& g);
     void drawPatch(NUIRenderer& r, const Geometry& g);
     void drawDetail(NUIRenderer& r, const Geometry& g);
