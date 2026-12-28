@@ -17,6 +17,9 @@ name: Beta Installer
 # the website (setup.exe / AppImage, tools/update/publish_installer.sh). The website's buttons point at
 # update.aestra.studio/download/<windows|linux>, which follows the newest installer, so the site needs no change.
 #
+# A test build (publish: test) goes to the people who help test, and changes nothing for anyone else: the two installers
+# get their own links, and tools/update/test_build.py posts them in #test-builds on Discord with what they fix.
+#
 # Each platform proves its installer on a clean runner: Windows installs silently, starts the INSTALLED app on
 # software OpenGL until it logs a core GL context, then uninstalls and checks the app is gone and user data is not.
 # Linux installs the tar.gz into a throwaway home, checks every library resolves, then uninstalls; the AppImage is
@@ -44,10 +47,18 @@ on:
         required: false
         default: ''
       publish:
-        description: 'Publish to the public stable channel (update.aestra.studio and the website download buttons)?'
+        description: 'Publish to the public stable channel (update.aestra.studio and the website download buttons)? "test" = only a post with links in #test-builds'
         type: choice
-        options: ['no', 'stable']
+        options: ['no', 'test', 'stable']
         default: 'no'
+      fixed:
+        description: 'Test build only: what it fixes, in plain words, for #test-builds on Discord. Separate points with " | "'
+        required: false
+        default: ''
+      try:
+        description: 'Test build only: what testers should try. Separate points with " | ". May stay empty'
+        required: false
+        default: ''
 
 permissions:
   contents: read
@@ -90,6 +101,25 @@ jobs:
           fi
           echo "version=$v" >> "$GITHUB_OUTPUT"
           echo "Building Aestra $v from $(git rev-parse --short HEAD)"
+
+      # Before the long builds: a wrong version, a missing note or a missing webhook stops here.
+      - name: Check the test build's version and post
+        if: github.event_name == 'workflow_dispatch' && inputs.publish == 'test'
+        env:
+          VERSION: ${{ steps.v.outputs.version }}
+          TEST_BUILD_FIXED: ${{ inputs.fixed }}
+          TEST_BUILD_TRY: ${{ inputs.try }}
+          HAS_WEBHOOK: ${{ secrets.DISCORD_TEST_BUILDS_WEBHOOK != '' }}
+          HAS_UPLOAD_KEY: ${{ secrets.AESTRA_UPDATE_UPLOAD_KEY != '' }}
+        run: |
+          set -euo pipefail
+          case "$GITHUB_REF" in
+            refs/heads/develop|refs/heads/main|refs/heads/release/*) ;;
+            *) echo "::error::a test build is published from develop, main or release/*, not from $GITHUB_REF"; exit 1 ;;
+          esac
+          [ "$HAS_WEBHOOK" = true ] || { echo "::error::the secret DISCORD_TEST_BUILDS_WEBHOOK is not set"; exit 1; }
+          [ "$HAS_UPLOAD_KEY" = true ] || { echo "::error::the secret AESTRA_UPDATE_UPLOAD_KEY is not set"; exit 1; }
+          python3 tools/update/test_build.py check "$VERSION"
 
   windows:
     name: Windows installer
@@ -945,3 +975,55 @@ jobs:
             code=$(curl -sS -o /dev/null -w '%{http_code}' -I "$url")
             [ "$code" = 200 ] || { echo "::error::$url answers HTTP $code"; exit 1; }
           done
+
+  publish-test:
+    name: Post the test build
+    needs: [version, windows, linux, linux-appimage-check, windows-walkthrough, windows-display-scale, linux-walkthrough]
+    if: >-
+      github.event_name == 'workflow_dispatch' && inputs.publish == 'test' &&
+      (github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/release/'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    concurrency:
+      group: publish-test
+      cancel-in-progress: false
+    env:
+      AESTRA_BUILD_VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+        with:
+          submodules: false
+          persist-credentials: false
+
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: Aestra-${{ needs.version.outputs.version }}-*-x64
+          path: artifacts
+
+      # Only the two files, under their own names. The website's buttons and the in-app update feed stay as they are.
+      - name: Put the installers online
+        env:
+          AESTRA_UPDATE_UPLOAD_KEY: ${{ secrets.AESTRA_UPDATE_UPLOAD_KEY }}
+          AESTRA_FILE_ONLY: 1
+        run: |
+          set -euo pipefail
+          v="$AESTRA_BUILD_VERSION"
+          for pair in "windows-x64 Aestra-$v-windows-x64-setup.exe" "linux-x64 Aestra-$v-linux-x64.AppImage"; do
+            platform=${pair%% *}; name=${pair#* }
+            file=$(find artifacts -type f -name "$name")
+            [ "$(printf '%s\n' "$file" | grep -c .)" = 1 ] || { echo "::error::expected one $name, found: ${file:-none}"; exit 1; }
+            tools/update/publish_installer.sh "$platform" "$v" "$file"
+            # What a tester gets from the link is the file that was tested.
+            curl -sS --fail --retry 3 --max-time 600 -o downloaded "https://update.aestra.studio/stable/$platform/$name"
+            cmp downloaded "$file" || { echo "::error::the link for $name does not give the file that was built"; exit 1; }
+          done
+
+      - name: Post it in the Discord channel
+        env:
+          TEST_BUILD_FIXED: ${{ inputs.fixed }}
+          TEST_BUILD_TRY: ${{ inputs.try }}
+          DISCORD_TEST_BUILDS_WEBHOOK: ${{ secrets.DISCORD_TEST_BUILDS_WEBHOOK }}
+        run: |
+          set -euo pipefail
+          python3 tools/update/test_build.py check "$AESTRA_BUILD_VERSION"
+          python3 tools/update/test_build.py post "$AESTRA_BUILD_VERSION"
