@@ -186,6 +186,29 @@ void AestraDriftEditor::drawContent(NUIRenderer& renderer, const NUIRect& conten
     m_mix.draw(renderer, *m_instance, hoverPoint(), bypassed);
 }
 
+void AestraDriftEditor::collectHints(std::vector<Hint>& hints) const {
+    const auto what = [](uint32_t id) -> const char* {
+        switch (id) {
+        case Drift::kPitch: return "Pitch\nUp or down in semitones, without changing the speed";
+        case Drift::kFine: return "Fine\nSmall pitch changes, in cents";
+        case Drift::kGrain: return "Grain\nThe length of the slices the sound is rebuilt from";
+        case Drift::kTexture: return "Texture\nFrom smooth to grainy";
+        case Drift::kSpread: return "Spread\nWidens the sound across left and right";
+        case Drift::kMotion: return "Motion\nLets the pitch drift by itself";
+        case Drift::kMotionRate: return "Motion rate\nHow fast it drifts";
+        case Drift::kOutput: return "Output\nThe level after the effect";
+        case Drift::kMix: return "Mix\nHow much of the effect you hear against the dry sound";
+        default: return nullptr;
+        }
+    };
+    const auto add = [&](const NUIRect& area, uint32_t id) {
+        if (const char* text = what(id)) hints.push_back({area, text});
+    };
+    for (const auto& cell : m_board.cells()) add(cell.rect, cell.spec.param);
+    hints.push_back({m_intervals.rect, "Intervals\nSets Pitch to a musical step"});
+    add(m_mix.rect, m_mix.param);
+}
+
 bool AestraDriftEditor::onMouseEvent(const NUIMouseEvent& event) {
     if (!isVisible()) return false;
     if (AestraPanelWindow::onMouseEvent(event)) return true;

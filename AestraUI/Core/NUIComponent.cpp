@@ -150,13 +150,35 @@ bool NUIComponent::onMouseEvent(const NUIMouseEvent& event) {
     // pre-existing delivery behaviour for that case.
     const bool cursorCaptureInFlight = event.cursorCaptured;
 
+    const bool idle = event.button == NUIMouseButton::None && !cursorCaptureInFlight && s_pointerButtonsHeld == 0;
+    bool hintCovered = false; // a control in front has the hint, whether or not it claims the move
     bool eventHandledByChild = false;
     for (auto it = children_.rbegin(); it != children_.rend(); ++it) {
         if (!cursorCaptureInFlight && !(*it)->isVisible()) {
             continue;  // hidden: not eligible for ordinary input
         }
-        if ((*it)->onMouseEvent(event)) {
-            noteEventClaimer(it->get()); // the innermost loop to see a claim records it first
+        const auto child = *it; // its handler may remove it
+        const bool claimed = child->onMouseEvent(event);
+        // A control that handles the mouse itself never reaches the hover code below, and its hint never showed.
+        if (idle) {
+            const bool under = child->isVisible() && child->containsPoint(event.position);
+            if (!under) hideRemoteTooltip(child.get()); // many panels return early for a pointer outside them
+            else if (!child->tooltipText_.empty()) {
+                if (!hintCovered && !child->hovered_)
+                    showRemoteTooltip(child->tooltipText_, child->globalTooltipAnchor(), child.get());
+                hintCovered = true;
+            }
+        }
+        if (claimed) {
+            if (idle) // covered by this one
+                for (size_t i = 0; i < children_.size(); ++i) {
+                    const auto other = children_[i]; // leaving may remove it
+                    if (other == child) continue;
+                    other->hideHintsWithin();
+                    // It never saw the pointer go, and would not show its hint when the pointer comes back.
+                    if (other->hovered_ && !other->containsPoint(event.position)) other->setHovered(false);
+                }
+            noteEventClaimer(child.get()); // the innermost loop to see a claim records it first
             eventHandledByChild = true;
             break;  // Stop at first child that handles the event
         }
@@ -576,9 +598,7 @@ void NUIComponent::setVisible(bool visible) {
             // A tooltip owned anywhere inside this component goes with it. Hiding a panel hides
             // only the panel, and its buttons own their tooltips, so a panel switch used to
             // leave one stuck on screen (SPEC 3 §1.3).
-            if (s_tooltipState.owner != nullptr && subtreeContains(s_tooltipState.owner)) {
-                hideRemoteTooltip();
-            }
+            hideHintsWithin();
         }
         setDirty();
     }
@@ -923,6 +943,9 @@ void NUIComponent::showRemoteTooltip(const std::string& text, const NUIRect& anc
             s_tooltipState.immediate = true;
             s_tooltipState.forced = true;
             s_tooltipState.delayTimer = kTooltipDelaySeconds;
+        } else if (anchor.width > 0.0f) {
+            s_tooltipState.position = anchorPoint; // it may be the next row's button, with the same words
+            s_tooltipState.anchor = anchor;
         }
         return;
     }
@@ -948,6 +971,9 @@ void NUIComponent::showRemoteTooltip(const std::string& text, const NUIRect& anc
             s_tooltipState.alpha = 0.0f;
         }
         s_tooltipState.dismissGraceTimer = 0.0f;
+    } else if (!force && anchor.width > 0.0f) {
+        s_tooltipState.position = anchorPoint; // the same words for the next row: the hint goes with it
+        s_tooltipState.anchor = anchor;
     } else if (force) {
         s_tooltipState.text = text;
         s_tooltipState.position = anchorPoint;
@@ -1004,14 +1030,28 @@ void NUIComponent::dismissHoverTooltipAfterScroll() {
     }
 }
 
-void NUIComponent::showHints(const NUIMouseEvent& event, std::initializer_list<Hint> hints) {
+void NUIComponent::showHints(const NUIMouseEvent& event, const Hint* hints, size_t count) {
     if (event.button != NUIMouseButton::None || event.cursorCaptured) return;
-    for (const Hint& hint : hints) {
+    for (size_t i = 0; i < count; ++i) {
+        const Hint& hint = hints[i];
         if (!hint.area.contains(event.position)) continue;
         showRemoteTooltip(hint.text, hint.area, this);
         return;
     }
     hideRemoteTooltip(this);
+}
+
+void NUIComponent::hideHintsWithin() {
+    const void* owner = s_tooltipState.owner;
+    if (owner == nullptr || !subtreeContains(owner)) return;
+    hideRemoteTooltip();
+    forgetHover(owner); // or it would think the pointer never left, and keep its hint to itself when it is seen again
+}
+
+void NUIComponent::forgetHover(const void* owner) {
+    if (owner == static_cast<const void*>(this)) return setHovered(false);
+    for (size_t i = 0; i < children_.size(); ++i)
+        if (const auto child = children_[i]; child && child->subtreeContains(owner)) return child->forgetHover(owner);
 }
 
 void NUIComponent::hideRemoteTooltip(const void* owner) {

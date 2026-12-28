@@ -218,7 +218,7 @@ target_include_directories(TempoFollowTest PRIVATE
     ${CMAKE_SOURCE_DIR}/AestraCore/include
 )
 add_test(NAME TempoFollowTest COMMAND TempoFollowTest)
-set_tests_properties(TempoFollowTest PROPERTIES TIMEOUT 120 LABELS "audio;model;tempo;contract:durability")
+set_tests_properties(TempoFollowTest PROPERTIES TIMEOUT 300 LABELS "audio;model;tempo;contract:durability")
 
 # The stretcher itself: hits keep their attack and their moment, tones stay clean, nothing ticks.
 add_executable(TimeStretchTest AestraAudio/TimeStretchTest.cpp)

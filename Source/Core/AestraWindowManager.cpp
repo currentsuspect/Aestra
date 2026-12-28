@@ -29,6 +29,7 @@
 #include "../AestraCore/include/AestraLog.h"
 #include "../../AestraPlat/include/WindowMaximizePolicy.h"
 
+#include <optional>
 #include <chrono>
 #include <cmath>
 #include <cstdlib>
@@ -705,7 +706,7 @@ bool AestraWindowManager::initialize(const WindowConfig& config) {
              m_content->releaseMusicalTypingNotes();
          }
          if (m_useCustomCursor && m_window) {
-             m_window->setCursorVisible(!focused); // Hide if focused (drawn manually)
+             m_window->setCursorVisible(!focused || m_window->drawsCursorPictures()); // hidden where Aestra draws it
          }
     });
 
@@ -1065,6 +1066,11 @@ void AestraWindowManager::beginFrame() {
 
     // Start FPS tracking
     if (m_adaptiveFPS) {
+        if (const int rate = m_window ? m_window->refreshRate() : 0; rate != m_displayRate) {
+            m_displayRate = rate;
+            m_adaptiveFPS->setDisplayRate(rate);
+            Log::info("Screen: " + std::to_string(rate) + " Hz");
+        }
         m_frameStart = m_adaptiveFPS->beginFrame();
     }
 
@@ -1168,7 +1174,13 @@ void AestraWindowManager::render() {
         }
     }
 
+    const Aestra::CursorPicture* picture = nullptr;
     if (m_useCustomCursor && m_windowFocused) {
+        // Windows moves the pointer itself, given the picture: drawn here it could only move with a frame (beta report,
+        // 28 Dec 2026).
+        std::optional<AestraUI::NUICursorHandover> handover;
+        if (m_window && m_window->drawsCursorPictures())
+            handover.emplace([&picture](const Aestra::CursorPicture& chosen) { picture = &chosen; });
         // Ensure cursor is not clipped by previous UI elements
         m_renderer->clearClipRect();
 
@@ -1186,6 +1198,7 @@ void AestraWindowManager::render() {
             renderCustomCursor();
         }
     }
+    if (m_window) m_window->setCursorPicture(picture);
 
     if (probe) { // the tree, the drag ghost, modal dialogs and the cursor: all UI drawing
         AestraUI::PerfProbe::recordPhase(AestraUI::PerfProbe::Phase::Tree,
@@ -1254,7 +1267,9 @@ void AestraWindowManager::resolveCursorState() {
     // drawn (custom overlay or the TrackManager tool cursor) or intentionally
     // hidden by an active drag capture. Any other state shows the native
     // cursor — the guaranteed fallback.
-    const bool hideNative =
+    // Where the system draws Aestra's pictures only a drag that hides the pointer hides it.
+    const bool systemDraws = m_window->drawsCursorPictures();
+    const bool hideNative = systemDraws ? m_window->isCursorCaptured() || style == AestraUI::NUICursorStyle::Hidden :
         m_window->isCursorCaptured() ||
         (m_windowFocused && (trackManagerHasCustomCursor || style != AestraUI::NUICursorStyle::Hidden));
     if (hideNative != m_cachedNativeCursorHidden) {
@@ -1329,7 +1344,7 @@ void AestraWindowManager::resolveActiveCursorStyle() {
 void AestraWindowManager::initializeCustomCursors() {
     Log::info("Custom cursors on");
     m_useCustomCursor = true;
-    if (m_window) m_window->setCursorVisible(false);
+    if (m_window) m_window->setCursorVisible(m_window->drawsCursorPictures());
 }
 
 void AestraWindowManager::renderCustomCursor() {
@@ -1384,10 +1399,13 @@ void AestraWindowManager::applyWindowState(const WindowState& state) {
     // maximized had no restore geometry to un-maximize back to, and a window
     // restored as non-maximized could not escape the maximized state it was born
     // in (see startMaximized in initialize()).
-    if (state.width >= 640 && state.height >= 480) {
-        m_window->setSize(state.width, state.height);
+    if (state.width >= 320 && state.height >= 240) { // smaller than 640 x 480 is what a small screen leaves us
+        // All of it on the screen: a first run on a small laptop, or a size saved on a bigger one, went past the edges.
+        const WindowPlacement::Rect saved{state.x, state.y, state.width, state.height};
+        const auto place = WindowPlacement::inside(saved, m_window->usableScreenArea(saved));
+        m_window->setSize(place.width, place.height);
         if (state.x > -1000 && state.y > -1000) {
-            m_window->setPosition(state.x, state.y);
+            m_window->setPosition(place.x, place.y);
         }
     }
 

@@ -42,6 +42,9 @@ public:
     };
     DecayView decayView() const;
 
+protected:
+    void collectHints(std::vector<Hint>& hints) const override;
+
 private:
     void layoutControls();
     void drawRoom(NUIRenderer& renderer, bool bypassed);

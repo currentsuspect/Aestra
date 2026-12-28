@@ -38,6 +38,7 @@
 #include "TrackManagerUIMath.h"
 #include "WaveformCache.h"
 
+#include <chrono>
 #include <array>
 #include <atomic>
 #include <functional>
@@ -842,11 +843,8 @@ private:
     void pasteTime();
     bool hasCopiedTime() const { return !m_timeCopy.empty(); }
     TimeCopy m_timeCopy; ///< set by the newest copy if that was a stretch of time, else empty
-    float m_scrubPressX = 0.0f;
-    bool m_scrubMoved = false;
-    void leaveLoopAt(double beat);
     PlaylistLaneID m_trackRangeStart; ///< where a Shift+click range begins: the last header clicked without Shift
-    std::optional<std::pair<double, double>> m_selectionBeforePress; ///< what a right press in the ruler may put back
+    std::optional<std::pair<double, double>> m_selectionBeforePress; ///< what a press in the ruler may put back
     /// A clip dragged against the top or bottom of the tracks scrolls them.
     void scrollTracksUnderDrag(double deltaTime);
     bool m_isDraggingLoopStart = false;
@@ -968,6 +966,7 @@ private:
         ::AestraUI::NUIPoint rippleCenter; // Center of ripple effect
 
         ::AestraUI::NUIRect clipBounds; // Original clip bounds
+        std::chrono::steady_clock::time_point start = std::chrono::steady_clock::now();
         float progress = 0.0f;          // Animation progress 0.0-1.0
         float duration = 0.25f;         // Animation duration in seconds
     };

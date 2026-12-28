@@ -808,6 +808,31 @@ bool RumblePluginEditor::onKeyEvent(const NUIKeyEvent& event) {
     return true;
 }
 
+void RumblePluginEditor::collectHints(std::vector<Hint>& hints) const {
+    static constexpr const char* kControls[kControlCount] = {
+        "Punch\nHow far the pitch drops at the start", "Tail\nHow long it rings",      "Weight\nMore body under the note",
+        "Tone\nFrom dark to bright",                   "Dirt\nDistortion on the 808", "Slide\nHow slowly one note glides to the next"};
+    static constexpr const char* kDetails[10] = {"Drop time\nHow long the pitch takes to fall",
+                                                 "Hold\nHow long it stays at full level before the tail",
+                                                 "Curve\nThe shape of the tail",
+                                                 "2nd\nHow much of the 2nd harmonic is added",
+                                                 "3rd\nHow much of the 3rd harmonic is added",
+                                                 "Clip\nHow the distortion cuts the wave",
+                                                 "Click\nHow loud the click at the start is",
+                                                 "Click length\nHow long the click lasts",
+                                                 "Click tone\nHow bright the click is",
+                                                 "Velocity\nHow much harder notes play louder"};
+    for (size_t i = 0; i < kControlCount; ++i) hints.push_back({m_controls[i], kControls[i]});
+    if (m_showEverything)
+        for (size_t i = 0; i < m_everything.size(); ++i) hints.push_back({m_everything[i], kDetails[i]});
+    hints.push_back({m_more, "More like this\nMakes six new ones from the one you picked"});
+    for (const auto& r : m_distance) hints.push_back({r, "How different\nHow far the new ones may move from the one you picked"});
+    for (const auto& r : m_holds) hints.push_back({r, "Hold\nKeeps this the same in the new ones"});
+    hints.push_back({m_back, "Back\nReturns to the last six"});
+    hints.push_back({m_keep, "Keep\nSaves this 808 to your own list"});
+    hints.push_back({m_everythingToggle, "Everything\nShows or hides the finer settings"});
+}
+
 bool RumblePluginEditor::onMouseEvent(const NUIMouseEvent& event) {
     if (!isVisible()) return false;
     if (AestraPanelWindow::onMouseEvent(event)) return true;

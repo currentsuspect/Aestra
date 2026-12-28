@@ -218,6 +218,35 @@ void AestraDelayEditor::drawOverlay(NUIRenderer& renderer) {
     if (m_instance) m_division.drawMenu(renderer, *m_instance, hoverPoint(), getBounds());
 }
 
+void AestraDelayEditor::collectHints(std::vector<Hint>& hints) const {
+    if (m_division.open) return;
+    const auto what = [](uint32_t id) -> const char* {
+        switch (id) {
+        case Delay::kTime: return "Time\nHow long until the first repeat";
+        case Delay::kFeedback: return "Feedback\nHow many repeats follow";
+        case Delay::kDamping: return "Damping\nEach repeat gets darker";
+        case Delay::kFeedbackHighpass: return "Low cut\nTakes the lows out of the repeats";
+        case Delay::kStereoShift: return "Stereo\nMoves the two sides apart in time";
+        case Delay::kModDepth: return "Mod depth\nHow far the pitch of the repeats wanders";
+        case Delay::kModRate: return "Mod rate\nHow fast it wanders";
+        case Delay::kOutputTrim: return "Output\nThe level after the effect";
+        case Delay::kMix: return "Mix\nHow much of the effect you hear against the dry sound";
+        case Delay::kSyncMode: return "Free or Sync\nSync follows the song's tempo";
+        case Delay::kStereoMode: return "Stereo or Ping-Pong\nPing-Pong throws the repeats from side to side";
+        case Delay::kNoteDivision: return "Note length\nThe time between repeats, in the song's tempo";
+        default: return nullptr;
+        }
+    };
+    const auto add = [&](const NUIRect& area, uint32_t id) {
+        if (const char* text = what(id)) hints.push_back({area, text});
+    };
+    for (const auto& cell : m_board.cells()) add(cell.rect, cell.spec.param);
+    if (m_division.enabled) add(m_division.rect, m_division.param);
+    add(m_sync.rect, m_sync.param);
+    add(m_stereoMode.rect, m_stereoMode.param);
+    add(m_mix.rect, m_mix.param);
+}
+
 bool AestraDelayEditor::onMouseEvent(const NUIMouseEvent& event) {
     if (!isVisible()) return false;
     if (AestraPanelWindow::onMouseEvent(event)) return true;
