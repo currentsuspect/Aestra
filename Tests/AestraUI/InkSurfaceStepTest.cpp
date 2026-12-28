@@ -53,18 +53,18 @@ struct Site {
 
 int main() {
     // Part 1: the order of the surfaces, every theme.
-    constexpr float kCardStep = 1.10f; // the card over the bed, as a contrast ratio (Ink dark, warm charcoal ladder: panel to card 1.07)
+    constexpr float kCardStep = 1.10f; // the card over the bed, as a contrast ratio
     for (const auto& kit : NUIThemePresets::kitThemes()) {
         const std::string key = kit.key;
         const NUIThemeProperties t = NUIThemePresets::createKitTheme(key);
         const bool dark = kit.mode != 1;
         if (key.rfind("ink-", 0) != 0 || kit.mode == 2) continue; // Ink dark and light; high contrast keeps its own, smaller steps
         const std::string at = key + ": ";
-        check(ratio(t.backgroundSecondary, t.backgroundPrimary) >= (key == "ink-dark" ? 1.065f : kCardStep), at + "the card rises from the bed by the design step");
+        check(ratio(t.backgroundSecondary, t.backgroundPrimary) >= kCardStep, at + "the card rises from the bed by the design step");
         check(luma(t.backgroundSecondary) > luma(t.backgroundPrimary), at + "the card is lighter than the bed");
         if (key == "ink-dark") { // FD-112 (15 Dec): the outer bed returns to the panel ground, so transport and title bar (both on the bed) go grey with it
             check(ratio(t.backgroundPrimary, t.timelineBed) >= 0.99f && ratio(t.backgroundPrimary, t.timelineBed) <= 1.01f, at + "the outer bed is the panel ground");
-            check(ratio(t.backgroundSecondary, t.backgroundPrimary) >= 1.065f && ratio(t.backgroundSecondary, t.backgroundPrimary) <= 1.08f, at + "card over panel is 1.07:1");
+            check(ratio(t.backgroundSecondary, t.backgroundPrimary) <= 1.17f, at + "the grey card stays close to the black ground (owner's pick, 29 Dec 2026)");
         }
         for (const NUIColor* control : {&t.surfaceTertiary, &t.surfaceRaised}) {
             if (dark) { // on dark the control greys climb past the card; on light they step down from the bed instead
