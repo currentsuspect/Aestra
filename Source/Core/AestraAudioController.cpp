@@ -348,6 +348,12 @@ bool AestraAudioController::prepareDefaultStream(void* userData) {
         if (!outputDevice || outputDevice->maxOutputChannels == 0) {
             AudioDeviceInfo defaultOutput = m_audioManager->getDefaultOutputDevice();
             outputDevice = findDeviceById(devices, static_cast<int>(defaultOutput.id));
+            if (!outputDevice || outputDevice->name != defaultOutput.name) { // a device came or went since the list was made
+                const auto same = std::find_if(devices.begin(), devices.end(), [&](const auto& d) {
+                    return d.maxOutputChannels > 0 && d.name == defaultOutput.name;
+                });
+                outputDevice = same != devices.end() ? &*same : nullptr;
+            }
         }
         if (!outputDevice) {
             for (const auto& device : devices) {
@@ -376,6 +382,7 @@ bool AestraAudioController::prepareDefaultStream(void* userData) {
         // Configure audio stream
         AudioStreamConfig config;
         config.deviceId = outputDevice->id;
+        config.outputName = outputDevice->name;
         config.inputDeviceId = inputDevice ? inputDevice->id : outputDevice->id;
         // Apply the persisted rate/buffer if present. Absent means "no stored
         // intent", NOT "apply the default" — the two are indistinguishable
@@ -576,6 +583,7 @@ void AestraAudioController::stopStream() {
 void AestraAudioController::closeStream() {
     waitForDeferredOpen(); // never close under an open still in flight
     if (m_audioManager) m_audioManager->closeStream();
+    m_isAudioRunning = false; // or the next startStream() does nothing: "Test sound" ended in silence
     m_rtTrackManager.store(nullptr, std::memory_order_release);
     m_rtPreviewEngine.store(nullptr, std::memory_order_release);
     m_rtContent.store(nullptr, std::memory_order_release);

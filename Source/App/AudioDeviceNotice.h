@@ -4,6 +4,7 @@
 #pragma once
 
 #include <string>
+#include <utility>
 
 namespace Aestra {
 
@@ -36,16 +37,20 @@ public:
     /// nothing in Aestra can, and the notice says what does.
     AudioDeviceNotice onUnavailableAtStart(bool canPick) {
         if (m_unavailableAtStartSaid) return {};
-        m_unavailableAtStartSaid = true;
+        m_unavailableAtStartSaid = m_unavailableAtStartShowing = true;
         if (canPick) return {true, "No sound: Aestra couldn't open your audio device", true};
         return {true, "No sound: connect an audio device, then restart Aestra", true, true};
     }
+
+    /// A stream started later on. True when the startup notice is up and has just become wrong.
+    bool onStartedAfterAll() { return std::exchange(m_unavailableAtStartShowing, false); }
 
     bool substituted() const { return m_substituted; }
 
 private:
     bool m_substituted = false;
     bool m_unavailableAtStartSaid = false;
+    bool m_unavailableAtStartShowing = false;
 };
 
 } // namespace Aestra

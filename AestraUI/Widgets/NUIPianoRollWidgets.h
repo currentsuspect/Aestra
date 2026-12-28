@@ -181,7 +181,7 @@ public:
     void setPlayheadBeat(double beat);
     /** @brief Replace the note spans rendered inside the minimap. */
     /** @brief The unit's colour, so the overview's notes match the grid's (FD-63). */
-    void setNoteColor(const NUIColor& color) { noteColor_ = color; repaint(); }
+    void setNoteColor(const NUIColor& color) { if (color == noteColor_) return; noteColor_ = color; repaint(); } // set every frame
     void setNotes(const std::vector<MidiNote>& notes);
     
     // Callbacks
@@ -351,7 +351,7 @@ public:
     void setKeyLane(std::shared_ptr<PianoRollKeyLane> keys) { keys_ = std::move(keys); }
     void setPatternLengthBeats(double beats);
     /** @brief The editing unit's colour, shown as a chip beside the unit name. */
-    void setUnitColor(const NUIColor& color) { m_unitColor = color; repaint(); }
+    void setUnitColor(const NUIColor& color) { if (color == m_unitColor) return; m_unitColor = color; repaint(); } // set every frame
     void setPatternChoices(const std::vector<PatternChoice>& choices, int selectedValue);
     /** @brief Populate the unit switcher (reuses the PatternChoice value/label shape). */
     void setUnitChoices(const std::vector<PatternChoice>& choices, int selectedValue);
@@ -1139,6 +1139,7 @@ public:
     void setOnGhostNoteOpened(std::function<void(uint64_t patternId, uint64_t unitId)> cb) { m_notes->setOnGhostNoteOpened(std::move(cb)); }
     /** @brief The editing unit's colour: its notes are drawn flat in it (FD-48). */
     void setNoteColor(const NUIColor& color);
+    bool showsOtherPatterns() const { return m_notes && m_notes->showOtherPatterns(); }
 
     /** @brief Set callback to check transport playback state (suppress preview when playing). */
     void setIsPlayingCallback(std::function<bool()> cb);

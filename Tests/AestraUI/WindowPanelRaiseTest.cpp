@@ -158,6 +158,26 @@ void test_priority_raise_outside_dispatch_is_immediate() {
     check(isTopmost(overlay, *a), "outside a dispatch the priority raise happens at once");
 }
 
+// The timeline is not drawn under a panel that hides it (AestraContent::onRender). Panels are square, so one exactly as
+// big as the timeline does; the old rule asked for more, and a maximized Arsenal still paid for the timeline under it.
+void test_a_panel_exactly_over_an_area_hides_it() {
+    WindowPanel panel("Arsenal");
+    const NUIRect timeline(260, 88, 1340, 812);
+    panel.setBounds(timeline);
+    check(panel.hides(timeline), "a panel exactly as big hides what is under it");
+    panel.setBounds({260, 88, 1330, 812});
+    check(!panel.hides(timeline), "one that leaves an edge free does not");
+    panel.setBounds(timeline);
+    panel.setMinimized(true);
+    check(!panel.hides(timeline), "nor does a rolled-up one");
+    panel.setMinimized(false);
+    panel.setBounds(timeline);
+    panel.setVisible(false);
+    check(!panel.hides(timeline), "nor a closed one");
+    panel.setVisible(true);
+    check(!panel.hides(timeline), "nor one still opening: it is see-through until it is there");
+}
+
 } // namespace
 
 // Owner, 27 Dec 2026: a rolled-up panel shows its title bar only, yet it still took every press in its full height, so the
@@ -179,6 +199,7 @@ void test_rolled_up_panel_takes_only_its_title_bar() {
 }
 
 int main() {
+    test_a_panel_exactly_over_an_area_hides_it();
     std::cout << "=== WindowPanelRaise Unit Tests ===\n\n";
 
     test_press_outside_bounds_does_not_raise();

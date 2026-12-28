@@ -286,6 +286,13 @@ bool WindowPanel::renderClosing(AestraUI::NUIComponent& layer, AestraUI::NUIRend
     return active;
 }
 
+bool WindowPanel::hides(const AestraUI::NUIRect& area) const {
+    if (!isVisible() || m_minimized || m_motion.moving()) return false; // opening, it is smaller and see-through
+    constexpr float kEps = 0.5f;
+    const auto b = getBounds();
+    return b.x <= area.x + kEps && b.y <= area.y + kEps && b.right() >= area.right() - kEps && b.bottom() >= area.bottom() - kEps;
+}
+
 void WindowPanel::renderPanel(AestraUI::NUIRenderer& renderer) {
     auto& theme = AestraUI::NUIThemeManager::getInstance();
     auto bounds = getBounds();

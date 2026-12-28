@@ -3,6 +3,8 @@
 
 #include "AestraLog.h"
 #include "WasapiDiagnostics.h"
+#include "OutputChannels.h"
+#include "WasapiEndpoints.h"
 #include "AudioTelemetry.h"
 #include "DitherUtils.h"
 
@@ -201,6 +203,7 @@ std::vector<AudioDeviceInfo> WASAPISharedDriver::getDevices() {
 
 bool WASAPISharedDriver::enumerateDevices(std::vector<AudioDeviceInfo>& devices) {
     IMMDeviceCollection* deviceCollection = nullptr;
+    m_endpointIds.clear();
     UINT deviceIdCounter = 0;
 
     // 1. Enumerate OUTPUT devices (eRender)
@@ -220,7 +223,7 @@ bool WASAPISharedDriver::enumerateDevices(std::vector<AudioDeviceInfo>& devices)
                 info.maxInputChannels = 0;
                 info.preferredSampleRate = 48000;
                 info.supportedSampleRates = {44100, 48000, 96000};
-                info.isDefaultOutput = (i == 0); // First device is default
+                info.isDefaultOutput = isWindowsDefault(reinterpret_cast<IMMDeviceEnumerator*>(m_deviceEnumerator), device, eRender);
                 info.isDefaultInput = false;
 
                 // Get device name
@@ -247,61 +250,15 @@ bool WASAPISharedDriver::enumerateDevices(std::vector<AudioDeviceInfo>& devices)
                 }
 
                 devices.push_back(info);
+                m_endpointIds.resize(info.id + 1); // by number: Windows can refuse one in the middle
+                m_endpointIds[info.id] = endpointId(device);
                 device->Release();
             }
         }
         deviceCollection->Release();
     }
 
-    // 2. Enumerate INPUT devices (eCapture)
-    hr = reinterpret_cast<IMMDeviceEnumerator*>(m_deviceEnumerator)
-             ->EnumAudioEndpoints(eCapture, DEVICE_STATE_ACTIVE, &deviceCollection);
-
-    if (SUCCEEDED(hr)) {
-        UINT count = 0;
-        deviceCollection->GetCount(&count);
-
-        for (UINT i = 0; i < count; ++i) {
-            IMMDevice* device = nullptr;
-            if (SUCCEEDED(deviceCollection->Item(i, &device))) {
-                AudioDeviceInfo info;
-                info.id = deviceIdCounter++;
-                info.maxOutputChannels = 0;
-                info.maxInputChannels = 2; // Default to stereo input
-                info.preferredSampleRate = 48000;
-                info.supportedSampleRates = {44100, 48000, 96000};
-                info.isDefaultOutput = false;
-                info.isDefaultInput = (i == 0); // First capture device is default
-
-                // Get device name
-                LPWSTR deviceId = nullptr;
-                if (SUCCEEDED(device->GetId(&deviceId))) {
-                    IPropertyStore* propertyStore = nullptr;
-                    if (SUCCEEDED(device->OpenPropertyStore(STGM_READ, &propertyStore))) {
-                        PROPVARIANT varName;
-                        PropVariantInit(&varName);
-                        if (SUCCEEDED(propertyStore->GetValue(PKEY_Device_FriendlyName, &varName))) {
-                            // Convert wide string to narrow
-                            int len =
-                                WideCharToMultiByte(CP_UTF8, 0, varName.pwszVal, -1, nullptr, 0, nullptr, nullptr);
-                            if (len > 0) {
-                                std::string name(len - 1, '\0');
-                                WideCharToMultiByte(CP_UTF8, 0, varName.pwszVal, -1, &name[0], len, nullptr, nullptr);
-                                info.name = name;
-                            }
-                            PropVariantClear(&varName);
-                        }
-                        propertyStore->Release();
-                    }
-                    CoTaskMemFree(deviceId);
-                }
-
-                devices.push_back(info);
-                device->Release();
-            }
-        }
-        deviceCollection->Release();
-    }
+    // Recording devices are not listed: this driver only plays, so a take from one would be silent.
 
     if (devices.empty()) {
         static bool reported = false; // once: callers ask repeatedly while waiting
@@ -358,9 +315,8 @@ bool WASAPISharedDriver::openDevice(uint32_t deviceId) {
         return false;
     }
 
-    // Get default device for now (deviceId ignored)
-    HRESULT hr = reinterpret_cast<IMMDeviceEnumerator*>(m_deviceEnumerator)
-                     ->GetDefaultAudioEndpoint(eRender, eConsole, (IMMDevice**)&m_device);
+    HRESULT hr = openPlaybackEndpoint(reinterpret_cast<IMMDeviceEnumerator*>(m_deviceEnumerator), m_endpointIds, deviceId,
+                                      reinterpret_cast<IMMDevice**>(&m_device));
 
     if (FAILED(hr)) {
         setError(DriverError::DEVICE_NOT_FOUND, "Failed to get default audio device: " + HResultToString(hr));
@@ -579,6 +535,7 @@ bool WASAPISharedDriver::initializeAudioClient() {
 }
 
 void WASAPISharedDriver::closeStream() {
+    if (m_isRunning) stopStream(); // its thread uses what closeDevice() releases
     unregisterDeviceNotifier();
     closeDevice();
     m_state = DriverState::INITIALIZED;
@@ -713,7 +670,12 @@ void WASAPISharedDriver::audioThreadProc() {
     // Temporary buffer for user callback
     std::vector<float> userBuffer(m_bufferFrameCount * m_config.numOutputChannels);
 
+    // The mix is stereo; the output is whatever Windows says: a 7.1 headset wants eight channels.
     WAVEFORMATEX* wf = reinterpret_cast<WAVEFORMATEX*>(m_waveFormat);
+    const uint32_t outputChannels = wf->nChannels;
+    const bool sameLayout = outputChannels == m_config.numOutputChannels;
+    std::vector<float> outputBuffer(sameLayout ? 0 : static_cast<size_t>(m_bufferFrameCount) * outputChannels);
+    const float* const samples = sameLayout ? userBuffer.data() : outputBuffer.data();
     std::cout << "[WASAPI Shared] Audio thread running with " << m_bufferFrameCount << " frames at "
               << wf->nSamplesPerSec << " Hz" << std::endl;
 
@@ -775,6 +737,9 @@ void WASAPISharedDriver::audioThreadProc() {
             std::fill(userBuffer.begin(), userBuffer.end(), 0.0f);
         }
 
+        if (!sameLayout)
+            fitOutputChannels(userBuffer.data(), m_config.numOutputChannels, outputBuffer.data(), outputChannels, availableFrames);
+
         m_statistics.callbackCount++;
 
         // Convert float to WASAPI format
@@ -782,7 +747,7 @@ void WASAPISharedDriver::audioThreadProc() {
             (wf->wFormatTag == WAVE_FORMAT_EXTENSIBLE &&
              ((WAVEFORMATEXTENSIBLE*)wf)->SubFormat == KSDATAFORMAT_SUBTYPE_IEEE_FLOAT)) {
             // 32-bit float - direct copy
-            std::memcpy(reinterpret_cast<void*>(data), userBuffer.data(), availableFrames * wf->nBlockAlign);
+            std::memcpy(reinterpret_cast<void*>(data), samples, availableFrames * wf->nBlockAlign);
         } else if (wf->wFormatTag == WAVE_FORMAT_PCM ||
                    (wf->wFormatTag == WAVE_FORMAT_EXTENSIBLE &&
                     ((WAVEFORMATEXTENSIBLE*)wf)->SubFormat == KSDATAFORMAT_SUBTYPE_PCM)) {
@@ -792,8 +757,8 @@ void WASAPISharedDriver::audioThreadProc() {
                 int16_t* pcmData = reinterpret_cast<int16_t*>(data);
                 const float ditherScale = 1.0f / 32768.0f;
 
-                for (uint32_t i = 0; i < availableFrames * m_config.numOutputChannels; ++i) {
-                    float sample = userBuffer[i];
+                for (uint32_t i = 0; i < availableFrames * outputChannels; ++i) {
+                    float sample = samples[i];
 
                     // Apply TPDF Dither
                     if (m_ditherEnabled) {
@@ -811,8 +776,8 @@ void WASAPISharedDriver::audioThreadProc() {
                 uint8_t* pcmData = data;
                 const float ditherScale = 1.0f / 8388608.0f;
 
-                for (uint32_t i = 0; i < availableFrames * m_config.numOutputChannels; ++i) {
-                    float sample = userBuffer[i];
+                for (uint32_t i = 0; i < availableFrames * outputChannels; ++i) {
+                    float sample = samples[i];
 
                     // Apply TPDF Dither
                     if (m_ditherEnabled.load(std::memory_order_relaxed)) {
