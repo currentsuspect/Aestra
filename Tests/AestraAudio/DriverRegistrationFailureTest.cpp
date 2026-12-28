@@ -50,6 +50,7 @@ public:
     std::vector<AudioDeviceInfo> getDevices() override { return m_devices; }
     bool openStream(const AudioStreamConfig& config, AudioCallback callback, void* userData) override {
         opened = config.deviceId;
+        inputs = config.numInputChannels;
         return works && !m_devices.empty() && DummyAudioDriver::openStream(config, callback, userData);
     }
     void unplugFirst() {
@@ -57,6 +58,7 @@ public:
         for (auto& device : m_devices) --device.id;
     }
     bool works = true;
+    uint32_t inputs = 999; ///< the input channels it was last asked for
     uint32_t opened = 999; ///< the id it was last asked for
 
 private:
@@ -276,7 +278,15 @@ int main() {
               "picked again once it does: it is tried again");
         check(manager->setPreferredDriverType(AudioDriverType::DUMMY) && manager->getActiveDriverType() == AudioDriverType::DUMMY,
               "No sound picked: no sound");
-        check(manager->switchDevice(1) && manager->getActiveDriverType() != AudioDriverType::DUMMY, "until an output is picked");
+        check(!manager->isUsingFallbackDriver(), "and that is no fallback either");
+        check(manager->switchDevice(1) && manager->getActiveDriverType() == AudioDriverType::WASAPI_SHARED && shared->opened == 1,
+              "until an output is picked: it plays on the driver that listed it, not on ASIO");
+        check(!manager->isUsingFallbackDriver() && manager->getFallbackReason().empty(), "and that driver is the pick now");
+        manager->setPreferredDriverType(AudioDriverType::DUMMY);
+        manager->setPreRestartConfigCallback([](const AudioStreamConfig&) { return false; });
+        check(!manager->switchDevice(0) && manager->getActiveDriverType() == AudioDriverType::DUMMY && !manager->isUsingFallbackDriver(),
+              "an output that is refused: still No sound");
+        manager->setPreRestartConfigCallback(nullptr);
         manager->closeStream();
 
         // The next start: the saved driver is set before anything is open.
@@ -290,6 +300,50 @@ int main() {
               "and it opens there without touching ASIO");
         check(manager->setPreferredDriverType(AudioDriverType::ASIO_EXTERNAL) && manager->getCurrentConfig().numInputChannels == 2,
               "ASIO picked after a start without inputs: it can record");
+        manager->closeStream();
+
+        // ASIO refuses a larger buffer, the next driver takes it with its own input, and Aestra refuses that: all of the old
+        // configuration comes back, the input too, or ASIO's list is searched for the other driver's input (review, #1726).
+        for (const int change : {0, 1, 2}) {
+            manager = std::make_unique<AudioDeviceManager>();
+            manager->initialize(false);
+            auto first = std::make_unique<ListedDriver>(AudioDriverType::ASIO_EXTERNAL,
+                                                        std::vector<AudioDeviceInfo>{device(0, "ASIO4ALL", true, 2, 2), device(1, "Other", false, 2, 2)});
+            asio = first.get();
+            manager->addDriver(std::move(first));
+            manager->addDriver(std::make_unique<ListedDriver>(
+                AudioDriverType::WASAPI_SHARED,
+                std::vector<AudioDeviceInfo>{device(0, "Speakers", true, 2, 0), device(3, "Microphone", false, 0, 1)}));
+            config = silentConfig(*manager);
+            config.numInputChannels = 2;
+            manager->openStream(config, silentCallback, nullptr);
+            manager->setPreRestartConfigCallback([asio](const AudioStreamConfig&) { asio->works = true; return false; });
+            asio->works = false;
+            const bool changed = change == 0   ? manager->setBufferSize(1024)
+                                 : change == 1 ? manager->setSampleRate(44100)
+                                               : manager->switchDevice(1);
+            const AudioStreamConfig after = manager->getCurrentConfig();
+            check(!changed && manager->getActiveDriverType() == AudioDriverType::ASIO_EXTERNAL && after.numInputChannels == 2 &&
+                      after.inputDeviceId == 0 && after.deviceId == 0 && after.bufferSize == 256 && after.sampleRate == 48000,
+                  std::string("a refused change that went to another driver: ASIO is back with its input, after a new ") +
+                      (change == 0 ? "buffer size" : change == 1 ? "sample rate" : "output"));
+            manager->closeStream();
+        }
+
+        // The same input under the same number in both lists, with fewer channels in the second one.
+        manager = std::make_unique<AudioDeviceManager>();
+        manager->initialize(false);
+        for (const uint32_t channels : {8u, 2u}) {
+            auto driver = std::make_unique<ListedDriver>(channels == 8 ? AudioDriverType::ASIO_EXTERNAL : AudioDriverType::WASAPI_SHARED,
+                                                         std::vector<AudioDeviceInfo>{device(0, "Interface", true, 2, channels)});
+            driver->works = channels == 2;
+            shared = driver.get();
+            manager->addDriver(std::move(driver));
+        }
+        config = silentConfig(*manager);
+        config.numInputChannels = 8;
+        check(manager->openStream(config, silentCallback, nullptr) && shared->inputs == 2 && manager->getCurrentConfig().numInputChannels == 2,
+              "the same input with fewer channels on the next driver: no more than it has are asked for");
         manager->closeStream();
 
         // Exclusive refused, as when another program holds the device.
