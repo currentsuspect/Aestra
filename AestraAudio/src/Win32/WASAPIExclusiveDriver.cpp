@@ -718,6 +718,7 @@ bool WASAPIExclusiveDriver::testExclusiveFormatPCM(uint32_t sampleRate, uint32_t
 }
 
 void WASAPIExclusiveDriver::closeStream() {
+    if (m_isRunning) stopStream(); // its thread uses what closeDevice() releases
     unregisterDeviceNotifier();
     closeDevice();
     m_bufferFrameCount = 0;
