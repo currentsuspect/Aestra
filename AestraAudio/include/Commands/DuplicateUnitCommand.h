@@ -95,7 +95,7 @@ private:
 /**
  * @brief Give @p copy the notes @p source has, in every pattern: wherever the source plays, the copy plays.
  *
- * Undo takes the copy's notes out again. Steps recorded after this one have been undone by then, so they are these notes.
+ * Its swing comes along. Undo takes the copy's notes out again. Steps recorded after this one have been undone by then, so they are these notes.
  */
 class CopyUnitNotesCommand final : public ICommand {
 public:
@@ -116,9 +116,10 @@ public:
             }
             if (copies.empty()) continue;
             m_patterns.push_back(pattern->id);
-            patterns.applyPatch(pattern->id, [&copies](PatternSource& target) {
+            patterns.applyPatch(pattern->id, [this, &copies](PatternSource& target) {
                 auto& notes = std::get<MidiPayload>(target.payload).notes;
                 notes.insert(notes.end(), copies.begin(), copies.end());
+                target.restoreUnitSwingOverride(m_copy, target.unitSwingOverride(m_source)); // or it would play straight
             });
         }
         if (m_patterns.empty()) return;
@@ -134,6 +135,7 @@ public:
                 auto& notes = std::get<MidiPayload>(pattern.payload).notes;
                 notes.erase(std::remove_if(notes.begin(), notes.end(), [this](const MidiNote& n) { return n.unitId == m_copy; }),
                             notes.end());
+                pattern.restoreUnitSwingOverride(m_copy, std::nullopt);
             });
         }
         m_manager.markModified();

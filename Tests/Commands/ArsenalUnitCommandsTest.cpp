@@ -215,6 +215,7 @@ int main() {
             const auto& notes = patterns.getPattern(id)->getMidiNotes();
             return std::count_if(notes.begin(), notes.end(), [unit](const MidiNote& n) { return n.unitId == unit; });
         };
+        patterns.applyPatch(beat, [kick](PatternSource& p) { p.setUnitSwing(kick, 0.7f); });
         auto withNotes = duplicateUnitsAsOneStep(manager, {kick}, true);
         history.pushExecuted(withNotes.step);
         const UnitID player = withNotes.copies.front();
@@ -224,10 +225,14 @@ int main() {
         const auto& beatNotes = patterns.getPattern(beat)->getMidiNotes();
         check(beatNotes.back().unitId == player && beatNotes.back().startBeat == 1.0 && beatNotes.back().ratchet == 3,
               "a copied note keeps its place and its ratchet");
+        check(patterns.getPattern(beat)->swingForUnit(player) == 0.7f && !patterns.getPattern(kickHome)->unitSwingOverride(player),
+              "and the copy swings as the kick does, where it has a swing of its own");
         history.undo();
+        check(!patterns.getPattern(beat)->unitSwingOverride(player) && patterns.getPattern(beat)->swingForUnit(kick) == 0.7f,
+              "undo takes the copy's swing out too");
         check(count(beat, player) == 0 && beatNotes.size() == 2 && !units.getUnit(player), "one undo takes the copy and its notes out");
         history.redo();
-        check(count(beat, player) == 1 && units.getUnit(player), "redo brings both back");
+        check(count(beat, player) == 1 && units.getUnit(player) && patterns.getPattern(beat)->swingForUnit(player) == 0.7f, "redo brings all of it back");
 
         auto nothing = duplicateUnitsAsOneStep(manager, {UnitID{987654}});
         check(nothing.copies.empty() && !history.pushExecuted(nothing.step), "duplicating a missing unit records nothing");

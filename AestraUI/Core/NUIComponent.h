@@ -180,6 +180,8 @@ public:
     // NUIDragDropManager picks the drop target under the topmost thing at the pointer and looks through these.
     void setDropPassThrough(bool passThrough) { dropPassThrough_ = passThrough; }
     bool isDropPassThrough() const { return dropPassThrough_; }
+    /// Whether a drop at @p position goes to what is behind this. A panel showing only a part of itself says no there.
+    virtual bool letsDropThroughAt(const NUIPoint& /*position*/) const { return dropPassThrough_; }
 
     static NUIComponent* getFocusedComponent();
     static void clearFocusedComponent();

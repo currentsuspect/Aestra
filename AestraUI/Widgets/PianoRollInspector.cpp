@@ -18,7 +18,8 @@ namespace AestraUI {
 namespace {
 constexpr float kPad = 16.0f;
 constexpr float kBarH = 6.0f;
-constexpr float kIdeaH = 48.0f, kIdeaPitch = 56.0f; // an idea card, and the step to the next
+constexpr float kIdeaPitch = 56.0f, kIdeaGap = 8.0f; // from one idea card to the next, and the space between them
+constexpr float kIdeaFoot = 34.0f;                   // under the last one: what Tab does, and the card's edge
 } // namespace
 
 PianoRollInspector::Summary PianoRollInspector::summarize() const {
@@ -68,18 +69,19 @@ NUIRect PianoRollInspector::chanceBar() const {
 }
 NUIRect PianoRollInspector::ratchetButton(int hits) const {
     const auto c = chanceBar();
-    const float gap = 2.0f;
-    const float w = (c.width - 3.0f * gap) / 4.0f;
+    const float w = c.width / 4.0f; // the cells drawSegmented draws: no gap that takes no click
     const int i = std::clamp(hits, 1, 4) - 1;
-    return NUIRect(c.x + static_cast<float>(i) * (w + gap), c.y + 30.0f + 18.0f, w, 28.0f);
+    return NUIRect(c.x + static_cast<float>(i) * w, c.y + 30.0f + 18.0f, w, 28.0f);
 }
 
 NUIRect PianoRollInspector::ideaButton(int index) const {
     const auto r = ratchetButton(1);
     const auto b = getBounds();
-    // Under the ratchet row: a rule, the section title, then one 34 px row per idea (board A + C).
+    // Under the ratchet row: a rule, the section title, then a card per idea (board A + C), lower ones where the window is low.
     const float top = r.bottom() + 24.0f + 30.0f;
-    return NUIRect(b.x + kPad, top + static_cast<float>(index) * kIdeaPitch, b.width - 2.0f * kPad, kIdeaH);
+    const float count = ideas_ ? std::max(1.0f, static_cast<float>(ideas_->size())) : 1.0f;
+    const float pitch = std::clamp((b.bottom() - kIdeaFoot - top + kIdeaGap) / count, 36.0f, kIdeaPitch);
+    return NUIRect(b.x + kPad, top + static_cast<float>(index) * pitch, b.width - 2.0f * kPad, pitch - kIdeaGap);
 }
 
 float PianoRollInspector::barValueAt(const NUIRect& bar, float x) const {
@@ -125,7 +127,7 @@ bool PianoRollInspector::onMouseEvent(const NUIMouseEvent& event) {
     const auto b = getBounds();
     if (!b.contains(event.position) && drag_ == Drag::None) return false;
     auto layer = layer_.lock();
-    const auto grow = [](NUIRect r) { return NUIRect(r.x, r.y - 6.0f, r.width, r.height + 12.0f); };
+    const auto grow = [](NUIRect r) { return NUIRect(r.x - 11.0f, r.y - 6.0f, r.width + 22.0f, r.height + 12.0f); }; // with its cap
     if (event.button == NUIMouseButton::None && drag_ == Drag::None) {
         std::vector<Hint> hints;
         if (layer && summarize().count > 0) {
@@ -298,6 +300,7 @@ void PianoRollInspector::onRender(NUIRenderer& renderer) {
     renderer.drawText(previewed_ < 0 ? "shows the first one" : "keeps it, Esc closes", NUIPoint(x + keyW + 8.0f, footY), 12.0f, secondary);
     footY += 21.0f;
     for (const auto& line : listening) {
+        if (footY + 16.0f > b.bottom() - 8.0f) break; // a low window has no room for it
         renderer.drawText(line, NUIPoint(x, footY), 12.0f, muted);
         footY += 17.0f;
     }

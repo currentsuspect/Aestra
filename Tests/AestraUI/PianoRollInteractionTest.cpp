@@ -614,6 +614,14 @@ static void test_scroll_bars_stay_out_of_the_way() {
     view.onMouseEvent(away);
     for (int i = 0; i < 180; ++i) view.onUpdate(1.0 / 60.0);
     ASSERT(down->getOpacity() < 0.01f, "and it fades again");
+    away.position = {grid.right() - 3.0f, grid.y + grid.height * 0.5f};
+    view.onMouseEvent(away);
+    for (int i = 0; i < 20; ++i) view.onUpdate(1.0 / 60.0);
+    ASSERT(down->getOpacity() > 0.99f, "the pointer on the bar shows it");
+    away.position.x = view.getBounds().right() + 40.0f;
+    view.onMouseEvent(away);
+    for (int i = 0; i < 180; ++i) view.onUpdate(1.0 / 60.0);
+    ASSERT(down->getOpacity() < 0.01f, "straight out of the editor it fades too");
     PASS("scroll bars stay out of the way");
 }
 
@@ -1480,7 +1488,20 @@ static void test_inspector_summarizes_and_edits_the_selection() {
     ASSERT(s.ratchet == 3, "the selection is x3");
     ASSERT(layer->getNotes()[3].ratchet == 1, "the unselected note is untouched");
 
+    for (int hits = 1; hits < 4; ++hits)
+        ASSERT(std::abs(inspector.ratchetButton(hits).right() - inspector.ratchetButton(hits + 1).x) < 0.01f, "no dead gap between the ratchet cells");
+    const std::vector<PianoRollIdea> ideas(3);
+    inspector.setMuse(&ideas, -1, MuseMode::Quiet, "");
+    ASSERT(inspector.ideaButton(2).height == 48.0f, "with room, an idea card has its full height");
+    inspector.setBounds(NUIRect(668.0f, 0.0f, PianoRollInspector::kWidth, 476.0f));
+    ASSERT(inspector.ideaButton(2).bottom() + 26.0f <= 476.0f && inspector.ideaButton(0).height >= 28.0f, "in a low window three ideas and their key fit");
+    inspector.setBounds(NUIRect(1000.0f, 40.0f, PianoRollInspector::kWidth, 700.0f));
+
     const NUIRect bar = inspector.velocityBar();
+    press(bar.right() + 8.0f, bar.y + 3.0f, true); // the cap's right half, past the end of the slot
+    press(bar.right() + 8.0f, bar.y + 3.0f, false);
+    ASSERT(inspector.summarize().velocity == 1.0f && commits == 2, "the whole cap can be grabbed at the end of the bar");
+    commits = 1;
     press(bar.x + bar.width * 0.25f, bar.y + 3.0f, true);
     NUIMouseEvent move;
     move.type = NUIMouseEventType::Move;

@@ -345,6 +345,7 @@ void NUIScrollbar::onMouseEnter()
 
 void NUIScrollbar::onMouseLeave()
 {
+    if (!isHovered_ && hoveredPart_ == Part::None) return;
     isHovered_ = false;
     
     // Reset hover state when mouse leaves (unless dragging)

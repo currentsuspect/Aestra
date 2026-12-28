@@ -35,7 +35,7 @@ NUIComponent* topmostDrawnAt(const NUIComponent* node, const NUIPoint& position)
         NUIComponent* child = it->get();
         if (!child || !isDrawnForDrop(child) || !child->getBounds().contains(position)) continue;
         if (NUIComponent* hit = topmostDrawnAt(child, position)) return hit;
-        if (!child->isDropPassThrough()) return child;
+        if (!child->letsDropThroughAt(position)) return child;
     }
     return nullptr;
 }

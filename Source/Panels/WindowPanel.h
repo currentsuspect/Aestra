@@ -47,6 +47,9 @@ public:
         if (m_minimized) shown.height = m_titleBarHeight;
         return shown;
     }
+    bool letsDropThroughAt(const AestraUI::NUIPoint& position) const override {
+        return isDropPassThrough() && !getShownBounds().contains(position);
+    }
     
     void setMaximized(bool maximized);
     bool isMaximized() const { return m_maximized; }

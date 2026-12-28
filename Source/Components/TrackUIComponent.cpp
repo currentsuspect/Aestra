@@ -123,7 +123,7 @@ struct WaveformInk {
     AestraUI::NUIColor centerLine;
 };
 
-WaveformInk deriveWaveformInk(const AestraUI::NUIColor& base) {
+WaveformInk deriveWaveformInk(const AestraUI::NUIColor& base, bool selected) {
     // Two layers that must read as two layers. The peak envelope is a translucent
     // halo; the RMS body is the solid core inside it. That separation is the whole
     // reason a waveform is legible at a glance — it shows transient reach and
@@ -137,7 +137,7 @@ WaveformInk deriveWaveformInk(const AestraUI::NUIColor& base) {
     // The ink is clipBodyTone()'s counterpart, so the contrast contract has one
     // authority (see TrackColorPalette.h): the track's own colour, light on dark
     // themes and deep on light ones.
-    const AestraUI::NUIColor lifted = AestraUI::waveformInkTone(base, false, AestraUI::NUIThemeManager::getInstance().getCurrentTheme().mode == 1);
+    const AestraUI::NUIColor lifted = AestraUI::waveformInkTone(base, selected, AestraUI::NUIThemeManager::getInstance().getCurrentTheme().mode == 1);
     WaveformInk ink;
     ink.rms = lifted.withAlpha(0.95f);
     // Envelope well below the body so peaks read as reach, not as more body. The
@@ -939,7 +939,7 @@ void TrackUIComponent::drawWaveformForClip(AestraUI::NUIRenderer& renderer, cons
             float centerY = audibleBounds.y + height * 0.5f;
             renderer.drawLine(AestraUI::NUIPoint(audibleBounds.x, centerY),
                               AestraUI::NUIPoint(audibleBounds.x + audibleBounds.width, centerY), 1.0f,
-                              deriveWaveformInk(clipTint).centerLine);
+                              deriveWaveformInk(clipTint, isClipHighlighted(clip.id)).centerLine);
             return;
         }
 
@@ -1047,12 +1047,12 @@ void TrackUIComponent::drawWaveformForClip(AestraUI::NUIRenderer& renderer, cons
     // threshold.
     const bool stereoLanes = numChannels > 1 && !m_waveformPeaksR.empty();
     drawChannelWaveform(renderer, audibleBounds.x, audibleBounds.y, audibleBounds.width, audibleBounds.height,
-                        m_waveformPeaksL, clipTint, stereoLanes ? &m_waveformPeaksR : nullptr);
+                        m_waveformPeaksL, clipTint, isClipHighlighted(clip.id), stereoLanes ? &m_waveformPeaksR : nullptr);
 }
 
 void TrackUIComponent::drawChannelWaveform(AestraUI::NUIRenderer& renderer, float x, float y, float w, float h,
                                             const std::vector<Aestra::Audio::WaveformPeak>& peaks,
-                                            const AestraUI::NUIColor& tint,
+                                            const AestraUI::NUIColor& tint, bool selected,
                                             const std::vector<Aestra::Audio::WaveformPeak>* peaksR) {
     if (peaks.empty() || w <= 0.0f || h <= 0.0f) return;
 
@@ -1063,7 +1063,7 @@ void TrackUIComponent::drawChannelWaveform(AestraUI::NUIRenderer& renderer, floa
     // Ink follows the clip color. Outer min/max envelope is translucent;
     // inner RMS body is near-opaque — the two layers together give the dense
     // "pro DAW" waveform read.
-    const WaveformInk ink = deriveWaveformInk(tint);
+    const WaveformInk ink = deriveWaveformInk(tint, selected);
     const AestraUI::NUIColor& envTopColor = ink.envTop;
     const AestraUI::NUIColor& envBottomColor = ink.envBottom;
     const AestraUI::NUIColor& rmsColor = ink.rms;

@@ -612,7 +612,11 @@ bool PianoRollView::onMouseEvent(const NUIMouseEvent& event) {
     // the editor: dropping it left the minimap "still clicked", scrolling the view on every
     // later move (SPEC 3 §2.4). Every child's release path checks its own drag state, so a
     // release that is not theirs does nothing.
-    if (!getBounds().contains(event.position) && !m_isResizingPanel && !event.released) return false;
+    if (!getBounds().contains(event.position) && !m_isResizingPanel && !event.released) {
+        for (const auto& bar : {m_vScroll, m_hScroll})
+            if (bar) bar->onMouseLeave(); // straight out over the edge: it never sees the pointer go
+        return false;
+    }
 
     // The shortcut sheet captures the pointer: any click or scroll dismisses it
     // instead of reaching the editors underneath.
