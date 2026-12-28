@@ -37,6 +37,7 @@ public:
     void swapBuffers();
     /// Wait for the screen's refresh when presenting (the default). Ignored where not waiting could tear.
     void waitForRefresh(bool wait);
+    int refreshRate() const; ///< Pictures a second of the monitor the window is on; 0 when unknown.
     bool isWindowInteractive() const;
     
     // Window properties
@@ -115,6 +116,8 @@ public:
     
     // Cursor control
     void setCursorVisible(bool visible);
+    bool drawsCursorPictures() const { return m_window && m_window->drawsCursorPictures(); }
+    void setCursorPicture(const Aestra::CursorPicture* picture) { if (m_window) m_window->setCursorPicture(picture); }
     void setCursorPosition(int x, int y);
     NUIPoint getCursorPosition() const;         // Get current absolute cursor position
     void setCursorStyle(NUICursorStyle style);  // Set cursor appearance

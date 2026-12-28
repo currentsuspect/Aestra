@@ -46,6 +46,7 @@ public:
     bool createGLContext() override;
     bool makeContextCurrent() override;
     void setVSync(bool enabled) override;
+    int refreshRate() const override;
 
     void* getNativeHandle() const override { return m_hwnd; }
     void* getNativeDisplayHandle() const override { return m_hdc; }
@@ -53,6 +54,8 @@ public:
     float getDPIScale() const override { return m_dpiScale; }
 
     void setCursorVisible(bool visible) override;
+    bool drawsCursorPictures() const override { return true; }
+    void setCursorPicture(const CursorPicture* picture) override;
 
     // Set cursor position (screen coordinates)
     void setCursorPosition(int x, int y) override;
@@ -105,6 +108,8 @@ private:
     HWND m_hwnd;
     HDC m_hdc;
     HGLRC m_hglrc;
+    mutable HMONITOR m_refreshMonitor = nullptr; ///< the monitor m_refreshRate is of; null: ask again
+    mutable int m_refreshRate = 0;
 
     // Window state
     std::string m_title;
@@ -124,6 +129,8 @@ private:
 
     // Cursor state
     bool m_cursorVisible = true;
+    HCURSOR m_pictureCursor = nullptr; ///< what setCursorPicture() asked for
+    std::unordered_map<const CursorPicture*, HCURSOR> m_pictureCursors;
     bool m_mouseTrackingLeave = false;
 
     // Event callbacks
