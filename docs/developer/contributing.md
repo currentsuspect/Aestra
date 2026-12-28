@@ -96,4 +96,4 @@ Branch examples:
 ## Security and Licensing
 
 - Security issues should be reported privately per [SECURITY.md](https://github.com/currentsuspect/Aestra/blob/main/SECURITY.md)
-- Contributions are accepted under the repository's ASSAL v1.1 terms in [LICENSING.md](https://github.com/currentsuspect/Aestra/blob/main/LICENSING.md)
+- Contributions are accepted under the repository's ASSAL v1.2 terms in [LICENSING.md](https://github.com/currentsuspect/Aestra/blob/main/LICENSING.md)

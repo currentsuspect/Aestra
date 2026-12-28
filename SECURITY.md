@@ -8,10 +8,10 @@ Thank you for helping keep **Aestra** safe and secure.
 ## 🧩 Supported Versions
 | Version | Supported |
 |----------|------------|
-| `0.x` public pre-beta line (current) | ✅ Active |
+| `0.9` beta (current) | ✅ Active |
 | Older pre-release snapshots / untagged commits | ⚠️ Best-effort only |
 
-The public roadmap target is **v1 Beta in December 2026**. Until then, this repository should be treated as a pre-beta engineering line rather than a supported `1.x` release family.
+Aestra is in beta, so this repository should be treated as an engineering line that is still changing rather than a supported `1.x` release family.
 
 ---
 

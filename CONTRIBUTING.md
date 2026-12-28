@@ -86,4 +86,4 @@ Report vulnerabilities privately. See [SECURITY.md](SECURITY.md).
 
 ## License
 
-By contributing, you agree your contributions are accepted under the repository's ASSAL v1.1 terms described in [LICENSE](LICENSE) and [LICENSING.md](LICENSING.md).
+By contributing, you agree your contributions are accepted under the repository's ASSAL v1.2 terms described in [LICENSE](LICENSE) and [LICENSING.md](LICENSING.md).
