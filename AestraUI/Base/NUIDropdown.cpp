@@ -512,7 +512,7 @@ void NUIDropdown::onUpdate(double deltaTime) {
     }
 
     float targetProgress = isOpen_ ? 1.0f : 0.0f;
-    dropdownAnimProgress_ += (targetProgress - dropdownAnimProgress_) * 0.15f;
+    dropdownAnimProgress_ += (targetProgress - dropdownAnimProgress_) * (1.0f - std::pow(0.85f, dt * 60.0f));
 }
 
 void NUIDropdown::renderDropdownListInternal(NUIRenderer& renderer) {

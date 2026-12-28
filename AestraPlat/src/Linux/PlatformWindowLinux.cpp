@@ -528,6 +528,12 @@ void PlatformWindowLinux::setVSync(bool enabled) {
     SDL_GL_SetSwapInterval(enabled ? 1 : 0);
 }
 
+int PlatformWindowLinux::refreshRate() const {
+    SDL_DisplayMode mode{};
+    const int display = m_window ? SDL_GetWindowDisplayIndex(m_window) : -1;
+    return display >= 0 && SDL_GetCurrentDisplayMode(display, &mode) == 0 ? mode.refresh_rate : 0;
+}
+
 bool PlatformWindowLinux::presentsWithoutTearing() const {
     static const bool wayland = runningInWaylandSession();
     return wayland;

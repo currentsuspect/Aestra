@@ -38,6 +38,7 @@
 #include "TrackManagerUIMath.h"
 #include "WaveformCache.h"
 
+#include <chrono>
 #include <array>
 #include <atomic>
 #include <functional>
@@ -968,6 +969,7 @@ private:
         ::AestraUI::NUIPoint rippleCenter; // Center of ripple effect
 
         ::AestraUI::NUIRect clipBounds; // Original clip bounds
+        std::chrono::steady_clock::time_point start = std::chrono::steady_clock::now();
         float progress = 0.0f;          // Animation progress 0.0-1.0
         float duration = 0.25f;         // Animation duration in seconds
     };

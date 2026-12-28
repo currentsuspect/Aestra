@@ -37,6 +37,7 @@ public:
     void swapBuffers();
     /// Wait for the screen's refresh when presenting (the default). Ignored where not waiting could tear.
     void waitForRefresh(bool wait);
+    int refreshRate() const; ///< Pictures a second of the monitor the window is on; 0 when unknown.
     bool isWindowInteractive() const;
     
     // Window properties

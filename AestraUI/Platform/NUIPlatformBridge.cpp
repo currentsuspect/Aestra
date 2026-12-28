@@ -486,6 +486,8 @@ void NUIPlatformBridge::swapBuffers() {
     if (m_window) m_window->swapBuffers();
 }
 
+int NUIPlatformBridge::refreshRate() const { return m_window ? m_window->refreshRate() : 0; }
+
 void NUIPlatformBridge::waitForRefresh(bool wait) {
     if (!m_window || wait == m_waitsForRefresh || !m_window->presentsWithoutTearing()) return;
     m_waitsForRefresh = wait;
