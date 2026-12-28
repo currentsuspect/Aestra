@@ -348,6 +348,12 @@ bool AestraAudioController::prepareDefaultStream(void* userData) {
         if (!outputDevice || outputDevice->maxOutputChannels == 0) {
             AudioDeviceInfo defaultOutput = m_audioManager->getDefaultOutputDevice();
             outputDevice = findDeviceById(devices, static_cast<int>(defaultOutput.id));
+            if (!outputDevice || outputDevice->name != defaultOutput.name) { // a device came or went since the list was made
+                const auto same = std::find_if(devices.begin(), devices.end(), [&](const auto& d) {
+                    return d.maxOutputChannels > 0 && d.name == defaultOutput.name;
+                });
+                outputDevice = same != devices.end() ? &*same : nullptr;
+            }
         }
         if (!outputDevice) {
             for (const auto& device : devices) {
