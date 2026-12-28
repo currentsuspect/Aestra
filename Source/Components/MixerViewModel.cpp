@@ -859,6 +859,7 @@ void MixerViewModel::setSendLevel(uint32_t channelId, uint64_t sendId, float lin
         if (sameLevel(route.gain, linearGain)) { // put back where it was (Escape): not an edit, so redo stays
             ch->sends[static_cast<size_t>(localIndex)].gain = route.gain;
             graphDirty.emit();
+            if (drag) copyAgain();
             return;
         }
         route.gain = linearGain;
@@ -871,6 +872,16 @@ void MixerViewModel::setSendLevel(uint32_t channelId, uint64_t sendId, float lin
         graphDirty.emit();
         projectModified.emit();
     }
+}
+
+void MixerViewModel::dropDrags() {
+    if (m_commandHistory && !m_commandHistory->canRedo()) return;
+    cancelSendLevel();
+    cancelFader();
+}
+
+void MixerViewModel::copyAgain() {
+    if (m_trackManager && m_trackManager->isModified()) projectModified.emit();
 }
 
 void MixerViewModel::settleDrags(bool goOn) {
@@ -913,6 +924,7 @@ void MixerViewModel::cancelFader() {
     ch->channel->setVolume(drag->startVolume); // exactly: a project may hold a level below the fader's own range
     showFader(*ch, drag->startVolume > 0.0f ? std::clamp(20.0f * std::log10(drag->startVolume), -90.0f, 6.0f) : -90.0f);
     graphDirty.emit();
+    copyAgain();
 }
 
 void MixerViewModel::setFader(uint32_t channelId, float db) {
@@ -930,6 +942,8 @@ void MixerViewModel::setFader(uint32_t channelId, float db) {
         else
             mc->setVolume(volume);
         projectModified.emit();
+    } else if (drag) {
+        copyAgain();
     }
     graphDirty.emit();
 }
