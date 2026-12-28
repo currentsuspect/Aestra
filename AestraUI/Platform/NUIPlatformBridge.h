@@ -115,6 +115,8 @@ public:
     
     // Cursor control
     void setCursorVisible(bool visible);
+    bool drawsCursorPictures() const { return m_window && m_window->drawsCursorPictures(); }
+    void setCursorPicture(const Aestra::CursorPicture* picture) { if (m_window) m_window->setCursorPicture(picture); }
     void setCursorPosition(int x, int y);
     NUIPoint getCursorPosition() const;         // Get current absolute cursor position
     void setCursorStyle(NUICursorStyle style);  // Set cursor appearance

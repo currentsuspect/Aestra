@@ -4,6 +4,7 @@
 #include <cstdint>
 
 #include "../../AestraCore/include/AestraConfig.h"
+#include "CursorPicture.h"
 
 #include <functional>
 #include <memory>
@@ -271,6 +272,14 @@ public:
     // Expected behavior: Show/hide cursor immediately with no delay.
     // Thread requirements: MUST be called from the same thread that created the window (window thread).
     virtual void setCursorVisible(bool visible) = 0;
+
+    /** @brief True when the system draws the pictures given to setCursorPicture(): the pointer then moves without a frame. */
+    virtual bool drawsCursorPictures() const { return false; }
+    /**
+     * @brief The pointer's picture inside the window; nullptr: the system's own arrow. Cheap when it did not change.
+     * @param picture must live as long as the window: its address is what it is remembered by.
+     */
+    virtual void setCursorPicture(const CursorPicture* picture) { (void)picture; }
 
     /**
      * @brief Warp the cursor to a WINDOW-RELATIVE position (client-area coords).

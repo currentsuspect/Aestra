@@ -820,7 +820,8 @@ void NUIPlatformBridge::applyCursorStyle(NUICursorStyle style) {
         default: cursor = ::LoadCursor(NULL, IDC_ARROW); break;
     }
 
-    if (cursor) {
+    // Where the system draws Aestra's own pictures the next frame picks one; its stock pointer would flash in between.
+    if (cursor && !drawsCursorPictures()) {
         ::SetCursor(cursor);
     }
     if (m_window) m_window->setCursorClip(false);

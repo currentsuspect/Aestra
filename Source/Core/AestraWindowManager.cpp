@@ -29,6 +29,7 @@
 #include "../AestraCore/include/AestraLog.h"
 #include "../../AestraPlat/include/WindowMaximizePolicy.h"
 
+#include <optional>
 #include <chrono>
 #include <cmath>
 #include <cstdlib>
@@ -705,7 +706,7 @@ bool AestraWindowManager::initialize(const WindowConfig& config) {
              m_content->releaseMusicalTypingNotes();
          }
          if (m_useCustomCursor && m_window) {
-             m_window->setCursorVisible(!focused); // Hide if focused (drawn manually)
+             m_window->setCursorVisible(!focused || m_window->drawsCursorPictures()); // hidden where Aestra draws it
          }
     });
 
@@ -1173,7 +1174,13 @@ void AestraWindowManager::render() {
         }
     }
 
+    const Aestra::CursorPicture* picture = nullptr;
     if (m_useCustomCursor && m_windowFocused) {
+        // Windows moves the pointer itself, given the picture: drawn here it could only move with a frame (beta report,
+        // 28 Dec 2026).
+        std::optional<AestraUI::NUICursorHandover> handover;
+        if (m_window && m_window->drawsCursorPictures())
+            handover.emplace([&picture](const Aestra::CursorPicture& chosen) { picture = &chosen; });
         // Ensure cursor is not clipped by previous UI elements
         m_renderer->clearClipRect();
 
@@ -1191,6 +1198,7 @@ void AestraWindowManager::render() {
             renderCustomCursor();
         }
     }
+    if (m_window) m_window->setCursorPicture(picture);
 
     if (probe) { // the tree, the drag ghost, modal dialogs and the cursor: all UI drawing
         AestraUI::PerfProbe::recordPhase(AestraUI::PerfProbe::Phase::Tree,
@@ -1259,7 +1267,9 @@ void AestraWindowManager::resolveCursorState() {
     // drawn (custom overlay or the TrackManager tool cursor) or intentionally
     // hidden by an active drag capture. Any other state shows the native
     // cursor — the guaranteed fallback.
-    const bool hideNative =
+    // Where the system draws Aestra's pictures only a drag that hides the pointer hides it.
+    const bool systemDraws = m_window->drawsCursorPictures();
+    const bool hideNative = systemDraws ? m_window->isCursorCaptured() || style == AestraUI::NUICursorStyle::Hidden :
         m_window->isCursorCaptured() ||
         (m_windowFocused && (trackManagerHasCustomCursor || style != AestraUI::NUICursorStyle::Hidden));
     if (hideNative != m_cachedNativeCursorHidden) {
@@ -1334,7 +1344,7 @@ void AestraWindowManager::resolveActiveCursorStyle() {
 void AestraWindowManager::initializeCustomCursors() {
     Log::info("Custom cursors on");
     m_useCustomCursor = true;
-    if (m_window) m_window->setCursorVisible(false);
+    if (m_window) m_window->setCursorVisible(m_window->drawsCursorPictures());
 }
 
 void AestraWindowManager::renderCustomCursor() {
