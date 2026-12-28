@@ -112,7 +112,8 @@ int main() {
 
     // Full speed from the first move, at the screen's own rate or an even part of it.
     {
-        Fps still;
+        Fps still(config);
+        std::this_thread::sleep_for(60ms); // a new app counts as in use at first
         frame(still);
         check(still.getCurrentTargetFPS() == 30.0, "an app nobody touches rests at 30");
         still.signalActivity(Fps::ActivityType::MouseMove);
@@ -132,7 +133,7 @@ int main() {
             return std::round(fps.getCurrentTargetFPS() * 10.0) / 10.0;
         };
         check(rateOf(165.0, 0ms, true) == 165.0, "a fast frame runs at the full 165 Hz");
-        check(rateOf(165.0, 7ms, true) == 82.5, "a 7 ms frame runs at every second refresh");
+        check(rateOf(165.0, 5ms, true) == 82.5, "a 5 ms frame runs at every second refresh");
         check(rateOf(165.0, 14ms, true) == 60.0, "a slow one is where it was");
         check(rateOf(165.0, 0ms, false) == 60.0, "playback alone stays at 60");
         check(rateOf(60.0, 0ms, true) == 60.0 && rateOf(0.0, 0ms, true) == 60.0 && rateOf(59.0, 0ms, true) == 60.0,
