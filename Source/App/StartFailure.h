@@ -2,6 +2,7 @@
 // What the user reads when Aestra cannot start. It used to close without a word (comment on the beta 2 video, 28 Dec 2026).
 #pragma once
 
+#include <algorithm>
 #include <string>
 
 namespace Aestra {
@@ -16,8 +17,18 @@ struct StartFailure {
 /// People paste the details in public: their home folder has their name in it.
 inline std::string withoutHome(std::string text, const std::string& home) {
     if (home.size() < 2) return text;
-    for (size_t at = 0; (at = text.find(home, at)) != std::string::npos; ++at) text.replace(at, home.size(), "~");
-    return text;
+    // On Windows C:\Users\Amina, c:\users\amina and C:/Users/Amina are the same folder.
+    const bool windows = home[1] == ':';
+    const auto same = [windows](char a, char b) {
+        const auto plain = [](char c) { return c == '\\' ? '/' : c >= 'A' && c <= 'Z' ? static_cast<char>(c + 32) : c; };
+        return a == b || (windows && plain(a) == plain(b));
+    };
+    for (size_t at = 0;; ++at) {
+        const auto found = std::search(text.begin() + static_cast<std::ptrdiff_t>(at), text.end(), home.begin(), home.end(), same);
+        if (found == text.end()) return text;
+        at = static_cast<size_t>(found - text.begin());
+        text.replace(at, home.size(), "~");
+    }
 }
 
 inline std::string messageFor(const StartFailure& f) {

@@ -19,8 +19,11 @@ std::wstring wide(const std::string& text) {
 
 void Platform::showPlainMessage(const std::string& title, const std::string& text, const std::string& details) {
     const std::wstring question = wide(text + "\n\nCopy the details for a bug report?");
-    if (MessageBoxW(nullptr, question.c_str(), wide(title).c_str(), MB_YESNO | MB_ICONERROR | MB_SETFOREGROUND) == IDYES)
-        PlatformUtilsWin32().setClipboardText(details);
+    if (MessageBoxW(nullptr, question.c_str(), wide(title).c_str(), MB_YESNO | MB_ICONERROR | MB_SETFOREGROUND) != IDYES) return;
+    while (!PlatformUtilsWin32().setClipboardText(details)) {
+        const wchar_t* const busy = L"The details could not be copied: another program is using the clipboard.";
+        if (MessageBoxW(nullptr, busy, wide(title).c_str(), MB_RETRYCANCEL | MB_ICONWARNING | MB_SETFOREGROUND) != IDRETRY) return;
+    }
 }
 
 std::string Platform::parentProgram() {

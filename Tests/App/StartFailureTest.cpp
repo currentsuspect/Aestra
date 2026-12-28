@@ -31,6 +31,8 @@ int main() {
     check(has(detailsFor(f, "C:\\Users\\Amina"), "cannot open ~\\x and ~\\y"), "nor in an error text");
     check(!has(messageFor(f), "graphics driver"), "another problem: no advice about graphics");
     check(withoutHome("a/b", "/") == "a/b" && withoutHome("a/b", "") == "a/b", "no home folder: the text stays as it is");
+    check(withoutHome("C:/Users/Amina/x.aes, c:\\users\\amina\\y", "C:\\Users\\Amina") == "~/x.aes, ~\\y", "Windows: the same folder written another way");
+    check(withoutHome("/home/Amina/x /home/amina/y", "/home/amina") == "/home/Amina/x ~/y", "elsewhere another case is another folder");
     f.opened = true;
     check(has(messageFor(f), "had to close") && !has(messageFor(f), "could not start"), "an end while it was running is called that");
     f.problem.clear();
