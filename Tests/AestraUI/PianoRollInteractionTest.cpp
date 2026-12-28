@@ -576,6 +576,55 @@ static void test_grid_tiers_follow_snap() {
 // bounds, releases included, so a minimap drag released above the editor never ended: back
 // over the editor, plain mouse moves kept scrolling the view. A release now always reaches
 // the children, wherever the button comes up.
+// Owner, 27 Dec 2026: "the bottom scroll bar should not be there ... the minimap is the scroll bar. Also, the right scroll
+// bar is just off looking." One horizontal bar (the minimap); the vertical one lies on the grid's edge and rests unseen.
+static void test_scroll_bars_stay_out_of_the_way() {
+    PianoRollView view;
+    view.setBounds({200.0f, 120.0f, 1200.0f, 700.0f});
+    view.onResize(1200, 700);
+    view.setBeatsPerBar(4);
+    view.setTotalDurationBeats(16.0);
+    view.setNotes({});
+    std::shared_ptr<NUIScrollbar> across, down;
+    for (const auto& child : view.getChildren())
+        if (auto bar = std::dynamic_pointer_cast<NUIScrollbar>(child))
+            (bar->getOrientation() == NUIScrollbar::Orientation::Horizontal ? across : down) = bar;
+    ASSERT(across && down, "both bars exist");
+    ASSERT(!across->isVisible(), "the minimap is the horizontal scroll bar");
+    const NUIRect grid = view.getGridBounds();
+    ASSERT(std::abs(down->getBounds().right() - grid.right()) < 0.5f, "the grid runs to the edge, under the vertical bar");
+    view.setLocalMinimapVisible(false);
+    ASSERT(across->isVisible(), "without the minimap the horizontal bar comes back");
+    view.setLocalMinimapVisible(true);
+
+    for (int i = 0; i < 180; ++i) view.onUpdate(1.0 / 60.0);
+    ASSERT(down->getOpacity() < 0.01f, "at rest the vertical bar is not drawn");
+    const double before = down->getCurrentRangeStart();
+    NUIMouseEvent wheel;
+    wheel.type = NUIMouseEventType::Scroll;
+    wheel.position = {grid.right() - 3.0f, grid.y + grid.height * 0.5f};
+    wheel.wheelDelta = 1.0f;
+    view.onMouseEvent(wheel);
+    for (int i = 0; i < 20; ++i) view.onUpdate(1.0 / 60.0);
+    ASSERT(std::abs(down->getCurrentRangeStart() - before) > 10.0, "the wheel over the bar scrolls the notes");
+    ASSERT(down->getOpacity() > 0.99f, "scrolling shows the bar");
+    NUIMouseEvent away;
+    away.type = NUIMouseEventType::Move;
+    away.position = {grid.x + 50.0f, grid.y + 50.0f};
+    view.onMouseEvent(away);
+    for (int i = 0; i < 180; ++i) view.onUpdate(1.0 / 60.0);
+    ASSERT(down->getOpacity() < 0.01f, "and it fades again");
+    away.position = {grid.right() - 3.0f, grid.y + grid.height * 0.5f};
+    view.onMouseEvent(away);
+    for (int i = 0; i < 20; ++i) view.onUpdate(1.0 / 60.0);
+    ASSERT(down->getOpacity() > 0.99f, "the pointer on the bar shows it");
+    away.position.x = view.getBounds().right() + 40.0f;
+    view.onMouseEvent(away);
+    for (int i = 0; i < 180; ++i) view.onUpdate(1.0 / 60.0);
+    ASSERT(down->getOpacity() < 0.01f, "straight out of the editor it fades too");
+    PASS("scroll bars stay out of the way");
+}
+
 static void test_minimap_drag_released_outside_the_editor_ends() {
     PianoRollView view;
     view.setBounds({200.0f, 120.0f, 900.0f, 600.0f}); // away from the window origin
@@ -1439,7 +1488,20 @@ static void test_inspector_summarizes_and_edits_the_selection() {
     ASSERT(s.ratchet == 3, "the selection is x3");
     ASSERT(layer->getNotes()[3].ratchet == 1, "the unselected note is untouched");
 
+    for (int hits = 1; hits < 4; ++hits)
+        ASSERT(std::abs(inspector.ratchetButton(hits).right() - inspector.ratchetButton(hits + 1).x) < 0.01f, "no dead gap between the ratchet cells");
+    const std::vector<PianoRollIdea> ideas(3);
+    inspector.setMuse(&ideas, -1, MuseMode::Quiet, "");
+    ASSERT(inspector.ideaButton(2).height == 48.0f, "with room, an idea card has its full height");
+    inspector.setBounds(NUIRect(668.0f, 0.0f, PianoRollInspector::kWidth, 476.0f));
+    ASSERT(inspector.ideaButton(2).bottom() + 26.0f <= 476.0f && inspector.ideaButton(0).height >= 28.0f, "in a low window three ideas and their key fit");
+    inspector.setBounds(NUIRect(1000.0f, 40.0f, PianoRollInspector::kWidth, 700.0f));
+
     const NUIRect bar = inspector.velocityBar();
+    press(bar.right() + 8.0f, bar.y + 3.0f, true); // the cap's right half, past the end of the slot
+    press(bar.right() + 8.0f, bar.y + 3.0f, false);
+    ASSERT(inspector.summarize().velocity == 1.0f && commits == 2, "the whole cap can be grabbed at the end of the bar");
+    commits = 1;
     press(bar.x + bar.width * 0.25f, bar.y + 3.0f, true);
     NUIMouseEvent move;
     move.type = NUIMouseEventType::Move;
@@ -1603,6 +1665,7 @@ int main() {
     test_snap_tiers_are_visible_not_just_present();
     test_scroll_domain_floor_and_growth();
     test_minimap_drag_released_outside_the_editor_ends();
+    test_scroll_bars_stay_out_of_the_way();
     test_ruler_draws_and_clears_a_loop_zone();
     test_pressed_notes_press_their_keys();
     test_velocity_lane_lines_up_with_the_grid();

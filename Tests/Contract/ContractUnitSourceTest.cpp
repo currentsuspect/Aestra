@@ -205,6 +205,32 @@ int duplicateNoNotes() {
     return v.finish();
 }
 
+// Owner, 27 Dec 2026: "duplicating units doesn't carry sound over". The copy had the row's picture and no sample, and the
+// settings from when the sound was loaded.
+int duplicateKeepsSound() {
+    Verdict v("F12");
+    initPlugins();
+    const Aestra::Tests::ScopedTempDirectory dir{"ContractDuplicateSound"};
+    const auto wav = dir.path() / "kick.wav";
+    std::vector<float> tone(kRate / 4);
+    for (size_t i = 0; i < tone.size(); ++i)
+        tone[i] = 0.5f * std::sin(0.05f * static_cast<float>(i));
+    contractSetup(writeMonoWav16(wav, tone), "write wav failed");
+    TrackManager tm;
+    wireLikeApp(tm);
+    const UnitID a = makeSamplerUnit(tm, "Kick", wav);
+    samplerOf(tm, a)->setRootMidiNote(48); // changed after the sound was loaded
+    samplerOf(tm, a)->setMonoMode(true);
+
+    const UnitID dup = tm.getUnitManager().duplicateUnit(a);
+    const auto copy = samplerOf(tm, dup);
+    v.check(copy != nullptr && copy != samplerOf(tm, a), "the copy has a sampler of its own");
+    v.check(copy && copy->hasSample(), "the copy has the sample");
+    v.check(copy && copy->isActive(), "and is switched on");
+    v.check(copy && copy->getRootMidiNote() == 48 && copy->isMonoMode(), "with the settings as they are now");
+    return v.finish();
+}
+
 // ---------------------------------------------------------------- F23
 int samplerSharedSource() {
     Verdict v("F23");
@@ -564,6 +590,8 @@ int main(int argc, char** argv) {
     const std::string mode = AestraContract::contractMode(argc, argv);
     if (mode == "duplicate-no-notes")
         return duplicateNoNotes();
+    if (mode == "duplicate-keeps-sound")
+        return duplicateKeepsSound();
     if (mode == "sampler-shared-source")
         return samplerSharedSource();
     if (mode == "sampler-reverse-persist")

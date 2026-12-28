@@ -279,6 +279,7 @@ int main() {
         model.settleDrags();
         project.getCommandHistory().undo();
         sync();
+        check(std::fabs(panel->sendCard()->shownLevelDb() + 12.04f) < 0.01f, "the bar shows the level put back before the mouse moves");
         moveBy(held, 1.0f);
         moveBy(held, 1.0f);
         check(std::fabs(sends()[0].gain - 0.25f) < 1e-4f, "a level undone mid-drag stays undone");

@@ -618,7 +618,7 @@ void PianoRollNoteLayer::onRender(NUIRenderer& renderer) {
     for (const auto& ghost : ghostPatterns_) {
         if (ghost.otherPattern && !showOtherPatterns_) continue; // off by default: your notes are the bright thing
         // A flat tint, never an outline: outlines crossed the grid and each other and read as noise (owner, 22 Dec 2026).
-        const NUIColor tint = PianoRollLook::noteBody(ghost.color).withAlpha(ghost.strokeAlpha * 0.45f);
+        const NUIColor tint = PianoRollLook::ghostFill(ghost.color, ghost.otherPattern);
         for (const auto& n : ghost.notes) {
             float x = snapRectX(beatToScreenX(n.startBeat, pixelsPerBeat_, scrollX_, b.x));
             float y = b.y + (127 - n.pitch) * keyHeight_ - scrollY_;

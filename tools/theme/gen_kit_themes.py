@@ -36,16 +36,22 @@ DEPTH_BY_KEY = {
     # Ink light: brown shade for depth, as its text is warm brown-black, never neutral black on cream (owner, 22 Dec 2026).
     "ink-light": {"neuHi": "#ffffffe6", "neuLo": "#4a321c2b", "neuEdge": "#00000000",
                  "glassHi": "#ffffffa6", "glassEdge": "#ffffffd9", "glassShade": "#4a321c24"},
-    "ember-light": {"neuHi": "#ffffffe6", "neuLo": "#3837512b", "neuEdge": "#00000000",
-                 "glassHi": "#ffffffa6", "glassEdge": "#ffffffd9", "glassShade": "#38375124"},
-    "obsidian-moss-light": {"neuHi": "#ffffffe6", "neuLo": "#29412e2b", "neuEdge": "#00000000",
-                 "glassHi": "#ffffffa6", "glassEdge": "#ffffffd9", "glassShade": "#29412e24"},
+    # Ember light: clay paper, brown shade (owner, 27 Dec 2026: "slightly warm"); it was a cool lavender.
+    "ember-light": {"neuHi": "#ffffffe6", "neuLo": "#4a32242b", "neuEdge": "#00000000",
+                 "glassHi": "#ffffffa6", "glassEdge": "#ffffffd9", "glassShade": "#4a322424"},
+    "obsidian-moss-light": {"neuHi": "#ffffffe6", "neuLo": "#363d262b", "neuEdge": "#00000000",
+                 "glassHi": "#ffffffa6", "glassEdge": "#ffffffd9", "glassShade": "#363d2624"},
     "solace-light": {"neuHi": "#ffffffe6", "neuLo": "#4a36202b", "neuEdge": "#00000000",
                  "glassHi": "#ffffffa6", "glassEdge": "#ffffffd9", "glassShade": "#4a362024"},
-    "monolith-light": {"neuHi": "#ffffffe6", "neuLo": "#3a3a3a2b", "neuEdge": "#00000000",
-                 "glassHi": "#ffffffa6", "glassEdge": "#ffffffd9", "glassShade": "#3a3a3a24"},
+    "monolith-light": {"neuHi": "#ffffffe6", "neuLo": "#3d3a362b", "neuEdge": "#00000000",
+                 "glassHi": "#ffffffa6", "glassEdge": "#ffffffd9", "glassShade": "#3d3a3624"},
     "ink-dark": {"neuHi": "#e8d8c826", "neuLo": "#0a0604d9", "neuEdge": "#00000000",
                  "glassHi": "#e8d8c81a", "glassEdge": "#e8d8c826", "glassShade": "#0a0604b3"},
+    # Monolith dark: warm light and warm black, like the others.
+    "monolith-dark": {"neuHi": "#f5f2ee26", "neuLo": "#050403d9", "neuEdge": "#00000000",
+                 "glassHi": "#f5f2ee1a", "glassEdge": "#f5f2ee26", "glassShade": "#050403b3"},
+    "obsidian-moss-dark": {"neuHi": "#eef0e226", "neuLo": "#040502d9", "neuEdge": "#00000000",
+                 "glassHi": "#eef0e21a", "glassEdge": "#eef0e226", "glassShade": "#040502b3"},
 }
 
 

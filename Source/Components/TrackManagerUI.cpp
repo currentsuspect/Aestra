@@ -1,5 +1,6 @@
 // © 2025 Aestra Studios All Rights Reserved. Licensed for personal & educational use only.
 #include "TrackManagerUI.h"
+#include "../../AestraUI/Core/NUIAppIcons.h"
 #include "NUIMenuIcons.h"
 
 #include "../AestraCore/include/AestraLog.h"
@@ -57,11 +58,7 @@ TrackManagerUI::TrackManagerUI(std::shared_ptr<TrackManager> trackManager)
     m_trackManager->getCommandHistory().addOnStateChanged([flag = m_namesDirty]() { flag->store(true); });
 
     // Create add-track icon (SVG) for consistent header styling
-    const char* addTrackSvg = R"(
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-            <path d="M12 5v14M5 12h14"/>
-        </svg>
-    )";
+    const char* addTrackSvg = AestraUI::Icons::kPlus;
     m_addTrackIcon = std::make_shared<AestraUI::NUIIcon>(addTrackSvg);
     m_addTrackIcon->setIconSize(16.0f, 16.0f);
     m_addTrackIcon->setColorFromTheme("textPrimary");
@@ -69,11 +66,7 @@ TrackManagerUI::TrackManagerUI(std::shared_ptr<TrackManager> trackManager)
     m_addTrackIcon->setVisible(true);
 
     // Create Follow Playhead icon (Right Arrow in box)
-    const char* followSvg = R"(
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-            <path d="M5 12h14M12 5l7 7-7 7"/>
-        </svg>
-    )";
+    const char* followSvg = AestraUI::Icons::kFollow;
     m_followPlayheadIcon = std::make_shared<AestraUI::NUIIcon>(followSvg);
     m_followPlayheadIcon->setIconSize(16.0f, 16.0f);
     m_followPlayheadIcon->setVisible(true);

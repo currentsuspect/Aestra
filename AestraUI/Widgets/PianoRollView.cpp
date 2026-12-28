@@ -93,6 +93,7 @@ PianoRollView::PianoRollView()
     // No styling here: drawOverlayScrollbar() owns how every scrollbar looks
     // (spec 2 §2), and the pixel thumb floor is enforced by the component.
     m_vScroll->setMinimumThumbSize(0.06);
+    m_vScroll->setFadesAtRest(true);
 
     // Initial default layout config
     m_minimap->setVisible(true);
@@ -101,7 +102,6 @@ PianoRollView::PianoRollView()
     m_hScroll = std::make_shared<NUIScrollbar>(NUIScrollbar::Orientation::Horizontal);
     m_hScroll->setOrientation(NUIScrollbar::Orientation::Horizontal);
     m_hScroll->setMinimumThumbSize(0.06);
-    m_hScroll->setVisible(true);
 
     // Ruler Zoom Callback
     m_ruler->onZoomRequested = [this](float delta, float mouseX) {
@@ -461,8 +461,9 @@ void PianoRollView::layoutChildren() {
     float topTotalH = toolbarH + miniMapH + minimapGap + rulerH;
 
     float keyW = std::max(40.0f, m_keyLaneWidth);
-    const float hScrollH = kOverlayScrollbarThickness; // Horizontal scrollbar row below the grid
-    float contentW = std::max(0.0f, b.width - keyW - sbSize);
+    // The minimap is the horizontal scroll bar; one of its own is shown only when the minimap is off.
+    const float hScrollH = m_showLocalMinimap ? 0.0f : kOverlayScrollbarThickness;
+    float contentW = std::max(0.0f, b.width - keyW); // the vertical bar lies on the grid's edge, not in a strip of its own
     float contentH = std::max(0.0f, b.height - topTotalH - m_controlPanelHeight - hScrollH - kStatusHeight);
 
     // 1. Minimap (Top)
@@ -487,6 +488,7 @@ void PianoRollView::layoutChildren() {
 
     // 5b. H-Scroll (below the grid, spans the content width)
     if (m_hScroll) {
+        m_hScroll->setVisible(!m_showLocalMinimap);
         m_hScroll->setBounds(NUIRect(b.x + keyW, b.y + topTotalH + contentH, contentW, hScrollH));
     }
     
@@ -610,7 +612,11 @@ bool PianoRollView::onMouseEvent(const NUIMouseEvent& event) {
     // the editor: dropping it left the minimap "still clicked", scrolling the view on every
     // later move (SPEC 3 §2.4). Every child's release path checks its own drag state, so a
     // release that is not theirs does nothing.
-    if (!getBounds().contains(event.position) && !m_isResizingPanel && !event.released) return false;
+    if (!getBounds().contains(event.position) && !m_isResizingPanel && !event.released) {
+        for (const auto& bar : {m_vScroll, m_hScroll})
+            if (bar) bar->onMouseLeave(); // straight out over the edge: it never sees the pointer go
+        return false;
+    }
 
     // The shortcut sheet captures the pointer: any click or scroll dismisses it
     // instead of reaching the editors underneath.
