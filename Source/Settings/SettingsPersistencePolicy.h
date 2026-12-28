@@ -81,5 +81,24 @@ inline bool playingCanBeSaved(bool anyDriverOpen, bool onSilentDriver, bool sile
     return anyDriverOpen && (!onSilentDriver || silentPicked);
 }
 
+/** @brief What a save writes as the driver, and the pick that is still waiting to be saved after it. */
+struct DriverSave {
+    int driver;
+    int stillPicked; ///< kNoPersistedValue: nothing is waiting
+};
+
+/**
+ * @brief The driver to save: the list's when nothing was picked, else the one that plays.
+ *
+ * A pick that did not open stays waiting. By the next save the list shows the silent driver as selected, and without
+ * the waiting pick that would be taken for the user's choice.
+ */
+inline DriverSave driverToSave(int picked, bool anyDriverOpen, int playing, int silentDriver, bool listHasSelection, int listValue,
+                               int lastKnownSaved) {
+    if (picked == kNoPersistedValue) return {valueToPersist(listHasSelection, listValue, lastKnownSaved), kNoPersistedValue};
+    if (playingCanBeSaved(anyDriverOpen, playing == silentDriver, picked == silentDriver)) return {playing, kNoPersistedValue};
+    return {valueToPersist(false, listValue, lastKnownSaved), picked};
+}
+
 } // namespace Settings
 } // namespace Aestra

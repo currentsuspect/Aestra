@@ -45,6 +45,21 @@ int main() {
     expectEq(playingCanBeSaved(true, true, false), 0, "the picked driver refused and nothing plays: the saved choice is kept");
     expectEq(playingCanBeSaved(true, true, true), 1, "No sound was picked: that is saved");
     expectEq(playingCanBeSaved(false, false, false), 0, "no driver open: the saved choice is kept");
+    {
+        // The pick (3) does not open, so the silent driver (9) runs, and Save is pressed twice. By the second time the lists
+        // have loaded and show the silent driver as selected (review, #1726).
+        using Aestra::Settings::driverToSave;
+        constexpr int none = Aestra::Settings::kNoPersistedValue;
+        const auto first = driverToSave(/*picked=*/3, true, /*playing=*/9, /*silent=*/9, true, 3, /*saved=*/2);
+        expectEq(first.driver, 2, "first save: the driver saved before is kept");
+        const auto second = driverToSave(first.stillPicked, true, 9, 9, true, 9, first.driver);
+        expectEq(second.driver, 2, "second save: the silent driver is not taken for a choice");
+        const auto opened = driverToSave(second.stillPicked, true, 3, 9, true, 3, second.driver);
+        expectEq(opened.driver, 3, "once the pick plays, it is saved");
+        expectEq(opened.stillPicked, none, "and nothing waits any more");
+        expectEq(driverToSave(9, true, 9, 9, true, 9, 2).driver, 9, "No sound was picked: that is saved");
+        expectEq(driverToSave(none, true, 9, 9, true, 2, 5).driver, 2, "nothing picked: the list is saved");
+    }
 
     // =====================================================================
     // The discriminator this whole file exists for:

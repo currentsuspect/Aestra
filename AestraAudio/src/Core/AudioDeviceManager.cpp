@@ -583,7 +583,8 @@ void AudioDeviceManager::goBackLocked(const Playing& before, PendingModeChange& 
     }
     if (before.running && !startStreamLocked()) {
         AESTRA_LOG_ERROR("[AudioDeviceManager] The driver from before the change opened and did not start");
-        switchToSafetyDriverLocked(outPending); // keeps the app running, says so, and looks for the device again
+        // The silent driver keeps the app running, says so, and looks for the device again. Without one, nothing stays open.
+        if (!switchToSafetyDriverLocked(outPending)) closeStreamLocked();
     }
 }
 
@@ -1093,11 +1094,13 @@ bool AudioDeviceManager::switchToSafetyDriverLocked(PendingModeChange& outPendin
         return false;
     }
 
+    bool abandoned = false;
     if (m_activeDriver) {
         try {
             // Reached from the health monitor when the stream has stalled:
             // never wait on the wedged backend while holding m_mutex.
-            if (isActiveStreamStalledLocked()) {
+            abandoned = isActiveStreamStalledLocked();
+            if (abandoned) {
                 m_activeDriver->abandonStream();
             } else {
                 m_activeDriver->stopStream();
@@ -1110,8 +1113,10 @@ bool AudioDeviceManager::switchToSafetyDriverLocked(PendingModeChange& outPendin
     }
 
     if (dummy->openStream(m_currentConfig, m_currentCallback, m_currentUserData)) {
-        if (dummy->startStream()) {
-            m_activeDriver = dummy;
+        m_activeDriver = dummy;
+        // The host takes the silent driver's settings before it runs, as at every reopen. Not after a hung driver: its
+        // thread can still be inside the host's callback, and the host must not change its buffers under it.
+        if ((abandoned || firePreRestartConfigCallbackLocked()) && dummy->startStream()) {
             AESTRA_LOG_WARNING("Safety fallback ACTIVE — audio engine still running");
             // Capture the notification; the caller fires it after unlocking so the
             // callback can safely re-enter a manager getter (#391 constraint 6).
@@ -1134,9 +1139,8 @@ bool AudioDeviceManager::switchToSafetyDriverLocked(PendingModeChange& outPendin
             m_restoreNextProbe = armedAt + m_restoreInterval;
             return true;
         }
-        // Opened but could not start: close it and leave no active driver rather
-        // than a half-live dummy (CR review, #391 coherence). m_activeDriver stays
-        // null (cleared above), so no silent driver change is reported.
+        // Opened but refused or could not start: close it and leave no active driver rather
+        // than a half-live dummy (CR review, #391 coherence), and no silent driver change is reported.
         dummy->closeStream();
     }
     m_activeDriver = nullptr;

@@ -735,8 +735,12 @@ bool AudioSettingsPage::saveSettings() {
         return dropdown && dropdown->getItemCount() > 0 && dropdown->getSelectedItem().has_value();
     };
 
-    int driverValue = valueToPersist(hasSelection(m_driverDropdown),
-                                           m_driverDropdown->getSelectedValue(), m_savedDriverType);
+    const auto activeType = m_audioManager ? m_audioManager->getActiveDriverType() : AudioDriverType::UNKNOWN;
+    const auto driverSave = Aestra::Settings::driverToSave(
+        m_audioManager ? m_pickedDriverType : Aestra::Settings::kNoPersistedValue, activeType != AudioDriverType::UNKNOWN,
+        static_cast<int>(activeType), static_cast<int>(AudioDriverType::DUMMY), hasSelection(m_driverDropdown),
+        m_driverDropdown->getSelectedValue(), m_savedDriverType);
+    const int driverValue = driverSave.driver;
     int deviceValue = valueToPersist(hasSelection(m_deviceDropdown),
                                            m_deviceDropdown->getSelectedValue(), m_savedDeviceId);
     int inputDeviceValue = valueToPersist(hasSelection(m_inputDeviceDropdown),
@@ -745,26 +749,20 @@ bool AudioSettingsPage::saveSettings() {
     // A driver was picked and is not saved yet: what plays now is written, not the lists. They hold the devices of the one
     // before it until they have loaded, and the silent driver when the pick did not open.
     const bool savePlaying = m_audioManager && m_pickedDriverType != Aestra::Settings::kNoPersistedValue;
-    bool pickStaysOpen = false; // it did not open: a later save must not take the silent driver for a choice either
     std::string playingOn, recordingFrom;
     if (savePlaying) {
         const auto playing = m_audioManager->getCurrentConfig();
-        const auto type = m_audioManager->getActiveDriverType();
-        if (Aestra::Settings::playingCanBeSaved(type != AudioDriverType::UNKNOWN, type == AudioDriverType::DUMMY,
-                                                m_pickedDriverType == static_cast<int>(AudioDriverType::DUMMY))) {
-            driverValue = static_cast<int>(type);
+        if (driverSave.stillPicked == Aestra::Settings::kNoPersistedValue) {
             deviceValue = static_cast<int>(playing.deviceId);
             playingOn = playing.outputName;
             recordingFrom = m_audioManager->getActiveInputName();
             inputDeviceValue = recordingFrom.empty() ? 0 : static_cast<int>(playing.inputDeviceId);
             if (recordingFrom.empty()) recordingFrom = savedInput; // no input here: the one chosen before is not forgotten
         } else {
-            driverValue = valueToPersist(false, driverValue, m_savedDriverType);
             deviceValue = valueToPersist(false, deviceValue, m_savedDeviceId);
             inputDeviceValue = valueToPersist(false, inputDeviceValue, m_savedInputDeviceId);
             playingOn = savedOutput;
             recordingFrom = savedInput;
-            pickStaysOpen = true;
         }
     }
 
@@ -803,7 +801,7 @@ bool AudioSettingsPage::saveSettings() {
     m_savedDriverType = driverValue;
     m_savedDeviceId = deviceValue;
     m_savedInputDeviceId = inputDeviceValue;
-    if (!pickStaysOpen) m_pickedDriverType = Aestra::Settings::kNoPersistedValue;
+    m_pickedDriverType = driverSave.stillPicked;
     Log::info("[AudioSettingsPage] Settings saved to " + configPath.string());
     return true;
 }

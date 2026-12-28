@@ -494,7 +494,7 @@ int main() {
             config.numInputChannels = 2;
             check(manager->openStream(config, silentCallback, nullptr) && manager->startStream() &&
                       manager->getActiveDriverType() == AudioDriverType::ASIO_EXTERNAL, "premise: it plays");
-            uint32_t engineHas = 256;
+            uint32_t engineHas = 256, engineInputs = 2;
             int asked = 0;
             manager->setPreRestartConfigCallback([&](const AudioStreamConfig& granted) {
                 if (++asked == 1) { // the change itself is refused, and the driver is not the same afterwards
@@ -503,6 +503,7 @@ int main() {
                     return false;
                 }
                 engineHas = granted.bufferSize;
+                engineInputs = granted.numInputChannels;
                 return true;
             });
             int lost = 0;
@@ -513,6 +514,7 @@ int main() {
                       "it came back with another buffer: the engine has that one");
             } else {
                 check(manager->getActiveDriverType() == AudioDriverType::DUMMY && lost == 1, "it did not start: the silent driver runs, and the app is told");
+                check(asked == 2 && engineHas == 256 && engineInputs == 0, "and the engine has the silent driver's settings");
                 manager->stopHealthMonitor();
                 manager->setRestoreProbeInterval(std::chrono::milliseconds(0));
                 driver->starts = true;
@@ -521,6 +523,19 @@ int main() {
                       "and the sound comes back by itself");
             }
             manager->closeStream();
+        }
+
+        // The same without a silent driver to take over: nothing is left open and stopped.
+        manager = std::make_unique<AudioDeviceManager>();
+        manager->initialize(false);
+        {
+            auto only = std::make_unique<ListedDriver>(AudioDriverType::ASIO_EXTERNAL, std::vector<AudioDeviceInfo>{device(0, "Interface", true, 2, 2)});
+            ListedDriver* driver = only.get();
+            manager->addDriver(std::move(only));
+            check(manager->openStream(silentConfig(*manager), silentCallback, nullptr) && manager->startStream(), "premise: it plays");
+            manager->setPreRestartConfigCallback([&](const AudioStreamConfig&) { return driver->starts = false; });
+            check(!manager->setBufferSize(1024) && manager->getActiveDriverType() == AudioDriverType::UNKNOWN && !manager->isStreamRunning(),
+                  "no silent driver: the stopped one does not stay open");
         }
 
         // Exclusive refused, as when another program holds the device.
