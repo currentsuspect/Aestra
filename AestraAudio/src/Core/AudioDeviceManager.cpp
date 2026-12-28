@@ -124,6 +124,24 @@ void AudioDeviceManager::captureSoundIsBackLocked(PendingModeChange& outPending)
     outPending.reason = "Audio device chosen";
 }
 
+std::vector<IAudioDriver*> AudioDeviceManager::driversInOrderLocked() const {
+    std::vector<IAudioDriver*> order;
+    for (const auto& driver : m_drivers) {
+        if (driver) order.push_back(driver.get());
+    }
+    if (m_driverChosen) {
+        const auto turn = [this](const IAudioDriver* driver) {
+            if (driver->getDriverType() == m_preferredDriverType) return 0;
+            // Exclusive was refused: the same device shared is nearer to it than ASIO.
+            const bool shared = driver->getDriverType() == AudioDriverType::WASAPI_SHARED;
+            return shared && m_preferredDriverType == AudioDriverType::WASAPI_EXCLUSIVE ? 1 : 2;
+        };
+        std::stable_sort(order.begin(), order.end(),
+                         [&turn](const IAudioDriver* a, const IAudioDriver* b) { return turn(a) < turn(b); });
+    }
+    return order;
+}
+
 std::vector<AudioDeviceInfo> AudioDeviceManager::getDevicesLocked() const {
     if (!m_initialized) {
         return {};
@@ -146,8 +164,8 @@ std::vector<AudioDeviceInfo> AudioDeviceManager::getDevicesLocked() const {
     // Nothing is open yet, or only the silent safety driver, whose one made-up output is no use to anybody: list what
     // could be heard. The first driver is not enough: on Windows that is ASIO, which says it is available on every PC
     // and has no devices on one without an ASIO driver, so Aestra started with no sound there (beta report, 27 Dec 2026).
-    for (const auto& driver : m_drivers) {
-        if (!driver || driver->getDriverType() == AudioDriverType::DUMMY || !driver->isAvailable()) {
+    for (IAudioDriver* driver : driversInOrderLocked()) {
+        if (driver->getDriverType() == AudioDriverType::DUMMY || !driver->isAvailable()) {
             continue;
         }
         auto devices = driver->getDevices();
@@ -255,6 +273,25 @@ std::string outputName(const std::vector<AudioDeviceInfo>& devices, uint32_t id)
     }
     return {};
 }
+
+constexpr uint32_t kMostInputs = 32; ///< as many as Aestra opens at the start
+
+/// Gives @p config an input from @p devices, one driver's list: the one called @p name when it has it under the same
+/// number, else one with that name, else its default input, else none. @p wanted is how many channels were asked for at first.
+void fitInput(const std::vector<AudioDeviceInfo>& devices, const std::string& name, uint32_t wanted, AudioStreamConfig& config) {
+    wanted = std::max(wanted, config.numInputChannels);
+    if (wanted == 0) return;
+    const uint32_t current = config.inputDeviceId != 0 ? config.inputDeviceId : config.deviceId;
+    const AudioDeviceInfo* input = nullptr;
+    for (const auto& device : devices) {
+        if (device.maxInputChannels == 0) continue;
+        if (config.numInputChannels > 0 && device.id == current && device.name == name) return; // the same input
+        const auto fit = [&name](const AudioDeviceInfo& d) { return d.name == name ? 2 : d.isDefaultInput ? 1 : 0; };
+        if (!input || fit(device) > fit(*input)) input = &device;
+    }
+    config.numInputChannels = input ? std::min(wanted, input->maxInputChannels) : 0;
+    if (input) config.inputDeviceId = input->id;
+}
 } // namespace
 
 uint32_t AudioDeviceManager::currentNumberLocked(const AudioStreamConfig& config) const {
@@ -284,7 +321,9 @@ bool AudioDeviceManager::openStreamLocked(const AudioStreamConfig& requested, Au
     m_restoreSightings = 0;
 
     // A device id is one driver's; the others know the device by its name.
-    if (config.outputName.empty()) config.outputName = outputName(getDevicesLocked(), config.deviceId);
+    const auto known = getDevicesLocked();
+    if (config.outputName.empty()) config.outputName = outputName(known, config.deviceId);
+    const std::string inputName = outputName(known, config.inputDeviceId != 0 ? config.inputDeviceId : config.deviceId);
     m_currentConfig = config;
     m_currentCallback = callback;
     m_currentUserData = userData;
@@ -292,13 +331,20 @@ bool AudioDeviceManager::openStreamLocked(const AudioStreamConfig& requested, Au
     std::string firstFailureReason;
     bool firstAttempt = true;
 
-    for (auto& driver : m_drivers) {
+    // The driver the user picked goes first. The order they were registered in starts with ASIO, so without this a PC with an
+    // ASIO driver always played through it, whatever was picked (beta report, 28 Dec 2026).
+    for (IAudioDriver* driver : driversInOrderLocked()) {
         AudioStreamConfig own = config;
-        // The silent driver keeps the id: it is how the real device is found again.
-        if (driver->getDriverType() != AudioDriverType::DUMMY && driver->isAvailable())
-            own.deviceId = outputNumber(driver->getDevices(), config.deviceId, config.outputName);
-        if (tryDriver(driver.get(), own, callback, userData)) {
+        // The silent driver keeps the ids: they are how the real device is found again.
+        if (driver->getDriverType() != AudioDriverType::DUMMY && driver->isAvailable()) {
+            const auto devices = driver->getDevices();
+            fitInput(devices, inputName, m_inputsWanted, own); // before the output's number changes: input 0 means "the output's"
+            own.deviceId = outputNumber(devices, config.deviceId, config.outputName);
+        }
+        if (tryDriver(driver, own, callback, userData)) {
             m_currentConfig.deviceId = own.deviceId;
+            m_currentConfig.inputDeviceId = own.inputDeviceId;
+            m_currentConfig.numInputChannels = own.numInputChannels;
             if (!onSafetyDriverLocked()) m_idDriver = m_activeDriver;
             // Remember which device is really in use, so a later notice can name it (#650).
             if (m_activeDriver && m_activeDriver->getDriverType() != AudioDriverType::DUMMY) {
@@ -338,6 +384,7 @@ bool AudioDeviceManager::openStreamLocked(const AudioStreamConfig& requested, Au
 
 bool AudioDeviceManager::openStream(const AudioStreamConfig& config, AudioCallback callback, void* userData) {
     std::lock_guard<std::mutex> lock(m_mutex);
+    m_inputsWanted = config.numInputChannels;
     return openStreamLocked(config, callback, userData);
 }
 
@@ -517,6 +564,7 @@ bool AudioDeviceManager::switchDevice(uint32_t deviceId) {
 
             m_currentConfig.deviceId = deviceId;
             m_currentConfig.outputName = name;
+            if (m_preferredDriverType == AudioDriverType::DUMMY) m_driverChosen = false; // picking an output ends "No sound"
             if (!openStreamLocked(m_currentConfig, m_currentCallback, m_currentUserData)) {
                 // Roll back to the previous device so we do not leave a dead stream.
                 std::tie(m_currentConfig.deviceId, m_currentConfig.outputName, m_idDriver) = playedOn;
@@ -866,11 +914,15 @@ bool AudioDeviceManager::setPreferredDriverType(AudioDriverType type) {
         if (!m_initialized) {
             AESTRA_LOG_ERROR("Cannot set driver type: not initialized");
             result = false;
-        } else if (m_preferredDriverType == type) {
+        } else if (m_driverChosen && m_preferredDriverType == type &&
+                   (!m_activeDriver || m_activeDriver->getDriverType() == type)) {
             result = true; // no-op; avoids redundant reopen during UI population
         } else {
             AESTRA_LOG_DEBUG("Changing driver type");
             m_preferredDriverType = type;
+            m_driverChosen = true;
+            m_inputsWanted = kMostInputs; // the driver before this one may have had none
+            m_fallbackReason.clear(); // it was about the driver before this one
 
             if (m_activeDriver && m_currentCallback) {
                 const bool wasRunning = isStreamRunningLocked();
@@ -882,6 +934,8 @@ bool AudioDeviceManager::setPreferredDriverType(AudioDriverType type) {
                     stopStreamLocked();
                 }
                 closeStreamLocked();
+                // Give the device time to fully release: two drivers can want the same one.
+                std::this_thread::sleep_for(std::chrono::milliseconds(100));
 
                 if (!openStreamLocked(savedConfig, savedCallback, savedUserData)) {
                     AESTRA_LOG_ERROR("Failed to reopen stream with any driver");
@@ -1135,8 +1189,8 @@ bool AudioDeviceManager::tryRestoreLocked(PendingModeChange& outPending) {
     // device is replugged, so a remembered name is matched when the id no longer fits.
     IAudioDriver* target = nullptr;
     uint32_t targetDeviceId = m_currentConfig.deviceId;
-    for (auto& driver : m_drivers) {
-        if (!driver || driver->getDriverType() == AudioDriverType::DUMMY || !driver->isAvailable()) {
+    for (IAudioDriver* driver : driversInOrderLocked()) {
+        if (driver->getDriverType() == AudioDriverType::DUMMY || !driver->isAvailable()) {
             continue;
         }
         bool found = false;
@@ -1157,7 +1211,7 @@ bool AudioDeviceManager::tryRestoreLocked(PendingModeChange& outPending) {
             }
         }
         if (found) {
-            target = driver.get();
+            target = driver;
             targetDeviceId = id;
             break;
         }

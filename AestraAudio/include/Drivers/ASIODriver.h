@@ -55,6 +55,7 @@ public:
 private:
     // Helper to load driver by index
     bool loadDriver(uint32_t deviceIndex);
+    void releaseDriver(); ///< lets go of the sound card
     bool initASIO();
     bool createBuffers(const AudioStreamConfig& config);
 

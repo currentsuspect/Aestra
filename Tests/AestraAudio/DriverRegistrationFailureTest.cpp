@@ -216,6 +216,97 @@ int main() {
         manager->closeStream();
     }
 
+    // The driver picked in Settings is the one that plays (beta report, 28 Dec 2026): ASIO is registered first, so a PC
+    // with an ASIO driver always went back to it, and no other program could be heard.
+    {
+        const auto device = [](uint32_t id, const char* name, bool standard, uint32_t outs, uint32_t ins) {
+            AudioDeviceInfo d;
+            d.id = id;
+            d.name = name;
+            d.maxOutputChannels = outs;
+            d.maxInputChannels = ins;
+            d.isDefaultOutput = standard;
+            d.supportedSampleRates = {48000};
+            return d;
+        };
+        ListedDriver *asio = nullptr, *shared = nullptr;
+        const auto windowsPc = [&] {
+            auto manager = std::make_unique<AudioDeviceManager>();
+            manager->initialize(false);
+            auto first = std::make_unique<ListedDriver>(AudioDriverType::ASIO_EXTERNAL,
+                                                        std::vector<AudioDeviceInfo>{device(0, "ASIO4ALL", true, 2, 2)});
+            auto second = std::make_unique<ListedDriver>(
+                AudioDriverType::WASAPI_SHARED,
+                std::vector<AudioDeviceInfo>{device(0, "Monitor", false, 2, 0), device(1, "Speakers", true, 2, 0)});
+            asio = first.get();
+            shared = second.get();
+            manager->addDriver(std::move(first));
+            manager->addDriver(std::move(second));
+            manager->addDriver(std::make_unique<DummyAudioDriver>());
+            return manager;
+        };
+        auto manager = windowsPc();
+        AudioStreamConfig config = silentConfig(*manager);
+        config.numInputChannels = 2;
+        manager->openStream(config, silentCallback, nullptr);
+        manager->startStream();
+        check(manager->getActiveDriverType() == AudioDriverType::ASIO_EXTERNAL, "premise: nothing picked, ASIO plays");
+        check(manager->setPreferredDriverType(AudioDriverType::WASAPI_SHARED) &&
+                  manager->getActiveDriverType() == AudioDriverType::WASAPI_SHARED,
+              "WASAPI Shared picked: it plays, not ASIO");
+        check(manager->isStreamRunning() && shared->opened == 1, "on its own default output, and running");
+        check(!manager->isUsingFallbackDriver() && manager->getFallbackReason().empty(), "and that is no fallback");
+        check(manager->getCurrentConfig().numInputChannels == 0, "it has no input, so none is asked for");
+        check(manager->getDevices().size() == 2, "the device list is the picked driver's");
+        check(manager->setBufferSize(512) && manager->getActiveDriverType() == AudioDriverType::WASAPI_SHARED,
+              "a new buffer size stays on it");
+        check(manager->switchDevice(0) && manager->getActiveDriverType() == AudioDriverType::WASAPI_SHARED && shared->opened == 0,
+              "and so does another output");
+        check(manager->setPreferredDriverType(AudioDriverType::ASIO_EXTERNAL) &&
+                  manager->getActiveDriverType() == AudioDriverType::ASIO_EXTERNAL &&
+                  manager->getCurrentConfig().numInputChannels == 2,
+              "back to ASIO: it plays again, with its inputs");
+        shared->works = false;
+        manager->setPreferredDriverType(AudioDriverType::WASAPI_SHARED);
+        check(manager->getActiveDriverType() == AudioDriverType::ASIO_EXTERNAL && manager->isUsingFallbackDriver(),
+              "one that does not open: there is still sound, and it says it is a fallback");
+        shared->works = true;
+        check(manager->setPreferredDriverType(AudioDriverType::WASAPI_SHARED) &&
+                  manager->getActiveDriverType() == AudioDriverType::WASAPI_SHARED,
+              "picked again once it does: it is tried again");
+        check(manager->setPreferredDriverType(AudioDriverType::DUMMY) && manager->getActiveDriverType() == AudioDriverType::DUMMY,
+              "No sound picked: no sound");
+        check(manager->switchDevice(1) && manager->getActiveDriverType() != AudioDriverType::DUMMY, "until an output is picked");
+        manager->closeStream();
+
+        // The next start: the saved driver is set before anything is open.
+        manager = windowsPc();
+        manager->setPreferredDriverType(AudioDriverType::WASAPI_SHARED);
+        check(manager->getDefaultOutputDevice().name == "Speakers", "set before opening: its devices are the ones offered");
+        config.deviceId = manager->getDefaultOutputDevice().id;
+        config.numInputChannels = 0;
+        check(manager->openStream(config, silentCallback, nullptr) && manager->getActiveDriverType() == AudioDriverType::WASAPI_SHARED &&
+                  shared->opened == 1 && asio->opened == 999,
+              "and it opens there without touching ASIO");
+        check(manager->setPreferredDriverType(AudioDriverType::ASIO_EXTERNAL) && manager->getCurrentConfig().numInputChannels == 2,
+              "ASIO picked after a start without inputs: it can record");
+        manager->closeStream();
+
+        // Exclusive refused, as when another program holds the device.
+        manager = std::make_unique<AudioDeviceManager>();
+        manager->initialize(false);
+        for (const auto type : {AudioDriverType::ASIO_EXTERNAL, AudioDriverType::WASAPI_EXCLUSIVE, AudioDriverType::WASAPI_SHARED}) {
+            auto driver = std::make_unique<ListedDriver>(type, std::vector<AudioDeviceInfo>{device(0, "Speakers", true, 2, 0)});
+            driver->works = type != AudioDriverType::WASAPI_EXCLUSIVE;
+            manager->addDriver(std::move(driver));
+        }
+        check(manager->openStream(silentConfig(*manager), silentCallback, nullptr) &&
+                  manager->getActiveDriverType() == AudioDriverType::ASIO_EXTERNAL, "premise: ASIO plays");
+        manager->setPreferredDriverType(AudioDriverType::WASAPI_EXCLUSIVE);
+        check(manager->getActiveDriverType() == AudioDriverType::WASAPI_SHARED, "Exclusive refused: Shared plays, not ASIO");
+        manager->closeStream();
+    }
+
     // A 7.1 headset takes eight channels and the mix has two: reading eight from two ran past the end (review, #1720).
     {
         const std::vector<float> stereo{0.5f, -0.25f, 1.0f, 0.75f};

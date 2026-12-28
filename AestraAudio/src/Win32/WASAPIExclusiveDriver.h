@@ -67,10 +67,13 @@ public:
     void stopStream() override;
     bool isStreamRunning() const override { return m_isRunning; }
     double getStreamLatency() const override;
-    uint32_t getStreamSampleRate() const override { return isStreamRunning() ? m_actualSampleRate : 0; }
-    // Reported once the stream is OPEN, not only while running: the engine is
-    // configured from this between open and start, and the render loop can hand
+    // Both are reported once the stream is OPEN, not only while running: the engine is
+    // configured from them between open and start. A rate it does not hear about plays at
+    // the wrong pitch, and the render loop can hand
     // it up to m_bufferFrameCount frames per callback.
+    uint32_t getStreamSampleRate() const override {
+        return (m_state == DriverState::STREAM_OPEN || m_state == DriverState::STREAM_RUNNING) ? m_actualSampleRate : 0;
+    }
     uint32_t getStreamBufferSize() const override {
         return (m_state == DriverState::STREAM_OPEN || m_state == DriverState::STREAM_RUNNING) ? m_bufferFrameCount : 0;
     }

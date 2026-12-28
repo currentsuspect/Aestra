@@ -417,6 +417,8 @@ private:
     IAudioDriver* m_idDriver = nullptr;
     AudioDriverType m_preferredDriverType =
         AudioDriverType::WASAPI_EXCLUSIVE; // Prefer Exclusive, auto-fallback to Shared if blocked
+    bool m_driverChosen = false;           ///< setPreferredDriverType was called: that driver is tried first
+    uint32_t m_inputsWanted = 0;           ///< input channels first asked for; a driver without inputs opens with none
 
     // Preferences
     bool m_ditherEnabled = false;
@@ -487,6 +489,7 @@ private:
     // Locked helpers: caller must hold m_mutex. These do NOT touch the health
     // monitor thread and do NOT fire callbacks (see synchronization policy).
     std::vector<AudioDeviceInfo> getDevicesLocked() const;
+    std::vector<IAudioDriver*> driversInOrderLocked() const; ///< the one the user picked first, then as registered
     bool onSafetyDriverLocked() const; // the silent driver is what is running
     // The user picked a device while on the silent driver: report the return of sound, as an automatic restore does.
     void captureSoundIsBackLocked(PendingModeChange& outPending);

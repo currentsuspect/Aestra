@@ -282,7 +282,9 @@ void AudioSettingsPage::createUI() {
 
         // SWITCH DRIVER IMMEDIATELY so device list is correct
         if (m_audioManager) {
-             m_audioManager->setPreferredDriverType((AudioDriverType)m_driverDropdown->getSelectedValue());
+             m_pickedDriverType = m_driverDropdown->getSelectedValue();
+             m_driverPickNotSaved = true;
+             m_audioManager->setPreferredDriverType((AudioDriverType)m_pickedDriverType);
         }
 
         // When driver changes, re-enumerate devices off the UI thread (#256)
@@ -753,6 +755,7 @@ bool AudioSettingsPage::saveSettings() {
         m_savedDriverType = driverValue;
         m_savedDeviceId = deviceValue;
         m_savedInputDeviceId = inputDeviceValue;
+        m_driverPickNotSaved = false;
         Log::info("[AudioSettingsPage] Settings saved to " + configPath.string());
         return true;
     }
@@ -1051,6 +1054,15 @@ void AudioSettingsPage::onDeviceLoadComplete() {
         return false;
     };
 
+    // A driver was just picked: the saved driver and device numbers belong to the one before it, and selecting them put
+    // the list back on ASIO as soon as it had loaded (beta report, 28 Dec 2026). Show what plays now.
+    const int picked = m_pickedDriverType;
+    m_pickedDriverType = Aestra::Settings::kNoPersistedValue;
+    const bool refused = picked != Aestra::Settings::kNoPersistedValue && picked != m_cachedDevices.currentDriverType;
+    const int savedDriver = m_driverPickNotSaved ? Aestra::Settings::kNoPersistedValue : m_savedDriverType;
+    const int savedDevice = m_driverPickNotSaved ? Aestra::Settings::kNoPersistedValue : m_savedDeviceId;
+    const int savedInput = m_driverPickNotSaved ? Aestra::Settings::kNoPersistedValue : m_savedInputDeviceId;
+
     // Populate driver dropdown
     m_driverDropdown->clearItems();
     for (const auto& [name, value] : m_cachedDevices.driverTypes) {
@@ -1060,7 +1072,7 @@ void AudioSettingsPage::onDeviceLoadComplete() {
     // discarded what loadSettings() restored, exactly as it did for the device
     // dropdowns before this PR.
     m_driverDropdown->setSelectedByValue(selectionAfterPopulate(
-        m_savedDriverType, hasDriver(m_cachedDevices.driverTypes, m_savedDriverType),
+        savedDriver, hasDriver(m_cachedDevices.driverTypes, savedDriver),
         m_cachedDevices.currentDriverType));
     
     // Populate device dropdown
@@ -1069,7 +1081,7 @@ void AudioSettingsPage::onDeviceLoadComplete() {
         m_deviceDropdown->addItem(name, id);
     }
     m_deviceDropdown->setSelectedByValue(selectionAfterPopulate(
-        m_savedDeviceId, hasDevice(m_cachedDevices.outputDevices, m_savedDeviceId),
+        savedDevice, hasDevice(m_cachedDevices.outputDevices, savedDevice),
         static_cast<int>(m_cachedDevices.currentDeviceId)));
 
     m_inputDeviceDropdown->clearItems();
@@ -1077,7 +1089,7 @@ void AudioSettingsPage::onDeviceLoadComplete() {
         m_inputDeviceDropdown->addItem(name, id);
     }
     m_inputDeviceDropdown->setSelectedByValue(selectionAfterPopulate(
-        m_savedInputDeviceId, hasDevice(m_cachedDevices.inputDevices, m_savedInputDeviceId),
+        savedInput, hasDevice(m_cachedDevices.inputDevices, savedInput),
         static_cast<int>(m_cachedDevices.currentInputDeviceId)));
     
     // Populate sample rates
@@ -1104,7 +1116,7 @@ void AudioSettingsPage::onDeviceLoadComplete() {
     if (m_loadingLabel) {
         m_loadingLabel->setVisible(false);
     }
-    m_form.setHint(m_driverDropdown.get(), "");
+    m_form.setHint(m_driverDropdown.get(), refused ? "that one did not open" : "");
 
     // Re-enable dropdowns
     if (m_driverDropdown) m_driverDropdown->setEnabled(true);
