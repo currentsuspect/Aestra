@@ -22,7 +22,7 @@ from ctypes import wintypes
 
 STEPS = [100, 125, 150, 175, 200, 225, 250, 300, 350, 400, 450, 500]
 WM_NCHITTEST, SW_MAXIMIZE, SRCCOPY = 0x84, 3, 0x00CC0020
-MOUSE_DOWN, MOUSE_UP = 2, 4
+MOUSE_MOVE, MOUSE_DOWN, MOUSE_UP = 1, 2, 4
 HIT_NAMES = {1: "control", 2: "TITLE BAR"}
 
 
@@ -204,6 +204,7 @@ def check(user, screen, app, hwnd, scale):
         user.SetCursorPos(px - 4, py)
         time.sleep(0.2)
         user.SetCursorPos(px, py)
+        user.mouse_event(MOUSE_MOVE, 1, 0, 0, None)  # Windows shows no pointer on a runner until the mouse itself moves
         time.sleep(1)
         shown = pointer(user)
         screen.shot("pointer-over-" + where.split()[-1])
