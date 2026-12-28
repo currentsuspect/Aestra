@@ -153,7 +153,7 @@ AestraAudioController::AestraAudioController() {
         if (auto content = m_content.lock()) {
             auto tm = content->getTrackManager();
             const int inputs = static_cast<int>(actualConfig.numInputChannels);
-            if (tm && tm->getInputChannelCount() != inputs) tm->setInputChannelCount(inputs);
+            if (tm && tm->getInputChannelCount() != inputs) tm->setInputChannelCountOfStream(inputs);
         }
         m_streamConfig = actualConfig;
         m_liveRate.store(actualConfig.sampleRate, std::memory_order_release);

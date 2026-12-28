@@ -900,6 +900,11 @@ AudioDriverType AudioDeviceManager::getActiveDriverType() const {
     return m_activeDriver ? m_activeDriver->getDriverType() : AudioDriverType::UNKNOWN;
 }
 
+std::string AudioDeviceManager::getActiveInputName() const {
+    std::lock_guard<std::mutex> lock(m_mutex);
+    return m_activeInputName;
+}
+
 std::string AudioDeviceManager::getActiveDriverName() const {
     std::lock_guard<std::mutex> lock(m_mutex);
     return m_activeDriver ? m_activeDriver->getDisplayName() : std::string();
@@ -1193,8 +1198,7 @@ bool AudioDeviceManager::tryRestoreLocked(PendingModeChange& outPending) {
     // Is the user's device listed again? Re-enumeration alone proves little, so the reopen below
     // is the real test; this only decides whether trying is worthwhile. Ids can shift when a
     // device is replugged, so a remembered name is matched when the id no longer fits.
-    IAudioDriver* target = nullptr;
-    uint32_t targetDeviceId = m_currentConfig.deviceId;
+    std::vector<std::pair<IAudioDriver*, uint32_t>> candidates; // every driver that lists it: the first can refuse to open
     for (IAudioDriver* driver : driversInOrderLocked()) {
         if (driver->getDriverType() == AudioDriverType::DUMMY || !driver->isAvailable()) {
             continue;
@@ -1216,13 +1220,9 @@ bool AudioDeviceManager::tryRestoreLocked(PendingModeChange& outPending) {
                 id = device.id; // same name, new id: keep looking for an exact match
             }
         }
-        if (found) {
-            target = driver;
-            targetDeviceId = id;
-            break;
-        }
+        if (found) candidates.emplace_back(driver, id);
     }
-    if (!target) {
+    if (candidates.empty()) {
         m_restoreSightings = 0;
         return false;
     }
@@ -1230,13 +1230,7 @@ bool AudioDeviceManager::tryRestoreLocked(PendingModeChange& outPending) {
         return false; // seen once; wait for a second consecutive probe so a flapping device does not churn the stream
     }
 
-    AESTRA_LOG_INFO("[AudioDeviceManager] Preferred audio device is back; reopening " + target->getDisplayName());
     const AudioStreamConfig previousConfig = m_currentConfig;
-    AudioStreamConfig config = m_currentConfig;
-    fitInput(target->getDevices(), m_activeInputName, m_inputsWanted, config); // the target may number its inputs another way
-    config.deviceId = targetDeviceId;
-    config.outputName = m_activeDeviceName;
-
     IAudioDriver* const previousIdDriver = m_idDriver;
     IAudioDriver* dummy = m_activeDriver;
     dummy->stopStream();
@@ -1244,25 +1238,31 @@ bool AudioDeviceManager::tryRestoreLocked(PendingModeChange& outPending) {
     m_activeDriver = nullptr;
 
     bool ok = false;
-    try {
-        if (target->openStream(config, m_currentCallback, m_currentUserData)) {
-            m_activeDriver = target;
-            m_currentConfig = config;
-            m_idDriver = target;
-            // Let the engine take the granted rate/buffer before audio flows, as every reopen does.
-            // A rejection or a start failure rolls back to the safety driver below.
-            if (firePreRestartConfigCallbackLocked() && startStreamLocked()) {
-                ok = true;
-            } else {
-                target->closeStream();
-                m_activeDriver = nullptr;
-            }
-        }
-    } catch (const std::exception& e) {
-        AESTRA_LOG_WARNING(std::string("[AudioDeviceManager] Restore of preferred device threw: ") + e.what());
+    for (const auto& [target, deviceId] : candidates) {
+        AESTRA_LOG_INFO("[AudioDeviceManager] Preferred audio device is back; reopening " + target->getDisplayName());
+        AudioStreamConfig config = previousConfig;
         try {
-            target->closeStream();
-        } catch (...) {
+            fitInput(target->getDevices(), m_activeInputName, m_inputsWanted, config); // the target may number its inputs another way
+            config.deviceId = deviceId;
+            config.outputName = m_activeDeviceName;
+            if (target->openStream(config, m_currentCallback, m_currentUserData)) {
+                m_activeDriver = target;
+                m_currentConfig = config;
+                m_idDriver = target;
+                // Let the engine take the granted rate/buffer before audio flows, as every reopen does.
+                // A rejection or a start failure goes on to the next driver, and to the safety driver after the last.
+                if (firePreRestartConfigCallbackLocked() && startStreamLocked()) {
+                    ok = true;
+                    break;
+                }
+                target->closeStream();
+            }
+        } catch (const std::exception& e) {
+            AESTRA_LOG_WARNING(std::string("[AudioDeviceManager] Restore of preferred device threw: ") + e.what());
+            try {
+                target->closeStream();
+            } catch (...) {
+            }
         }
         m_activeDriver = nullptr;
     }
@@ -1289,7 +1289,7 @@ bool AudioDeviceManager::tryRestoreLocked(PendingModeChange& outPending) {
     AESTRA_LOG_INFO("[AudioDeviceManager] Audio device restored; left the safety driver");
     outPending.valid = static_cast<bool>(m_driverModeChangeCallback);
     outPending.preferred = m_preferredDriverType;
-    outPending.actual = target->getDriverType();
+    outPending.actual = m_activeDriver->getDriverType();
     outPending.reason = "Audio device restored";
     return true;
 }

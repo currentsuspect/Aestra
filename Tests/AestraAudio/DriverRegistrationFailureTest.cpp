@@ -377,6 +377,35 @@ int main() {
         check(manager->getCurrentConfig().inputDeviceId == 3 && shared->inputs == 1, "with the input of the same name and its one channel, not the old number");
         manager->closeStream();
 
+        // The interface is back on both drivers and the first one refuses: the second one plays, not the silent one.
+        manager = std::make_unique<AudioDeviceManager>();
+        manager->initialize(false);
+        for (const auto type : {AudioDriverType::ASIO_EXTERNAL, AudioDriverType::RTAUDIO}) {
+            const uint32_t id = type == AudioDriverType::RTAUDIO ? 129 : 0;
+            auto driver = std::make_unique<ListedDriver>(type, std::vector<AudioDeviceInfo>{device(id, "Interface", true, 2, 2)});
+            (type == AudioDriverType::RTAUDIO ? shared : asio) = driver.get();
+            manager->addDriver(std::move(driver));
+        }
+        manager->addDriver(std::make_unique<DummyAudioDriver>());
+        config = silentConfig(*manager);
+        config.numInputChannels = 2;
+        check(manager->openStream(config, silentCallback, nullptr) && manager->startStream() && manager->getActiveInputName() == "Interface",
+              "premise: ASIO plays, and its input is known by name");
+        manager->stopHealthMonitor();
+        manager->setRestoreProbeInterval(std::chrono::milliseconds(0));
+        check(manager->switchToSafetyDriver() && manager->getActiveDriverType() == AudioDriverType::DUMMY, "premise: it is lost");
+        asio->works = false;
+        manager->tryRestorePreferredDriver(); // seen once
+        check(manager->tryRestorePreferredDriver() && manager->getActiveDriverType() == AudioDriverType::RTAUDIO &&
+                  manager->getCurrentConfig().deviceId == 129 && manager->isStreamRunning(),
+              "the first driver refuses to come back: the next one that has the interface plays");
+        manager->switchToSafetyDriver();
+        shared->works = false;
+        manager->tryRestorePreferredDriver();
+        check(!manager->tryRestorePreferredDriver() && manager->getActiveDriverType() == AudioDriverType::DUMMY && manager->isStreamRunning(),
+              "both refuse: the silent driver runs again");
+        manager->closeStream();
+
         // Exclusive refused, as when another program holds the device.
         manager = std::make_unique<AudioDeviceManager>();
         manager->initialize(false);

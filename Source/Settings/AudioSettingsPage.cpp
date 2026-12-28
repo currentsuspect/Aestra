@@ -707,6 +707,14 @@ bool AudioSettingsPage::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
 
 bool AudioSettingsPage::saveSettings() {
     const auto configPath = getAudioSettingsConfigPath();
+    std::string savedOutput, savedInput; // the names in the file, before it is written over
+    {
+        std::ifstream before(configPath);
+        for (std::string l; std::getline(before, l);) {
+            if (l.rfind("device_name=", 0) == 0) savedOutput = l.substr(12);
+            else if (l.rfind("input_device_name=", 0) == 0) savedInput = l.substr(18);
+        }
+    }
     std::ofstream file(configPath);
     if (file.is_open()) {
         // Driver/device lists are populated asynchronously. An unpopulated
@@ -738,11 +746,21 @@ bool AudioSettingsPage::saveSettings() {
         if (listsAreOld) {
             const auto playing = m_audioManager->getCurrentConfig();
             const auto type = m_audioManager->getActiveDriverType();
-            if (type != AudioDriverType::UNKNOWN) driverValue = static_cast<int>(type);
-            deviceValue = static_cast<int>(playing.deviceId);
-            inputDeviceValue = static_cast<int>(playing.inputDeviceId);
-            playingOn = playing.outputName;
-            for (const auto& d : m_audioManager->getDevices()) if (d.id == playing.inputDeviceId && d.maxInputChannels > 0) recordingFrom = d.name;
+            if (Aestra::Settings::playingCanBeSaved(type != AudioDriverType::UNKNOWN, type == AudioDriverType::DUMMY,
+                                                    m_pickedDriverType == static_cast<int>(AudioDriverType::DUMMY))) {
+                driverValue = static_cast<int>(type);
+                deviceValue = static_cast<int>(playing.deviceId);
+                playingOn = playing.outputName;
+                recordingFrom = m_audioManager->getActiveInputName();
+                inputDeviceValue = recordingFrom.empty() ? 0 : static_cast<int>(playing.inputDeviceId);
+                if (recordingFrom.empty()) recordingFrom = savedInput; // no input here: the one chosen before is not forgotten
+            } else {
+                driverValue = valueToPersist(false, driverValue, m_savedDriverType);
+                deviceValue = valueToPersist(false, deviceValue, m_savedDeviceId);
+                inputDeviceValue = valueToPersist(false, inputDeviceValue, m_savedInputDeviceId);
+                playingOn = savedOutput;
+                recordingFrom = savedInput;
+            }
         }
 
         file << "driver=" << driverValue << "\n";

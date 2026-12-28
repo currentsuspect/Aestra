@@ -40,6 +40,12 @@ void expectEq(int got, int wanted, const std::string& what) {
 } // namespace
 
 int main() {
+    using Aestra::Settings::playingCanBeSaved;
+    expectEq(playingCanBeSaved(true, false, false), 1, "a real driver plays: it is saved with its own devices");
+    expectEq(playingCanBeSaved(true, true, false), 0, "the picked driver refused and nothing plays: the saved choice is kept");
+    expectEq(playingCanBeSaved(true, true, true), 1, "No sound was picked: that is saved");
+    expectEq(playingCanBeSaved(false, false, false), 0, "no driver open: the saved choice is kept");
+
     // =====================================================================
     // The discriminator this whole file exists for:
     //

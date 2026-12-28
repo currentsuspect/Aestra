@@ -71,5 +71,15 @@ inline int selectionAfterPopulate(int savedValue, bool savedValueAvailable, int 
     return activeValue;
 }
 
+/**
+ * @brief Whether what plays now can be saved while the picked driver's lists are still loading.
+ *
+ * Without an open driver, or on the silent one the user did not pick, the device numbers belong to another driver. The
+ * driver and devices saved before are kept then.
+ */
+inline bool playingCanBeSaved(bool anyDriverOpen, bool onSilentDriver, bool silentPicked) {
+    return anyDriverOpen && (!onSilentDriver || silentPicked);
+}
+
 } // namespace Settings
 } // namespace Aestra
