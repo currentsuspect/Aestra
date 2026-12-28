@@ -6583,6 +6583,7 @@ set_tests_properties(SegmentedControlSyncTest PROPERTIES LABELS "ui;input;regres
         ProjectBrowserModelTest
         ProjectBrowserDialogTextFitTest
         FilePickerDialogTest
+        CursorHandoverTest
         FirstRunCardTest
         ArsenalDropOrderTest
         ExportDialogWidgetsTest
