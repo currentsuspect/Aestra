@@ -39,6 +39,10 @@ def load():
             "GetWindowRect": [ptr, ptr], "ShowWindow": [ptr, ctypes.c_int], "GetWindowThreadProcessId": [ptr, ptr],
         }.get(name, [ptr])
     user.mouse_event.argtypes = [wintypes.DWORD, ctypes.c_int, ctypes.c_int, wintypes.DWORD, ptr]
+    user.GetCursorInfo.argtypes = [ptr]
+    user.GetIconInfo.argtypes = [ptr, ptr]
+    user.LoadCursorW.argtypes, user.LoadCursorW.restype = [ptr, ptr], ptr
+    user.DrawIconEx.argtypes = [ptr, ctypes.c_int, ctypes.c_int, ptr, ctypes.c_int, ctypes.c_int, wintypes.UINT, ptr, wintypes.UINT]
     gdi.CreateCompatibleDC.argtypes, gdi.CreateCompatibleDC.restype = [ptr], ptr
     gdi.CreateCompatibleBitmap.argtypes, gdi.CreateCompatibleBitmap.restype = [ptr, ctypes.c_int, ctypes.c_int], ptr
     gdi.SelectObject.argtypes, gdi.SelectObject.restype = [ptr, ptr], ptr
@@ -73,6 +77,20 @@ def set_resolution(user, width, height):
     return user.ChangeDisplaySettingsW(mode, 0)
 
 
+def pointer(user):
+    """The pointer Windows shows: (handle, x, y), or None when it is hidden."""
+    info = ctypes.create_string_buffer(struct.pack("<IIQii", 24, 0, 0, 0, 0), 24)  # CURSORINFO
+    if not user.GetCursorInfo(info):
+        raise RuntimeError("Windows does not say which pointer it shows")
+    _, flags, handle, x, y = struct.unpack("<IIQii", info.raw)
+    return (handle, x, y) if flags == 1 and handle else None
+
+
+def is_stock(user, handle):
+    """One of Windows' own pointers (arrow, text, wait, cross, sizes, no, hand, starting), not a picture of Aestra's."""
+    return handle in [user.LoadCursorW(None, i) for i in (32512, 32513, 32514, 32515, *range(32642, 32647), 32648, 32649, 32650)]
+
+
 class Screen:
     def __init__(self, user, gdi, out):
         self.user, self.gdi, self.out, self.count, self.last = user, gdi, out, 0, None
@@ -85,6 +103,7 @@ class Screen:
         bitmap = self.gdi.CreateCompatibleBitmap(screen, width, height)
         old = self.gdi.SelectObject(memory, bitmap)
         self.gdi.BitBlt(memory, 0, 0, width, height, screen, 0, 0, SRCCOPY)
+        self.draw_pointer(memory)  # a copy of the screen has none
         self.gdi.SelectObject(memory, old)
         header = struct.pack("<IiiHHIIiiII", 40, width, -height, 1, 32, 0, 0, 0, 0, 0, 0)
         pixels = ctypes.create_string_buffer(width * height * 4)
@@ -103,6 +122,17 @@ class Screen:
         changed = sum(a != b for a, b in zip(now, self.last)) / len(now) if self.last else 0.0
         self.last = now
         return changed
+
+
+    def draw_pointer(self, dc):
+        if shown := pointer(self.user):
+            handle, x, y = shown
+            icon = ctypes.create_string_buffer(32)  # ICONINFO: the point at 4 and 8, two bitmaps at 16 and 24
+            if self.user.GetIconInfo(handle, icon):
+                hot_x, hot_y, mask, colour = struct.unpack_from("<II4xQQ", icon.raw, 4)
+                self.user.DrawIconEx(dc, x - hot_x, y - hot_y, handle, 0, 0, 0, None, 3)
+                for bitmap in filter(None, (mask, colour)):
+                    self.gdi.DeleteObject(bitmap)
 
 
 def write_png(path, width, height, rgb):
@@ -168,6 +198,24 @@ def check(user, screen, app, hwnd, scale):
             failures.append(f"{name}: the click goes to the title bar")
         if changed < 0.02:
             failures.append(f"{name}: nothing changed on screen")
+    # Windows moves the pointer, with Aestra's picture: over a tab, then the pencil over the timeline.
+    seen = []
+    for where, px, py in (("a tab", cx, y), ("the timeline", cx, cy)):
+        user.SetCursorPos(px - 4, py)
+        time.sleep(0.2)
+        user.SetCursorPos(px, py)
+        time.sleep(1)
+        shown = pointer(user)
+        screen.shot("pointer-over-" + where.split()[-1])
+        if not shown:
+            failures.append(f"no pointer over {where}")
+        elif is_stock(user, shown[0]):
+            failures.append(f"over {where} it is Windows' own pointer, not Aestra's")
+        else:
+            seen.append(shown[0])
+        print(f"pointer over {where}: {'none' if not shown else 'stock' if is_stock(user, shown[0]) else 'Aestra picture'}")
+    if len(seen) == 2 and seen[0] == seen[1]:
+        failures.append("the timeline's tool has the same pointer as a tab")
     # Close, maximize, minimize: 34 px wide, 38 px apart, from 8 px off the right edge.
     for i, name in enumerate(("close", "maximize", "minimize")):
         if hit(rect.right - 25 - 38 * i, y) != 1:
