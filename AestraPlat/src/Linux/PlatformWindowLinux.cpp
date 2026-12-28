@@ -128,7 +128,16 @@ bool PlatformWindowLinux::create(const WindowDesc& desc) {
     return true;
 }
 
+void PlatformWindowLinux::FreeCursor::operator()(SDL_Cursor* cursor) const {
+    SDL_FreeCursor(cursor);
+}
+
 void PlatformWindowLinux::destroy() {
+    if (!m_pictureCursors.empty()) {
+        SDL_SetCursor(SDL_GetDefaultCursor());
+        m_pictureCursors.clear();
+        m_cursorPicture = nullptr;
+    }
     if (m_glContext) {
         SDL_GL_DeleteContext(m_glContext);
         m_glContext = nullptr;
@@ -667,18 +676,18 @@ bool PlatformWindowLinux::drawsCursorPictures() const {
 
 void PlatformWindowLinux::setCursorPicture(const CursorPicture* picture) {
     if (picture == m_cursorPicture) return;
-    m_cursorPicture = picture;
     SDL_Cursor* cursor = nullptr;
     if (picture && picture->rgba.size() == static_cast<size_t>(picture->width) * picture->height * 4) {
-        const auto [known, added] = m_pictureCursors.try_emplace(picture, nullptr);
-        if (added) {
+        auto& known = m_pictureCursors[picture];
+        if (!known) {
             SDL_Surface* surface = SDL_CreateRGBSurfaceWithFormatFrom(const_cast<std::uint8_t*>(picture->rgba.data()), picture->width,
                                                                       picture->height, 32, picture->width * 4, SDL_PIXELFORMAT_RGBA32);
-            if (surface) known->second = SDL_CreateColorCursor(surface, picture->hotX, picture->hotY);
+            if (surface) known.reset(SDL_CreateColorCursor(surface, picture->hotX, picture->hotY));
             SDL_FreeSurface(surface);
         }
-        cursor = known->second;
+        cursor = known.get();
     }
+    m_cursorPicture = cursor ? picture : nullptr; // one that could not be made is tried again
     SDL_SetCursor(cursor ? cursor : SDL_GetDefaultCursor());
 }
 

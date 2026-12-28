@@ -8,6 +8,7 @@
 
 #include "Core/NUIAdaptiveFPS.h"
 #include "Core/NUIComponent.h"
+#include "Core/NUIFrameClock.h"
 
 #include <cmath>
 #include <chrono>
@@ -139,6 +140,26 @@ int main() {
         check(rateOf(60.0, 0ms, true) == 60.0 && rateOf(0.0, 0ms, true) == 60.0 && rateOf(59.0, 0ms, true) == 60.0,
               "a 60 Hz screen, or one that does not say, changes nothing");
     }
+
+    // A meter moves at one speed on every screen (review, #1723).
+    const auto after = [](int rate, float from, float to) { // a fifth of a second
+        AestraUI::NUIFrameClock clock;
+        auto now = AestraUI::NUIFrameClock::Clock::now();
+        clock.frames(now);
+        for (int i = 0; i < rate / 5; ++i) {
+            now += std::chrono::nanoseconds(1000000000LL / rate);
+            from = AestraUI::followTarget(from, to, 0.1f, 0.92f, clock.frames(now));
+        }
+        return from;
+    };
+    float up = 0.0f, down = 1.0f;
+    for (int i = 0; i < 12; ++i) { // as it was written, for 60 a second
+        up += (1.0f - up) * 0.1f;
+        down *= 0.92f;
+    }
+    for (const int rate : {30, 60, 165})
+        check(std::fabs(after(rate, 0.0f, 1.0f) - up) < 0.002f && std::fabs(after(rate, 1.0f, 0.0f) - down) < 0.002f,
+              "a meter rises and falls as fast at any frame rate");
 
     if (g_failures == 0) {
         std::cout << "Adaptive FPS idle tests passed\n";

@@ -1,6 +1,7 @@
 #pragma once
 #include <unordered_map>
 #include <cstdint>
+#include <memory>
 #include <set>
 #include "../../include/AestraPlatform.h"
 
@@ -115,7 +116,8 @@ private:
     void releasePointerLock();
     SDL_Window* m_window = nullptr;
     const CursorPicture* m_cursorPicture = nullptr;
-    std::unordered_map<const CursorPicture*, SDL_Cursor*> m_pictureCursors;
+    struct FreeCursor { void operator()(SDL_Cursor* cursor) const; };
+    std::unordered_map<const CursorPicture*, std::unique_ptr<SDL_Cursor, FreeCursor>> m_pictureCursors;
     SDL_GLContext m_glContext = nullptr;
 
     // Restore (non-maximized) geometry, tracked from window events (#655).

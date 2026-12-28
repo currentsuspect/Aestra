@@ -1305,24 +1305,19 @@ void AestraEQEditor::updateSpectrumSnapshot() {
         }
     }
     if (ready) {
+        const float frames = m_spectrumClock.frames();
         static constexpr float kRiseRates[] = {0.82f, 0.55f, 0.35f};
         static constexpr float kFallHold[] = {0.78f, 0.92f, 0.975f};
         const size_t decayIdx = std::min<size_t>(m_analyzerDecayIndex, 2u);
         const float rise = kRiseRates[decayIdx];
         const float hold = kFallHold[decayIdx];
-        const float peakHold = decayIdx == 0 ? 0.88f : (decayIdx == 1 ? 0.945f : 0.982f);
+        const float peakHold = std::pow(decayIdx == 0 ? 0.88f : (decayIdx == 1 ? 0.945f : 0.982f), frames);
         for (size_t i = 0; i < m_spectrumMagnitudes.size(); ++i) {
-            const float cur = m_spectrumMagnitudes[i];
-            const float tgt = next[i];
-            if (tgt >= cur)
-                m_spectrumMagnitudes[i] = cur + (tgt - cur) * rise;
-            else
-                m_spectrumMagnitudes[i] = cur * hold + tgt * (1.0f - hold);
+            m_spectrumMagnitudes[i] = followTarget(m_spectrumMagnitudes[i], next[i], rise, hold, frames);
             m_spectrumPeakMagnitudes[i] = std::max(m_spectrumMagnitudes[i], m_spectrumPeakMagnitudes[i] * peakHold);
         }
     }
-    const auto now = std::chrono::steady_clock::now();
-    const float sinceFade = std::chrono::duration<float>(now - std::exchange(m_lastFade, now)).count();
+    const float fadeFrames = m_collisionClock.frames();
     std::array<float, 160> nextCollision{};
     bool collisionReady = false;
     {
@@ -1337,12 +1332,10 @@ void AestraEQEditor::updateSpectrumSnapshot() {
         const float rise = 0.58f;
         const float hold = 0.88f;
         for (size_t i = 0; i < m_collisionMagnitudes.size(); ++i) {
-            const float cur = m_collisionMagnitudes[i];
-            const float tgt = nextCollision[i];
-            m_collisionMagnitudes[i] = tgt >= cur ? cur + (tgt - cur) * rise : cur * hold + tgt * (1.0f - hold);
+            m_collisionMagnitudes[i] = followTarget(m_collisionMagnitudes[i], nextCollision[i], rise, hold, fadeFrames);
         }
     } else {
-        const float fade = std::pow(m_analyzerCollisionEnabled ? 0.96f : 0.82f, std::min(sinceFade * 60.0f, 60.0f));
+        const float fade = std::pow(m_analyzerCollisionEnabled ? 0.96f : 0.82f, fadeFrames);
         for (auto& v : m_collisionMagnitudes)
             v *= fade;
     }

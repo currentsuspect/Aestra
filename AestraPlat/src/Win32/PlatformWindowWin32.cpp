@@ -507,7 +507,7 @@ HCURSOR makeCursor(const CursorPicture& picture) {
     HCURSOR cursor = nullptr;
     if (colour && mask && pixels) {
         for (size_t i = 0; i + 3 < picture.rgba.size(); i += 4) {
-            pixels[i] = picture.rgba[i + 2];
+            pixels[i] = picture.rgba[i + 2]; // not multiplied by alpha: Windows does that for cursors and icons
             pixels[i + 1] = picture.rgba[i + 1];
             pixels[i + 2] = picture.rgba[i];
             pixels[i + 3] = picture.rgba[i + 3];
@@ -530,9 +530,9 @@ void PlatformWindowWin32::setCursorPicture(const CursorPicture* picture) {
     assertWindowThread();
     HCURSOR cursor = nullptr;
     if (picture && picture->rgba.size() == static_cast<size_t>(picture->width) * picture->height * 4) {
-        const auto [known, added] = m_pictureCursors.try_emplace(picture, nullptr);
-        if (added) known->second = makeCursor(*picture);
-        cursor = known->second;
+        HCURSOR& known = m_pictureCursors[picture];
+        if (!known) known = makeCursor(*picture);
+        cursor = known;
     }
     if (cursor == m_pictureCursor) return;
     m_pictureCursor = cursor;

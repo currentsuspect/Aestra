@@ -1,6 +1,7 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #pragma once
 
+#include "../Core/NUIFrameClock.h"
 #include "AestraPanelWindow.h"
 #include "EmberControls.h"
 #include "NUIComponent.h"
@@ -145,7 +146,7 @@ private:
     void drawNumericEditBox(NUIRenderer& renderer);
 
     void updateSpectrumSnapshot();
-    std::chrono::steady_clock::time_point m_lastFade{}; ///< when the collision display last faded
+    NUIFrameClock m_spectrumClock, m_collisionClock;
     void analyzerWorkerMain();
 
     NUIRect graphInnerBounds(const NUIRect& outer) const;

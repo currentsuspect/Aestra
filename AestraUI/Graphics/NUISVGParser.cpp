@@ -7,6 +7,7 @@
 #include <iostream>
 #include <algorithm>
 #include <cstring>
+#include <memory>
 
 #include <thorvg.h>
 
@@ -139,14 +140,13 @@ std::vector<unsigned char> NUISVGRenderer::toRGBA(const std::string& svg, int si
     const auto side = static_cast<uint32_t>(size);
     std::vector<uint32_t> pixels(static_cast<size_t>(side) * side, 0);
     if (!canvas || canvas->target(pixels.data(), side, side, side, tvg::ColorSpace::ABGR8888S) != tvg::Result::Success) return {};
-    auto* picture = tvg::Picture::gen();
+    const auto drop = [](tvg::Paint* paint) { tvg::Paint::rel(paint); };
+    std::unique_ptr<tvg::Picture, decltype(drop)> picture(tvg::Picture::gen(), drop);
     if (!picture) return {};
-    if (picture->load(svg.data(), static_cast<uint32_t>(svg.size()), "svg", nullptr, true) != tvg::Result::Success) {
-        tvg::Paint::rel(picture);
-        return {};
-    }
+    if (picture->load(svg.data(), static_cast<uint32_t>(svg.size()), "svg", nullptr, true) != tvg::Result::Success) return {};
     picture->size(static_cast<float>(size), static_cast<float>(size));
-    if (canvas->add(picture) != tvg::Result::Success) return {};
+    if (canvas->add(picture.get()) != tvg::Result::Success) return {};
+    picture.release(); // the canvas has it now
     canvas->draw();
     canvas->sync();
     std::vector<unsigned char> rgba(pixels.size() * 4);
