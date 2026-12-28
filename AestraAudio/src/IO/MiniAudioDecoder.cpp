@@ -19,6 +19,7 @@
 #include <mfapi.h>
 #include <mfidl.h>
 #include <mfreadwrite.h>
+#include "MediaFoundation.h"
 #include <mutex>
 #include <wrl/client.h>
 #endif
@@ -224,7 +225,10 @@ bool loadWithMediaFoundation(const std::string& filePath, std::vector<float>& au
     using Microsoft::WRL::ComPtr;
     static std::once_flag initFlag;
     static HRESULT initResult = E_FAIL;
-    std::call_once(initFlag, []() { initResult = MFStartup(MF_VERSION, MFSTARTUP_LITE); });
+    std::call_once(initFlag, []() {
+        if (mediaFoundationIsInstalled()) initResult = MFStartup(MF_VERSION, MFSTARTUP_LITE);
+        else Log::warning("[Decoder] Windows' media files are not installed (an N edition?): only the formats Aestra reads itself");
+    });
     if (FAILED(initResult))
         return false;
 

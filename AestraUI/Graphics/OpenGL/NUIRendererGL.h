@@ -40,6 +40,7 @@ public:
     
     bool initialize(int width, int height) override;
     std::string deviceDescription() const override;
+    static std::string currentDevice(); ///< the same for the current context, also when it is too old to start on
     void shutdown() override;
     void resize(int width, int height) override;
     

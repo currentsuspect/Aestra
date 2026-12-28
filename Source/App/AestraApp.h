@@ -385,6 +385,9 @@ private:
     void logReportDetails() const;
     void logComputer() const; // what is known before the window: a start that fails at the window has it in its log too
     void copyReportDetails();
+public:
+    std::string startProblem() const; // why initialize() failed, for the user; empty when it was not the window
+private:
     void announceAudioUnavailableAtStart(bool streamOpened); // no real device at startup: say so, once
     Aestra::AudioDeviceNoticeState m_audioDeviceNotice;
 

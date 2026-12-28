@@ -3251,9 +3251,9 @@ void NUIRendererGL::ensureBasicPrimitive() {
 // ============================================================================
 
 bool NUIRendererGL::initializeGL() {
-    // Load OpenGL functions with GLAD
-    if (!gladLoadGL()) {
-        // Failed to load OpenGL functions
+    // Without a graphics driver Windows offers OpenGL 1.1, which has not got the functions called from here on.
+    if (!gladLoadGL() || !GLAD_GL_VERSION_3_3) {
+        AESTRA_LOG_ERROR("OpenGL 3.3 is needed. This computer offers: " + currentDevice());
         return false;
     }
     

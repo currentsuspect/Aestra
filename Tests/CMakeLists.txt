@@ -1928,6 +1928,11 @@ target_include_directories(ReportDetailsTest PRIVATE ${CMAKE_SOURCE_DIR}/Source)
 add_test(NAME ReportDetailsTest COMMAND ReportDetailsTest)
 set_tests_properties(ReportDetailsTest PROPERTIES LABELS "regression;contract:application" TIMEOUT 30)
 
+add_executable(StartFailureTest App/StartFailureTest.cpp)
+target_include_directories(StartFailureTest PRIVATE ${CMAKE_SOURCE_DIR}/Source)
+add_test(NAME StartFailureTest COMMAND StartFailureTest)
+set_tests_properties(StartFailureTest PROPERTIES LABELS "regression;contract:application" TIMEOUT 30)
+
 add_executable(AudioDeviceNoticeTest App/AudioDeviceNoticeTest.cpp)
 target_include_directories(AudioDeviceNoticeTest PRIVATE ${CMAKE_SOURCE_DIR}/Source)
 add_test(NAME AudioDeviceNoticeTest COMMAND AudioDeviceNoticeTest)

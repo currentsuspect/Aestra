@@ -122,6 +122,7 @@ bool AestraWindowManager::initialize(const WindowConfig& config) {
 
     if (!m_window->create(desc)) {
         Log::error("Failed to create window");
+        m_startProblem = "The window could not be made.";
         return false;
     }
 
@@ -130,11 +131,13 @@ bool AestraWindowManager::initialize(const WindowConfig& config) {
     // Create OpenGL context
     if (!m_window->createGLContext()) {
         Log::error("Failed to create OpenGL context");
+        m_startProblem = "Aestra draws with OpenGL 3.3, and the graphics driver did not start it.";
         return false;
     }
 
     if (!m_window->makeContextCurrent()) {
         Log::error("Failed to make OpenGL context current");
+        m_startProblem = "Aestra draws with OpenGL 3.3, and the graphics driver did not start it.";
         return false;
     }
 
@@ -152,6 +155,7 @@ bool AestraWindowManager::initialize(const WindowConfig& config) {
 
         if (!glRenderer->initialize(actualWidth, actualHeight)) {
             Log::error("Failed to initialize UI renderer");
+            m_startProblem = "Aestra draws with OpenGL 3.3. This computer offers: " + NUIRendererGL::currentDevice() + ".";
             return false;
         }
         Log::info("[Computer] Graphics: " + glRenderer->deviceDescription()); // early: a start that fails later still says it

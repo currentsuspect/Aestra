@@ -56,6 +56,8 @@ void AestraApp::logComputer() const {
                   std::to_string(utils->getSystemMemory() >> 20) + " MB");
 }
 
+std::string AestraApp::startProblem() const { return m_windowManager ? m_windowManager->startProblem() : std::string(); }
+
 void AestraApp::logReportDetails() const {
     std::istringstream lines(reportDetails());
     for (std::string line; std::getline(lines, line);) Log::info("[Computer] " + line);

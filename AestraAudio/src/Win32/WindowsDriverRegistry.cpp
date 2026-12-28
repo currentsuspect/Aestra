@@ -4,6 +4,7 @@
 #include "AudioDeviceManager.h"
 #include "AudioDriverRegistry.h"
 #include "RtAudioBackend.h"
+#include "../IO/MediaFoundation.h"
 #include "WASAPIExclusiveDriver.h"
 #include "WASAPISharedDriver.h"
 
@@ -49,10 +50,10 @@ void RegisterPlatformDrivers(AudioDeviceManager& manager) {
         std::cerr << "[AudioDriverRegistry] WASAPI Shared exception: " << e.what() << std::endl;
     }
 
-    // Register RtAudio (Fallback)
+    // Register RtAudio (Fallback). It changes sample rates with Windows' media files, so it needs them.
     try {
-        auto rtaudio = std::make_unique<RtAudioBackend>();
-        if (rtaudio->initialize()) {
+        auto rtaudio = mediaFoundationIsInstalled() ? std::make_unique<RtAudioBackend>() : nullptr;
+        if (rtaudio && rtaudio->initialize()) {
             manager.addDriver(std::move(rtaudio));
         }
     } catch (const std::exception& e) {

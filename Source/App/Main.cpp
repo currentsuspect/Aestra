@@ -6,6 +6,9 @@
 #ifndef AESTRA_VERSION_STRING
 #define AESTRA_VERSION_STRING "unknown"
 #endif
+#ifndef AESTRA_UPDATE_VERSION_STRING // the exact build ("0.9.0-beta.2"); see Source/CMakeLists.txt
+#define AESTRA_UPDATE_VERSION_STRING AESTRA_VERSION_STRING
+#endif
 #define AESTRA_BUILD_ID "Aestra " AESTRA_VERSION_STRING " (Core)"
 
 /**
@@ -18,6 +21,7 @@
 
 #include "AestraApp.h"
 #include "RunLog.h"
+#include "StartFailure.h"
 #include "../AestraCore/include/AestraLog.h"
 #include <cstdio>
 #include <cstdlib>
@@ -149,6 +153,19 @@ static void initializeFileLogging() {
     Log::info("========================================");
 }
 
+// Closing without a word leaves nothing to report.
+static void tellWhyItClosed(Aestra::StartFailure failure) {
+    if (Aestra::startedByUpdater(Aestra::Platform::parentProgram())) return;
+    failure.version = AESTRA_UPDATE_VERSION_STRING;
+    failure.logFile = Aestra::RunLog::path().string();
+#ifdef _WIN32
+    const char* home = std::getenv("USERPROFILE");
+#else
+    const char* home = std::getenv("HOME");
+#endif
+    Aestra::Platform::showPlainMessage("Aestra", Aestra::messageFor(failure), Aestra::detailsFor(failure, home ? home : ""));
+}
+
 // =============================================================================
 // Main Entry Point (WinMain for Windows GUI subsystem)
 // =============================================================================
@@ -208,24 +225,31 @@ int main(int argc, char* argv[]) {
     }
 #endif
     
+    Aestra::StartFailure failure;
     try {
         AestraApp app;
         
         if (!app.initialize(projectPath)) {
             Log::error("Failed to initialize Aestra");
+            failure.problem = app.startProblem();
+            failure.graphics = !failure.problem.empty();
+            if (const auto* utils = Platform::getUtils()) failure.system = utils->getPlatformName();
             exitCode = 1;
         } else {
+            failure.opened = true;
             app.run();
         }
     }
     catch (const std::exception& e) {
         Log::error(std::string("Fatal error: ") + e.what());
+        failure.problem = e.what();
         exitCode = 1;
     }
     catch (...) {
         Log::error("Unknown fatal error");
         exitCode = 1;
     }
+    if (exitCode != 0) tellWhyItClosed(failure); // after the app is gone: its own window could cover the message
 
 #ifdef _WIN32
     timeEndPeriod(1);

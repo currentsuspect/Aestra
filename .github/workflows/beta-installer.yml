@@ -161,6 +161,10 @@ jobs:
           (Get-Content "installer\READ ME FIRST.txt" -Raw).Replace('@VERSION@', $env:AESTRA_BUILD_VERSION) | Set-Content "$out\READ ME FIRST.txt" -NoNewline
           "APP_DIR=$out" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
           Get-ChildItem -Recurse $out | Select-Object FullName, Length
+          # "N" editions of Windows have no Media Foundation: Aestra may ask for it later, never at start.
+          $needs = (dumpbin /DEPENDENTS "$out\Aestra.exe" | Out-String) -split "delay load dependencies"
+          if ($needs[0] -match "(?i)mfplat|mfreadwrite") { Write-Error "Aestra.exe needs Media Foundation to start"; exit 1 }
+          if ($needs.Count -lt 2 -or $needs[1] -notmatch "(?i)mfplat") { Write-Error "Media Foundation is not loaded on first use"; exit 1 }
 
       # Only when the owner has put a code-signing certificate in the repository secrets, and never for a pull request.
       # Unsigned builds still install; Windows SmartScreen warns about an unknown publisher.
@@ -248,6 +252,36 @@ jobs:
           if (-not (Test-Path "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Aestra.lnk")) { Write-Error "no Start menu shortcut"; exit 1 }
           "Installed to $app"
 
+          # This computer has no graphics driver, so Windows offers OpenGL 1.1. Aestra must say so, not close without a word.
+          Add-Type -Namespace Win -Name Msg -MemberDefinition '[DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindow(string c, string t); [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l); [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint p);'
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          Set-Clipboard "before"
+          $a = Start-Process -FilePath "$app\Aestra.exe" -WorkingDirectory $app -PassThru
+          $box = [IntPtr]::Zero
+          for ($i = 0; $i -lt 60 -and -not $a.HasExited; $i++) {
+            $found = [Win.Msg]::FindWindow("#32770", "Aestra"); $owner = [uint32]0
+            if ($found -ne [IntPtr]::Zero) { [void][Win.Msg]::GetWindowThreadProcessId($found, [ref]$owner) }
+            if ($owner -eq $a.Id) { $box = $found; break }
+            Start-Sleep -Milliseconds 500
+          }
+          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+          [System.Drawing.Graphics]::FromImage($bmp).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+          $bmp.Save("smoke-out\cannot-start.png")
+          Get-ChildItem "$env:LOCALAPPDATA\Aestra\logs" -Filter "aestra-*.log" -ErrorAction SilentlyContinue | Copy-Item -Destination smoke-out\
+          if ($box -eq [IntPtr]::Zero) { if (-not $a.HasExited) { Stop-Process -Id $a.Id -Force }; Write-Error "Aestra did not say why it cannot start (exited: $($a.HasExited), code $($a.ExitCode))"; exit 1 }
+          [void][Win.Msg]::PostMessage($box, 0x111, [IntPtr]6, [IntPtr]::Zero) # Yes: copy the details
+          if (-not $a.WaitForExit(20000)) { Stop-Process -Id $a.Id -Force; Write-Error "Aestra did not close after its message"; exit 1 }
+          $copied = Get-Clipboard -Raw
+          $copied
+          if ($copied -notmatch "OpenGL 1\.1" -or $copied -notmatch [regex]::Escape($env:AESTRA_BUILD_VERSION)) { Write-Error "the details were not copied"; exit 1 }
+          # Started by the updater it must close with an error at once, or the updater keeps a version that does not open.
+          Copy-Item "$env:WINDIR\System32\cmd.exe" "$env:RUNNER_TEMP\AestraUpdater.exe"
+          $u = Start-Process "$env:RUNNER_TEMP\AestraUpdater.exe" -ArgumentList '/c','start','/wait','""',"`"$app\Aestra.exe`"" -WorkingDirectory $app -PassThru
+          if (-not $u.WaitForExit(20000)) { Stop-Process -Name Aestra -Force; Write-Error "a failed start waits for a click while the updater watches"; exit 1 }
+          Remove-Item "$env:RUNNER_TEMP\AestraUpdater.exe"
+          "Without a graphics driver: it says so, copies the details, and stays out of the updater's way."
+
           $ver = "26.2.4"
           Invoke-WebRequest "https://github.com/pal1000/mesa-dist-win/releases/download/$ver/mesa3d-$ver-release-msvc.7z" -OutFile mesa.7z
           # Pinned: the DLLs are loaded into Aestra on the runner, so only these exact bytes are used.
@@ -258,7 +292,6 @@ jobs:
           $env:GALLIUM_DRIVER = "llvmpipe"
           $a = Start-Process -FilePath "$app\Aestra.exe" -WorkingDirectory $app -PassThru
           Start-Sleep -Seconds 40
-          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
           $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
           $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
           [System.Drawing.Graphics]::FromImage($bmp).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
