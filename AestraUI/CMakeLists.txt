@@ -350,6 +350,7 @@ if(AESTRAUI_BUILD_OPENGL)
     set(AESTRAUI_OPENGL_SOURCES
         Graphics/OpenGL/NUIRendererGL.h
         Graphics/OpenGL/NUIRendererGL.cpp
+        Graphics/OpenGL/NUIRendererGLDevice.cpp
         Graphics/OpenGL/NUIRendererGLBatch.cpp
         Graphics/OpenGL/NUIRendererGLShapes.cpp
         Graphics/OpenGL/NUIRenderCache.h

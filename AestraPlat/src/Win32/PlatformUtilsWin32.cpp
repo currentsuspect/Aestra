@@ -198,38 +198,48 @@ std::string PlatformUtilsWin32::getKnownFolderPath(KnownFolder folder) const {
 // Clipboard
 // =============================================================================
 
-void PlatformUtilsWin32::setClipboardText(const std::string& text) const {
-    if (!OpenClipboard(nullptr)) {
-        return;
+namespace {
+// Another program can hold the clipboard for a moment (a clipboard history, a remote desktop): try a few times.
+bool openClipboard(HWND owner) {
+    for (int tries = 0; tries < 5; ++tries) {
+        if (OpenClipboard(owner)) return true;
+        Sleep(10);
     }
+    return false;
+}
+} // namespace
 
-    EmptyClipboard();
-
-    HGLOBAL hMem = GlobalAlloc(GMEM_MOVEABLE, text.size() + 1);
-    if (hMem) {
-        char* pMem = (char*)GlobalLock(hMem);
-        if (pMem) {
-            memcpy(pMem, text.c_str(), text.size() + 1);
-            GlobalUnlock(hMem);
-            SetClipboardData(CF_TEXT, hMem);
-        }
+bool PlatformUtilsWin32::setClipboardText(const std::string& text) const {
+    // The new text is ready before the old one goes, so a failure up to there costs nothing.
+    const std::wstring wide = widenUtf8(text);
+    const HGLOBAL memory = GlobalAlloc(GMEM_MOVEABLE, (wide.size() + 1) * sizeof(wchar_t));
+    if (!memory) return false;
+    void* const bytes = GlobalLock(memory);
+    if (bytes) {
+        memcpy(bytes, wide.c_str(), (wide.size() + 1) * sizeof(wchar_t));
+        GlobalUnlock(memory);
     }
-
-    CloseClipboard();
+    // Windows wants an owner for what is put there: without a window, SetClipboardData may fail after the old text is gone.
+    static const HWND owner = CreateWindowExW(0, L"STATIC", L"", 0, 0, 0, 0, 0, HWND_MESSAGE, nullptr, nullptr, nullptr);
+    bool stored = false;
+    if (bytes && openClipboard(owner)) {
+        stored = EmptyClipboard() && SetClipboardData(CF_UNICODETEXT, memory);
+        CloseClipboard();
+    }
+    if (!stored) GlobalFree(memory); // once stored, it belongs to Windows
+    return stored;
 }
 
 std::string PlatformUtilsWin32::getClipboardText() const {
-    if (!OpenClipboard(nullptr)) {
+    if (!openClipboard(nullptr)) {
         return "";
     }
 
     std::string result;
-    HANDLE hData = GetClipboardData(CF_TEXT);
-    if (hData) {
-        char* pData = (char*)GlobalLock(hData);
-        if (pData) {
-            result = std::string(pData);
-            GlobalUnlock(hData);
+    if (const HANDLE data = GetClipboardData(CF_UNICODETEXT)) {
+        if (const auto* text = static_cast<const wchar_t*>(GlobalLock(data))) {
+            result = narrowUtf8(text);
+            GlobalUnlock(data);
         }
     }
 
@@ -240,6 +250,19 @@ std::string PlatformUtilsWin32::getClipboardText() const {
 // =============================================================================
 // System Info
 // =============================================================================
+
+std::string PlatformUtilsWin32::getPlatformName() const {
+    // GetVersionEx answers "Windows 8" to a program that does not name newer ones; this one does not pretend.
+    using RtlGetVersionFn = LONG(WINAPI*)(OSVERSIONINFOW*);
+    const HMODULE ntdll = GetModuleHandleW(L"ntdll.dll");
+    const auto getVersion = ntdll ? reinterpret_cast<RtlGetVersionFn>(GetProcAddress(ntdll, "RtlGetVersion")) : nullptr;
+    OSVERSIONINFOW v{};
+    v.dwOSVersionInfoSize = sizeof(v);
+    if (!getVersion || getVersion(&v) != 0) return "Windows";
+    const std::string name = v.dwMajorVersion != 10 ? std::to_string(v.dwMajorVersion) + "." + std::to_string(v.dwMinorVersion)
+                             : v.dwBuildNumber >= 22000 ? "11" : "10";
+    return "Windows " + name + " (build " + std::to_string(v.dwBuildNumber) + ")";
+}
 
 int PlatformUtilsWin32::getProcessorCount() const {
     SYSTEM_INFO sysInfo;

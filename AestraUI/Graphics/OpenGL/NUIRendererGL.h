@@ -39,6 +39,7 @@ public:
     // ========================================================================
     
     bool initialize(int width, int height) override;
+    std::string deviceDescription() const override;
     void shutdown() override;
     void resize(int width, int height) override;
     

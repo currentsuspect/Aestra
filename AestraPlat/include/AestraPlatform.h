@@ -421,8 +421,8 @@ public:
     /** @brief Open a native folder-selection dialog. */
     virtual std::string selectFolderDialog(const std::string& title) const = 0;
 
-    /** @brief Replace clipboard contents with UTF-8 text. */
-    virtual void setClipboardText(const std::string& text) const = 0;
+    /** @brief Replace clipboard contents with UTF-8 text. False when it could not (what was there may still be there). */
+    virtual bool setClipboardText(const std::string& text) const = 0;
     /** @brief Read UTF-8 text from the clipboard. */
     virtual std::string getClipboardText() const = 0;
 

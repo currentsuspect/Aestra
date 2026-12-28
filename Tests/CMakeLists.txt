@@ -1917,6 +1917,11 @@ target_include_directories(ProjectLoadingMarkTest PRIVATE ${CMAKE_SOURCE_DIR}/So
 add_test(NAME ProjectLoadingMarkTest COMMAND ProjectLoadingMarkTest)
 set_tests_properties(ProjectLoadingMarkTest PROPERTIES LABELS "ui;regression;contract:application" TIMEOUT 30)
 
+add_executable(ReportDetailsTest App/ReportDetailsTest.cpp)
+target_include_directories(ReportDetailsTest PRIVATE ${CMAKE_SOURCE_DIR}/Source)
+add_test(NAME ReportDetailsTest COMMAND ReportDetailsTest)
+set_tests_properties(ReportDetailsTest PROPERTIES LABELS "regression;contract:application" TIMEOUT 30)
+
 add_executable(AudioDeviceNoticeTest App/AudioDeviceNoticeTest.cpp)
 target_include_directories(AudioDeviceNoticeTest PRIVATE ${CMAKE_SOURCE_DIR}/Source)
 add_test(NAME AudioDeviceNoticeTest COMMAND AudioDeviceNoticeTest)
@@ -3372,6 +3377,12 @@ target_link_libraries(PlatformDPITest PRIVATE AestraPlat)
 # Platform Window Test  
 add_executable(PlatformWindowTest AestraPlat/PlatformWindowTest.cpp)
 target_link_libraries(PlatformWindowTest PRIVATE AestraPlat)
+if(WIN32) # SDL's clipboard needs a display; the Windows one is our own code
+    add_executable(ClipboardTextTest AestraPlat/ClipboardTextTest.cpp)
+    target_link_libraries(ClipboardTextTest PRIVATE AestraPlat user32)
+    add_test(NAME ClipboardTextTest COMMAND ClipboardTextTest)
+    set_tests_properties(ClipboardTextTest PROPERTIES LABELS "platform;regression;contract:application" TIMEOUT 30 RUN_SERIAL TRUE)
+endif()
 
 # =============================================================================
 # AestraUI Tests

@@ -206,6 +206,8 @@ public:
      * @return Driver type currently servicing the stream.
      */
     AudioDriverType getActiveDriverType() const;
+    /// What the active driver calls itself ("WASAPI Shared", "RtAudio (PulseAudio)"); empty when there is none.
+    std::string getActiveDriverName() const;
 
     /**
      * @brief Set preferred driver type

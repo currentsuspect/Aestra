@@ -54,6 +54,7 @@ void AestraApp::watchAudioDevice() {
 // silent safety driver, or with no stream at all, and nothing else would tell the user why there is no sound.
 // The manager keeps the technical cause; it goes to the log, and the user gets a plain sentence, once.
 void AestraApp::announceAudioUnavailableAtStart(bool streamOpened) {
+    logReportDetails(); // the sound is up, or has failed: both are worth having in the log
     if (!m_audioController) return;
     auto* manager = m_audioController->getDeviceManager();
     const bool onSilentDriver = manager && manager->getActiveDriverType() == Audio::AudioDriverType::DUMMY;
