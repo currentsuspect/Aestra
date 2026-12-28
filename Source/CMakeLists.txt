@@ -379,6 +379,7 @@ if(WIN32)
 	)
 	
 	# Link Windows libraries
+	target_link_libraries(Aestra PRIVATE winmm) # timeBeginPeriod
 	# Note: We don't explicitly link opengl32 here
 	# AestraPlat links it privately for WGL functions (context creation)
 	# GLAD provides all GL* functions dynamically

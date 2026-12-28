@@ -411,6 +411,8 @@ private:
     // Driver management
     std::vector<std::unique_ptr<IAudioDriver>> m_drivers;
     IAudioDriver* m_activeDriver = nullptr;
+    /// The real driver that opened last: m_currentConfig.deviceId is a number in its list, also after the stream closes.
+    IAudioDriver* m_idDriver = nullptr;
     AudioDriverType m_preferredDriverType =
         AudioDriverType::WASAPI_EXCLUSIVE; // Prefer Exclusive, auto-fallback to Shared if blocked
 
@@ -488,6 +490,8 @@ private:
     void captureSoundIsBackLocked(PendingModeChange& outPending);
     bool isStreamRunningLocked() const;
     bool openStreamLocked(const AudioStreamConfig& config, AudioCallback callback, void* userData);
+    /// @p config's output by its number in the list as it is now (see AudioStreamConfig::outputName).
+    uint32_t currentNumberLocked(const AudioStreamConfig& config) const;
     void closeStreamLocked();
     bool startStreamLocked();
     void stopStreamLocked();
