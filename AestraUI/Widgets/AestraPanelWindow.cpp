@@ -192,11 +192,15 @@ NUIRect AestraPanelWindow::getContentRect() const
     return NUIRect(b.x, b.y + headerHeight(), b.width, std::max(0.0f, b.height - headerHeight()));
 }
 
+NUIRect AestraPanelWindow::closeButtonRect() const
+{
+    const auto b = getBounds();
+    return {b.right() - (m_twoRowHeader ? 30.0f : 28.0f), b.y + 4.0f, 24.0f, 24.0f};
+}
+
 bool AestraPanelWindow::hitTestCloseButton(float x, float y) const
 {
-    auto b = getBounds();
-    NUIRect closeBtn{b.right() - (m_twoRowHeader ? 30.0f : 28.0f), b.y + 4.0f, 24.0f, 24.0f};
-    return closeBtn.contains({x, y});
+    return closeButtonRect().contains({x, y});
 }
 
 bool AestraPanelWindow::hitTestTitleBar(float x, float y) const
@@ -333,6 +337,16 @@ bool AestraPanelWindow::onMouseEvent(const NUIMouseEvent& event)
         if (m_accessory->wantsKeys()) setFocused(true); // so typed characters reach the browser or Save form
         setDirty(true);
         return true;
+    }
+
+    if (event.button == NUIMouseButton::None && !m_isDraggingWindow) {
+        std::vector<Hint> hints;
+        if (inside) {
+            if (hitTestCloseButton(event.position.x, event.position.y))
+                hints.push_back({closeButtonRect(), "Close"});
+            collectHints(hints);
+        }
+        showHints(event, hints);
     }
 
     // Close on outside click

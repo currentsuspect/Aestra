@@ -514,6 +514,10 @@ void NUIPlatformBridge::setPosition(int x, int y) {
     if (m_window) m_window->setPosition(x, y);
 }
 
+Aestra::WindowPlacement::Rect NUIPlatformBridge::usableScreenArea(const Aestra::WindowPlacement::Rect& window) const {
+    return m_window ? m_window->usableScreenArea(window) : Aestra::WindowPlacement::Rect{};
+}
+
 void NUIPlatformBridge::getPosition(int& x, int& y) const {
     if (m_window) m_window->getPosition(x, y);
 }

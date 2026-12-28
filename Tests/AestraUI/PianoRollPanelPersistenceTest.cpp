@@ -331,6 +331,82 @@ void testTimelinePlaybackMovesThePanelPlayhead() {
     trackManager->stop();
 }
 
+// Owner, 27 Dec 2026: in timeline mode the piano roll's playhead is the song's, stopped too, and its ruler moves the song.
+// It snapped back to 0 on the next frame, so a click there looked like it did nothing.
+void testStoppedTimelinePlayheadShowsAndSeeks() {
+    auto trackManager = std::make_shared<TrackManager>();
+    const PatternID patternId = trackManager->getPatternManager().createMidiPattern("Seek", 8.0, MidiPayload{});
+    auto& playlist = trackManager->getPlaylistModel();
+    const PlaylistLaneID lane = playlist.createLane("A");
+    for (const double start : {8.0, 32.0}) {
+        ClipInstance clip;
+        clip.patternId = patternId;
+        clip.sourceId = patternId.value;
+        clip.startBeat = start;
+        clip.durationBeats = 8.0;
+        playlist.addClip(lane, clip);
+    }
+    PianoRollPanel editor(trackManager); // opened with F7: no clip was named
+    editor.setBounds({0.0f, 0.0f, 1000.0f, 640.0f});
+    editor.onResize(1000, 640);
+    editor.setVisible(true);
+    editor.loadPattern(patternId);
+    const double beatSeconds = 60.0 / std::max(1.0, playlist.getBPM());
+    const auto songBeat = [&] { return trackManager->getPosition() / beatSeconds; };
+    const auto near = [](double a, double b) { return std::abs(a - b) < 0.05; };
+
+    trackManager->setPosition(10.5 * beatSeconds);
+    editor.onUpdate(1.0 / 60.0);
+    expect(near(editor.getPlayheadBeat(), 2.5), "stopped, the playhead shows where the song is in this clip");
+    trackManager->setPosition(8.0 * beatSeconds);
+    editor.onUpdate(1.0 / 60.0);
+    expect(near(editor.getPlayheadBeat(), 0.0), "and at the clip's first beat it is at 0");
+
+    const auto click = [](PianoRollPanel& panel, double beat) {
+        auto& view = panel.view();
+        const auto ruler = view.getRulerBounds();
+        const double ppb = view.getGridBounds().width / view.getViewDurationBeats();
+        AestraUI::NUIMouseEvent e;
+        e.position = {ruler.x + static_cast<float>(beat * ppb), ruler.bottom() - 6.0f};
+        e.button = AestraUI::NUIMouseButton::Left;
+        e.type = AestraUI::NUIMouseEventType::Down;
+        e.pressed = true;
+        view.onMouseEvent(e);
+        e.type = AestraUI::NUIMouseEventType::Up;
+        e.pressed = false;
+        e.released = true;
+        view.onMouseEvent(e);
+        panel.onUpdate(1.0 / 60.0);
+    };
+    editor.view().setLoopZone(std::make_pair(1.0, 2.0));
+    click(editor, 5.0);
+    expect(near(songBeat(), 13.0), "a click on the ruler moves the song, inside this clip");
+    expect(near(editor.getPlayheadBeat(), 5.0), "and the playhead stays there on the next frame");
+    expect(editor.view().getLoopZone().has_value(), "the highlight is kept");
+    editor.setVisible(true);
+    expect(editor.wantsEscape(false), "with a highlight, Escape is the piano roll's");
+    editor.view().setLoopZone(std::nullopt);
+    expect(!editor.wantsEscape(false), "with none, a fresh Escape may go to the Arsenal");
+    expect(editor.wantsEscape(true), "but not a held one, which has just cleared the highlight");
+    editor.view().setLoopZone(std::make_pair(1.0, 2.0));
+
+    trackManager->setPosition(35.0 * beatSeconds); // the song is in the second clip now
+    editor.onUpdate(1.0 / 60.0);
+    click(editor, 6.0);
+    expect(near(songBeat(), 38.0), "in another clip of the pattern, the click lands in that one");
+
+    PianoRollPanel fresh(trackManager);
+    fresh.setBounds({0.0f, 0.0f, 1000.0f, 640.0f});
+    fresh.onResize(1000, 640);
+    fresh.setVisible(true);
+    trackManager->setPosition(26.0 * beatSeconds); // between the clips, nearer the second
+    fresh.loadPattern(patternId);
+    fresh.onUpdate(1.0 / 60.0);
+    expect(near(fresh.getPlayheadBeat(), 0.0), "outside every clip it waits at 0");
+    click(fresh, 2.0);
+    expect(near(songBeat(), 34.0), "with no clip named, a seek goes to the nearest one");
+}
+
 // FD-63 (V83-PR1): the piano roll carries a note's chance and ratchet. Before, its note type had neither, so a note it
 // wrote back (a duplicate, a paste) came out at 100% and x1: duplicating a 60% note made a copy that always played.
 void testDuplicateKeepsChanceAndRatchet() {
@@ -608,6 +684,7 @@ int main() {
     testChordsReachTheRulerAndFollowEdits();
     testMuseIdeasAfterAPause();
     testTimelinePlaybackMovesThePanelPlayhead();
+    testStoppedTimelinePlayheadShowsAndSeeks();
     testClearedLoopZoneDoesNotPinTheStoppedPlayhead();
     testHarmonyContextRoundtripThroughPanel();
     testSelectionSurvivesCommittedEditRoundTrip();

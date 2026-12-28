@@ -118,6 +118,10 @@ public:
     const std::vector<AestraUI::MidiNote>& getNotes() const { return m_pianoRoll->getNotes(); }
     /** @brief The playhead the editor shows, in pattern-local beats. */
     double getPlayheadBeat() const { return m_pianoRoll->getPlayheadBeat(); }
+    /** @brief Whether Escape is this panel's first: it has a highlight or its loop to clear, or the key is only being held
+     *  (@p repeat), which is still the press that cleared one and must not go on to the next panel. */
+    bool wantsEscape(bool repeat) const { return isVisible() && (repeat || m_pianoRoll->getLoopZone().has_value()); }
+    AestraUI::PianoRollView& view() { return *m_pianoRoll; }
     /**
      * @brief Bind the live audio engine used for transport/playhead sync.
      * @param engine Audio engine pointer, or nullptr to disable engine sync.
@@ -155,6 +159,7 @@ private:
     void layoutTimelineMinimap();
     /** @brief Clip instances the song-mode mapping resolves against: the scheduler's set while the song plays, else the
      * model's. */
+    std::optional<double> openedClipBeat(const std::vector<MidiClipPlaybackInstance>& instances) const;
     std::vector<MidiClipPlaybackInstance> mappingInstances() const;
     /** @brief Where a pattern-local beat lands in song beats (clip being edited), or nothing when no clip takes it. */
     std::optional<double> arrangementBeatForLocal(double localBeat) const;
@@ -199,6 +204,7 @@ private:
     bool m_wasVisible{false};
     bool m_followPlayhead{false}; // Opt-in viewport tracking (0.7.0 triage)
     double m_lastPlayheadBeat{-1.0}; // Gates idle repaint; only redraw when the playhead actually moves
+    std::optional<double> m_heldScrubBeat; ///< Where the ruler is pressed: two clips of one pattern can overlap there.
     double m_lastArrangementBeatInPattern{
         -1.0}; // Last song beat inside this pattern's clips (<0 = never); scrub fallback hint
     std::optional<double> m_openedFromArrangementBeat; // Clip the editor was opened from (song-mode mapping fallback)

@@ -161,6 +161,12 @@ void AudioClipEditorPanel::buildUI() {
         e.sourceStart = static_cast<double>(seconds) * projectRate;
         m_piecesView->setStart(startFramesFor(e.sourceStart)); // the hero's start handle follows the turn
     }, true);
+    m_clipKnobs[kGainKnob]->setTooltip("Gain\nHow loud this clip is");
+    m_clipKnobs[kPanKnob]->setTooltip("Pan\nLeft or right");
+    m_clipKnobs[kPitchKnob]->setTooltip("Pitch\nUp or down in semitones");
+    m_clipKnobs[kSpeedKnob]->setTooltip("Speed\nFaster or slower");
+    m_clipKnobs[kFadeInKnob]->setTooltip("Fade in\nBrings the start up from silence");
+    m_clipKnobs[kFadeOutKnob]->setTooltip("Fade out\nTakes the end down to silence");
     m_clipKnobs[kStartKnob]->setTooltip("Where the clip starts in the recording");
     // End is the clip's length on the timeline (the same trim as dragging its right edge there): the turn is previewed
     // on the hero and lands as one undo step when let go.

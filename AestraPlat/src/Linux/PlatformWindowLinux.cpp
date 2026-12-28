@@ -357,6 +357,18 @@ void PlatformWindowLinux::getSize(int& width, int& height) const {
         SDL_GetWindowSize(m_window, &width, &height);
 }
 
+WindowPlacement::Rect PlatformWindowLinux::usableScreenArea(const WindowPlacement::Rect& window) const {
+    std::vector<WindowPlacement::Rect> screens(static_cast<size_t>(std::max(0, SDL_GetNumVideoDisplays())));
+    for (size_t i = 0; i < screens.size(); ++i) {
+        SDL_Rect r{};
+        if (SDL_GetDisplayBounds(static_cast<int>(i), &r) == 0) screens[i] = {r.x, r.y, r.w, r.h};
+    }
+    const int best = std::max(0, WindowPlacement::screenFor(window, screens));
+    SDL_Rect usable;
+    if (SDL_GetDisplayUsableBounds(best, &usable) != 0) return {};
+    return {usable.x, usable.y, usable.w, usable.h};
+}
+
 void PlatformWindowLinux::setPosition(int x, int y) {
     if (m_window)
         SDL_SetWindowPosition(m_window, x, y);

@@ -1,6 +1,8 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #include "PlatformWindowWin32.h"
 
+#include <algorithm>
+#include <climits>
 #include <vector>
 #include "../../../AestraCore/include/AestraAssert.h"
 #include "../../../AestraCore/include/AestraLog.h"
@@ -1066,6 +1068,19 @@ void PlatformWindowWin32::setSize(int width, int height) {
 void PlatformWindowWin32::getSize(int& width, int& height) const {
     width = m_width;
     height = m_height;
+}
+
+WindowPlacement::Rect PlatformWindowWin32::usableScreenArea(const WindowPlacement::Rect& window) const {
+    const auto edge = [](int from, int length) { // a damaged settings file can hold any number
+        return static_cast<LONG>(std::clamp<long long>(static_cast<long long>(from) + length, LONG_MIN, LONG_MAX));
+    };
+    const RECT wanted{window.x, window.y, edge(window.x, window.width), edge(window.y, window.height)};
+    MONITORINFO info{};
+    info.cbSize = sizeof(info);
+    if (!GetMonitorInfo(MonitorFromRect(&wanted, MONITOR_DEFAULTTONEAREST), &info)) return {};
+    const RECT& work = info.rcWork;
+    return {static_cast<int>(work.left), static_cast<int>(work.top), static_cast<int>(work.right - work.left),
+            static_cast<int>(work.bottom - work.top)};
 }
 
 void PlatformWindowWin32::setPosition(int x, int y) {

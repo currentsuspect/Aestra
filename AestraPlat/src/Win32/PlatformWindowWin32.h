@@ -27,6 +27,7 @@ public:
     void getSize(int& width, int& height) const override;
     void setPosition(int x, int y) override;
     void getPosition(int& x, int& y) const override;
+    WindowPlacement::Rect usableScreenArea(const WindowPlacement::Rect& window) const override;
 
     void show() override;
     void hide() override;

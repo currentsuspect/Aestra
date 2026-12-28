@@ -627,16 +627,6 @@ void TrackManagerUI::pasteTime() {
     scheduleTimelineMinimapRebuild();
 }
 
-// A click on the ruler outside the loop is the way out of it (owner, 26 Dec 2026). Inside it, or on a drag, only the
-// playhead moves; and a loop that follows the whole song is not a selection to leave.
-void TrackManagerUI::leaveLoopAt(double beat) {
-    if (m_loopPreset == TimelineLoopPreset::Project) return;
-    const bool outsideLoop = m_loopEnabled && (beat < m_loopStartBeat || beat > m_loopEndBeat);
-    const auto [start, end] = getSelectionBeatRange();
-    const bool outsideZone = m_hasRulerSelection && (beat < start || beat > end);
-    if (outsideLoop || outsideZone) clearLoopRange();
-}
-
 void TrackManagerUI::moveLoopTo(float gridX) {
     // Its length stays; its start lands on the grid, never before the song.
     const double pointerBeat = (gridX + m_timelineScrollOffset) / m_pixelsPerBeat;

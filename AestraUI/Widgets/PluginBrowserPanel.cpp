@@ -366,6 +366,14 @@ bool PluginBrowserPanel::onMouseEvent(const NUIMouseEvent& event) {
     float my = event.position.y;
     const bool insideBounds = bounds.contains(event.position);
 
+    if (event.button == NUIMouseButton::None && !m_isPressed) {
+        const float rowsTop = bounds.y + CONTENT_TOP_PAD + HEADER_BAR_HEIGHT + FILTER_BAR_HEIGHT + 4.0f;
+        const int row = insideBounds && my >= rowsTop ? hitTestRow(static_cast<int>(my)) : -1;
+        const bool starred = row >= 0 && row < static_cast<int>(m_favoriteRects.size()) && row < static_cast<int>(m_filteredPlugins.size());
+        showHints(event, {{starred ? m_favoriteRects[static_cast<size_t>(row)] : NUIRect{}, "Favourite\nKeeps it one click away"},
+                          {insideBounds ? getScanButtonRect() : NUIRect{}, "Scan\nLooks for new plugins on this computer"}});
+    }
+
     // Click handling
     if (event.pressed && event.button == NUIMouseButton::Left) {
         // Filter pill clicks
