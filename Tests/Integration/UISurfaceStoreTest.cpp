@@ -419,6 +419,22 @@ int main() {
         require(reopened.surfaceGeometry(UISurfaceKeys::kPanelMixer).has_value() &&
                     reopened.surfaceGeometry(UISurfaceKeys::kPanelMixer)->anchorX == 0.9,
                 "G2: closing the app mid-drag keeps the last place");
+        // The write fails (its temporary file cannot be made), then the disk is fine again (review, #1721).
+        const auto blocker = path + ".tmp";
+        const auto saved = [&path] { return UISurfaceStoreFile(path).surfaceGeometry(UISurfaceKeys::kPanelMixer)->anchorX; };
+        const auto now = std::chrono::steady_clock::now();
+        for (const bool closed : {false, true}) {
+            at.anchorX = closed ? 0.2 : 0.3;
+            UISurfaceStoreFile owner(path);
+            std::filesystem::create_directory(blocker);
+            owner.setSurfaceGeometryLater(UISurfaceKeys::kPanelMixer, at);
+            require(!owner.savePending(now) && saved() != at.anchorX, "G2: a write that fails says so");
+            std::filesystem::remove(blocker);
+            require(!owner.savePending(now + std::chrono::seconds(1)) && saved() != at.anchorX, "G2: not tried again at every frame");
+            if (closed) continue;
+            require(owner.savePending(now + std::chrono::seconds(6)) && saved() == at.anchorX, "G2: but a little later, and it is saved");
+        }
+        require(saved() == 0.2, "G2: closing the app tries once more too");
         std::cout << "[PASS] G2 a drag is saved once\n";
     }
 

@@ -330,13 +330,17 @@ void UISurfaceStoreFile::setSurfaceGeometryLater(const std::string& key, const U
     if (holdGeometry(key, value)) m_pending = true;
 }
 
-bool UISurfaceStoreFile::savePending() {
-    return m_pending ? save() : true;
+bool UISurfaceStoreFile::savePending(std::chrono::steady_clock::time_point now) {
+    if (!m_pending) return true;
+    if (now < m_retryAt) return false; // this is called at every frame, and a failing disk can be a slow one
+    const bool saved = save();
+    m_retryAt = saved ? std::chrono::steady_clock::time_point{} : now + std::chrono::seconds(5);
+    return saved;
 }
 
 bool UISurfaceStoreFile::save() {
-    m_pending = false; // a failed write is not retried until the next change, like every other preference
-    return m_path.empty() || m_store.save(m_path); // in memory only: no write was attempted, so none failed
+    m_pending = !m_path.empty() && !m_store.save(m_path); // in memory only: no write was attempted, so none failed
+    return !m_pending;
 }
 
 std::optional<UIDialogExportOptions> UISurfaceStoreFile::dialogExportOptions() const {
