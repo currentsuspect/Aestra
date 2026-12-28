@@ -122,7 +122,7 @@ bool AestraWindowManager::initialize(const WindowConfig& config) {
 
     if (!m_window->create(desc)) {
         Log::error("Failed to create window");
-        m_startProblem = "The window could not be made.";
+        m_startProblem = "The window could not open. Aestra draws with OpenGL 3.3.";
         return false;
     }
 
