@@ -23,7 +23,7 @@
 #include "MetronomeEngine.h"     // [NEW]
 #include "Plugin/HostTransport.h"
 #include "Models/TrackManager.h" // [NEW] For headless rendering
-#include "Playback/LiveMidiQueue.h"
+#include "Playback/LiveNoteStamps.h"
 #include "Playback/ScheduleSnapshot.h"
 #include "Core/TransportStart.h"
 #include "Core/RealtimeSharedSlot.h"
@@ -113,16 +113,22 @@ public:
     void endManualRender();
     // Live app only: park a play start (silent, <= ~50 ms) until its notes are queued (AudioEngineScheduling.cpp).
     void setHoldStartForSchedule(bool hold) { m_transportStart.holdForSchedule.store(hold, std::memory_order_relaxed); }
+    // Under a ManualRenderLease only: a block applies queued commands and stops (silent, playhead still).
+    // Whether one applied a play or a seek; resumeRestart() hands that restart to the next live block.
+    void setCommandsOnlyBlocks(bool on) { m_transportStart.setCommandsOnly(on); }
+    bool commandsOnlyRestarted() const { return m_transportStart.restartedCommandsOnly(); }
+    void resumeRestart() { m_transportRestartRequested.store(true, std::memory_order_release); }
     /** @brief Preference: a stop cuts all sound (like pressing stop twice) instead of letting notes release. */
     void setStopCutsSound(bool cut) { m_transportStart.stopCutsSound.store(cut, std::memory_order_relaxed); }
 
     /**
      * @brief Non-real-time maintenance hook for deferred resource reclamation.
      *
-     * Safe to call from the UI loop, idle tick, export loop, or headless render
-     * loop. Throttled internally so frequent calls stay cheap.
+     * Safe to call from the UI, idle, export or headless render loop. Throttled internally, so calls stay cheap.
      */
     void performNonRealtimeMaintenance();
+    void refillNoteSchedule(); // its note lookahead refill alone; NoteScheduleKeeper runs it for a parked main loop
+    void primeOfflineStart(); // offline render: apply the transport start and queue its notes before the first block
 
     /**
      * @brief Non-real-time shutdown drain for deferred resources.
@@ -215,6 +221,9 @@ public:
      * engine unchanged and logs a critical error.
      */
     bool setBufferConfig(uint32_t maxFrames, uint32_t numChannels);
+    /// Every plugin (inserts, instruments) set up for the engine's rate. Stream stopped only. The app names its project: it only feeds graphs.
+    void preparePlugins(uint32_t maxBlockSize = 0); void preparePluginsOf(TrackManager& project, uint32_t maxBlockSize = 0); // 0 = as configured
+    uint32_t getMaxBufferFrames() const { return m_maxBufferFrames.load(std::memory_order_relaxed); }
     /** @brief Set transport running state and mirror it onto the audio command queue. */
     void setTransportPlaying(bool playing) {
         // Update immediately for UI queries, but also enqueue a command so the audio thread
@@ -487,13 +496,13 @@ public:
     /**
      * @brief Post a live MIDI event from the hardware MIDI input thread.
      *
-     * Same contract as postLiveMidiEvent, but on a separate SPSC queue whose
-     * single producer is the hardware MIDI callback thread (RtMidi). Both
-     * queues are drained together on the audio thread each block.
+     * Same contract as postLiveMidiEvent, on its own SPSC queue: its producer is the
+     * RtMidi callback thread. Both queues are drained together each block.
      */
     bool postHardwareMidiEvent(uint64_t unitId, uint8_t status, uint8_t data1, uint8_t data2) noexcept {
         return m_hardwareMidiQueue.push(LiveMidiQueue::Event{unitId, status, data1, data2});
     }
+    LiveNoteStamps& liveNoteStamps() noexcept { return m_liveNoteStamps; } ///< for the recorder (control thread)
 
     /** @brief Enable or disable Arsenal pattern playback mode. */
     void setPatternPlaybackMode(bool enabled, double lengthBeats);
@@ -722,14 +731,11 @@ public:
                     return;
                 }
                 const uint32_t maxBlockSize = prepareConfig->maxBlockSize.load(std::memory_order_relaxed);
-                if (maxBlockSize == 0) {
-                    return;
-                }
-                const double sampleRate =
-                    static_cast<double>(prepareConfig->sampleRate.load(std::memory_order_relaxed));
-                channel.getEffectChain().prepare(sampleRate, maxBlockSize);
+                if (maxBlockSize > 0)
+                    channel.getEffectChain().prepare(prepareConfig->sampleRate.load(std::memory_order_relaxed), maxBlockSize);
             };
             current->setChannelPrepareCallback(prepareChannel);
+            current->getUnitManager().preparePlugins(prepareConfig->sampleRate.load(), prepareConfig->maxBlockSize.load());
             const size_t channelCount = current->getChannelCount();
             for (size_t i = 0; i < channelCount; ++i) {
                 if (auto* channel = current->getChannel(i)) {
@@ -935,9 +941,8 @@ private:
                                    uint32_t numFrames) noexcept;
     void drainLiveMidi(PatternPlaybackEngine::UnitMidiRoute* routes, size_t routeCount) noexcept;
 
-    // Live note input. One SPSC queue per producer thread — UI keyboard and
-    // the hardware MIDI callback thread — both drained on the audio thread
-    // each block by drainLiveMidi().
+    // Live note input, one SPSC queue per producer thread; drainLiveMidi() empties both each block.
+    LiveNoteStamps m_liveNoteStamps; ///< what it drained during a take, for the recorder
     LiveMidiQueue m_liveMidiQueue;
     LiveMidiQueue m_hardwareMidiQueue;
 
@@ -1258,6 +1263,7 @@ private:
     std::atomic<uint32_t> m_waveformWriteIndex{0};
     std::atomic<uint32_t> m_waveformHistoryFrames{0};
     void applyAuditionUnitRt(const AudioQueueCommand& cmd); // AuditionUnit, audio thread (AudioEngineAudition.cpp)
+    bool wakeForLiveNoteRt() noexcept; // a note is waiting while silent, same file
     // Fade state machine
     enum class FadeState { None, FadingIn, FadingOut, Silent };
     std::atomic<FadeState> m_fadeState{FadeState::None};
@@ -1321,7 +1327,6 @@ private:
     bool holdStartForScheduleRt(bool transportRestart, float* output, uint32_t numFrames, uint32_t channels);
     ScheduleLoop m_lastRefillLoop; // maintenance thread: the loop and epoch the last refill planned under
     uint16_t m_lastRefillEpoch{0};
-    void refillNoteSchedule(); // performNonRealtimeMaintenance, AudioEngineScheduling.cpp
     uint64_t applyTempoKeepingBeatRt(float bpm, float previousBpm, uint64_t position); // audio thread
     // Audio thread: the loop this block's notes are planned across (AudioEngineScheduling.cpp).
     ScheduleLoop resolveScheduleLoopRt(bool patternMode, uint64_t loopStart, uint64_t loopEnd, uint64_t position,

@@ -1,20 +1,26 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #pragma once
 
+#include <atomic>
+
 #include "../AestraUUID.h"
+#include "Playback/PatternRepeat.h"
+#include "AudioPiecesRuntime.h"
 #include "ClipInstance.h"
 #include "CrossfadeResolve.h"
 #include "PatternManager.h"
 #include "PlaylistRuntimeSnapshot.h"
 #include "SourceManager.h"
+#include "TempoFollow.h"
 
-#include <optional>
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
 #include <functional>
 #include <limits>
 #include <mutex>
+#include <optional>
 #include <shared_mutex>
 #include <unordered_map>
 #include <vector>
@@ -71,40 +77,6 @@ struct MidiClipPlaybackInstance {
     double endBeat() const { return startBeat + durationBeats; }
 };
 
-/// Timeline MIDI clip instances the pattern scheduler takes: ids 2..255 (1 is Arsenal playback).
-inline constexpr std::size_t kMaxScheduledTimelineMidiInstances = 254;
-
-/**
- * @brief The clip instances timeline playback actually schedules from @p playStartBeat, in order.
- *
- * Valid instances that have not ended by the play start, capped at
- * kMaxScheduledTimelineMidiInstances: the one selection rule of a full timeline schedule. The
- * piano-roll playhead reads what the scheduler recorded from it (TrackManager's slot map), so it
- * never follows a clip that produces no MIDI (review, #961).
- * @param truncated Set when eligible instances were dropped at the cap.
- */
-inline std::vector<MidiClipPlaybackInstance>
-selectScheduledTimelineInstances(const std::vector<MidiClipPlaybackInstance>& instances, double playStartBeat,
-                                 bool* truncated = nullptr) {
-    std::vector<MidiClipPlaybackInstance> selected;
-    if (truncated) {
-        *truncated = false;
-    }
-    for (const auto& instance : instances) {
-        if (!instance.isValid() || instance.endBeat() <= playStartBeat) {
-            continue;
-        }
-        if (selected.size() >= kMaxScheduledTimelineMidiInstances) {
-            if (truncated) {
-                *truncated = true;
-            }
-            break;
-        }
-        selected.push_back(instance);
-    }
-    return selected;
-}
-
 /**
  * @brief Where in a pattern the arrangement playhead is, via the clip playing that pattern.
  *
@@ -126,6 +98,106 @@ inline std::optional<double> patternLocalBeatAt(const std::vector<MidiClipPlayba
         }
     }
     return std::nullopt;
+}
+
+/**
+ * @brief The instance of @p pattern a pattern-local beat should land in.
+ *
+ * The instance containing @p hintArrangementBeat (the playhead now); failing that, the one
+ * containing @p secondHintArrangementBeat (where the playhead was last in this pattern — it
+ * can go stale when that clip is deleted, so it is only a fallback); failing that, the one
+ * containing @p thirdHintArrangementBeat (the clip the editor was opened from). Nothing when
+ * no hint is inside a clip of this pattern — callers must not guess a different clip than
+ * the one being edited.
+ */
+inline const MidiClipPlaybackInstance*
+patternInstanceForHint(const std::vector<MidiClipPlaybackInstance>& instances, PatternID pattern,
+                       double hintArrangementBeat, std::optional<double> secondHintArrangementBeat = std::nullopt,
+                       std::optional<double> thirdHintArrangementBeat = std::nullopt) {
+    const auto containing = [&instances, pattern](double beat) {
+        for (const auto& instance : instances) {
+            if (instance.patternId == pattern && instance.isValid() && beat >= instance.startBeat &&
+                beat < instance.endBeat()) {
+                return &instance;
+            }
+        }
+        return static_cast<const MidiClipPlaybackInstance*>(nullptr);
+    };
+    if (const auto* found = containing(hintArrangementBeat)) {
+        return found;
+    }
+    if (secondHintArrangementBeat) {
+        if (const auto* found = containing(*secondHintArrangementBeat)) {
+            return found;
+        }
+    }
+    return thirdHintArrangementBeat ? containing(*thirdHintArrangementBeat) : nullptr;
+}
+
+/**
+ * @brief Inverse of patternLocalBeatAt: the song beat of a pattern-local beat, inside the
+ *        instance picked by patternInstanceForHint.
+ *
+ * The forward mapping measures from the clip's pattern start and wraps every pattern
+ * length, so the inverse jumps by whole pattern lengths to the first repetition that can
+ * enter the clip (a source-offset clip starts mid-pattern, so local beat 0 can sit several
+ * passes later — a loader offset can exceed any fixed try count, so the pass count is
+ * calculated, not searched). Nothing when that candidate still misses the clip (a short
+ * clip that cannot hold the beat) or when no hint picks an instance.
+ */
+inline std::optional<double>
+arrangementBeatForPatternBeat(const std::vector<MidiClipPlaybackInstance>& instances, PatternID pattern,
+                              double localBeat, double hintArrangementBeat,
+                              std::optional<double> secondHintArrangementBeat = std::nullopt,
+                              std::optional<double> thirdHintArrangementBeat = std::nullopt) {
+    const auto* instance = patternInstanceForHint(instances, pattern, hintArrangementBeat, secondHintArrangementBeat,
+                                                  thirdHintArrangementBeat);
+    if (!instance) {
+        return std::nullopt;
+    }
+    const double base = instance->patternStartBeat() + localBeat;
+    const double len = instance->patternLengthBeats;
+    if (!(len > 0.0)) {
+        return (base >= instance->startBeat && base < instance->endBeat()) ? std::optional<double>(base) : std::nullopt;
+    }
+    // The calculated candidate can land a rounding hair below the clip start (0.1 - 8 + 8
+    // is 0.09999999999999964 in doubles); validate the next repetition too before refusing.
+    const double first = base + std::ceil((instance->startBeat - base) / len) * len;
+    for (const double candidate : {first, first + len}) {
+        if (candidate >= instance->startBeat && candidate < instance->endBeat()) {
+            return candidate;
+        }
+    }
+    return std::nullopt;
+}
+
+/**
+ * @brief A pattern-local loop zone [start, end) as song beats, in the hinted instance.
+ *
+ * The start goes through arrangementBeatForPatternBeat; the end keeps the zone's length
+ * from there, clamped to the clip's end (a zone ending at the pattern's end can map past a
+ * shorter clip). Nothing when the zone's start has no landing spot, or clamping empties it.
+ */
+inline std::optional<std::pair<double, double>>
+arrangementLoopZoneBeatAt(const std::vector<MidiClipPlaybackInstance>& instances, PatternID pattern, double localStart,
+                          double localEnd, double hintArrangementBeat,
+                          std::optional<double> secondHintArrangementBeat = std::nullopt,
+                          std::optional<double> thirdHintArrangementBeat = std::nullopt) {
+    const auto* instance = patternInstanceForHint(instances, pattern, hintArrangementBeat, secondHintArrangementBeat,
+                                                  thirdHintArrangementBeat);
+    if (!instance) {
+        return std::nullopt;
+    }
+    const auto start = arrangementBeatForPatternBeat(instances, pattern, localStart, hintArrangementBeat,
+                                                     secondHintArrangementBeat, thirdHintArrangementBeat);
+    if (!start) {
+        return std::nullopt;
+    }
+    const double end = std::min(instance->endBeat(), *start + std::max(0.0, localEnd - localStart));
+    if (!(end > *start)) {
+        return std::nullopt;
+    }
+    return std::make_pair(*start, end);
 }
 
 /**
@@ -154,20 +226,29 @@ inline bool prunePatternToRegion(PatternManager* patternManager, PatternID patte
     auto& notes = pattern->getMidiNotes();
     std::vector<MidiNote> kept;
     kept.reserve(notes.size());
-    for (auto& note : notes) {
-        const double noteEnd = note.startBeat + note.durationBeats;
-        if (noteEnd <= regionStart || note.startBeat >= regionEnd) {
-            continue;
+    // A clip longer than its pattern plays it again and again, so the region can lie in a later pass, or span several.
+    const double length = pattern->lengthBeats;
+    const bool repeats = PatternRepeat::repeats(length, regionEnd);
+    const auto passes = PatternRepeat::inSource(length, regionStart, regionEnd);
+    for (int64_t pass = passes.first; pass <= passes.last; ++pass) {
+        const double passStart = repeats ? static_cast<double>(pass) * length : 0.0;
+        for (MidiNote note : notes) {
+            if (repeats && note.startBeat >= length) continue; // past the pattern's end: never heard
+            note.startBeat += passStart;
+            const double noteEnd = note.startBeat + note.durationBeats;
+            if (noteEnd <= regionStart || note.startBeat >= regionEnd) {
+                continue;
+            }
+            if (note.startBeat < regionStart) {
+                note.startBeat = regionStart;
+                note.durationBeats = noteEnd - regionStart;
+            }
+            if (note.startBeat + note.durationBeats > regionEnd) {
+                note.durationBeats = regionEnd - note.startBeat;
+            }
+            note.startBeat -= regionStart;
+            kept.push_back(note);
         }
-        if (note.startBeat < regionStart) {
-            note.startBeat = regionStart;
-            note.durationBeats = noteEnd - regionStart;
-        }
-        if (note.startBeat + note.durationBeats > regionEnd) {
-            note.durationBeats = regionEnd - note.startBeat;
-        }
-        note.startBeat -= regionStart;
-        kept.push_back(note);
     }
     notes = std::move(kept);
     pattern->lengthBeats = regionBeats;
@@ -223,6 +304,29 @@ public:
     }
 
     /**
+     * @brief Put a removed lane back whole: its id, its clips (each found by id again), its curves, and its place.
+     *
+     * Writing a saved lane over a new one through getLane() leaves its clips unknown to getClip and removeClip.
+     * The lane comes back unowned; restoring its Track claims it.
+     * @param at The place it had, or -1 for last.
+     */
+    PlaylistLaneID restoreLane(const PlaylistLane& saved, int at) {
+        const PlaylistLaneID id = createLaneWithId(saved.id, saved.name);
+        {
+            std::unique_lock<std::shared_mutex> lock(m_mutex);
+            auto& lane = m_lanes[m_laneMap[id]];
+            const int index = lane.index;
+            lane = saved;
+            lane.id = id;
+            lane.index = index;
+            lane.trackId = 0;
+            for (const auto& clip : lane.clips) m_clipLaneMap[clip.id] = id;
+        }
+        if (at >= 0) moveLaneToIndex(id, static_cast<size_t>(at));
+        return id;
+    }
+
+    /**
      * @brief Get a mutable lane by identifier.
      * @param id Lane identifier to look up.
      * @return Pointer to the lane, or nullptr when missing.
@@ -269,9 +373,11 @@ public:
      * @brief Add a clip to a lane
      * @param laneId Target lane
      * @param clip Clip to add (ID will be generated if invalid)
+     * @param at Place among the lane's clips; past the end adds it last. Later clips draw over earlier ones, so undoing
+     *           a delete gives the place clipIndex() read, or the clip comes back on top of the ones that covered it.
      * @return The clip's ID
      */
-    ClipInstanceID addClip(const PlaylistLaneID& laneId, const ClipInstance& clip) {
+    ClipInstanceID addClip(const PlaylistLaneID& laneId, const ClipInstance& clip, size_t at = SIZE_MAX) {
         std::unique_lock<std::shared_mutex> lock(m_mutex);
 
         auto it = m_laneMap.find(laneId);
@@ -282,12 +388,28 @@ public:
         if (!newClip.id.isValid()) {
             newClip.id = ClipInstanceID::generate();
         }
+        setStretchUnlocked(newClip);
+        if (newClip.edits.followTempo && newClip.durationSeconds > 0.0) // its length is in beats (setBPM)
+            newClip.durationSeconds = beatToSeconds(newClip.durationBeats) / newClip.edits.effectiveVarispeed();
 
-        m_lanes[it->second].clips.push_back(newClip);
+        auto& clips = m_lanes[it->second].clips;
+        clips.insert(clips.begin() + static_cast<std::ptrdiff_t>(std::min(at, clips.size())), newClip);
         m_clipLaneMap[newClip.id] = laneId;
 
         notifyClipChanged(newClip.id);
         return newClip.id;
+    }
+
+    /** @brief The clip's place among its lane's clips, SIZE_MAX if it is not there. */
+    size_t clipIndex(const ClipInstanceID& clipId) const {
+        std::shared_lock<std::shared_mutex> lock(m_mutex);
+        const auto laneIt = m_clipLaneMap.find(clipId);
+        const auto idx = laneIt == m_clipLaneMap.end() ? m_laneMap.end() : m_laneMap.find(laneIt->second);
+        if (idx == m_laneMap.end()) return SIZE_MAX;
+        const auto& clips = m_lanes[idx->second].clips;
+        for (size_t i = 0; i < clips.size(); ++i)
+            if (clips[i].id == clipId) return i;
+        return SIZE_MAX;
     }
 
     /**
@@ -351,6 +473,7 @@ public:
                 return false;
             }
             clip->edits = edits;
+            setStretchUnlocked(*clip);
             // #746 canonical invariant: durationSeconds == beatToSeconds(
             // durationBeats) / effectiveVarispeed. A rate/pitch edit that
             // skips this leaves the serializer's canonical field stale and
@@ -358,7 +481,7 @@ public:
             // reloaded at double length). Mirror the trim/split discipline;
             // the field is audio-specific.
             if (isAudioClipUnlocked(*clip)) {
-                clip->durationSeconds = beatToSeconds(clip->durationBeats) / edits.effectiveVarispeed();
+                clip->durationSeconds = beatToSeconds(clip->durationBeats) / clip->edits.effectiveVarispeed();
             }
         }
         notifyClipChanged(clipId);
@@ -546,8 +669,8 @@ public:
                 // the clone carries the whole original pattern and only the
                 // engine's region filter keeps playback honest — the editor
                 // shows content the scheduler can never play.
-                rebased = prunePatternToRegion(m_patternManager, clonedId, splitBeat - clip->startBeat,
-                                               newClip.durationBeats);
+                rebased = prunePatternToRegion(m_patternManager, clonedId,
+                                               clip->sourceOffset + (splitBeat - clip->startBeat), newClip.durationBeats);
             } else {
                 newClip.patternId = clip->patternId; // fallback: share if clone fails
             }
@@ -633,8 +756,8 @@ public:
                 clipInfo.gainLinear = std::isfinite(clip.edits.gainLinear) ? clip.edits.gainLinear : 1.0f;
                 clipInfo.pan =
                     std::isfinite(clip.edits.pan) ? std::clamp(clip.edits.pan, -1.0f, 1.0f) : 0.0f;
-                clipInfo.playbackRate =
-                    std::isfinite(clip.edits.playbackRate) ? std::clamp(clip.edits.playbackRate, 0.25f, 4.0f) : 1.0f;
+                clipInfo.playbackRate = clip.edits.timeRate();
+                std::shared_ptr<const AudioBufferData> reversedStretched;
                 clipInfo.pitchSemitones =
                     std::isfinite(clip.edits.pitchSemitones)
                         ? std::clamp(clip.edits.pitchSemitones, ClipEdits::kMinPitchSemitones,
@@ -653,12 +776,18 @@ public:
                 }
 
                 // Resolve audio data through pattern → AudioSlicePayload → source
+                const AudioPieceList* pieces = nullptr; // a sliced clip plays as its pieces (AudioPiecesRuntime.h)
+                const ClipSource* pieceSource = nullptr;
                 if (clip.patternId.isValid()) {
                     auto* pattern = patterns.getPattern(clip.patternId);
                     if (pattern && pattern->isAudio()) {
                         clipInfo.mixerChannelId = pattern->getMixerChannelId();
                         auto& audioPayload = std::get<AudioSlicePayload>(pattern->payload);
                         if (auto* source = sources.getSource(audioPayload.audioSourceId)) {
+                            if (audioPayload.pieces.active()) {
+                                pieces = &audioPayload.pieces;
+                                pieceSource = source;
+                            }
                             // Phase 4 (F1): prefer the anti-aliased filtered copy when
                             // this clip is DOWNSAMPLED into the session and the copy is
                             // ready; otherwise the original buffer (pre-Phase-4 path).
@@ -669,6 +798,14 @@ public:
                                 static_cast<uint32_t>(m_projectSampleRate));
                             if (!renderBuffer) {
                                 renderBuffer = source->getSharedBuffer();
+                            }
+                            // A clip that follows the tempo plays its stretched copy once that is made; until
+                            // then the resampled original, which is in time but moves in pitch.
+                            const auto* copy = source->getStretchedCopy(clip.edits.tempoStretch);
+                            if (clip.edits.tempoStretch != 1.0f && copy && copy->audio) {
+                                renderBuffer = copy->audio;
+                                reversedStretched = copy->reversed;
+                                clipInfo.playbackRate *= copy->speed / clip.edits.tempoStretch;
                             }
                             clipInfo.audioData = const_cast<AudioBufferData*>(renderBuffer.get());
                             clipInfo.sharedAudioData = renderBuffer;
@@ -682,6 +819,11 @@ public:
                     }
                 }
 
+                if (pieces && clipInfo.isValid()) {
+                    AudioPiecesRuntime::appendSegments(clipInfo, *pieces, *pieceSource, m_projectSampleRate,
+                                                       laneInfo.clips, reversedStretched);
+                    continue;
+                }
                 laneInfo.clips.push_back(clipInfo);
             }
 
@@ -743,6 +885,13 @@ public:
         if (rate > 0) m_projectSampleRate = rate;
     }
 
+    /// Call @p visit with every clip on every lane.
+    template <typename Visit> void forEachClip(Visit&& visit) const {
+        std::shared_lock<std::shared_mutex> lock(m_mutex);
+        for (const auto& lane : m_lanes)
+            for (const auto& clip : lane.clips) visit(clip);
+    }
+
     /**
      * @brief Set BPM
      */
@@ -758,6 +907,15 @@ public:
             for (auto& lane : m_lanes) {
                 for (auto& clip : lane.clips) {
                     if (!isAudioClipUnlocked(clip) || clip.durationSeconds <= 0.0) {
+                        continue;
+                    }
+                    const bool stretched = setStretchUnlocked(clip);
+                    if (clip.edits.followTempo) { // same beats, so other seconds
+                        if (!stretched)
+                            continue;
+                        clip.durationSeconds = beatToSeconds(clip.durationBeats) / clip.edits.effectiveVarispeed();
+                        clip.sourceOffset = secondsToBeatsUnlocked(clip.sourceOffsetSeconds);
+                        changedClips.push_back(clip.id);
                         continue;
                     }
                     // durationSeconds is source-domain (#746), so the time the clip occupies on the timeline is that
@@ -1016,9 +1174,15 @@ public:
         m_lanes.clear();
         m_laneMap.clear();
         m_clipLaneMap.clear();
+        ++m_contentGeneration;
     }
 
+    /// Bumps every time the whole playlist is cleared: New Project and every project load. Work started before
+    /// (a render, an export) compares it to know its project is gone, even when a reload restores the same clip IDs.
+    uint64_t contentGeneration() const { return m_contentGeneration.load(); }
+
 private:
+    std::atomic<uint64_t> m_contentGeneration{0};
     std::vector<PlaylistLane> m_lanes;
     std::unordered_map<PlaylistLaneID, size_t> m_laneMap;
     std::unordered_map<ClipInstanceID, PlaylistLaneID> m_clipLaneMap;
@@ -1034,6 +1198,13 @@ private:
         }
         const auto* pattern = m_patternManager->getPattern(clip.patternId);
         return pattern && pattern->isAudio();
+    }
+
+    /// Bring a clip's stretch up to date with the song's tempo. True when it follows the tempo and that changed it.
+    bool setStretchUnlocked(ClipInstance& clip) const {
+        const float before = clip.edits.tempoStretch;
+        clip.edits.tempoStretch = clip.edits.followTempo ? TempoFollow::stretchAt(clip.edits.tempoBpm, m_bpm) : 1.0f;
+        return clip.edits.followTempo && clip.edits.tempoStretch != before;
     }
 
     double secondsToBeatsUnlocked(double seconds) const {

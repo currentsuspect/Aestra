@@ -11,6 +11,7 @@
 // channel ID and resolves the chain at refresh/callback time; a deleted
 // channel resolves to null and the rack clears to Empty.
 
+#include "NUIContextMenu.h"
 #include "PluginBrowserPanel.h"
 #include "PluginUIController.h"
 #include "Plugin/EffectChain.h"
@@ -152,6 +153,26 @@ int main() {
     controller.bindEffectRack(rack.get(), &trackManager, idB);
     controller.refreshRackDisplay(rack.get());
     expect(slotName(*rack, 0) == "Beta", "bind after unbind shows chain B");
+
+    // Clearing the selection and picking a channel again must leave Delete working (owner, 22 Dec 2026: "I can't delete
+    // an effect once I add it"). The mixer inspector sets that callback once; unbinding used to drop it for good.
+    int removed = -1;
+    rack->setBounds(NUIRect(0.0f, 0.0f, 300.0f, 400.0f));
+    rack->setOnSlotRemoveRequested([&removed](int slot) { removed = slot; });
+    controller.unbindEffectRack(rack.get());
+    controller.bindEffectRack(rack.get(), &trackManager, idB);
+    controller.refreshRackDisplay(rack.get());
+    NUIMouseEvent press;
+    press.type = NUIMouseEventType::Down;
+    press.button = NUIMouseButton::Right;
+    press.pressed = true;
+    press.position = NUIPoint(40.0f, 6.0f + EffectChainRack::rowHeight() * 0.5f);
+    rack->onMouseEvent(press);
+    for (const auto& child : rack->getChildren())
+        if (auto menu = std::dynamic_pointer_cast<NUIContextMenu>(child))
+            for (const auto& item : menu->getItems())
+                if (item && item->getText() == "Delete" && item->getOnClick()) item->getOnClick()();
+    expect(removed == 0, "Delete still reaches the inspector after an unbind and a new bind");
 
     if (g_failures > 0) {
         std::cerr << g_failures << " check(s) failed\n";

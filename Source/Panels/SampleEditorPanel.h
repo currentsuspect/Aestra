@@ -106,6 +106,9 @@ public:
     /// Preview: hear the unit as it is now set (trim, envelope, pitch). start=false stops it; seconds is how long the
     /// trimmed window plays (loops play it twice).
     std::function<void(bool start, double seconds)> onPreviewRequested;
+    /// Another preview owner took the preview voice: reset the Preview button to its resting state. Stopping
+    /// the sounding unit is the app's job (it owns the engine command), not this panel's.
+    void onPreviewTakenOver();
 
     void onResize(int width, int height) override;
     void onUpdate(double deltaTime) override;

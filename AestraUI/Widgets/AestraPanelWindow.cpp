@@ -1,5 +1,8 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #include "AestraPanelWindow.h"
+#include "PluginEditRecorder.h"
+#include "../Graphics/ButtonShape.h"
+#include "Helpers/PanelReach.h"
 #include "Plugin/PluginHost.h"
 #include "../Platform/NUIPlatformBridge.h"
 #include "NUIThemeSystem.h"
@@ -49,7 +52,7 @@ void AestraPanelWindow::beginKnobCapture(const NUIPoint& knobCenter, const NUIPo
     if (!m_platformBridge) return;
     m_captureKnobCenter = knobCenter;
     m_platformBridge->beginCursorCapture(
-        this, AestraUI::NUICursorRestorePolicy::KnobCenter,
+        this, AestraUI::NUICursorRestorePolicy::GrabOrigin, // the pointer comes back exactly where it was pressed (owner, 13 Dec 2026)
         static_cast<int>(grabPos.x), static_cast<int>(grabPos.y));
 }
 
@@ -90,6 +93,8 @@ bool AestraPanelWindow::handleKnobDrag(const NUIMouseEvent& event, const KnobTar
             return true;
         }
     }
+    for (size_t i = 0; i < count; ++i)
+        if (knobMenuAt(event, targets[i].rect, targets[i].paramId)) return true;
     // A double-click on a knob puts it back to the plugin's default and takes no drag. Without a plugin to ask, or a
     // default for that parameter, it falls through to an ordinary press.
     if (event.pressed && event.button == NUIMouseButton::Left && event.doubleClick) {
@@ -187,11 +192,15 @@ NUIRect AestraPanelWindow::getContentRect() const
     return NUIRect(b.x, b.y + headerHeight(), b.width, std::max(0.0f, b.height - headerHeight()));
 }
 
+NUIRect AestraPanelWindow::closeButtonRect() const
+{
+    const auto b = getBounds();
+    return {b.right() - (m_twoRowHeader ? 30.0f : 28.0f), b.y + 4.0f, 24.0f, 24.0f};
+}
+
 bool AestraPanelWindow::hitTestCloseButton(float x, float y) const
 {
-    auto b = getBounds();
-    NUIRect closeBtn{b.right() - (m_twoRowHeader ? 30.0f : 28.0f), b.y + 4.0f, 24.0f, 24.0f};
-    return closeBtn.contains({x, y});
+    return closeButtonRect().contains({x, y});
 }
 
 bool AestraPanelWindow::hitTestTitleBar(float x, float y) const
@@ -243,7 +252,7 @@ void AestraPanelWindow::drawTitleBar(NUIRenderer& renderer)
     // Close button — right-aligned at x=width-28
     NUIRect closeBtn{b.right() - 28.0f, b.y + 4.0f, 24.0f, 24.0f};
     if (m_closeHovered || m_closePressed) {
-        renderer.fillRoundedRect(closeBtn, 6.0f, m_closeHover.withAlpha(m_closePressed ? 0.35f : 0.22f));
+        renderer.fillRoundedRect(closeBtn, buttonRadius(closeBtn.height), m_closeHover.withAlpha(m_closePressed ? 0.35f : 0.22f));
     }
     float cx = closeBtn.x + closeBtn.width * 0.5f;
     float cy = closeBtn.y + closeBtn.height * 0.5f;
@@ -330,6 +339,16 @@ bool AestraPanelWindow::onMouseEvent(const NUIMouseEvent& event)
         return true;
     }
 
+    if (event.button == NUIMouseButton::None && !m_isDraggingWindow) {
+        std::vector<Hint> hints;
+        if (inside) {
+            if (hitTestCloseButton(event.position.x, event.position.y))
+                hints.push_back({closeButtonRect(), "Close"});
+            collectHints(hints);
+        }
+        showHints(event, hints);
+    }
+
     // Close on outside click
     if (m_closeOnOutsideClick && event.pressed && event.button == NUIMouseButton::Left
         && !isInsideForOutsideClick(event.position) && !m_isDraggingWindow) {
@@ -393,10 +412,12 @@ bool AestraPanelWindow::onMouseEvent(const NUIMouseEvent& event)
         float newY = m_windowStartPos.y + dy;
         if (m_enforceParentBounds) {
             if (auto* parent = getParent()) {
+                // The title bar stays reachable; the rest of the panel may go past the edge (PanelReach.h).
                 const auto pb = parent->getBounds();
-                const float margin = 14.0f;
-                newX = std::clamp(newX, pb.x + margin, std::max(pb.x + margin, pb.right() - margin - b.width));
-                newY = std::clamp(newY, pb.y + margin, std::max(pb.y + margin, pb.bottom() - margin - b.height));
+                const auto p = PanelReach::keepTitleBarReachable(newX, newY, b.width, b.height, TITLE_BAR_H,
+                                                                 pb.x, pb.y, pb.width, pb.height);
+                newX = p.x;
+                newY = p.y;
             }
         }
         setBounds(NUIRect(newX, newY, b.width, b.height));
@@ -411,6 +432,7 @@ void AestraPanelWindow::onUpdate(double deltaTime)
     NUIComponent::onUpdate(deltaTime);
 
     if (m_accessory && m_accessory->onUpdate(deltaTime)) repaint();
+    if (m_editRecorder) m_editRecorder->update(deltaTime, isPointerButtonHeld() || isCursorCaptureActive());
     if (EditorKit::segmentsSliding()) repaint(); // a plugin's segment thumb is on its way to its new cell
 
     if (!m_enforceParentBounds || isDraggingWindow()) return;
@@ -441,13 +463,13 @@ void AestraPanelWindow::enforceBoundsInParent(float safeMargin)
     const NUIRect pb = parent->getBounds();
     if (pb.isEmpty()) return;
 
+    // The same rule as a drag: the title bar stays reachable after the window shrinks (PanelReach.h).
+    (void)safeMargin;
     auto b = getBounds();
-    float minX = pb.x + safeMargin;
-    float minY = pb.y + safeMargin;
-    float maxX = std::max(minX, pb.right() - safeMargin - b.width);
-    float maxY = std::max(minY, pb.bottom() - safeMargin - b.height);
-    float targetX = std::clamp(b.x, minX, maxX);
-    float targetY = std::clamp(b.y, minY, maxY);
+    const auto p = PanelReach::keepTitleBarReachable(b.x, b.y, b.width, b.height, TITLE_BAR_H, pb.x, pb.y, pb.width,
+                                                     pb.height);
+    const float targetX = p.x;
+    const float targetY = p.y;
 
     if (std::abs(b.x - targetX) > 0.5f || std::abs(b.y - targetY) > 0.5f) {
         setPosition(targetX, targetY);

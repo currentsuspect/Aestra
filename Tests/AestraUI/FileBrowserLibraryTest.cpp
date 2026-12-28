@@ -8,6 +8,7 @@
 // places (Home, Downloads, ...). Scans are asynchronous; waitForScan() pumps the
 // worker's results the same way onUpdate() does every frame.
 
+#include "../../Source/Core/SelectionModel.h"
 #include "../Support/NullRenderer.h"
 
 #include "BrowserLibrary.h"
@@ -27,6 +28,11 @@
 #include <string>
 #include <thread>
 #include <vector>
+
+#if defined(_WIN32)
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#endif
 
 namespace fs = std::filesystem;
 using AestraUI::FileBrowser;
@@ -264,6 +270,28 @@ void testFavoritesListAcrossFolders() {
     CHECK(browser->getCurrentPath() == startPath, "and returns to the folder underneath");
 }
 
+// Owner, 2026-12-22: remove the default "Purple" collection.
+void testRetiredPurpleCollectionGoesOnlyWhenUnused() {
+    Sandbox box("purple");
+    const auto has = [](const FileBrowser& b, const char* name) {
+        const auto& c = b.getCollections();
+        return std::find(c.begin(), c.end(), name) != c.end();
+    };
+    CHECK(!has(*makeBrowser(), "Purple") && has(*makeBrowser(), "Drums"), "a new library starts without it");
+
+    const auto loaded = [&](const std::string& json) {
+        const std::string path = (box.home / "library.json").string();
+        std::ofstream(path) << json;
+        auto browser = makeBrowser();
+        CHECK(browser->loadState(path), "state loads");
+        return browser;
+    };
+    CHECK(!has(*loaded(R"({"version":3,"collections":["Purple","Drums"]})"), "Purple"), "an unused one is dropped");
+    CHECK(has(*loaded(R"({"version":3,"collections":["Purple","Drums"],"tagsByPath":{"/a/b.wav":["Purple"]}})"), "Purple"),
+          "one with sounds in it stays");
+    CHECK(has(*loaded(R"({"version":4,"collections":["Drums","Purple"]})"), "Purple"), "one you make yourself later stays");
+}
+
 void testCollectionListsTaggedItemsAnywhere() {
     Sandbox box("collection");
     auto browser = makeBrowser();
@@ -271,13 +299,13 @@ void testCollectionListsTaggedItemsAnywhere() {
 
     // Tagged item lives outside the folder on screen: the old tag filter only
     // searched the current tree, so it could never appear.
-    browser->toggleTag((box.home / "Music" / "pad.wav").string(), "Purple");
-    CHECK(clickNav(*browser, FileBrowser::BrowserNavAction::Collection, "Purple"), "Purple row is shown");
+    browser->toggleTag((box.home / "Music" / "pad.wav").string(), "Drums");
+    CHECK(clickNav(*browser, FileBrowser::BrowserNavAction::Collection, "Drums"), "Drums row is shown");
     CHECK(waitForScan(*browser), "collection listing finishes");
-    CHECK(browser->isShowingListing() && browser->getListingTitle() == "Purple", "Purple collection is open");
+    CHECK(browser->isShowingListing() && browser->getListingTitle() == "Drums", "Drums collection is open");
     CHECK(listedNames(*browser) == std::vector<std::string>{"pad.wav"}, "tagged file from another folder is listed");
 
-    browser->toggleTag((box.home / "Music" / "pad.wav").string(), "Purple");
+    browser->toggleTag((box.home / "Music" / "pad.wav").string(), "Drums");
     CHECK(waitForScan(*browser), "collection refresh finishes");
     CHECK(listedNames(*browser).empty(), "untagging removes it from the open collection");
 }
@@ -379,7 +407,7 @@ void testUserCollections() {
         browser->toggleTag(kick, "Kicks");
         CHECK(browser->renameCollection("Kicks", " 808s "), "rename");
         CHECK(browser->hasTag(kick, "808s") && !browser->hasTag(kick, "Kicks"), "members follow a rename");
-        CHECK(!browser->renameCollection("808s", "Purple"), "rename onto an existing name refused");
+        CHECK(!browser->renameCollection("808s", "Drums"), "rename onto an existing name refused");
     }
     auto restored = makeBrowser();
     CHECK(waitForScan(*restored), "initial scan finishes");
@@ -610,6 +638,41 @@ void testSearchReachesTheWholeLibrary() {
     CHECK(visibleNames(*browser).empty(), "This Folder scope does not reach it");
 }
 
+// A Discord user, 27 Dec 2026: "isn't detecting any mp3 files". On Windows one name outside the regional code page (an emoji,
+// a foreign letter) threw out of the scan, and the folder lost it and every file after it.
+void testNamesInAnyLanguageAreListed() {
+    Sandbox box("names");
+    const fs::path songs = box.home / "Songs";
+    touch(songs / "a first.mp3");
+    touch(songs / fs::path(u"b \U0001F525 beat.mp3"));
+    touch(songs / fs::path(u"c \u591C\u306E\u6B4C.mp3"));
+    touch(songs / "z last.mp3");
+#if defined(_WIN32)
+    CHECK(GetACP() == CP_UTF8, "the program asked Windows for UTF-8 names (aestra-utf8.manifest)");
+    touch(songs / fs::path(std::wstring(L"d broken \xD83D.mp3"))); // half a character: no text form in any code page
+#endif
+    auto browser = makeBrowser();
+    CHECK(waitForScan(*browser), "initial scan finishes");
+    browser->navigateTo(songs.string());
+    CHECK(waitForScan(*browser), "Songs scan finishes");
+    CHECK(lists(*browser, "a first.mp3") && lists(*browser, "z last.mp3"), "plain names are listed, before and after");
+    CHECK(lists(*browser, "b \xF0\x9F\x94\xA5 beat.mp3"), "a name with an emoji is listed");
+    CHECK(lists(*browser, "c \xE5\xA4\x9C\xE3\x81\xAE\xE6\xAD\x8C.mp3"), "a Japanese name is listed");
+    browser->addPlace(songs.string());
+    browser->rescanLibrary();
+    const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(5);
+    while (browser->isLibraryIndexing() && std::chrono::steady_clock::now() < deadline)
+        std::this_thread::sleep_for(std::chrono::milliseconds(5));
+    browser->navigateTo((box.home / "Music").string());
+    waitForScan(*browser);
+    for (const std::string name : {"b \xF0\x9F\x94\xA5 beat.mp3", "c \xE5\xA4\x9C\xE3\x81\xAE\xE6\xAD\x8C.mp3"}) {
+        browser->setSearchQuery(name.substr(2, name.size() - 6));
+        CHECK(visibleNames(*browser) == std::vector<std::string>{name}, "search finds a name in any language");
+    }
+    browser->setSearchQuery("last");
+    CHECK(visibleNames(*browser) == std::vector<std::string>{"z last.mp3"}, "and search still reaches past them");
+}
+
 // Second and later launches: a state file exists, and loading it must still
 // start the library index, or whole-library search finds nothing.
 void testExistingStateStartsTheIndex() {
@@ -782,7 +845,66 @@ void testThemeChangeReachesTheBrowser() {
     themes.setActiveTheme("ink-dark");
 }
 
+// Selection System Spec slice 3: the browser's rows are one surface of the one selection. A pick here takes it, a pick
+// anywhere else clears the rows, and a row the browser picks by itself (a folder load, a rescan restore) never takes
+// the selection from another surface. The audition preview does not follow the selection.
+void testRowsAreOneSelection() {
+    Sandbox box("selection");
+    auto browser = makeBrowser();
+    CHECK(waitForScan(*browser), "initial scan finishes");
+    browser->navigateTo((box.home / "Downloads").string());
+    CHECK(waitForScan(*browser), "Downloads scan finishes");
+    Aestra::SelectionModel model;
+    browser->setSelectionModel(&model);
+    browser->reconcileSelectionWithModel();
+    const std::string kick = (box.home / "Downloads" / "kick.wav").string();
+
+    // [1] a click on a row takes the one selection, keyed by path
+    model.select(Aestra::SelectionSurface::ArsenalUnits, {7}, Aestra::SelectMode::Replace, Aestra::Reason::Click);
+    Aestra::Testing::NullRenderer renderer;
+    browser->onRender(renderer);
+    const auto list = browser->computeBrowserLayout().list;
+    AestraUI::NUIMouseEvent press;
+    press.position = {list.x + 40.0f, list.y + 6.0f};
+    press.button = AestraUI::NUIMouseButton::Left;
+    press.pressed = true;
+    browser->onMouseEvent(press);
+    AestraUI::NUIMouseEvent release = press;
+    release.pressed = false;
+    release.released = true;
+    browser->onMouseEvent(release);
+    CHECK(browser->getSelectedFile() && browser->getSelectedFile()->path == kick, "the click picks kick.wav");
+    CHECK(model.active() && model.active()->surface == Aestra::SelectionSurface::BrowserRows &&
+              model.active()->primary == FileBrowser::rowSelectionKey(kick),
+          "the click takes the one selection from the Arsenal, keyed by the file's path");
+
+    // [2] another surface clears the rows; the preview keeps playing
+    browser->setActivePlaybackPath(kick);
+    model.select(Aestra::SelectionSurface::TracksAndChannels, {3}, Aestra::SelectMode::Replace, Aestra::Reason::Click);
+    CHECK(browser->getSelectedIndices().empty() && !browser->getSelectedFile(), "no row stays selected");
+
+    // [3] the browser's own pick (a rescan restoring a row) does not take the selection from another surface
+    browser->selectFile(kick);
+    browser->reconcileSelectionWithModel();
+    CHECK(model.active() && model.active()->surface == Aestra::SelectionSurface::TracksAndChannels,
+          "the timeline keeps the selection");
+    CHECK(!browser->getSelectedFile(), "and the browser drops its own pick");
+
+    // [4] a command that reveals a file here ("Show in File Browser") makes its row the selection
+    browser->selectFile(kick);
+    browser->claimRowSelection();
+    CHECK(model.active() && model.active()->surface == Aestra::SelectionSurface::BrowserRows, "the revealed row is selected");
+
+    // [5] with nothing selected anywhere, the browser's own pick joins the model (no other surface to defer to)
+    model.clear(Aestra::Reason::Key);
+    browser->selectFile(kick);
+    browser->reconcileSelectionWithModel();
+    CHECK(model.active() && model.active()->surface == Aestra::SelectionSurface::BrowserRows,
+          "a lone pick is the one selection, so Escape and other surfaces can clear it");
+}
+
 int main() {
+    testRowsAreOneSelection();
     testThemeChangeReachesTheBrowser();
     testNaturalCompare();
     testXdgParsing();
@@ -790,6 +912,7 @@ int main() {
     testBrowsesOutsideLibraryRoot();
     testSystemPlaceRowNavigates();
     testFavoritesListAcrossFolders();
+    testRetiredPurpleCollectionGoesOnlyWhenUnused();
     testCollectionListsTaggedItemsAnywhere();
     testCategoryFolderShowsUntaggedFiles();
     testLibraryStateRoundTrip();
@@ -803,6 +926,7 @@ int main() {
     testNameFacts();
     testMetadataSearchAndSort();
     testSearchReachesTheWholeLibrary();
+    testNamesInAnyLanguageAreListed();
     testOverlappingRootsIndexOnce();
     testExistingStateStartsTheIndex();
     testDoubleClickSurvivesPreviewDockReflow();

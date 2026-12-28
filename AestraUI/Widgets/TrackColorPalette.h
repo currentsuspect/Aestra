@@ -1,9 +1,11 @@
 #pragma once
 
+#include "../Core/NUIOklch.h"
 #include "../Core/NUITypes.h"
 
 #include <algorithm>
 #include <cmath>
+#include <unordered_map>
 #include <cstddef>
 #include <cstdint>
 #include <climits>
@@ -11,9 +13,7 @@
 namespace AestraUI {
 
 // Ember palette (2026-09-29), re-hued for Ink (21 Nov 2026). Identity hues at one OKLCH lightness (L 0.73), each at
-// the largest chroma (up to 0.18) sRGB can hold. Designed for the clip contract below: every body is scaled down to
-// kClipBodyLuminanceCeiling, and hues chosen this way land as distinct, saturated tones there instead of browns and
-// olives.
+// the largest chroma (up to 0.18) sRGB can hold: the band and the notes carry them, the clip body only a tint.
 //
 // Violet now means "selected" and "the playhead" (the Ink theme's primary, hue ~295 in OKLCH), so no unit, track or
 // route may be coloured from the violet family (hue 255-300). Purple (1) and Indigo (7) were that. A saved project
@@ -92,35 +92,33 @@ inline NUIColor restrainLaneIdentityColor(const NUIColor& color, float alpha) {
 }
 
 // ---------------------------------------------------------------------------
-// Clip colour contract
+// Track identity
 //
-// A clip is a flat, opaque surface in its identity hue — the same hue the mixer
-// strips paint — with its content (waveform, notes, label) drawn as a LIGHT ink
-// on top. Owner direction 2026-09-19 (spec 2 §1): foreground legibility is
-// separated from routing identity. Routing colour still decides the hue; it no
-// longer decides whether the foreground comes out light or dark.
-//
-// The previous contract derived ink by deepening the hue toward black and picked
-// label colour per hue by luminance. That made a routed clip's foreground flip
-// between near-black and near-white depending on which channel it fed, and on
-// the dark hues (purple, indigo) the near-black ink sat on a near-black body.
-//
-// The rule now has two halves that only work together:
-//
-//   1. Every body is capped to one luminance ceiling. Hue and saturation are
-//      untouched (one scalar multiplies all three channels), so a clip still
-//      reads as its channel's colour — it is simply never bright enough to
-//      swallow a light foreground.
-//   2. Every foreground is lifted toward white from the surface it sits on, so
-//      label and waveform belong to one family instead of being independently
-//      chosen colours.
-//
-// Body and ink live here together because what matters is the *gap* between them
-// and its direction; separate the two derivations and a later edit can quietly
-// collapse or invert it. TimelineClipContrastTest guards both.
+// A lane is born white (no colour of its own) and its mixer channel is handed a palette entry. The timeline shows
+// such a lane in its channel's colour, so the track, its strip and its Arsenal rows agree. It must never fall back to
+// a theme colour: violet means "selected", and a whole track drawn in it looked selected and hid its clip names.
 // ---------------------------------------------------------------------------
 
-/** @brief WCAG relative luminance — the measure both halves of the contract use. */
+/** @brief True when @p argb carries no hue (white, black, grey): the track was never given a colour. */
+inline bool isUnsetTrackColor(uint32_t argb) {
+    const int r = static_cast<int>((argb >> 16) & 0xFF), g = static_cast<int>((argb >> 8) & 0xFF), b = static_cast<int>(argb & 0xFF);
+    return std::max({r, g, b}) - std::min({r, g, b}) < 16;
+}
+
+// ---------------------------------------------------------------------------
+// Clip colour contract
+//
+// Quiet clips (owner, 27 Dec 2026: "reduces the too much color issue"). The header band carries the track's full hue and
+// the notes or waveform carry it again; the body between them is only a faint tint of it, just enough to show where the
+// clip is. The big fills this replaces (deep tints on dark, rich mid-tones on light) turned gold to olive and orange to
+// brown, and red and pink were loud on light.
+//
+// So in both modes the colour is in the content, never in the fill, and the content is far enough from the body in
+// lightness to read: lighter than it on dark, deeper than it on light. Body and ink are worked out here together, by
+// how they look (NUIOklch.h), because what matters is the gap between them; TimelineClipContrastTest guards it.
+// ---------------------------------------------------------------------------
+
+/** @brief WCAG relative luminance. */
 inline float clipRelativeLuminance(const NUIColor& color) {
     const auto channel = [](float v) {
         v = std::clamp(v, 0.0f, 1.0f);
@@ -129,93 +127,83 @@ inline float clipRelativeLuminance(const NUIColor& color) {
     return 0.2126f * channel(color.r) + 0.7152f * channel(color.g) + 0.0722f * channel(color.b);
 }
 
-/**
- * @brief The luminance every clip body is pulled down to.
- *
- * FD-50 (Unified Panels 2, boards 7 and 8, 2026-10-16) puts a solid header band in the track's full hue on
- * every clip, so the clip is found by its band and the body can recede: a deep tint of the hue under content
- * drawn in a light tint of the same hue. 0.03 matches the board's bodies (the violet pad body #2d2547 measures
- * about 0.022, the teal pluck body #163a33 about 0.033). Before FD-50 the body carried the clip's visibility
- * alone and sat at 0.14, about 3.8:1 against the canvas.
- *
- * TimelineClipContrastTest measures both ends rather than restating this number.
- */
-inline constexpr float kClipBodyLuminanceCeiling = 0.03f;
+/** @brief The brightest a piano roll note may be on a light theme with near-white text still at 4.5:1 on it. */
+inline constexpr float kClipBodyLuminanceCeilingLight = 0.165f;
 
-/** @brief How much brighter a selected body is than an unselected one. */
-inline constexpr float kClipSelectionLift = 1.06f;
-
-/**
- * @brief Darken a hue until it is dark enough to carry a light foreground.
- *
- * One scalar scales all three channels, so hue angle and saturation — the parts
- * that carry routing identity — survive exactly; only brightness moves. Solved
- * by bisection because the sRGB transfer curve has no single closed-form inverse
- * across its linear and power segments.
- */
-inline NUIColor capClipLuminance(const NUIColor& color, float ceiling) {
-    if (clipRelativeLuminance(color) <= ceiling) {
-        return color;
-    }
-    const auto scaled = [&color](float k) {
-        return NUIColor(color.r * k, color.g * k, color.b * k, color.a);
+/** @brief The hue of @p id at OKLCH lightness @p L, with as much of chroma @p C as sRGB can show there. */
+inline NUIColor hueAt(const NUIColor& id, float L, float C) {
+    const auto toLinear = [](float v) { return v <= 0.04045f ? v / 12.92f : std::pow((v + 0.055f) / 1.055f, 2.4f); };
+    const auto toGamma = [](float v) {
+        v = std::clamp(v, 0.0f, 1.0f);
+        return v <= 0.0031308f ? v * 12.92f : 1.055f * std::pow(v, 1.0f / 2.4f) - 0.055f;
     };
-    float lo = 0.0f;
-    float hi = 1.0f;
-    for (int i = 0; i < 14; ++i) {
-        const float mid = (lo + hi) * 0.5f;
-        if (clipRelativeLuminance(scaled(mid)) > ceiling) {
-            hi = mid;
-        } else {
-            lo = mid;
-        }
+    const float r = toLinear(id.r), g = toLinear(id.g), b = toLinear(id.b);
+    const float l = std::cbrt(0.4122214708f * r + 0.5363325363f * g + 0.0514459929f * b);
+    const float m = std::cbrt(0.2119034982f * r + 0.6806995451f * g + 0.1073969566f * b);
+    const float s = std::cbrt(0.0883024619f * r + 0.2817188376f * g + 0.6299787005f * b);
+    const float hueA = 1.9779984951f * l - 2.4285922050f * m + 0.4505937099f * s;
+    const float hueB = 0.0259040371f * l + 0.7827717662f * m - 0.8086757660f * s;
+    const float have = std::sqrt(hueA * hueA + hueB * hueB);
+    for (float c = have > 1e-4f ? C : 0.0f;; c = std::max(0.0f, c - 0.001f)) {
+        const float a = have > 1e-4f ? hueA / have * c : 0.0f, bb = have > 1e-4f ? hueB / have * c : 0.0f;
+        const float l3 = std::pow(L + 0.3963377774f * a + 0.2158037573f * bb, 3.0f);
+        const float m3 = std::pow(L - 0.1055613458f * a - 0.0638541728f * bb, 3.0f);
+        const float s3 = std::pow(L - 0.0894841775f * a - 1.2914855480f * bb, 3.0f);
+        const float red = 4.0767416621f * l3 - 3.3077115913f * m3 + 0.2309699292f * s3;
+        const float green = -1.2684380046f * l3 + 2.6097574011f * m3 - 0.3413193965f * s3;
+        const float blue = -0.0041960863f * l3 - 0.7034186147f * m3 + 1.7076147010f * s3;
+        if (c <= 0.0f || (std::min({red, green, blue}) >= -0.0005f && std::max({red, green, blue}) <= 1.0005f))
+            return NUIColor(toGamma(red), toGamma(green), toGamma(blue), 1.0f);
     }
-    return scaled(lo);
-}
-
-/** @brief The clip body: the identity hue, capped for legibility. Selection lifts it. */
-inline NUIColor clipBodyTone(const NUIColor& identity, bool selected) {
-    const NUIColor capped =
-        capClipLuminance(NUIColor(identity.r, identity.g, identity.b, 1.0f), kClipBodyLuminanceCeiling);
-    return selected ? restrainDawColor(capped, kClipSelectionLift, 1.0f, 1.0f) : capped;
 }
 
 /**
- * @brief The tint clip content is lifted from: the track's hue at full strength (FD-50), so notes and waveforms
- * read as a light tint of the track's colour rather than as near-white. Selection lifts it slightly.
- */
-inline NUIColor waveformTintTone(const NUIColor& identity, bool selected) {
-    const NUIColor hue(identity.r, identity.g, identity.b, 1.0f);
-    return selected ? restrainDawColor(hue, kClipSelectionLift, 1.0f, 1.0f) : hue;
-}
-
-/** @brief Lift a surface toward white. Sole authority for how light clip ink is. */
-inline NUIColor liftClipInk(const NUIColor& surface, float amount) {
-    return NUIColor::lerp(NUIColor(surface.r, surface.g, surface.b, 1.0f), NUIColor(1.0f, 1.0f, 1.0f, 1.0f),
-                          std::clamp(amount, 0.0f, 1.0f));
-}
-
-/** @brief Lift used for waveform/note ink: the hue lifted part-way to white, a light tint of the track. */
-inline constexpr float kClipContentInkLift = 0.42f;
-
-/** @brief Lift used for labels and glyphs — the brightest thing on a clip. */
-inline constexpr float kClipLabelInkLift = 0.94f;
-
-/** @brief The ink drawn over the body (waveform, notes). Must stay lighter than clipBodyTone(). */
-inline NUIColor waveformInkTone(const NUIColor& identity, bool selected) {
-    return liftClipInk(waveformTintTone(identity, selected), kClipContentInkLift);
-}
-
-/**
- * @brief The one foreground colour for clip text and glyphs.
+ * @brief A piano roll note on a light theme (owner pick "Strong", 22 Dec 2026): the track's colour in a rich mid-tone.
  *
- * Derived from the surface it lands on rather than from the theme: a themed
- * textPrimary is near-black in the light UI mode, which is exactly the
- * unreadable-on-a-dark-clip case this contract exists to remove. Clip bodies do
- * not follow the UI theme, so their foreground must not either.
+ * The hue keeps all the colour the screen can show, at the lightest tone (never above 0.58) whose luminance stays under
+ * kClipBodyLuminanceCeilingLight. Remembered per colour: the search is far too slow to repeat for every note.
  */
-inline NUIColor clipForegroundInk(const NUIColor& surface, float alpha) {
-    return liftClipInk(surface, kClipLabelInkLift).withAlpha(alpha);
+inline NUIColor lightClipBody(const NUIColor& identity) {
+    static thread_local std::unordered_map<uint32_t, NUIColor> known;
+    const auto byte = [](float v) { return static_cast<uint32_t>(std::lround(std::clamp(v, 0.0f, 1.0f) * 255.0f)); };
+    const uint32_t key = (byte(identity.r) << 16) | (byte(identity.g) << 8) | byte(identity.b);
+    if (const auto it = known.find(key); it != known.end()) return it->second;
+    float L = 0.58f;
+    NUIColor body = hueAt(identity, L, 0.20f);
+    while (clipRelativeLuminance(body) > kClipBodyLuminanceCeilingLight && L > 0.30f) body = hueAt(identity, L -= 0.005f, 0.20f);
+    if (known.size() > 512) known.clear(); // a colour picker being dragged must not grow it without end
+    return known.emplace(key, body).first->second;
+}
+
+/** @brief @p identity's hue at a lightness and chroma of our choosing. Remembered: clips ask for the same few every frame. */
+inline NUIColor clipTone(const NUIColor& identity, float lightness, float chroma) {
+    static thread_local std::unordered_map<uint64_t, NUIColor> known;
+    const auto step = [](float v) { return static_cast<uint64_t>(std::lround(std::clamp(v, 0.0f, 1.0f) * 255.0f)); };
+    const uint64_t key = step(identity.r) << 32 | step(identity.g) << 24 | step(identity.b) << 16 | step(lightness) << 8 | step(chroma);
+    if (const auto it = known.find(key); it != known.end()) return it->second;
+    Oklch tone = toOklch(identity);
+    if (tone.c < 0.02f) chroma = 0.0f; // a grey track stays grey
+    // Yellow made deeper goes olive; a paint would turn toward orange, so this does.
+    constexpr float kDeg = 3.14159265f / 180.0f;
+    if (lightness < 0.6f && tone.h > 80.0f * kDeg && tone.h < 105.0f * kDeg) tone.h -= 12.0f * kDeg;
+    if (known.size() > 512) known.clear(); // a colour picker being dragged must not grow it without end
+    return known.emplace(key, fromOklch({lightness, chroma, tone.h})).first->second;
+}
+
+/** @brief The clip body: a faint tint of the track's colour. A selected one is a stronger tint of it. */
+inline NUIColor clipBodyTone(const NUIColor& identity, bool selected, bool lightMode = false) {
+    if (lightMode) return selected ? clipTone(identity, 0.87f, 0.075f) : clipTone(identity, 0.925f, 0.045f);
+    return selected ? clipTone(identity, 0.33f, 0.05f) : clipTone(identity, 0.265f, 0.028f);
+}
+
+/** @brief The track's colour, opaque: what clip content is worked out from. */
+inline NUIColor waveformTintTone(const NUIColor& identity) { return identity.withAlpha(1.0f); }
+
+/** @brief The ink drawn over the body (waveform, notes, fades): the track's colour at full strength, light on dark
+ *  themes and deep on light ones. */
+inline NUIColor waveformInkTone(const NUIColor& identity, bool selected, bool lightMode = false) {
+    if (lightMode) return clipTone(identity, selected ? 0.44f : 0.50f, 0.17f);
+    return clipTone(identity, selected ? 0.85f : 0.78f, 0.18f);
 }
 
 inline int nearestPaletteIndex(uint32_t argb) {
@@ -249,6 +237,11 @@ inline int resolveTrackColorIndex(int savedIndex, uint32_t argb, size_t slot) {
     if (savedIndex >= 0 && savedIndex < PALETTE_SIZE) return savedIndex;
     const int nearest = nearestPaletteIndex(argb);
     return nearest >= 0 ? nearest : assignablePaletteIndex(slot);
+}
+
+/** @brief The colour a lane is drawn in: its own, else the colour its mixer channel resolves to. */
+inline uint32_t laneIdentityARGB(uint32_t laneArgb, int channelIndex, uint32_t channelArgb, size_t position) {
+    return isUnsetTrackColor(laneArgb) ? paletteIndexToARGB(resolveTrackColorIndex(channelIndex, channelArgb, position)) : laneArgb;
 }
 
 } // namespace AestraUI

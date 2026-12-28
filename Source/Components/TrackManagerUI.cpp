@@ -1,5 +1,6 @@
 // © 2025 Aestra Studios All Rights Reserved. Licensed for personal & educational use only.
 #include "TrackManagerUI.h"
+#include "../../AestraUI/Core/NUIAppIcons.h"
 #include "NUIMenuIcons.h"
 
 #include "../AestraCore/include/AestraLog.h"
@@ -57,11 +58,7 @@ TrackManagerUI::TrackManagerUI(std::shared_ptr<TrackManager> trackManager)
     m_trackManager->getCommandHistory().addOnStateChanged([flag = m_namesDirty]() { flag->store(true); });
 
     // Create add-track icon (SVG) for consistent header styling
-    const char* addTrackSvg = R"(
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-            <path d="M12 5v14M5 12h14"/>
-        </svg>
-    )";
+    const char* addTrackSvg = AestraUI::Icons::kPlus;
     m_addTrackIcon = std::make_shared<AestraUI::NUIIcon>(addTrackSvg);
     m_addTrackIcon->setIconSize(16.0f, 16.0f);
     m_addTrackIcon->setColorFromTheme("textPrimary");
@@ -69,11 +66,7 @@ TrackManagerUI::TrackManagerUI(std::shared_ptr<TrackManager> trackManager)
     m_addTrackIcon->setVisible(true);
 
     // Create Follow Playhead icon (Right Arrow in box)
-    const char* followSvg = R"(
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-            <path d="M5 12h14M12 5l7 7-7 7"/>
-        </svg>
-    )";
+    const char* followSvg = AestraUI::Icons::kFollow;
     m_followPlayheadIcon = std::make_shared<AestraUI::NUIIcon>(followSvg);
     m_followPlayheadIcon->setIconSize(16.0f, 16.0f);
     m_followPlayheadIcon->setVisible(true);
@@ -148,6 +141,7 @@ void TrackManagerUI::addTrack(const std::string& name) {
     m_trackManager->getCommandHistory().pushAndExecute(laneCmd);
 
     if (laneCmd->getLaneId().isValid()) {
+        m_showEmptyTracks = true; // the track just asked for is empty: never add it into the folded row, out of sight
         // Rebuild UI from model state
         refreshTracks();
         layoutTracks();
@@ -159,6 +153,7 @@ void TrackManagerUI::addTrack(const std::string& name) {
 
 void TrackManagerUI::refreshTracks() {
     m_needsTrackRefresh = false; // Clear lazy-init flag if we got here directly
+    m_builtTrackListKey = trackListKey();
 
     if (!m_trackManager) {
         Log::error("refreshTracks: m_trackManager is null!");
@@ -171,6 +166,7 @@ void TrackManagerUI::refreshTracks() {
     // v3.0 logic: iterate over PlaylistModel lanes instead of Mixer channels
     auto& playlist = m_trackManager->getPlaylistModel();
     size_t laneCount = playlist.getLaneCount();
+    m_builtLaneCount = laneCount;
     Log::info("refreshTracks: looping over " + std::to_string(laneCount) + " lanes");
 
     // Stable lane IDs own selection. Raw pointers only describe the current
@@ -178,7 +174,7 @@ void TrackManagerUI::refreshTracks() {
     m_selectedTracks.clear();
     // V8-A3: a chosen automation target belongs to the lane, not to this row
     // generation, so it survives the rebuild.
-    std::vector<std::pair<PlaylistLaneID, AutomationTarget>> chosenTargets;
+    std::vector<std::pair<PlaylistLaneID, AutomationRef>> chosenTargets;
     for (auto& trackUI : m_trackUIComponents) {
         if (trackUI && trackUI->hasChosenAutomationTarget()) {
             chosenTargets.emplace_back(trackUI->getLaneId(), trackUI->getEditedAutomationTarget());
@@ -191,6 +187,7 @@ void TrackManagerUI::refreshTracks() {
     // row first, then (when expanded) the track's owned lanes nested directly
     // under it. Collapsed tracks show only the primary row; unowned lanes
     // stay in playlist order.
+    m_foldableEmptyTracks = 0;
     m_foldedEmptyTracks = 0;
     std::vector<PlaylistLaneID> orderedLaneIds;
     orderedLaneIds.reserve(laneCount);
@@ -215,9 +212,12 @@ void TrackManagerUI::refreshTracks() {
         seenTracks.insert(track->trackId);
         // The first row always shows, so a project is never an empty timeline behind "show". (A new project
         // has just the one track; a saved one with a run of untouched tracks keeps the first and folds the rest.)
-        if (!m_showEmptyTracks && !orderedLaneIds.empty() && isFoldableEmptyLane(*lane, track->laneIds.size())) {
-            ++m_foldedEmptyTracks; // V82-T2: folded into the last row
-            continue;
+        if (!orderedLaneIds.empty() && isFoldableEmptyLane(*lane, track->laneIds.size())) {
+            ++m_foldableEmptyTracks;
+            if (!m_showEmptyTracks) {
+                ++m_foldedEmptyTracks; // V82-T2: folded into the last row
+                continue;
+            }
         }
         // A comped track leads with its comp (master) lane and lists the takes under it, newest first (FD-70, FD-71).
         const PlaylistLaneID primary = track->primaryLaneId();
@@ -245,12 +245,12 @@ void TrackManagerUI::refreshTracks() {
         auto trackUI = std::make_shared<TrackUIComponent>(laneId, nullptr, m_trackManager.get());
 
         // FD-14 §10 nesting: mark owned non-primary rows as nested (no record
-        // arm, indented "Lane N" label) and mirror the track's collapse state
+        // arm, indented name) and mirror the track's collapse state
         // for the chevron glyph. The expansion toggle lives on the primary
         // row of a multi-lane track.
         const auto* owningTrack = lane->trackId != 0 ? m_trackManager->getTrack(lane->trackId) : nullptr;
         const bool isPrimaryRow = owningTrack && !owningTrack->laneIds.empty() && owningTrack->primaryLaneId() == laneId;
-        trackUI->setIsNestedLane(owningTrack != nullptr && !isPrimaryRow);
+        trackUI->setIsNestedLane(owningTrack != nullptr && !isPrimaryRow); trackUI->syncName(lane->name);
         trackUI->setTrackCollapsed(isTrackCollapsed(lane->trackId));
         if (owningTrack && isPrimaryRow && owningTrack->laneIds.size() > 1) {
             trackUI->setOnExpandToggled(
@@ -296,11 +296,12 @@ void TrackManagerUI::refreshTracks() {
             }
         });
 
-        trackUI->setOnPatternClipOpenRequested([this](PatternID patternId) {
+        trackUI->setOnPatternClipOpenRequested([this](PatternID patternId, double openedFromBeat) {
             if (m_onOpenPatternInPianoRoll) {
-                m_onOpenPatternInPianoRoll(patternId);
+                m_onOpenPatternInPianoRoll(patternId, openedFromBeat);
             }
         });
+        if (m_clipJobs.status) trackUI->setClipJobStatus(m_clipJobs.status);
         trackUI->setOnAudioClipOpenRequested([this](ClipInstanceID clipId) {
             if (m_onOpenAudioClipEditor) {
                 m_onOpenAudioClipEditor(clipId);
@@ -308,16 +309,20 @@ void TrackManagerUI::refreshTracks() {
         });
 
         trackUI->setOnTrackSelected([this](TrackUIComponent* trackComp, TrackSelectionIntent intent) {
-            this->selectTrack(trackComp, intent);
+            this->clickTrack(trackComp, intent);
         });
 
-        trackUI->setOnSendToAudition([this, i, lane]() {
-            if (this->m_onSendToAudition) {
+        trackUI->setOnSendToAudition([this, i, laneId]() {
+            // Look the lane up on the press, never keep its address: lanes live in a
+            // vector, so a lane added or removed without a rebuild (Muse, an import)
+            // moves them all and a kept pointer reads freed memory (#994).
+            const auto* current = m_trackManager ? m_trackManager->getPlaylistModel().getLane(laneId) : nullptr;
+            if (this->m_onSendToAudition && current) {
                 // Lanes and mixer channels are separate domains (#761 review);
                 // resolve through the shared helper so the row button and the
                 // toolbar menu audition the same channel.
-                const uint32_t channelIndex = this->resolveLaneToChannelIndex(lane, static_cast<uint32_t>(i));
-                this->m_onSendToAudition(channelIndex, lane->name);
+                const uint32_t channelIndex = this->resolveLaneToChannelIndex(current, static_cast<uint32_t>(i));
+                this->m_onSendToAudition(channelIndex, current->name);
             }
         });
 
@@ -342,7 +347,7 @@ void TrackManagerUI::refreshTracks() {
         trackUI->setHasHiddenAutomation(!automationShown && hasPoints);
         trackUI->setOnShowAutomationRequested(
             [this, laneId]() { showAutomationLane(laneId, automationLaneTarget(laneId), true); });
-        trackUI->setOnEditedAutomationTargetChanged([this, laneId](AutomationTarget changed) {
+        trackUI->setOnEditedAutomationTargetChanged([this, laneId](const AutomationRef& changed) {
             auto& view = automationLaneView(laneId);
             view.target = changed;
             view.chosen = true;
@@ -364,18 +369,37 @@ void TrackManagerUI::refreshTracks() {
             validLaneIds.push_back(trackUI->getLaneId());
         }
     }
+    const auto selectedBefore = m_trackSelection.size();
     m_trackSelection.retainOnly(validLaneIds);
+    // A deleted lane leaves the model too (no stale ids). Only then: pushing on every refresh (an undo rebuilds the
+    // tracks) would replace whatever surface owns the selection, e.g. selected clips, with an empty track set.
+    if (m_trackSelection.size() != selectedBefore) pushTrackSelection(Aestra::Reason::Command);
     syncTrackSelectionView();
 
+    // Deleted clips leave the selection (and the shared model) too; surviving clips stay selected.
+    bool clipsPruned = false;
     if (m_selectedClipId.isValid() && !playlist.getClip(m_selectedClipId)) {
         m_selectedClipId = ClipInstanceID{};
+        clipsPruned = true;
     }
-    selectClip(m_selectedClipId);
-    if (m_clipSelection.size() > 1) {
-        // selectClip put every lane in single-select view; a multi-selection must stay visible across a refresh.
-        for (const auto& trackUI : m_trackUIComponents) {
-            if (trackUI) trackUI->setSelectedClips(&m_clipSelection);
+    if (!m_clipSelection.empty()) {
+        std::vector<ClipInstanceID> surviving;
+        m_clipSelection.forEachClip([&](const ClipInstanceID& id) { if (playlist.getClip(id)) surviving.push_back(id); });
+        if (surviving.size() != m_clipSelection.size()) {
+            const ClipInstanceID anchor = playlist.getClip(m_clipSelection.anchor()) ? m_clipSelection.anchor()
+                                          : (surviving.empty() ? ClipInstanceID{} : surviving.back());
+            m_clipSelection.syncFrom(surviving, anchor);
+            if (!m_selectedClipId.isValid() || !m_clipSelection.empty()) m_selectedClipId = m_clipSelection.anchor();
+            clipsPruned = true;
         }
+    }
+    if (clipsPruned) pushClipSelection(Aestra::Reason::Command);
+    // Otherwise a refresh (undo, rebuild) is not a selection gesture: redraw the selection that exists, keep the
+    // multi-clip set, push nothing. (selectClip would clear the set: right for a click, wrong here.)
+    for (const auto& trackUI : m_trackUIComponents) {
+        if (!trackUI) continue;
+        trackUI->setSelectedClipId(m_selectedClipId);
+        trackUI->setSelectedClips(m_clipSelection.size() > 1 ? &m_clipSelection : nullptr);
     }
 
     layoutTracks();
@@ -388,7 +412,10 @@ void TrackManagerUI::refreshTracks() {
 
     invalidateCache(); // Invalidate cache when tracks refreshed
 
-    Log::info("refreshTracks: completed, created " + std::to_string(m_trackUIComponents.size()) + " TrackUIs");
+    // #673: rows alive across the app after this rebuild; above the rows shown means an old generation survived.
+    Log::info("refreshTracks #" + std::to_string(++m_refreshCount) + ": created " +
+              std::to_string(m_trackUIComponents.size()) + " TrackUIs, " +
+              std::to_string(TrackUIComponent::liveInstanceCount()) + " alive");
     // The row count just changed (and with it where the folded empty-track row sits, V82-T2): place the rows now
     // rather than on the next resize, which a refresh from paint may never get.
     layoutTracks();
@@ -446,23 +473,27 @@ void TrackManagerUI::revealLane(PlaylistLaneID laneId) {
     if (owner && owner->activeLaneId == laneId) return;
     for (size_t i = 0; i < m_trackUIComponents.size(); ++i) {
         if (m_trackUIComponents[i] && m_trackUIComponents[i]->getLaneId() == laneId) {
-            // Bring the row into view only if it is not already, and by the least that does it. It used to put the row at the
-            // top of the screen every time, so finishing a recording threw the whole timeline to that lane (owner,
-            // 2026-10-21: "when recording on a lane it moves to that lane"; it already sits where you were looking).
-            const auto layout = currentTimelineLayout();
-            const TimelineRowHeights heights = rowHeights();
-            const float rowTop = timelineRowTopY(layout, heights, static_cast<float>(m_trackSpacing), static_cast<int>(i), 0.0f) - layout.rows.y;
-            const float rowBottom = rowTop + heights.at(i);
-            const float viewHeight = layout.rows.height;
-            if (rowTop < m_scrollOffset) {
-                setVerticalScroll(rowTop);
-            } else if (rowBottom > m_scrollOffset + viewHeight + 0.5f) {
-                // No more than it takes: the rows above slide up and every other row stays where the
-                // producer left it (owner, 2026-10-31: the screen is full, so move one down, do not focus the take).
-                setVerticalScroll(rowBottom - viewHeight);
-            }
+            scrollRowIntoView(i);
             break;
         }
+    }
+}
+
+void TrackManagerUI::scrollRowIntoView(size_t i) {
+    // Bring the row into view only if it is not already, and by the least that does it. It used to put the row at the
+    // top of the screen every time, so finishing a recording threw the whole timeline to that lane (owner,
+    // 2026-10-21: "when recording on a lane it moves to that lane"; it already sits where you were looking).
+    const auto layout = currentTimelineLayout();
+    const TimelineRowHeights heights = rowHeights();
+    const float rowTop = timelineRowTopY(layout, heights, static_cast<float>(m_trackSpacing), static_cast<int>(i), 0.0f) - layout.rows.y;
+    const float rowBottom = rowTop + heights.at(i);
+    const float viewHeight = layout.rows.height;
+    if (rowTop < m_scrollOffset) {
+        setVerticalScroll(rowTop);
+    } else if (rowBottom > m_scrollOffset + viewHeight + 0.5f) {
+        // No more than it takes: the rows above slide up and every other row stays where the
+        // producer left it (owner, 2026-10-31: the screen is full, so move one down, do not focus the take).
+        setVerticalScroll(rowBottom - viewHeight);
     }
 }
 
@@ -507,9 +538,7 @@ void TrackManagerUI::onClipDeleted(TrackUIComponent* trackComp, ClipInstanceID c
     // Core deletion: remove from PlaylistModel using command for undo support
     auto cmd = std::make_shared<RemoveClipCommand>(playlist, clipId);
     m_trackManager->getCommandHistory().pushAndExecute(cmd);
-    if (m_selectedClipId == clipId) {
-        m_selectedClipId = ClipInstanceID{};
-    }
+    // m_selectedClipId is left for refreshTracks() below: it prunes the deleted clip and publishes the cleared selection
 
     // FL-style transport behavior: if we just cleared the last clip while playing,
     // snap back to bar 1.
@@ -629,6 +658,7 @@ void TrackManagerUI::layoutTracks() {
             arrangeTimelineRows(layout, rowHeights(), static_cast<float>(m_trackSpacing),
                                 m_trackUIComponents.size() + 1, m_scrollOffset);
         m_foldedRowRect = withFold.empty() ? AestraUI::NUIRect{} : toWindow(withFold.back().rect);
+        layoutFoldButton();
     }
     for (size_t i = 0; i < m_trackUIComponents.size(); ++i) {
         auto trackUI = m_trackUIComponents[i];
@@ -673,6 +703,7 @@ void TrackManagerUI::selectTrack(TrackUIComponent* track, TrackSelectionIntent i
 
     m_trackSelection.apply(track->getLaneId(), intent);
     syncTrackSelectionView();
+    pushTrackSelection(Aestra::Reason::Click);
 
     const auto* lane = m_trackManager ? m_trackManager->getPlaylistModel().getLane(track->getLaneId()) : nullptr;
     const std::string trackName = lane ? lane->name : "Track";
@@ -691,12 +722,14 @@ void TrackManagerUI::deselectTrack(TrackUIComponent* track) {
 
     m_trackSelection.apply(track->getLaneId(), TrackSelectionIntent::Toggle);
     syncTrackSelectionView();
+    pushTrackSelection(Aestra::Reason::Click);
     invalidateCache();
 }
 
 void TrackManagerUI::clearSelection() {
     m_trackSelection.clear();
     syncTrackSelectionView();
+    pushTrackSelection(Aestra::Reason::Click);
 
     Log::info("[TrackManagerUI] Cleared all track selection");
     invalidateCache();
@@ -716,6 +749,7 @@ void TrackManagerUI::selectAllTracks() {
     }
     m_trackSelection.selectAll(laneIds);
     syncTrackSelectionView();
+    pushTrackSelection(Aestra::Reason::Key);
 
     Log::info("[TrackManagerUI] Selected all tracks (" + std::to_string(m_selectedTracks.size()) + ")");
     invalidateCache();
@@ -736,6 +770,7 @@ void TrackManagerUI::syncTrackSelectionView() {
 }
 
 void TrackManagerUI::selectClip(ClipInstanceID clipId) {
+    m_clipSelection.clear(); // single-select: no multi-clip set stays behind to be pushed as stale ids
     m_selectedClipId = clipId;
     for (const auto& trackUI : m_trackUIComponents) {
         if (trackUI) {
@@ -743,6 +778,7 @@ void TrackManagerUI::selectClip(ClipInstanceID clipId) {
             trackUI->setSelectedClips(nullptr); // single-select mode
         }
     }
+    pushClipSelection(Aestra::Reason::Click);
     invalidateCache();
 }
 
@@ -766,6 +802,7 @@ void TrackManagerUI::selectClips(const std::vector<ClipInstanceID>& clipIds, Tra
 
     // The anchor drives legacy single-clip consumers (copy/paste, inspector).
     m_selectedClipId = m_clipSelection.anchor();
+    pushClipSelection(Aestra::Reason::Click);
     invalidateCache();
 }
 
@@ -804,7 +841,8 @@ void TrackManagerUI::selectAllClips() {
 
     // Owner direction 2026-09-19: clip selection no longer drags lane selection
     // along with it (reverses #848 cohesion). Selecting every clip says nothing
-    // about which lanes are selected; the lane headers stay as the user left them.
+    // about which lanes are selected. (Under the one selection model, selecting clips does clear the lanes.)
+    pushClipSelection(Aestra::Reason::Key);
     invalidateCache();
 }
 
@@ -822,16 +860,20 @@ void TrackManagerUI::addToClipSelection(ClipInstanceID clipId) {
     }
     // No lane propagation: adding a clip to the selection selects that clip, not
     // the lane under it (owner direction 2026-09-19, reverses #848 cohesion).
+    pushClipSelection(Aestra::Reason::Click);
     invalidateCache();
 }
 
 void TrackManagerUI::clearClipSelection() {
     m_clipSelection.clear();
+    m_selectedClipId = ClipInstanceID{};
     for (const auto& trackUI : m_trackUIComponents) {
         if (trackUI) {
+            trackUI->setSelectedClipId(ClipInstanceID{});
             trackUI->setSelectedClips(nullptr);
         }
     }
+    pushClipSelection(Aestra::Reason::Click);
 }
 
 // Selection query for looping
@@ -876,7 +918,7 @@ void TrackManagerUI::openTrackContextMenu(const ::AestraUI::NUIPoint& position,
                      : nullptr;
     if (lane && selectedTrack) {
         const PlaylistLaneID laneId = lane->id;
-        menu->addCheckbox("Mute Track", lane->muted, [this, laneId](bool muted) {
+        menu->addCheckbox("Mute track", lane->muted, [this, laneId](bool muted) {
             if (auto* target = m_trackManager->getPlaylistModel().getLane(laneId)) {
                 target->muted = muted;
                 m_trackManager->requestAudioGraphRebuild(GraphDirtyReason::TimelineChanged);
@@ -887,7 +929,7 @@ void TrackManagerUI::openTrackContextMenu(const ::AestraUI::NUIPoint& position,
                 invalidateCache();
             }
         });
-        menu->addCheckbox("Solo Track", lane->solo, [this, laneId](bool soloed) {
+        menu->addCheckbox("Solo track", lane->solo, [this, laneId](bool soloed) {
             if (auto* target = m_trackManager->getPlaylistModel().getLane(laneId)) {
                 target->solo = soloed;
                 m_trackManager->requestAudioGraphRebuild(GraphDirtyReason::TimelineChanged);
@@ -920,7 +962,11 @@ void TrackManagerUI::openTrackContextMenu(const ::AestraUI::NUIPoint& position,
             item->setOnClick(std::move(fn));
             menu->addItem(item);
         };
-        withIcon("Rename Track", AestraUI::MenuIcons::rename(), [this, selectedTrack]() { beginTrackRename(selectedTrack); });
+        // The menu outlives its row: rebuilds run from paint while it is open, so find the lane's row on the click (#994).
+        withIcon("Rename Track", AestraUI::MenuIcons::rename(), [this, laneId]() {
+            for (const auto& row : m_trackUIComponents)
+                if (row && row->getLaneId() == laneId) return beginTrackRename(row.get());
+        });
         if (lane->trackId != 0)
             withIcon("Duplicate Track", AestraUI::MenuIcons::duplicate(), [this, laneId]() {
                 auto cmd = std::make_shared<DuplicateTrackCommand>(*m_trackManager, laneId);
@@ -956,19 +1002,25 @@ void TrackManagerUI::openTrackContextMenu(const ::AestraUI::NUIPoint& position,
         const auto* owningTrack = owningTrackId != 0 ? m_trackManager->getTrack(owningTrackId) : nullptr;
         const bool deletable = owningTrack == nullptr || owningTrack->laneIds.size() > 1;
         if (owningTrack) routingChannel = owningTrack->channelId;
-        deleteLaneItem = std::make_shared<AestraUI::NUIContextMenuItem>("Delete Lane");
+        deleteLaneItem = std::make_shared<AestraUI::NUIContextMenuItem>("Delete lane");
         deleteLaneItem->setDestructive(true);
         deleteLaneItem->setIconObject(AestraUI::MenuIcons::trash());
         deleteLaneItem->setEnabled(deletable);
         deleteLaneItem->setOnClick([this, laneId]() { deleteLane(laneId); });
-        deleteTrackItem = std::make_shared<AestraUI::NUIContextMenuItem>("Delete Track");
+        // On one of several selected tracks the menu takes them all, as Delete does.
+        const size_t picked = m_trackSelection.contains(laneId) ? selectedTrackRows().size() : 0;
+        deleteTrackItem = std::make_shared<AestraUI::NUIContextMenuItem>(
+            picked > 1 ? "Delete " + std::to_string(picked) + " tracks" : "Delete track");
         deleteTrackItem->setDestructive(true);
         deleteTrackItem->setIconObject(AestraUI::MenuIcons::trash());
-        deleteTrackItem->setOnClick([this, laneId]() { deleteTrack(laneId); });
+        deleteTrackItem->setOnClick([this, laneId, picked]() {
+            if (picked > 1) deleteSelectedTracks();
+            else deleteTrack(laneId);
+        });
     }
 
     {
-        auto send = std::make_shared<AestraUI::NUIContextMenuItem>("Send Track to Audition");
+        auto send = std::make_shared<AestraUI::NUIContextMenuItem>("Send track to Audition");
         send->setIconObject(AestraUI::MenuIcons::listen());
         send->setOnClick([onSendToAudition]() {
             if (onSendToAudition)
@@ -985,7 +1037,7 @@ void TrackManagerUI::openTrackContextMenu(const ::AestraUI::NUIPoint& position,
         menu->addItem(show);
     }
     menu->addSeparator();
-    auto selectAllItem = std::make_shared<AestraUI::NUIContextMenuItem>("Select All Clips");
+    auto selectAllItem = std::make_shared<AestraUI::NUIContextMenuItem>("Select all clips");
     selectAllItem->setShortcut("Ctrl+A");
     selectAllItem->setIconObject(AestraUI::MenuIcons::selectAll());
     // Same command as the Ctrl+A keybinding (#848): selects all clips, with
@@ -1003,7 +1055,7 @@ void TrackManagerUI::openTrackContextMenu(const ::AestraUI::NUIPoint& position,
 
 void TrackManagerUI::addSendSelectionToAudition(AestraUI::NUIContextMenu& menu) {
     if (!m_hasRulerSelection || !m_onSendSelectionToAudition) return;
-    menu.addItem("Send Selection to Audition", [this]() {
+    menu.addItem("Send selection to Audition", [this]() {
         if (m_onSendSelectionToAudition) m_onSendSelectionToAudition(m_loopStartBeat, m_loopEndBeat);
     });
 }
@@ -1016,7 +1068,10 @@ void TrackManagerUI::beginTrackRename(TrackUIComponent* row) {
     const auto* head = track && !track->laneIds.empty() ? m_trackManager->getPlaylistModel().getLane(track->laneIds.front()) : lane;
     if (!head) return;
     AestraUI::NUIRect field = row->getNameBounds();
-    field.width = std::max(field.width, 120.0f);
+    // Room to type, but bounded by the row: it stops 6 px before the M/S/R keys instead of covering them (owner,
+    // 13 Dec 2026). The old minimum of 120 px ran over M on a normal-width header.
+    const float limit = row->getControlsLeftEdge() - 6.0f - field.x;
+    field.width = std::max(field.width, std::min(120.0f, limit));
     field.height = std::max(field.height, 22.0f);
     m_trackRename.begin(field, head->name, [this, laneId](const std::string& name) {
         auto cmd = RenameCommand::forTrack(*m_trackManager, laneId, name);
@@ -1025,28 +1080,6 @@ void TrackManagerUI::beginTrackRename(TrackUIComponent* row) {
         refreshTracks();
         invalidateCache();
     }, [this]() { repaint(); });
-}
-
-void TrackManagerUI::deleteTrack(PlaylistLaneID rowLane) {
-    if (!m_trackManager) return;
-    const auto executeDelete = [this, rowLane]() {
-        m_trackManager->getCommandHistory().pushAndExecute(std::make_shared<RemoveTrackCommand>(*m_trackManager, rowLane));
-        refreshTracks();
-        invalidateCache();
-        scheduleTimelineMinimapRebuild();
-    };
-    // A track that still holds clips is asked about first, as a lane is; an empty one just goes.
-    const size_t clips = RemoveTrackCommand::clipCount(*m_trackManager, rowLane);
-    if (clips > 0 && m_onConfirmDialogRequest) {
-        m_onConfirmDialogRequest("Delete Track",
-                                 "This track holds " + std::to_string(clips) + (clips == 1 ? " clip" : " clips") +
-                                     ". Deleting it removes them, its lanes and its mixer channel. This can be undone.",
-                                 "Delete Track", [executeDelete](bool confirmed) {
-                                     if (confirmed) executeDelete();
-                                 });
-        return;
-    }
-    executeDelete();
 }
 
 void TrackManagerUI::deleteLane(PlaylistLaneID laneId) {

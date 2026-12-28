@@ -147,7 +147,7 @@ void testCounterYieldsBeforeTheName() {
     expect(narrow.chevronDrawn, "chevron kept: it is how the hidden lanes are reached");
     expect(narrow.labelW >= kMinNameWidth, "name keeps its floor when the counter goes");
 
-    // Nested rows indent their name by the "Lane N" prefix and carry two buttons; the chevron is never theirs.
+    // Nested rows indent their name under the track's and carry two buttons; the chevron is never theirs.
     const HeaderRowLayout nested = computeRow(row(46.0f, 236.0f, true, false, false));
     expect(nested.labelX > wide.labelX, "nested name is indented");
     expect(!nested.chevronDrawn, "nested rows have no chevron slot");
@@ -162,9 +162,22 @@ void testSymmetryIsOrdered() {
     expect(l.buttonsX > l.laneCountX + l.laneCountW, "buttons right of the counter");
 }
 
+// Owner, 2026-12-22: "the M and S are not centered". An empty track kept room for a second line it does not have.
+void testALoneNameIsLevelWithItsButtons() {
+    using Aestra::Audio::TrackHeader::HeaderMetrics::kButton;
+    for (float height = 24.0f; height <= 160.0f; height += 2.0f) {
+        HeaderRowInput in = row(height, 236.0f, false, false, false);
+        in.hasSourceText = false;
+        const HeaderRowLayout l = computeRow(in);
+        expect(!l.sourceLineDrawn && std::fabs(l.nameCentreY - (l.buttonsY + kButton * 0.5f)) <= 1.0f,
+               "a name with nothing under it is level with M S R at row height " + std::to_string(height));
+    }
+}
+
 } // namespace
 
 int main() {
+    testALoneNameIsLevelWithItsButtons();
     std::cout << "[1] no region ever overlaps another\n";
     testRegionsNeverOverlap();
     std::cout << "[2] the shipped width leaves the name room\n";

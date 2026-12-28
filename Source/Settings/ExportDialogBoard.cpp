@@ -175,12 +175,12 @@ std::string ExportDialog::summaryText() const {
         if (beats > 0.0)
             seconds = beats * 60.0 / bpm + m_tailSeconds;
     }
-    char length[32] = "\xe2\x80\x94"; // em dash: the selection's length is not known here
+    char length[32] = "\xe2\x80\x93"; // en dash: the selection's length is not known here
     if (seconds > 0.0) {
         const int s = static_cast<int>(std::lround(seconds));
         std::snprintf(length, sizeof(length), "%d:%02d", s / 60, s % 60);
     }
-    std::string size = "\xe2\x80\x94";
+    std::string size = "\xe2\x80\x93";
     if (seconds > 0.0 && !m_stems) {
         const double rate = kSampleRates[std::clamp(m_selectedSampleRate, 0, 3)];
         const std::string& option = m_bitDepthOptions[static_cast<size_t>(
@@ -202,7 +202,7 @@ std::string ExportDialog::summaryText() const {
         size = buf;
     }
     const std::string files = m_stems ? "one WAV per track, plus the master" : "one stereo file";
-    return std::string(length) + "  \xc2\xb7  " + size + "  \xc2\xb7  " + files;
+    return std::string(length) + " \xc2\xb7 " + size + " \xc2\xb7 " + files;
 }
 
 void ExportDialog::layoutSettingsBoard() {
@@ -262,13 +262,13 @@ void ExportDialog::paintSettingsBoard(AestraUI::NUIRenderer& renderer) {
     const auto segmented = [&](const auto& segments, const char* const* labels, int chosen) {
         const AestraUI::NUIRect all(segments.front().x, segments.front().y,
                                     segments.back().right() - segments.front().x, segments.front().height);
-        AestraUI::Depth::bed(renderer, all, all.height * 0.5f, AestraUI::Depth::Cut::Shallow);
+        AestraUI::Depth::bed(renderer, all, AestraUI::buttonRadius(all.height), AestraUI::Depth::Cut::Shallow);
         for (size_t i = 0; i < segments.size(); ++i) {
             const auto& s = segments[i];
             const bool on = static_cast<int>(i) == chosen;
             if (on) {
                 const AestraUI::NUIRect thumb{s.x + 3.0f, s.y + 3.0f, s.width - 6.0f, s.height - 6.0f};
-                AestraUI::Depth::object(renderer, thumb, thumb.height * 0.5f);
+                AestraUI::Depth::object(renderer, thumb, AestraUI::buttonRadius(thumb.height));
             }
             renderer.drawTextCentered(labels[i], s, 13.0f, theme.getColor(on ? "textPrimary" : "textMuted"));
         }

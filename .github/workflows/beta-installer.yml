@@ -1,0 +1,947 @@
+name: Beta Installer
+
+# Builds Aestra the way testers get it and wraps it for installing:
+#   Windows  Aestra-<version>-windows-x64-setup.exe   (Inno Setup, installer/installer.iss)
+#            Aestra-<version>-windows-x64.zip         (the same folder; also the in-app update package)
+#   Linux    Aestra-<version>-linux-x64.AppImage      (the Linux download: one file, make it executable, double-click)
+#            Aestra-<version>-linux-x64.tar.gz        (folder with installer/linux/install.sh; also the update package)
+#
+# The build steps are early-access.yml's (branch early-access/v0.8.3), so the installer holds exactly what testers
+# have been running. Unlike that workflow this one PUBLISHES NOTHING: no update feed, no release, no upload to
+# update.aestra.studio. The files are workflow artifacts for the owner to try; releasing them is a separate,
+# deliberate step.
+#
+# Publishing is a separate, deliberate step: run this workflow by hand with "publish" set to stable. Only then, and only
+# after every smoke test below has passed, the publish job puts the build on update.aestra.studio's PUBLIC stable
+# channel: the signed in-app update (zip / tar.gz, tools/update/publish.sh) and the installers people download from
+# the website (setup.exe / AppImage, tools/update/publish_installer.sh). The website's buttons point at
+# update.aestra.studio/download/<windows|linux>, which follows the newest installer, so the site needs no change.
+#
+# Each platform proves its installer on a clean runner: Windows installs silently, starts the INSTALLED app on
+# software OpenGL until it logs a core GL context, then uninstalls and checks the app is gone and user data is not.
+# Linux installs the tar.gz into a throwaway home, checks every library resolves, then uninstalls; the AppImage is
+# unpacked and started under Xvfb on a second clean runner.
+#
+# Tester walkthrough (two more jobs): a fresh runner downloads the finished files and does what a tester does, with a
+# screenshot at each stage. Windows clicks through the setup wizard, lets it open Aestra, closes the window and runs
+# the uninstaller; Linux runs the AppImage and the tar.gz (install.sh, then the app-menu entry). The screenshots are
+# uploaded as Aestra-<version>-windows-walkthrough and Aestra-<version>-linux-walkthrough.
+# Display scale (one more job): the Windows build is started at 125 % and 150 % and its tabs are clicked with a real
+# mouse. The other jobs run at 100 %, where a click that lands in the wrong place at another scale still looks right.
+
+on:
+  pull_request:
+    paths:
+      - 'installer/**'
+      - '.github/workflows/beta-installer.yml'
+      - 'tools/ci/windows_click_check.py'
+  push:
+    branches: ['release/**']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version the build reports (e.g. 0.9.0-beta.1). Empty = <CMake project version>-rc.<run number>'
+        required: false
+        default: ''
+      publish:
+        description: 'Publish to the public stable channel (update.aestra.studio and the website download buttons)?'
+        type: choice
+        options: ['no', 'stable']
+        default: 'no'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: beta-installer-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  VCPKG_REF: 52f5569a8e867859fac967c1e3f10ca0a8a3cc39 # vcpkg tag 2026.03.18, same as ci.yml and early-access.yml
+  # appimagetool 1.9.1 (a versioned release, not "continuous"); the hash is checked before it is run.
+  APPIMAGETOOL_URL: https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-x86_64.AppImage
+  APPIMAGETOOL_SHA256: ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0
+  # The AppImage runtime (the stub every AppImage starts with), pinned too: type2-runtime release 20251108.
+  APPIMAGE_RUNTIME_URL: https://github.com/AppImage/type2-runtime/releases/download/20251108/runtime-x86_64
+  APPIMAGE_RUNTIME_SHA256: 2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec260d
+
+jobs:
+  version:
+    name: Name this build
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+        with:
+          submodules: false
+          persist-credentials: false
+      - id: v
+        env:
+          REQUESTED: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          base=$(sed -n 's/^project(AESTRA VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt)
+          case "$GITHUB_REF_NAME" in release/v*) base=${GITHUB_REF_NAME#release/v} ;; esac
+          v=${REQUESTED:-"${base}-rc.${GITHUB_RUN_NUMBER}"}
+          # The version reaches file names, the installer and the updater's ordering: refuse anything odd.
+          if ! printf '%s' "$v" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$'; then
+            echo "::error::not a version: $v"; exit 1
+          fi
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          echo "Building Aestra $v from $(git rev-parse --short HEAD)"
+
+  windows:
+    name: Windows installer
+    needs: version
+    runs-on: windows-latest
+    timeout-minutes: 90
+    env:
+      AESTRA_BUILD_VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+        with:
+          submodules: false
+          persist-credentials: false
+
+      - name: Fetch the VST3 SDK (plugin hosting)
+        shell: pwsh
+        run: |
+          git submodule update --init --depth 1 AestraAudio/External/vst3sdk
+          git -C AestraAudio/External/vst3sdk submodule update --init --depth 1 base pluginterfaces public.sdk
+
+      - name: Setup vcpkg, libsodium and FreeType
+        shell: pwsh
+        run: |
+          $env:VCPKG_ROOT = "$env:RUNNER_TEMP\vcpkg"
+          git clone https://github.com/microsoft/vcpkg.git $env:VCPKG_ROOT
+          git -C $env:VCPKG_ROOT checkout --force $env:VCPKG_REF
+          & "$env:VCPKG_ROOT\bootstrap-vcpkg.bat" -disableMetrics
+          # The port downloads FreeType from gitlab.freedesktop.org, which answered 429 to everyone on 27 Dec 2026. GitHub's
+          # copy is the same file; vcpkg finds it here and still checks its SHA-512. If this fails, vcpkg downloads as before.
+          New-Item -ItemType Directory -Force "$env:VCPKG_ROOT\downloads" | Out-Null
+          curl.exe -fsSL --retry 5 -o "$env:VCPKG_ROOT\downloads\freetype-freetype-VER-2-13-3.tar.gz" https://github.com/freetype/freetype/archive/VER-2-13-3.tar.gz
+          & "$env:VCPKG_ROOT\vcpkg.exe" install libsodium:x64-windows freetype:x64-windows
+
+      - name: Setup MSVC environment
+        uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1.13.0
+
+      - name: Configure (UI enabled)
+        shell: pwsh
+        run: |
+          cmake -B build -S . -G Ninja `
+            -DCMAKE_BUILD_TYPE=Release `
+            -DAestra_CORE_MODE=ON `
+            -DAESTRA_ENABLE_UI=ON `
+            -DAESTRA_ENABLE_TESTS=OFF `
+            -DAESTRA_UPDATE_VERSION="$env:AESTRA_BUILD_VERSION" `
+            -DCMAKE_TOOLCHAIN_FILE="$env:RUNNER_TEMP\vcpkg\scripts\buildsystems\vcpkg.cmake" `
+            -DVCPKG_TARGET_TRIPLET=x64-windows 2>&1 | Tee-Object -FilePath configure.log
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          # Without these the build quietly compiles plugin hosting out, and a tester sees no plugins.
+          foreach ($f in @("VST3 SDK: Found", "CLAP SDK: Found")) {
+            if (-not (Select-String -Path configure.log -Pattern $f -Quiet)) { Write-Output "::error::$f missing"; exit 1 }
+          }
+
+      - name: Build
+        run: cmake --build build --config Release --target Aestra AestraPluginHost AestraUpdater --parallel -- -k 0
+
+      - name: Lay out the app folder
+        shell: pwsh
+        run: |
+          $out = "Aestra-$env:AESTRA_BUILD_VERSION-windows-x64"
+          New-Item -ItemType Directory -Force -Path $out | Out-Null
+          Copy-Item build\bin\Aestra.exe, build\bin\AestraPluginHost.exe, build\bin\AestraUpdater.exe $out\
+          Get-ChildItem build\bin -Filter *.dll | Copy-Item -Destination $out\
+          # App-local Visual C++ runtime (Microsoft permits this), so a fresh PC does not fail with "MSVCP140.dll was not found".
+          $crt = Get-ChildItem "$env:VCToolsRedistDir\x64" -Directory -Filter "Microsoft.VC*.CRT" | Select-Object -First 1
+          Get-ChildItem $crt.FullName -Filter *.dll | Copy-Item -Destination $out\
+          Copy-Item -Recurse build\bin\AestraAssets $out\AestraAssets
+          Copy-Item LICENSE $out\
+          (Get-Content "installer\READ ME FIRST.txt" -Raw).Replace('@VERSION@', $env:AESTRA_BUILD_VERSION) | Set-Content "$out\READ ME FIRST.txt" -NoNewline
+          "APP_DIR=$out" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          Get-ChildItem -Recurse $out | Select-Object FullName, Length
+
+      # Only when the owner has put a code-signing certificate in the repository secrets, and never for a pull request.
+      # Unsigned builds still install; Windows SmartScreen warns about an unknown publisher.
+      - name: Sign the programs (when a certificate is configured)
+        if: github.event_name != 'pull_request'
+        shell: pwsh
+        env:
+          PFX_BASE64: ${{ secrets.CODESIGN_PFX_BASE64 }}
+          PFX_PASSWORD: ${{ secrets.CODESIGN_PFX_PASSWORD }}
+        run: |
+          if (-not $env:PFX_BASE64 -or -not $env:PFX_PASSWORD) { "No signing certificate configured; the build stays unsigned."; exit 0 }
+          $pfx = "$env:RUNNER_TEMP\codesign.pfx"
+          [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:PFX_BASE64))
+          foreach ($exe in @("Aestra.exe", "AestraPluginHost.exe", "AestraUpdater.exe")) {
+            signtool sign /f $pfx /p $env:PFX_PASSWORD /tr http://timestamp.digicert.com /td sha256 /fd sha256 "$env:APP_DIR\$exe"
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+          Remove-Item $pfx
+
+      - name: Zip the folder (the in-app update package) and check its size
+        shell: pwsh
+        run: |
+          Compress-Archive -Path "$env:APP_DIR\*" -DestinationPath "$env:APP_DIR.zip"
+          python tools/update/check_package_size.py windows-x64 "$env:APP_DIR.zip"
+
+      - name: Build the installer
+        shell: pwsh
+        run: |
+          # installer.iss uses the dark wizard style (Inno Setup 6.6.0 or later) and stops the compile on an older
+          # one, so take the latest Inno Setup; this is a no-op when the runner already has it.
+          choco upgrade innosetup -y --no-progress
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $iscc = @("${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe", "$env:ProgramFiles\Inno Setup 6\ISCC.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
+          if (-not $iscc) { Write-Error "ISCC.exe not found"; exit 1 }
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          & $iscc "/DAppVersion=$env:AESTRA_BUILD_VERSION" "/DSourceDir=$PWD\$env:APP_DIR" "/DOutputDir=$PWD\dist" installer\installer.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $setup = "dist\Aestra-$env:AESTRA_BUILD_VERSION-windows-x64-setup.exe"
+          if (-not (Test-Path $setup)) { Write-Error "no installer at $setup"; exit 1 }
+          "SETUP=$setup" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          Get-Item $setup | Select-Object Name, Length
+
+      - name: Sign the installer (when a certificate is configured)
+        if: github.event_name != 'pull_request'
+        shell: pwsh
+        env:
+          PFX_BASE64: ${{ secrets.CODESIGN_PFX_BASE64 }}
+          PFX_PASSWORD: ${{ secrets.CODESIGN_PFX_PASSWORD }}
+        run: |
+          if (-not $env:PFX_BASE64 -or -not $env:PFX_PASSWORD) { exit 0 }
+          $pfx = "$env:RUNNER_TEMP\codesign.pfx"
+          [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:PFX_BASE64))
+          signtool sign /f $pfx /p $env:PFX_PASSWORD /tr http://timestamp.digicert.com /td sha256 /fd sha256 $env:SETUP
+          $code = $LASTEXITCODE
+          Remove-Item $pfx
+          exit $code
+
+      # Install exactly as a producer would (silently here), start the INSTALLED app, then uninstall.
+      # The runner has no GPU, so Mesa's software OpenGL (llvmpipe, GL 4.5) goes next to the installed exe for this
+      # test only; the installer people download is untouched.
+      - name: Install, start, uninstall (smoke test)
+        shell: pwsh
+        run: |
+          $app = "$env:LOCALAPPDATA\Programs\Aestra"
+          $uninst = "$env:LOCALAPPDATA\Aestra Studios\Uninstall\Aestra\unins000.exe"
+          New-Item -ItemType Directory -Force smoke-out | Out-Null
+
+          # Uninstall deletes the whole app folder, so Setup must refuse any other folder: a /DIR= pointing at a
+          # folder of the user's must install nothing there and leave no uninstaller behind.
+          $other = "$env:USERPROFILE\Documents\not-aestra"
+          New-Item -ItemType Directory -Force $other | Out-Null
+          Set-Content "$other\keep-me.txt" "user file"
+          $p = Start-Process -FilePath $env:SETUP -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',"/DIR=$other","/LOG=$PWD\smoke-out\install-other-dir.log" -PassThru -Wait
+          if ($p.ExitCode -eq 0) { Write-Error "setup accepted /DIR=$other"; exit 1 }
+          if ((Get-ChildItem $other).Count -ne 1) { Write-Error "setup wrote into $other"; exit 1 }
+          if (Test-Path $uninst) { Write-Error "setup left an uninstaller after refusing $other"; exit 1 }
+          "Setup refused /DIR=$other (exit code $($p.ExitCode)) and wrote nothing there."
+
+          $p = Start-Process -FilePath $env:SETUP -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',"/LOG=$PWD\smoke-out\install.log" -PassThru -Wait
+          if ($p.ExitCode -ne 0) { Write-Error "setup exited with $($p.ExitCode)"; exit 1 }
+          foreach ($f in @("Aestra.exe", "AestraPluginHost.exe", "AestraUpdater.exe", "AestraAssets\fonts\Archivo\Archivo-Regular.ttf", "LICENSE")) {
+            if (-not (Test-Path "$app\$f")) { Write-Error "installed app has no $f"; exit 1 }
+          }
+          if (-not (Test-Path $uninst)) { Write-Error "no uninstaller outside the app folder at $uninst"; exit 1 }
+          if (-not (Test-Path "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Aestra.lnk")) { Write-Error "no Start menu shortcut"; exit 1 }
+          "Installed to $app"
+
+          $ver = "26.2.4"
+          Invoke-WebRequest "https://github.com/pal1000/mesa-dist-win/releases/download/$ver/mesa3d-$ver-release-msvc.7z" -OutFile mesa.7z
+          # Pinned: the DLLs are loaded into Aestra on the runner, so only these exact bytes are used.
+          $sha = "351fc8c8b695878ffb3eaa044b3ead08672a48b1a045e3c3e3975811df0f6695"
+          if ((Get-FileHash mesa.7z -Algorithm SHA256).Hash -ne $sha) { Write-Error "mesa.7z does not match its pinned SHA-256"; exit 1 }
+          7z x mesa.7z -omesa -y | Out-Null
+          Copy-Item mesa\x64\*.dll $app\
+          $env:GALLIUM_DRIVER = "llvmpipe"
+          $a = Start-Process -FilePath "$app\Aestra.exe" -WorkingDirectory $app -PassThru
+          Start-Sleep -Seconds 40
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+          [System.Drawing.Graphics]::FromImage($bmp).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+          $bmp.Save("smoke-out\screen.png")
+          $alive = -not $a.HasExited
+          if ($alive) { Stop-Process -Id $a.Id -Force; Start-Sleep -Seconds 3 } else { "Aestra exited with code $($a.ExitCode)" }
+          # The app writes one log per run to its per-user state folder (Source/App/RunLog.h).
+          $run = Get-ChildItem "$env:LOCALAPPDATA\Aestra\logs" -Filter "aestra-*.log" -ErrorAction SilentlyContinue | Sort-Object Name | Select-Object -Last 1
+          if (-not $run) { Write-Error "no run log in $env:LOCALAPPDATA\Aestra\logs"; exit 1 }
+          Copy-Item $run.FullName smoke-out\
+          Get-Content $run.FullName | Select-Object -Last 40
+          $log = Get-Content $run.FullName -Raw
+          if (-not $alive) { Write-Error "the installed Aestra did not stay running"; exit 1 }
+          if ($log -notmatch "OpenGL core context created") { Write-Error "no core OpenGL context in the log"; exit 1 }
+
+          # A stand-in for the producer's own files: uninstalling must leave them alone.
+          New-Item -ItemType Directory -Force "$env:APPDATA\Aestra" | Out-Null
+          Set-Content "$env:APPDATA\Aestra\keep-me.txt" "user data"
+          # While an update is running (AestraUpdater.exe, here a renamed ping.exe that lives about 20 s), the
+          # uninstaller must wait before it removes anything.
+          # A backup left by an earlier update, which uninstall removes once no update is running.
+          New-Item -ItemType Directory -Force "$app.old" | Out-Null
+          Set-Content "$app.old\from-an-update.txt" "old version"
+          Copy-Item "$env:WINDIR\System32\PING.EXE" "$env:RUNNER_TEMP\AestraUpdater.exe"
+          $updater = Start-Process "$env:RUNNER_TEMP\AestraUpdater.exe" -ArgumentList '-n','20','127.0.0.1' -WindowStyle Hidden -PassThru
+          Start-Sleep -Seconds 1
+          Start-Process -FilePath $uninst -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART'
+          Start-Sleep -Seconds 8
+          if (-not (Test-Path $app)) { Write-Error "uninstall removed $app while an update was running"; exit 1 }
+          "Uninstall is waiting for the running update, as it should."
+          $updater.WaitForExit()
+          # The uninstaller hands off to a copy of itself and returns early; give it time to finish.
+          for ($i = 0; $i -lt 60 -and (Test-Path $app); $i++) { Start-Sleep -Seconds 1 }
+          if (Test-Path $app) { Write-Error "uninstall left $app behind"; exit 1 }
+          for ($i = 0; $i -lt 30 -and (Test-Path "$app.old"); $i++) { Start-Sleep -Seconds 1 }
+          if (Test-Path "$app.old") { Write-Error "uninstall left the old update's backup behind"; exit 1 }
+          if (Test-Path "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Aestra.lnk") { Write-Error "uninstall left the Start menu shortcut"; exit 1 }
+          if (-not (Test-Path "$env:APPDATA\Aestra\keep-me.txt")) { Write-Error "uninstall removed user data"; exit 1 }
+          if (-not (Test-Path "$other\keep-me.txt")) { Write-Error "uninstall touched $other"; exit 1 }
+          "Smoke test passed: installed, ran with a core GL context, uninstalled cleanly, user data kept."
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: windows-installer-smoke-test
+          path: smoke-out
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: Aestra-${{ env.AESTRA_BUILD_VERSION }}-windows-x64
+          path: |
+            ${{ env.SETUP }}
+            ${{ env.APP_DIR }}.zip
+          if-no-files-found: error
+          retention-days: 14
+
+  linux:
+    name: Linux package
+    needs: version
+    # 22.04 (glibc 2.35) so the binary also runs on older distros, not only current ones.
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    env:
+      AESTRA_BUILD_VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+        with:
+          submodules: false
+          persist-credentials: false
+
+      - name: Fetch the VST3 SDK (plugin hosting)
+        run: |
+          git submodule update --init --depth 1 AestraAudio/External/vst3sdk
+          git -C AestraAudio/External/vst3sdk submodule update --init --depth 1 base pluginterfaces public.sdk
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential cmake ninja-build libasound2-dev libgl1-mesa-dev libx11-dev libsodium-dev libsecret-1-dev libsdl2-dev libfreetype-dev libcurl4-openssl-dev patchelf
+
+      - name: Configure (UI enabled)
+        run: |
+          set -euo pipefail
+          cmake -B build -S . -G Ninja -DCMAKE_BUILD_TYPE=Release -DAestra_CORE_MODE=ON -DAESTRA_ENABLE_UI=ON -DAESTRA_ENABLE_TESTS=OFF -DAESTRA_UPDATE_VERSION="$AESTRA_BUILD_VERSION" | tee configure.log
+          grep -q "VST3 SDK: Found" configure.log || { echo "::error::VST3 SDK missing"; exit 1; }
+          grep -q "CLAP SDK: Found" configure.log || { echo "::error::CLAP SDK missing"; exit 1; }
+          # 0.9.0-beta.1 shipped without this: no update check, sign-in or downloads on Linux.
+          grep -q "libcurl found; Aestra can go online" configure.log || { echo "::error::libcurl missing: this build could not go online"; exit 1; }
+
+      - name: Build
+        run: cmake --build build --target Aestra AestraPluginHost AestraUpdater --parallel
+
+      - name: Package
+        run: |
+          set -euo pipefail
+          out="Aestra-$AESTRA_BUILD_VERSION-linux-x64"
+          mkdir -p "$out"
+          cp build/bin/Aestra build/bin/AestraPluginHost build/bin/AestraUpdater "$out/"
+          cp -r build/bin/AestraAssets "$out/"
+          cp LICENSE installer/linux/install.sh installer/linux/aestra-256.png installer/linux/aestra-project.xml "$out/"
+          sed "s/@VERSION@/$AESTRA_BUILD_VERSION/g" "installer/READ ME FIRST.txt" > "$out/READ ME FIRST.txt"
+          chmod +x "$out/install.sh"
+          strip "$out/Aestra" "$out/AestraPluginHost" "$out/AestraUpdater"
+          # libsodium's soname differs between distros (.so.23 here, .so.26 on Arch/newer), so ship ours
+          # next to the binary and point the RPATH at it. The other libs keep stable sonames everywhere.
+          mkdir -p "$out/lib"
+          cp -L "$(ldd build/bin/Aestra | awk '/libsodium/ {print $3}')" "$out/lib/"
+          patchelf --set-rpath '$ORIGIN/lib' "$out/Aestra"
+          tar czf "$out.tar.gz" "$out"
+          python3 tools/update/check_package_size.py linux-x64 "$out.tar.gz"
+          echo "PACKAGE=$out.tar.gz" >> "$GITHUB_ENV"
+
+      # The Linux download. The AppDir holds the same folder as the tar.gz (so AestraAssets and lib/ sit beside the
+      # binary); AppRun starts it with that folder as the working directory. The AppImage is read-only, so a tester
+      # updates by downloading the next one; the logs and settings go to the per-user folders as always.
+      - name: Build the AppImage
+        run: |
+          set -euo pipefail
+          out="Aestra-$AESTRA_BUILD_VERSION-linux-x64"
+          appdir=AppDir
+          mkdir -p "$appdir/app" "$appdir/usr/share/applications" "$appdir/usr/share/mime/packages"
+          cp -a "$out"/. "$appdir/app/"
+          rm "$appdir/app/install.sh"   # the AppImage needs no installing
+          cat > "$appdir/AppRun" <<'RUN'
+          #!/bin/sh
+          here=$(dirname "$(readlink -f "$0")")
+          # The app reads argv[1] as the project; keep a relative path valid after the cd below. Only a relative
+          # path is touched, and it is not resolved, so a symlinked project keeps its own name.
+          if [ $# -gt 0 ] && [ -e "$1" ]; then
+            case "$1" in
+              /*) ;;
+              *) first="$PWD/$1"; shift; set -- "$first" "$@" ;;
+            esac
+          fi
+          cd "$here/app" || exit 1
+          exec ./Aestra "$@"
+          RUN
+          chmod +x "$appdir/AppRun"
+          cat > "$appdir/aestra.desktop" <<'DESKTOP'
+          [Desktop Entry]
+          Type=Application
+          Name=Aestra
+          Comment=Make music
+          Exec=Aestra %f
+          Icon=aestra
+          Terminal=false
+          Categories=AudioVideo;Audio;Midi;
+          MimeType=application/x-aestra-project;
+          DESKTOP
+          cp "$appdir/aestra.desktop" "$appdir/usr/share/applications/"
+          cp installer/linux/aestra-256.png "$appdir/aestra.png"
+          ln -s aestra.png "$appdir/.DirIcon"
+          cp installer/linux/aestra-project.xml "$appdir/usr/share/mime/packages/aestra.xml"
+          command -v desktop-file-validate >/dev/null || sudo apt-get install -y desktop-file-utils
+          desktop-file-validate "$appdir/aestra.desktop"
+
+          curl -fsSL -o appimagetool.AppImage "$APPIMAGETOOL_URL"
+          echo "$APPIMAGETOOL_SHA256  appimagetool.AppImage" | sha256sum -c -
+          chmod +x appimagetool.AppImage
+          curl -fsSL -o runtime-x86_64 "$APPIMAGE_RUNTIME_URL"
+          echo "$APPIMAGE_RUNTIME_SHA256  runtime-x86_64" | sha256sum -c -
+          # The runner has no FUSE, so the tool unpacks itself and runs from there.
+          ARCH=x86_64 APPIMAGE_EXTRACT_AND_RUN=1 ./appimagetool.AppImage --runtime-file runtime-x86_64 "$appdir" "$out.AppImage"
+          chmod +x "$out.AppImage"
+          ls -l "$out.AppImage"
+          echo "APPIMAGE=$out.AppImage" >> "$GITHUB_ENV"
+
+      - name: Install, check, uninstall (smoke test)
+        run: |
+          set -euo pipefail
+          work=$(mktemp -d)
+          tar xzf "$PACKAGE" -C "$work"
+          home="$work/home"; mkdir -p "$home/.local/share/Aestra"; echo "user data" > "$home/.local/share/Aestra/keep-me.txt"
+          app="$home/.local/share/aestra-app/Aestra"
+          HOME="$home" XDG_DATA_HOME= sh "$work"/Aestra-*/install.sh
+          for f in Aestra AestraPluginHost AestraUpdater install.sh aestra-256.png aestra-project.xml lib AestraAssets/fonts/Archivo/Archivo-Regular.ttf; do
+            [ -e "$app/$f" ] || { echo "::error::installed app has no $f"; exit 1; }
+          done
+          test -f "$home/.local/share/applications/studio.aestra.Aestra.desktop"
+          test -f "$home/.local/share/icons/hicolor/256x256/apps/studio.aestra.Aestra.png"
+          test -f "$home/.local/share/mime/packages/studio.aestra.Aestra.xml"
+          if command -v desktop-file-validate >/dev/null; then desktop-file-validate "$home/.local/share/applications/studio.aestra.Aestra.desktop"; fi
+          for b in Aestra AestraPluginHost AestraUpdater; do
+            if ldd "$app/$b" | grep "not found"; then echo "::error::$b has a library that does not resolve"; exit 1; fi
+          done
+          HOME="$home" XDG_DATA_HOME= sh "$app/install.sh" --uninstall
+          [ ! -e "$app" ] || { echo "::error::uninstall left the app behind"; exit 1; }
+          [ ! -e "$home/.local/share/applications/studio.aestra.Aestra.desktop" ] || { echo "::error::uninstall left the menu entry"; exit 1; }
+          [ ! -e "$home/.local/share/mime/packages/studio.aestra.Aestra.xml" ] || { echo "::error::uninstall left the .aes type"; exit 1; }
+          [ -f "$home/.local/share/Aestra/keep-me.txt" ] || { echo "::error::uninstall removed user data"; exit 1; }
+          echo "Smoke test passed: installed, libraries resolve, uninstalled cleanly, user data kept."
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: Aestra-${{ env.AESTRA_BUILD_VERSION }}-linux-x64
+          path: |
+            ${{ env.APPIMAGE }}
+            ${{ env.PACKAGE }}
+          if-no-files-found: error
+          retention-days: 14
+
+  # What a tester does: download the AppImage on a plain machine, make it executable, run it. A fresh runner has none
+  # of the build tools, only the libraries a desktop already has. No FUSE here, so the AppImage unpacks itself to run.
+  linux-appimage-check:
+    name: Linux AppImage check
+    needs: [version, linux]
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    env:
+      AESTRA_BUILD_VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: Aestra-${{ needs.version.outputs.version }}-linux-x64
+          path: dl
+
+      - name: Runtime libraries a desktop has, plus a virtual screen with software OpenGL
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb libsdl2-2.0-0 libfreetype6 libasound2 libsecret-1-0 libgl1-mesa-dri libglx-mesa0
+
+      - name: Unpack and start the AppImage (smoke test)
+        run: |
+          set -euo pipefail
+          cd dl
+          img=$(ls Aestra-*-linux-x64.AppImage)
+          chmod +x "$img"
+          export APPIMAGE_EXTRACT_AND_RUN=1
+
+          ./"$img" --appimage-extract >/dev/null
+          for f in AppRun aestra.desktop aestra.png usr/share/mime/packages/aestra.xml app/Aestra app/AestraPluginHost app/AestraUpdater app/lib app/AestraAssets/fonts/Archivo/Archivo-Regular.ttf app/LICENSE; do
+            [ -e "squashfs-root/$f" ] || { echo "::error::the AppImage has no $f"; exit 1; }
+          done
+          [ ! -e squashfs-root/app/install.sh ] || { echo "::error::install.sh should not be in the AppImage"; exit 1; }
+          grep -q "^MimeType=application/x-aestra-project;" squashfs-root/aestra.desktop || { echo "::error::the desktop entry lacks the .aes MimeType"; exit 1; }
+          grep -q '\*.aes' squashfs-root/usr/share/mime/packages/aestra.xml || { echo "::error::mime xml has no *.aes glob"; exit 1; }
+          file squashfs-root/aestra.png | grep -q "256 x 256" || { echo "::error::icon is not 256x256"; exit 1; }
+          for b in Aestra AestraPluginHost AestraUpdater; do
+            if ldd "squashfs-root/app/$b" | grep "not found"; then echo "::error::$b has a library that does not resolve"; exit 1; fi
+          done
+
+          # It can go online, and does not need libcurl just to start.
+          grep -aq "libcurl.so.4" squashfs-root/app/Aestra || { echo "::error::Aestra was built without internet support"; exit 1; }
+          if readelf -d squashfs-root/app/Aestra | grep -q "NEEDED.*libcurl"; then echo "::error::Aestra would not start on a computer without libcurl"; exit 1; fi
+
+          # Start it the way a double-click does, in a throwaway home, on software OpenGL.
+          export HOME="$PWD/home" XDG_STATE_HOME= XDG_DATA_HOME= XDG_CONFIG_HOME=
+          mkdir -p "$HOME"
+          export LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe MESA_GL_VERSION_OVERRIDE=4.5 MESA_GLSL_VERSION_OVERRIDE=450
+          # timeout ends a healthy run with 124; any other status means the app stopped by itself.
+          status=0
+          timeout 25 xvfb-run -a -s "-screen 0 1920x1080x24" ./"$img" > run.out 2>&1 || status=$?
+          cat run.out
+          log=$(ls -t "$HOME"/.local/state/aestra/aestra-*.log 2>/dev/null | head -1 || true)
+          echo "--- log: ${log:-none}"
+          [ -n "$log" ] && tail -n 40 "$log"
+          mkdir -p ../smoke-out; cp run.out ../smoke-out/; [ -z "$log" ] || cp "$log" ../smoke-out/
+          [ "$status" = 124 ] || { echo "::error::the AppImage did not stay running (exit status $status)"; exit 1; }
+          [ -n "$log" ] || { echo "::error::no log file was written"; exit 1; }
+          grep -q "SDL_GL_CreateContext Error" run.out && { echo "::error::OpenGL context could not be created"; exit 1; }
+          grep -q "\[UIState\] Applied window state" "$log" || { echo "::error::the window never came up (no window state in the log)"; exit 1; }
+          echo "Smoke test passed: unpacked, libraries resolve, ran 25 s on software OpenGL with its window up."
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: linux-appimage-smoke-test
+          path: smoke-out
+          if-no-files-found: ignore
+          retention-days: 14
+
+  # ---------------------------------------------------------------------------------------------------------------
+  # Tester walkthrough: what a tester does with the download, on a fresh runner that never saw the build, with a
+  # screenshot at every stage (uploaded as Aestra-<version>-<platform>-walkthrough). Windows clicks through the real
+  # setup wizard (license, Install, Finish with "Launch Aestra" ticked), lets the wizard start the app, closes the
+  # window, then runs the uninstaller and answers its prompts. Runners have no GPU, so a software OpenGL driver
+  # (Mesa llvmpipe) is copied into the installed folder before the wizard launches the app; a tester's PC uses its own.
+  # ---------------------------------------------------------------------------------------------------------------
+  windows-walkthrough:
+    name: Windows tester walkthrough
+    needs: [version, windows]
+    runs-on: windows-latest
+    timeout-minutes: 20
+    env:
+      AESTRA_BUILD_VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: Aestra-${{ needs.version.outputs.version }}-windows-x64
+          path: dl
+
+      - name: Fetch software OpenGL for the runner (a tester's PC has a GPU)
+        shell: pwsh
+        run: |
+          $ver = "26.2.4"
+          Invoke-WebRequest "https://github.com/pal1000/mesa-dist-win/releases/download/$ver/mesa3d-$ver-release-msvc.7z" -OutFile mesa.7z
+          # Pinned: the DLLs are loaded into Aestra on the runner, so only these exact bytes are used.
+          $sha = "351fc8c8b695878ffb3eaa044b3ead08672a48b1a045e3c3e3975811df0f6695"
+          if ((Get-FileHash mesa.7z -Algorithm SHA256).Hash -ne $sha) { Write-Error "mesa.7z does not match its pinned SHA-256"; exit 1 }
+          7z x mesa.7z -omesa -y | Out-Null
+
+      - name: Install with the wizard, open, close, uninstall (screenshots)
+        shell: powershell   # Windows PowerShell; the wizard's buttons are pressed through user32
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $out = "$PWD\walkthrough"; New-Item -ItemType Directory -Force $out | Out-Null
+          $app = "$env:LOCALAPPDATA\Programs\Aestra"
+          $uninst = "$env:LOCALAPPDATA\Aestra Studios\Uninstall\Aestra\unins000.exe"
+          Add-Content $env:GITHUB_STEP_SUMMARY "### Windows tester walkthrough ($env:AESTRA_BUILD_VERSION)`n"
+          $script:n = 0
+          function Shot([string]$what) {
+            $script:n++
+            $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+            $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+            $g = [System.Drawing.Graphics]::FromImage($bmp)
+            $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+            $file = "{0:D2}-{1}.png" -f $script:n, $what
+            $bmp.Save("$out\$file"); $g.Dispose(); $bmp.Dispose()
+            Add-Content $env:GITHUB_STEP_SUMMARY "- $file"
+            Write-Output "screenshot $file"
+          }
+          # Setup's dark style draws its own buttons, and UI Automation doesn't see them. So find the controls as plain
+          # Windows windows by their text, and press them with the message a mouse click sends (BM_CLICK).
+          Add-Type -TypeDefinition @"
+          using System; using System.Text; using System.Collections.Generic; using System.Runtime.InteropServices;
+          public static class Win {
+            delegate bool EnumProc(IntPtr h, IntPtr l);
+            [DllImport("user32.dll")] static extern bool EnumWindows(EnumProc f, IntPtr l);
+            [DllImport("user32.dll")] static extern bool EnumChildWindows(IntPtr p, EnumProc f, IntPtr l);
+            [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr h, StringBuilder s, int n);
+            [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr h, StringBuilder s, int n);
+            [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
+            [DllImport("user32.dll")] public static extern bool IsWindowEnabled(IntPtr h);
+            [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l);
+            [DllImport("user32.dll")] public static extern IntPtr SendMessage(IntPtr h, uint m, IntPtr w, IntPtr l);
+            [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+            public static string Text(IntPtr h) { var s = new StringBuilder(512); GetWindowText(h, s, 512); return s.ToString().Replace("&", ""); }
+            public static string Class(IntPtr h) { var s = new StringBuilder(256); GetClassName(h, s, 256); return s.ToString(); }
+            public static List<IntPtr> Tops() { var r = new List<IntPtr>(); EnumWindows((h, l) => { r.Add(h); return true; }, IntPtr.Zero); return r; }
+            public static List<IntPtr> Children(IntPtr p) { var r = new List<IntPtr>(); EnumChildWindows(p, (h, l) => { r.Add(h); return true; }, IntPtr.Zero); return r; }
+          }
+          "@
+          $none = [IntPtr]::Zero
+          # The visible top-level window whose title matches (Setup also owns a hidden window with the same title).
+          function TopWindow([string]$like) {
+            foreach ($h in [Win]::Tops()) { if ([Win]::IsWindowVisible($h) -and [Win]::Text($h) -like $like) { return $h } }
+            return $none
+          }
+          # Any of the given captions: Inno's own wording changes between versions ("Next >" became "Next").
+          function Control([IntPtr]$win, [string[]]$text) {
+            if ($win -eq $none) { return $none }
+            foreach ($h in [Win]::Children($win)) {
+              if ([Win]::IsWindowVisible($h) -and [Win]::IsWindowEnabled($h) -and ([Win]::Text($h) -in $text)) { return $h }
+            }
+            return $none
+          }
+          function Press([IntPtr]$h) { [void][Win]::PostMessage($h, 0x00F5, $none, $none) }               # BM_CLICK
+          function Selected([IntPtr]$h) { return [Win]::SendMessage($h, 0x00F0, $none, $none).ToInt32() -eq 1 }   # BM_GETCHECK
+          # What the window shows that can be pressed, with "(off)" for disabled ones. Logged on each change, so a failed
+          # run says which page it stopped on even when the screenshots can't be opened.
+          function Describe([IntPtr]$win) {
+            if ($win -eq $none) { return "(no window)" }
+            $parts = foreach ($h in [Win]::Children($win)) {
+              if (-not [Win]::IsWindowVisible($h) -or [Win]::Class($h) -notmatch 'Button|Check|Radio') { continue }
+              $t = [Win]::Text($h); if (-not $t) { continue }
+              $t + $(if ([Win]::IsWindowEnabled($h)) { "" } else { " (off)" })
+            }
+            if (-not $parts) { return "(nothing to press in '$([Win]::Text($win))')" }
+            return ($parts -join " | ")
+          }
+
+          try {
+            # 1. Run the downloaded setup the way a tester does: double-click, no switches.
+            $env:GALLIUM_DRIVER = "llvmpipe"   # inherited by the app the wizard starts
+            $setup = Get-ChildItem dl -Recurse -Filter "*-setup.exe" | Select-Object -First 1   # the artifact keeps it under dist\
+            if (-not $setup) { throw "the download has no setup.exe" }
+            Start-Process $setup.FullName -ArgumentList "/LOG=$out\install.log" | Out-Null
+
+            $launched = $false; $seen = ""; $tries = 0
+            for ($i = 0; $i -lt 120 -and -not $launched; $i++) {
+              Start-Sleep -Seconds 2
+              $w = TopWindow "Setup*Aestra*"   # the title has a middle dot; a wildcard keeps this file plain ASCII
+              $now = Describe $w
+              if ($now -ne $seen) { Write-Output "wizard: $now"; $seen = $now }
+              if ($w -eq $none) { continue }
+              $accept = Control $w "I accept the agreement"
+              if ($accept -ne $none -and -not (Selected $accept) -and $tries -lt 3) {
+                $tries++
+                Shot "setup-license"; Press $accept; Start-Sleep -Milliseconds 500
+                if (-not (Selected $accept)) {
+                  # The click didn't take; use the choice's keyboard shortcut (Alt+A), as a person could.
+                  [void][Win]::SetForegroundWindow($w); [System.Windows.Forms.SendKeys]::SendWait("%a")
+                }
+                continue
+              }
+              if (($e = Control $w "Install") -ne $none) { Shot "setup-ready-to-install"; Press $e; continue }
+              if (($e = Control $w "Finish") -ne $none) {
+                # Installed. Give the runner software OpenGL, then Finish with "Launch Aestra" ticked, as a tester would.
+                Copy-Item mesa\x64\*.dll $app\
+                Shot "setup-finished"
+                Press $e; $launched = $true; continue
+              }
+              if (($e = Control $w "Next >", "Next") -ne $none) { Shot "setup-next"; Press $e; continue }
+              if ($i % 4 -eq 0) { Shot "setup-working" }
+            }
+            if (-not $launched) {
+              if (Test-Path "$out\install.log") { Write-Output "--- end of install.log"; Get-Content "$out\install.log" -Tail 25 }
+              throw "the setup wizard never reached its Finish page (last seen: $seen)"
+            }
+
+            # 2. The wizard starts Aestra. Watch it open.
+            $proc = $null
+            for ($i = 0; $i -lt 30 -and -not $proc; $i++) { Start-Sleep -Seconds 1; $proc = Get-Process Aestra -ErrorAction SilentlyContinue | Select-Object -First 1 }
+            if (-not $proc) { throw "Finish did not start Aestra" }
+            Start-Sleep -Seconds 5;  Shot "app-starting"
+            Start-Sleep -Seconds 10; Shot "app-open"
+            Start-Sleep -Seconds 15; Shot "app-after-30s"
+            if ($proc.HasExited) { throw "Aestra stopped by itself (exit code $($proc.ExitCode))" }
+
+            # 3. Close the window like a tester (the X button), not by killing it.
+            $null = $proc.CloseMainWindow()
+            for ($i = 0; $i -lt 20 -and -not $proc.HasExited; $i++) { Start-Sleep -Seconds 1 }
+            Shot "app-closed"
+            if (-not $proc.HasExited) {
+              Write-Output "::warning::Aestra was still running 20 s after its window was asked to close; see app-closed.png"
+              Stop-Process -Id $proc.Id -Force; Start-Sleep -Seconds 3
+            }
+            $run = Get-ChildItem "$env:LOCALAPPDATA\Aestra\logs" -Filter "aestra-*.log" -ErrorAction SilentlyContinue | Sort-Object Name | Select-Object -Last 1
+            if (-not $run) { throw "no run log in $env:LOCALAPPDATA\Aestra\logs" }
+            Copy-Item $run.FullName $out\
+            if ((Get-Content $run.FullName -Raw) -notmatch "OpenGL core context created") { throw "no core OpenGL context in the log" }
+
+            # 4. Uninstall the way Windows does it (Settings > Apps runs this same uninstaller) and answer its prompts.
+            New-Item -ItemType Directory -Force "$env:APPDATA\Aestra" | Out-Null
+            Set-Content "$env:APPDATA\Aestra\keep-me.txt" "user data"
+            Start-Process $uninst | Out-Null
+            $done = $false; $stuck = 0; $enters = 0
+            for ($i = 0; $i -lt 60 -and -not $done; $i++) {
+              Start-Sleep -Seconds 2
+              $w = TopWindow "Aestra Uninstall*"
+              if ($w -eq $none) { continue }
+              $now = Describe $w
+              if ($now -ne $seen) { Write-Output "uninstall: $now"; $seen = $now }
+              if (($e = Control $w "Yes") -ne $none) { Shot "uninstall-confirm"; Press $e; continue }
+              if (($e = Control $w "OK") -ne $none)  { Shot "uninstall-done"; Press $e; $done = $true; continue }
+              # A message box drawn without its own button windows: Enter takes its default (Yes, then OK).
+              $stuck++
+              if ($stuck -ge 3) {
+                Shot "uninstall-prompt"; [void][Win]::SetForegroundWindow($w); [System.Windows.Forms.SendKeys]::SendWait("{ENTER}")
+                $stuck = 0; $enters++
+                if ($enters -ge 2) { $done = $true }
+              }
+            }
+            if (-not $done) { throw "the uninstaller never said it was done (last seen: $seen)" }
+            for ($i = 0; $i -lt 30 -and (Test-Path $app); $i++) { Start-Sleep -Seconds 1 }
+            if (Test-Path $app) { throw "uninstall left $app behind" }
+            if (Test-Path "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Aestra.lnk") { throw "uninstall left the Start menu shortcut" }
+            if (-not (Test-Path "$env:APPDATA\Aestra\keep-me.txt")) { throw "uninstall removed user data" }
+            Add-Content $env:GITHUB_STEP_SUMMARY "`nPassed: installed with the wizard, opened, closed, uninstalled; user data kept."
+          } catch {
+            Shot "failure"
+            Add-Content $env:GITHUB_STEP_SUMMARY "`nFailed: $($_.Exception.Message)"
+            Write-Output "::error::$($_.Exception.Message)"
+            exit 1
+          }
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: Aestra-${{ needs.version.outputs.version }}-windows-walkthrough
+          path: walkthrough
+          if-no-files-found: ignore
+          retention-days: 14
+
+  # Linux: a fresh Ubuntu 22.04 runner (Xvfb on 24.04 offers no GLX visual Aestra can use), a virtual screen, and the
+  # two ways a tester starts Aestra: the AppImage (make executable, run) and the tar.gz (install.sh, then the app-menu entry).
+  windows-display-scale:
+    name: Windows clicks at ${{ matrix.scale }} %
+    needs: [version, windows]
+    runs-on: windows-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        scale: [125, 150]
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+        with:
+          submodules: false
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: Aestra-${{ needs.version.outputs.version }}-windows-x64
+          path: dl
+      - name: Unpack, with software OpenGL for the runner
+        shell: pwsh
+        run: |
+          $ver = "26.2.4"
+          Invoke-WebRequest "https://github.com/pal1000/mesa-dist-win/releases/download/$ver/mesa3d-$ver-release-msvc.7z" -OutFile mesa.7z
+          # Pinned: the DLLs are loaded into Aestra on the runner, so only these exact bytes are used.
+          $sha = "351fc8c8b695878ffb3eaa044b3ead08672a48b1a045e3c3e3975811df0f6695"
+          if ((Get-FileHash mesa.7z -Algorithm SHA256).Hash -ne $sha) { Write-Error "mesa.7z does not match its pinned SHA-256"; exit 1 }
+          7z x mesa.7z -omesa -y | Out-Null
+          Expand-Archive (Get-ChildItem dl -Recurse -Filter "*-windows-x64.zip" | Select-Object -First 1).FullName app
+          Copy-Item mesa\x64\*.dll app\
+      - name: Click the tabs
+        run: python tools/ci/windows_click_check.py --app app --scale ${{ matrix.scale }} --out click-check
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: windows-clicks-${{ matrix.scale }}
+          path: click-check
+          if-no-files-found: ignore
+          retention-days: 14
+
+  linux-walkthrough:
+    name: Linux tester walkthrough
+    needs: [version, linux]
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    env:
+      AESTRA_BUILD_VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: Aestra-${{ needs.version.outputs.version }}-linux-x64
+          path: dl
+
+      - name: A desktop's runtime libraries, a virtual screen and a screenshot tool
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb imagemagick desktop-file-utils \
+            libsdl2-2.0-0 libfreetype6 libasound2 libsecret-1-0 libgl1-mesa-dri libglx-mesa0
+
+      - name: AppImage and tar.gz, start to finish (screenshots)
+        run: |
+          set -uo pipefail
+          out="$PWD/walkthrough"; mkdir -p "$out"
+          echo "### Linux tester walkthrough ($AESTRA_BUILD_VERSION)" >> "$GITHUB_STEP_SUMMARY"
+          Xvfb :99 -screen 0 1920x1080x24 +extension GLX & sleep 2
+          export DISPLAY=:99 LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe MESA_GL_VERSION_OVERRIDE=4.5 MESA_GLSL_VERSION_OVERRIDE=450
+          n=0
+          shot() { n=$((n+1)); f=$(printf '%02d-%s.png' "$n" "$1"); import -window root "$out/$f"; echo "- $f" >> "$GITHUB_STEP_SUMMARY"; }
+          fail() { shot failure; echo "Failed: $1" >> "$GITHUB_STEP_SUMMARY"; echo "::error::$1"; exit 1; }
+          # Start a program, screenshot it opening, check it is still up and its window came up, then close it.
+          # It runs in a process group of its own: the AppImage runtime forks Aestra and does not pass SIGTERM on, so
+          # the whole group is checked and closed, and nothing is left on the screen for the next walkthrough.
+          watch_app() {  # $1 = label, $2 = home used, rest = command
+            label=$1; h=$2; shift 2
+            ( cd "${APP_CWD:-$PWD}" && exec setsid "$@" ) > "$out/$label.out" 2>&1 & pid=$!
+            sleep 5;  shot "$label-starting"
+            sleep 10; shot "$label-open"
+            sleep 10; shot "$label-after-25s"
+            kill -0 -- "-$pid" 2>/dev/null || { cat "$out/$label.out"; fail "$label: Aestra stopped by itself"; }
+            kill -TERM -- "-$pid"; for i in $(seq 20); do kill -0 -- "-$pid" 2>/dev/null || break; sleep 1; done
+            kill -0 -- "-$pid" 2>/dev/null && { echo "::warning::$label: Aestra still running 20 s after SIGTERM"; kill -KILL -- "-$pid"; }
+            wait "$pid" 2>/dev/null || true
+            log=$(ls -t "$h"/.local/state/aestra/aestra-*.log 2>/dev/null | head -1)
+            [ -n "$log" ] || fail "$label: no run log written"
+            cp "$log" "$out/$label-$(basename "$log")"
+            grep -q "\[UIState\] Applied window state" "$log" || fail "$label: the window never came up"
+          }
+
+          # 1. AppImage: download, make executable, run it. Runners have no FUSE, so the runtime unpacks instead of mounting.
+          export HOME="$RUNNER_TEMP/home-appimage"; mkdir -p "$HOME/Downloads"
+          cp dl/Aestra-*-linux-x64.AppImage "$HOME/Downloads/"
+          img=$(ls "$HOME"/Downloads/Aestra-*-linux-x64.AppImage)
+          chmod +x "$img"
+          APPIMAGE_EXTRACT_AND_RUN=1 APP_CWD="$HOME/Downloads" watch_app appimage "$HOME" "$img"
+
+          # 2. tar.gz: extract, run install.sh, start Aestra with the command its app-menu entry gives, uninstall.
+          export HOME="$RUNNER_TEMP/home-tarball"; mkdir -p "$HOME/Downloads"
+          tar -xzf dl/Aestra-*-linux-x64.tar.gz -C "$HOME/Downloads"
+          inst=$(find "$HOME/Downloads" -name install.sh | head -1)
+          [ -n "$inst" ] || fail "the tar.gz has no install.sh"
+          sh "$inst" > "$out/install.out" 2>&1 || { cat "$out/install.out"; fail "install.sh failed"; }
+          cat "$out/install.out"
+          entry="$HOME/.local/share/applications/studio.aestra.Aestra.desktop"
+          desktop-file-validate "$entry" || fail "the app-menu entry does not validate"
+          cp "$entry" "$out/"
+          exec_line=$(sed -n 's/^Exec=//p' "$entry" | sed 's/ %f$//; s/%%/%/g')
+          eval "set -- $exec_line"
+          APP_CWD=$(sed -n 's/^Path=//p' "$entry") watch_app menu-entry "$HOME" "$@"
+          # Aestra keeps preferences in ~/.local/share/Aestra and the plugin cache in ~/.local/share/AESTRA.
+          for d in Aestra AESTRA; do mkdir -p "$HOME/.local/share/$d"; echo data > "$HOME/.local/share/$d/keep-me.txt"; done
+          sh "$HOME/.local/share/aestra-app/Aestra/install.sh" --uninstall > "$out/uninstall.out" 2>&1 || fail "install.sh --uninstall failed"
+          cat "$out/uninstall.out"
+          [ ! -e "$HOME/.local/share/aestra-app/Aestra" ] || fail "uninstall left the app folder"
+          [ ! -e "$entry" ] || fail "uninstall left the app-menu entry"
+          for d in Aestra AESTRA; do [ -e "$HOME/.local/share/$d/keep-me.txt" ] || fail "uninstall removed user data in ~/.local/share/$d"; done
+          [ -e "$HOME/.local/state/aestra" ] || fail "uninstall removed the run logs"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "Passed: the AppImage ran; the tar.gz installed, its app-menu entry validated and its command opened Aestra, and it uninstalled." >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: Aestra-${{ needs.version.outputs.version }}-linux-walkthrough
+          path: walkthrough
+          if-no-files-found: ignore
+          retention-days: 14
+
+  # Puts the build on the public stable channel. Runs only when the owner asks for it by hand, from develop, main or a
+  # release branch, and only after both installers passed their smoke tests and tester walkthroughs. Each file is uploaded
+  # before the feed or link that names it, so nothing ever points at a missing file. The installers go first: the
+  # Worker refuses an installer pointer older than the live one, so a stale re-run of an older build stops there,
+  # before it can touch the in-app update feeds. A failure part-way can leave one platform on the new build and the
+  # other on the previous one: re-run this job to finish (uploading the same files again succeeds; the Worker refuses
+  # only different bytes under a published name).
+  publish:
+    name: Publish to the stable channel
+    needs: [version, windows, linux, linux-appimage-check, windows-walkthrough, windows-display-scale, linux-walkthrough]
+    if: >-
+      github.event_name == 'workflow_dispatch' && inputs.publish == 'stable' &&
+      (github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/release/'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    concurrency:
+      group: publish-stable
+      cancel-in-progress: false
+    env:
+      AESTRA_BUILD_VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+        with:
+          submodules: false
+          persist-credentials: false
+
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: Aestra-${{ needs.version.outputs.version }}-*-x64   # the two build artifacts, not the walkthroughs
+          path: artifacts
+
+      - name: Find the files
+        run: |
+          set -euo pipefail
+          v="$AESTRA_BUILD_VERSION"
+          one() { # exactly one file with this name under artifacts/ (errors go to stderr: stdout is the answer)
+            local hits; hits=$(find artifacts -type f -name "$1")
+            [ "$(printf '%s\n' "$hits" | grep -c .)" = 1 ] || { echo "::error::expected one $1, found: ${hits:-none}" >&2; exit 1; }
+            printf '%s' "$hits"
+          }
+          # Plain assignments, so a missing file stops the step (set -e does not see a failure inside echo's arguments).
+          win_zip=$(one "Aestra-$v-windows-x64.zip")
+          win_setup=$(one "Aestra-$v-windows-x64-setup.exe")
+          linux_tgz=$(one "Aestra-$v-linux-x64.tar.gz")
+          linux_appimage=$(one "Aestra-$v-linux-x64.AppImage")
+          {
+            echo "WIN_ZIP=$win_zip"
+            echo "WIN_SETUP=$win_setup"
+            echo "LINUX_TGZ=$linux_tgz"
+            echo "LINUX_APPIMAGE=$linux_appimage"
+          } >> "$GITHUB_ENV"
+          find artifacts -type f -exec ls -l {} +
+
+      - name: Publish (update.aestra.studio, stable channel)
+        env:
+          AESTRA_UPDATE_SIGNING_KEY: ${{ secrets.AESTRA_UPDATE_SIGNING_KEY }}
+          AESTRA_UPDATE_UPLOAD_KEY: ${{ secrets.AESTRA_UPDATE_UPLOAD_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "$AESTRA_UPDATE_SIGNING_KEY" ] || [ -z "$AESTRA_UPDATE_UPLOAD_KEY" ]; then
+            echo "::error::AESTRA_UPDATE_SIGNING_KEY and AESTRA_UPDATE_UPLOAD_KEY must be set to publish"; exit 1
+          fi
+          export AESTRA_UPDATE_PUBLIC_KEY="$(tr -d ' \n' < AestraLicense/update_public_key.hex)"
+          pip install --quiet cryptography
+          v="$AESTRA_BUILD_VERSION"
+          printf 'Aestra %s (%s)\n' "$v" "$(git log -1 --format=%s)" > notes.txt
+          # Installers first: a stale (older) run is refused here, before the feeds are written.
+          tools/update/publish_installer.sh windows-x64 "$v" "$WIN_SETUP"
+          tools/update/publish_installer.sh linux-x64 "$v" "$LINUX_APPIMAGE"
+          tools/update/publish.sh stable windows-x64 "$v" "$WIN_ZIP" notes.txt
+          tools/update/publish.sh stable linux-x64 "$v" "$LINUX_TGZ" notes.txt
+
+      - name: Check the public links
+        run: |
+          set -euo pipefail
+          for p in windows linux; do
+            url=$(curl -sS -o /dev/null -w '%{redirect_url}' "https://update.aestra.studio/download/$p")
+            case "$url" in *"$AESTRA_BUILD_VERSION"*) echo "$p -> $url" ;; *) echo "::error::/download/$p points at '$url'"; exit 1 ;; esac
+            code=$(curl -sS -o /dev/null -w '%{http_code}' -I "$url")
+            [ "$code" = 200 ] || { echo "::error::$url answers HTTP $code"; exit 1; }
+          done

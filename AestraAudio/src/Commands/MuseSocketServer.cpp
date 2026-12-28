@@ -37,6 +37,7 @@ static constexpr SocketHandle kInvalidSocket = -1;
 #include <mutex>
 #include <thread>
 #include <unordered_map>
+#include <unordered_set>
 #include <vector>
 
 namespace Aestra {
@@ -84,6 +85,7 @@ constexpr int kSendFlags = 0;
 constexpr size_t kMaxLineBytes = 1 << 20;         // one request line
 constexpr size_t kMaxClientWriteBytes = 1 << 20;  // unsent responses per client
 constexpr size_t kMaxInboxRequests = 256;         // queued, not yet executed
+constexpr size_t kMaxQueuedPerClient = 32;        // per-client share of the shared inbox
 
 
 constexpr size_t kMaxAuthFailures = 3;            // unauthorized requests before the client is dropped
@@ -250,16 +252,20 @@ struct MuseSocketServer::Impl {
     std::mutex mutex;
     std::deque<std::pair<uint64_t, std::string>> inbox;  // client -> request line
     std::deque<std::pair<uint64_t, std::string>> outbox; // client -> response line
+    std::unordered_set<uint64_t> awaitingReply;          // clients with a deferred reply outstanding
+    uint64_t generation = 0;                             // bumped by start() and stop(); late replies check it
 
     void ioLoop() {
         while (running.load(std::memory_order_relaxed)) {
-            // Backpressure (#1271): while the inbox is full, stop reading from
-            // every client. Unread bytes stay in the kernel receive buffer, so
-            // a flooding client is slowed by TCP rather than by our memory.
-            bool inboxHasRoom;
+            std::unordered_map<uint64_t, size_t> queuedByClient;
+            size_t inboxSize = 0;
             {
                 std::lock_guard<std::mutex> lock(mutex);
-                inboxHasRoom = inbox.size() < kMaxInboxRequests;
+                inboxSize = inbox.size();
+                for (const auto& [id, request] : inbox) {
+                    (void)request;
+                    ++queuedByClient[id];
+                }
             }
 
             fd_set readSet;
@@ -269,7 +275,9 @@ struct MuseSocketServer::Impl {
             FD_SET(listenSocket, &readSet);
             SocketHandle maxFd = listenSocket;
             for (const auto& [clientId, client] : clients) {
-                if (inboxHasRoom) FD_SET(client.socket, &readSet);
+                if (!client.authenticated ||
+                    (inboxSize < kMaxInboxRequests && queuedByClient[clientId] < kMaxQueuedPerClient))
+                    FD_SET(client.socket, &readSet);
                 // Wake as soon as a client with pending output can take more.
                 if (!client.writeBuffer.empty()) FD_SET(client.socket, &writeSet);
                 if (client.socket > maxFd) maxFd = client.socket;
@@ -312,7 +320,7 @@ struct MuseSocketServer::Impl {
                     disconnected.push_back(clientId); // never authenticated: do not hold a slot
                     continue;
                 }
-                if (!client.closeWhenFlushed && inboxHasRoom && ready > 0 && FD_ISSET(client.socket, &readSet)) {
+                if (!client.closeWhenFlushed && ready > 0 && FD_ISSET(client.socket, &readSet)) {
                     char chunk[4096];
                     const auto received = ::recv(client.socket, chunk, sizeof(chunk), 0);
                     if (received == 0 || (received < 0 && !wouldBlock())) {
@@ -337,6 +345,13 @@ struct MuseSocketServer::Impl {
                     {
                         std::lock_guard<std::mutex> lock(mutex);
                         if (inbox.size() >= kMaxInboxRequests) break;
+                        size_t clientQueued = 0;
+                        for (const auto& [id, request] : inbox) {
+                            (void)request;
+                            if (id == clientId)
+                                ++clientQueued;
+                        }
+                        if (clientQueued >= kMaxQueuedPerClient) break;
                         std::string line = client.readBuffer.substr(0, newline);
                         client.readBuffer.erase(0, newline + 1);
                         if (!line.empty() && line.back() == '\r') line.pop_back();
@@ -473,6 +488,13 @@ bool MuseSocketServer::start(uint16_t port, std::string& outError) {
         return false;
     }
 
+    {
+        std::lock_guard<std::mutex> lock(m_impl->mutex);
+        ++m_impl->generation; // replies owed to an earlier run are void
+        m_impl->awaitingReply.clear();
+        m_impl->outbox.clear();
+        m_impl->inbox.clear();
+    }
     m_impl->running.store(true, std::memory_order_relaxed);
     m_impl->ioThread = std::thread([impl = m_impl.get()]() { impl->ioLoop(); });
     Log::info("[MuseSocket] listening on 127.0.0.1:" + std::to_string(m_impl->boundPort) +
@@ -482,6 +504,11 @@ bool MuseSocketServer::start(uint16_t port, std::string& outError) {
 
 void MuseSocketServer::stop() {
     if (!m_impl->running.exchange(false, std::memory_order_relaxed)) return;
+    {
+        std::lock_guard<std::mutex> lock(m_impl->mutex);
+        ++m_impl->generation; // a reply still in flight finds this and is dropped
+        m_impl->awaitingReply.clear();
+    }
     if (m_impl->ioThread.joinable()) m_impl->ioThread.join();
     closeSocket(m_impl->listenSocket);
     m_impl->listenSocket = kInvalidSocket;
@@ -503,22 +530,41 @@ bool MuseSocketServer::isRunning() const {
 
 size_t MuseSocketServer::processPending(MuseService& service) {
     // At most kMaxRequestsPerFrame per call; the rest wait for the next frame,
-    // so a backlog can never monopolise one frame. Order per client is kept.
-    std::deque<std::pair<uint64_t, std::string>> requests;
-    {
-        std::lock_guard<std::mutex> lock(m_impl->mutex);
-        while (!m_impl->inbox.empty() && requests.size() < kMaxRequestsPerFrame) {
-            requests.push_back(std::move(m_impl->inbox.front()));
-            m_impl->inbox.pop_front();
+    // so a backlog can never monopolise one frame. Order per client is kept: a
+    // client with a reply outstanding has its later lines skipped (left queued,
+    // in order) until that reply lands.
+    size_t processed = 0;
+    while (processed < kMaxRequestsPerFrame) {
+        uint64_t clientId = 0;
+        std::string line;
+        uint64_t generation = 0;
+        {
+            std::lock_guard<std::mutex> lock(m_impl->mutex);
+            auto it = m_impl->inbox.begin();
+            while (it != m_impl->inbox.end() && m_impl->awaitingReply.count(it->first) != 0) ++it;
+            if (it == m_impl->inbox.end()) break;
+            clientId = it->first;
+            line = std::move(it->second);
+            m_impl->inbox.erase(it);
+            m_impl->awaitingReply.insert(clientId);
+            generation = m_impl->generation;
         }
+        ++processed;
+
+        std::weak_ptr<Impl> weak = m_impl;
+        service.handleRequestDeferred(line, [weak, clientId, generation](std::string response) {
+            const std::shared_ptr<Impl> impl = weak.lock();
+            if (!impl) return; // server destroyed
+            response += '\n';
+            std::lock_guard<std::mutex> lock(impl->mutex);
+            if (impl->generation != generation) return; // stopped (or restarted) since
+            impl->awaitingReply.erase(clientId);
+            // The IO loop picks the outbox up within its 50 ms select timeout;
+            // a client that has gone is skipped there.
+            impl->outbox.emplace_back(clientId, std::move(response));
+        });
     }
-    for (auto& [clientId, line] : requests) {
-        std::string response = service.handleRequest(line);
-        response += '\n';
-        std::lock_guard<std::mutex> lock(m_impl->mutex);
-        m_impl->outbox.emplace_back(clientId, std::move(response));
-    }
-    return requests.size();
+    return processed;
 }
 
 } // namespace Audio

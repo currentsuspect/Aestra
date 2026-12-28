@@ -7,6 +7,7 @@
 // brings back the SAME lane and clip ids.
 
 #include "Commands/SetCompRangeCommand.h"
+#include "Models/TakeNames.h"
 
 #include "Commands/CommandRegistry.h"
 #include "Commands/CreateLaneCommand.h"
@@ -78,8 +79,31 @@ void testFirstSwipeMakesTheMasterLane() {
     check(r.lane(r.take1)->muted && r.lane(r.take2)->muted && !r.lane(master)->muted, "TakesGoSilentMasterPlays");
     check(r.track().activeLaneId == r.take1, "TheArmedLaneStaysTheArmedLane");
     check(r.lane(master)->clips[0].name == "Take 2", "MasterPieceIsNamedForItsTake");
+    check(r.lane(master)->name == "Vox", "TheRowKeepsTheTracksName");
     check(r.track().primaryLaneId() == master && r.track().takeLanesNewestFirst() == std::vector<PlaylistLaneID>({r.take2, r.take1}),
           "TheMasterLeadsAndTakesFollowNewestFirst");
+}
+
+// The comp lane sits among the track's lanes, and it used to be counted: a take recorded after the first swipe was
+// "Take 4" in the comp and Lane 3 beside it.
+void testTheCompIsNotCountedAsATake() {
+    Rig r;
+    r.swipe(0, 16, r.take1).execute();
+    auto& pl = r.tm.getPlaylistModel();
+    CreateLaneCommand late(pl, "track_1_take_20261101_050456_420_2");
+    late.execute();
+    r.tm.attachLaneToTrack(r.trackId, late.getLaneId());
+    ClipInstance c;
+    c.id = ClipInstanceID::generate();
+    c.name = "track_1_take_20261101_050456_420_2";
+    c.durationBeats = 16;
+    c.sourceId = 3;
+    pl.addClip(late.getLaneId(), c);
+    r.swipe(4, 8, late.getLaneId()).execute();
+    const auto& clips = r.lane(r.track().compLaneId)->clips;
+    check(clips.size() == 3 && clips[1].name == "Take 3", "ATakeRecordedAfterTheCompKeepsItsOwnNumber");
+    check(takeLaneName(r.track(), *r.lane(late.getLaneId())) == "Take 3", "TheLaneSaysTheSameNumber");
+    check(nextTakeName(pl, r.track()) == "Take 4", "TheNextRecordingIsOnePast");
 }
 
 void testSecondSwipeReusesTheMaster() {
@@ -160,6 +184,7 @@ void testMuseVerb() {
 
 int main() {
     testFirstSwipeMakesTheMasterLane();
+    testTheCompIsNotCountedAsATake();
     testSecondSwipeReusesTheMaster();
     testUndoAndRedo();
     testRefusals();

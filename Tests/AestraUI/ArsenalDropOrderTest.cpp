@@ -18,6 +18,7 @@
 #include "NUIDragDrop.h"
 #include "UnitRow.h"
 
+#include <functional>
 #include <iostream>
 #include <memory>
 #include <string>
@@ -106,6 +107,40 @@ void testArsenalOpensUnderStillPointer() {
     check(rig.loadedPath == rig.data.filePath, "B: it loads into Arsenal");
 }
 
+// Rolled up, Arsenal is its title bar: a drop on that is Arsenal's, one below it goes to what shows there (review, #1709).
+void testRolledUpArsenal() {
+    for (const bool onTitle : {true, false}) {
+        Rig rig;
+        rig.arsenal->setMinimized(true);
+        auto& dnd = NUIDragDropManager::getInstance();
+        const NUIPoint at{600.0f, onTitle ? 100.0f : 600.0f};
+        dnd.beginDrag(rig.data, {150.0f, 464.0f}, nullptr);
+        dnd.updateDrag({190.0f, 464.0f});
+        dnd.updateDrag(at);
+        dnd.endDrag(at);
+        check(rig.timeline->dropped != onTitle, onTitle ? "R: a drop on the title bar does not reach the timeline" : "R: one below it does");
+    }
+}
+
+// Owner, 2026-12-22: "I can't drag and drop MIDI". A .mid lands in Arsenal like a sound does, on a row or on the floor.
+void testMidiDropsIntoArsenal() {
+    Rig rig;
+    rig.data.type = DragDataType::MidiClip;
+    rig.data.filePath = "/tmp/Flow Test - keys.mid";
+    auto& dnd = NUIDragDropManager::getInstance();
+    dnd.beginDrag(rig.data, {150.0f, 464.0f}, nullptr);
+    dnd.updateDrag({800.0f, 600.0f});
+    check(dnd.getCurrentFeedback() == DropFeedback::Copy, "M: Arsenal says yes to a MIDI file");
+    dnd.endDrag({800.0f, 600.0f});
+    check(!rig.timeline->dropped && rig.loadedPath == rig.data.filePath, "M: and takes it");
+
+    UnitRow row(rig.tm, rig.tm->getUnitManager(), 7, Aestra::Audio::PatternID{});
+    Aestra::Audio::UnitID onto = 0;
+    row.setOnSampleDropped([&](Aestra::Audio::UnitID unit, const std::string&) { onto = unit; });
+    check(row.onDragEnter(rig.data, {}) == DropFeedback::Copy && row.onDrop(rig.data, {}).accepted && onto == 7,
+          "M: a row takes it for its own unit");
+}
+
 // A plugin dropped on Arsenal is only accepted once the load worked; a failed load refuses the drop and says why.
 void testPluginDropResult() {
     Rig rig;
@@ -133,12 +168,38 @@ void testPluginDropResult() {
     check(accepted.accepted, "D: a good load accepts the drop");
 }
 
+// The loader remembers the sound a unit had, so a failed load and an undo can put it back. It can only do that if
+// nothing has touched the unit before it runs: the row used to rename and enable it first (owner's pass, 22 Dec 2026).
+void testReplacingASoundLeavesTheUnitToTheLoader() {
+    Rig rig;
+    auto& units = rig.tm->getUnitManager();
+    const auto id = units.createUnit("Kick - Deep");
+    units.setUnitEnabled(id, false);
+    rig.arsenal->refreshUnits();
+    std::string nameAtLoad;
+    bool enabledAtLoad = true;
+    rig.arsenal->setOnSampleDroppedToUnit([&](Aestra::Audio::UnitID unit, const std::string&) {
+        nameAtLoad = units.getUnit(unit)->name;
+        enabledAtLoad = units.getUnit(unit)->isEnabled;
+    });
+    const std::function<void(NUIComponent&)> dropOnRow = [&](NUIComponent& node) {
+        if (auto* row = dynamic_cast<UnitRow*>(&node); row && row->getUnitId() == id) row->onDrop(rig.data, {800.0f, 300.0f});
+        else for (const auto& child : std::vector<std::shared_ptr<NUIComponent>>(node.getChildren())) dropOnRow(*child);
+    };
+    dropOnRow(*rig.arsenal);
+    check(nameAtLoad == "Kick - Deep", "E: the loader sees the unit's own name");
+    check(!enabledAtLoad, "E: and whether it was on");
+}
+
 } // namespace
 
 int main() {
     std::cout << "ArsenalDropOrderTest\n";
     testMoveOverArsenal();
+    testRolledUpArsenal();
     testArsenalOpensUnderStillPointer();
+    testMidiDropsIntoArsenal();
     testPluginDropResult();
+    testReplacingASoundLeavesTheUnitToTheLoader();
     return g_failures == 0 ? 0 : 1;
 }

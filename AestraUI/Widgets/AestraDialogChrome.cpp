@@ -50,7 +50,7 @@ NUIRect drawDialogChrome(NUIRenderer& renderer, const DialogChrome& chrome)
         // Esc and Cancel are the way out; the close mark stays quiet, never a red alarm.
         const NUIRect closeBtn = dialogCloseButtonRect(b);
         if (chrome.closeHovered)
-            renderer.fillRoundedRect(closeBtn, Depth::Radius::pill(closeBtn.height), theme.getColor("hover"));
+            renderer.fillRoundedRect(closeBtn, Depth::Radius::button(closeBtn.height), theme.getColor("hover"));
         const float cx = closeBtn.x + closeBtn.width * 0.5f;
         const float cy = closeBtn.y + closeBtn.height * 0.5f;
         constexpr float d = 4.5f;

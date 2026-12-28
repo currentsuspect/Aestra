@@ -170,9 +170,12 @@ int main() {
     // The note the app reads next time.
     {
         World w;
-        writeResultFile(w.root / "u" / "last.json", "0.8.1", "0.8.2", false, true, "said \"no\"\nnewline");
+        writeResultFile(w.root / "u" / "last.json", "0.8.1", "0.8.2", "/home/u/.local/share/aestra-app/Aestra", false, true, "said \"no\"\nnewline");
         const std::string text = slurp(w.root / "u" / "last.json");
         check(text.find("\"ok\":false") != std::string::npos && text.find("\"rolledBack\":true") != std::string::npos && text.find("\\\"no\\\"\\nnewline") != std::string::npos, "the result file is valid and escaped");
+        check(text.find("\"appDir\":\"/home/u/.local/share/aestra-app/Aestra\"") != std::string::npos, "the result file names the folder it updated");
+        writeResultFile(w.root / "u" / "odd.json", "0.8.1", "0.8.2", std::string("/home/u/odd\x01" "dir/Aestra"), true, false, "updated");
+        check(slurp(w.root / "u" / "odd.json").find("odd\\u0001dir") != std::string::npos, "a control byte in the folder is kept as \\u0001, not replaced");
     }
 
     if (g_failures == 0) std::cout << "updater apply: all checks passed\n";

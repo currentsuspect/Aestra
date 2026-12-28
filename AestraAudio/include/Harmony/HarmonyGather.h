@@ -6,6 +6,8 @@
 #include "Harmony/HarmonyAnalysis.h"
 #include "Models/PatternSource.h"
 
+#include <cstdint>
+#include <functional>
 #include <vector>
 
 namespace Aestra {
@@ -21,10 +23,12 @@ std::vector<HarmonyNote> gatherPatternNotes(const PatternSource& pattern);
 /**
  * Every MIDI pattern clip on the timeline, at its arranged position, across every unit. Muted lanes and muted
  * clips are skipped. A clip longer than its pattern repeats the pattern; a shorter one cuts it. When toBeat >
- * fromBeat only notes overlapping [fromBeat, toBeat) are returned, clipped to it.
+ * fromBeat only notes overlapping [fromBeat, toBeat) are returned, clipped to it. `speaks`, when given, picks the
+ * units whose notes are wanted, by unit id.
  */
 std::vector<HarmonyNote> gatherArrangementNotes(TrackManager& tracks, double fromBeat = 0.0,
-                                                double toBeat = 0.0);
+                                                double toBeat = 0.0,
+                                                const std::function<bool(uint64_t)>& speaks = {});
 
 } // namespace Harmony
 } // namespace Audio

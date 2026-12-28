@@ -3,12 +3,14 @@
 
 #include "MixerMath.h"
 #include "Events/Connection.h"
+#include "../Core/SelectionModel.h"
 #include "MeterSnapshot.h"
 #include "ChannelSlotMap.h"
 #include "TrackManager.h"
 #include "Commands/CommandHistory.h"
 #include "Commands/PluginCommands.h"
 #include <memory>
+#include <optional>
 #include <vector>
 #include <string>
 #include <unordered_map>
@@ -52,7 +54,7 @@ struct ChannelViewModel {
     bool soloed{false};                  ///< Solo state
     bool armed{false};                   ///< Record arm state
     bool monitored{false};               ///< Input monitor state
-    int inputChannelIndex{-1};           ///< Input channel index (0-based, -1 = none)
+    int inputChannelIndex{-1};           ///< Input channel index (see InputSelection: one input, a pair, Auto or None)
     float inputPeak{0.0f};               ///< Smoothed live hardware-input peak (0..1)
     std::string inputSourceName{"None"}; ///< Human-readable current input source
 
@@ -65,6 +67,7 @@ struct ChannelViewModel {
         bool pendingRemoval{false}; // UI has requested removal, waiting for engine
         float mix{1.0f};
         bool isEmpty{true};
+        bool stopped{false}; ///< the plugin crashed and waits for a restart
     };
     std::vector<InsertViewModel> inserts; // Fixed size usually, or dynamic
     int fxCount{0};                      ///< Number of insert effects
@@ -110,6 +113,7 @@ struct ChannelViewModel {
         bool sidechainOnly{false};
     };
     std::vector<SendViewModel> sends;
+    std::optional<Audio::MixerChannel::RoutingPosition> routingPosition; ///< the user's place for its box in the routing graph
 
     /// What the channel is to the others (V81-M1): a Bus when other channels route their main output into it,
     /// a Return when other channels send to it, else a plain Track. A bus that also receives sends stays a Bus.
@@ -258,8 +262,19 @@ public:
      * @brief Set selected channel by ID.
      *
      * @param id Channel ID, or -1 to clear selection
+     * @param fromUser true for a user's pick (it becomes the one selection, spec slice 3); false for a display default
+     *        (showing the master when nothing is selected), which must never take the selection from another surface.
      */
-    void setSelectedChannelId(int32_t id) { m_selectedChannelId = id; }
+    void setSelectedChannelId(int32_t id, bool fromUser = true);
+
+    /// The one selection model (Selection System Spec): a channel and its timeline track are one entry
+    /// (TracksAndChannels, keyed by channel id). Null detaches.
+    void setSelectionModel(Aestra::SelectionModel* model);
+    /// The model id for a channel: its id, or a reserved key for the master (0 is the model's "no id").
+    static uint64_t channelSelectionKey(int32_t channelId) {
+        return channelId == 0 ? kMasterSelectionKey : static_cast<uint64_t>(static_cast<uint32_t>(channelId));
+    }
+    static constexpr uint64_t kMasterSelectionKey = 0xFFFFFFFFFFFFFF01ULL;
 
     /**
      * @brief Get selected channel ID.
@@ -303,16 +318,43 @@ public:
     std::vector<Destination> getAvailableDestinations(uint32_t excludeId) const;
 
     // Send Management
-    void addSend(uint32_t channelId);
-    void addSidechain(uint32_t channelId);
-    void addSend(uint32_t channelId, uint32_t targetId, bool sidechainOnly = false);
+    /// @p gain is linear; a send added from the mixer starts at -12 dB (0.25), which leaves headroom.
+    void addSend(uint32_t channelId, uint32_t targetId, bool sidechainOnly = false, float gain = 1.0f);
     void removeSend(uint32_t channelId, uint64_t sendId);
+    /// One undo step. After previewSendLevel() calls for the same send, that step goes back to before the first of them.
     void setSendLevel(uint32_t channelId, uint64_t sendId, float linearGain);
+    /// Heard at once, no undo step: every move of a drag. End the drag with setSendLevel().
+    void previewSendLevel(uint32_t channelId, uint64_t sendId, float linearGain);
+    /// Drops the drag: the exact level it began at comes back, and it is not an edit.
+    void cancelSendLevel() { if (const auto drag = m_sendDrag) setSendLevel(drag->channelId, drag->sendId, drag->startGain); }
+    void cancelFader(); ///< the same for a fader: previewFader() is forgotten
+    /// A drag of this level is open: previewed, and not yet kept, dropped or settled. @p sendId 0 is the channel's own fader.
+    /// Whoever holds the mouse asks before ending the drag: after a settle and an undo there is nothing left to keep.
+    bool dragsLevel(uint32_t channelId, uint64_t sendId) const {
+        if (sendId == 0) return m_faderDrag && m_faderDrag->channelId == channelId;
+        return m_sendDrag && m_sendDrag->channelId == channelId && m_sendDrag->sendId == sendId;
+    }
+    /// A level still under the mouse becomes an edit, exactly as if it had been let go. Call before anything that treats the
+    /// mix as final: saving, undo. @p goOn: the drag is still open afterwards, from the level just kept (a save, not an undo).
+    void settleDrags(bool goOn = false);
+    /// Before a redo: a level still under the mouse goes back. Keeping it would be a new edit, and that empties the redo list.
+    /// With nothing to redo the drag goes on.
+    void dropDrags();
     void setSendDestination(uint32_t channelId, uint64_t sendId, uint32_t targetId);
     void setSendPostFader(uint32_t channelId, uint64_t sendId, bool postFader);
     void setSendSidechainOnly(uint32_t channelId, uint64_t sendId, bool sidechainOnly);
     void setMainOutputDestination(uint32_t channelId, uint32_t targetId);
     std::string getRoutingWarning(uint32_t channelId) const;
+
+    /// Boxes the user placed in the routing graph (an empty position hands the box back to the automatic layout).
+    using RoutingPlacement = std::pair<uint32_t, std::optional<Audio::MixerChannel::RoutingPosition>>;
+    void arrangeRouting(const std::vector<RoutingPlacement>& boxes);
+
+    /// A channel's fader in dB (at or below -90 is silence). One undo step; after previewFader() calls for the same
+    /// channel that step goes back to before the first of them, and setting the value it began at records nothing.
+    void setFader(uint32_t channelId, float db);
+    /// Heard at once, no undo step: every move of a drag. End the drag with setFader().
+    void previewFader(uint32_t channelId, float db);
 
     // Mute / Solo
     void toggleMute(uint32_t channelId);
@@ -320,16 +362,40 @@ public:
 
     // Insert Management
     void setInsertBypass(uint32_t channelId, int slotIndex, bool bypassed);
-    void setInsertMix(uint32_t channelId, int slotIndex, float mix);
+    void setInsertMix(uint32_t channelId, int slotIndex, float mix); ///< heard at once; finishInsertMix records it
+    void finishInsertMix(); ///< the dry/wet knob was let go: one undo step back to where the drag began
     void moveInsert(uint32_t channelId, int fromSlot, int toSlot);
     void removeInsert(uint32_t channelId, int slot);
 
     // Graph/project state change signals (scoped subscription)
     Aestra::Events::Signal<void> graphDirty;
     Aestra::Events::Signal<void> projectModified;
+    /// "Restart" was pressed on an insert whose plugin crashed.
+    std::function<void(Audio::MixerChannel& channel, size_t slot)> onRestartInsert;
 
 private:
     std::unordered_map<uint32_t, std::string> m_blockedRoutingWarnings;
+    struct SendDrag {
+        uint32_t channelId;
+        uint64_t sendId;
+        float startGain;
+    };
+    struct MixDrag {
+        uint32_t channelId;
+        int slot;
+        float startMix;
+    };
+    std::optional<MixDrag> m_mixDrag; ///< an insert's dry/wet being dragged
+    std::optional<SendDrag> m_sendDrag; ///< a send level being dragged
+    struct FaderDrag {
+        uint32_t channelId;
+        float startVolume;
+    };
+    std::optional<FaderDrag> m_faderDrag; ///< a channel's fader being dragged
+    void showFader(ChannelViewModel& ch, float db);
+    /// A drag was taken back. An autosave during it copied the dragged level, so the next one has to run. A project without
+    /// changes was not copied, and stays without.
+    void copyAgain();
 
     /// Stable storage - pointers remain valid across add/remove
     std::vector<std::unique_ptr<ChannelViewModel>> m_channels;
@@ -342,6 +408,10 @@ private:
 
     /// Currently selected channel ID (-1 = none)
     int32_t m_selectedChannelId{-1};
+    Aestra::SelectionModel* m_selectionModel{nullptr};
+    Aestra::Subscription m_selectionSub;
+    bool m_pushingSelection{false};
+    void onSelectionModelChanged();
 
     // Default: FL-style body (energy) + peak overlay line (UI draws peak separately).
     MeterMode m_meterMode{MeterMode::Technical};

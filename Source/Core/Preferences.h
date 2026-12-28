@@ -2,6 +2,7 @@
 #pragma once
 
 #include "AestraJSON.h"
+#include "FirstRun.h"
 #include <string>
 #include <vector>
 #include <filesystem>
@@ -62,7 +63,20 @@ public:
     // and reinitialisation, and which writes the corrected value back. So an
     // out-of-range value can exist in memory between load() and that call.
     bool autoSaveEnabled = true;
-    int autoSaveIntervalSeconds = 300;
+    int autoSaveIntervalSeconds = 30;
+
+    // State journal location (SPEC-033): "appdata" (default, beside the
+    // per-project autosave) or "project" (opt-in, <project>.history/).
+    std::string journalLocation = "appdata";
+
+    // --- Questions: LIVE ------------------------------------------------------
+    // Ask before Arsenal paste replaces a unit's pads. "Don't ask me again" in that question turns it off;
+    // Settings > General turns it back on.
+    bool confirmArsenalPaste = true;
+
+    // What someone told Muse the first time Aestra opened, and what it set (SPEC-021). LIVE: read at startup, by
+    // FirstRunSetup.cpp.
+    FirstRunAnswers firstRun;
 
     // --- Recent files ----------------------------------------------------------
     // Filled by AestraApp::rememberRecentProject (a project opened, or saved as the

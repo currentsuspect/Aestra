@@ -19,8 +19,33 @@ inline const std::vector<std::string>& cjkFallbackFacePaths() {
         "/usr/share/fonts/truetype/noto/NotoSansCJK-Regular.ttc", "/System/Library/Fonts/PingFang.ttc",
         "/System/Library/Fonts/Hiragino Sans GB.ttc",             "C:/Windows/Fonts/meiryo.ttc",
         "C:/Windows/Fonts/msgothic.ttc",
+        // Simplified Chinese and Korean on Windows (Meiryo and MS Gothic cover Japanese only), and other Linux layouts.
+        "C:/Windows/Fonts/msyh.ttc", "C:/Windows/Fonts/malgun.ttf",
+        "/usr/share/fonts/adobe-source-han-sans/SourceHanSans.ttc", "/usr/share/fonts/wenquanyi/wqy-microhei/wqy-microhei.ttc",
+        "/usr/share/fonts/truetype/wqy/wqy-microhei.ttc",
     };
     return paths;
+}
+
+/**
+ * Scripts the UI face and CJK face both lack, one face per script, all loaded (not first-found): Arabic, Hebrew,
+ * Devanagari, Thai, then a broad sans. Without them a sample named in Arabic drew as a blank strip (QA, 19 Dec 2026).
+ * Glyphs only: no shaping, so Arabic shows as unjoined letters left to right, which is legible but not correct Arabic.
+ */
+inline const std::vector<std::vector<std::string>>& scriptFallbackFacePaths() {
+    static const std::vector<std::vector<std::string>> scripts = {
+        {"/usr/share/fonts/noto/NotoSansArabic-Regular.ttf", "/usr/share/fonts/truetype/noto/NotoSansArabic-Regular.ttf",
+         "/System/Library/Fonts/GeezaPro.ttc", "C:/Windows/Fonts/segoeui.ttf"},
+        {"/usr/share/fonts/noto/NotoSansHebrew-Regular.ttf", "/usr/share/fonts/truetype/noto/NotoSansHebrew-Regular.ttf",
+         "/System/Library/Fonts/ArialHB.ttc"},
+        {"/usr/share/fonts/noto/NotoSansDevanagari-Regular.ttf",
+         "/usr/share/fonts/truetype/noto/NotoSansDevanagari-Regular.ttf", "C:/Windows/Fonts/Nirmala.ttf"},
+        {"/usr/share/fonts/noto/NotoSansThai-Regular.ttf", "/usr/share/fonts/truetype/noto/NotoSansThai-Regular.ttf",
+         "C:/Windows/Fonts/LeelawUI.ttf"},
+        {"/usr/share/fonts/noto/NotoSans-Regular.ttf", "/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf",
+         "/usr/share/fonts/TTF/DejaVuSans.ttf", "C:/Windows/Fonts/arial.ttf"},
+    };
+    return scripts;
 }
 
 inline const std::vector<std::string>& symbolFallbackFacePaths() {

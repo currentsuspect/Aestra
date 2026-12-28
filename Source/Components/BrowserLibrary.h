@@ -3,6 +3,7 @@
 
 #include <climits>
 #include <cstdint>
+#include <filesystem>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -45,6 +46,10 @@ std::vector<SystemPlace> discoverSystemPlacesFrom(const std::string& homeDir,
 /// the XDG config directory.
 std::vector<SystemPlace> discoverSystemPlaces();
 
+/// The entry's name and full path as text. False when Windows cannot write the name as text at all: a scan leaves that one
+/// file out. Thrown out of the loop, it used to take every file after it along.
+bool readName(const std::filesystem::path& entry, std::string& name, std::string& path);
+
 // ---------------------------------------------------------------------------
 // Audio facts, read cheaply from file headers (no decoding).
 // ---------------------------------------------------------------------------
@@ -63,6 +68,9 @@ bool readAudioInfo(const std::string& path, AudioInfo& out);
 
 /// Tempo written in a filename: "loop_120bpm", "90 BPM hat". 0 when absent.
 int parseBpmFromFilename(const std::string& name);
+
+/// The tempo a sound says it was made at: its filename, else its WAV header. 0 when neither does.
+double statedTempo(const std::string& path);
 
 /// Musical key written in a filename, normalised ("Am", "F#", "Bbm"). Only
 /// tokens that cannot be an ordinary letter count: a key needs an accidental

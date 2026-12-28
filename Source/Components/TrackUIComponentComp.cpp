@@ -8,6 +8,7 @@
 // keeps the track's own colour, which the clips already paint). Kept out of TrackUIComponent.cpp, which is at its pin.
 #include "../AestraUI/Core/NUIThemeSystem.h"
 #include "Commands/SetCompRangeCommand.h"
+#include "Models/TakeNames.h"
 #include "TrackManagerUI.h"
 #include "TrackUIComponent.h"
 
@@ -46,6 +47,28 @@ bool TrackUIComponent::isCompTakeLane() const {
         if (id != track->compLaneId && laneHoldsClips(playlist, id))
             ++withClips;
     return withClips >= 2;
+}
+
+void TrackUIComponent::syncName(const std::string& name) {
+    if (!m_nameLabel) return;
+    std::string shown = name.empty() ? "Track" : name;
+    const PlaylistLane* lane = m_trackManager ? m_trackManager->getPlaylistModel().getLane(m_laneId) : nullptr;
+    const Track* track = lane ? m_trackManager->getTrack(lane->trackId) : nullptr;
+    if (m_isNestedLane && track) {
+        // Smaller than its track's name: it belongs to the track. A recording's file name never shows.
+        if (track->compLaneId.isValid() || isRecordingFileName(name)) shown = takeLaneName(*track, *lane);
+        m_nameLabel->setFontSize(AestraUI::NUIThemeManager::getInstance().getFontSize("s"));
+    }
+    if (m_nameLabel->getText() == shown) return;
+    m_nameLabel->setText(shown);
+    repaint();
+}
+
+/// A take under a comp: silent because the comp plays instead, not because anyone muted it.
+bool TrackUIComponent::silencedByComp() const {
+    const PlaylistLane* lane = m_trackManager ? m_trackManager->getPlaylistModel().getLane(m_laneId) : nullptr;
+    const Track* track = lane && lane->muted ? m_trackManager->getTrack(lane->trackId) : nullptr;
+    return track && track->compLaneId.isValid() && track->compLaneId != m_laneId;
 }
 
 bool TrackUIComponent::handleCompSwipe(const AestraUI::NUIMouseEvent& event) {
@@ -219,13 +242,17 @@ void TrackUIComponent::drawCompOverlay(AestraUI::NUIRenderer& renderer, const Ae
 
     // Once there is a comp, dim what of this take it does not use.
     if (track->compLaneId.isValid() && !track->comp.empty()) {
-        const AestraUI::NUIColor dim(0.0f, 0.0f, 0.0f, 0.58f);
+        // Faded towards the bed, on every theme: it still reads, so the next choice can be made by looking.
+        const AestraUI::NUIColor dim =
+            AestraUI::NUIThemeManager::getInstance().getCurrentTheme().backgroundPrimary.withAlpha(0.6f);
         for (const ClipInstance& clip : lane->clips) {
             double cursor = clip.startBeat;
             auto shade = [&](double a, double b) {
                 const float x0 = std::max(xOf(a), gridStart), x1 = std::min(xOf(b), bounds.right());
-                if (x1 > x0)
-                    renderer.fillRect(AestraUI::NUIRect(x0, bounds.y, x1 - x0, bounds.height), dim);
+                if (x1 <= x0) return;
+                constexpr float kNameBand = 13.0f; // the clip's name keeps more of itself than the waveform does
+                renderer.fillRect(AestraUI::NUIRect(x0, bounds.y, x1 - x0, kNameBand), dim.withAlpha(0.38f));
+                renderer.fillRect(AestraUI::NUIRect(x0, bounds.y + kNameBand, x1 - x0, bounds.height - kNameBand), dim);
             };
             for (const CompRange& r : track->comp.ranges()) {
                 if (r.laneId != m_laneId || r.endBeat <= clip.startBeat || r.startBeat >= clip.endBeat())

@@ -177,6 +177,22 @@ CLAPPluginInstance::CLAPPluginInstance() {
     m_host = createHost();
 }
 
+#ifdef _WIN32
+namespace {
+/// Loads a plugin module without letting Windows put up its loader error box. A .clap that is not a valid DLL (a
+/// broken download, a file that only carries the extension) otherwise can stop the calling thread behind a "Bad Image"
+/// message box until someone closes it: the plugin scan froze on one, and on a headless machine it never returns.
+HMODULE loadPluginModule(const std::filesystem::path& path) {
+    DWORD previousMode = 0;
+    const bool modeSet = SetThreadErrorMode(SEM_FAILCRITICALERRORS | SEM_NOOPENFILEERRORBOX, &previousMode) != 0;
+    HMODULE library = LoadLibraryW(path.wstring().c_str());
+    if (modeSet)
+        SetThreadErrorMode(previousMode, nullptr);
+    return library;
+}
+} // namespace
+#endif
+
 CLAPPluginInstance::~CLAPPluginInstance() {
     unload();
 }
@@ -188,7 +204,7 @@ bool CLAPPluginInstance::load(const std::filesystem::path& path, int pluginIndex
 
     // Load the library
 #ifdef _WIN32
-    m_library = LoadLibraryW(path.wstring().c_str());
+    m_library = loadPluginModule(path);
     if (!m_library) {
         Log::error("CLAP: Failed to load library: " + path.string());
         return false;
@@ -356,6 +372,7 @@ bool CLAPPluginInstance::initialize(double sampleRate, uint32_t maxBlockSize) {
     // Reserve the reusable per-block event scratch now, off the audio thread, so
     // process() is allocation-free and keeps large arrays off the stack (#244).
     m_noteEvents.reserve(kMaxNoteEventsPerBlock);
+    m_panEvents.reserve(kMaxNoteEventsPerBlock);
     m_midiEvents.reserve(kMaxNoteEventsPerBlock);
     m_eventOrder.reserve(kMaxNoteEventsPerBlock);
 
@@ -427,6 +444,7 @@ void CLAPPluginInstance::process(const float* const* inputs, float** outputs, ui
     // arrays. Reserved capacity means the header pointers recorded in m_eventOrder
     // stay valid for the whole call (no reallocation).
     m_noteEvents.clear();
+    m_panEvents.clear();
     m_midiEvents.clear();
     m_eventOrder.clear();
     ClapInputEventList inputEventList{};
@@ -437,12 +455,34 @@ void CLAPPluginInstance::process(const float* const* inputs, float** outputs, ui
             if (event.size != 3) {
                 continue;
             }
+            if (m_notePan.hold(event.data)) continue;
             const uint32_t time = std::min<uint32_t>(event.sampleOffset, numFrames > 0 ? numFrames - 1 : 0);
             const ClapNote::DecodedNote note = ClapNote::decodeMidiMessage(event.data);
             const bool isNote = note.kind == ClapNote::MidiNoteKind::NoteOn ||
                                 note.kind == ClapNote::MidiNoteKind::NoteOff;
 
+            if (HeldNotes::endsAll(event.data) && m_noteDialect == ClapNote::kDialectClap) {
+                const uint8_t channel = event.data[0] & 0x0F;
+                m_heldNotes.endAll(channel, [&](uint8_t key) {
+                    if (m_eventOrder.size() >= kMaxNoteEventsPerBlock) return false;
+                    clap_event_note off{};
+                    off.header.size = sizeof(off);
+                    off.header.time = time;
+                    off.header.space_id = CLAP_CORE_EVENT_SPACE_ID;
+                    off.header.type = CLAP_EVENT_NOTE_OFF;
+                    off.note_id = -1;
+                    off.channel = channel;
+                    off.key = key;
+                    m_noteEvents.push_back(off);
+                    m_eventOrder.push_back(&m_noteEvents.back().header);
+                    return true;
+                });
+                if (m_eventOrder.size() >= kMaxNoteEventsPerBlock) break;
+            }
+
             if (isNote && m_noteDialect == ClapNote::kDialectClap) {
+                m_heldNotes.note(static_cast<uint8_t>(note.channel), static_cast<uint8_t>(note.key),
+                                 note.kind == ClapNote::MidiNoteKind::NoteOn);
                 clap_event_note ev{};
                 ev.header.size = sizeof(ev);
                 ev.header.time = time;
@@ -456,6 +496,22 @@ void CLAPPluginInstance::process(const float* const* inputs, float** outputs, ui
                 ev.velocity = ClapNote::normalizedVelocity(note.velocity);
                 m_noteEvents.push_back(ev);
                 m_eventOrder.push_back(&m_noteEvents.back().header);
+                double pan = 0.5;
+                if (note.kind == ClapNote::MidiNoteKind::NoteOn && m_notePan.take(note.channel, note.key, pan) &&
+                    m_eventOrder.size() < kMaxNoteEventsPerBlock) {
+                    clap_event_note_expression expression{};
+                    expression.header = ev.header;
+                    expression.header.size = sizeof(expression);
+                    expression.header.type = CLAP_EVENT_NOTE_EXPRESSION;
+                    expression.expression_id = CLAP_NOTE_EXPRESSION_PAN;
+                    expression.note_id = -1;
+                    expression.port_index = 0;
+                    expression.channel = note.channel;
+                    expression.key = note.key;
+                    expression.value = pan;
+                    m_panEvents.push_back(expression);
+                    m_eventOrder.push_back(&m_panEvents.back().header);
+                }
             } else if (isNote ? (m_noteDialect == ClapNote::kDialectMidi) : m_rawMidiAllowed) {
                 clap_event_midi ev{};
                 ev.header.size = sizeof(ev);
@@ -582,22 +638,26 @@ std::string CLAPPluginInstance::getParameterDisplay(uint32_t id) const {
     return std::to_string(value);
 }
 
-std::vector<uint8_t> CLAPPluginInstance::saveState() const {
+bool CLAPPluginInstance::saveStateWithResult(std::vector<uint8_t>& outState) const {
+    outState.clear();
     if (!m_plugin) {
-        return {};
+        return false;
     }
 
     auto state = static_cast<const clap_plugin_state*>(m_plugin->get_extension(m_plugin, CLAP_EXT_STATE));
     if (!state || !state->save) {
-        return {};
+        return true; // no state extension: a valid empty capture (loadState({}) succeeds)
     }
 
-    std::vector<uint8_t> data;
-    clap_ostream stream = {&data, writeStateStream};
-    if (!state->save(m_plugin, &stream)) {
+    clap_ostream stream = {&outState, writeStateStream};
+    return state->save(m_plugin, &stream);
+}
+
+std::vector<uint8_t> CLAPPluginInstance::saveState() const {
+    std::vector<uint8_t> state;
+    if (!saveStateWithResult(state))
         return {};
-    }
-    return data;
+    return state;
 }
 
 bool CLAPPluginInstance::loadState(const std::vector<uint8_t>& stateData) {
@@ -756,7 +816,7 @@ std::vector<PluginInfo> CLAPPluginFactory::scanPlugin(const std::filesystem::pat
     std::vector<PluginInfo> result;
 
 #ifdef _WIN32
-    HMODULE library = LoadLibraryW(path.wstring().c_str());
+    HMODULE library = loadPluginModule(path);
     if (!library)
         return result;
 

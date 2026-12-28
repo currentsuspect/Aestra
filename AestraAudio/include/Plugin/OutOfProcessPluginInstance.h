@@ -7,13 +7,17 @@
 
 #include "AestraThreading.h"
 
+#include <array>
 #include <atomic>
 #include <chrono>
+#include <condition_variable>
+#include <functional>
 #include <memory>
-#include <array>
 #include <mutex>
+#include <optional>
 #include <string>
 #include <thread>
+#include <utility>
 #include <vector>
 
 namespace Aestra {
@@ -44,6 +48,7 @@ public:
     std::vector<PluginParameter> getParameters() const override;
     uint32_t getParameterCount() const override { return static_cast<uint32_t>(getParameters().size()); }
     float getParameter(uint32_t id) const override;
+    float getParameterApproximate(uint32_t id) const override;
     void setParameter(uint32_t id, float value) override;
     std::string getParameterDisplay(uint32_t id) const override;
     bool supportsRealtimeAutomation() const noexcept override;
@@ -57,6 +62,9 @@ public:
     std::vector<ParameterEdit> takeEditedParameters();
 
     std::vector<uint8_t> saveState() const override;
+    bool saveStateWithResult(std::vector<uint8_t>& outState) const override;
+    /// A plugin slow to restore (a sampler reading samples) finishes in the background (OutOfProcessPluginRestore.cpp): true then
+    /// means "accepted so far", and a later refusal marks it crashed. saveState() keeps returning @p state until it has worked.
     bool loadState(const std::vector<uint8_t>& state) override;
 
     // The plugin's own window (V82-H3). The helper owns it (Linux, VST3): the app only asks for it to open or close and
@@ -77,6 +85,7 @@ public:
     // plugin's own latency, which the helper reports (LATENCY) once the plugin is set up and active. PDC reads this.
     // The chunk is the callback size the engine actually runs at, learned from process(); it was reported as the
     // engine's block CAPACITY (4096+), which put every sandboxed track thousands of samples early against the rest.
+    bool pansNotesTogether() const noexcept override { return m_pansNotesTogether.load(std::memory_order_acquire); }
     uint32_t getLatencySamples() const override {
         return m_chunkFrames.load(std::memory_order_acquire) + m_pluginLatency.load(std::memory_order_acquire);
     }
@@ -86,6 +95,8 @@ public:
     void resetWatchdog() override;
     bool isBypassedByWatchdog() const override;
     bool isCrashed() const override { return m_crashed.load(std::memory_order_acquire); }
+    bool isOutOfProcess() const noexcept override { return true; }
+    bool isStillLoading() const noexcept override { return m_restoreInBackground.load(); }
 
     // Number of parameter changes dropped because the queue was full. Non-zero
     // means setParameter outran the worker's drain — surfaced for diagnostics and
@@ -116,6 +127,11 @@ public:
         sendCommand(command, &response, std::chrono::seconds(2));
         return response;
     }
+    std::string sendBesideAudioForTest(const std::string& command) {
+        std::string response;
+        sendBesideAudio(command, &response, std::chrono::seconds(5));
+        return response;
+    }
 
     /**
      * @brief Blocks the worker has finished, monotonically increasing.
@@ -138,6 +154,7 @@ public:
 
     // Stand in for the helper, so a test decides when each result comes back (#1229): set up the hand-off
     // without a process, take the chunk process() sent, hand a result back. Same protocol as workerLoop().
+    double preparedSampleRateForTest() const { return m_sampleRate; }
     void prepareHandOffForTest(double sampleRate, uint32_t maxBlockSize) { resetHandOff(sampleRate, maxBlockSize); }
     bool takeChunkForTest(std::vector<float>& interleaved, uint32_t& frames) {
         uint8_t posted = 2;
@@ -166,24 +183,43 @@ public:
 private:
     bool sendCommand(const std::string& command, std::string* response = nullptr,
                      std::chrono::milliseconds timeout = std::chrono::milliseconds(500));
+    /// A command the plugin can answer while it plays (its window, a knob's value): the caller waits, the audio does not. The
+    /// helper's main thread answers it, and that thread may be painting or opening the plugin's window for a second or two.
+    bool sendBesideAudio(const std::string& command, std::string* response,
+                         std::chrono::milliseconds timeout = std::chrono::milliseconds(500));
     /// sendCommand() for a caller that already holds m_ipcMutex (std::mutex is not recursive). The worker needs it: "is the
     /// plugin active" and the PROCESS that follows must be one transaction, or deactivate() can slip in between.
     bool sendCommandLocked(const std::string& command, std::string* response = nullptr,
-                           std::chrono::milliseconds timeout = std::chrono::milliseconds(500));
+                           std::chrono::milliseconds timeout = std::chrono::milliseconds(500),
+                           const std::function<bool()>& cancelled = {});
+    // Restoring a saved state (OutOfProcessPluginRestore.cpp).
+    bool busyRestoring() const; ///< a restore is running, and not on the calling thread
+    void restoreLoop(const std::vector<uint8_t>& state);
+    bool sendRestoreCommand(const std::vector<uint8_t>& state);
+    void cancelRestore();
+    void waitForRestore() const;
+    bool songStateInstead(std::vector<uint8_t>& outState) const; ///< the state being restored, or that failed to
+    bool prepareAfterRestore(double sampleRate, uint32_t maxBlockSize);
+    bool switchAfterRestore(bool on);
     void startWorker();
     void stopWorker();
     void workerLoop();
     /// The caller holds m_ipcMutex.
     bool processBlockInHelper(const std::vector<float>& input, uint32_t channels, uint32_t frames,
                               const std::vector<uint8_t>& midiData, size_t midiBytes, const HostTransport& transport,
-                              std::vector<float>& output);
+                              std::vector<float>& output, bool& busy); ///< @p busy: not now, send it again
     void markCrashed();
+    void noticeDeadHelper(); ///< worker thread: a helper that died while nothing plays is noticed too
     std::string editorUnavailableReason() const; ///< for the log: why an editor could not be opened
     void setupSharedBlock();     ///< audio through shared memory when the helper can map it (V82-H7 follow-up)
     void resetHandOff(double sampleRate, uint32_t maxBlockSize); ///< the hand-off buffers and timeline, before INIT
     static void raiseWorkerPriority();
     void wakeWorker() noexcept; // posts m_wake (WorkerWake is defined in the main .cpp)
-    void refreshPluginLatency(); ///< asks the helper for the plugin's own latency
+    void readInitReply(const std::string& response); ///< what the helper says about the plugin once it is set up
+    void refreshPluginLatency(); ///< asks the helper for the plugin's own latency, and waits for it
+    bool sendFromWorker(const std::string& command, std::string& response); ///< what the pipe thread answers itself
+    void pollPluginLatency();    ///< audio worker: the same without waiting, unless this is an export
+    void takeLatencyAnswer(const std::string& response);
     void passThrough(const float* const* inputs, float** outputs, uint32_t numInputChannels, uint32_t numOutputChannels,
                      uint32_t numFrames) const;
 
@@ -194,6 +230,26 @@ private:
     std::unique_ptr<SharedAudioBlock> m_shm; ///< null: the block travels hex-encoded over the pipe
     std::unique_ptr<WorkerWake> m_wake;
     mutable std::mutex m_ipcMutex;
+    /// One question for the helper's main thread at a time. Taken before m_ipcMutex; the audio worker never takes it.
+    mutable std::recursive_mutex m_mainThreadMutex;
+    bool m_latencyPending = false; ///< audio worker: it asked for the plugin's latency and has no answer yet
+    unsigned m_owedReplies = 0; ///< replies the helper still owes to commands that timed out (under m_ipcMutex)
+
+    struct WantedPrepare {
+        double sampleRate;
+        uint32_t maxBlockSize;
+    };
+    std::thread m_restoreThread;
+    std::atomic<bool> m_restoring{false};
+    std::atomic<bool> m_restoreInBackground{false}; ///< it took longer than loadState() waits: audio passes through
+    std::atomic<bool> m_restoreCancel{false};
+    std::atomic<uint32_t> m_processCalls{0}; ///< process() calls past that check: the hand-off buffers are in use
+    mutable std::mutex m_restoreMutex;       ///< guards the four below
+    mutable std::condition_variable m_restoreDone;
+    std::vector<uint8_t> m_songState;
+    std::optional<bool> m_wantActive;
+    std::optional<WantedPrepare> m_wantPrepare;
+    bool m_restoreFailed = false;
     std::atomic<bool> m_loaded{false};
     std::atomic<bool> m_active{false};
     std::atomic<bool> m_crashed{false};
@@ -205,6 +261,7 @@ private:
     std::atomic<bool> m_editorResizable{false};
     std::atomic<int> m_editorWidth{0};
     std::atomic<int> m_editorHeight{0};
+    std::atomic<bool> m_pansNotesTogether{false};
     std::atomic<uint32_t> m_pluginLatency{0}; ///< the plugin's own latency in samples, from the helper
 
     double m_sampleRate = 44100.0;
@@ -283,6 +340,7 @@ private:
     // both. A curve hands over its value every block, so only a value that changed is queued (recent[] remembers the
     // last one sent per parameter; a miss in it just sends once more).
     LockFreeRingBuffer<ParamChange, 1024> m_autoQueue;
+    std::optional<std::pair<ParamChange, bool>> m_heldEdit; ///< worker only: taken from a queue (true: automation), not delivered yet
     struct RecentAutomation {
         uint32_t id{0};
         float value{0.0f};
@@ -293,11 +351,24 @@ private:
     mutable std::mutex m_paramListMutex;
     mutable std::vector<PluginParameter> m_paramList;
     mutable bool m_paramListValid = false;
+    mutable std::atomic<bool> m_paramListStale{false};
+    mutable std::mutex m_paramCacheMutex;
+    mutable std::unordered_map<uint32_t, float> m_paramCache;
     std::atomic<uint64_t> m_paramDrops{0};
+    // Currency counters for state capture, per queue: the worker drains automation first, so a
+    // shared drained count could let capture proceed while a manual edit is still queued.
+    // saveStateWithResult waits for both drained counts to reach the queued targets sampled at
+    // capture start, and fails if any delivery in that window went unconfirmed (no response).
+    std::atomic<uint64_t> m_manualQueued{0};
+    std::atomic<uint64_t> m_manualDrained{0};
+    std::atomic<uint64_t> m_autoQueued{0};
+    std::atomic<uint64_t> m_autoDrained{0};
+    std::atomic<uint64_t> m_unconfirmedDeliveries{0};
     std::atomic<uint64_t> m_helperBlocks{0};
     void reportLostBlocks(); ///< worker thread: once a second, log blocks lost since the last report (nothing when none)
     uint64_t m_reportedDry = 0, m_reportedUnsent = 0;
     std::chrono::steady_clock::time_point m_lastLostReport{};
+    std::chrono::steady_clock::time_point m_lastAliveCheck{}; ///< worker thread only
     std::atomic<uint64_t> m_dryBlocks{0};
     std::atomic<uint64_t> m_unsentBlocks{0};
 

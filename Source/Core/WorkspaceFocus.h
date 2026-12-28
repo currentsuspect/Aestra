@@ -76,6 +76,14 @@ inline ViewFocus focusForSegmentIndex(size_t index) {
  * @return True when the focus owns a segment (outIndex is written). False for
  * foci without one (RoutingMap) — callers leave the prior selection untouched.
  */
+/// Whether a stop sends the playhead back to the top (zero) instead of to the last play start (the cue).
+/// A hard stop always does. In the Arsenal every stop does: it is a loop sketchpad, Stop means stop and
+/// back to beat 1, so the next Play starts the idea from the top (a stop after switching patterns used to
+/// resume from the switch point).
+inline constexpr bool stopReturnsToTop(ViewFocus focus, bool hardStop) {
+    return hardStop || focus == ViewFocus::Arsenal;
+}
+
 inline bool segmentIndexForFocus(ViewFocus focus, size_t& outIndex) {
     switch (focus) {
     case ViewFocus::Arsenal:
@@ -236,6 +244,18 @@ inline constexpr bool arsenalOwnsSelectionKeys(ViewFocus focus, bool pianoRollVi
 }
 
 /**
+ * @brief True when the piano roll should interpret Ctrl+A (and Delete).
+ *
+ * The key-owner state decides, not widget focus: the piano roll never takes widget focus, so
+ * after a timeline double-click opened it the timeline widget was still "focused" and the old
+ * Ctrl+A branch yielded to it, selecting every clip. Opening (or pressing in) the piano roll
+ * makes it the key surface at once; a press elsewhere hands the keys back to the workspace.
+ */
+inline constexpr bool pianoRollOwnsSelectionKeys(bool pianoRollVisible, KeySurface lastPressed) {
+    return pianoRollVisible && lastPressed == KeySurface::PianoRoll;
+}
+
+/**
  * @brief What can change which surface owns the keys. One reducer, so every path through the app obeys the same rules.
  *
  *  - the piano roll becoming visible (button, F7, a double-click on a pattern, a workspace switch that restores it) makes it
@@ -262,10 +282,16 @@ inline constexpr KeySurface nextKeySurface(KeySurface current, KeySurfaceEvent e
 }
 
 /// The panel that owns the keys, for the key-owner tick. At most one: the tick is drawn on that panel's title only.
-enum class KeyOwner { None, Arsenal, PianoRoll };
+enum class KeyOwner { None, Arsenal, PianoRoll, Browser };
 
-inline constexpr KeyOwner keyOwner(ViewFocus focus, bool pianoRollVisible, KeySurface lastPressed) {
-    if (pianoRollVisible && lastPressed == KeySurface::PianoRoll) return KeyOwner::PianoRoll;
+inline constexpr KeyOwner keyOwner(ViewFocus focus, bool pianoRollVisible, KeySurface lastPressed,
+                                   bool browserFocused = false) {
+    if (pianoRollOwnsSelectionKeys(pianoRollVisible, lastPressed))
+        return KeyOwner::PianoRoll;
+    // A focused browser owns the navigation keys (Down/Enter reach its handlers); the piano roll still wins
+    // above because it takes selection keys wherever focus sits.
+    if (browserFocused)
+        return KeyOwner::Browser;
     return arsenalOwnsSelectionKeys(focus, pianoRollVisible, lastPressed) ? KeyOwner::Arsenal : KeyOwner::None;
 }
 
@@ -297,6 +323,25 @@ inline constexpr TabPanelRequest panelRequestForTabClick(ViewFocus target, bool 
         return TabPanelRequest::HideArsenalPanels;
     return TabPanelRequest::None;
 }
+
+/**
+ * @brief Whether a tab click counts an Arsenal panel as open.
+ *
+ * Audition hides the panels but remembers them. A click on the Timeline tab counts a remembered panel, or it would
+ * come straight back and cover the arrangement the click asked for. A click on the Arsenal tab counts only what is
+ * on screen: a remembered piano roll must not stop the rack from opening.
+ */
+inline constexpr bool panelOpenForTabClick(ViewFocus target, bool visible, bool remembered) {
+    return visible || (target == ViewFocus::Timeline && remembered);
+}
+
+/// The workspaces that put the mixer, the piano roll and the Arsenal away while they are shown.
+inline constexpr bool hidesPanels(ViewFocus focus) {
+    return focus == ViewFocus::Audition || focus == ViewFocus::RoutingMap;
+}
+
+/// Where a panel picked from the View menu is shown when the open workspace hides panels.
+inline constexpr ViewFocus homeOfPanel(bool isArsenal) { return isArsenal ? ViewFocus::Arsenal : ViewFocus::Timeline; }
 
 /**
  * @brief How a panel's switch shows it: closed, open under another panel, or open in front.

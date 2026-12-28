@@ -42,10 +42,16 @@ public:
     /// deliberately outside the project file so switching projects never
     /// rearranges the mixer.
     void loadUIPreferences();
+    /// Deletes a channel as one undo step; asks first when tracks, sounds, other channels or effects are on it.
+    void deleteChannel(uint32_t channelId);
+    using ConfirmRequest = std::function<void(const std::string& title, const std::string& message,
+                                              const std::string& confirmLabel, std::function<void(bool)> onResult)>;
+    void setOnConfirmDelete(ConfirmRequest request) { m_onConfirmDelete = std::move(request); }
     void saveUIPreferences() const;
 
 private:
     std::shared_ptr<TrackManager> m_trackManager;
+    ConfirmRequest m_onConfirmDelete;
 
     // New mixer implementation (meters-only for now)
     std::shared_ptr<Aestra::MixerViewModel> m_viewModel;

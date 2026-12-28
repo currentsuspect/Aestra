@@ -24,16 +24,13 @@ struct TimelineMinimapRenderColors
     NUIColor audioTint;
     NUIColor midiTint;
     NUIColor automationTint;
-    NUIColor baseline;
     NUIColor densityTint; // neutral ink for the density band (it shows how busy, not what kind)
 
-    NUIColor viewFill;
     NUIColor viewOutline;
     NUIColor viewHandle;
     NUIColor selectionFill;
     NUIColor loopFill;
 
-    NUIColor playheadDark;
     NUIColor playheadBright;
 
     NUIColor text;
@@ -45,6 +42,10 @@ public:
     void render(NUIRenderer& renderer, const TimelineMinimapLayout& layout, const TimelineMinimapModel& model,
                 const TimelineMinimapRenderColors& colors) const;
 
+    /// The visible part of the song: a square frame as tall as the row, whose two sides are the resize handles.
+    static void drawViewFrame(NUIRenderer& renderer, const NUIRect& row, float left, float right,
+                              const TimelineMinimapRenderColors& colors, const NUIColor& leftSide,
+                              const NUIColor& rightSide);
     static float timeToX(double beat, const NUIRect& mapRect, double domainStartBeat, double domainEndBeat);
     static double xToTime(float x, const NUIRect& mapRect, double domainStartBeat, double domainEndBeat);
 };

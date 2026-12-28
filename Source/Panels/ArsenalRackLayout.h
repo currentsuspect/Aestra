@@ -128,6 +128,19 @@ struct ArsenalRackLayout {
         return group;
     }
 
+    /// Where the line for a drop at @p y is drawn (relative to the rack's start): in the gap before the row it lands
+    /// before, or under the last row of the group it joins when it lands at that group's end.
+    float dropLineY(float y) const {
+        const Audio::UnitGroup group = groupAtY(y);
+        float line = 0.0f;
+        for (const auto& item : items) {
+            if (item.group != group) continue;
+            if (item.kind == ArsenalRackItem::Kind::Row && item.y + item.h * 0.5f >= y) return item.y - kRowGap * 0.5f;
+            line = item.kind == ArsenalRackItem::Kind::Row ? item.y + item.h + item.extraH + kRowGap * 0.5f : item.y + item.h - kRowGap * 0.5f;
+        }
+        return line;
+    }
+
     /// The unit-order index a drop at display slot @p slot inserts before (the row count when it is the end).
     size_t insertIndexForSlot(size_t slot, size_t rowCount) const {
         return slot < displayOrder.size() ? displayOrder[slot] : rowCount;

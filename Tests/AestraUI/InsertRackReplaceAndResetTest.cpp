@@ -11,9 +11,11 @@
 #include "NUIContextMenu.h"
 #include "../Support/NullRenderer.h"
 
+#include <chrono>
 #include <iostream>
 #include <memory>
 #include <string>
+#include <thread>
 #include <utility>
 #include <vector>
 
@@ -123,6 +125,21 @@ void testDoubleClickNeedsTheSameKnob() {
     drag.delta = NUIPoint(-20.0f, 0.0f);
     rack->onMouseEvent(drag);
     check(!mixes.empty() && mixes.back().first == 1 && mixes.back().second < 0.4f, "it starts a drag on that knob instead");
+}
+
+// The row's name opens the plugin on the same double-click as every other control, not a quicker one of its own.
+void testRowOpensOnAnOrdinaryDoubleClick() {
+    auto rack = populatedRack();
+    int opened = 0;
+    rack->setOnSlotClicked([&opened](int) { ++opened; });
+    const NUIPoint name(100.0f, kRowMid);
+    rack->onMouseEvent(press(name, NUIMouseButton::Left));
+    rack->onMouseEvent(release(name, NUIMouseButton::Left));
+    check(opened == 0, "one press on the row does not open the plugin");
+    std::this_thread::sleep_for(std::chrono::milliseconds(330)); // inside the shared 400 ms
+    rack->onMouseEvent(press(name, NUIMouseButton::Left));
+    rack->onMouseEvent(release(name, NUIMouseButton::Left));
+    check(opened == 1, "a second press 330 ms later opens it");
 }
 
 // The platform's own doubleClick flag works too, for a backend that sets it.
@@ -289,6 +306,7 @@ void testRowsSitEvenlyInTheirWell() {
 
 int main() {
     testKnobDoubleClickResetsToWet();
+    testRowOpensOnAnOrdinaryDoubleClick();
     testPlatformDoubleClickFlagResets();
     testDoubleClickNeedsTheSameKnob();
     testSinglePressStillDrags();

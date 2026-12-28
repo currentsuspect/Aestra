@@ -236,6 +236,56 @@ int main() {
         require(tracks.isModified(), "A channel added after construction must mark the project modified");
     }
 
+    // Direct-store mutation paths must notify the observer (#663). These
+    // methods mutate the model without going through the command history
+    // themselves, so the history hook cannot cover them: if any of them
+    // writes the flag directly, autosave never learns about the edit.
+    {
+        auto tracksOwner = std::make_unique<TrackManager>();
+        auto& tracks = *tracksOwner;
+
+        int onModifiedCount = 0;
+        tracks.setOnModified([&onModifiedCount]() { onModifiedCount++; });
+
+        auto* channel = tracks.addChannel("Ch");
+        require(channel != nullptr, "addChannel succeeds");
+        require(onModifiedCount == 1, "addChannel must notify the modified observer");
+        require(tracks.isModified(), "addChannel must mark the project modified");
+
+        const uint32_t channelId = channel->getChannelId();
+        tracks.setModified(false);
+        require(onModifiedCount == 1, "setModified(false) must not notify (clearing is silent by design)");
+
+        require(tracks.removeChannelById(channelId), "removeChannelById succeeds");
+        require(onModifiedCount == 2, "removeChannelById must notify the modified observer");
+
+        auto* second = tracks.addChannel("Ch2");
+        require(second != nullptr, "second addChannel succeeds");
+        const uint32_t secondId = second->getChannelId();
+        tracks.setModified(false);
+
+        size_t outIndex = 0;
+        auto detached = tracks.detachChannelById(secondId, outIndex);
+        require(detached != nullptr, "detachChannelById succeeds");
+        require(onModifiedCount == 4, "detachChannelById must notify the modified observer");
+
+        require(tracks.reinsertChannel(detached, outIndex), "reinsertChannel succeeds");
+        require(onModifiedCount == 5, "reinsertChannel must notify the modified observer");
+
+        tracks.setModified(false);
+        const AudioSlicePayload payload;
+        const PatternID patternId = tracks.getPatternManager().createAudioPattern("P", 4.0, payload);
+        require(patternId.isValid(), "pattern created");
+        require(onModifiedCount == 5, "creating a pattern must not fire the TrackManager observer");
+        require(tracks.setAudioPatternMixerChannel(patternId, static_cast<int64_t>(secondId)),
+                "setAudioPatternMixerChannel succeeds");
+        require(onModifiedCount == 6, "setAudioPatternMixerChannel must notify the modified observer");
+
+        tracks.setModified(false);
+        require(tracks.removeLastChannel(), "removeLastChannel succeeds");
+        require(onModifiedCount == 7, "removeLastChannel must notify the modified observer");
+    }
+
     std::cout << "[PASS] ProjectDirtyStateTest\n";
     return 0;
 }

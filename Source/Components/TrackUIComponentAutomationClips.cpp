@@ -4,6 +4,7 @@
 #include "TrackUIComponent.h"
 
 #include "AutomationLaneEditing.h"
+#include "TimelineClipPaint.h"
 #include "TrackManagerUI.h"
 #include "../AestraUI/Platform/NUIPlatformBridge.h"
 #include "Models/TrackManager.h"
@@ -16,7 +17,9 @@ void TrackUIComponent::renderAutomationClips(AestraUI::NUIRenderer& renderer, co
     const auto* lane = m_trackManager ? m_trackManager->getPlaylistModel().getLane(m_laneId) : nullptr;
     if (!lane)
         return;
-    m_clipLayer.render(renderer, *lane, editedIndex, {bounds, gridStartX, m_pixelsPerBeat, m_timelineScrollOffset});
+    AutomationClipLayer::Geometry geometry{bounds, gridStartX, m_pixelsPerBeat, m_timelineScrollOffset};
+    geometry.identity = ClipPaint::laneIdentity(m_trackManager, *lane);
+    m_clipLayer.render(renderer, *lane, editedIndex, geometry);
 }
 
 bool TrackUIComponent::handleAutomationClipMouse(const AestraUI::NUIMouseEvent& event,
@@ -42,7 +45,13 @@ bool TrackUIComponent::handleAutomationClipMouse(const AestraUI::NUIMouseEvent& 
     if (edited >= 0) {
         if (const auto* lane = m_trackManager->getPlaylistModel().getLane(m_laneId))
             if (edited < static_cast<int>(lane->automationCurves.size()))
-                setEditedAutomationTarget(lane->automationCurves[static_cast<size_t>(edited)].getAutomationTarget());
+                setEditedAutomationTarget(AutomationRef::of(lane->automationCurves[static_cast<size_t>(edited)]));
+    }
+    // A clip header/body press takes ownership of the selection keys, like a
+    // point press: clear the competing timeline selections (CR round 1).
+    if (handled && event.pressed) {
+        if (m_onClipSelectedCallback)
+            m_onClipSelectedCallback(this, ClipInstanceID{});
     }
     return handled;
 }

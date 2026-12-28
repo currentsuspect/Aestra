@@ -36,16 +36,15 @@ void FileBrowser::onThemeChanged(const NUIThemeProperties& theme) {
     NUIComponent::onThemeChanged(theme);
 }
 
-// The first collection ("Purple") takes the theme's accent text colour, so it follows the theme instead of a violet
-// literal; the rest are fixed identity colours.
+// Fixed identity colours; the last takes the theme's accent text colour, so it follows the theme instead of a violet
+// literal, and the default collections stay clear of the colour that means "selected".
 NUIColor FileBrowser::collectionColor(const std::string& name) const {
-    static constexpr uint32_t kPalette[] = {0x000000, 0xf97316, 0x22c55e, 0x3b82f6,
-                                            0xec4899, 0x14b8a6, 0xeab308, 0xef4444};
+    static constexpr uint32_t kPalette[] = {0xf97316, 0x22c55e, 0x3b82f6, 0xec4899, 0x14b8a6, 0xeab308, 0xef4444};
+    constexpr size_t kFixed = sizeof(kPalette) / sizeof(kPalette[0]);
     const auto it = std::find(collections_.begin(), collections_.end(), name);
     if (it == collections_.end()) return NUIColor(0.42f, 0.42f, 0.42f, 1.0f); // a plain tag
-    const size_t index = static_cast<size_t>(it - collections_.begin());
-    const size_t slot = index % (sizeof(kPalette) / sizeof(kPalette[0]));
-    if (slot == 0) return NUIThemeManager::getInstance().getColor("accentText");
+    const size_t slot = static_cast<size_t>(it - collections_.begin()) % (kFixed + 1);
+    if (slot == kFixed) return NUIThemeManager::getInstance().getColor("accentText");
     return NUIColor::fromHex(kPalette[slot]);
 }
 

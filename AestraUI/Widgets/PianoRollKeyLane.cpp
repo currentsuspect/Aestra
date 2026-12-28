@@ -31,6 +31,9 @@ void PianoRollKeyLane::onRender(NUIRenderer& renderer) {
     // on each C, and every row named.
     const auto bed = themeManager.getColor("backgroundPrimary");
     const auto raised = themeManager.getColor("surfaceRaised");
+    const bool light = PianoRollLook::lightTheme();
+    const auto natural = PianoRollLook::naturalKey();
+    const auto sharp = PianoRollLook::accidentalKey();
     const auto tertiary = themeManager.getColor("surfaceTertiary");
     const auto ink = themeManager.getColor("textPrimary");
     const auto inkSoft = themeManager.getColor("textSecondary");
@@ -46,7 +49,7 @@ void PianoRollKeyLane::onRender(NUIRenderer& renderer) {
     startPitch = std::clamp(startPitch + 2, 0, 127); // a safety margin of two keys at each end
     endPitch = std::clamp(endPitch - 2, 0, 127);
 
-    renderer.fillRect(b, nameEveryNote_ ? bed : raised); // D: the naturals continue behind the accidentals
+    renderer.fillRect(b, nameEveryNote_ ? bed : natural); // D: the naturals continue behind the accidentals
 
     for (int p = startPitch; p >= endPitch; --p) {
         const float y = b.y + (127 - p) * keyHeight_ - scrollY_;
@@ -59,9 +62,9 @@ void PianoRollKeyLane::onRender(NUIRenderer& renderer) {
         const float fontSize = 10.0f;
         NUIRect keyRect(b.x, y, (nameEveryNote_ || !accidental ? b.width : accidentalW) - sink, keyHeight_);
 
-        NUIColor rest = nameEveryNote_ ? (accidental ? bed : tertiary) : (accidental ? bed : raised);
-        if (hovered) rest = rest.lightened(0.06f);
-        const NUIColor sunk = accidental ? themeManager.getColor("meterBackground") : tertiary;
+        NUIColor rest = nameEveryNote_ ? (accidental ? bed : tertiary) : (accidental ? sharp : natural);
+        if (hovered) rest = light && !accidental ? tertiary : rest.lightened(light ? 0.15f : 0.06f);
+        const NUIColor sunk = accidental ? (light ? ink : themeManager.getColor("meterBackground")) : tertiary;
         renderer.fillRect(keyRect, press > 0.0f ? NUIColor::lerp(rest, sunk, press) : rest);
         if (nameEveryNote_ && p % 12 == 0 && press <= 0.0f) { // the lit cap on each C
             const NUIRect cap(keyRect.x + 2.0f, keyRect.y + 2.0f, keyRect.width - 4.0f, keyRect.height - 4.0f);
@@ -69,20 +72,24 @@ void PianoRollKeyLane::onRender(NUIRenderer& renderer) {
             renderer.fillRect(NUIRect(cap.x + 1.0f, cap.y, cap.width - 2.0f, 1.0f), NUIColor::white().withAlpha(0.12f));
         }
         if (!nameEveryNote_ && accidental && press <= 0.0f) // the accidental's lit top edge
-            renderer.fillRect(NUIRect(keyRect.x + 1.0f, keyRect.y + 1.0f, keyRect.width - 3.0f, 1.0f), ink.withAlpha(0.10f));
+            renderer.fillRect(NUIRect(keyRect.x + 1.0f, keyRect.y + 1.0f, keyRect.width - 3.0f, 1.0f), light ? NUIColor::white().withAlpha(0.22f) : ink.withAlpha(0.10f));
         if (const float play = playLevel_[p]; play > 0.0f) renderer.fillRect(keyRect, NUIColor::lerp(press > 0.0f ? NUIColor::lerp(rest, sunk, press) : rest, playFill, play));
         if (press > 0.0f)
             renderer.fillRect(NUIRect(keyRect.right() - 2.0f, keyRect.y, 2.0f, keyRect.height), pressEdge);
         if (!nameEveryNote_ && isRoot) renderer.fillRect(NUIRect(keyRect.right() - 3.0f, keyRect.y, 3.0f, keyRect.height), rootEdge);
         // The edge between keys: under every row in E; in D only where two naturals meet (E-F, B-C).
         if (nameEveryNote_ || (!accidental && p > 0 && !isBlackKey(p - 1)))
-            renderer.drawLine(NUIPoint(b.x, keyRect.bottom() - 0.5f), NUIPoint(b.right(), keyRect.bottom() - 0.5f), 1.0f, bed);
+            renderer.drawLine(NUIPoint(b.x, keyRect.bottom() - 0.5f), NUIPoint(b.right(), keyRect.bottom() - 0.5f), 1.0f,
+                              nameEveryNote_ || !light ? bed : NUIColor::lerp(natural, ink, 0.22f));
 
         if (keyHeight_ < 12.0f) continue;
         if (const std::string degree = PianoRollLook::scaleDegreeLabel(p, rootKey_, scaleType_); !degree.empty()) {
             const auto textSize = renderer.measureText(degree, fontSize);
             renderer.drawText(degree, NUIPoint(keyRect.x + 5.0f, keyRect.y + (keyRect.height - textSize.height) * 0.5f),
-                              fontSize, degree == "1" ? rootEdge : (accidental ? inkSoft : inkMuted));
+                              fontSize, degree == "1" && !(light && accidental) ? rootEdge
+                              : accidental                            ? (light && !nameEveryNote_ ? natural : inkSoft)
+                              : light                                 ? inkMuted
+                                                                      : inkSoft);
         }
         if (p % 12 == 0 || nameEveryNote_) {
             const std::string label = getNoteLabel(p);
@@ -90,7 +97,7 @@ void PianoRollKeyLane::onRender(NUIRenderer& renderer) {
             const auto textSize = renderer.measureText(label, fontSize);
             renderer.drawText(label, NUIPoint(keyRect.right() - 5.0f - textSize.width - (!nameEveryNote_ && isRoot ? 3.0f : 0.0f),
                                               keyRect.y + (keyRect.height - textSize.height) * 0.5f),
-                              fontSize, c ? (nameEveryNote_ ? ink : inkSoft) : inkMuted);
+                              fontSize, c ? ink : inkMuted);
         }
     }
 

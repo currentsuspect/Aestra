@@ -15,12 +15,17 @@
 #include "TimelineClipGeometry.h"
 #include "PatternSource.h"
 
+#include <limits>
 #include <cstdint>
 #include <string>
 #include <vector>
 
 namespace Aestra {
 namespace Audio {
+
+class TrackManager;
+struct PlaylistLane;
+
 namespace ClipPaint {
 
 /// A clip shows a header band (and a name) only when it is big enough to hold one.
@@ -28,15 +33,22 @@ inline bool showsHeaderBand(const AestraUI::NUIRect& clipBounds) {
     return showsHeaderBand(clipBounds.width, clipBounds.height);
 }
 
-/// The identity hue of a track colour stored as ARGB. Unset colours (white or grey) fall back to the theme
-/// accent, as clips always have.
+/// The identity hue of a colour stored as ARGB. An unset colour (white or grey) is a neutral grey, never a theme
+/// colour: violet means "selected".
 AestraUI::NUIColor identityFromARGB(uint32_t argb);
+
+/// The colour a lane and everything on it is drawn in (laneIdentityARGB has the rule).
+AestraUI::NUIColor laneIdentity(TrackManager* trackManager, const PlaylistLane& lane);
 
 /// The header band's fill: the track's hue at full strength.
 AestraUI::NUIColor headerBandColor(const AestraUI::NUIColor& identity);
 
 /// The label and glyph colour on the header band: near-black, so it reads on every palette hue.
 AestraUI::NUIColor headerLabelInk(float alpha = 0.9f);
+
+/// The part of a clip that takes colour: everything after the 1 px seam at its left edge. The bar and the body both use
+/// it, so their edges line up.
+AestraUI::NUIRect paintedRect(const AestraUI::NUIRect& visible);
 
 void paintBody(AestraUI::NUIRenderer& renderer, const AestraUI::NUIRect& visible, const AestraUI::NUIColor& identity,
                bool selected);
@@ -45,9 +57,11 @@ void paintBody(AestraUI::NUIRenderer& renderer, const AestraUI::NUIRect& visible
 /// hover shade never leave the band. Empty (zero width) when the clip is too small to carry one.
 AestraUI::NUIRect menuSlot(const AestraUI::NUIRect& visible);
 
-/// Fills the header band across the visible part of the clip and writes the label after the menu slot.
+/// Fills the header band across the visible part of the clip and writes the label after the menu slot, shortened to
+/// what fits: it never runs past the band, nor past @p labelRight, where a clip that overlaps this one begins.
 void paintHeaderBand(AestraUI::NUIRenderer& renderer, const AestraUI::NUIRect& visible,
-                     const AestraUI::NUIColor& identity, const std::string& label, float fontSize);
+                     const AestraUI::NUIColor& identity, const std::string& label, float fontSize,
+                     float labelRight = std::numeric_limits<float>::max());
 
 /// The ☰ glyph in its slot: three crisp 1 px lines in the band's dark ink, the slot shaded while pointed at.
 void paintMenuGlyph(AestraUI::NUIRenderer& renderer, const AestraUI::NUIRect& slot, bool hot, bool pointed);

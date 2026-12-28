@@ -21,6 +21,7 @@
 #include <cstdint>
 #include <cstdlib>
 #include <iostream>
+#include <limits>
 #include <memory>
 #include <string>
 #include <vector>
@@ -101,18 +102,40 @@ double peakHz(const std::vector<float>& x, double want) {
     return hz;
 }
 
-// Seconds for the level to fall to half of its 50-70 ms level.
-double halfLife(const std::vector<float>& x) {
-    const auto windowPeak = [&](size_t a) {
-        float m = 0.0f;
-        for (size_t i = a; i < a + 960 && i < x.size(); ++i) m = std::max(m, std::abs(x[i]));
-        return m;
-    };
-    const size_t ref = static_cast<size_t>(0.05 * kRate);
-    const float level = windowPeak(ref);
-    for (size_t a = ref; a + 960 < x.size(); a += 480)
-        if (windowPeak(a) < 0.5f * level) return static_cast<double>(a - ref) / kRate;
-    return -1.0;
+// How a note fades: the straight line through its level in dB over 0.1-1.5 s. The level is the energy, not the highest sample:
+// stretching moves the harmonics against each other, which changes how high they add up (by 4 dB here), not how loud it is.
+struct Fade {
+    double dbPerSecond = 0.0, dbAtStart = 0.0;
+};
+double levelDb(const std::vector<float>& x, double from) {
+    const size_t a = static_cast<size_t>(from * kRate), n = static_cast<size_t>(0.02 * kRate);
+    double sum = 0.0;
+    for (size_t i = a; i < a + n && i < x.size(); ++i) sum += static_cast<double>(x[i]) * x[i];
+    return 10.0 * std::log10(sum / static_cast<double>(n) + 1.0e-12);
+}
+Fade fadeOf(const std::vector<float>& x) {
+    double n = 0.0, st = 0.0, sl = 0.0, stt = 0.0, stl = 0.0;
+    for (double t = 0.1; t < 1.48; t += 0.01) {
+        const double level = levelDb(x, t);
+        n += 1.0, st += t, sl += level, stt += t * t, stl += t * level;
+    }
+    const double slope = (n * stl - st * sl) / (n * stt - st * st);
+    return {slope, (sl - slope * st) / n};
+}
+
+// Seconds for the level to fall to half.
+double halfLife(const std::vector<float>& x) { return -20.0 * std::log10(2.0) / fadeOf(x).dbPerSecond; }
+
+// How far the level strays from that line just after the attack, where the copied start hands over to the stretched part.
+double strayAfterAttackDb(const std::vector<float>& x) {
+    const Fade fade = fadeOf(x);
+    double most = 0.0;
+    for (double t = 0.02; t < 0.1; t += 0.005) {
+        const double stray = std::abs(levelDb(x, t) - fade.dbAtStart - fade.dbPerSecond * t);
+        if (!std::isfinite(stray)) return std::numeric_limits<double>::infinity(); // max() would skip a NaN
+        most = std::max(most, stray);
+    }
+    return most;
 }
 
 double cents(double got, double want) { return 1200.0 * std::log2(got / want); }
@@ -136,6 +159,7 @@ int main() {
     const double hz = 220.0;
     const auto source = pluck(hz);
     const double sourceHalfLife = halfLife(source);
+    const double resampledDown5 = sourceHalfLife * std::pow(2.0, 5.0 / 12.0); // a note 5 down, played slower instead of stretched
     std::cout << "source half-life " << sourceHalfLife << " s\n";
 
     std::cout << "1. keep-length, prewarmed: exact pitch, the source's decay\n";
@@ -152,6 +176,8 @@ int main() {
             check(std::abs(hl / sourceHalfLife - 1.0) < 0.06,
                   "shift " + std::to_string(shift) + ": decays like the source (" + std::to_string(hl) + " s vs " +
                       std::to_string(sourceHalfLife) + " s)");
+            const double stray = strayAfterAttackDb(x);
+            check(stray < 2.0, "shift " + std::to_string(shift) + ": no hole after the attack (" + std::to_string(stray) + " dB)");
         }
     }
 
@@ -169,7 +195,7 @@ int main() {
         auto s = makeSampler(source);
         s->setPitchMode(SamplerPlugin::PitchMode::KeepLength);
         const double first = halfLife(play(*s, kRoot - 5));
-        check(first > sourceHalfLife * 1.2, "first hit falls back to resampling (" + std::to_string(first) + " s)");
+        check(std::abs(first / resampledDown5 - 1.0) < 0.06, "first hit falls back to resampling (" + std::to_string(first) + " s)");
         check(s->prewarmKeepLength({kRoot - 5}, true), "the first hit queued the render; it finishes");
         const double second = halfLife(play(*s, kRoot - 5));
         check(std::abs(second / sourceHalfLife - 1.0) < 0.06,
@@ -234,7 +260,7 @@ int main() {
         check(std::abs(own / sourceHalfLife - 1.0) < 0.06,
               "the unit's own note plays at the source's length (" + std::to_string(own) + " s)");
         const double notOwn = halfLife(play(*shared, kRoot - 5));
-        check(notOwn > sourceHalfLife * 1.2,
+        check(std::abs(notOwn / resampledDown5 - 1.0) < 0.06,
               "another unit's pitch was not rendered for this unit (first hit resampled: " + std::to_string(notOwn) +
                   " s)");
     }

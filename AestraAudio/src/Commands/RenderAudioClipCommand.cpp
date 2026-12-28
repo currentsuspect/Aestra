@@ -2,7 +2,9 @@
 #include "Commands/RenderAudioClipCommand.h"
 
 #include "AestraLog.h"
+#include "Commands/RenderedName.h"
 #include "Models/ClipRenderService.h"
+#include "Models/ClipStretchService.h"
 #include "Models/TrackManager.h"
 
 #include <algorithm>
@@ -39,10 +41,15 @@ void RenderAudioClipCommand::execute() {
 
         ClipRenderService service(m_manager.getSourceManager(), m_manager.getPatternManager());
         const auto region = service.resolveClipRegion(clipCopy, m_manager.getPlaylistModel().getProjectSampleRate());
-        const std::string baseName = (region.name.empty() ? clipCopy.name : region.name) + " " + renderSuffix();
+        const std::string baseName =
+            renderedName(region.name.empty() ? clipCopy.name : region.name, renderSuffix(), suffixToggles());
 
-        const auto result = service.commit(*rendered, m_manager.renderRootDirectory(), baseName, region.lengthBeats,
-                                           region.mixerChannelId);
+        const auto result =
+            !m_prerenderedPath.empty()
+                ? service.commitWrittenFile(m_prerenderedPath, *rendered, baseName, region.lengthBeats,
+                                            region.mixerChannelId)
+                : service.commit(*rendered, m_manager.renderRootDirectory(), baseName, region.lengthBeats,
+                                 region.mixerChannelId);
         if (!result.isValid()) {
             return;
         }
@@ -125,6 +132,13 @@ std::shared_ptr<AudioBufferData> ReverseAudioClipCommand::renderBuffer(const Cli
     return buffer;
 }
 
+// --- Denoise ----------------------------------------------------------------
+
+std::shared_ptr<AudioBufferData> DenoiseAudioClipCommand::renderBuffer(const ClipInstance& /*clip*/) {
+    // The audio was produced before this command existed; nothing to run here.
+    return m_denoised;
+}
+
 // --- Commit clip edits ------------------------------------------------------
 
 std::shared_ptr<AudioBufferData> CommitAudioClipEditsCommand::renderBuffer(const ClipInstance& clip) {
@@ -142,6 +156,9 @@ std::shared_ptr<AudioBufferData> CommitAudioClipEditsCommand::renderBuffer(const
 
     // Varispeed changes both pitch and duration. Bake it before time-domain
     // fades so their lengths continue to match what the user heard.
+    if (clip.edits.tempoStretch != 1.0f)
+        if (auto inTime = stretchedInTime(*buffer, clip.edits.tempoStretch))
+            buffer = std::move(inTime);
     ClipRenderService::applyPlaybackRate(*buffer, clip.edits.playbackRate);
 
     // Fades are authored in beats, so they only become frame counts at the
@@ -170,6 +187,7 @@ void CommitAudioClipEditsCommand::adjustEditsAfterRender(ClipEdits& edits) const
     edits.fadeInBeats = 0.0f;
     edits.fadeOutBeats = 0.0f;
     edits.playbackRate = 1.0f;
+    edits.tempoBpm = static_cast<float>(m_manager.getPlaylistModel().getBPM()); // the audio is at the song's tempo now
 }
 
 } // namespace Audio

@@ -73,6 +73,7 @@ set(AESTRAUI_CORE_SOURCES
     Base/NUIMenuIcons.h
     Core/NUICanvasBed.h
     Base/NUIContextMenu.cpp
+    Base/NUIContextMenuRows.cpp
     Base/NUICustomWindow.h
     Base/NUICustomWindow.cpp
     Base/NUICustomTitleBar.h
@@ -95,6 +96,7 @@ list(APPEND AESTRAUI_CORE_SOURCES
     Widgets/PianoRollWidgetShared.h
     Widgets/PianoRollKeyLane.cpp
     Widgets/PianoRollMinimap.cpp
+    Widgets/PianoRollNoteLayerCursor.cpp
     Widgets/PianoRollRuler.cpp
     Widgets/PianoRollToolbar.cpp
     Widgets/PianoRollGrid.cpp
@@ -136,6 +138,8 @@ list(APPEND AESTRAUI_CORE_SOURCES
     Widgets/UIParamBar.cpp
     Widgets/UIMixerSendList.h
     Widgets/UIMixerSendList.cpp
+    Widgets/UISendCard.cpp
+    Widgets/RoutingDestinationMenu.cpp
     Widgets/UIMixerToolbar.h
     Widgets/UIMixerToolbar.cpp
     Widgets/MixerDensity.h
@@ -164,18 +168,21 @@ list(APPEND AESTRAUI_CORE_SOURCES
     Widgets/UnitNameLabel.cpp
     Widgets/UnitColorPicker.h
     Widgets/UnitColorPicker.cpp
-    Widgets/UIItemSelector.h
-    Widgets/UIItemSelector.cpp
     Widgets/PluginBrowserPanel.h
     Widgets/PluginBrowserPanel.cpp
     Widgets/PluginBrowserFavorites.cpp
     Widgets/PluginUIController.h
     Widgets/PluginUIController.cpp
     Widgets/PluginPresetBar.cpp
+    Widgets/PluginEditRecorder.cpp
     Widgets/PluginEditorRegistry.cpp
     Widgets/AestraPanelWindow.h
     Widgets/AestraPanelWindow.cpp
     Widgets/PluginEditorKit.cpp
+    Widgets/PluginPicture.h
+    Widgets/PluginPicture.cpp
+    Widgets/VerbPicture.h
+    Widgets/VerbPicture.cpp
     Widgets/EmberControls.cpp
     Widgets/AestraDialogChrome.cpp
     Widgets/GenericPluginEditor.h
@@ -343,6 +350,7 @@ if(AESTRAUI_BUILD_OPENGL)
     set(AESTRAUI_OPENGL_SOURCES
         Graphics/OpenGL/NUIRendererGL.h
         Graphics/OpenGL/NUIRendererGL.cpp
+        Graphics/OpenGL/NUIRendererGLDevice.cpp
         Graphics/OpenGL/NUIRendererGLBatch.cpp
         Graphics/OpenGL/NUIRendererGLShapes.cpp
         Graphics/OpenGL/NUIRenderCache.h

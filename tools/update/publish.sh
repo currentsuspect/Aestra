@@ -26,8 +26,11 @@ python3 "$here/make_feed.py" --package "$package" --channel "$channel" --platfor
 dir="$work/$channel/$platform"
 name=$(basename "$package")
 for f in "$name" latest.json; do
+  # The Worker stores a stable package once and has R2 check these bytes against their SHA-256 as they are written.
+  sha=$(sha256sum "$dir/$f" | cut -d' ' -f1)
   code=$(curl -sS -o "$work/reply" -w '%{http_code}' --retry 3 --max-time 600 -X PUT \
-    -H "Authorization: Bearer $AESTRA_UPDATE_UPLOAD_KEY" --data-binary "@$dir/$f" "$base/$channel/$platform/$f")
+    -H "Authorization: Bearer $AESTRA_UPDATE_UPLOAD_KEY" -H "x-aestra-sha256: $sha" \
+    --data-binary "@$dir/$f" "$base/$channel/$platform/$f")
   if [ "$code" != 200 ]; then echo "upload of $f failed: HTTP $code $(cat "$work/reply")" >&2; exit 1; fi
 done
 echo "published $version to $channel/$platform"

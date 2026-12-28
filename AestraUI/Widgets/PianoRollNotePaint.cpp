@@ -54,7 +54,7 @@ void PianoRollNoteLayer::paintNote(NUIRenderer& renderer, const NUIRect& r, cons
         const float labelX = r.x + 4.0f;
         if (labelX + measured.width < r.right() - 2.0f)
             renderer.drawText(label, NUIPoint(labelX, r.y + (r.height - measured.height) * 0.5f), kFontSize,
-                              NUIColor(0.0f, 0.0f, 0.0f, 0.78f)); // board: dark ink on the note
+                              PianoRollLook::noteLabelColor(fill));
     }
 }
 

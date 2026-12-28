@@ -1,9 +1,13 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #pragma once
 
+#include "ClipJobUi.h"
+
 #include "ClipInstance.h"
 #include "Commands/CompStateCommand.h"
 #include "Commands/DeleteSilenceCommand.h"
+#include "Commands/PasteTimeCommand.h"
+#include "Commands/TimeRangeCommand.h"
 #include "MixerPanel.h"
 #include "PianoRollPanel.h"
 #include "PlaylistModel.h"
@@ -24,12 +28,18 @@
 #include "TimelineMinimapModel.h"
 #include "TimelineSummaryCache.h"
 #include "TimelineInteractionPolicy.h"
+#include "TimelineFold.h"
 #include "TimelineMarquee.h"
+#include "../Core/SelectionId.h"
+#include "../Core/SelectionModel.h"
 #include "../AestraUI/Widgets/InlineRename.h"
+#include "../AestraUI/Widgets/SpanTool.h"
 #include "TrackManagerUILayout.h"
 #include "TrackManagerUIMath.h"
 #include "WaveformCache.h"
 
+#include <chrono>
+#include <array>
 #include <atomic>
 #include <functional>
 #include <memory>
@@ -47,6 +57,7 @@ class NUITextInput;
 
 namespace Aestra {
 namespace Audio {
+class ImportMidiPatternsCommand;
 
 /**
  * @brief Tool modes for playlist editing
@@ -60,7 +71,9 @@ enum class PlaylistTool {
     Draw,        // Draw automation/MIDI
     Erase,       // Erase clips/notes
     Mute,        // Click to mute clips
-    Slip         // Adjust content within clip bounds
+    Slip,        // Move the sound inside a clip; the clip stays
+    Stretch,     // Drag a clip's end: longer or shorter, same audio
+    Brush        // Hold and drag: copies end to end
 };
 
 /**
@@ -96,7 +109,11 @@ public:
 
     // Track Management
     void addTrack(const std::string& name = "");
+    /** @brief The toolbar's controls as laid out (tests): the eight tools, Keep pitch, snap, follow, menu, Fit song, + Track. Empty = not in the row. */
+    std::array<AestraUI::NUIRect, 14> toolbarControls() const;
     void refreshTracks();
+    /// Full row rebuilds so far (#673/#994: the log shows how often the timeline rebuilds every row).
+    uint64_t refreshCount() const { return m_refreshCount; }
     void invalidateAllCaches();
 
     void invalidateCache(); // Keep for compatibility
@@ -147,11 +164,11 @@ public:
     // V82-T1 (FD-50 board 8): one automation row under a track's lane, opened by "Automate Volume/Pan", hidden by
     // its ×. Session-local, like lane collapse. @p deferred rebuilds the rows on the next paint, for requests that
     // come from inside a row (its own handler must not destroy it). TrackManagerUIAutomation.cpp.
-    void showAutomationLane(PlaylistLaneID laneId, AutomationTarget target, bool deferred = false);
+    void showAutomationLane(PlaylistLaneID laneId, const AutomationRef& target, bool deferred = false);
     void hideAutomationLane(PlaylistLaneID laneId, bool deferred = false);
     bool isAutomationLaneShown(PlaylistLaneID laneId) const;
     /// The curve the lane's automation edits: the last one chosen, Volume until one is.
-    AutomationTarget automationLaneTarget(PlaylistLaneID laneId) const;
+    AutomationRef automationLaneTarget(PlaylistLaneID laneId) const;
 
     // Pattern Playback Mode (Arsenal) - Hides playhead/playline
     void setPatternMode(bool enabled);
@@ -194,16 +211,32 @@ public:
     void setOnTogglePianoRoll(std::function<void()> cb) { m_onTogglePianoRoll = cb; }
     void setOnToggleSequencer(std::function<void()> cb) { m_onToggleSequencer = cb; }
     void setOnTogglePlaylist(std::function<void()> cb) { m_onTogglePlaylist = cb; }
-    void setOnOpenPatternInPianoRoll(std::function<void(PatternID)> cb) { m_onOpenPatternInPianoRoll = std::move(cb); }
+    // The second argument is the opened-from clip's song beat, for the editor's song-mode mapping.
+    void setOnOpenPatternInPianoRoll(std::function<void(PatternID, double)> cb) {
+        m_onOpenPatternInPianoRoll = std::move(cb);
+    }
     void setOnOpenAudioClipEditor(std::function<void(ClipInstanceID)> cb) {
         m_onOpenAudioClipEditor = std::move(cb);
     }
+    /** @brief True while computer-keyboard notes own the letter keys (Caps Lock typing, or the piano roll open: S and O are notes then), so the track keys wait. */
+    void setLetterKeysTaken(std::function<bool()> taken) { m_letterKeysTaken = std::move(taken); }
+    /** @brief Enter: open the one selected clip in its editor, as its menu row and a double-click do. */
+    bool openSelectedClipInEditor();
+    /** @brief S / O: solo or arm every selected track, the same toggle and undo step as the header buttons. */
+    bool toggleSoloOrArmOfSelectedTracks(bool arm);
     /** @brief V8-W5: the owner renders and replaces the clips, and tells the user if it refuses. */
     void setOnBounceInPlace(std::function<void(const std::vector<ClipInstanceID>&)> cb) {
         m_onBounceInPlace = std::move(cb);
     }
     /** @brief Bounce the selected clips in place (V8-W5). */
     void bounceSelectedClipsInPlace();
+    /// FD-106: Denoise and Bounce in Place rows for a clip's right-click menu. Each row is its own progress bar: it
+    /// keeps the menu open while its job runs, fills left to right, and the menu closes itself when the job is done.
+    void addClipJobMenuItems(::AestraUI::NUIContextMenu& menu, ClipInstanceID clip, bool audio, bool bounceable);
+    void setClipJobHooks(ClipJobUiHooks hooks);
+    /// A clip job replaced or changed clips: drop the selection and redraw from the model.
+    void afterClipJobApplied();
+    const ClipJobUiHooks& clipJobHooks() const { return m_clipJobs; }
     /** @brief Delete Silence (founder request 2026-11-07) on the selected audio clips, or on @p fallback when none is selected. */
     void deleteSilenceInSelection(SilenceRipple ripple, ClipInstanceID fallback = ClipInstanceID{});
     /** @brief Adds "Delete Silence" with its ripple choice (This lane is the default) to a clip menu. */
@@ -236,14 +269,31 @@ public:
     void setOnSendSelectionToAudition(std::function<void(double startBeat, double endBeat)> cb) {
         m_onSendSelectionToAudition = cb;
     }
+    /// Whether loops dropped on the timeline take the song's tempo (the preview's Follow tempo button).
+    void setLoopsFollowTempo(bool follow) { m_loopsFollowTempo = follow; m_draggedLoopPath.clear(); }
+    /// Reads the tempo a sound file states, 0 for none. Without it no loop follows the song.
+    void setLoopTempoReader(std::function<double(const std::string&)> reader) { m_loopTempoOf = std::move(reader); }
+    PlaylistLaneID firstFoldedEmptyLane() const; // the lane a drop on the folded row fills
+    /// The file as a loop that would follow the tempo; nothing when it is not a loop or the button is off.
+    std::optional<Aestra::Audio::TempoFollow::Loop> followingLoop(const std::string& path, double seconds) const;
     void setOnClipLibraryChanged(std::function<void()> cb) { m_onClipLibraryChanged = std::move(cb); }
 
     /** @brief Signal emitted when the audio graph needs rebuilding (e.g., after plugin insert/remove). */
     Aestra::Events::Signal<void> graphDirty;
 
+    /// The one selection model (Selection System Spec 2.1). Null restores the timeline's own model.
+    void setSelectionModel(Aestra::SelectionModel* model);
+    /// Spec slice 4: push the lanes' selected automation points when they changed since the last push (every update;
+    /// public for tests). Another surface's selection clears them.
+    void syncAutomationSelection();
+    static uint64_t automationPointSelectionKey(const PlaylistLaneID& laneId, int curve, double beat);
+
     // === MULTI-SELECTION ===
     void selectTrack(TrackUIComponent* track, bool addToSelection = false);
     void selectTrack(TrackUIComponent* track, TrackSelectionIntent intent);
+    /// A click on a track's header. With Shift it takes every row from the last one clicked to this one, as in a file
+    /// manager (owner, 22 Dec 2026); Ctrl still picks one at a time.
+    void clickTrack(TrackUIComponent* track, TrackSelectionIntent intent);
     void deselectTrack(TrackUIComponent* track);
     void selectAllTracks();
     void clearSelection();
@@ -261,6 +311,10 @@ public:
     void deleteLane(PlaylistLaneID laneId);
     /// Delete the row's whole track (lanes, track, its own channel), asking first when it holds clips; one undo step.
     void deleteTrack(PlaylistLaneID rowLane);
+    /// Delete every selected track the same way, as one undo step with one question. False when none is selected.
+    bool deleteSelectedTracks();
+    /// One lane for each selected track, top to bottom (a track with several lanes counts once).
+    std::vector<PlaylistLaneID> selectedTrackRows() const;
     /// Rename the track on @p row in place (header double-click, or "Rename Track" in its menu); one undo step.
     void beginTrackRename(TrackUIComponent* row);
     bool isRenamingTrack() const { return m_trackRename.active(); }
@@ -329,6 +383,11 @@ public:
     // stampClipAtCursor replaced by onPaintClip
     void duplicateSelectedClip();                 // Duplicate selected clip immediately after
     void deleteSelectedClip();                    // Delete selected clip
+    // Prompt 1 B/H: Delete/Escape for automation points and selected
+    // automation clips, over the automation rows. Checked after the clip and
+    // marker branches in onKeyEvent, so their behaviour is unchanged.
+    bool deleteSelectedAutomation();
+    bool clearSelectedAutomationPointSelection();
     TrackUIComponent* getSelectedTrackUI() const; // Get currently selected track UI
 
     // Instant clip dragging
@@ -360,8 +419,20 @@ public:
                                         const ::AestraUI::NUIPoint& position) override;
     void onDragLeave() override;
     ::AestraUI::DropResult onDrop(const ::AestraUI::DragData& data, const ::AestraUI::NUIPoint& position) override;
+    std::optional<::AestraUI::DropResult> onDropAnother(const ::AestraUI::DragData& data, const ::AestraUI::NUIPoint& position, int index) override;
     ::AestraUI::DropResult placeDrop(const ::AestraUI::DragData& data, const ::AestraUI::NUIPoint& position);
     ::AestraUI::NUIRect getDropBounds() const override { return getBounds(); }
+    bool drawsLandingPreview() const override { return true; }
+    /// An Aestra project dropped anywhere on the timeline: open it.
+    void setOnProjectDropped(std::function<void(const std::string&)> cb) { m_onProjectDropped = std::move(cb); }
+    /// A MIDI file dropped on display row @p row at @p beat: the app reads it and gives its patterns to
+    /// placeImportedPatterns(). False when the file made nothing (the app has said why).
+    void setOnMidiDropped(std::function<bool(const std::string& path, int row, double beat)> cb) { m_onMidiDropped = std::move(cb); }
+    /// Make the import's patterns and put each on a track, the first on @p row, as ONE undo step. A file with several
+    /// parts takes the empty tracks below, and new ones when there are none, so it never covers a clip further down.
+    bool placeImportedPatterns(const std::shared_ptr<ImportMidiPatternsCommand>& import, int row, double beat);
+    /// A dropped file that turned out not to load, with what to tell the producer.
+    void setOnImportFailed(std::function<void(const std::string&)> cb) { m_onImportFailed = std::move(cb); }
 
     // Loop markers (Visual feedback)
     void setLoopRegion(double startBeat, double endBeat, bool enabled);
@@ -369,6 +440,10 @@ public:
     void selectLoopRange(double startBeat, double endBeat);
     /// What a ruler click without a drag does: clear the range and turn the loop off.
     void clearLoopRange();
+    /// The loop of the project just opened (or the default, the whole song), replacing the last project's.
+    void restoreLoop(int preset, double startBeat, double endBeat);
+    /// The Project preset: keeps the loop on the whole song as it grows and shrinks.
+    void followSongWithLoop();
     bool isLoopEnabled() const { return m_loopEnabled; }
     double getLoopStartBeat() const { return m_loopStartBeat; }
     double getLoopEndBeat() const { return m_loopEndBeat; }
@@ -400,6 +475,10 @@ public:
 
     // Selection query for looping
     std::pair<double, double> getSelectionBeatRange() const;
+    /// Whether the overview shows a highlight; it must agree with hasRulerSelection().
+    bool minimapShowsSelection() const { return m_minimapSelectionBeatRange.end > m_minimapSelectionBeatRange.start; }
+    bool isContextMenuOpen() const { return m_activeContextMenu && m_activeContextMenu->isVisible(); }
+    void closeContextMenu() { if (m_activeContextMenu) m_activeContextMenu->hide(); }
 
     /**
      * @brief A left press on empty grid in the Select tool (SPEC 3 §1.2): the default marquee.
@@ -435,6 +514,10 @@ public:
     static constexpr float kMaxTimelinePixelsPerBeat = 32000.0f;
 
     // Issue #120: Track View Zoom/Scroll State Persistence
+    /// A new project's view: 16 bars across the grid from bar 1, the first track at the top (owner, 13 Dec 2026).
+    void showStartOfNewProject();
+    void applyPendingStartView(); // the start view, once the timeline is visible at its real width
+    float getTimelineGridWidthPixels() const; // the grid's drawable width (read-only; tests and view resets use it)
     float getHorizontalZoom() const { return m_pixelsPerBeat; }
     void setHorizontalZoom(float zoom) {
         m_pixelsPerBeat = std::clamp(zoom, 1.0f, kMaxTimelinePixelsPerBeat);
@@ -468,12 +551,15 @@ public:
     void expandTrack(uint64_t trackId) { m_collapsedTrackIds.erase(trackId); }
     /** Expand the lane's owning track, rebuild rows, and scroll it into view. */
     void revealLane(PlaylistLaneID laneId);
+    /// Opens the lane for @p target under its track and brings that row into view.
+    void revealAutomationLane(PlaylistLaneID laneId, const AutomationRef& target);
+    void scrollRowIntoView(size_t row);
     // V82-T1: the row under @p trackRow showing its lane's automation (refreshTracks), and the per-lane state.
     std::shared_ptr<TrackUIComponent> makeAutomationRow(const std::shared_ptr<TrackUIComponent>& trackRow,
-                                                        AutomationTarget target);
+                                                        const AutomationRef& target);
     struct AutomationLaneView {
         PlaylistLaneID laneId;
-        AutomationTarget target{AutomationTarget::Volume};
+        AutomationRef target;
         bool chosen{false}; // until a curve is picked, the lane shows the curve it already has
         bool shown{false};
     };
@@ -500,7 +586,14 @@ protected:
 private:
     std::shared_ptr<TrackManager> m_trackManager;
     std::vector<std::shared_ptr<TrackUIComponent>> m_trackUIComponents;
+    /// Rebuild the rows when the project's tracks are no longer the ones they were built from: a track added, removed,
+    /// renamed or moved by Muse (or anything else that does not call refreshTracks itself).
+    void refreshTracksIfChanged();
+    size_t trackListKey() const;
+    size_t m_builtTrackListKey = 0;
+    size_t m_builtLaneCount = 0;
     bool m_needsTrackRefresh = true; // Lazy-init: defer refreshTracks() from ctor to first render
+    uint64_t m_refreshCount = 0;      // full row rebuilds, for the refreshTracks log line
     bool m_renderOccluded = false;   // an opaque panel covers the whole timeline: draw nothing
     ::AestraUI::NUIPlatformBridge* m_window = nullptr;
 
@@ -557,6 +650,8 @@ private:
     // until the worker publishes that exact rebuild (m_minimapLaneColorsGeneration).
     bool m_minimapLaneColorsPending{false};
     uint64_t m_minimapLaneColorsGeneration{0};
+    uint64_t m_minimapLaneColorsHash{0};
+    uint64_t m_minimapLaneFlagsHash{0};
     ::AestraUI::TimelineRange m_minimapSelectionBeatRange{};
 
     // Tool icons (toolbar)
@@ -567,11 +662,6 @@ private:
     std::shared_ptr<::AestraUI::NUIIcon> m_multiSelectToolIcon;
     std::shared_ptr<::AestraUI::NUIIcon> m_paintToolIcon;  // Paint/stamp tool icon
     std::shared_ptr<::AestraUI::NUIIcon> m_muteToolIcon;
-    std::shared_ptr<::AestraUI::NUIIcon> m_moveCursorIcon; // Move (4-way arrow) cursor for Paint tool hovering clips
-    std::shared_ptr<::AestraUI::NUIIcon> m_trimCursorIcon; // Canonical horizontal stretch cursor (registry SVG)
-    std::shared_ptr<::AestraUI::NUIIcon> m_resizeCursorIcon; // Canonical ResizeEW registry glyph (minimap resize)
-    std::shared_ptr<::AestraUI::NUIIcon> m_grabCursorIcon; // Canonical hand glyph (ruler/minimap-pan grab)
-    std::shared_ptr<::AestraUI::NUIIcon> m_grabbingCursorIcon; // Closed hand while a ruler/minimap drag is live
 
     std::shared_ptr<::AestraUI::NUIContextMenu> m_activeContextMenu; // Keep track for cleanup
 
@@ -588,6 +678,36 @@ private:
     // Animation state
     float m_menuIconRotation = 0.0f;
     float m_menuIconTargetRotation = 0.0f;
+
+    // The strip along the bottom: Stretch, Brush, Slip, Erase, and the active one's options (TrackManagerUIClipTools.cpp).
+    // One gesture at a time, begun on a track row and owning the pointer until release.
+    struct ClipToolStroke {
+        bool active = false;
+        ClipInstance clip;       // as it was at the press; for Brush, what is being painted
+        PlaylistLaneID lane;
+        ::AestraUI::NUIRect row; // window space: where the ghosts are drawn
+        double pressBeat = 0.0, beat = 0.0;
+        double from = 0.0;       // Brush: the first copy
+        bool leftEnd = false;    // Stretch: which end was taken
+        bool audio = false;
+        ::AestraUI::NUIPoint last; // Erase: where the pointer was, so a fast sweep skips nothing
+        std::vector<ClipInstanceID> crossed; // Erase: goes on release, all in one step
+    };
+    ClipToolStroke m_stroke;
+    bool m_stretchKeepsPitch = true;
+    std::array<::AestraUI::NUIRect, 4> m_clipToolBounds;
+    ::AestraUI::NUIRect m_keepPitchBounds;
+    int m_clipToolHover = -1; // a tool's index, 4 = Keep pitch
+    std::array<std::shared_ptr<::AestraUI::NUIIcon>, 4> m_clipToolIcons;
+    static int clipToolIndexOf(PlaylistTool tool); // -1: not one of the four
+    static const char* clipToolName(PlaylistTool tool);
+    void renderClipToolButtons(::AestraUI::NUIRenderer& renderer);
+    void renderClipToolStroke(::AestraUI::NUIRenderer& renderer);
+    bool handleClipToolMouse(const ::AestraUI::NUIMouseEvent& event);
+    bool beginClipToolStroke(const ::AestraUI::NUIMouseEvent& event);
+    void continueClipToolStroke(const ::AestraUI::NUIMouseEvent& event);
+    void endClipToolStroke(bool commit);
+    void clipToolChangedSong();
 
     ::AestraUI::NUIRect m_menuIconBounds;
     ::AestraUI::NUIRect m_selectToolBounds;
@@ -629,7 +749,20 @@ private:
     std::function<void(bool)> m_onCursorVisibilityChanged;
     std::function<void(uint32_t)> m_onShowRoutingGraph;
 
-    // Multi-selection
+    // Multi-selection: projections of the one selection model. Selecting in any other surface clears them (no greyed
+    // sub-selection; founder, 19 Dec 2026).
+    Aestra::SelectionModel m_localSelection;
+    Aestra::SelectionModel* m_selectionModel{&m_localSelection};
+    Aestra::Subscription m_selectionSub;
+    bool m_pushingSelection = false; ///< set while this view writes the model, so its own notification is ignored
+    std::vector<uint64_t> m_syncedAutomationIds;  ///< the selected automation points as last pushed
+    /// Write the mirrors into the model (TrackManagerUISelection.cpp); every selection mutation ends with one of these.
+    void pushTrackSelection(Aestra::Reason reason);
+    void pushClipSelection(Aestra::Reason reason);
+    /// The model changed: clear the mirrors when another surface owns the selection, resync them otherwise.
+    void onSelectionModelChanged();
+    /// The model id for a lane: its routing channel's id when it has one (shared with the mixer), else its uuid.
+    uint64_t trackSelectionKey(const PlaylistLaneID& laneId) const;
     TimelineTrackSelection m_trackSelection;
     std::unordered_set<TrackUIComponent*> m_selectedTracks;
 
@@ -693,6 +826,27 @@ private:
     bool m_loopEnabled = false; // Default OFF - no loop until user makes selection
     double m_loopStartBeat = 0.0;
     double m_loopEndBeat = 4.0;
+    /// The whole loop being moved by its bar: where it was taken hold of and where it was then.
+    struct LoopMove {
+        double pressBeat, startBeat, endBeat;
+    };
+    std::optional<LoopMove> m_loopMove;
+    bool m_hoveringLoopBody = false;
+    void moveLoopTo(float gridX);
+    /// The selected stretch of time, for a right-click on it: add, delete or clear it. True when the menu opened.
+    bool openTimeMenu(const ::AestraUI::NUIPoint& windowPos);
+    void editSelectedTime(TimeEdit edit);
+    /// Copy or cut what is under the selected stretch, on every track; paste puts it at the selection, or the playhead.
+    /// The first two answer false when it is clips that are selected, or nothing is.
+    bool copySelectedTime();
+    bool cutSelectedTime();
+    void pasteTime();
+    bool hasCopiedTime() const { return !m_timeCopy.empty(); }
+    TimeCopy m_timeCopy; ///< set by the newest copy if that was a stretch of time, else empty
+    PlaylistLaneID m_trackRangeStart; ///< where a Shift+click range begins: the last header clicked without Shift
+    std::optional<std::pair<double, double>> m_selectionBeforePress; ///< what a press in the ruler may put back
+    /// A clip dragged against the top or bottom of the tracks scrolls them.
+    void scrollTracksUnderDrag(double deltaTime);
     bool m_isDraggingLoopStart = false;
     bool m_isDraggingLoopEnd = false;
     bool m_hoveringLoopStart = false;
@@ -723,6 +877,8 @@ private:
     ::Aestra::Components::MarqueeOrigin m_marqueeOrigin = ::Aestra::Components::MarqueeOrigin::Tool;
 
     // === SMOOTH ZOOM ANIMATION ===
+    bool m_pendingStartView = false; // showStartOfNewProject() asked, not yet applied
+    float m_snapValueMaxW = 0.0f;    // the widest snap name, measured at first paint; sizes the snap button
     float m_targetPixelsPerBeat = 50.0f; // Target zoom level for animation (match initial m_pixelsPerBeat)
     float m_zoomVelocity = 0.0f;         // Current zoom velocity for momentum
     float m_lastMouseZoomX = 0.0f;       // Mouse X position during zoom for pivot
@@ -737,14 +893,15 @@ private:
 
     // Playlist View State
     bool m_playlistVisible{true};
-    // V82-T2 (TrackManagerUIFold.cpp): untouched tracks fold into one row under the last track; "show" unfolds them.
-    bool m_showEmptyTracks{false};
-    size_t m_foldedEmptyTracks{0};
+    // V82-T2 (TrackManagerUIFold.cpp): untouched tracks can be folded into one row under the last track.
+    bool m_showEmptyTracks{kShowEmptyTracksByDefault};
+    size_t m_foldableEmptyTracks{0}; // what "hide" would fold, shown or not
+    size_t m_foldedEmptyTracks{0};   // folded right now
     AestraUI::NUIRect m_foldedRowRect{};
     AestraUI::NUIRect m_foldedToggleRect{};
     bool isFoldableEmptyLane(const Audio::PlaylistLane& lane, size_t laneCountOfItsTrack) const;
-    PlaylistLaneID firstFoldedEmptyLane() const; // the lane a drop on the folded row fills
-    void renderFoldedEmptyRow(AestraUI::NUIRenderer& renderer);
+    void renderTracksEnd(AestraUI::NUIRenderer& renderer, float viewportBottom);
+    void layoutFoldButton();
     bool handleFoldedRowMouse(const AestraUI::NUIMouseEvent& event);
 
     // ⚡ MULTI-LAYER CACHING SYSTEM for 60+ FPS
@@ -776,7 +933,6 @@ private:
     bool m_showDropPreview = false;        // True when drag is over timeline
     int m_dropTargetTrack = -1;            // Track index for drop preview
     double m_dropTargetTime = 0.0;         // Time position for drop preview
-    ::AestraUI::NUIRect m_dropPreviewRect; // Visual preview rectangle
 
     // === SNAP-TO-GRID ===
 
@@ -810,6 +966,7 @@ private:
         ::AestraUI::NUIPoint rippleCenter; // Center of ripple effect
 
         ::AestraUI::NUIRect clipBounds; // Original clip bounds
+        std::chrono::steady_clock::time_point start = std::chrono::steady_clock::now();
         float progress = 0.0f;          // Animation progress 0.0-1.0
         float duration = 0.25f;         // Animation duration in seconds
     };
@@ -820,17 +977,24 @@ private:
     std::function<void()> m_onTogglePianoRoll;
     std::function<void()> m_onToggleSequencer;
     std::function<void()> m_onTogglePlaylist;
-    std::function<void(PatternID)> m_onOpenPatternInPianoRoll;
+    std::function<void(PatternID, double)> m_onOpenPatternInPianoRoll;
     std::function<void(ClipInstanceID)> m_onOpenAudioClipEditor;
+    std::function<bool()> m_letterKeysTaken;
     std::function<void(const std::vector<ClipInstanceID>&)> m_onBounceInPlace;
+    ClipJobUiHooks m_clipJobs;
     std::function<void(int)> m_onLoopPresetChanged;        // Called when loop preset dropdown changes
     std::function<void(double, double)> m_onSelectionMade; // Called when ruler selection finalized
     std::function<void(double, double)>
         m_onLoopRegionUpdate; // Called when loop region needs update (Project auto-update)
     std::function<void(uint32_t, const std::string&)> m_onSendToAudition; // Called for "Send to Audition"
+    void deleteTracks(const std::vector<PlaylistLaneID>& rows);
     ConfirmDialogRequest m_onConfirmDialogRequest;
     std::function<void(double, double)> m_onSendSelectionToAudition;      // Called for "Send Selection to Audition"
     std::function<void()> m_onClipLibraryChanged;
+    bool m_loopsFollowTempo = true;
+    std::function<double(const std::string&)> m_loopTempoOf;
+    mutable std::string m_draggedLoopPath;
+    mutable std::optional<Aestra::Audio::TempoFollow::Loop> m_draggedLoop;
 
     void updateBackgroundCache(::AestraUI::NUIRenderer& renderer);
     void updateControlsCache(::AestraUI::NUIRenderer& renderer);
@@ -841,6 +1005,12 @@ private:
     /** V8-X2b: the timeline's regions in Local space, from current bounds and theme (TrackManagerUILayout.h). */
     TimelineLayout currentTimelineLayout() const;
     void onAddTrackClicked();
+    void onSelectionChanged(const Aestra::SelectionChange& change);
+    void syncSelectionFromModel();
+    bool laneIdForSelectionId(uint64_t selectionId, PlaylistLaneID& out) const;
+    bool clipIdForSelectionId(uint64_t selectionId, ClipInstanceID& out) const;
+    std::vector<PlaylistLaneID> currentTrackSelection() const;
+    void pressInTimeline(Aestra::SelectionSurface surface);
     void syncTrackSelectionView();
     void selectClip(ClipInstanceID clipId);
     /** @brief Ctrl+A: select every clip in the playlist (falls back to tracks when empty). */
@@ -864,7 +1034,6 @@ private:
                                            double edgeBeat, bool isFinal);
     void centerTimelineViewAtBeat(double centerBeat);
     void zoomTimelineAroundBeat(double anchorBeat, float zoomMultiplier);
-    float getTimelineGridWidthPixels() const;
     double secondsToBeats(double seconds) const;
     void renderTimeRuler(::AestraUI::NUIRenderer& renderer, const ::AestraUI::NUIRect& rulerBounds);
     void renderPlayhead(::AestraUI::NUIRenderer& renderer);
@@ -917,6 +1086,8 @@ private:
     // Tool icons initialization and rendering
     void createToolIcons();
     void updateToolbarBounds();
+    void addToolbarOverflow(AestraUI::NUIContextMenu& menu);
+    bool m_toolNameShown{true}; // a narrow row gives the active tool's name up first
     void renderToolbar(::AestraUI::NUIRenderer& renderer);
     bool handleToolbarClick(const ::AestraUI::NUIPoint& position);
     void renderToolCursor(::AestraUI::NUIRenderer& renderer, const ::AestraUI::NUIPoint& position);
@@ -929,7 +1100,7 @@ private:
     bool handleSelectionBoxMouse(const ::AestraUI::NUIMouseEvent& event, const ::AestraUI::NUIPoint& localPos);
     bool handleTimelineWheel(const ::AestraUI::NUIMouseEvent& event, const ::AestraUI::NUIPoint& localPos,
                              bool isInRuler, bool isInTrackArea);
-    bool hitLoopHandle(const ::AestraUI::NUIPoint& localPos, float gridStartX, bool& hitStart) const;
+    bool hitLoopHandle(const ::AestraUI::NUIPoint& localPos, float gridStartX, bool& hitStart, bool& onBody) const;
     void updateLoopHandleHover(const ::AestraUI::NUIPoint& localPos, float gridStartX);
     bool tryBeginLoopHandleDrag(const ::AestraUI::NUIMouseEvent& event, const ::AestraUI::NUIPoint& localPos);
     bool handleRulerPress(const ::AestraUI::NUIMouseEvent& event, const ::AestraUI::NUIPoint& localPos,
@@ -964,7 +1135,6 @@ private:
     int trackResizeEdgeAt(const ::AestraUI::NUIPoint& windowPos) const;
     /// A press on a header's bottom edge starts a resize (double-click resets it); the drag and release follow.
     bool handleTrackResizeMouse(const ::AestraUI::NUIMouseEvent& event, bool doubleClick);
-    std::shared_ptr<::AestraUI::NUIIcon> m_resizeNSCursorIcon;
 
     // Split tool
     void performSplitAtPosition(int trackIndex, double timeSeconds);
@@ -998,12 +1168,32 @@ private:
         std::string displayName;
         PlaylistLaneID laneId;
         double startBeat;
-        double estimatedDurationBeats = 16.0; // Default placeholder width
+        double durationBeats = 0.0; // 0 until decoded, when the file's header does not tell it
         float animationTime = 0.0f;
-        float progress = 0.0f; // 0.0 to 1.0
+        float progress = 0.0f;      // 0.0 to 1.0, as the decoder reports it
+        float shownProgress = 0.0f; // what is drawn: it flows between the decoder's steps
     };
     std::vector<PendingImport> m_pendingImports;
     void renderPendingImports(AestraUI::NUIRenderer& renderer);
+
+    /// A clip that has just landed: it keeps a light for a moment, so the eye finds it (TimelineLanding.h).
+    struct LandedClip {
+        PlaylistLaneID laneId;
+        double startBeat = 0.0;
+        double durationBeats = 0.0;
+        float age = 0.0f;
+    };
+    std::vector<LandedClip> m_landedClips;
+    std::function<void(const std::string&)> m_onImportFailed;
+    std::function<void(const std::string&)> m_onProjectDropped;
+    std::function<bool(const std::string&, int, double)> m_onMidiDropped;
+    void renderLandedClips(AestraUI::NUIRenderer& renderer);
+    void noteClipLanded(const PlaylistLaneID& lane, double startBeat, double durationBeats);
+    /// The dragged content's length on this timeline, 0 when it is not known before decoding.
+    double draggedLengthBeats(const AestraUI::DragData& data) const;
+    float m_dropPreviewX = 0.0f; ///< where the held clip is drawn: it glides between snap positions
+    int m_dropPreviewRow = -1;   ///< the row it was last drawn on; -1 = not shown
+    float m_landingDt = 0.0f;    ///< this frame's step, from onUpdate
 
     // (Duplicate methods removed)
 };

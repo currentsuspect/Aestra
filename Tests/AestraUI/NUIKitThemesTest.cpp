@@ -4,6 +4,7 @@
 // Ink theme, 21 Nov 2026; Ember stays in the menu), and the depth helper draws the Design Spec's three depths with
 // the theme's own light and shade.
 
+#include "../../AestraUI/Core/GuessInk.h"
 #include "../Support/NullRenderer.h"
 #include "NUIDepth.h"
 #include "NUIThemeSystem.h"
@@ -91,12 +92,48 @@ void testAllKitThemes() {
         check(t.neuLo.a > 0.0f && t.neuHi.a > 0.0f, key + " has depth light and shade");
         check(t.glassEdge.a > 0.0f, key + " has a glass edge");
         if (k.mode != 1)
-            check(same(t.timelineBed, key == "ink-dark" ? NUIColor::fromHex(0x050504) : NUIColor::black()), key + " keeps its outer bed (pure black, or Ink dark's warm near-black)");
+            check(same(t.timelineBed, key == "ember-dark" ? NUIColor::fromHex(0x1c1715) : key == "obsidian-moss-dark" ? NUIColor::fromHex(0x161714) : key == "solace-dark" ? NUIColor::fromHex(0x1b1715) : key == "monolith-dark" ? NUIColor::fromHex(0x181613) : t.backgroundPrimary), key + " keeps its outer bed at the panel gray (FD-112)");
         if (k.mode == 2)
             check(t.neuEdge.a > 0.0f, key + " keeps an inner edge on controls");
         else
             check(t.neuEdge.a == 0.0f, key + " has no control outline");
         check(same(t.buttonBgActive, t.primary.withAlpha(0.30f)), key + " restates legacy fields from its tokens");
+    }
+}
+
+// Owner, 27 Dec 2026: every theme is slightly warm. A grey may lean to clay, stone or moss, but blue is never its
+// strongest or even its second channel: light Ember was lavender, dark Moss leaned blue-green, Monolith was screen grey.
+void testNoColdGreys() {
+    std::cout << "no cold greys\n";
+    const auto cold = [](const NUIColor& c) { return c.b >= std::min(c.r, c.g) - 1e-4f; };
+    for (const auto& k : NUIThemePresets::kitThemes()) {
+        if (k.mode == 2) continue; // high contrast is pure black and white on purpose
+        const auto t = NUIThemePresets::createKitTheme(k.key);
+        const std::pair<const char*, NUIColor> greys[] = {
+            {"backgroundPrimary", t.backgroundPrimary}, {"backgroundSecondary", t.backgroundSecondary},
+            {"surfaceTertiary", t.surfaceTertiary}, {"surfaceRaised", t.surfaceRaised}, {"timelineBed", t.timelineBed},
+            {"mixerStripBg", t.mixerStripBg}, {"meterBackground", t.meterBackground}, {"editorCard", t.editorCard},
+            {"editorWell", t.editorWell}, {"editorControl", t.editorControl}, {"borderSubtle", t.borderSubtle},
+            {"border", t.border}, {"borderStrong", t.borderStrong}, {"divider", t.divider}, {"controlEdge", t.controlEdge},
+            {"textPrimary", t.textPrimary}, {"textSecondary", t.textSecondary}, {"textMuted", t.textMuted},
+            {"textDisabled", t.textDisabled}, {"buttonBgDefault", t.buttonBgDefault}, {"inputBgDefault", t.inputBgDefault}};
+        for (const auto& [name, colour] : greys) check(!cold(colour), std::string(k.key) + " " + name + " is warm");
+    }
+    check(cold(NUIColor::fromHex(0xf4f4f7)) && cold(NUIColor::fromHex(0x141816)) && cold(NUIColor::fromHex(0x161616)),
+          "(negative control) lavender and screen grey count as cold");
+}
+
+// Owner, 22 Dec 2026: a guessed key is orange. It must stay orange, and be readable, in every theme.
+void testGuessInk() {
+    std::cout << "a guess\n";
+    for (const auto& k : NUIThemePresets::kitThemes()) {
+        const std::string key = k.key;
+        const auto t = NUIThemePresets::createKitTheme(key);
+        const NUIColor ink = guessInk(t);
+        for (const NUIColor& ground : {t.backgroundPrimary, t.backgroundSecondary, t.surfaceTertiary})
+            check(contrast(ink, ground) >= 4.5f, key + " guess reads as text");
+        check(ink.r > ink.g && ink.g > ink.b && ink.r - ink.b > 0.3f, key + " guess is still orange");
+        if (k.mode != 1) check(same(ink, t.warning), key + " guess is the theme's own orange");
     }
 }
 
@@ -113,16 +150,16 @@ void testInk() {
             check(std::string(k.name) == "Ink", std::string(k.key) + " is named simply Ink");
         }
     check(inkRows == 3, "Ink has dark, light and high contrast");
-    check(same(dark.timelineBed, hex(0x050504)) && same(dark.editorWell, hex(0x050504)) &&
-              same(dark.meterBackground, hex(0x050504)),
-          "Ink dark: the outer bed, editor well and meter background are the warm near-black (clay charcoal, 23 Nov)");
-    check(same(dark.backgroundPrimary, hex(0x1a1816)) && same(dark.backgroundSecondary, hex(0x211e1c)) &&
-              same(dark.surfaceTertiary, hex(0x2f2b29)) && same(dark.surfaceRaised, hex(0x3d3835)),
-          "Ink dark surfaces are the warm charcoal ladder: panel, card, control, raised");
-    check(same(dark.mixerStripBg, hex(0x211e1c)) && same(dark.editorCard, hex(0x211e1c)) &&
-              same(dark.editorControl, hex(0x1a1816)),
+    check(same(dark.timelineBed, hex(0x100e0c)) && same(dark.editorWell, hex(0x100e0c)) &&
+              same(dark.meterBackground, hex(0x100e0c)),
+          "Ink dark: the outer bed, editor well and meter background are the panel ground (FD-112, 15 Dec)");
+    check(same(dark.backgroundPrimary, hex(0x100e0c)) && same(dark.backgroundSecondary, hex(0x191614)) &&
+              same(dark.surfaceTertiary, hex(0x272421)) && same(dark.surfaceRaised, hex(0x36322f)),
+          "Ink dark surfaces are the deep warm black ladder (owner, 27 Dec 2026): panel, card, control, raised");
+    check(same(dark.mixerStripBg, hex(0x191614)) && same(dark.editorCard, hex(0x191614)) &&
+              same(dark.editorControl, hex(0x100e0c)),
           "Ink dark mixer strip, editor card and control");
-    check(same(dark.borderSubtle, hex(0x2f2b29)) && same(dark.border, hex(0x4f4943)) &&
+    check(same(dark.borderSubtle, hex(0x272421)) && same(dark.border, hex(0x4f4943)) &&
               same(dark.borderStrong, hex(0x756d65)) && same(dark.controlEdge, hex(0x756d65)),
           "Ink dark borders are warm charcoal");
     {
@@ -143,9 +180,9 @@ void testInk() {
             {"glassHi", dark.glassHi}, {"glassShade", dark.glassShade}};
         for (const auto& [name, col] : family) check(tinted(col), std::string("Ink dark ") + name + " is warm-tinted, not a neutral grey");
         check(!tinted(NUIColor::fromHex(0x1e1e1e)) && !tinted(NUIColor::fromHex(0x303030)), "(negative control) the old neutral greys fail the check");
-        // The steps: outer < panel < card < control < raised, each at least 1.07, panel to card the compromise that keeps
-        // the selected violet 3:1 on a card; outer to panel and control steps are 1.15 or more.
-        check(contrast(dark.backgroundPrimary, dark.timelineBed) >= 1.15f, "outer to panel is at least 1.15:1");
+        // The steps: outer bed = panel < card < control < raised. FD-112 (15 Dec) removed the outer-to-panel step:
+        // the bed returned to the panel ground, transport and title bar included. Panel to card stays 1.07:1.
+        check(same(dark.backgroundPrimary, dark.timelineBed), "outer bed is the panel ground (FD-112)");
         check(contrast(dark.backgroundSecondary, dark.backgroundPrimary) >= 1.065f, "panel to card is 1.07:1 (the 3:1 selected-on-card compromise)");
         check(contrast(dark.surfaceTertiary, dark.backgroundSecondary) >= 1.15f && contrast(dark.surfaceRaised, dark.surfaceTertiary) >= 1.15f,
               "card to control and control to raised are at least 1.15:1");
@@ -158,7 +195,7 @@ void testInk() {
         check(contrast(dark.accentText, dark.timelineBed) >= 4.5f && contrast(dark.accentText, dark.backgroundSecondary) >= 4.5f, "accent text reads on the outer bed and the card");
     }
     check(same(dark.textPrimary, hex(0xf4f0ea)) && same(dark.textSecondary, hex(0xcbc4ba)) &&
-              same(dark.textMuted, hex(0x9f978c)) && same(dark.textDisabled, hex(0x717171)),
+              same(dark.textMuted, hex(0x9f978c)) && same(dark.textDisabled, hex(0x76706a)),
           "Ink dark text greys");
     check(same(dark.primary, hex(0x764bdf)) && same(dark.primaryHover, hex(0x8a66ea)) &&
               same(dark.primaryPressed, hex(0x6538c5)) && same(dark.textOnPrimary, hex(0xffffff)),
@@ -200,11 +237,19 @@ void testInk() {
     check(hc.mode == 2 && same(hc.timelineBed, NUIColor::black()), "Ink high contrast is a high-contrast theme");
     check(same(hc.primary, NUIThemePresets::createKitTheme("ember-hc").primary), "Ink high contrast copies Ember's");
 
-    // Ember stays exactly as it was: the warm black and the thin selection wash.
+    // Ember dark is pick A "Hearth" (owner, 19 Dec 2026): a clean warm floor that is also the bed (FD-112), cards
+    // lifted above it, and Ink's violet family copied exactly, solid selection included.
     const auto ember = NUIThemePresets::createKitTheme("ember-dark");
-    check(same(ember.primary, hex(0x8a3ff0)) && same(ember.backgroundPrimary, hex(0x0a0908)),
-          "Ember dark is unchanged");
-    check(ember.selected.a < 0.5f, "Ember dark keeps its alpha selection");
+    const auto inkDark = NUIThemePresets::createKitTheme("ink-dark");
+    check(same(ember.backgroundPrimary, hex(0x1c1715)) && same(ember.timelineBed, ember.backgroundPrimary),
+          "Ember dark's floor is its bed (FD-112)");
+    check(same(ember.primary, inkDark.primary) && same(ember.selected, inkDark.selected) &&
+              same(ember.selectionFill, inkDark.selectionFill) && same(ember.accentText, inkDark.accentText),
+          "Ember dark carries Ink's violet family");
+    check(ember.backgroundSecondary.r > ember.backgroundPrimary.r, "Ember dark's cards sit above the floor");
+    // Solace dark keeps its orange but its selection is a wash that lifts neutral-warm: dark orange is brown.
+    const auto solace = NUIThemePresets::createKitTheme("solace-dark");
+    check(same(solace.primary, hex(0xff8a4c)) && solace.selected.a < 0.5f, "Solace dark keeps its orange and a wash selection");
 }
 
 // The selection family: every theme states it, all opaque, and each pairing meets its floor.
@@ -433,6 +478,8 @@ void testKitSpacing() {
 int main() {
     testAllKitThemes();
     testInk();
+    testNoColdGreys();
+    testGuessInk();
     testSelectionFamily();
     testCanonicalKeyBeatsAlias();
     testAliases();

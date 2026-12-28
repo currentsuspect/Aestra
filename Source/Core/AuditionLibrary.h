@@ -1,6 +1,8 @@
 // © 2026 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #pragma once
 
+#include "../../AestraCore/include/OldText.h"
+
 #include "TakeManager.h"
 #include "VersionBounce.h"
 #include "VersionTime.h"
@@ -129,7 +131,7 @@ inline std::vector<Reference> load(const std::string& file) {
     for (std::string line; std::getline(in, line);) {
         std::vector<std::string> f;
         std::stringstream ss(line);
-        for (std::string cell; std::getline(ss, cell, '\t');) f.push_back(cell);
+        for (std::string cell; std::getline(ss, cell, '\t');) f.push_back(asUtf8(cell));
         if (f.size() < 5 || f[0].empty()) continue;
         Reference r;
         r.path = f[0];

@@ -6,6 +6,7 @@
 //   - isEmpty: what counts as empty, per unit type
 //   - message: "Sampler 4 has no sound yet." / "Samplers 4, 5 and 6 have no sound yet."
 //   - Tracker: once per unit per app session, and a wait while recording
+//   - silentPlay: what to say when Play in Arsenal mode has nothing to play, so silence is never a mystery
 //   - bottomInset: the room the list gives up so the toast never covers the last row or the add line
 
 #include <algorithm>
@@ -113,6 +114,39 @@ public:
 private:
     std::vector<uint64_t> m_pending, m_shown;
 };
+
+/// Play was pressed in Arsenal mode. What the notice needs to know.
+struct PlayFacts {
+    bool audible;          ///< the playing pattern has at least one note on a unit with a sound (or is an audio pattern)
+    bool timelineHasClips; ///< the timeline holds something the user may have expected to hear
+    bool arsenalOpen;      ///< the Arsenal panel is on screen
+    bool hasUnits;         ///< there is at least one sound in the Arsenal
+};
+
+enum class PlayAction { None, PlayTimeline, OpenArsenal, AddSound };
+
+struct SilentPlay {
+    std::string text; ///< empty: something plays, say nothing
+    PlayAction primary = PlayAction::None, secondary = PlayAction::None;
+};
+
+inline const char* label(PlayAction a) {
+    switch (a) {
+    case PlayAction::PlayTimeline: return "Play the timeline";
+    case PlayAction::OpenArsenal: return "Open the Arsenal";
+    case PlayAction::AddSound: return "Add a sound";
+    case PlayAction::None: break;
+    }
+    return "";
+}
+
+/// Said on every silent Play, not once a session: each press is a fresh "why is there no sound?".
+inline SilentPlay silentPlay(const PlayFacts& f) {
+    if (f.audible) return {};
+    const PlayAction arsenal = !f.arsenalOpen ? PlayAction::OpenArsenal : f.hasUnits ? PlayAction::None : PlayAction::AddSound;
+    if (f.timelineHasClips) return {"No sound: you're in Arsenal mode, and it has nothing to play.", PlayAction::PlayTimeline, arsenal};
+    return {f.hasUnits ? "No sound: this Arsenal pattern has nothing to play yet." : "No sound: the Arsenal is empty.", arsenal, PlayAction::None};
+}
 
 /// How far the list's bottom edge must rise so the toast (top at @p toastTop) covers none of it. @p panelBottom is the
 /// list viewport's bottom; @p overlapsHorizontally is false when the toast sits beside the panel.

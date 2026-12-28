@@ -89,7 +89,8 @@ void UIMixerNavigator::onRender(NUIRenderer& renderer) {
 
     // The viewport bracket is an opaque tint drawn first, so the ticks and labels sit on it rather than under a wash.
     const auto br = bracketRect();
-    renderer.fillRoundedRect(br, 3.0f, theme.getColor("selectionTint"));
+    // Neutral, as the minimap's frame: it says what is in view, and violet says what is selected (owner, 22 Dec 2026).
+    renderer.fillRoundedRect(br, 3.0f, theme.getColor("surfaceTertiary"));
 
     for (size_t i = 0; i < m_groups.size(); ++i) {
         const auto r = groupLabelRect(i);
@@ -114,7 +115,7 @@ void UIMixerNavigator::onRender(NUIRenderer& renderer) {
         else if (t.soloed) renderer.fillRect(NUIRect{r.x, r.bottom() - 3.0f, r.width, 3.0f}, solo);
     }
 
-    renderer.strokeRoundedRect(br, 3.0f, 1.25f, theme.getColor(m_draggingBracket ? "hoverSelected" : "selectionEdge"));
+    renderer.strokeRoundedRect(br, 3.0f, 1.25f, m_draggingBracket ? text : muted.withAlpha(0.7f));
 }
 
 bool UIMixerNavigator::onMouseEvent(const NUIMouseEvent& event) {

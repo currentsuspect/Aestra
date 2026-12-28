@@ -2,16 +2,25 @@
 #pragma once
 
 #include "../AestraCore/include/AestraJSON.h"
+#include "AudioPiecesJson.h" // clip-editor pieces (FD-107), kept out of the size-pinned .cpp
+#include "Plugin/PluginHost.h"
 #include "ProjectMigrations.h"
+#include "ProjectVersion.h"
+#include "TrackHeightsJson.h"
 #include "TrackManager.h"
 
 #include <chrono>
+#include <functional>
+#include <future>
 #include <memory>
 #include <optional>
 #include <string>
 #include <vector>
 
 namespace Aestra {
+namespace Audio {
+class DecodedProjectAssets; // IO/ProjectAssetDecode.h
+}
 
 enum class LoadIssueSeverity {
     Warning,
@@ -47,8 +56,8 @@ struct ProjectLoadReport {
 
 class ProjectSerializer {
 public:
-    static constexpr int PROJECT_VERSION_CURRENT = 4; // v4: automation tension is audible (V8-A6)
-    static constexpr int PROJECT_VERSION_MIN_SUPPORTED = 1;
+    static constexpr int PROJECT_VERSION_CURRENT = ::Aestra::ProjectVersion::kCurrent; // see ProjectVersion.h
+    static constexpr int PROJECT_VERSION_MIN_SUPPORTED = ::Aestra::ProjectVersion::kMinSupported;
 
     struct PanelState {
         std::string title;
@@ -82,6 +91,7 @@ public:
         // Timeline track heights (TrackHeightsJson.h): the shared height (0 = not saved) and the resized rows.
         float trackHeight{0.0f};
         std::vector<std::pair<std::string, float>> trackHeights;
+        Aestra::TimelineLoopState loop; ///< each project keeps its own; a file without one loops the whole song
     };
 
     /**
@@ -165,6 +175,17 @@ public:
     struct SerializeResult {
         bool ok{false};
         std::string contents;
+        /// A plugin's state could not be captured during serialize (its record carries the
+        /// last-good blob). Save keeps today's behaviour; the FD-104 snapshot render treats
+        /// this as snapshot failure and renders in-app instead.
+        bool pluginStateCaptureFailed{false};
+        std::vector<std::string> pluginsNotRead; ///< of those, the running ones by name (PluginSaveNotice.h)
+
+        /// Takes in what a chain or the Arsenal reports about the save it just made.
+        template <typename Source> void noteCapture(const Source& source, bool failed) {
+            pluginStateCaptureFailed |= failed;
+            pluginsNotRead.insert(pluginsNotRead.end(), source.pluginsNotRead().begin(), source.pluginsNotRead().end());
+        }
     };
 
     struct CandidateLoadResult {
@@ -183,27 +204,78 @@ public:
                      const std::shared_ptr<Aestra::Audio::TrackManager>& trackManager,
                      double tempo,
                      double playheadSeconds,
-                     const UIState* uiState = nullptr);
+                     const UIState* uiState = nullptr,
+                     std::vector<std::string>* pluginsNotRead = nullptr); ///< added to: plugins saved with older settings
+
+    /// Write the content checksum into a project's JSON: the last thing done to it before it is written.
+    static void stampIntegrity(Aestra::JSON& root);
 
     // Serialize project state into a JSON string (used for async autosave).
     // indentSpaces=0 produces compact output (faster + smaller).
-    static SerializeResult serialize(const std::shared_ptr<Aestra::Audio::TrackManager>& trackManager,
-                                    double tempo,
-                                    double playheadSeconds,
-                                    int indentSpaces = 2,
-                                    const UIState* uiState = nullptr);
+    static SerializeResult serialize(const std::shared_ptr<Aestra::Audio::TrackManager>& trackManager, double tempo,
+                                     double playheadSeconds, int indentSpaces = 2, const UIState* uiState = nullptr,
+                                     const Aestra::Audio::PluginStateCaptureFn* capturer = nullptr);
+
+    static std::vector<Aestra::Audio::PluginInstancePtr>
+    collectPluginStateTargets(const std::shared_ptr<Aestra::Audio::TrackManager>& trackManager);
+
+    using MainThreadPoster = std::function<bool(std::function<void()>)>;
+
+    // (tempo, playheadSeconds) sampled on the model thread at serialize time.
+    // When set, it overrides the tempo/playheadSeconds arguments for the
+    // final snapshot so the values cannot go stale across the async hops.
+    using TempoPlayheadSampler = std::function<std::pair<double, double>()>;
+
+    // Polled while waiting on a main-thread hop; true means stop waiting now.
+    using AbandonCheck = std::function<bool()>;
+
+    static SerializeResult
+    serializeWithAsyncPluginCapture(const std::shared_ptr<Aestra::Audio::TrackManager>& trackManager, double tempo,
+                                    double playheadSeconds, int indentSpaces = 2, const UIState* uiState = nullptr,
+                                    const MainThreadPoster& postToMain = {},
+                                    std::chrono::seconds hopTimeout = std::chrono::seconds(10),
+                                    const TempoPlayheadSampler& tempoPlayheadSampler = {},
+                                    const AbandonCheck& shouldAbandon = {});
+
+    // Wait for a hop to the main thread, giving up early once shouldAbandon()
+    // says the caller is shutting down. The caller's owner may be shutting down
+    // on that very main thread, so the hop can never run; waiting out the full
+    // timeout there froze every project open for ~10 s (Dylan's log, 17 Dec 2026).
+    template <typename T>
+    static bool waitForHop(std::future<T>& future, std::chrono::seconds timeout, const AbandonCheck& shouldAbandon) {
+        if (!shouldAbandon)
+            return future.wait_for(timeout) == std::future_status::ready;
+        const auto deadline = std::chrono::steady_clock::now() + timeout;
+        while (future.wait_for(std::chrono::milliseconds(10)) != std::future_status::ready) {
+            if (shouldAbandon() || std::chrono::steady_clock::now() >= deadline)
+                return false;
+        }
+        return true;
+    }
 
     // Write file using a temp file + replace to reduce corruption risk.
     static bool writeAtomically(const std::string& path, const std::string& contents);
+
+    static bool verifyWrittenProject(const std::string& path);
+    static std::vector<std::string> listOrphanedRollbacks(const std::string& projectPath);
+
+    // SPEC-033: replay an append-only state journal to a snapshot JSON string.
+    // Stops at the first invalid frame (torn tail / CRC / hash-chain break);
+    // on success outRecoveredUpToMs is the last applied frame's wall time.
+    static bool replayJournalFile(const std::string& journalPath, std::string& outSnapshotJson,
+                                  uint64_t& outRecoveredUpToMs);
 
     static LoadResult load(const std::string& path,
                            const std::shared_ptr<Aestra::Audio::TrackManager>& trackManager);
 
     // Load with explicit asset base path (used for rollback loads where the
     // file is in a temp directory but assets are relative to the original project).
+    // @p predecoded: audio the caller already decoded (the app's opener decodes it on a background thread
+    // while the loading animation runs); a file it lacks, or that changed since, is decoded here.
     static LoadResult load(const std::string& path,
                            const std::shared_ptr<Aestra::Audio::TrackManager>& trackManager,
-                           const std::string& assetBasePath);
+                           const std::string& assetBasePath,
+                           const Aestra::Audio::DecodedProjectAssets* predecoded = nullptr);
 
     // Recovery files are ordered newest-first. Try them without requiring the
     // application layer to replicate serializer failure handling.

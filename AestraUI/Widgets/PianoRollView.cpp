@@ -3,6 +3,7 @@
 #include "NUIPianoRollWidgets.h"
 #include "NUIWheel.h"
 #include "PianoRollInspector.h"
+#include "PianoRollLook.h"
 #include "PlayheadMarker.h"
 #include "NUIRenderer.h"
 #include "NUIThemeSystem.h"
@@ -25,7 +26,7 @@ namespace AestraUI {
 // are 30px, which 42 clears; the ruler and minimap are text and a strip.
 constexpr float kToolbarHeight = 42.0f;
 constexpr float kMinimapHeight = 22.0f;
-constexpr float kRulerHeight = 44.0f; // FD-63: the chord ruler, a bar number over its chord
+constexpr float kRulerHeight = 44.0f + SpanTool::kLaneHeight; // FD-63: the chord ruler, a bar number over its chord
 constexpr float kStatusHeight = 24.0f; // FD-63: the status line under the lanes
 constexpr float kMinimapGap = 0.0f; // FD-63: the overview sits on the ruler, one band
 
@@ -92,6 +93,7 @@ PianoRollView::PianoRollView()
     // No styling here: drawOverlayScrollbar() owns how every scrollbar looks
     // (spec 2 §2), and the pixel thumb floor is enforced by the component.
     m_vScroll->setMinimumThumbSize(0.06);
+    m_vScroll->setFadesAtRest(true);
 
     // Initial default layout config
     m_minimap->setVisible(true);
@@ -100,7 +102,6 @@ PianoRollView::PianoRollView()
     m_hScroll = std::make_shared<NUIScrollbar>(NUIScrollbar::Orientation::Horizontal);
     m_hScroll->setOrientation(NUIScrollbar::Orientation::Horizontal);
     m_hScroll->setMinimumThumbSize(0.06);
-    m_hScroll->setVisible(true);
 
     // Ruler Zoom Callback
     m_ruler->onZoomRequested = [this](float delta, float mouseX) {
@@ -122,22 +123,37 @@ PianoRollView::PianoRollView()
         return step > 0.0 ? std::round(beat / step) * step : beat;
     };
     m_ruler->onLoopZoneDrawn = [this](double start, double end) {
+        const bool drawn = !m_ruler->movedByItsBar();
+        m_zoneBeforeDraw.reset();
+        m_zoneStriped = m_zoneStriped || drawn;
         // Clamped to the pattern, like the scrub: past its end there is only silence to loop. A
         // zone entirely past the end becomes empty, and applyLoopZone drops it.
         const double limit = std::max(0.0, m_totalDurationBeats);
         applyLoopZone(std::make_pair(std::clamp(start, 0.0, limit), std::clamp(end, 0.0, limit)), true);
         // The highlight selects the notes inside it (V82-PR1, FD-52), so Duplicate has something to act on.
-        if (m_loopZone) m_notes->selectStartingIn(m_loopZone->first, m_loopZone->second);
+        if (m_loopZone && m_zoneStriped) m_notes->selectStartingIn(m_loopZone->first, m_loopZone->second);
     };
     // Duplicate past the pattern's end grows the pattern by whole bars first (as the toolbar's + does).
     m_notes->setOnNeedPatternEnd([this](double endBeat) {
         const int bars = PianoRollDuplicate::barsToGrow(endBeat, m_patternLengthBeats, static_cast<double>(m_beatsPerBar));
         if (bars > 0 && m_toolbar) m_toolbar->requestPatternBars(bars);
     });
+    m_ruler->onLoopZonePreview = [this](double start, double end) {
+        if (!m_zoneBeforeDraw) m_zoneBeforeDraw = ZoneLook{m_loopZone, m_zoneStriped};
+        m_zoneStriped = m_zoneStriped || !m_ruler->movedByItsBar();
+        applyLoopZone(std::make_pair(start, end), false);
+    };
+    m_ruler->zoneLimitBeat = [this]() { return m_totalDurationBeats; };
+    m_ruler->onLoopZoneAbandoned = [this]() {
+        if (const auto before = std::exchange(m_zoneBeforeDraw, std::nullopt)) {
+            m_zoneStriped = before->striped;
+            applyLoopZone(before->zone, false); // playback never left it
+        }
+    };
     m_ruler->onLoopZoneCleared = [this]() {
+        m_zoneBeforeDraw.reset();
         if (m_loopZone) applyLoopZone(std::nullopt, true);
     };
-
     m_minimap->onViewChanged = [this](double start, double duration) {
         m_scrollX = static_cast<float>(start * m_pixelsPerBeat);
         m_targetScrollX = m_scrollX;
@@ -264,23 +280,25 @@ void PianoRollView::renderShortcutHelp(NUIRenderer& renderer) {
         {"Shift+Drag", "paint a run of notes"},
         {"Ctrl+Drag", "marquee select (any tool)"},
         {"Alt+Drag", "clone the selection"},
-        {"Alt mid-drag", "bypass snap for fine moves"},
+        {"Alt+Click a ghost note", "open the pattern or sound it is in"},
+        {"Hold Alt", "bypass snap while dragging"},
         {"Alt+Wheel", "adjust velocity under cursor"},
-        {"Right-Click", "erase"},
-        {"Double-Click", "add note / note properties"},
+        {"Right-click", "erase"},
+        {"Double-click", "add a note, or open note properties"},
         {"Lane sidebar", "show velocity, chance, ratchet or pan"},
     };
     static constexpr Entry kKeys[] = {
         {"Q", "quantize note starts"},
         {"Ctrl+G / Ctrl+Shift+G", "glue runs / subdivide by snap"},
         {"Ctrl+L", "connect notes (legato)"},
-        {"Ctrl+Z / Y", "undo / redo"},
-        {"Ctrl+C / V", "copy / paste"},
-        {"Ctrl+D", "duplicate after the selection (snap grid) / ruler range"},
+        {"Ctrl+Z / Ctrl+Y", "undo / redo"},
+        {"Ctrl+C / Ctrl+V", "copy / paste"},
+        {"Ctrl+D", "duplicate the selection or ruler range"},
         {"Ctrl+A", "select all"},
-        {"Arrows", "nudge / transpose"},
-        {"Shift+Left/Right", "resize by grid"},
-        {"Shift+Up/Down", "octave jump"},
+        {"Left / Right", "nudge by the grid"},
+        {"Up / Down", "transpose"},
+        {"Shift+Left / Shift+Right", "resize by the grid"},
+        {"Shift+Up / Shift+Down", "jump an octave"},
         {"Delete", "remove selection"},
     };
     constexpr size_t kMouseCount = sizeof(kMouse) / sizeof(kMouse[0]);
@@ -294,8 +312,8 @@ void PianoRollView::renderShortcutHelp(NUIRenderer& renderer) {
     const float sectionH = 16.0f;
     const float footerH = 14.0f;
     const float colGap = 28.0f;
-    const float keyColW = 118.0f;
-    const float panelW = std::min(660.0f, area.width - 32.0f);
+    const float keyColW = 150.0f;
+    const float panelW = std::min(720.0f, area.width - 32.0f);
     const float panelH = padY + titleH + 12.0f + sectionH + kRows * rowH + 14.0f + footerH + padY;
     const NUIRect panel(area.x + (area.width - panelW) * 0.5f,
                         area.y + std::max(8.0f, (area.height - panelH) * 0.5f),
@@ -340,7 +358,7 @@ void PianoRollView::renderShortcutHelp(NUIRenderer& renderer) {
     }
     y += kRows * rowH + 14.0f;
 
-    const char* footer = "Chord & Strum live in the toolbar menu. F1 toggles this sheet; any key or click closes it.";
+    const char* footer = "F1 toggles this sheet \xC2\xB7 Any key or click closes it \xC2\xB7 Chord and Strum live in the toolbar menu";
     const auto footerSize = renderer.measureText(footer, 9.5f);
     renderer.drawText(footer,
                       NUIPoint(panel.x + (panel.width - footerSize.width) * 0.5f, y),
@@ -443,8 +461,9 @@ void PianoRollView::layoutChildren() {
     float topTotalH = toolbarH + miniMapH + minimapGap + rulerH;
 
     float keyW = std::max(40.0f, m_keyLaneWidth);
-    const float hScrollH = kOverlayScrollbarThickness; // Horizontal scrollbar row below the grid
-    float contentW = std::max(0.0f, b.width - keyW - sbSize);
+    // The minimap is the horizontal scroll bar; one of its own is shown only when the minimap is off.
+    const float hScrollH = m_showLocalMinimap ? 0.0f : kOverlayScrollbarThickness;
+    float contentW = std::max(0.0f, b.width - keyW); // the vertical bar lies on the grid's edge, not in a strip of its own
     float contentH = std::max(0.0f, b.height - topTotalH - m_controlPanelHeight - hScrollH - kStatusHeight);
 
     // 1. Minimap (Top)
@@ -469,6 +488,7 @@ void PianoRollView::layoutChildren() {
 
     // 5b. H-Scroll (below the grid, spans the content width)
     if (m_hScroll) {
+        m_hScroll->setVisible(!m_showLocalMinimap);
         m_hScroll->setBounds(NUIRect(b.x + keyW, b.y + topTotalH + contentH, contentW, hScrollH));
     }
     
@@ -592,7 +612,11 @@ bool PianoRollView::onMouseEvent(const NUIMouseEvent& event) {
     // the editor: dropping it left the minimap "still clicked", scrolling the view on every
     // later move (SPEC 3 §2.4). Every child's release path checks its own drag state, so a
     // release that is not theirs does nothing.
-    if (!getBounds().contains(event.position) && !m_isResizingPanel && !event.released) return false;
+    if (!getBounds().contains(event.position) && !m_isResizingPanel && !event.released) {
+        for (const auto& bar : {m_vScroll, m_hScroll})
+            if (bar) bar->onMouseLeave(); // straight out over the edge: it never sees the pointer go
+        return false;
+    }
 
     // The shortcut sheet captures the pointer: any click or scroll dismisses it
     // instead of reaching the editors underneath.
@@ -653,19 +677,10 @@ bool PianoRollView::onMouseEvent(const NUIMouseEvent& event) {
         }
     }
 
-    // The ruler highlight clears two ways, so it is never a mystery: a left press on the grid OUTSIDE it, or a right press
-    // on the grid (a right-click on the ruler without dragging does too: PianoRollRuler). A press inside it leaves it be,
-    // and whatever the press does anyway (select, add or erase a note) still happens. Esc clears it as well.
-    if (m_loopZone && event.pressed && m_grid && m_pixelsPerBeat > 0.0f) {
-        const NUIRect g = m_grid->getBounds();
-        if (g.contains(event.position)) {
-            const double beat = static_cast<double>(event.position.x - g.x + m_scrollX) / static_cast<double>(m_pixelsPerBeat);
-            const bool outside = beat < m_loopZone->first - 1e-9 || beat >= m_loopZone->second - 1e-9;
-            if (event.button == NUIMouseButton::Right || (event.button == NUIMouseButton::Left && outside)) {
-                applyLoopZone(std::nullopt, true);
-            }
-        }
-    }
+    // The highlight clears on a right click (on the grid here, on the ruler in PianoRollRuler) or Esc. A left click never
+    // clears it: on the ruler it moves the playhead, on the grid it does what the tool does (owner, 27 Dec 2026).
+    if (m_loopZone && event.pressed && event.button == NUIMouseButton::Right && m_grid &&
+        m_grid->getBounds().contains(event.position)) applyLoopZone(std::nullopt, true);
 
     // 1. Give children priority (Ruler, Minimap, Grid, Notes)
     if (NUIComponent::onMouseEvent(event)) return true;
@@ -723,6 +738,7 @@ bool PianoRollView::onKeyEvent(const NUIKeyEvent& event) {
     }
     // Muse (FD-63 Quiet): with ideas ready, Tab shows the first, Tab again keeps it (one undo step), Shift+Tab shows
     // the next, Esc drops them. Nothing lands in the pattern until it is kept.
+    if (m_notes->editingProperties() && m_notes->onKeyEvent(event)) return true;
     if (event.pressed && event.keyCode == NUIKeyCode::Tab && !m_ideas.empty() && getMuseMode() != MuseMode::Off) {
         if (event.modifiers & NUIModifiers::Shift) previewIdea(m_previewIdea < 0 ? 0 : m_previewIdea + 1);
         else if (m_previewIdea < 0) previewIdea(0);
@@ -733,14 +749,21 @@ bool PianoRollView::onKeyEvent(const NUIKeyEvent& event) {
         clearMuseIdeas();
         return true;
     }
-    // Esc is the exit: it clears the loop zone, and the note layer still gets it (deselect).
-    if (event.pressed && event.keyCode == NUIKeyCode::Escape && m_loopZone) {
-        applyLoopZone(std::nullopt, true);
-        m_notes->onKeyEvent(event);
+    // Esc is the exit, one step a press (holding it is still one press), in the timeline's order: the highlight's
+    // stripes, then the selected notes, then the loop the highlight left behind (owner, 27 Dec 2026).
+    if (event.pressed && event.repeat && event.keyCode == NUIKeyCode::Escape) return true;
+    if (event.pressed && event.keyCode == NUIKeyCode::Escape && m_loopZone && (m_zoneStriped || !m_notes->wantsEscape())) {
+        if (m_zoneStriped) {
+            m_zoneStriped = false;
+            applyLoopZone(m_loopZone, false); // the loop goes on
+        } else {
+            m_zoneBeforeDraw.reset(); // a drag still held must not bring it back
+            applyLoopZone(std::nullopt, true);
+        }
         return true;
     }
     // Duplicate with a ruler highlight copies the highlighted block and moves the highlight onto the copy (FL).
-    if (event.pressed && (event.modifiers & NUIModifiers::Ctrl) && event.keyCode == NUIKeyCode::D && m_loopZone) {
+    if (event.pressed && (event.modifiers & NUIModifiers::Ctrl) && event.keyCode == NUIKeyCode::D && m_loopZone && m_zoneStriped) {
         if (const auto next = m_notes->duplicateLikeFl(m_loopZone)) applyLoopZone(*next, true);
         return true;
     }
@@ -748,7 +771,10 @@ bool PianoRollView::onKeyEvent(const NUIKeyEvent& event) {
     return NUIComponent::onKeyEvent(event);
 }
 
-void PianoRollView::setLoopZone(std::optional<std::pair<double, double>> zone) { applyLoopZone(zone, false); }
+void PianoRollView::setLoopZone(std::optional<std::pair<double, double>> zone) {
+    m_zoneStriped = zone.has_value();
+    applyLoopZone(zone, false);
+}
 
 void PianoRollView::applyLoopZone(std::optional<std::pair<double, double>> zone, bool notify) {
     if (zone && zone->second <= zone->first + 1e-6) {
@@ -756,10 +782,12 @@ void PianoRollView::applyLoopZone(std::optional<std::pair<double, double>> zone,
     }
     m_loopZone = zone;
     const bool active = m_loopZone.has_value();
+    m_zoneStriped = m_zoneStriped && active;
     const double start = active ? m_loopZone->first : 0.0;
     const double end = active ? m_loopZone->second : 0.0;
     if (m_ruler) m_ruler->setLoopZone(active, start, end);
-    if (m_grid) m_grid->setLoopZone(active, start, end);
+    if (m_grid) m_grid->setLoopZone(m_zoneStriped, start, end);
+    if (m_notes) m_notes->setLoopZone(m_loopZone);
     if (notify && m_onLoopZoneChanged) {
         m_onLoopZoneChanged(m_loopZone);
     }
@@ -788,6 +816,8 @@ void PianoRollView::setNoteColor(const NUIColor& color) {
 const std::vector<MidiNote>& PianoRollView::getNotes() const {
     return m_notes->getNotes();
 }
+
+bool PianoRollView::deselectAllNotes() { return m_notes && m_notes->deselectAllNotes(); }
 
 void PianoRollView::setOnNotesChanged(std::function<void(const std::vector<MidiNote>&)> cb) {
     m_notes->setOnNotesChanged([this, cb = std::move(cb)](const std::vector<MidiNote>& notes) {
@@ -837,7 +867,7 @@ std::string chordToneRole(int pitch, const PianoRollChord& chord) {
     case 2: return "9th";
     case 3: case 4: return "3rd";
     case 5: return "4th";
-    case 6: return "\xE2\x99\xAD" "5th";
+    case 6: return "b5th";
     case 7: return "5th";
     case 8: return "\xE2\x99\xAF" "5th";
     case 9: return "6th";
@@ -851,7 +881,16 @@ void PianoRollView::setHarmony(std::vector<PianoRollChord> chords, const PianoRo
     if (m_ruler) m_ruler->setChords(&m_chords);
     if (m_grid) m_grid->setChords(&m_chords);
     if (m_toolbar) m_toolbar->setDetectedKey(key);
+    syncChordReadout();
     repaint();
+}
+
+// The header names the chord under the playhead, so it can be read without finding it on the ruler.
+void PianoRollView::syncChordReadout() {
+    if (!m_toolbar) return;
+    for (const auto& c : m_chords)
+        if (m_playheadBeat >= c.startBeat && m_playheadBeat < c.endBeat) return m_toolbar->setChord(c.name, c.userSet);
+    m_toolbar->setChord({}, false);
 }
 
 void PianoRollView::setMuseIdeas(double barStartBeat, std::vector<PianoRollIdea> ideas) {
@@ -957,7 +996,7 @@ void PianoRollView::renderMusePreview(NUIRenderer& renderer) {
     }
     // The pill, above the idea's highest note, ending at the bar's left edge when it fits there.
     const std::string head = "Idea " + std::to_string(m_previewIdea + 1) + " of " + std::to_string(m_ideas.size());
-    const std::string keys = "Tab keep \xC2\xB7 \xE2\x87\xA7Tab next \xC2\xB7 Esc";
+    const std::string keys = "Tab keeps \xC2\xB7 Shift+Tab next \xC2\xB7 Esc closes";
     const float fs = 11.0f;
     const float w = renderer.measureText(head, fs).width + renderer.measureText(idea.label, fs).width +
                     renderer.measureText(keys, fs).width + 20.0f * 2.0f + 20.0f;
@@ -1063,6 +1102,7 @@ void PianoRollView::setPatternLengthBeats(double beats) {
     } else {
         repaint();
     }
+    m_notes->setPatternEnd(beats);
 }
 
 void PianoRollView::applyZoom(float factor, float anchorX) {
@@ -1106,14 +1146,18 @@ void PianoRollView::renderStatusLine(NUIRenderer& renderer) {
             break;
         }
         renderer.drawText(pitch, NUIPoint(x, renderer.calculateTextY(strip, fs)), fs, ink);
+        x += renderer.measureText(pitch, fs).width;
     }
-    const std::string hints = "Ctrl+D duplicate \xC2\xB7 Q quantize \xC2\xB7 Alt+Wheel velocity";
-    const float hw = renderer.measureText(hints, fs).width;
+    // A narrow piano roll keeps the first hints that fit, so they never run into the reading on the left.
+    const auto width = [&](const std::string& text) { return renderer.measureText(text, fs).width; };
+    const std::string hints = PianoRollLook::hintsThatFit(strip.right() - 14.0f - (x + 24.0f), width);
+    const float hw = width(hints);
     renderer.drawText(hints, NUIPoint(strip.right() - 14.0f - hw, renderer.calculateTextY(strip, fs)), fs, ink);
 }
 
 void PianoRollView::setPlayheadBeat(double beat, bool follow) {
     m_playheadBeat = std::max(0.0, beat);
+    syncChordReadout();
     if (m_keys) {
         m_keys->setPlayingPitches(m_playbackKeysActive && m_notes ? pitchesUnderBeat(m_notes->getNotes(), m_playheadBeat)
                                                                   : std::array<bool, 128>{});
@@ -1136,6 +1180,7 @@ bool PianoRollView::isKeyPlaying(int pitch) const { return m_keys && m_keys->isK
 
 void PianoRollView::setTotalDurationBeats(double beats) {
     m_totalDurationBeats = std::max(8.0, beats);
+    m_notes->setPatternEnd(beats);
     m_patternLengthBeats = m_totalDurationBeats;
     if (m_toolbar) {
         m_toolbar->setPatternLengthBeats(m_patternLengthBeats);

@@ -1,9 +1,13 @@
 // © 2025 Aestra Studios - All Rights Reserved. Licensed for personal & educational use only.
 #include "AestraApp.h"
+#include "../Core/PluginSaveNotice.h"
 #include "RunLog.h"
 #include "MuseHostVerbs.h"
 #include "MuseProjectLoadReport.h"
+#include "MuseRenderOffload.h"
 #include "ProjectLifecycle.h"
+#include "../Core/AutosavePatience.h"
+#include "../Core/ProjectIdentity.h"
 #include "AppLifecycle.h"
 #include "CrashFlagPath.h"
 #include "ServiceLocator.h"
@@ -39,7 +43,6 @@
 #include "../../AestraAudio/include/Core/ProjectTempo.h"
 #include "../../AestraAudio/include/IO/AudioExporter.h"
 #include "../../AestraAudio/include/IO/MiniAudioDecoder.h"
-
 #include <iostream>
 #include <fstream>
 #include <sstream>
@@ -96,7 +99,7 @@ AestraApp::AestraApp()
     Log::info("Logging initialized to console and " + logPath);
 
     // Project document paths are initialized lazily after Platform is ready.
-    m_windowManager = std::make_unique<AestraWindowManager>();
+    m_windowManager = std::make_shared<AestraWindowManager>();
     m_audioController = std::make_unique<AestraAudioController>();
 }
 
@@ -151,12 +154,31 @@ std::optional<std::string> AestraApp::getCrashFlagPath() {
 }
 
 std::string AestraApp::autosavePathOrEmpty() {
-    const auto path = getAutosavePath();
-    if (!path) {
+    static std::atomic<uint64_t> s_untitledCounter{0};
+    const auto root = autosavesRootPath();
+    if (!root) {
         Log::warning("[Autosave] No app-data path could be resolved; autosave is disabled for this document");
         return {};
     }
-    return *path;
+    return ProjectDocumentState::autosavePathForUntitled(*root, m_recoverySessionToken,
+                                                         s_untitledCounter.fetch_add(1, std::memory_order_relaxed));
+}
+
+std::optional<std::string> AestraApp::autosavesRootPath() {
+    return appDataFile(getAppDataPath(), "autosaves");
+}
+
+void AestraApp::retargetAutosavePath() {
+    if (m_documentState.canonicalPath().empty())
+        return;
+    const auto root = autosavesRootPath();
+    if (!root) {
+        Log::warning(
+            "[Autosave] No app-data path could be resolved; autosave stays on its current path for this document");
+        return;
+    }
+    m_documentState.setAutosavePath(
+        ProjectDocumentState::autosavePathForProject(*root, m_documentState.canonicalPath()));
 }
 
 std::optional<std::string> AestraApp::activeCrashFlagPath() {
@@ -292,8 +314,7 @@ bool AestraApp::initialize(const std::string& projectPath) {
 
     if (!transitionToInitializing()) return false;
 
-    // Was a hand-written "v1.0.0", wrong since 0.5 and quoted back in reports
-    // as though it were the build. It comes from the build now.
+    // From the build, never written by hand: people quote this line back in reports.
     Log::info(std::string("Aestra v") + AESTRA_VERSION_STRING + " - Initializing...");
 
     {
@@ -302,6 +323,7 @@ bool AestraApp::initialize(const std::string& projectPath) {
             Log::error("Failed to initialize platform");
             return false;
         }
+        logComputer();
     }
 
     // After platform init, so it replaces SDL's handler (TerminationSignal.h); the close button keeps its prompt.
@@ -450,7 +472,7 @@ bool AestraApp::transitionToInitializing() {
 
 bool AestraApp::initializePlatformAndWindow(const UIState& uiState) {
     AestraWindowManager::WindowConfig winConfig;
-    winConfig.title = "Aestra v1.0";
+    winConfig.title = "Aestra";
     winConfig.width = uiState.windowWidth;
     winConfig.height = uiState.windowHeight;
     winConfig.fullscreen = false;
@@ -492,7 +514,7 @@ void AestraApp::initializeContent() {
     m_content = std::make_shared<AestraContent>();
     m_content->setPlatformBridge(m_windowManager->getWindow());
     m_content->onOpenProjectRequested = [this](const std::string& path) {
-        confirmLeaveProject("opening another project", [this, path]() { openProjectFromPath(path); });
+        enqueueMainThreadTask([this, path] { confirmLeaveProject("opening another project", [this, path]() { openProjectWithProgress(path); }); }); // not inside the click or drop that asked
     };
     m_content->setAudioStatus(m_audioController->isInitialized());
     if (m_audioController->getEngine()) {
@@ -509,10 +531,13 @@ void AestraApp::initializeContent() {
     // application layer owns. It lives here, not in connectAudioToUI(), because a
     // failed audio device must not cost the user their unsaved-changes tracking.
     if (auto trackMgr = m_content->getTrackManager()) {
-        trackMgr->setOnModified([this]() { m_autoSaveManager.markDirty(); });
+        trackMgr->setOnModified([this]() {
+            m_autoSaveManager.markDirty();
+            m_journalManager.markDirty();
+        });
     }
 
-    wireTakesPanel();
+    wireTakesPanel(); installClipJobs(); // FD-105/106: Denoise, Bounce in Place off the UI thread (AestraAppClipJobs.cpp)
     wireTimelineConfirmations(); // ProjectLifecycle.cpp
     wireArsenalConfirmations(); // ProjectLifecycle.cpp
 
@@ -562,6 +587,80 @@ std::chrono::seconds AestraApp::resolveAutosaveInterval() {
     return std::chrono::seconds(seconds);
 }
 
+double AestraApp::projectTempo() const {
+    if (m_audioController && m_audioController->getEngine()) return m_audioController->getEngine()->getBPM();
+    return m_content && m_content->getTransportBar() ? m_content->getTransportBar()->getTempo() : 120.0;
+}
+
+Aestra::Audio::AutosaveManager::SerializerFunc AestraApp::makeAutosaveSerializer(std::function<bool()> stopping) {
+    return [this, stopping, patience = std::make_shared<AutosavePatience>()](std::string& outData) -> bool {
+        if (!m_content || !m_content->getTrackManager())
+            return false;
+        // Tempo/playhead are sampled on the model thread inside the final
+        // hop (sampler below), not here on the autosave worker: edits that
+        // land during capture would otherwise serialize mixed-time.
+        auto sampler = [this]() -> std::pair<double, double> {
+            // A level still being dragged is in the copy as it is heard. It is not an edit yet: that would end the redo list.
+            const double tempo = projectTempo();
+            const double playhead =
+                (m_content && m_content->getTrackManager()) ? m_content->getTrackManager()->getPosition() : 0.0;
+            return {tempo, playhead};
+        };
+        auto ser = ProjectSerializer::serializeWithAsyncPluginCapture(
+            m_content->getTrackManager(), 120.0, 0.0, 0, nullptr,
+            [this](std::function<void()> task) { return enqueueMainThreadTask(std::move(task)); },
+            std::chrono::seconds(10), sampler, stopping); // stopping: the owner's shutdown runs on the main thread
+        if (!ser.ok || !patience->goAhead(ser.pluginStateCaptureFailed, stopping && stopping()))
+            return false;
+        outData = std::move(ser.contents);
+        return true;
+    };
+}
+
+Aestra::Audio::AutosaveManager::SerializerFunc AestraApp::makeSyncAutosaveSerializer() {
+    // Emergency path (forceAutosave from the model thread, signal-exit
+    // recovery): serialize inline on the caller thread. The async hop would deadlock or time out empty here.
+    return [this](std::string& outData) -> bool {
+        if (!m_content || !m_content->getTrackManager())
+            return false;
+        const double tempo = projectTempo();
+        const double playhead = m_content->getTrackManager()->getPosition();
+        auto ser = ProjectSerializer::serialize(m_content->getTrackManager(), tempo, playhead, 0, nullptr);
+        if (!ser.ok) // there may be no second try: with a plugin's last good settings is better than not at all
+            return false;
+        outData = std::move(ser.contents);
+        return true;
+    };
+}
+
+std::string AestraApp::journalPathForDocument() const {
+    // SPEC-033 owner decision (2026-12-13): app-data by default — beside the
+    // per-project autosave in its identity directory — with an opt-in
+    // beside-project location in <project>.history/. Untitled documents
+    // (no canonical path) always journal to app-data.
+    if (Preferences::instance().journalLocation == "project" && !m_documentState.canonicalPath().empty()) {
+        return (std::filesystem::path(ProjectSerializer::getHistoryDirectory(m_documentState.canonicalPath())) /
+                "journal.aesj")
+            .string();
+    }
+    const std::string autosave = m_documentState.autosavePath();
+    if (autosave.empty())
+        return {};
+    return (std::filesystem::path(autosave).parent_path() / "journal.aesj").string();
+}
+
+void AestraApp::initializeJournal(bool enabled) {
+    Aestra::Audio::JournalManager::Config config;
+    config.serializer = makeAutosaveSerializer([this] { return m_journalManager.isStopRequested(); });
+    config.journalPath = journalPathForDocument();
+    config.enabled = enabled;
+    const std::string canonicalProjectPath = m_documentState.canonicalPath();
+    config.onCommitted = [this, canonicalProjectPath](const std::string& journalPath) {
+        writeRecoveryMarkerForAutosave(journalPath, canonicalProjectPath);
+    };
+    m_journalManager.initialize(std::move(config));
+}
+
 void AestraApp::initializeAutosave(bool enabled) {
     Aestra::Audio::AutosaveManager::Config config;
     config.enabled = enabled;
@@ -570,24 +669,16 @@ void AestraApp::initializeAutosave(bool enabled) {
     // 60 — which won, because the other two were never consulted. Preferences is
     // the persisted authority; clamped because it is user-editable JSON on disk.
     config.autosaveInterval = resolveAutosaveInterval();
-    config.captureSnapshotOnCallingThread = true;
+    retargetAutosavePath();
     config.autosavePathOverride = m_documentState.autosavePath();
     const std::string canonicalProjectPath = m_documentState.canonicalPath();
     config.onAutosaveCommitted = [this, canonicalProjectPath](const std::string& autosavePath) {
         writeRecoveryMarkerForAutosave(autosavePath, canonicalProjectPath);
     };
-    config.serializer = [this](std::string& outData) -> bool {
-        if (!m_content || !m_content->getTrackManager()) return false;
-        const double tempo = (m_audioController && m_audioController->getEngine())
-            ? static_cast<double>(m_audioController->getEngine()->getBPM())
-            : (m_content->getTransportBar() ? static_cast<double>(m_content->getTransportBar()->getTempo()) : 120.0);
-        const double playhead = m_content->getTrackManager()->getPosition();
-        auto ser = ProjectSerializer::serialize(m_content->getTrackManager(), tempo, playhead, 0);
-        if (!ser.ok) return false;
-        outData = std::move(ser.contents);
-        return true;
-    };
+    config.serializer = makeAutosaveSerializer([this] { return m_autoSaveManager.isStopRequested(); });
+    config.syncSerializer = makeSyncAutosaveSerializer();
     m_autoSaveManager.initialize(m_documentState.canonicalPath(), std::move(config));
+    initializeJournal(enabled);
 }
 
 void AestraApp::buildRecoveryDialog() {
@@ -602,15 +693,11 @@ void AestraApp::buildMissingAssetsDialog() {
     m_windowManager->setMissingAssetsDialog(std::move(dialog));
 }
 
-void AestraApp::enqueueMainThreadTask(std::function<void()> task) {
-    if (!task || !m_mainThreadQueue) {
-        return;
+bool AestraApp::enqueueMainThreadTask(std::function<void()> task) {
+    if (!m_mainThreadQueue) {
+        return false;
     }
-    std::lock_guard<std::mutex> lock(m_mainThreadQueue->mutex);
-    if (m_mainThreadQueue->shuttingDown) {
-        return;
-    }
-    m_mainThreadQueue->tasks.push_back(std::move(task));
+    return m_mainThreadQueue->enqueue(std::move(task));
 }
 
 void AestraApp::drainMainThreadTasks() {
@@ -626,7 +713,8 @@ void AestraApp::drainMainThreadTasks() {
     }
 }
 
-void AestraApp::relinkMissingAsset(const Aestra::MissingAssetsDialog::MissingEntry& entry) {
+// @p chosenPath: the file Aestra's picker chose; empty = ask the system picker on the worker (Browse…).
+void AestraApp::relinkMissingAssetFrom(const Aestra::MissingAssetsDialog::MissingEntry& entry, const std::string& chosenPath) {
     auto dialog = m_windowManager ? m_windowManager->getMissingAssetsDialog() : nullptr;
     auto trackManager = (m_content && m_content->getTrackManager()) ? m_content->getTrackManager() : nullptr;
     auto queue = m_mainThreadQueue;
@@ -659,7 +747,7 @@ void AestraApp::relinkMissingAsset(const Aestra::MissingAssetsDialog::MissingEnt
     // dialog (all shared_ptr). Quitting mid-picker/mid-decode is safe: the
     // queued UI work is dropped by the shutdown gate and the worker's own
     // state frees itself.
-    std::thread([queue, dialog, tm = trackManager, entry, utils, dialogGeneration]() {
+    std::thread([queue, dialog, tm = trackManager, entry, utils, dialogGeneration, chosenPath]() {
         const std::string storedPath = entry.storedPath;
 
         const auto finish = [queue, dialog, dialogGeneration, storedPath](std::function<void()> uiWork) {
@@ -685,8 +773,8 @@ void AestraApp::relinkMissingAsset(const Aestra::MissingAssetsDialog::MissingEnt
         };
 
         try {
-            std::string pickedPath;
-            if (utils) {
+            std::string pickedPath = chosenPath;
+            if (pickedPath.empty() && utils) {
                 const std::string filter = std::string(
                     "Audio Files\0*.wav;*.flac;*.ogg;*.mp3;*.aif;*.aiff\0All Files\0*.*\0",
                     sizeof("Audio Files\0*.wav;*.flac;*.ogg;*.mp3;*.aif;*.aiff\0All Files\0*.*\0") - 1);
@@ -706,9 +794,7 @@ void AestraApp::relinkMissingAsset(const Aestra::MissingAssetsDialog::MissingEnt
                 finish([dialog, storedPath]() { dialog->markRelinkFailed(storedPath); });
                 return;
             }
-            if (numChannels == 0) {
-                numChannels = 1;
-            }
+            if (numChannels == 0) numChannels = 1;
 
             auto buffer = std::make_shared<AudioBufferData>();
             buffer->interleavedData = std::move(decodedData);
@@ -744,7 +830,7 @@ void AestraApp::relinkMissingAsset(const Aestra::MissingAssetsDialog::MissingEnt
                 sourceManager.attachBuffer(sourceManager.getSource(sourceId), buffer);
 
                 // The new path must survive save/autosave, not just this session.
-                tm->setModified(true);
+                tm->markModified();
                 Log::info("[MissingAssets] Relinked '" + storedPath + "' -> " + pickedPath + " (" +
                           std::to_string(numFrames) + " frames)");
                 dialog->markRelinked(storedPath);
@@ -785,9 +871,7 @@ void AestraApp::buildSettingsAndDialogs() {
          // for the new stream (the audio thread re-verifies on first callback).
          m_rtStateLogged = false;
          m_audioConfigSynced = false;
-         if (m_audioController->openDefaultStream(nullptr)) {
-             m_audioController->startStream();
-         }
+         if (m_audioController->openDefaultStream(nullptr) && m_audioController->startStream()) soundStarted();
     });
     settingsDialog->addPage(audioPage);
     auto membershipPage = std::make_shared<MembershipSettingsPage>();
@@ -841,41 +925,37 @@ void AestraApp::openSettings(const std::string& pageId) {
 void AestraApp::buildMenuBar() {
     auto menuBar = std::make_shared<AestraUI::NUIMenuBar>();
 
+    buildProjectBrowserDialog(); buildFilePicker(); buildFirstRunCard(); // File > Open Project browser (#19, slice 1); Aestra's file picker
+
     // File Menu
     menuBar->addItem("File", [this]() {
         auto menu = std::make_shared<AestraUI::NUIContextMenu>();
 
-        menu->addItem("New Project", [this]() { confirmLeaveProject("starting a new project", [this]() { createNewProject(); }); });
-        menu->addItem("Open Project...", [this]() { confirmLeaveProject("opening another project", [this]() {
-            const std::string filter = std::string("Aestra Project\0*.aes\0All Files\0*.*\0",
-                                                   sizeof("Aestra Project\0*.aes\0All Files\0*.*\0") - 1);
-            pickFileAsync(
-                [filter](Aestra::IPlatformUtils& utils) { return utils.openFileDialog("Open Project", filter); },
-                [this](const std::string& pickedPath) {
-                if (!pickedPath.empty() && std::filesystem::exists(pickedPath)) {
-                    openProjectFromPath(pickedPath);
-                }
+        // The menu system (owner-approved 12 Dec): named groups, keys as caps, the way out last.
+        menu->addHeader("Project");
+        menu->addItem("New project", [this]() { confirmLeaveProject("starting a new project", [this]() { createNewProject(); }); });
+        menu->addItem("Open...", [this]() {
+            confirmLeaveProject("opening another project", [this]() {
+                m_windowManager->showProjectBrowserDialog();
             });
-        }); });
+        });
         addOpenRecentMenu(*menu); // ProjectLifecycle.cpp
-        menu->addSeparator();
 
+        menu->addHeader("Save");
         auto saveItem = std::make_shared<AestraUI::NUIContextMenuItem>("Save");
         saveItem->setShortcut("Ctrl+S"); saveItem->setOnClick([this]() { saveCurrentProject(); }); menu->addItem(saveItem);
 
-        menu->addItem("Save As...", [this]() { saveProjectAs(); });
-        menu->addItem("Save a Copy...", [this]() { saveProjectCopy(); }); // ProjectLifecycle.cpp
-        menu->addSeparator();
+        menu->addItem("Save as...", [this]() { saveProjectAs(); });
+        addSaveCopyItems(*menu); // CollectSong.cpp: Save a copy, Collect and save
 
         // Versions = every saved state of the song and the steps inside it (Takes and History, merged: V81-V1).
         auto versionsItem = std::make_shared<AestraUI::NUIContextMenuItem>("Versions");
         versionsItem->setShortcut("Ctrl+H"); versionsItem->setOnClick([this]() { if (m_content) m_content->toggleTakesPanel(); }); menu->addItem(versionsItem);
 
-        menu->addSeparator();
-        addImportExportMenu(*menu); // MidiFileMenu.cpp
+        menu->addHeader("Share");
+        addImportExportMenu(*menu); // MidiFileMenu.cpp: Import and Export, each a submenu
         menu->addSeparator();
         menu->addItem("Settings...", [this]() { openSettings(); });
-        menu->addSeparator();
         menu->addItem("Exit", [this]() { requestClose(); });
 
         m_windowManager->showDropdownMenu(menu, 10.0f);
@@ -889,6 +969,7 @@ void AestraApp::buildMenuBar() {
         bool canUndo = trackMgr && trackMgr->getCommandHistory().canUndo();
         bool canRedo = trackMgr && trackMgr->getCommandHistory().canRedo();
 
+        menu->addHeader("History");
         auto undoItem = std::make_shared<AestraUI::NUIContextMenuItem>();
         undoItem->setShortcut("Ctrl+Z");
         undoItem->setEnabled(canUndo);
@@ -915,66 +996,52 @@ void AestraApp::buildMenuBar() {
         });
         menu->addItem(redoItem);
 
+        menu->addHeader("Clipboard");
+        const auto keyed = [&menu](const char* text, const char* keys, std::function<void()> action) {
+            auto item = std::make_shared<AestraUI::NUIContextMenuItem>(text);
+            item->setShortcut(keys);
+            item->setOnClick(std::move(action));
+            menu->addItem(item);
+            return item;
+        };
+        keyed("Cut", "Ctrl+X", [this]() {
+            if (auto tmUI = m_content ? m_content->getTrackManagerUI() : nullptr) tmUI->cutSelectedClip();
+        });
+        keyed("Copy", "Ctrl+C", [this]() { if (!m_content || m_content->arsenalClipboardKey(AestraUI::NUIKeyCode::C)) return;
+            if (auto tmUI = m_content->getTrackManagerUI()) tmUI->copySelectedClip();
+        });
+        keyed("Paste", "Ctrl+V", [this]() { if (!m_content || m_content->arsenalClipboardKey(AestraUI::NUIKeyCode::V)) return;
+            if (auto tmUI = m_content->getTrackManagerUI()) tmUI->pasteClipboardAtCursor();
+        });
         menu->addSeparator();
-
-        menu->addItem("Cut", [this]() {
-            if (auto tmUI = m_content ? m_content->getTrackManagerUI() : nullptr) {
-                tmUI->cutSelectedClip();
-            }
-        });
-        menu->addItem("Copy", [this]() {
-            if (auto tmUI = m_content ? m_content->getTrackManagerUI() : nullptr) {
-                tmUI->copySelectedClip();
-            }
-        });
-        menu->addItem("Paste", [this]() {
-            if (auto tmUI = m_content ? m_content->getTrackManagerUI() : nullptr) {
-                tmUI->pasteClipboardAtCursor();
-            }
-        });
-        menu->addSeparator();
-        menu->addItem("Delete", [this]() {
-            if (auto tmUI = m_content ? m_content->getTrackManagerUI() : nullptr) {
-                tmUI->deleteSelectedClip();
-            }
-        });
+        keyed("Delete", "Delete", [this]() {
+            if (auto tmUI = m_content ? m_content->getTrackManagerUI() : nullptr) tmUI->deleteSelectedClip();
+        })->setDestructive(true); // rule 7: last, alone, red
 
         m_windowManager->showDropdownMenu(menu, 55.0f);
     });
 
     // View Menu
-    menuBar->addItem("View", [this]() {
-        auto menu = std::make_shared<AestraUI::NUIContextMenu>();
+    menuBar->addItem("View", [this]() { openViewMenu(); });
 
-        menu->addItem("Performance Stats", [this]() {
-            if (auto hud = m_windowManager->getUnifiedHUD()) {
-                hud->setVisible(!hud->isVisible());
-            }
-        });
-        menu->addSeparator();
-        menu->addItem("Toggle Fullscreen", [this]() {
-            if (m_windowManager) m_windowManager->toggleFullScreen();
-        });
-        menu->addSeparator();
-        menu->addItem("Show Timeline", [this]() { Log::info("Show Timeline - Not yet fully implemented"); });
-        menu->addItem("Show Arsenal", [this]() { Log::info("Show Arsenal - Not yet fully implemented"); });
-        auto showVersions = std::make_shared<AestraUI::NUIContextMenuItem>("Show Versions");
-        showVersions->setShortcut("Ctrl+H"); showVersions->setOnClick([this]() { if (m_content) m_content->toggleTakesPanel(); }); menu->addItem(showVersions);
-        menu->addItem("Show Routing Graph", [this]() { if (m_content) m_content->showRoutingGraph(0); });
-        menu->addSeparator();
-        menu->addItem("Gather Panels", [this]() { if (m_content) m_content->gatherPanels(); });
-        menu->addItem("Reset Panel Positions", [this]() { if (m_content) m_content->resetPanelPositions(); });
-
-        m_windowManager->showDropdownMenu(menu, 100.0f);
-    });
-
-    // Help Menu
     menuBar->addItem("Help", [this]() {
         auto menu = std::make_shared<AestraUI::NUIContextMenu>();
+        menu->addItem("Copy details for a bug report", [this]() { copyReportDetails(); });
         menu->addItem("About Aestra", [this]() { openAboutPanel(); });
         m_windowManager->showDropdownMenu(menu, 145.0f);
     });
 
+    // Collapsed (a narrow window): the one "Menu" button lists the same menus; choosing one opens it as it would from the full bar.
+    menuBar->setOnCollapsedClick([this, weak = std::weak_ptr<AestraUI::NUIMenuBar>(menuBar)]() {
+        auto bar = weak.lock();
+        if (!bar) return;
+        auto list = std::make_shared<AestraUI::NUIContextMenu>();
+        for (const auto& item : bar->items()) {
+            auto action = item.onClick;
+            list->addItem(item.label, [this, action]() { m_windowManager->hideActiveMenu(); if (action) action(); }); // close first: File opens at the list's x, and the same-x toggle shut it
+        }
+        m_windowManager->showDropdownMenu(list, 10.0f);
+    });
     menuBar->setBounds(AestraUI::NUIRect(10.0f, 4.0f, 230.0f, 24.0f));
     m_windowManager->setMenuBar(menuBar);
 
@@ -985,33 +1052,234 @@ void AestraApp::buildMenuBar() {
 }
 
 void AestraApp::initializePlugins() {
-    if (Aestra::Audio::PluginManager::getInstance().initialize()) {
+    // Register the first-load trust callback BEFORE PluginManager::initialize():
+    // initialize() can kick off an asynchronous scan when no plugin cache exists,
+    // and untrusted plugins must never be binary-loaded without explicit approval.
+    // The callback runs on the scanner worker thread; it captures no raw app or UI
+    // pointers, only the shared main-thread queue and a weak window-manager ref.
+    {
+        // The confirmation dialog is otherwise created lazily (buildSettingsAndDialogs);
+        // make sure one exists so plugin approval never fails closed on missing UI.
+        if (m_windowManager && !m_windowManager->getConfirmationDialog()) {
+            m_windowManager->setConfirmationDialog(std::make_shared<ConfirmationDialog>());
+        }
+
+        auto queue = m_mainThreadQueue;
+        std::weak_ptr<AestraWindowManager> weakWindowManager = m_windowManager;
+        auto& scanner = Aestra::Audio::PluginManager::getInstance().getScanner();
+
+        scanner.setFirstLoadWarningCallback(
+            [queue, weakWindowManager](const std::filesystem::path& pluginPath, const std::string& pluginName) -> bool {
+                auto& scanner = Aestra::Audio::PluginManager::getInstance().getScanner();
+
+                auto request = std::make_shared<Aestra::Audio::FirstLoadApprovalRequest>();
+                if (!scanner.registerOutstandingApproval(request)) {
+                    Log::warning("[PluginApproval] registration rejected (cancellation in progress); failing closed");
+                    return false; // scan cancellation already in progress: fail closed
+                }
+
+                const std::string fullPath = pluginPath.string();
+                const std::string title = "Allow third-party plugin?";
+                const std::string message =
+                    "Plugin: " + pluginName + "\n" +
+                    "Path: " + fullPath + "\n\n" +
+                    "Allowing runs native third-party code with your permissions. Only allow plugins you trust.";
+
+                const bool enqueued =
+                    queue && queue->enqueue([weakWindowManager, request, title, message]() {
+                        // Runs on the main thread; re-check lifetime + cancellation first.
+                        if (request->isResolved()) {
+                            return; // cancelled while queued: fail closed
+                        }
+
+                        auto windowManager = weakWindowManager.lock();
+                        if (!windowManager) {
+                            Log::warning("[PluginApproval] window manager unavailable; failing closed");
+                            request->cancel(); // missing UI: fail closed
+                            return;
+                        }
+
+                        auto dialog = windowManager->getConfirmationDialog();
+                        if (!dialog) {
+                            Log::warning("[PluginApproval] confirmation dialog unavailable; failing closed");
+                            request->cancel(); // missing UI: fail closed
+                            return;
+                        }
+
+                        // Never replace an already-visible confirmation dialog
+                        // (unsaved-project, destructive-action, ...): fail closed.
+                        if (dialog->isDialogVisible()) {
+                            Log::warning("[PluginApproval] confirmation dialog occupied; failing closed");
+                            request->cancel();
+                            return;
+                        }
+
+                        if (auto* root = windowManager->getRootComponent()) {
+                            dialog->setBounds(root->getBounds());
+                            root->removeChild(dialog);
+                            root->addChild(dialog);
+                        }
+
+                        dialog->showConfirm(title, message, "Allow", [request](Aestra::DialogResponse response) {
+                            // Confirm == allow; Cancel/Escape/click-outside deny. Resolved exactly once.
+                            request->resolve(response == Aestra::DialogResponse::Confirm);
+                        });
+                    });
+
+                if (!enqueued) {
+                    Log::warning("[PluginApproval] main-thread queue rejected task; failing closed");
+                    request->cancel(); // queue rejection / shutdown: fail closed
+                }
+
+                // Block the scanner worker until the dialog answers, the request is
+                // cancelled, or shutdown/cancelScan resolves it. No busy-waiting.
+                const bool allowed = request->wait();
+                scanner.unregisterOutstandingApproval(request);
+                return allowed;
+            });
+    }
+
+    auto& plugins = Aestra::Audio::PluginManager::getInstance();
+    if (plugins.initialize(Aestra::Audio::PluginManager::InitialScan::Defer)) {
         Log::info("Plugin Manager initialized");
-        Aestra::Audio::PluginManager::getInstance().getScanner().addDefaultSearchPaths();
+        plugins.getScanner().addDefaultSearchPaths();
         if (m_content) {
-            // AestraContent is constructed before PluginManager loads its cache.
-            // Refresh now so cached third-party plugins are visible immediately
-            // instead of leaving the browser on its built-in-only bootstrap list.
-            m_content->refreshPluginList();
+            m_content->refreshPluginList(); // the cached plugins: AestraContent is built before the cache loads
+            if (plugins.initialScanDeferred())
+                m_content->scanPlugins(); // no cache: the Scan button's path, which republishes every finder (#1514)
         }
     }
+}
+
+static std::string unfinishedRecordingLabel(const Aestra::Audio::TrackManager::UnfinishedRecording& rec) {
+    const long long totalSeconds = rec.sampleRate > 0.0 ? static_cast<long long>(rec.frames / rec.sampleRate) : 0;
+    char buf[64];
+    if (totalSeconds >= 3600)
+        std::snprintf(buf, sizeof(buf), "Unfinished recording - %lld:%02lld:%02lld", totalSeconds / 3600,
+                      (totalSeconds / 60) % 60, totalSeconds % 60);
+    else
+        std::snprintf(buf, sizeof(buf), "Unfinished recording - %02lld:%02lld", totalSeconds / 60, totalSeconds % 60);
+    return buf;
 }
 
 void AestraApp::loadOrRecoverProject(const std::string& projectPath, bool crashedSession) {
     const bool hasRequestedProject = !projectPath.empty() && std::filesystem::exists(projectPath);
     const std::string autosavePath = m_documentState.autosavePath();
-    std::string timestamp;
-    const std::string recoveryMarkerPath = getRecoveryMarkerPath(autosavePath);
     std::vector<std::string> recoveryCandidates;
-    const bool primaryAutosaveDetected =
-        crashedSession && !m_previousRecoverySessionToken.empty() &&
-        RecoveryDialog::detectAutosave(autosavePath, recoveryMarkerPath, m_previousRecoverySessionToken, timestamp);
-    if (primaryAutosaveDetected) {
-        recoveryCandidates.push_back(autosavePath);
-    }
+    std::vector<std::string> offeredJournals; // journal files + materialized snapshots, archived on answer
     if (crashedSession && !m_previousRecoverySessionToken.empty()) {
-        for (auto& backup : Aestra::Audio::AutosaveManager::listBackupsForAutosavePath(autosavePath)) {
-            recoveryCandidates.push_back(std::move(backup));
+        std::vector<std::pair<std::filesystem::file_time_type, std::string>> found;
+        const auto consider = [&](const std::string& candidate) {
+            if (candidate.empty())
+                return;
+            std::ifstream marker(getRecoveryMarkerPath(candidate), std::ios::binary);
+            std::string token;
+            if (!std::getline(marker, token) || token != m_previousRecoverySessionToken)
+                return;
+            std::error_code ec;
+            const auto written = std::filesystem::last_write_time(candidate, ec);
+            if (!ec)
+                found.push_back({written, candidate});
+        };
+        if (const auto root = autosavesRootPath()) {
+            for (const auto& candidate : Aestra::Audio::AutosaveManager::listAutosaveFiles(*root))
+                consider(candidate);
+        }
+        consider(autosavePath);
+        if (const auto legacy = getAutosavePath())
+            consider(*legacy);
+
+        // SPEC-033: replay crashed-session journals to snapshot candidates.
+        // Token-filtered like autosaves; when both sides name a project, the
+        // marker's canonical path must also match the requested project.
+        const auto considerJournal = [&](const std::string& journalPath) {
+            if (journalPath.empty() || !std::filesystem::exists(journalPath))
+                return;
+            std::ifstream marker(getRecoveryMarkerPath(journalPath), std::ios::binary);
+            std::string token;
+            if (!std::getline(marker, token) || token != m_previousRecoverySessionToken)
+                return;
+            std::string markerCanonical;
+            std::getline(marker, markerCanonical);
+            if (hasRequestedProject && !markerCanonical.empty() &&
+                markerCanonical != std::filesystem::path(projectPath).lexically_normal().string() &&
+                markerCanonical != projectPath)
+                return;
+            std::string snapshot;
+            uint64_t upToMs = 0;
+            if (!ProjectSerializer::replayJournalFile(journalPath, snapshot, upToMs))
+                return;
+            const std::filesystem::path dir = std::filesystem::path(journalPath).parent_path();
+            const std::filesystem::path materialized = dir / ("journal-recovered-" + std::to_string(upToMs) + ".aes");
+            if (!ProjectSerializer::writeAtomically(materialized.string(), snapshot))
+                return;
+            const auto sysTime = std::chrono::system_clock::time_point(std::chrono::milliseconds(upToMs));
+            const auto ft = std::filesystem::file_time_type::clock::now() +
+                            std::chrono::duration_cast<std::filesystem::file_time_type::duration>(
+                                sysTime - std::chrono::system_clock::now());
+            std::error_code ec;
+            std::filesystem::last_write_time(materialized, ft, ec);
+            offeredJournals.push_back(journalPath);
+            offeredJournals.push_back(materialized.string());
+            found.push_back({ft, materialized.string()});
+        };
+        if (const auto root = autosavesRootPath()) {
+            std::error_code ec;
+            for (const auto& entry : std::filesystem::directory_iterator(*root, ec)) {
+                if (entry.is_directory(ec))
+                    considerJournal((entry.path() / "journal.aesj").string());
+            }
+        }
+        if (hasRequestedProject) {
+            considerJournal(
+                (std::filesystem::path(ProjectSerializer::getHistoryDirectory(projectPath)) / "journal.aesj").string());
+        }
+        std::sort(found.begin(), found.end(), [](const auto& a, const auto& b) {
+            return a.first != b.first ? a.first > b.first : a.second > b.second;
+        });
+        if (!found.empty()) {
+            recoveryCandidates.push_back(found.front().second);
+            for (auto& backup : Aestra::Audio::AutosaveManager::listBackupsForAutosavePath(recoveryCandidates.front()))
+                recoveryCandidates.push_back(std::move(backup));
+        }
+    }
+
+    std::shared_ptr<Aestra::Audio::TrackManager> recordingTrackManager =
+        m_content ? m_content->getTrackManager() : nullptr;
+    std::vector<RecoveryDialog::UnfinishedRecordingRow> recordingRows;
+    if (recordingTrackManager != nullptr) {
+        for (const auto& rec : recordingTrackManager->listUnfinishedRecordings()) {
+            RecoveryDialog::UnfinishedRecordingRow row;
+            row.partialPath = rec.partialPath;
+            row.label = unfinishedRecordingLabel(rec);
+            recordingRows.push_back(std::move(row));
+        }
+    }
+    auto pendingRecordingRecoveries = std::make_shared<std::vector<std::string>>();
+    const auto runPendingRecordingRecoveries = [this, pendingRecordingRecoveries]() {
+        if (!m_content || !m_content->getTrackManager())
+            return;
+        for (const auto& path : *pendingRecordingRecoveries)
+            m_content->getTrackManager()->recoverUnfinishedRecording(path);
+        pendingRecordingRecoveries->clear();
+    };
+    const auto wireRecordingCallbacks = [this, pendingRecordingRecoveries, &recordingRows](RecoveryDialog& dialog) {
+        auto alive = m_aliveToken; wireRecordingPreview(dialog); // listen before you decide
+        dialog.setUnfinishedRecordings(
+            recordingRows,
+            [pendingRecordingRecoveries](const std::string& path) { pendingRecordingRecoveries->push_back(path); },
+            [this, alive](const std::string& path) {
+                return *alive && m_content && m_content->getTrackManager() &&
+                       m_content->getTrackManager()->discardUnfinishedRecording(path);
+            });
+    };
+
+    std::vector<std::string> offeredRollbacks;
+    if (hasRequestedProject) {
+        const auto rollbacks = ProjectSerializer::listOrphanedRollbacks(projectPath);
+        for (size_t i = 0; i < rollbacks.size() && i < 2; ++i) {
+            offeredRollbacks.push_back(rollbacks[i]);
+            recoveryCandidates.push_back(rollbacks[i]);
         }
     }
 
@@ -1023,19 +1291,70 @@ void AestraApp::loadOrRecoverProject(const std::string& projectPath, bool crashe
 
         if (auto recoveryDialog = m_windowManager->getRecoveryDialog()) {
             auto alive = m_aliveToken;
-            const std::string originalProjectPath =
-                readRecoveryOriginalProjectPath(recoveryMarkerPath, m_previousRecoverySessionToken);
-            recoveryDialog->show(recoveryDisplayPath,
-                                 [this, alive, autosavePath, projectPath, hasRequestedProject, originalProjectPath,
-                                  recoveryCandidates](Aestra::RecoveryResponse response) {
-                if (*alive) onRecoveryResponse(response, autosavePath, projectPath, hasRequestedProject, originalProjectPath, recoveryCandidates);
-            }, recoveryInfoFor(originalProjectPath, recoveryCandidates));
+            std::string originalProjectPath = readRecoveryOriginalProjectPath(
+                getRecoveryMarkerPath(recoveryDisplayPath), m_previousRecoverySessionToken);
+            if (originalProjectPath.empty()) {
+                const std::filesystem::path displayPath(recoveryDisplayPath);
+                if (displayPath.parent_path().filename() == ".history")
+                    originalProjectPath = displayPath.parent_path().parent_path().string();
+            }
+            wireRecordingCallbacks(*recoveryDialog);
+            recoveryDialog->show(
+                recoveryDisplayPath,
+                [this, alive, recoveryDisplayPath, projectPath, hasRequestedProject, originalProjectPath, recoveryCandidates,
+                 offeredRollbacks, offeredJournals, runPendingRecordingRecoveries](Aestra::RecoveryResponse response) {
+                    if (!*alive)
+                        return;
+                    // Archive/remove the DISPLAYED file, not this session's own autosave path.
+                    onRecoveryResponse(response, recoveryDisplayPath, projectPath, hasRequestedProject, originalProjectPath,
+                                       recoveryCandidates);
+                    if (!m_recoveryHandled) return;  // retained autosave: follow-ups wait for a later launch
+                    runPendingRecordingRecoveries();
+                    for (const auto& rollback : offeredRollbacks) {
+                        std::error_code ec;
+                        const std::filesystem::path src(rollback);
+                        const std::filesystem::path archiveDir = src.parent_path() / "archive";
+                        std::filesystem::create_directories(archiveDir, ec);
+                        if (ec) {
+                            Log::warning("[Recovery] Could not archive offered rollback " + rollback + ": " +
+                                         ec.message());
+                            continue;
+                        }
+                        const auto stamp = std::chrono::system_clock::now().time_since_epoch().count();
+                        const std::filesystem::path dest =
+                            archiveDir / (src.filename().string() + ".archived-" + std::to_string(stamp));
+                        std::filesystem::rename(src, dest, ec);
+                        if (ec)
+                            Log::warning("[Recovery] Could not archive offered rollback " + rollback + ": " +
+                                         ec.message());
+                    }
+                    // SPEC-033: journals are archived on answer, never deleted unseen.
+                    for (const auto& journalFile : offeredJournals) {
+                        std::error_code ec;
+                        const std::filesystem::path src(journalFile);
+                        const std::filesystem::path archiveDir = src.parent_path() / "archive";
+                        std::filesystem::create_directories(archiveDir, ec);
+                        if (ec) {
+                            Log::warning("[Recovery] Could not archive offered journal " + journalFile + ": " +
+                                         ec.message());
+                            continue;
+                        }
+                        const auto stamp = std::chrono::system_clock::now().time_since_epoch().count();
+                        const std::filesystem::path dest =
+                            archiveDir / (src.filename().string() + ".archived-" + std::to_string(stamp));
+                        std::filesystem::rename(src, dest, ec);
+                        if (ec)
+                            Log::warning("[Recovery] Could not archive offered journal " + journalFile + ": " +
+                                         ec.message());
+                    }
+                },
+                recoveryInfoFor(originalProjectPath, recoveryCandidates));
             Log::info("[Recovery] Showing recovery dialog for autosave");
         } else {
             Log::warning("[Recovery] RecoveryDialog not available — discarding autosave");
             std::error_code ec;
             std::filesystem::remove(autosavePath, ec);
-            std::filesystem::remove(recoveryMarkerPath, ec);
+            std::filesystem::remove(getRecoveryMarkerPath(recoveryDisplayPath), ec);
             m_recoveryHandled = true;
             if (hasRequestedProject) {
                 loadProjectFromPath(projectPath);
@@ -1044,6 +1363,31 @@ void AestraApp::loadOrRecoverProject(const std::string& projectPath, bool crashe
             }
         }
         return;
+    }
+
+    if (!recordingRows.empty()) {
+        if (auto recoveryDialog = m_windowManager->getRecoveryDialog()) {
+            auto alive = m_aliveToken;
+            m_recoveryHandled = false;
+            wireRecordingCallbacks(*recoveryDialog);
+            recoveryDialog->show("", [this, alive, projectPath, hasRequestedProject,
+                                      runPendingRecordingRecoveries](Aestra::RecoveryResponse) {
+                if (!*alive)
+                    return;
+                m_recoveryHandled = true;
+                if (hasRequestedProject) {
+                    auto result = loadProjectFromPath(projectPath);
+                    if (!result.ok)
+                        Log::error("Failed to load requested project: " + projectPath + " (" + result.errorMessage +
+                                   ")");
+                }
+                runPendingRecordingRecoveries();
+            });
+            Log::info("[Recovery] Showing unfinished recordings dialog");
+            return;
+        }
+        Log::warning(
+            "[Recovery] RecoveryDialog not available — unfinished recordings are not offered (and never deleted)");
     }
 
     m_recoveryHandled = true;
@@ -1100,17 +1444,9 @@ void AestraApp::restoreUIState(const UIState& uiState) {
 
     if (m_content && m_content->getTrackManagerUI()) {
         auto trackManagerUI = m_content->getTrackManagerUI();
-        if (uiState.horizontalZoom != 1.0f || uiState.scrollPositionX != 0.0f) {
-            trackManagerUI->setHorizontalZoom(uiState.horizontalZoom);
-            trackManagerUI->setHorizontalScroll(uiState.scrollPositionX);
-            // Deliberately NOT restoring scrollPositionY: launching into a
-            // dead session's mid-list viewport reads as "the app starts me at
-            // track N" — the track list must open at the top of a fresh
-            // default project. Vertical viewport position is transient; zoom
-            // and horizontal fit are the durable parts.
-            Log::info("[UIState] Applied track view state: zoom=" + std::to_string(uiState.horizontalZoom) +
-                      ", hScroll=" + std::to_string(uiState.scrollPositionX));
-        }
+        // Launch opens a fresh project, so it opens like one: 16 bars from bar 1 at the first track, not the last
+        // session's zoom and scroll (owner, 13 Dec 2026). A project opened later brings its own view.
+        trackManagerUI->showStartOfNewProject();
     }
 }
 
@@ -1199,7 +1535,7 @@ void AestraApp::connectAudioToUI() {
 
 void AestraApp::finalizeAudioSetup() {
     bool streamOpened = false; // the deferred open's result, delivered once (Linux opens it off the UI thread)
-    if (m_audioStreamReady || !m_audioController->pollDeferredOpen(streamOpened)) return;
+    if (m_audioStreamReady || !m_audioController->pollDeferredOpen(streamOpened)) return m_audioController->followLiveRate();
     if (streamOpened) {
         // Establish the effective DSP configuration BEFORE the stream starts
         // producing callbacks. This is not merely tidier ordering: setThreadCount
@@ -1208,12 +1544,12 @@ void AestraApp::finalizeAudioSetup() {
         // it against a live stream races the audio thread that is using that pool.
         applyPersistedEngineSettings();
 
-        m_audioController->startStream();
+        streamOpened = m_audioController->startStream(); // open but not running is no sound either: it is said below
         if (m_content) {
-            m_content->setAudioStatus(true);
+            m_content->setAudioStatus(streamOpened);
         }
         connectAudioToUI(); // Sync configs now that stream is open
-        m_audioStreamReady = true;
+        m_audioStreamReady = streamOpened;
 
         // Re-wire the performance HUD in case the engine wasn't constructed
         // yet when the HUD was created in initializeContent() (e.g. audio init
@@ -1332,6 +1668,7 @@ void AestraApp::setupCallbacks() {
 
 void AestraApp::run() {
     m_windowManager->render(); // Initial render — window visible NOW
+    m_noteScheduleKeeper->start(); // queues notes while the loop below is parked in a present or a frame sleep
 
     // The stream opens while the window already answers; finalizeAudioSetup() completes it when the open lands.
     m_audioController->beginDeferredOpen(nullptr); // nullptr: the controller is the callback's userData
@@ -1373,11 +1710,10 @@ void AestraApp::run() {
                 auto engine = m_audioController->getEngine();
                 auto tm = m_content->getTrackManager();
 
-                if (tm->isUserScrubbing()) {
-                    double scrubPos = tm->getPosition();
-                    uint32_t sr = engine->getSampleRate();
-                    if (sr > 0) engine->setGlobalSamplePos(static_cast<uint64_t>(scrubPos * sr));
-                } else if (engine->isTransportPlaying() && tm->isPlaying()) {
+                const double now = std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
+                if (const auto seek = m_scrubSeek.next(tm->isUserScrubbing(), tm->getPosition(), now)) {
+                    Aestra::seekTransport(*tm, *engine, *seek);
+                } else if (!tm->isUserScrubbing() && engine->isTransportPlaying() && tm->isPlaying()) {
                     double realTime = engine->getPositionSeconds();
                     tm->syncPositionFromEngine(realTime);
                 }
@@ -1405,9 +1741,9 @@ void AestraApp::run() {
                 }
             }
 
-            // Muse socket: execute agent requests on the main thread, exactly
-            // like user edits (shared undo history, shared command system).
-            if (m_museSocketServer && m_museService) {
+            // Muse socket: execute agent requests on the main thread, exactly like user edits (shared undo history,
+            // shared command system). They wait while a project open decodes, or the open would replace their edits.
+            if (m_museSocketServer && m_museService && !isProjectOpenInFlight()) {
                 if (m_museSocketServer->processPending(*m_museService) > 0) {
                     // Defeat idle frame elision so agent edits show up.
                     if (auto* root = m_windowManager->getRootComponent()) {
@@ -1445,11 +1781,13 @@ void AestraApp::run() {
         // happen before frame pacing so it doesn't eat into the sleep budget.
         if (m_audioController && m_audioController->getEngine()) {
             m_audioController->getEngine()->performNonRealtimeMaintenance();
+            m_noteScheduleKeeper->noteRefilled();
         }
 
         double sleepTime = m_windowManager->endFrame();
+        m_noteScheduleKeeper->park(); // present + sleep touch no project state; a hidden-workspace present blocks ~1 s
         if (presentThisFrame) {
-            m_windowManager->swapBuffers();
+            sleepTime = AestraUI::NUIAdaptiveFPS::restAfterPresent(sleepTime, m_windowManager->swapBuffers());
             m_lastPresentedFrame = std::chrono::steady_clock::now();
         }
         AestraUI::PerfProbe::frameWorkEnd(presentThisFrame); // AESTRA_FRAME_STATS report (NUIPerfProbe.h)
@@ -1460,6 +1798,7 @@ void AestraApp::run() {
                  std::this_thread::sleep_for(std::chrono::duration<double>(sleepTime));
              }
          }
+        m_noteScheduleKeeper->unpark(); // waits out a refill in flight before the loop touches the project
 
         UnifiedProfiler::getInstance().endFrame();
         AestraUI::PerfProbe::frameWorkBegin();
@@ -1540,6 +1879,7 @@ void AestraApp::startMuseSocketIfConfigured() {
     // thread that does not own the state it touches.
     m_museService->setHostUiThreadAvailable(true);
     registerMuseHostVerbs(*m_museService, *m_content, *this);
+    installMuseRenderOffload(); installMuseClipJobVerbs();
 
     m_museSocketServer = std::make_unique<Aestra::Audio::MuseSocketServer>();
     std::string error;
@@ -1591,7 +1931,7 @@ void AestraApp::cleanupUnreferencedRecordings(const std::string& keeperProjectPa
             return false;
         };
     }
-    const auto removed = trackManager->cleanupOrphanedRecordings(keepCheck);
+    const auto removed = trackManager->cleanupOrphanedRecordings([&](const std::string& path) { return isBeingCollected(path) || (keepCheck && keepCheck(path)); });
     if (!removed.has_value()) {
         // Realtime misuse: refused rather than attempted (never expected on the
         // UI thread). Observable instead of silently conflated with a
@@ -1605,7 +1945,9 @@ void AestraApp::cleanupUnreferencedRecordings(const std::string& keeperProjectPa
 }
 
 void AestraApp::shutdown() {
-    stopUpdateChecks(); stopBounceWorker(); Log::info("[SHUTDOWN] Entering shutdown function...");
+    if (m_noteScheduleKeeper) m_noteScheduleKeeper->stop(); // before the engine and the patterns it reads go
+    stopUpdateChecks(); stopBounceWorker(); stopProjectOpenWorker(); Log::info("[SHUTDOWN] Entering shutdown function...");
+    if (m_denoise) m_denoise->shutdown(); if (m_bounce) m_bounce->shutdown(); if (m_museRenderOffload) m_museRenderOffload->shutdown(); // kill any helper (denoise, snapshot render), join the workers
     Aestra::AppLifecycle::instance().transitionTo(Aestra::AppState::ShuttingDown);
 
     // Invalidate lifetime token so any async callbacks that fire during teardown
@@ -1629,9 +1971,14 @@ void AestraApp::shutdown() {
     // the autosave is still available for recovery on next launch.
     if (m_content && m_content->getTrackManager() && m_content->getTrackManager()->isModified()) {
         Log::info("[SHUTDOWN] Emergency autosave before shutdown...");
-        // A signal exit never asked, so this autosave is the only copy: keep the crash flag (below).
-        m_keepSessionForRecovery = m_autoSaveManager.forceAutosave() && m_exitSignal != 0;
+        // A signal exit never asked, so this autosave is the only copy: keep the crash flag (below). A retained recovery file keeps it too.
+        m_keepSessionForRecovery = m_keepSessionForRecovery || (m_autoSaveManager.forceAutosave() && m_exitSignal != 0);
+    } else {
+        // Clean quit with no unsaved changes: nothing left to replay (SPEC-033).
+        // A dirty quit keeps the journal for the next launch's recovery sweep.
+        m_journalManager.clearJournal();
     }
+    m_journalManager.shutdown();
     m_autoSaveManager.shutdown();
 
     // NOTE: recording cleanup intentionally does NOT run here. Shutdown still
@@ -1716,14 +2063,22 @@ void AestraApp::shutdown() {
         m_audioController->closeStream();
     }
 
+    // Reject pending plugin approvals, stop + join the scanner thread, and
+    // clear the trust callback BEFORE destroying content or the window manager:
+    // no scanner work may still be submitting UI work or waiting on a dialog.
+    {
+        auto& pluginManager = Aestra::Audio::PluginManager::getInstance();
+        pluginManager.getScanner().cancelAndJoin();          // wakes outstanding approvals as denied
+        pluginManager.getScanner().setFirstLoadWarningCallback(nullptr);
+        pluginManager.shutdown();
+    }
+
     // AestraContent owns UI-facing preview state and detaches it from AudioEngine
     // in its destructor. Destroy content while the engine still exists.
     if (m_windowManager) {
         m_windowManager->shutdown();
     }
     m_content.reset();
-
-    Aestra::Audio::PluginManager::getInstance().shutdown();
 
     if (m_audioController) {
         m_audioController->shutdown();
@@ -1793,15 +2148,14 @@ void AestraApp::requestClose() {
         root->addChild(dialog);
     }
 
-    dialog->show("Unsaved Changes",
-                 "You have unsaved changes. Save before closing?",
+    showUnsavedPrompt(*dialog, "closing",
                  [this](Aestra::DialogResponse response) {
                      switch (response) {
                      case Aestra::DialogResponse::Save:
                          // Save As answers asynchronously; keep the close
                          // pending until the save has actually landed.
                          saveCurrentProject([this](bool saved) {
-                             if (saved) {
+                             if (savedEverything(saved)) {
                                  m_running = false;
                              } else {
                                  m_pendingClose = false;
@@ -1842,30 +2196,6 @@ void AestraApp::saveCurrentProject(std::function<void(bool)> onDone) {
     if (onDone) onDone(ok);
 }
 
-void AestraApp::saveProjectAs(std::function<void(bool)> onDone) {
-    Aestra::IPlatformUtils::SaveFileDialogOptions options;
-    options.title = "Save Project As";
-    options.filter =
-        std::string("Aestra Project\0*.aes\0All Files\0*.*\0", sizeof("Aestra Project\0*.aes\0All Files\0*.*\0") - 1);
-    options.defaultPath = m_documentState.canonicalPath();
-    options.defaultExtension = "aes";
-
-    const bool started = pickFileAsync(
-        [options](Aestra::IPlatformUtils& utils) { return utils.saveFileDialog(options); },
-        [this, onDone](const std::string& pickedPath) {
-            bool ok = false;
-            if (!pickedPath.empty()) {
-                ok = saveProjectToPath(pickedPath, true);
-                if (ok) Log::info("Project saved as: " + pickedPath);
-            }
-            if (onDone) onDone(ok);
-        });
-    if (!started) {
-        Log::warning("Cannot save project: a file picker is already open or the platform layer is unavailable");
-        if (onDone) onDone(false);
-    }
-}
-
 bool AestraApp::pickFileAsync(Aestra::FileDialogCall call, std::function<void(const std::string&)> onPicked) {
     auto queue = m_mainThreadQueue;
     if (!queue || queue->fileDialogInFlight.exchange(true)) {
@@ -1898,12 +2228,21 @@ ProjectSerializer::LoadResult AestraApp::loadProjectFromPath(const std::string& 
 
     const std::string assetBasePath =
         source == ProjectLoadSource::Canonical || canonicalPath.empty() ? path : canonicalPath;
-    result = ProjectSerializer::load(path, m_content ? m_content->getTrackManager() : nullptr, assetBasePath);
+    const auto trackManager = m_content ? m_content->getTrackManager() : nullptr;
+    const std::string idBefore = trackManager ? trackManager->projectId() : std::string();
+    result = ProjectSerializer::load(path, trackManager, assetBasePath, m_predecodedAssets);
     recordProjectLoadAttempt(result, source);
     if (!result.ok) {
         Log::error("Failed to load project: " + path + " (" + result.errorMessage + ")");
         return result;
     }
+    if (trackManager) { // a version or recovery copy is still the same project (ProjectIdentity.h)
+        const auto kind = source == ProjectLoadSource::Snapshot   ? ProjectIdentity::LoadKind::Version
+                          : source == ProjectLoadSource::Recovery ? ProjectIdentity::LoadKind::Recovery
+                                                                  : ProjectIdentity::LoadKind::Open;
+        trackManager->projectId() = ProjectIdentity::afterLoad(kind, trackManager->projectId(), idBefore);
+    }
+    m_documentGeneration.fetch_add(1, std::memory_order_relaxed);
     // Keep-length samplers start rendering the loaded notes now, off the audio thread.
     if (m_content && m_content->getTrackManager()) {
         m_content->getTrackManager()->prewarmSamplerKeepLength(false);
@@ -1942,6 +2281,7 @@ void AestraApp::clearProjectLoadReport() {
 ProjectSerializer::LoadResult AestraApp::applyLoadedProject(const std::string& path, ProjectLoadSource source,
                                                             const std::string& canonicalPath,
                                                             ProjectSerializer::LoadResult result) {
+    if (m_content) m_content->discardNotesTake(); // played over the project this one replaced
 
     // Snapshot callers may pass the current canonical path by reference.
     // Resolve it before mutating the document state.
@@ -2016,9 +2356,8 @@ ProjectSerializer::LoadResult AestraApp::applyLoadedProject(const std::string& p
 
     syncRecordingProjectPath(m_content, m_documentState.canonicalPath());
     reinitAutosaveManager();
-    if (result.ui) {
-        applyUIState(*result.ui);
-    }
+    if (result.ui) applyUIState(*result.ui);
+    else applyTimelineView({}); // never the last project's loop or heights
     // Loading may change the project (and its takes manifest) out from under
     // an open Takes panel — re-pull the providers.
     if (m_content) {
@@ -2092,19 +2431,18 @@ bool AestraApp::saveProject() {
     return saveProjectToPath(m_documentState.canonicalPath());
 }
 
-ProjectSerializer::SerializeResult AestraApp::serializeCurrentProject(int indentSpaces,
-                                                                      const ProjectSerializer::UIState* uiState) const {
+ProjectSerializer::SerializeResult
+AestraApp::serializeCurrentProject(int indentSpaces, const ProjectSerializer::UIState* uiState,
+                                   const Audio::PluginStateCaptureFn* capturer) const {
     ProjectSerializer::SerializeResult result;
     if (!m_content || !m_content->getTrackManager()) {
         return result;
     }
 
-    const double tempo = (m_audioController && m_audioController->getEngine())
-        ? static_cast<double>(m_audioController->getEngine()->getBPM())
-        : (m_content->getTransportBar() ? static_cast<double>(m_content->getTransportBar()->getTempo()) : 120.0);
+    const double tempo = projectTempo();
     const double playhead = m_content->getTrackManager()->getPosition();
 
-    return ProjectSerializer::serialize(m_content->getTrackManager(), tempo, playhead, indentSpaces, uiState);
+    return ProjectSerializer::serialize(m_content->getTrackManager(), tempo, playhead, indentSpaces, uiState, capturer);
 }
 
 bool AestraApp::saveProjectToPath(const std::string& path, bool establishCanonical) {
@@ -2118,17 +2456,19 @@ bool AestraApp::saveProjectToPath(const std::string& path, bool establishCanonic
         return false;
     }
 
-    const double tempo = (m_audioController && m_audioController->getEngine())
-        ? static_cast<double>(m_audioController->getEngine()->getBPM())
-        : (m_content->getTransportBar() ? static_cast<double>(m_content->getTransportBar()->getTempo()) : 120.0);
+    m_content->settleDrags(true, true);
+    const double tempo = projectTempo();
     const double playhead = m_content->getTrackManager()->getPosition();
     const auto uiState = captureUIState();
 
-    const bool ok = ProjectSerializer::save(path,
-                                            m_content->getTrackManager(),
-                                            tempo,
-                                            playhead,
-                                            &uiState);
+    // A project's lasting id (ProjectIdentity.h): kept by Save, new for Save As, the copy's own for Save a Copy.
+    std::string& projectId = m_content->getTrackManager()->projectId();
+    const std::string idBefore = projectId;
+    const auto idPlan = ProjectIdentity::planSave(idBefore, path, m_documentState.canonicalPath(), establishCanonical);
+    projectId = idPlan.write;
+    std::vector<std::string> notRead; // plugins the file holds older settings of
+    const bool ok = ProjectSerializer::save(path, m_content->getTrackManager(), tempo, playhead, &uiState, &notRead);
+    projectId = ok ? idPlan.after : idBefore;
     if (ok && establishCanonical) {
         m_documentState.adoptCanonical(path);
         reinitAutosaveManager();
@@ -2137,9 +2477,12 @@ bool AestraApp::saveProjectToPath(const std::string& path, bool establishCanonic
     if (ok && path == m_documentState.canonicalPath()) {
         m_documentState.adoptCanonical(path);
         rememberRecentProject(path);
-        if (saveActiveTakeSnapshot(&uiState)) {
-            m_content->getTrackManager()->setModified(false);
-            m_autoSaveManager.markClean();
+        if (saveActiveTakeSnapshot(&uiState, &notRead)) {
+            if (notRead.empty()) { // else there is still something to save
+                m_content->getTrackManager()->setModified(false);
+                m_autoSaveManager.markClean();
+                m_journalManager.clearJournal(); // clean save: journal has nothing left to replay
+            } else m_content->getTrackManager()->markModified(); // autosave tries those plugins again, without waiting for an edit
             syncRecordingProjectPath(m_content, m_documentState.canonicalPath());
             updateWindowTitle();
         } else {
@@ -2147,16 +2490,16 @@ bool AestraApp::saveProjectToPath(const std::string& path, bool establishCanonic
             return false;
         }
     }
-    // A save updates the active take's timestamp — keep an open Takes panel honest.
-    if (ok) {
+    if (ok) { // a save updates the active take's timestamp: keep an open Takes panel honest
+        if (!notRead.empty()) m_content->showToast(pluginSaveNotice(notRead));
         if (auto takesPanel = m_content->getTakesPanel(); takesPanel && takesPanel->isVisible()) {
             takesPanel->refreshTakes();
         }
     }
-    return ok;
+    return ok || sayNotSaved();
 }
 
-bool AestraApp::saveActiveTakeSnapshot(const ProjectSerializer::UIState* uiState) {
+bool AestraApp::saveActiveTakeSnapshot(const ProjectSerializer::UIState* uiState, std::vector<std::string>* pluginsNotRead) {
     if (m_documentState.canonicalPath().empty() || !m_content || !m_content->getTrackManager()) {
         return false;
     }
@@ -2173,7 +2516,7 @@ bool AestraApp::saveActiveTakeSnapshot(const ProjectSerializer::UIState* uiState
         Log::warning("[Takes] Could not serialize active Take");
         return false;
     }
-
+    if (pluginsNotRead) pluginsNotRead->insert(pluginsNotRead->end(), ser.pluginsNotRead.begin(), ser.pluginsNotRead.end());
     auto result = TakeManager::saveActiveTake(m_documentState.canonicalPath(), ser.contents);
     if (!result.ok) {
         Log::warning("[Takes] Could not save active Take: " + result.errorMessage);
@@ -2364,7 +2707,8 @@ void AestraApp::restoreWorkingState(const std::string& stagedPath) {
         std::filesystem::remove(stagedPath, ec);
         if (restored.ok) {
             m_documentState.openCanonical(m_documentState.canonicalPath());
-            if (m_content && m_content->getTrackManager()) m_content->getTrackManager()->setModified(true);
+            if (m_content && m_content->getTrackManager())
+                m_content->getTrackManager()->markModified();
             updateWindowTitle();
             return;
         }
@@ -2492,24 +2836,16 @@ void AestraApp::reinitAutosaveManager() {
     Aestra::Audio::AutosaveManager::Config config;
     config.enabled = m_autoSaveManager.isEnabled();
     config.autosaveInterval = resolveAutosaveInterval();
-    config.captureSnapshotOnCallingThread = true;
+    retargetAutosavePath();
     config.autosavePathOverride = m_documentState.autosavePath();
     const std::string canonicalProjectPath = m_documentState.canonicalPath();
     config.onAutosaveCommitted = [this, canonicalProjectPath](const std::string& autosavePath) {
         writeRecoveryMarkerForAutosave(autosavePath, canonicalProjectPath);
     };
-    config.serializer = [this](std::string& outData) -> bool {
-        if (!m_content || !m_content->getTrackManager()) return false;
-        const double tempo = (m_audioController && m_audioController->getEngine())
-            ? static_cast<double>(m_audioController->getEngine()->getBPM())
-            : (m_content->getTransportBar() ? static_cast<double>(m_content->getTransportBar()->getTempo()) : 120.0);
-        const double playhead = m_content->getTrackManager()->getPosition();
-        auto ser = ProjectSerializer::serialize(m_content->getTrackManager(), tempo, playhead, 0);
-        if (!ser.ok) return false;
-        outData = std::move(ser.contents);
-        return true;
-    };
+    config.serializer = makeAutosaveSerializer([this] { return m_autoSaveManager.isStopRequested(); });
+    config.syncSerializer = makeSyncAutosaveSerializer();
     m_autoSaveManager.initialize(m_documentState.canonicalPath(), std::move(config));
+    initializeJournal(m_autoSaveManager.isEnabled());
 }
 
 ProjectSerializer::UIState AestraApp::captureUIState() const {

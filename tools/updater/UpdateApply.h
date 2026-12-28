@@ -178,19 +178,26 @@ inline std::string jsonEscape(const std::string& s) {
         } else if (c == '\n') out += "\\n";
         else if (c == '\r') out += "\\r";
         else if (c == '\t') out += "\\t";
-        else if (c < 0x20) out += ' ';
+        else if (c < 0x20) {  // keep every byte: a Linux folder name can hold one of these
+            static const char hex[] = "0123456789abcdef";
+            out += "\\u00";
+            out += hex[c >> 4];
+            out += hex[c & 0xF];
+        }
         else out += static_cast<char>(c);
     }
     return out;
 }
 
 /// What happened, for the app to read next time it starts (and tell the user).
-inline void writeResultFile(const fs::path& file, const std::string& from, const std::string& to, bool ok, bool rolledBack,
-                            const std::string& message) {
+// appDir is the app folder this update was for: only the copy of Aestra running from that folder reads the note.
+inline void writeResultFile(const fs::path& file, const std::string& from, const std::string& to, const std::string& appDir,
+                            bool ok, bool rolledBack, const std::string& message) {
     std::error_code ec;
     fs::create_directories(file.parent_path(), ec);
     std::ofstream out(file, std::ios::trunc);
-    out << "{\"from\":\"" << jsonEscape(from) << "\",\"to\":\"" << jsonEscape(to) << "\",\"ok\":" << (ok ? "true" : "false")
+    out << "{\"from\":\"" << jsonEscape(from) << "\",\"to\":\"" << jsonEscape(to) << "\",\"appDir\":\"" << jsonEscape(appDir)
+        << "\",\"ok\":" << (ok ? "true" : "false")
         << ",\"rolledBack\":" << (rolledBack ? "true" : "false") << ",\"message\":\"" << jsonEscape(message) << "\"}\n";
 }
 

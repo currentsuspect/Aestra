@@ -103,6 +103,15 @@ bool MusicalTypingController::handleKeyEvent(const AestraUI::NUIKeyEvent& event)
         return event.pressed || event.released;
     }
 
+    // A key coming up ends its own note whatever else is held by now (Ctrl for a shortcut). One that has no note here is
+    // not this keyboard's: the piano roll's may be holding it, and taking the release left that note sounding for good.
+    if (event.released) {
+        const auto it = m_activeNotes.find(static_cast<int>(event.keyCode));
+        if (it == m_activeNotes.end()) return false;
+        if (post(it->second.unitId, kNoteOff, it->second.note, 0)) m_activeNotes.erase(it);
+        return true;
+    }
+
     if (!m_enabled) {
         return false;
     }
@@ -113,7 +122,10 @@ bool MusicalTypingController::handleKeyEvent(const AestraUI::NUIKeyEvent& event)
         return false;
     }
 
+    // Shift+Up / Shift+Down moves the root an octave. The plain arrows belong to whatever list, clip or browser is in use:
+    // global keys are read first, so taking them here moved C3 whenever the producer walked a list.
     if (event.keyCode == Key::Up || event.keyCode == Key::Down) {
+        if (!(event.modifiers & AestraUI::NUIModifiers::Shift)) return false;
         if (event.pressed && !event.repeat) {
             shiftOctave(event.keyCode == Key::Up ? 12 : -12);
         }
@@ -126,17 +138,6 @@ bool MusicalTypingController::handleKeyEvent(const AestraUI::NUIKeyEvent& event)
     }
 
     const int key = static_cast<int>(event.keyCode);
-    if (event.released) {
-        const auto it = m_activeNotes.find(key);
-        if (it != m_activeNotes.end()) {
-            const ActiveNote active = it->second;
-            if (post(active.unitId, kNoteOff, active.note, 0)) {
-                m_activeNotes.erase(it);
-            }
-        }
-        return true;
-    }
-
     if (!event.pressed) {
         return false;
     }

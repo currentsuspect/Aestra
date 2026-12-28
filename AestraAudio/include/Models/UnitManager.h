@@ -118,6 +118,11 @@ struct UnitInfo {
     std::string pluginId;
     /** @brief Serialized plugin state blob. */
     std::vector<uint8_t> pluginState;
+    /** @brief What the running plugin last handed over to a save, and which plugin that was: what a save writes when it
+     *  no longer answers (as EffectChain's lastGoodPluginState). Not part of the song. */
+    mutable std::vector<uint8_t> lastGoodState;
+    mutable std::weak_ptr<IPluginInstance> lastGoodFrom;
+    mutable uint64_t lastGoodReading{0}; ///< when it was read (nextPluginReading)
 
     /** @brief User-facing unit name. */
     std::string name;
@@ -140,6 +145,11 @@ struct UnitInfo {
      * sound's own folder. A reference by name: the set lives in the user's library, not in the project (V81-AR2).
      */
     std::string soundSet;
+    /**
+     * @brief A folder of sounds (a kit) loaded into this unit with "Browse a folder": its arrows and drawer walk every
+     * sound in it, nested folders included. Empty: the sound's own folder. A sound set, when chosen, is walked instead.
+     */
+    std::string soundFolder;
     /** @brief Cached clip duration for audio-style units. */
     double audioDurationSeconds{0.0};
     /** @brief Lightweight preview waveform bins for Arsenal rendering. */
@@ -346,6 +356,8 @@ public:
     void setUnitAudioClip(UnitID id, const std::string& path);
     /** @brief Point a unit's sound arrows and drawer at a sound set (empty: its own folder). */
     void setUnitSoundSet(UnitID id, const std::string& setName);
+    /** @brief Point a unit's sound arrows and drawer at a kit folder, nested folders included (empty: its own folder). */
+    void setUnitSoundFolder(UnitID id, const std::string& folder);
     /** @brief Set the unit's linear output gain (published to the audio snapshot). */
     void setUnitGain(UnitID id, float gain);
     /** @brief Publish a pre-decoded audio clip to a unit without doing file I/O on the caller. */
@@ -386,6 +398,9 @@ public:
      * @param plugin Plugin instance to attach.
      */
     void attachPlugin(UnitID id, const std::string& pluginId, std::shared_ptr<IPluginInstance> plugin);
+    /** @brief Put @p fresh (a new, initialized instance of the same plugin) in the place of a unit's crashed plugin, with that
+     *  plugin's last good settings. @return false, with nothing changed, when the plugin has not crashed or @p fresh refuses them. */
+    bool restartPlugin(UnitID id, std::shared_ptr<IPluginInstance> fresh);
     /** @brief Replace the serialized plugin state blob for a unit. */
     void setUnitPluginState(UnitID id, const std::vector<uint8_t>& state);
     /** @brief Capture the current plugin state back into the unit model. */
@@ -398,7 +413,17 @@ public:
     int getUnitRootMidiNote(UnitID id) const;
 
     /** @brief Serialize the manager to JSON. */
-    JSON saveToJSON() const;
+    JSON saveToJSON(const PluginStateCaptureFn* capturer = nullptr) const;
+
+    /// True when the most recent saveToJSON() could not capture some unit plugin's state.
+    /// Ordinary saves keep their previous behaviour (the retained blob is written instead);
+    /// the FD-104 snapshot gate treats this as snapshot failure and renders in-app.
+    bool lastCaptureFailed() const { return m_lastCaptureFailed; }
+
+    /// The running plugins the most recent saveToJSON() could not read, by name (see EffectChain::pluginsNotRead).
+    const std::vector<std::string>& pluginsNotRead() const { return m_pluginsNotRead; }
+
+    std::vector<PluginInstancePtr> livePluginInstances() const;
     /** @brief Restore unit state from JSON. */
     void loadFromJSON(const JSON& json);
 
@@ -421,6 +446,8 @@ private:
     UnitID nextId{1};
     std::unordered_map<UnitID, UnitInfo> m_units;
     std::vector<UnitID> m_unitOrder;
+    mutable bool m_lastCaptureFailed{false};
+    mutable std::vector<std::string> m_pluginsNotRead;
     std::function<uint32_t(size_t)> m_defaultColor;
     std::atomic<double> m_sampleRate{48000.0};
     std::atomic<uint32_t> m_blockSize{512};
@@ -442,6 +469,11 @@ private:
     RealtimeSharedSlot<const AudioArsenalSnapshot> m_realtimeSnapshot{std::make_shared<const AudioArsenalSnapshot>()};
 
 public:
+    /// The rate and largest block every instrument is set up for: the ones here now, and the ones added, copied or loaded
+    /// later. Not while audio is running: it sets up each plugin again.
+    void preparePlugins(double sampleRate, uint32_t maxBlockSize);
+    double sampleRate() const { return m_sampleRate.load(std::memory_order_relaxed); }
+    uint32_t blockSize() const { return m_blockSize.load(std::memory_order_relaxed); }
     void setSampleRate(double rate) { m_sampleRate.store(rate, std::memory_order_relaxed); }
     void setBlockSize(uint32_t size) { m_blockSize.store(size, std::memory_order_relaxed); }
 };

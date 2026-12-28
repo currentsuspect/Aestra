@@ -94,6 +94,10 @@ void AestraContent::wireMixerFinder(AestraUI::UIMixerPanel& mixerUI) {
     // Republish the catalog so the finder has data even when the setup-time refresh ran before the async plugin
     // scan completed; the mixer asks when it opens the finder and finds the catalog empty.
     mixerUI.onCatalogRefresh = [this]() { refreshPluginList(); };
+    // An insert's name on a strip opens that plugin (owner, 13 Dec 2026), through the same path as the inspector.
+    mixerUI.onOpenInsertEditor = [this](uint32_t channelId, int slot) {
+        if (m_pluginController) m_pluginController->openInsertEditor(m_trackManager.get(), channelId, slot);
+    };
     mixerUI.onScanPlugins = [this]() { scanPlugins(); };
     mixerUI.setFinderPicks({[this]() { return picksFrom(m_pluginBrowser.get()); },
                             [this](const std::string& id) {
@@ -127,6 +131,7 @@ void AestraContent::openFullPluginList(const std::string& searchQuery, Aestra::C
         // In the overlay with the panels and toasts (AestraContent renders only its layers); open() brings it to
         // the front there, and onRender skips the dock rail while it is open.
         m_pluginPalette->onScanRequested = [this]() { scanPlugins(); };
+        m_pluginPalette->setAlwaysOnTop(true); // the full list is modal: above plugin windows too
         m_overlayLayer->addChild(m_pluginPalette);
     }
     m_pluginPalette->open(buildMixerCatalogEntries(), searchQuery, std::move(target));

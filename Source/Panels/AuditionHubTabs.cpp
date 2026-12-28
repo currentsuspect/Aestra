@@ -425,7 +425,10 @@ bool AuditionHub::itemTabMouse(const NUIMouseEvent& event, const AuditionHubLayo
             if (!(m_hasNow && m_now.path == m_item.path)) { play(m_item); if (m_result) applyToEngine(); }  // start it, with the reference beside it
             if (m_result) m_engine->setListenSide(listen);
             m_engine->seekSeconds(side.sections[i].startSec);
-            if (!m_engine->isPlaying()) m_engine->play();
+            if (!m_engine->isPlaying()) {
+                if (m_onPlayRequest) m_onPlayRequest(); // claim the preview voice, as play() does
+                m_engine->play();
+            }
             setDirty(true);
             return true;
         }

@@ -4,7 +4,11 @@
 #include "NUIPianoRollWidgets.h"
 #include "NUIRenderer.h"
 #include "NUIThemeSystem.h"
+#include "HistorySheet.h"
+#include "PaletteDraw.h"
 #include "PianoRollLook.h"
+#include "PluginEditorKit.h"
+#include "../Graphics/NUIDepth.h"
 
 #include <algorithm>
 #include <cmath>
@@ -14,6 +18,8 @@ namespace AestraUI {
 namespace {
 constexpr float kPad = 16.0f;
 constexpr float kBarH = 6.0f;
+constexpr float kIdeaPitch = 56.0f, kIdeaGap = 8.0f; // from one idea card to the next, and the space between them
+constexpr float kIdeaFoot = 34.0f;                   // under the last one: what Tab does, and the card's edge
 } // namespace
 
 PianoRollInspector::Summary PianoRollInspector::summarize() const {
@@ -63,18 +69,19 @@ NUIRect PianoRollInspector::chanceBar() const {
 }
 NUIRect PianoRollInspector::ratchetButton(int hits) const {
     const auto c = chanceBar();
-    const float gap = 2.0f;
-    const float w = (c.width - 3.0f * gap) / 4.0f;
+    const float w = c.width / 4.0f; // the cells drawSegmented draws: no gap that takes no click
     const int i = std::clamp(hits, 1, 4) - 1;
-    return NUIRect(c.x + static_cast<float>(i) * (w + gap), c.y + 30.0f + 18.0f, w, 28.0f);
+    return NUIRect(c.x + static_cast<float>(i) * w, c.y + 30.0f + 18.0f, w, 28.0f);
 }
 
 NUIRect PianoRollInspector::ideaButton(int index) const {
     const auto r = ratchetButton(1);
     const auto b = getBounds();
-    // Under the ratchet row: a rule, the section title, then one 34 px row per idea (board A + C).
+    // Under the ratchet row: a rule, the section title, then a card per idea (board A + C), lower ones where the window is low.
     const float top = r.bottom() + 24.0f + 30.0f;
-    return NUIRect(b.x + kPad, top + static_cast<float>(index) * 40.0f, b.width - 2.0f * kPad, 34.0f);
+    const float count = ideas_ ? std::max(1.0f, static_cast<float>(ideas_->size())) : 1.0f;
+    const float pitch = std::clamp((b.bottom() - kIdeaFoot - top + kIdeaGap) / count, 36.0f, kIdeaPitch);
+    return NUIRect(b.x + kPad, top + static_cast<float>(index) * pitch, b.width - 2.0f * kPad, pitch - kIdeaGap);
 }
 
 float PianoRollInspector::barValueAt(const NUIRect& bar, float x) const {
@@ -110,6 +117,7 @@ void PianoRollInspector::onUpdate(double deltaTime) {
     // Repaint only when what the inspector shows has changed: the selection or its values.
     const Summary s = summarize();
     if (!(s == lastShown_)) {
+        if (s.count == 0) hideRemoteTooltip(this); // Escape let the notes go with the pointer still on Velocity
         lastShown_ = s;
         repaint();
     }
@@ -119,7 +127,16 @@ bool PianoRollInspector::onMouseEvent(const NUIMouseEvent& event) {
     const auto b = getBounds();
     if (!b.contains(event.position) && drag_ == Drag::None) return false;
     auto layer = layer_.lock();
-    const auto grow = [](NUIRect r) { return NUIRect(r.x, r.y - 6.0f, r.width, r.height + 12.0f); };
+    const auto grow = [](NUIRect r) { return NUIRect(r.x - 11.0f, r.y - 6.0f, r.width + 22.0f, r.height + 12.0f); }; // with its cap
+    if (event.button == NUIMouseButton::None && drag_ == Drag::None) {
+        std::vector<Hint> hints;
+        if (layer && summarize().count > 0) {
+            hints.push_back({grow(velocityBar()), "Velocity\nHow hard the picked notes play"});
+            hints.push_back({grow(chanceBar()), "Chance\nHow often they play at all"});
+            for (int hits = 1; hits <= 4; ++hits) hints.push_back({ratchetButton(hits), "Ratchet\nSplits a note into this many quick hits"});
+        }
+        showHints(event, hints);
+    }
 
     if (event.pressed && event.button == NUIMouseButton::Left && ideas_ && museMode_ != MuseMode::Off) {
         for (int i = 0; i < static_cast<int>(ideas_->size()); ++i)
@@ -192,78 +209,101 @@ void PianoRollInspector::onRender(NUIRenderer& renderer) {
     renderer.drawText(where, NUIPoint(x, y), 12.0f, secondary);
 
     // A value row: the label left, the value right, the bar under them.
-    const auto valueRow = [&](const NUIRect& bar, const char* label, const std::string& value, float fill, bool striped) {
+    const auto valueRow = [&](const NUIRect& bar, const char* label, const std::string& value, float fill) {
         const float ly = bar.y - 18.0f;
         renderer.drawText(label, NUIPoint(bar.x, ly), 12.0f, secondary);
         const float vw = renderer.measureText(value, 12.0f).width;
         renderer.drawText(value, NUIPoint(bar.right() - vw, ly), 12.0f, any ? primary : muted);
-        renderer.fillRect(bar, card);
-        if (!any) return;
-        const NUIRect filled(bar.x, bar.y, bar.width * std::clamp(fill, 0.0f, 1.0f), bar.height);
-        renderer.fillRect(filled, unit);
-        if (striped)
-            for (const auto& seg : PianoRollLook::chanceStripes(filled, 7.0f))
-                renderer.drawLine(seg.a, seg.b, 2.5f, PianoRollLook::chanceStripe(unit));
+        // The same slot and cap as every slider in Aestra.
+        Depth::sliderSlot(renderer, bar, any ? std::clamp(fill, 0.0f, 1.0f) : 0.0f, 0.0f, any);
+        if (any) Depth::sliderCap(renderer, {bar.x + bar.width * std::clamp(fill, 0.0f, 1.0f), bar.y + bar.height * 0.5f});
     };
-    const std::string velocity = !any ? std::string("\xE2\x80\x94")
+    const std::string velocity = !any ? std::string("\xE2\x80\x93")
                                  : s.velocityMixed ? std::string("Mixed")
                                                    : std::to_string(static_cast<int>(std::lround(s.velocity * 127.0f)));
-    valueRow(velocityBar(), "Velocity", velocity, s.velocity, false);
-    const std::string chance = !any ? std::string("\xE2\x80\x94")
+    valueRow(velocityBar(), "Velocity", velocity, s.velocity);
+    const std::string chance = !any ? std::string("\xE2\x80\x93")
                                : s.chanceMixed ? std::string("Mixed")
                                                : std::to_string(static_cast<int>(std::lround(s.chance * 100.0f))) + "%";
-    valueRow(chanceBar(), "Chance", chance, s.chance, true);
+    valueRow(chanceBar(), "Chance", chance, s.chance);
 
     renderer.drawText("Ratchet", NUIPoint(x, ratchetButton(1).y - 18.0f), 12.0f, secondary);
-    for (int hits = 1; hits <= 4; ++hits) {
-        const NUIRect r = ratchetButton(hits);
-        const bool active = any && s.ratchet == hits;
-        renderer.fillRect(r, active ? raised : card);
-        const std::string label = "\xC3\x97" + std::to_string(hits);
-        const float lw = renderer.measureText(label, 12.0f).width;
-        renderer.drawText(label, NUIPoint(r.x + (r.width - lw) * 0.5f, renderer.calculateTextY(r, 12.0f)), 12.0f,
-                          active ? primary : (any ? secondary : muted));
+    {
+        static const std::string kHits[] = {"\xC3\x97" "1", "\xC3\x97" "2", "\xC3\x97" "3", "\xC3\x97" "4"};
+        const NUIRect first = ratchetButton(1), last = ratchetButton(4);
+        EditorKit::drawSegmented(renderer, {first.x, first.y, last.right() - first.x, first.height}, kHits, 4,
+                                 any && s.ratchet > 0 ? s.ratchet - 1 : -1, -1, !any);
     }
 
-    // Muse, under the selection (board A + C): the next bar's ideas, the previewed one lit; what Muse listens to.
-    {
-        const auto violet = theme.getColor("accentText");
-        const float ruleY = ratchetButton(1).bottom() + 16.0f;
-        renderer.drawLine(NUIPoint(x, ruleY), NUIPoint(b.right() - kPad, ruleY), 1.0f, theme.getColor("border"));
-        const float titleY = ruleY + 12.0f;
-        renderer.drawText("MUSE \xC2\xB7 NEXT BAR", NUIPoint(x, titleY), 11.0f, museMode_ == MuseMode::Off ? muted : violet);
-        const int count = ideas_ ? static_cast<int>(ideas_->size()) : 0;
-        if (museMode_ == MuseMode::Off) {
-            renderer.drawText("Muse is off.", NUIPoint(x, titleY + 30.0f), 12.0f, muted);
-        } else if (count == 0) {
-            renderer.drawText("Listening. An idea shows as a dot", NUIPoint(x, titleY + 30.0f), 12.0f, muted);
-            renderer.drawText("on the ruler when you pause.", NUIPoint(x, titleY + 48.0f), 12.0f, muted);
-        } else {
-            const std::string n = std::to_string(count) + (count == 1 ? " idea" : " ideas");
-            renderer.drawText(n, NUIPoint(b.right() - kPad - renderer.measureText(n, 12.0f).width, titleY), 12.0f,
-                              theme.getColor("textDisabled"));
-            for (int i = 0; i < count; ++i) {
-                const NUIRect r = ideaButton(i);
-                const bool on = i == previewed_;
-                renderer.fillRect(r, on ? theme.getColor("selectionTint") : card);
-                renderer.strokeRect(r, 1.0f, on ? theme.getColor("selectionEdge") : theme.getColor("border"));
-                std::string label = std::to_string(i + 1) + " \xC2\xB7 " + (*ideas_)[static_cast<size_t>(i)].label;
-                while (label.size() > 4 && renderer.measureText(label, 12.0f).width > r.width - 16.0f) label.pop_back();
-                renderer.drawText(label, NUIPoint(r.x + 8.0f, renderer.calculateTextY(r, 12.0f)), 12.0f, on ? primary : secondary);
+    // Muse, on a card of its own under the selection. An idea is a key you press, with a picture of its notes on it.
+    const auto violet = theme.getColor("accentText");
+    const float cardTop = ratchetButton(1).bottom() + 14.0f;
+    const int ideaCount = ideas_ && museMode_ != MuseMode::Off ? static_cast<int>(ideas_->size()) : 0;
+    const float textWidth = b.width - 2.0f * kPad;
+    const auto listening = ideaCount > 0 && !listeningTo_.empty()
+                               ? HistorySheet::wrapParagraph(renderer, "Listening to " + listeningTo_, textWidth, 12.0f)
+                               : std::vector<std::string>{};
+    const float cardBottom = ideaCount > 0 ? ideaButton(ideaCount - 1).bottom() + 38.0f + 17.0f * static_cast<float>(listening.size())
+                                       : cardTop + 88.0f;
+    renderer.fillRoundedRect({b.x + 8.0f, cardTop, b.width - 16.0f, std::min(cardBottom, b.bottom() - 8.0f) - cardTop},
+                             Depth::Radius::medium, card);
+    const float titleY = cardTop + 11.0f;
+    renderer.fillCircle({x + 4.0f, titleY + 8.0f}, 4.0f, museMode_ == MuseMode::Off ? muted : violet);
+    renderer.drawText("Muse", NUIPoint(x + 15.0f, titleY), 14.0f, primary);
+    const std::string side = museMode_ == MuseMode::Off ? "Off" : ideaCount == 0 ? "Listening" : "For the next bar";
+    renderer.drawText(side, NUIPoint(b.right() - kPad - renderer.measureText(side, 12.0f).width, titleY + 1.0f), 12.0f, muted);
+    if (ideaCount == 0) {
+        const char* say = museMode_ == MuseMode::Off ? "Turn Muse on in the toolbar to get ideas while you write."
+                                                     : "Pause for a moment and an idea shows as a dot on the ruler.";
+        float ly = titleY + 28.0f;
+        for (const auto& line : HistorySheet::wrapParagraph(renderer, say, textWidth, 12.0f)) {
+            renderer.drawText(line, NUIPoint(x, ly), 12.0f, secondary);
+            ly += 17.0f;
+        }
+        return;
+    }
+    for (int i = 0; i < ideaCount; ++i) {
+        const auto& idea = (*ideas_)[static_cast<size_t>(i)];
+        const NUIRect r = ideaButton(i);
+        const bool on = i == previewed_;
+        Depth::ObjectLook look;
+        look.base = on ? theme.getColor("selected") : raised;
+        look.held = on;
+        Depth::object(renderer, r, Depth::Radius::medium, look);
+        const NUIRect well(r.right() - 70.0f, r.y + 7.0f, 63.0f, r.height - 14.0f);
+        Depth::bed(renderer, well, Depth::Radius::small, bed);
+        if (!idea.notes.empty()) {
+            int low = 127, high = 0;
+            for (const auto& n : idea.notes) low = std::min(low, n.pitch), high = std::max(high, n.pitch);
+            const double bar = beatsPerBar_;
+            const double start = std::floor(idea.notes.front().startBeat / bar + 1e-6) * bar;
+            const float rowH = std::min(5.0f, (well.height - 8.0f) / static_cast<float>(high - low + 1));
+            const float midY = well.y + well.height * 0.5f, mid = static_cast<float>(low + high) * 0.5f;
+            for (const auto& n : idea.notes) {
+                const float nx = well.x + 3.0f + static_cast<float>((n.startBeat - start) / bar) * (well.width - 6.0f);
+                const float nw = std::max(2.0f, static_cast<float>(n.durationBeats / bar) * (well.width - 6.0f) - 1.0f);
+                renderer.fillRect({nx, midY + (mid - static_cast<float>(n.pitch)) * rowH - rowH * 0.5f,
+                                   std::min(nw, well.right() - 2.0f - nx), std::max(2.0f, rowH - 1.0f)}, violet);
             }
-            float y = ideaButton(count - 1).bottom() + 12.0f;
-            if (!listeningTo_.empty()) {
-                renderer.drawText("Listening to: " + listeningTo_, NUIPoint(x, y), 12.0f, muted);
-                y += 20.0f;
-            }
-            renderer.drawText(previewed_ < 0 ? "Press Tab to see the first" : "Tab keeps it \xC2\xB7 \xE2\x87\xA7Tab next \xC2\xB7 Esc",
-                              NUIPoint(x, y), 12.0f, muted);
+        }
+        auto lines = HistorySheet::wrapParagraph(renderer, idea.label, well.x - r.x - 18.0f, 12.0f);
+        if (lines.size() > 2) lines.resize(2);
+        float ly = r.y + (r.height - 16.0f * static_cast<float>(lines.size())) * 0.5f;
+        for (const auto& line : lines) {
+            renderer.drawText(line, NUIPoint(r.x + 10.0f, ly), 12.0f, on ? theme.getColor("selectedText") : primary);
+            ly += 16.0f;
         }
     }
-
-    // The legend, at the foot (board A + C).
-    renderer.drawText("Striped = chance \xC2\xB7 ticks = ratchet", NUIPoint(x, b.bottom() - kPad - 36.0f), 12.0f, muted);
-    renderer.drawText("Outlines = other units \xC2\xB7 dashed = Muse", NUIPoint(x, b.bottom() - kPad - 18.0f), 12.0f, muted);
+    float footY = ideaButton(ideaCount - 1).bottom() + 10.0f;
+    const float keyW = renderer.measureText("Tab", 10.0f).width + 10.0f;
+    PaletteDraw::keyCap(renderer, "Tab", x + keyW, footY + 8.0f, raised, primary);
+    renderer.drawText(previewed_ < 0 ? "shows the first one" : "keeps it, Esc closes", NUIPoint(x + keyW + 8.0f, footY), 12.0f, secondary);
+    footY += 21.0f;
+    for (const auto& line : listening) {
+        if (footY + 16.0f > b.bottom() - 8.0f) break; // a low window has no room for it
+        renderer.drawText(line, NUIPoint(x, footY), 12.0f, muted);
+        footY += 17.0f;
+    }
 }
 
 } // namespace AestraUI

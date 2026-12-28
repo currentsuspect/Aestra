@@ -372,7 +372,7 @@ void MembershipSettingsPage::refreshAccount() {
         m_actionErrorMessage = "Could not reach license server. Try again later.";
         m_actionErrorTimer = 6.0f;
     } else {
-        m_lastRefreshValue = "Syncing…";
+        m_lastRefreshValue = "Syncing...";
         repaint();
         const Aestra::License::AccountServiceResult result = m_accountService->refreshEntitlements();
         if (result.status == Aestra::License::AccountServiceStatus::Success) {

@@ -4,6 +4,7 @@
 // (MidiPatternBridgeTest); this file only reads and writes the file, picks the unit, and tells the user.
 // Kept out of AestraContent.cpp, which is at its size pin.
 #include "AestraContent.h"
+#include "FilePicking.h"
 
 #include "../AestraCore/include/AestraFile.h"
 #include "../AestraCore/include/AestraLog.h"
@@ -11,6 +12,7 @@
 #include "Core/AudioEngine.h"
 #include "Midi/MidiPatternBridge.h"
 #include "TrackManager.h"
+#include "../Components/TrackManagerUI.h"
 #include "../Panels/ArsenalPanel.h"
 
 #include <algorithm>
@@ -77,7 +79,29 @@ std::string bpmText(double bpm) {
 
 } // namespace
 
-bool AestraContent::importMidiFile(const std::string& path) {
+void AestraContent::wireMidiDrops() {
+    if (!m_trackManagerUI) return;
+    m_trackManagerUI->setOnMidiDropped([this](const std::string& path, int row, double beat) {
+        return importMidiFile(path, 0, [this, row, beat](const std::shared_ptr<ImportMidiPatternsCommand>& cmd) {
+            return m_trackManagerUI->placeImportedPatterns(cmd, row, beat);
+        });
+    });
+}
+
+void AestraContent::dropFileOnArsenal(UnitID unit, const std::string& path) {
+    if (!FilePicking::isMidi(path)) {
+        loadSampleIntoUnitAsync(unit, path, false);
+        return;
+    }
+    importMidiFile(path, unit, [this](const std::shared_ptr<ImportMidiPatternsCommand>& cmd) {
+        m_trackManager->getCommandHistory().pushAndExecute(cmd);
+        if (cmd->createdIds().empty()) return false;
+        if (m_sequencerPanel) m_sequencerPanel->setActivePattern(cmd->createdIds().front()); // the notes just dropped are what is in view
+        return true;
+    });
+}
+
+bool AestraContent::importMidiFile(const std::string& path, UnitID unit, const MidiImportPlacer& place) {
     if (!m_trackManager) return false;
     const std::filesystem::path fsPath(path);
     std::error_code ec;
@@ -114,7 +138,7 @@ bool AestraContent::importMidiFile(const std::string& path) {
         showToast("Add an instrument to the Arsenal first, then import " + fsPath.filename().string());
         return false;
     }
-    UnitID unit = resolveEditingUnitForPattern(getActivePatternID());
+    if (unit == 0) unit = resolveEditingUnitForPattern(getActivePatternID());
     if (!units.getUnit(unit)) unit = units.getAllUnitIDs().front();
 
     auto plan = Midi::planPatternImport(parsed.data, fsPath.stem().string(), unit);
@@ -153,7 +177,11 @@ bool AestraContent::importMidiFile(const std::string& path) {
     };
     auto cmd = std::make_shared<ImportMidiPatternsCommand>(patterns, std::move(plan), setProjectTempo,
                                                            projectBpm, importBpm);
-    m_trackManager->getCommandHistory().pushAndExecute(cmd);
+    if (place) {
+        if (!place(cmd)) return false;
+    } else {
+        m_trackManager->getCommandHistory().pushAndExecute(cmd);
+    }
     if (cmd->createdIds().empty()) return false;
     refreshAfterHistoryChange();
 
@@ -186,8 +214,8 @@ bool AestraContent::exportActivePatternAsMidi(const std::string& path) {
         const auto* info = units.getUnit(u);
         return info ? info->name : std::string();
     });
-    std::filesystem::path out(path);
-    if (out.extension().empty()) out.replace_extension(".mid");
+    // The same rule the in-app sheet checks with, so a replace it confirmed is the file written (".mid" stays ".mid").
+    const std::filesystem::path out(FilePicking::withMidiExtension(path));
     if (!writeBytesAtomic(out, Midi::writeStandardMidiFile(smf))) {
         showToast("Could not write " + out.filename().string());
         return false;

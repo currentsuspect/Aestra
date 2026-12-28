@@ -3,10 +3,12 @@
 
 #include "PluginManager.h"
 #include "ArsenalEmptyNotice.h"
+#include "ArsenalResponsive.h"
 #include "UnitGroupMenu.h"
 #include "ArsenalGridScroll.h"
 #include "ArsenalScrollIntoView.h"
-#include "ArsenalUnitNaming.h"
+#include "Models/ArsenalUnitNaming.h"
+#include "ArsenalPlayhead.h"
 #include "../AestraUI/Core/NUIWheel.h"
 #include "ArsenalRackDraw.h"
 #include "../App/ServiceLocator.h"
@@ -17,6 +19,7 @@
 #include "Commands/CommandTransaction.h"
 #include "Commands/DeleteUnitCommand.h"
 #include "Commands/PatternMenuCommands.h"
+#include "Commands/RenameUnitCommand.h"
 #include "Commands/SetUnitsGroupCommand.h"
 #include "Commands/SetPatternSwingCommand.h"
 #include "Commands/EditPatternNotesCommand.h"
@@ -28,7 +31,9 @@
 #include "../AestraUI/Core/NUIThemeSystem.h"
 #include "../AestraCore/include/AestraLog.h"
 #include <cstdio>
+#include <filesystem>
 #include <limits>
+#include <utility>
 
 using namespace AestraUI;
 
@@ -189,12 +194,16 @@ ArsenalPanel::ArsenalPanel(std::shared_ptr<TrackManager> trackManager)
     m_ruler->setLoopZoneEnabled(false); m_ruler->setShowBeatNumbers(true); // bars and every beat numbered; loop zones live in the piano roll
     m_ruler->onPlayheadScrubbed = [this](double beat, bool active) { if (m_onPositionScrubbed) m_onPositionScrubbed(std::min(beat, headerLengthBeats()), active); };
     m_colorPicker = std::make_shared<UnitColorPicker>();
+    // A tree child, so hiding this panel hides the picker with it (it was a
+    // hand-painted orphan that ghosted over a hidden panel).
+    addChild(m_colorPicker);
     m_colorPicker->setOnColorSelected([this](uint32_t color) {
         if (m_colorPickerTargetUnit > 0) {
             m_trackManager->getUnitManager().setUnitColor(m_colorPickerTargetUnit, color);
             refreshUnits();
         }
     });
+    m_selectionSub = m_selectionModel->subscribe([this](const SelectionChange& change) { onSelectionChanged(change); });
 }
 
 ArsenalPanel::~ArsenalPanel() {
@@ -323,27 +332,16 @@ void ArsenalPanel::refreshUnits() {
     auto& unitMgr = m_trackManager->getUnitManager();
     auto unitIDs = unitMgr.getAllUnitIDs();
 
-    // Drop the step selection if its owning unit no longer exists.
-    if (m_selectionUnitId == 0 ||
-        std::find(unitIDs.begin(), unitIDs.end(), m_selectionUnitId) == unitIDs.end()) {
-        m_selectionUnitId = 0;
-        m_selectedSteps.clear();
-    }
+    pruneSelection();
+    const UnitID stepUnit = stepOwner();
+    const auto& selectedUnits = selectedUnitIds();
 
-    m_selectedUnitIds.erase(std::remove_if(m_selectedUnitIds.begin(), m_selectedUnitIds.end(),
-        [&](UnitID id) { return std::find(unitIDs.begin(), unitIDs.end(), id) == unitIDs.end(); }), m_selectedUnitIds.end());
-    if (std::find(m_selectedUnitIds.begin(), m_selectedUnitIds.end(), m_selectedUnitId) == m_selectedUnitIds.end())
-        m_selectedUnitId = m_selectedUnitIds.empty() ? 0 : m_selectedUnitIds.front();
-    if (m_unitSelectionAnchor == 0 && !m_selectedUnitIds.empty()) m_unitSelectionAnchor = m_selectedUnitIds.front();
-    if (m_onSelectedUnitChanged && m_selectedUnitId != 0) {
-        m_onSelectedUnitChanged(m_selectedUnitId);
-    }
-    
     for (size_t i = 0; i < unitIDs.size(); ++i) {
         auto row = std::make_shared<UnitRow>(m_trackManager, unitMgr, unitIDs[i], m_activePatternID);
-        row->setSelected(std::find(m_selectedUnitIds.begin(), m_selectedUnitIds.end(), unitIDs[i]) != m_selectedUnitIds.end());
-        if (unitIDs[i] == m_selectionUnitId) {
-            row->setStepSelection(m_selectedSteps);
+        row->setSelected(std::find(selectedUnits.begin(), selectedUnits.end(), unitIDs[i]) != selectedUnits.end() ||
+                         (stepUnit != 0 && unitIDs[i] == stepUnit));
+        if (stepUnit != 0 && unitIDs[i] == stepUnit) {
+            row->setStepSelection(selectedSteps(stepUnit));
         }
         
         // Set step count
@@ -400,9 +398,8 @@ void ArsenalPanel::refreshUnits() {
         row->setOnRequestSampleEditor([this](UnitID id) {
             if (m_onRequestSampleEditor) m_onRequestSampleEditor(id);
         });
-        row->setOnStepGestureEnd([this](UnitID id) {
-            if (m_onStepGestureEnd) m_onStepGestureEnd(id);
-        });
+        row->setOnStepGestureEnd([this](UnitID id) { if (m_onStepGestureEnd) m_onStepGestureEnd(id); });
+        row->setOnRestartPlugin([this](UnitID id) { if (m_onRestartPlugin) m_onRestartPlugin(id); });
 
         row->setOnLoadUnitSample([this](UnitID id) {
             if (m_onRequestLoadSample) m_onRequestLoadSample(id);
@@ -430,9 +427,6 @@ void ArsenalPanel::refreshUnits() {
         });
 
         row->setOnSampleDropped([this](UnitID unitId, const std::string& samplePath) {
-            if (m_trackManager) {
-                m_trackManager->getUnitManager().setUnitEnabled(unitId, true);
-            }
             if (m_onSampleDroppedToUnit) {
                 m_onSampleDroppedToUnit(unitId, samplePath);
             }
@@ -443,15 +437,7 @@ void ArsenalPanel::refreshUnits() {
             }
         });
         row->setOnStepSelectionChanged([this](UnitID id, const std::vector<int>& steps) {
-            // One step-selection context at a time: adopt the reporting row's
-            // selection and clear every other row.
-            m_selectionUnitId = id;
-            m_selectedSteps = steps;
-            for (auto& other : m_unitRows) {
-                if (other) {
-                    other->setStepSelection(other->getUnitId() == id ? steps : std::vector<int>{});
-                }
-            }
+            recordStepSelection(id, steps);
         });
         row->setOnOpenPatternEditor([this](PatternID patternId, UnitID unitId) {
             if (m_onRequestPatternEditor) {
@@ -459,47 +445,25 @@ void ArsenalPanel::refreshUnits() {
             }
         });
         row->setOnRenameUnit([this](UnitID id, const std::string& name) {
-            if (!m_trackManager || m_selectedUnitIds.size() > 1) return;
-            m_trackManager->getUnitManager().setUnitName(id, name); m_trackManager->markModified(); // a rename is a change to save
+            if (!m_trackManager || selectedUnitIds().size() > 1) return;
+            // One undo step (#1435); the command marks the project changed.
+            m_trackManager->getCommandHistory().pushAndExecute(std::make_shared<RenameUnitCommand>(*m_trackManager, id, name));
             refreshUnits();
         });
         row->setOnNotify([this](const std::string& message) { if (m_onNotify) m_onNotify(message); });
         row->setOnDeleteUnit([this](UnitID id) {
-            m_selectedUnitId = id;
+            const auto& selected = selectedUnitIds();
+            if (std::find(selected.begin(), selected.end(), id) == selected.end()) selectUnits({id}, Reason::Command);
             removeSelectedUnit();
         });
         row->setOnGroupChanged([this](UnitID) { refreshUnits(); }); // moved to Synth / Drums: its new header
-        row->setOnDuplicateUnit([this](UnitID id) {
-            if (!m_trackManager) return;
-            std::vector<UnitID> targets = m_selectedUnitIds;
-            if (std::find(targets.begin(), targets.end(), id) == targets.end()) targets = {id};
-            std::vector<UnitID> duplicates;
-            auto& units = m_trackManager->getUnitManager();
-            for (const UnitID source : targets) {
-                const UnitID newId = units.duplicateUnit(source);
-                if (newId == 0) continue;
-                if (const auto* unit = units.getUnit(newId)) {
-                    const std::string destinationName = unit->name.empty() ? "Mixer Channel" : unit->name;
-                    routeUnitToFirstFreeMixerChannel(*m_trackManager, newId, destinationName, unit->color);
-                }
-                duplicates.push_back(newId);
-            }
-            if (duplicates.empty()) return;
-            m_selectedUnitIds = duplicates;
-            m_selectedUnitId = duplicates.back();
-            m_unitSelectionAnchor = m_selectedUnitId;
-            m_selectionKind = SelectionKind::Units;
-            m_selectedPatternIds.clear();
-            m_patternSelectionAnchor = 0;
-            m_scenes.setSelectedPatterns({});
-            if (m_onSelectedUnitChanged) m_onSelectedUnitChanged(m_selectedUnitId);
-            refreshUnits();
-        });
-        row->setHasMultipleSelection([this]() { return m_selectedUnitIds.size() > 1; });
-        row->setGetSelectedUnitIds([this]() { return m_selectedUnitIds; });
+        row->setOnDuplicateUnit([this](UnitID id, bool withNotes) { duplicateUnits(id, withNotes); });
+        row->setHasMultipleSelection([this]() { return selectedUnitIds().size() > 1; });
+        row->setGetSelectedUnitIds([this]() { return selectedUnitIds(); });
         row->setOnMoveSelectedToGroup([this](UnitID clicked, UnitGroup group) {
             if (!m_trackManager) return;
-            std::vector<UnitID> targets = m_selectedUnitIds;
+            std::vector<UnitID> targets;
+            for (const uint64_t selected : selectedUnitIds()) targets.push_back(selected);
             if (std::find(targets.begin(), targets.end(), clicked) == targets.end()) targets = {clicked};
             auto command = std::make_shared<SetUnitsGroupCommand>(m_trackManager->getUnitManager(), targets, group);
             m_trackManager->getCommandHistory().pushAndExecute(command);
@@ -520,8 +484,8 @@ void ArsenalPanel::refreshUnits() {
     m_addUnitBtn->setStyle(NUIButton::Style::Text); m_addUnitBtn->setBackgroundColor(theme.getColor("surfaceTertiary").withAlpha(0.0f));
     m_addUnitBtn->setHoverColor(theme.getColor("surfaceTertiary"));
     m_addUnitBtn->setPressedColor(theme.getColor("surfaceRaised")); m_addUnitBtn->setTextColor(theme.getColor("textMuted"));
-    m_addUnitBtn->setBorderEnabled(false); m_addUnitBtn->setCornerRadius(6.0f); m_addUnitBtn->setFontSize(12.0f);
-    m_addUnitBtn->setOnClick([this]() { onAddUnit(); });
+    m_addUnitBtn->setBorderEnabled(false); m_addUnitBtn->setFontSize(12.0f);
+    m_addUnitBtn->setOnClick([this]() { openSoundTypePicker(); });
     m_listContainer->addChild(m_addUnitBtn);
     
     layoutUnits();
@@ -535,12 +499,6 @@ void ArsenalPanel::refreshUnits() {
     }
     if (shouldRestoreDropTargets) registerDropTargets(true);
     if (auto parent = getParent()) parent->repaint();
-}
-
-void ArsenalPanel::onAddUnit() {
-    m_showUnitTypePicker = !m_showUnitTypePicker;
-    if (m_addUnitBtn) m_addUnitBtn->setText(m_showUnitTypePicker ? "CLOSE" : "+ Add a sound");
-    repaint();
 }
 
 void ArsenalPanel::createUnitOfType(UnitType type, const std::string& nameOverride) {
@@ -579,16 +537,9 @@ void ArsenalPanel::createUnitOfType(UnitType type, const std::string& nameOverri
     transaction->markExecuted();
     history.pushExecuted(transaction);
 
-    m_selectedUnitId = created;
-    m_selectedUnitIds = {created};
     m_unitSelectionAnchor = created;
-    m_selectionKind = SelectionKind::Units;
-    m_selectedPatternIds.clear();
     m_patternSelectionAnchor = 0;
-    m_scenes.setSelectedPatterns({});
-    if (m_onSelectedUnitChanged) m_onSelectedUnitChanged(m_selectedUnitId);
-    m_showUnitTypePicker = false;
-    if (m_addUnitBtn) m_addUnitBtn->setText("+ Add a sound");
+    selectUnits({created}, Reason::Command);
     refreshUnits();
     scrollUnitIntoView(created); // the new row, and the add line under it, in view
     if (m_onUnitAdded) m_onUnitAdded(created);
@@ -634,139 +585,11 @@ std::vector<UnitID> ArsenalPanel::emptyUnits(bool withStepsOnly) const {
     return out;
 }
 
-void ArsenalPanel::openSoundTypePicker() {
-    m_showUnitTypePicker = true;
-    if (m_addUnitBtn) m_addUnitBtn->setText("CLOSE");
-    repaint();
-}
-
 void ArsenalPanel::setKeepClear(const NUIRect& rect) {
     if (rect.x == m_keepClear.x && rect.y == m_keepClear.y && rect.width == m_keepClear.width && rect.height == m_keepClear.height) return;
     m_keepClear = rect;
     layoutUnits();
     repaint();
-}
-
-bool ArsenalPanel::removeSelectedUnit() {
-    return removeSelectedUnits();
-}
-
-bool ArsenalPanel::removeSelectedUnits() {
-    if (!m_trackManager) return false;
-
-    auto& unitMgr = m_trackManager->getUnitManager();
-    const auto unitIDs = unitMgr.getAllUnitIDs();
-    std::vector<UnitID> targets = m_selectedUnitIds;
-    if (targets.empty() && m_selectedUnitId != 0) targets.push_back(m_selectedUnitId);
-    targets.erase(std::remove_if(targets.begin(), targets.end(), [&](UnitID id) {
-        return std::find(unitIDs.begin(), unitIDs.end(), id) == unitIDs.end();
-    }), targets.end());
-    if (targets.empty()) return false;
-
-    std::sort(targets.begin(), targets.end(), [&](UnitID a, UnitID b) {
-        return std::find(unitIDs.begin(), unitIDs.end(), a) < std::find(unitIDs.begin(), unitIDs.end(), b);
-    });
-
-    size_t preferredIndex = unitIDs.size();
-    for (const UnitID id : targets) {
-        const auto it = std::find(unitIDs.begin(), unitIDs.end(), id);
-        if (it != unitIDs.end()) preferredIndex = std::min(preferredIndex, static_cast<size_t>(std::distance(unitIDs.begin(), it)));
-    }
-
-    auto transaction = std::make_shared<CommandTransaction>("Delete Arsenal Unit(s)");
-    std::vector<std::shared_ptr<DeleteUnitCommand>> commands;
-    commands.reserve(targets.size());
-    for (const UnitID id : targets) {
-        const auto it = std::find(unitIDs.begin(), unitIDs.end(), id);
-        const size_t index = static_cast<size_t>(std::distance(unitIDs.begin(), it));
-        commands.push_back(std::make_shared<DeleteUnitCommand>(*m_trackManager, id, index));
-    }
-
-    for (auto& command : commands) {
-        command->execute();
-        if (!command->isUndoable()) {
-            for (auto it = commands.rbegin(); it != commands.rend(); ++it) {
-                if ((*it)->isUndoable()) (*it)->undo();
-            }
-            return false;
-        }
-        transaction->add(command);
-    }
-    transaction->markExecuted();
-    m_trackManager->getCommandHistory().pushExecuted(transaction);
-
-    const auto remaining = unitMgr.getAllUnitIDs();
-    m_selectedUnitIds.clear();
-    if (remaining.empty()) {
-        m_selectedUnitId = 0;
-        m_unitSelectionAnchor = 0;
-    } else {
-        const size_t index = std::min(preferredIndex, remaining.size() - 1);
-        m_selectedUnitId = remaining[index];
-        m_selectedUnitIds = {m_selectedUnitId};
-        m_unitSelectionAnchor = m_selectedUnitId;
-    }
-
-    refreshUnits();
-    if (m_onSelectedUnitChanged && m_selectedUnitId != 0) m_onSelectedUnitChanged(m_selectedUnitId);
-    if (m_activePatternID.isValid() && m_onPatternEdited) m_onPatternEdited(m_activePatternID);
-    Log::info("[Arsenal] Removed " + std::to_string(targets.size()) + " unit(s)");
-    return true;
-}
-void ArsenalPanel::handleUnitSelection(UnitID unitId, NUIModifiers modifiers) {
-    if (!m_trackManager || unitId == 0) return;
-    m_selectionKind = SelectionKind::Units;
-    m_selectedPatternIds.clear();
-    m_patternSelectionAnchor = 0;
-    m_scenes.setSelectedPatterns({});
-    const auto ids = m_trackManager->getUnitManager().getAllUnitIDs();
-    const auto clicked = std::find(ids.begin(), ids.end(), unitId);
-    if (clicked == ids.end()) return;
-
-    const bool shift = modifiers & NUIModifiers::Shift;
-    const bool ctrl = modifiers & NUIModifiers::Ctrl;
-
-    if (shift && m_unitSelectionAnchor != 0) {
-        const auto anchor = std::find(ids.begin(), ids.end(), m_unitSelectionAnchor);
-        if (anchor != ids.end()) {
-            const size_t a = static_cast<size_t>(std::distance(ids.begin(), anchor));
-            const size_t b = static_cast<size_t>(std::distance(ids.begin(), clicked));
-            const size_t lo = std::min(a, b), hi = std::max(a, b);
-            m_selectedUnitIds.assign(ids.begin() + static_cast<std::ptrdiff_t>(lo),
-                                     ids.begin() + static_cast<std::ptrdiff_t>(hi + 1));
-        } else {
-            m_selectedUnitIds = {unitId};
-        }
-    } else if (ctrl) {
-        const auto selected = std::find(m_selectedUnitIds.begin(), m_selectedUnitIds.end(), unitId);
-        if (selected != m_selectedUnitIds.end()) {
-            if (m_selectedUnitIds.size() > 1) m_selectedUnitIds.erase(selected);
-        } else {
-            m_selectedUnitIds.push_back(unitId);
-        }
-        m_unitSelectionAnchor = unitId;
-    } else {
-        m_selectedUnitIds = {unitId};
-        m_unitSelectionAnchor = unitId;
-    }
-
-    if (std::find(m_selectedUnitIds.begin(), m_selectedUnitIds.end(), unitId) != m_selectedUnitIds.end()) {
-        m_selectedUnitId = unitId;
-    } else if (!m_selectedUnitIds.empty()) {
-        m_selectedUnitId = m_selectedUnitIds.front();
-    }
-    syncRowSelection();
-    if (m_onSelectedUnitChanged && m_selectedUnitId != 0) m_onSelectedUnitChanged(m_selectedUnitId);
-    repaint();
-}
-
-void ArsenalPanel::syncRowSelection() {
-    for (auto& row : m_unitRows) {
-        if (row) {
-            row->setSelected(std::find(m_selectedUnitIds.begin(), m_selectedUnitIds.end(), row->getUnitId()) !=
-                             m_selectedUnitIds.end());
-        }
-    }
 }
 
 void ArsenalPanel::removeUnitNotes(UnitID unitId) {
@@ -790,163 +613,6 @@ void ArsenalPanel::removeUnitNotes(UnitID unitId) {
     }
 }
 
-void ArsenalPanel::handlePatternSelection(uint64_t patternId, NUIModifiers modifiers) {
-    if (!m_trackManager || patternId == 0) return;
-    m_selectionKind = SelectionKind::Patterns;
-    m_selectedUnitIds.clear();
-    m_unitSelectionAnchor = 0;
-    m_selectedUnitId = 0;
-    m_selectionUnitId = 0;
-    m_selectedSteps.clear();
-    for (const auto& row : m_unitRows) if (row) row->setStepSelection({});
-    syncRowSelection();
-    const auto scenes = m_scenes.scenes();
-    const auto clicked = std::find_if(scenes.begin(), scenes.end(), [patternId](const auto& s) { return s.id == patternId; });
-    if (clicked == scenes.end()) return;
-
-    const bool shift = modifiers & NUIModifiers::Shift;
-    const bool ctrl = modifiers & NUIModifiers::Ctrl;
-
-    if (shift && m_patternSelectionAnchor != 0) {
-        const auto anchor = std::find_if(scenes.begin(), scenes.end(), [&](const auto& s) {
-            return s.id == m_patternSelectionAnchor;
-        });
-        if (anchor != scenes.end()) {
-            const size_t a = static_cast<size_t>(std::distance(scenes.begin(), anchor));
-            const size_t b = static_cast<size_t>(std::distance(scenes.begin(), clicked));
-            const size_t lo = std::min(a, b), hi = std::max(a, b);
-            m_selectedPatternIds.clear();
-            for (size_t i = lo; i <= hi; ++i) m_selectedPatternIds.push_back(scenes[i].id);
-        } else {
-            m_selectedPatternIds = {patternId};
-        }
-    } else if (ctrl) {
-        const auto it = std::find(m_selectedPatternIds.begin(), m_selectedPatternIds.end(), patternId);
-        if (it != m_selectedPatternIds.end()) {
-            if (m_selectedPatternIds.size() > 1) m_selectedPatternIds.erase(it);
-        } else {
-            m_selectedPatternIds.push_back(patternId);
-        }
-        m_patternSelectionAnchor = patternId;
-    } else {
-        m_selectedPatternIds = {patternId};
-        m_patternSelectionAnchor = patternId;
-    }
-
-    m_scenes.setSelectedPatterns(m_selectedPatternIds);
-    setActivePattern(PatternID{patternId});
-    repaint();
-}
-
-bool ArsenalPanel::removeSelectedPatterns() {
-    if (!m_trackManager || m_selectedPatternIds.empty()) return false;
-
-    auto& patterns = m_trackManager->getPatternManager();
-    const auto scenesBeforeDelete = m_scenes.scenes();
-    const uint64_t activeBeforeDelete = m_activePatternID.value;
-    const auto allPatterns = patterns.getAllPatterns();
-    const size_t midiCount = std::count_if(allPatterns.begin(), allPatterns.end(),
-        [](const auto& p) { return p && p->isMidi(); });
-
-    std::vector<uint64_t> targets;
-    for (const uint64_t id : m_selectedPatternIds) {
-        const auto* pattern = patterns.getPattern(PatternID{id});
-        if (!pattern || !pattern->isMidi()) continue;
-        if (m_trackManager->getPlaylistModel().isPatternUsed(PatternID{id})) continue;
-        targets.push_back(id);
-    }
-    if (targets.empty()) return false;
-
-    const size_t keepAtLeast = 1;
-    if (targets.size() >= midiCount && midiCount <= keepAtLeast) return false;
-    if (midiCount - targets.size() < keepAtLeast) targets.resize(midiCount - keepAtLeast);
-
-    auto transaction = std::make_shared<CommandTransaction>("Delete Arsenal Pattern(s)");
-    std::vector<std::shared_ptr<DeletePatternCommand>> commands;
-    commands.reserve(targets.size());
-    for (const uint64_t id : targets)
-        commands.push_back(std::make_shared<DeletePatternCommand>(patterns, PatternID{id}));
-
-    for (auto& command : commands) {
-        command->execute();
-        if (!command->isUndoable()) {
-            for (auto it = commands.rbegin(); it != commands.rend(); ++it)
-                if ((*it)->isUndoable()) (*it)->undo();
-            return false;
-        }
-        transaction->add(command);
-    }
-    transaction->markExecuted();
-    m_trackManager->getCommandHistory().pushExecuted(transaction);
-
-    const auto remaining = patterns.getAllPatterns();
-    const auto isRemainingMidi = [&patterns](uint64_t id) {
-        const auto* pattern = patterns.getPattern(PatternID{id});
-        return pattern && pattern->isMidi();
-    };
-    m_selectedPatternIds.erase(
-        std::remove_if(m_selectedPatternIds.begin(), m_selectedPatternIds.end(),
-                       [&](uint64_t id) { return !isRemainingMidi(id); }),
-        m_selectedPatternIds.end());
-
-    PatternID next = isRemainingMidi(activeBeforeDelete) ? PatternID{activeBeforeDelete} : PatternID{};
-    if (!next.isValid() && !m_selectedPatternIds.empty()) next = PatternID{m_selectedPatternIds.front()};
-    if (!next.isValid()) {
-        const auto oldActive = std::find_if(scenesBeforeDelete.begin(), scenesBeforeDelete.end(),
-                                            [activeBeforeDelete](const auto& scene) {
-                                                return scene.id == activeBeforeDelete;
-                                            });
-        if (oldActive != scenesBeforeDelete.end()) {
-            for (auto it = std::next(oldActive); it != scenesBeforeDelete.end(); ++it) {
-                if (isRemainingMidi(it->id)) { next = PatternID{it->id}; break; }
-            }
-            if (!next.isValid()) {
-                auto it = oldActive;
-                while (it != scenesBeforeDelete.begin()) {
-                    --it;
-                    if (isRemainingMidi(it->id)) { next = PatternID{it->id}; break; }
-                }
-            }
-        }
-    }
-    if (!next.isValid()) {
-        uint64_t lowestId = std::numeric_limits<uint64_t>::max();
-        for (const auto& pattern : remaining)
-            if (pattern && pattern->isMidi()) lowestId = std::min(lowestId, pattern->id.value);
-        if (lowestId != std::numeric_limits<uint64_t>::max()) next = PatternID{lowestId};
-    }
-    m_activePatternID = next;
-    m_patternSelectionAnchor = m_selectedPatternIds.empty() ? 0 : m_selectedPatternIds.back();
-    if (m_selectedPatternIds.empty() && next.isValid()) {
-        m_selectedPatternIds = {next.value};
-        m_patternSelectionAnchor = next.value;
-    }
-    m_scenes.setSelectedPatterns(m_selectedPatternIds);
-    if (next.isValid()) m_trackManager->preparePatternForArsenal(next);
-    refreshUnits();
-    if (m_patternBrowser) m_patternBrowser->refreshPatterns();
-    if (m_onActivePatternChanged && next.isValid()) m_onActivePatternChanged(next);
-    repaint();
-    return true;
-}
-
-bool ArsenalPanel::confirmDeleteSelection() {
-    if (!m_onConfirmDelete) return false;
-    const bool patterns = m_selectionKind == SelectionKind::Patterns && !m_selectedPatternIds.empty();
-    const bool units = !patterns && !m_selectedUnitIds.empty();
-    if (!patterns && !units) return false;
-    const size_t count = patterns ? m_selectedPatternIds.size() : m_selectedUnitIds.size();
-    const std::string noun = patterns ? (count == 1 ? "pattern" : "patterns") : (count == 1 ? "unit" : "units");
-    m_onConfirmDelete("Delete " + noun + "?",
-        "Delete " + std::to_string(count) + " selected " + noun + "? This can be undone.", "Delete",
-        [this, patterns](bool confirmed) {
-            if (!confirmed) return;
-            if (patterns) removeSelectedPatterns();
-            else removeSelectedUnits();
-        });
-    return true;
-}
-
 void ArsenalPanel::setActivePattern(PatternID patternId) {
     if (m_activePatternID == patternId) return;
     m_activePatternID = patternId;
@@ -960,30 +626,6 @@ void ArsenalPanel::setActivePattern(PatternID patternId) {
     if (m_onActivePatternChanged) {
         m_onActivePatternChanged(m_activePatternID);
     }
-}
-
-void ArsenalPanel::setSelectedUnit(UnitID unitId) {
-    if (!m_trackManager || unitId == 0 || m_selectedUnitId == unitId) {
-        return;
-    }
-
-    const auto unitIDs = m_trackManager->getUnitManager().getAllUnitIDs();
-    if (std::find(unitIDs.begin(), unitIDs.end(), unitId) == unitIDs.end()) {
-        return;
-    }
-
-    m_selectedUnitId = unitId;
-    m_selectedUnitIds = {unitId};
-    m_unitSelectionAnchor = unitId;
-    m_selectionKind = SelectionKind::Units;
-    m_selectedPatternIds.clear();
-    m_patternSelectionAnchor = 0;
-    m_scenes.setSelectedPatterns({});
-    syncRowSelection();
-    if (m_onSelectedUnitChanged) {
-        m_onSelectedUnitChanged(m_selectedUnitId);
-    }
-    repaint();
 }
 
 void ArsenalPanel::setStepCount(int count) {
@@ -1049,43 +691,26 @@ void ArsenalPanel::ensureDefaultPattern() {
     }
 }
 
-void ArsenalPanel::loadKitFromFolder(const std::string& folder) {
-    if (folder.empty()) return; // picker cancelled
-    // Choosing a kit is a browsing action, not a musical edit. Never manufacture units,
-    // samples or patterns merely because a folder was selected.
-    if (m_onKitFolderSelected) {
-        m_onKitFolderSelected(folder);
-    }
-}
-
-void ArsenalPanel::onRender(NUIRenderer& renderer) {
-    WindowPanel::onRender(renderer);
+void ArsenalPanel::renderContent(NUIRenderer& renderer) {
+    WindowPanel::renderContent(renderer);
     drawCommandHeader(renderer);
-    if (m_trackManager && m_listContainer && isVisible()) {
+    if (m_trackManager && m_listContainer && isOnScreen()) {
         if (m_trackManager->getUnitManager().getAllUnitIDs().size() != m_unitRows.size()) refreshUnits(); // units added or removed elsewhere (Muse, undo)
-        m_scenes.setSelectedPatterns(m_selectedPatternIds);
-        m_scenes.setSwingTargets(m_selectedUnitIds);
+        m_scenes.setSelectedPatterns(selectedPatternIds());
+        m_scenes.setSwingTargets(selectionContextUnits());
         m_scenes.refresh(m_trackManager->getPatternManager(), m_activePatternID.value, m_sceneRect, ArsenalSceneStrip::quietDefaults(*m_trackManager));
         m_scenes.draw(renderer); m_sceneMenu.draw(renderer);
     }
-    if (m_listContainer && isVisible()) drawProgressHeader(renderer, m_progressHeaderRect);
-    if (m_listContainer && isVisible()) Aestra::drawArsenalRackHeaders(renderer, m_rack, m_listViewportRect, m_progressHeaderRect.bottom() + 8.0f - m_scrollY);
-    if (m_listContainer && isVisible()) m_kitCard.draw(renderer);
-    if (m_listContainer && isVisible()) m_lanes.draw(renderer, m_rack, m_unitRows, m_trackManager.get(), m_activePatternID, m_listViewportRect);
-
-    renderDragPreview(renderer); // the drag-hover ghost draws above the panel surfaces
+    if (m_listContainer && isOnScreen()) drawProgressHeader(renderer, m_progressHeaderRect);
+    if (m_listContainer && isOnScreen()) Aestra::drawArsenalRackHeaders(renderer, m_rack, m_listViewportRect, m_progressHeaderRect.bottom() + 8.0f - m_scrollY);
+    if (m_listContainer && isOnScreen()) { if (m_trackManager) m_kitCard.refreshOffer(m_trackManager->getUnitManager(), m_unitRows); m_kitCard.draw(renderer); }
+    if (m_listContainer && isOnScreen()) m_lanes.draw(renderer, m_rack, m_unitRows, m_trackManager.get(), m_activePatternID, m_listViewportRect);
 
     // The custom header surfaces are drawn after WindowPanel's child pass.
     if (m_addUnitBtn) m_addUnitBtn->onRender(renderer);
+    renderDragPreview(renderer); // what is arriving draws above the panel surfaces
 
-    if (m_showUnitTypePicker) {
-        drawUnitTypePicker(renderer);
-    }
-
-    // Only render the color picker if it's visible.
-    if (m_colorPicker && m_colorPicker->isShowing()) {
-        m_colorPicker->onRender(renderer);
-    }
+    // The color picker is a tree child now: WindowPanel's child pass draws it.
 }
 
 void ArsenalPanel::drawCommandHeader(NUIRenderer& renderer) {
@@ -1109,11 +734,12 @@ void ArsenalPanel::layoutUnits() {
     const float width = std::max(0.0f, bounds.width - horizontalPadding * 2.0f);
     const float startX = bounds.x + horizontalPadding;
     m_commandHeaderRect = {startX, bounds.y, width, COMMAND_HEADER_HEIGHT};
-    constexpr float buttonH = 30.0f, fitW = 108.0f, fitHalfW = 46.0f; // SCROLL is the wider word
+    const auto fit = Aestra::ArsenalResponsive::fitFor(bounds.width); // 108 wide, or the two minimum hit areas when the panel is narrow
+    constexpr float buttonH = Aestra::ArsenalSceneStrip::kHeight; const float fitW = fit.width, fitHalfW = fit.fitHalf;
     const float buttonY = m_commandHeaderRect.y + (m_commandHeaderRect.height - buttonH) * 0.5f;
     m_fitToggleRect = {m_commandHeaderRect.right() - 16.0f - fitW, buttonY, fitW, buttonH};
     m_fitModeRect = {m_fitToggleRect.x, m_fitToggleRect.y, fitHalfW, m_fitToggleRect.height}; m_scrollModeRect = {m_fitModeRect.right(), m_fitToggleRect.y, fitW - fitHalfW, m_fitToggleRect.height};
-    m_sceneRect = {startX + 16.0f, m_commandHeaderRect.y + 10.0f, std::max(0.0f, m_fitToggleRect.x - 12.0f - (startX + 16.0f)), Aestra::ArsenalSceneStrip::kHeight};
+    m_sceneRect = {startX + 16.0f, m_commandHeaderRect.y + 10.0f, Aestra::ArsenalResponsive::sceneStripWidth(width, bounds.width), Aestra::ArsenalSceneStrip::kHeight};
     m_progressHeaderRect = {startX, m_commandHeaderRect.bottom() + 6.0f, width, PROGRESS_HEADER_HEIGHT};
     const float rackTop = m_progressHeaderRect.bottom() + 8.0f - m_scrollY;
 
@@ -1136,7 +762,7 @@ void ArsenalPanel::layoutUnits() {
     // ("+ Add a sound" at the left, the kit offer at the right) and reserves only that line's height.
     if (Aestra::ArsenalKitCard::modeFor(m_unitRows.size()) == Aestra::ArsenalKitCard::Mode::Folded) {
         const NUIRect slot{startX, rackTop + m_rack.contentHeight, width, Aestra::ArsenalKitCard::kFoldedReserve};
-        m_kitCard.placeFolded(slot.y + 8.0f >= m_progressHeaderRect.bottom() && slot.bottom() <= bounds.bottom() - m_bottomInset, slot);
+        m_kitCard.placeFolded(slot.y + 8.0f >= m_progressHeaderRect.bottom() && slot.bottom() <= bounds.bottom() - m_bottomInset, slot, !m_trackManager || Aestra::ArsenalKit::offersKitFor(m_trackManager->getUnitManager(), m_unitRows)); // "Start with a kit" goes once any unit has a sample
         m_addUnitButtonRect = m_kitCard.addRect(); m_rack.contentHeight += Aestra::ArsenalKitCard::kFoldedReserve + kArsenalDropFloor; // then a row's worth of open floor to drop a sound into
     } else {
         m_kitCard.place(m_trackManager != nullptr, {startX, rackTop + m_rack.contentHeight, width, Aestra::ArsenalKitCard::kReserve}); if (m_kitCard.shown()) m_rack.contentHeight += Aestra::ArsenalKitCard::kReserve; // empty state: a kit card under the rows
@@ -1167,9 +793,7 @@ void ArsenalPanel::revealRowsFrom(size_t firstNewRow) {
 }
 
 void ArsenalPanel::onResize(int width, int height) {
-    // Custom resize logic is now handled by the WindowPanel base class.
-    // We only need to ensure our internal content (m_listContainer) is laid out.
-    WindowPanel::onResize(width, height); // Call base class first
+    WindowPanel::onResize(width, height); // the resize itself; here only the content is laid out
     layoutUnits(); // Layout units within the content area
 }
 
@@ -1183,10 +807,11 @@ float ArsenalPanel::maxScrollY() const {
 void ArsenalPanel::onUpdate(double dt) {
     WindowPanel::onUpdate(dt);
     if (m_fitIndicator.sync(m_fitToWidth ? 0.0f : 1.0f, dt, AestraUI::NUISegmentedControl::kIndicatorSpeed)) repaint();
-    if (auto folder = m_kitPicker.takeResult()) loadKitFromFolder(*folder); // the kit picker closed
+    if (auto picked = m_kitPicker.takeResult()) loadKitFromFolder(*picked); // the kit picker closed: a folder or one sound
     const float maxScroll = maxScrollY();
     m_targetScrollY = safeClampPanelScroll(m_targetScrollY, maxScroll);
-    m_scrollY = safeClampPanelScroll(m_scrollY, maxScroll);
+    const float scrolled = std::exchange(m_scrollY, safeClampPanelScroll(m_scrollY, maxScroll));
+    if (scrolled != m_scrollY) layoutUnits(); // the list got shorter: the rows come down with it
     const float delta = m_targetScrollY - m_scrollY;
     if (std::abs(delta) > 0.1f) {
         const float ease = 1.0f - std::exp(-static_cast<float>(dt) * 18.0f);
@@ -1283,30 +908,25 @@ std::pair<float, float> ArsenalPanel::gridSpan() const {
 }
 
 double ArsenalPanel::calculatePlayheadBeat() {
-    if (!m_trackManager || !m_trackManager->isPatternMode()) return -1.0;
-    const double len = std::max(0.25, headerLengthBeats());
-    const double pb = std::fmod(m_trackManager->getPosition() * m_trackManager->getTimelineClock().getCurrentTempo() / 60.0, len);
-    return pb < 0.0 ? pb + len : pb;
+    if (!m_trackManager) return -1.0;
+    const bool patternMode = m_trackManager->isPatternMode();
+    double patternModeBeat = -1.0;
+    if (patternMode) {
+        const double len = std::max(0.25, headerLengthBeats());
+        const double pb = std::fmod(m_trackManager->getPosition() *
+                                        m_trackManager->getTimelineClock().getCurrentTempo() / 60.0,
+                                    len);
+        patternModeBeat = pb < 0.0 ? pb + len : pb;
+    }
+    const double arrangementBeat =
+        m_trackManager->getPlaylistModel().secondsToBeats(m_trackManager->getUIPosition());
+    return arsenalPlayheadBeat(m_trackManager->getScheduledTimelineInstances(), m_activePatternID, arrangementBeat,
+                               m_trackManager->isPlaying(), patternMode, patternModeBeat);
 }
 
 int ArsenalPanel::calculateCurrentStep() {
     if (!m_trackManager) return -1;
-    
-    // Check if playing using TrackManager's method
-    // Check if playing using TrackManager's method
-    // Note: We allow visualization while paused if in pattern mode to show current position
-    // if (!m_trackManager->isPlaying()) return -1;
-    
-    // [FIX] Freeze Arsenal Playhead in Timeline Mode (only animate in Pattern Mode)
-    if (!m_trackManager->isPatternMode()) return -1;
-    
-    // Get position in seconds, convert to beats
-    TimelineClock& clock = m_trackManager->getTimelineClock();
-    double positionSeconds = m_trackManager->getPosition();
-    double bpm = clock.getCurrentTempo();
-    double beatsPerSecond = bpm / 60.0;
-    double currentBeat = positionSeconds * beatsPerSecond;
-    
+
     // Use the actual pattern length instead of a hard-coded 1-bar step grid.
     const double barBeats = static_cast<double>(beatsPerBar());
     double patternLengthBeats = barBeats;
@@ -1317,10 +937,25 @@ int ArsenalPanel::calculateCurrentStep() {
     }
     const double beatsPerVisualStep = patternLengthBeats / std::max(1, m_stepCount);
 
-    // Calculate position within pattern (looping)
-    double patternBeat = std::fmod(currentBeat, patternLengthBeats);
-    if (patternBeat < 0) patternBeat += patternLengthBeats;
-    
+    // Pattern mode keeps its existing looped transport beat (visualisation
+    // while paused too). Timeline mode stays Timeline — opening the Arsenal
+    // never switches it — but while the timeline plays a clip of this pattern
+    // the grid shows the pattern-local beat, like the Piano Roll playhead.
+    const bool patternMode = m_trackManager->isPatternMode();
+    double patternModeBeat = -1.0;
+    if (patternMode) {
+        TimelineClock& clock = m_trackManager->getTimelineClock();
+        const double currentBeat = m_trackManager->getPosition() * clock.getCurrentTempo() / 60.0;
+        patternModeBeat = std::fmod(currentBeat, patternLengthBeats);
+        if (patternModeBeat < 0) patternModeBeat += patternLengthBeats;
+    }
+    const double arrangementBeat =
+        m_trackManager->getPlaylistModel().secondsToBeats(m_trackManager->getUIPosition());
+    const double patternBeat =
+        arsenalPlayheadBeat(m_trackManager->getScheduledTimelineInstances(), m_activePatternID, arrangementBeat,
+                            m_trackManager->isPlaying(), patternMode, patternModeBeat);
+    if (patternBeat < 0.0) return -1;
+
     // Convert to step index
     int step = static_cast<int>(patternBeat / std::max(1e-6, beatsPerVisualStep));
     return std::clamp(step, 0, m_stepCount - 1);
@@ -1348,7 +983,8 @@ void ArsenalPanel::adjustPatternBars(int deltaBars) {
         return;
     }
 
-    auto lengthCommand = std::make_shared<SetPatternLengthCommand>(patternManager, m_activePatternID, nextLengthBeats);
+    auto lengthCommand = std::make_shared<SetPatternLengthCommand>(patternManager, m_activePatternID,
+                                                                   nextLengthBeats, true);
     m_trackManager->getCommandHistory().pushAndExecute(lengthCommand);
     m_trackManager->preparePatternForArsenal(m_activePatternID);
     refreshUnits();
@@ -1389,7 +1025,8 @@ void ArsenalPanel::adjustPatternSteps(int deltaBars) {
         return;
     }
 
-    auto lengthCommand = std::make_shared<SetPatternLengthCommand>(patternManager, m_activePatternID, nextLengthBeats);
+    auto lengthCommand = std::make_shared<SetPatternLengthCommand>(patternManager, m_activePatternID,
+                                                                   nextLengthBeats, true);
     m_trackManager->getCommandHistory().pushAndExecute(lengthCommand);
     m_trackManager->preparePatternForArsenal(m_activePatternID);
     refreshUnits();
@@ -1418,8 +1055,9 @@ void ArsenalPanel::drawProgressHeader(NUIRenderer& renderer, const NUIRect& boun
             lengthBeats = std::max(lengthBeats, pattern->lengthBeats);
         }
     }
-    if (m_trackManager && m_selectedUnitId != 0) {
-        if (const auto* unit = m_trackManager->getUnitManager().getUnit(m_selectedUnitId)) {
+    const UnitID selectedUnit = primaryUnit();
+    if (m_trackManager && selectedUnit != 0) {
+        if (const auto* unit = m_trackManager->getUnitManager().getUnit(selectedUnit)) {
             selectedType = unit->type;
             selectedDurationSeconds = unit->audioDurationSeconds;
         }
@@ -1427,8 +1065,8 @@ void ArsenalPanel::drawProgressHeader(NUIRenderer& renderer, const NUIRect& boun
     std::string contentLabel = unitTypeContentLabel(selectedType, m_stepCount, selectedDurationSeconds);
     if (m_trackManager && m_activePatternID.isValid()) {
         const auto* pattern = m_trackManager->getPatternManager().getPattern(m_activePatternID);
-        if (patternUsesNoteRoll(pattern, m_selectedUnitId, selectedType,
-                                m_trackManager->getUnitManager().getUnitRootMidiNote(m_selectedUnitId))) {
+        if (patternUsesNoteRoll(pattern, selectedUnit, selectedType,
+                                m_trackManager->getUnitManager().getUnitRootMidiNote(selectedUnit))) {
             contentLabel = "Note Roll";
         }
     }
@@ -1445,26 +1083,27 @@ void ArsenalPanel::drawProgressHeader(NUIRenderer& renderer, const NUIRect& boun
 
     const auto& themeProps = theme.getCurrentTheme();
 
-    const NUIRect leftCard(bounds.x + 4.0f, bounds.y + 1.0f, std::max(272.0f, controlWidth - 10.0f), bounds.height - 2.0f);
+    const NUIRect leftCard(bounds.x + 4.0f, bounds.y + 1.0f, std::max(0.0f, controlWidth - 10.0f), bounds.height - 2.0f); // never wider than the head: it overlapped the ruler
+    const auto st = Aestra::ArsenalResponsive::steppersFor(controlWidth);
 
     const float compactHitArea = themeProps.layout.minimumHitArea;
-    m_barsDecrementRect = NUIRect(leftCard.x + 10.0f, leftCard.y + 4.0f, compactHitArea, leftCard.height - 8.0f);
-    m_barsValueRect = NUIRect(m_barsDecrementRect.right() + 4.0f, leftCard.y + 4.0f, 56.0f, leftCard.height - 8.0f);
-    m_barsIncrementRect = NUIRect(m_barsValueRect.right() + 4.0f, leftCard.y + 4.0f, compactHitArea, leftCard.height - 8.0f);
+    m_barsDecrementRect = NUIRect(leftCard.x + 12.0f, leftCard.y + 4.0f, compactHitArea, leftCard.height - 8.0f); // on the 16 px inset
+    m_barsValueRect = NUIRect(m_barsDecrementRect.right() + st.gapInner, leftCard.y + 4.0f, st.barsValueW, leftCard.height - 8.0f);
+    m_barsIncrementRect = NUIRect(m_barsValueRect.right() + st.gapInner, leftCard.y + 4.0f, compactHitArea, leftCard.height - 8.0f);
 
     Aestra::drawArsenalStepper(renderer, m_barsDecrementRect, m_barsValueRect, m_barsIncrementRect,
-                               std::to_string(bars) + (bars == 1 ? " bar" : " bars"), decEnabled, incEnabled);
+                               std::to_string(bars) + (!st.words ? "" : bars == 1 ? " bar" : " bars"), decEnabled, incEnabled);
 
     const bool stepType = selectedType == UnitType::Sampler || selectedType == UnitType::PitchedSampler;
     if (stepType) {
-        m_stepsDecrementRect = NUIRect(m_barsIncrementRect.right() + 8.0f, leftCard.y + 4.0f, compactHitArea,
+        m_stepsDecrementRect = NUIRect(m_barsIncrementRect.right() + st.gapBetween, leftCard.y + 4.0f, compactHitArea,
                                        leftCard.height - 8.0f);
-        m_stepsValueRect = NUIRect(m_stepsDecrementRect.right() + 4.0f, leftCard.y + 4.0f, 66.0f,
+        m_stepsValueRect = NUIRect(m_stepsDecrementRect.right() + st.gapInner, leftCard.y + 4.0f, st.stepsValueW,
                                    leftCard.height - 8.0f);
-        m_stepsIncrementRect = NUIRect(m_stepsValueRect.right() + 4.0f, leftCard.y + 4.0f, compactHitArea,
+        m_stepsIncrementRect = NUIRect(m_stepsValueRect.right() + st.gapInner, leftCard.y + 4.0f, compactHitArea,
                                        leftCard.height - 8.0f);
         Aestra::drawArsenalStepper(renderer, m_stepsDecrementRect, m_stepsValueRect, m_stepsIncrementRect,
-                                   std::to_string(displayedSteps) + " steps",
+                                   std::to_string(displayedSteps) + (st.words ? " steps" : ""),
                                    displayedSteps > kArsenalMinPatternSteps,
                                    displayedSteps < kArsenalMaxPatternSteps);
     } else {
@@ -1528,24 +1167,6 @@ void ArsenalPanel::drawProgressHeader(NUIRenderer& renderer, const NUIRect& boun
     renderer.clearClipRect();
 }
 
-void ArsenalPanel::drawUnitTypePicker(NUIRenderer& renderer) {
-    auto& theme = NUIThemeManager::getInstance();
-    const auto& themeProps = theme.getCurrentTheme();
-    if (m_addUnitButtonRect.width <= 0.0f || m_addUnitButtonRect.height <= 0.0f) {
-        return;
-    }
-
-    const float cardWidth = 332.0f;
-    const float cardHeight = 156.0f;
-    const float pickerX = m_listContainer
-                              ? std::max(m_listContainer->getBounds().x + 8.0f,
-                                         m_addUnitButtonRect.right() - cardWidth)
-                              : m_addUnitButtonRect.x;
-    m_unitTypePickerRect = NUIRect(pickerX, m_addUnitButtonRect.bottom() + 8.0f + cardHeight <= getBounds().bottom() ? m_addUnitButtonRect.bottom() + 8.0f : m_addUnitButtonRect.y - cardHeight - 8.0f, cardWidth, cardHeight); // below the button, above when there is no room
-
-    Aestra::drawArsenalUnitTypePicker(renderer, m_unitTypePickerRect);
-}
-
 // === Drag-Drop Callbacks ===
 
 AestraUI::DropFeedback ArsenalPanel::onDragEnter(const AestraUI::DragData& data, const AestraUI::NUIPoint& position) {
@@ -1553,21 +1174,12 @@ AestraUI::DropFeedback ArsenalPanel::onDragEnter(const AestraUI::DragData& data,
 }
 
 AestraUI::DropFeedback ArsenalPanel::onDragOver(const AestraUI::DragData& data, const AestraUI::NUIPoint& position) {
-    // Drag-hover ghost state: a sample over empty Arsenal space previews the
-    // new unit it would create.
+    // A sample over open Arsenal floor previews the row it would make. Over a row, that row takes the drag itself.
+    (void)position;
     m_dragPreviewActive = isAudioFileDrag(data);
-    m_dragPreviewPos = position;
-    if (isAudioFileDrag(data)) {
-        const auto lastSlash = data.filePath.find_last_of("/\\");
-        std::string filename = data.filePath.substr(lastSlash + 1);
-        const auto lastDot = filename.find_last_of('.');
-        if (lastDot != std::string::npos) {
-            filename = filename.substr(0, lastDot);
-        }
-        m_dragPreviewName = filename;
-    }
+    if (m_dragPreviewActive) m_dragPreviewName = std::filesystem::path(data.filePath).stem().string();
     repaint();
-    if (isInstrumentPluginDrag(data) || isAudioFileDrag(data)) {
+    if (isInstrumentPluginDrag(data) || isAudioFileDrag(data) || data.type == AestraUI::DragDataType::MidiClip) {
         return AestraUI::DropFeedback::Copy;
     }
     return AestraUI::DropFeedback::None;
@@ -1579,29 +1191,26 @@ void ArsenalPanel::onDragLeave() {
 }
 
 void ArsenalPanel::renderDragPreview(AestraUI::NUIRenderer& renderer) {
-    if (!m_dragPreviewActive) {
-        return;
+    if (!m_listContainer || !isOnScreen()) return;
+    if (m_arrivals.draw(renderer, m_unitRows, m_listViewportRect)) repaint();
+    if (m_isDragging && m_dropTargetIndex >= 0) {
+        for (const auto& row : m_unitRows) // the row in hand steps back, so the line is what the eye follows
+            if (row && row->getUnitId() == m_draggedUnitId)
+                renderer.fillRoundedRect(row->getBounds(), 6.0f, NUIThemeManager::getInstance().getColor("backgroundPrimary").withAlpha(0.55f));
+        Aestra::drawArsenalInsertLine(renderer, m_listViewportRect, m_progressHeaderRect.bottom() + 8.0f - m_scrollY + m_dropLineY);
     }
-    // Suppress the ghost where an existing unit row would receive the drop
-    // (replacement target — rows show their own feedback).
-    for (const auto& row : m_unitRows) {
-        if (row && row->isVisible() && row->getBounds().contains(m_dragPreviewPos)) {
-            return;
-        }
-    }
-
-    const float ghostW = std::max(160.0f, getBounds().width - 48.0f);
-    Aestra::drawArsenalDropGhost(renderer, NUIRect(m_dragPreviewPos.x - 8.0f, m_dragPreviewPos.y - 24.0f, ghostW, 52.0f),
-                                 "+ New Sampler Unit — " + m_dragPreviewName);
+    if (m_dragPreviewActive)
+        Aestra::drawArsenalLandingSlot(renderer, Aestra::arsenalLandingSlot(m_listViewportRect, m_addUnitButtonRect.bottom()),
+                                       m_dragPreviewName, unitGroupForSample(UnitType::Sampler, m_dragPreviewName));
 }
 
 AestraUI::DropResult ArsenalPanel::onDrop(const AestraUI::DragData& data, const AestraUI::NUIPoint& position) {
-    (void)position;
+    if (data.type == AestraUI::DragDataType::MidiClip) return dropMidiFile(data);
     AestraUI::DropResult result;
 
     UnitID targetUnit = 0;
     if (m_trackManager) {
-        targetUnit = m_selectedUnitId;
+        targetUnit = primaryUnit();
         if (targetUnit == 0) {
             auto unitIDs = m_trackManager->getUnitManager().getAllUnitIDs();
             if (!unitIDs.empty()) {
@@ -1642,22 +1251,18 @@ AestraUI::DropResult ArsenalPanel::onDrop(const AestraUI::DragData& data, const 
             // Dropping onto empty Arsenal is still an explicit unit creation, so it
             // must use the same undoable creation path as "+ Add unit".
             createUnitOfType(UnitType::Sampler, filename);
-            targetUnit = m_selectedUnitId;
+            targetUnit = primaryUnit();
             if (targetUnit == 0) {
                 result.accepted = false;
                 result.message = "Could not create an Arsenal unit";
                 return result;
             }
-        } else {
-            m_selectedUnitId = targetUnit;
-            m_selectedUnitIds = {targetUnit};
+        } else if (primaryUnit() != targetUnit) {
             m_unitSelectionAnchor = targetUnit;
+            selectUnits({targetUnit}, Reason::Click);
         }
         if (m_onSampleDroppedToUnit) {
             m_onSampleDroppedToUnit(targetUnit, data.filePath);
-        }
-        if (m_onSelectedUnitChanged) {
-            m_onSelectedUnitChanged(targetUnit);
         }
         refreshUnits();
 
@@ -1669,14 +1274,12 @@ AestraUI::DropResult ArsenalPanel::onDrop(const AestraUI::DragData& data, const 
 
     if (!isInstrumentPluginDrag(data)) {
         result.accepted = false;
-        result.message = "Arsenal accepts instrument plugins and audio files";
+        result.message = "Arsenal accepts instrument plugins, audio and MIDI files";
         return result;
     }
 
     if (targetUnit != 0 && m_onPluginDroppedToUnit) {
-        if (m_onSelectedUnitChanged) {
-            m_onSelectedUnitChanged(targetUnit);
-        }
+        if (primaryUnit() != targetUnit) selectUnits({targetUnit}, Reason::Command);
         const AestraUI::PluginLoadResult loaded = m_onPluginDroppedToUnit(targetUnit, data.sourceClipIdString);
         refreshUnits();
         result.accepted = loaded.ok;
@@ -1701,7 +1304,7 @@ AestraUI::DropResult ArsenalPanel::onDrop(const AestraUI::DragData& data, const 
 }
 
 AestraUI::NUIRect ArsenalPanel::getDropBounds() const {
-    return getBounds();
+    return getShownBounds();
 }
 
 void ArsenalPanel::onUnitDragStart(UnitID unitId) {
@@ -1728,76 +1331,15 @@ void ArsenalPanel::showColorPicker(UnitID unitId, NUIPoint position) {
     }
 }
 
-// === Copy/Paste Operations ===
-
-void ArsenalPanel::copySelectedPattern() {
-    if (!m_trackManager || m_selectedUnitId == 0 || !m_activePatternID.isValid()) return;
-    
-    auto* pattern = m_trackManager->getPatternManager().getPattern(m_activePatternID);
-    if (!pattern || !pattern->isMidi()) return;
-    
-    auto& midi = std::get<MidiPayload>(pattern->payload);
-    
-    PatternClipboard clip;
-    clip.sourceUnitId = m_selectedUnitId;
-    
-    // Copy notes belonging to selected unit
-    for (const auto& note : midi.notes) {
-        if (note.unitId == m_selectedUnitId || note.unitId == 0) {
-            clip.notes.push_back(note);
-        }
-    }
-    
-    m_clipboard = clip;
-    Log::info("[Arsenal] Copied " + std::to_string(clip.notes.size()) + " notes from Unit " + std::to_string(m_selectedUnitId));
-}
-
-void ArsenalPanel::pastePattern() {
-    if (!m_trackManager || !m_clipboard.has_value() || m_selectedUnitId == 0 || !m_activePatternID.isValid()) return;
-    
-    auto& pm = m_trackManager->getPatternManager();
-    
-    std::vector<MidiNote> notesBefore;
-    if (const auto* pattern = pm.getPattern(m_activePatternID)) {
-        if (pattern->isMidi())
-            notesBefore = std::get<MidiPayload>(pattern->payload).notes;
-    }
-
-    pm.applyPatch(m_activePatternID, [this](PatternSource& p) {
-        if (!p.isMidi()) return;
-        auto& midi = std::get<MidiPayload>(p.payload);
-        
-        // Paste notes with remapped unitId
-        for (auto note : m_clipboard->notes) {
-            note.unitId = m_selectedUnitId;
-            midi.notes.push_back(note);
-        }
-    });
-
-    std::vector<MidiNote> notesAfter;
-    if (const auto* pattern = pm.getPattern(m_activePatternID)) {
-        if (pattern->isMidi())
-            notesAfter = std::get<MidiPayload>(pattern->payload).notes;
-    }
-    auto command = std::make_shared<EditPatternNotesCommand>(pm, m_activePatternID, std::move(notesBefore),
-                                                             std::move(notesAfter), "Paste Notes");
-    m_trackManager->getCommandHistory().pushExecuted(command);
-
-    refreshUnits();
-    if (m_onPatternEdited) {
-        m_onPatternEdited(m_activePatternID);
-    }
-    Log::info("[Arsenal] Pasted " + std::to_string(m_clipboard->notes.size()) + " notes to Unit " + std::to_string(m_selectedUnitId));
-}
-
 // === Event Handlers ===
 
 bool ArsenalPanel::onMouseEvent(const NUIMouseEvent& event) {
+    if (isMinimized()) return WindowPanel::onMouseEvent(event); // only the title bar is there
     {
         const int fitHover = !m_fitToggleRect.contains(event.position) ? -1 : (m_fitModeRect.contains(event.position) ? 0 : 1);
         if (fitHover != m_fitHover) { m_fitHover = fitHover; repaint(); }
     }
-    // Handle color picker first if visible
+    showControlHints(event);
     if (m_colorPicker && m_colorPicker->isShowing()) {
         if (m_colorPicker->onMouseEvent(event)) {
             repaint();
@@ -1810,34 +1352,6 @@ bool ArsenalPanel::onMouseEvent(const NUIMouseEvent& event) {
         }
     }
 
-    if (m_showUnitTypePicker && event.pressed && event.button == NUIMouseButton::Left) {
-        const float padding = 10.0f;
-        const float gap = 8.0f;
-        const float cellWidth = (m_unitTypePickerRect.width - padding * 2.0f - gap) * 0.5f;
-        const float cellHeight = (m_unitTypePickerRect.height - padding * 2.0f - gap) * 0.5f;
-        const UnitType types[4] = {UnitType::Sampler, UnitType::PitchedSampler, UnitType::Instrument, UnitType::Audio};
-
-        if (m_unitTypePickerRect.contains(event.position)) {
-            for (int i = 0; i < 4; ++i) {
-                const int col = i % 2;
-                const int row = i / 2;
-                const NUIRect cell(m_unitTypePickerRect.x + padding + col * (cellWidth + gap),
-                                   m_unitTypePickerRect.y + padding + row * (cellHeight + gap),
-                                   cellWidth,
-                                   cellHeight);
-                if (cell.contains(event.position)) {
-                    createUnitOfType(types[i]);
-                    return true;
-                }
-            }
-        } else if (!m_addUnitButtonRect.contains(event.position)) {
-            m_showUnitTypePicker = false;
-            if (m_addUnitBtn) m_addUnitBtn->setText("+ Add a sound");
-            repaint();
-            return true;
-        }
-    }
-
     if (m_sceneMenu.mouse(event) || (m_ruler && m_ruler->onMouseEvent(event))) { repaint(); return true; } // rename box first; then a click or drag on the bar ruler cues the playhead // click or drag on the bar ruler cues the playhead
     using SceneKind = Aestra::ArsenalSceneStrip::Action::Kind;
     Aestra::ArsenalSceneStrip::Action scene;
@@ -1847,19 +1361,16 @@ bool ArsenalPanel::onMouseEvent(const NUIMouseEvent& event) {
         if (scene.kind == SceneKind::Select) {
             handlePatternSelection(scene.id, scene.modifiers);
         } else if (scene.kind == SceneKind::PatternAdded) {
-            m_selectionKind = SelectionKind::Patterns;
-            m_selectedUnitIds.clear();
-            m_selectedUnitId = 0;
-            syncRowSelection();
-            m_selectedPatternIds = {scene.id};
+            m_unitSelectionAnchor = 0;
             m_patternSelectionAnchor = scene.id;
+            selectPatterns({scene.id}, Reason::Click);
             setActivePattern(PatternID{scene.id});
             if (m_patternBrowser) m_patternBrowser->refreshPatterns();
         }
         if (scene.kind == SceneKind::SwingEdited) {
             if (scene.swingCommit) {
                 auto command = std::make_shared<SetPatternSwingCommand>(
-                    m_trackManager->getPatternManager(), m_activePatternID, m_selectedUnitIds, scene.newSwing);
+                    m_trackManager->getPatternManager(), m_activePatternID, selectionContextUnits(), scene.newSwing);
                 command->markExecuted(scene.oldSwing, scene.oldUnitSwing);
                 m_trackManager->getCommandHistory().pushExecuted(command);
             }
@@ -1867,15 +1378,10 @@ bool ArsenalPanel::onMouseEvent(const NUIMouseEvent& event) {
         }
         if (scene.kind == SceneKind::PlaceInTimeline && m_onPlaceInTimeline) m_onPlaceInTimeline(m_activePatternID);
         if (scene.kind == SceneKind::Menu) {
-            if (std::find(m_selectedPatternIds.begin(), m_selectedPatternIds.end(), scene.id) == m_selectedPatternIds.end()) {
-                m_selectionKind = SelectionKind::Patterns;
-                m_selectedUnitIds.clear();
-                m_selectedUnitId = 0;
+            if (std::find(selectedPatternIds().begin(), selectedPatternIds().end(), scene.id) == selectedPatternIds().end()) {
                 m_unitSelectionAnchor = 0;
-                syncRowSelection();
-                m_selectedPatternIds = {scene.id};
                 m_patternSelectionAnchor = scene.id;
-                m_scenes.setSelectedPatterns(m_selectedPatternIds);
+                selectPatterns({scene.id}, Reason::Click);
                 setActivePattern(PatternID{scene.id});
             }
             showSceneMenu(scene.id, scene.at);
@@ -1934,7 +1440,7 @@ bool ArsenalPanel::onMouseEvent(const NUIMouseEvent& event) {
     }
 
     if (event.pressed && event.button == NUIMouseButton::Left && m_kitCard.hitButton(event.position)) {
-        m_kitPicker.start([](Aestra::IPlatformUtils& u) { return u.selectFolderDialog("Choose a folder of sounds"); }); // off the UI thread
+        openKitPicker(); // ArsenalPanelKit.cpp
         return true;
     }
     bool relayout = false, edited = false;
@@ -1952,10 +1458,9 @@ bool ArsenalPanel::onMouseEvent(const NUIMouseEvent& event) {
         const int dropIndex = static_cast<int>(m_rack.insertIndexForSlot(m_rack.dropSlotForY(event.position.y - rackTop), m_unitRows.size()));
         m_dropGroup = m_rack.groupAtY(event.position.y - rackTop); // under another group's header: it joins that group
 
-        if (dropIndex != m_dropTargetIndex) {
-            m_dropTargetIndex = dropIndex;
-            repaint();
-        }
+        const float lineY = m_rack.dropLineY(event.position.y - rackTop);
+        if (dropIndex != m_dropTargetIndex || lineY != m_dropLineY) repaint();
+        m_dropTargetIndex = dropIndex; m_dropLineY = lineY;
         
         // Release to drop
         if (!event.pressed && event.button == NUIMouseButton::Left) {
@@ -1984,19 +1489,24 @@ bool ArsenalPanel::onMouseEvent(const NUIMouseEvent& event) {
         return true;
     }
     
-    // Track which unit is selected (for copy/paste). Only rows inside the
-    // list viewport are clickable — scrolled-out rows are not rendered.
+    // A press on a row makes that row the primary. Only rows inside the list viewport are clickable.
     if (event.pressed && event.button == NUIMouseButton::Left &&
-        (m_listViewportRect.height <= 0.0f || m_listViewportRect.contains(event.position))) {
+        (m_listViewportRect.height <= 0.0f || m_listViewportRect.contains(event.position)) &&
+        !(event.modifiers & (NUIModifiers::Ctrl | NUIModifiers::Shift))) {
         for (size_t i = 0; i < m_unitRows.size(); ++i) {
             if (m_unitRows[i] && m_unitRows[i]->getBounds().contains(event.position)) {
-                m_selectedUnitId = m_unitRows[i]->getUnitId();
-                m_selectionKind = SelectionKind::Units;
-                syncRowSelection();
-                if (m_onSelectedUnitChanged) {
-                    m_onSelectedUnitChanged(m_selectedUnitId);
+                const UnitID id = m_unitRows[i]->getUnitId();
+                const auto& selected = selectedUnitIds();
+                if (std::find(selected.begin(), selected.end(), id) == selected.end()) {
+                    m_unitSelectionAnchor = id;
+                    selectUnits({id}, Reason::Click);
+                } else if (selected.size() > 1) {
+                    std::vector<uint64_t> next(selected.begin(), selected.end());
+                    next.erase(std::remove(next.begin(), next.end(), id), next.end());
+                    next.push_back(id);
+                    m_unitSelectionAnchor = id;
+                    selectUnits(next, Reason::Click);
                 }
-                repaint();
                 break;
             }
         }
@@ -2006,7 +1516,7 @@ bool ArsenalPanel::onMouseEvent(const NUIMouseEvent& event) {
 }
 
 bool ArsenalPanel::onKeyEvent(const NUIKeyEvent& event) {
-    if (!event.pressed) return false;
+    if (!event.pressed || isMinimized()) return false; // rolled up: Delete must not remove a sound nobody can see
     if (m_sceneMenu.key(event)) return true;
     if (bool relayout = false; m_lanes.onKey(event, m_trackManager.get(), relayout)) { if (relayout) layoutUnits(); repaint(); return true; } // the sound drawer owns the keyboard while open
 
@@ -2014,28 +1524,30 @@ bool ArsenalPanel::onKeyEvent(const NUIKeyEvent& event) {
 
     if (isCtrl && event.keyCode == NUIKeyCode::A) {
         if (!m_trackManager) return false;
-        if (m_selectionKind == SelectionKind::Patterns) {
-            m_selectedPatternIds.clear();
-            for (const auto& scene : m_scenes.scenes()) m_selectedPatternIds.push_back(scene.id);
-            m_patternSelectionAnchor = m_selectedPatternIds.empty() ? 0 : m_selectedPatternIds.front();
-            m_scenes.setSelectedPatterns(m_selectedPatternIds);
+        if (selectionKind() == SelectionKind::Patterns) {
+            std::vector<uint64_t> all;
+            for (const auto& scene : m_scenes.scenes()) all.push_back(scene.id);
+            m_patternSelectionAnchor = all.empty() ? 0 : all.front();
+            selectPatterns(all, Reason::Key);
         } else {
-            m_selectedUnitIds = m_trackManager->getUnitManager().getAllUnitIDs();
-            m_selectedUnitId = m_selectedUnitIds.empty() ? 0 : m_selectedUnitIds.front();
-            m_unitSelectionAnchor = m_selectedUnitId;
-            m_selectionKind = SelectionKind::Units;
-            syncRowSelection();
+            std::vector<uint64_t> all;
+            for (const UnitID id : m_trackManager->getUnitManager().getAllUnitIDs()) all.push_back(id);
+            m_unitSelectionAnchor = all.empty() ? 0 : all.front();
+            selectUnits(all, Reason::Key);
         }
         repaint();
         return true;
     }
 
     if (event.keyCode == NUIKeyCode::F2) {
-        if (m_selectionKind == SelectionKind::Units && m_selectedUnitIds.size() == 1) {
+        const auto& selectedUnits = selectedUnitIds();
+        if (selectionKind() == SelectionKind::Units &&
+            (selectedUnits.size() == 1 || (selectedUnits.empty() && primaryUnit() != 0))) {
+            const UnitID target = selectedUnits.size() == 1 ? static_cast<UnitID>(selectedUnits.front()) : primaryUnit();
             for (const auto& row : m_unitRows)
-                if (row && row->getUnitId() == m_selectedUnitIds.front()) { row->beginRename(); return true; }
+                if (row && row->getUnitId() == target) { row->beginRename(); return true; }
         }
-        if (m_selectionKind == SelectionKind::Patterns && m_selectedPatternIds.size() == 1)
+        if (selectionKind() == SelectionKind::Patterns && selectedPatternIds().size() == 1)
             return beginRenameSelectedPattern();
         return false;
     }
@@ -2052,42 +1564,41 @@ bool ArsenalPanel::onKeyEvent(const NUIKeyEvent& event) {
         return true;
     }
 
+    if (isCtrl && event.keyCode == NUIKeyCode::D) return duplicateSelection(event);
+
     // Assign the selected unit to the first unused mixer destination.
     if (isCtrl && event.keyCode == NUIKeyCode::L) {
-        if (!m_trackManager || m_selectedUnitId == 0)
+        const UnitID unitId = primaryUnit();
+        if (!m_trackManager || unitId == 0)
             return false;
-        const auto* unit = m_trackManager->getUnitManager().getUnit(m_selectedUnitId);
+        const auto* unit = m_trackManager->getUnitManager().getUnit(unitId);
         if (!unit)
             return false;
         const std::string destinationName = unit->name.empty() ? "Mixer Channel" : unit->name;
-        assignUnitToFirstFreeInsert(*m_trackManager, m_selectedUnitId, destinationName, unit->color);
+        assignUnitToFirstFreeInsert(*m_trackManager, unitId, destinationName, unit->color);
         return true;
     }
 
     if (event.keyCode == NUIKeyCode::Escape) {
-        m_selectedUnitId = 0;
-        m_selectedUnitIds.clear();
+        const auto& active = m_selectionModel->active();
+        if (active && !ownsSelectionSurface(active->surface)) return false; // another panel's selection owns the keys
         m_unitSelectionAnchor = 0;
-        m_selectedPatternIds.clear();
         m_patternSelectionAnchor = 0;
-        m_selectionKind = SelectionKind::None;
-        m_scenes.setSelectedPatterns({});
-        m_selectionUnitId = 0;
-        m_selectedSteps.clear();
-        syncRowSelection();
-        for (const auto& row : m_unitRows) if (row) row->setStepSelection({});
-        if (m_onSelectedUnitChanged) m_onSelectedUnitChanged(0);
+        const bool wasNotified = m_notifiedUnit != 0;
+        if (active) m_selectionModel->clear(Reason::Key);
+        if (!wasNotified && m_onSelectedUnitChanged) m_onSelectedUnitChanged(0);
         repaint();
         return true;
     }
 
     if (event.keyCode == NUIKeyCode::Delete || event.keyCode == NUIKeyCode::Backspace) {
-        if (m_selectionUnitId != 0 && !m_selectedSteps.empty()) {
+        const UnitID stepUnit = stepOwner();
+        if (stepUnit != 0 && !selectedSteps(stepUnit).empty()) {
             for (const auto& row : m_unitRows) {
-                if (row && row->getUnitId() == m_selectionUnitId && row->onKeyEvent(event)) return true;
+                if (row && row->getUnitId() == stepUnit && row->onKeyEvent(event)) return true;
             }
         }
-        if (!m_selectedPatternIds.empty() || !m_selectedUnitIds.empty()) return confirmDeleteSelection();
+        if (!selectedPatternIds().empty() || !selectedUnitIds().empty()) return confirmDeleteSelection();
         return false;
     }
 

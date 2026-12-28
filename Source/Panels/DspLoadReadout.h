@@ -55,6 +55,21 @@ struct DspLoadReadout {
                static_cast<int>(candidate + 0.5f) != static_cast<int>(lastDrawn + 0.5f);
     }
 
+    enum class RegionName { Full, Short, None };
+    static constexpr float kNameGap = 8.0f; ///< the least room between the region's name and the readout
+
+    /// The meter region names itself at its left edge while the readout sits at its right edge, in one row. When the
+    /// region is narrow the two met ("OUTDSP 0%", 12 Dec 2026): the name gives way, first to its short form, then
+    /// entirely; the readout is the live number, so it always keeps its place. `available` is the row's inner width.
+    static RegionName regionName(float available, float fullWidth, float shortWidth, float readoutWidth) {
+        const float gap = readoutWidth > 0.0f ? kNameGap : 0.0f;
+        if (fullWidth + gap + readoutWidth <= available)
+            return RegionName::Full;
+        if (shortWidth + gap + readoutWidth <= available)
+            return RegionName::Short;
+        return RegionName::None;
+    }
+
     static Level levelFor(float percent) {
         return percent >= kOverloadAt ? Level::Overload : percent >= kBusyAt ? Level::Busy : Level::Normal;
     }

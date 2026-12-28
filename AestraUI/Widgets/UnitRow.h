@@ -1,6 +1,7 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #pragma once
 
+#include "../Graphics/ButtonShape.h"
 #include "NUIComponent.h"
 #include "NUIDragDrop.h"
 #include "UnitManager.h"
@@ -88,6 +89,11 @@ public:
     /** @brief Callback fired after the shared pattern backing this row is edited. */
     std::function<void(Aestra::Audio::PatternID)> m_onPatternEdited;
     std::function<void(Aestra::Audio::UnitID)> m_onStepGestureEnd;
+    std::function<void(Aestra::Audio::UnitID)> m_onRestartPlugin;
+    void showPluginStopped() { // read each frame: a plugin crashes on its own time
+        const auto plugin = m_manager.getUnitPlugin(m_unitId);
+        m_nameLabel->setStopped(plugin && plugin->isCrashed(), m_isSelected);
+    }
     /** @brief Callback used to open the full Piano Roll editor. */
     std::function<void(Aestra::Audio::PatternID, Aestra::Audio::UnitID)> m_onOpenPatternEditor;
     /** @brief Callback fired when the unit name is renamed. */
@@ -97,7 +103,7 @@ public:
     std::function<void(Aestra::Audio::UnitID)> m_onDeleteUnit;
     std::function<void(const std::string&)> m_onNotify;
     /** @brief Callback fired when the unit is duplicated via context menu. */
-    std::function<void(Aestra::Audio::UnitID)> m_onDuplicateUnit;
+    std::function<void(Aestra::Audio::UnitID, bool withNotes)> m_onDuplicateUnit;
     std::function<bool()> m_hasMultipleSelection;
     std::function<std::vector<Aestra::Audio::UnitID>()> m_getSelectedUnitIds;
     std::function<void(Aestra::Audio::UnitID, Aestra::Audio::UnitGroup)> m_onMoveSelectedToGroup;
@@ -115,13 +121,15 @@ public:
     void setOnPatternEdited(std::function<void(Aestra::Audio::PatternID)> cb) { m_onPatternEdited = cb; }
     /** @brief Called when a press on the step grid is released (a pad was pressed and let go on this row). */
     void setOnStepGestureEnd(std::function<void(Aestra::Audio::UnitID)> cb) { m_onStepGestureEnd = cb; }
+    /** @brief Called when "Restart" is pressed on a row whose plugin crashed. */
+    void setOnRestartPlugin(std::function<void(Aestra::Audio::UnitID)> cb) { m_onRestartPlugin = std::move(cb); }
     // The pattern and the unit whose row asked: the piano roll opens on that unit's notes, not the pattern's first unit.
     void setOnOpenPatternEditor(std::function<void(Aestra::Audio::PatternID, Aestra::Audio::UnitID)> cb) { m_onOpenPatternEditor = cb; }
     void setOnRenameUnit(std::function<void(Aestra::Audio::UnitID, const std::string&)> cb) { m_onRenameUnit = cb; }
     void setOnDeleteUnit(std::function<void(Aestra::Audio::UnitID)> cb) { m_onDeleteUnit = cb; }
     /// A short line to tell the user what an action just did ("Created Drum Bus with 3 sounds"): the app shows it as a toast.
     void setOnNotify(std::function<void(const std::string&)> cb) { m_onNotify = std::move(cb); }
-    void setOnDuplicateUnit(std::function<void(Aestra::Audio::UnitID)> cb) { m_onDuplicateUnit = cb; }
+    void setOnDuplicateUnit(std::function<void(Aestra::Audio::UnitID, bool withNotes)> cb) { m_onDuplicateUnit = cb; }
     void setHasMultipleSelection(std::function<bool()> cb) { m_hasMultipleSelection = std::move(cb); }
     void setGetSelectedUnitIds(std::function<std::vector<Aestra::Audio::UnitID>()> cb) {
         m_getSelectedUnitIds = std::move(cb);
@@ -373,6 +381,7 @@ private:
     void applyClickSelection(int step, bool additive); // click / shift-click select
     void applyRangeSelection(int firstStep, int lastStep); // select painted range
     void notifyStepSelectionChanged();
+    void showControlHints(const NUIMouseEvent& event); // UnitRowRouting.cpp
     void duplicateSelection(); // Ctrl+D: copy selection just after its occupied span
     void deleteSelection();    // Delete/Backspace: remove every selected step
     void moveSelection(int stepDelta);         // Left/Right: move selected notes (per-step, cascading)

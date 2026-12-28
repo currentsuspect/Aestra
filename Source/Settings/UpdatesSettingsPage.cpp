@@ -310,6 +310,13 @@ void UpdatesSettingsPage::onRender(AestraUI::NUIRenderer& renderer) {
             break;
         case InstallPhase::Idle:
         default:
+            if (m_notifier->installMode() == UpdateInstallMode::ManualDownload) {
+                // An AppImage cannot replace itself (it is one read-only file): the page says so and sends them to the site.
+                headline = "Aestra " + result.manifest.version + " is out";
+                detail = "This copy cannot update itself. Download the new version from aestra.studio.";
+                m_installButton->setText("Download");
+                break;
+            }
             headline = "Install " + result.manifest.version;
             detail = "Downloads " + updateSizeText(result.manifest.size) + ", checks it, then asks you to restart.";
             m_installButton->setText("Download and install");

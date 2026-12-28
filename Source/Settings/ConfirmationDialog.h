@@ -3,8 +3,10 @@
 
 #include "NUIComponent.h"
 #include "NUICoreWidgets.h"
+#include "HistorySheet.h"
 #include <functional>
 #include <string>
+#include <vector>
 
 namespace Aestra {
 
@@ -57,6 +59,11 @@ public:
      */
     void showConfirm(const std::string& title, const std::string& message, const std::string& confirmLabel,
                      ResponseCallback callback);
+    /// Adds a "Don't ask me again" box to the confirm being shown (call right after showConfirm). @p remember runs
+    /// when the user confirms with the box ticked; cancelling remembers nothing. Space ticks it too.
+    void offerDontAskAgain(std::function<void()> remember);
+    AestraUI::NUIRect dontAskAgainRect() { calculateLayout(); return m_dontAskRect; }
+    bool dontAskAgainTicked() const { return m_dontAskTicked; }
 
     /**
      * @brief Show the four-answer version switch prompt (SPEC-017 scope 5)
@@ -82,6 +89,22 @@ public:
      * @brief Get the last response (None if dialog still open)
      */
     DialogResponse getResponse() const { return m_response; }
+
+    /// One unsaved step as the close prompt lists it.
+    struct HistoryStep {
+        std::string label;
+        std::string clock;  ///< "20:46", empty when unknown
+    };
+    /// The history line under the sentence (canvas 9DiuPEuniZKskvFKSMqJQJ): the unsaved steps ending at now, and the
+    /// last few listed by name. Set before show(); hide() clears it. Unsaved prompts only.
+    void setHistory(AestraUI::HistorySheet::Line line, std::vector<HistoryStep> recentNewestFirst);
+    /// The words on the three answers (defaults: "Don't save", "Keep working", "Save").
+    void setLabels(const std::string& dontSave, const std::string& cancel, const std::string& save);
+    /// Where an answer's button is, laid out for the current bounds (tests click these, not copied geometry).
+    AestraUI::NUIRect buttonRect(DialogResponse response);
+    /// Where the i-th listed history row is drawn, or an empty rect when it does not fit (tests check the list
+    /// never runs under the answers).
+    AestraUI::NUIRect historyRowRect(size_t i);
     
 private:
     std::string m_title;
@@ -93,6 +116,31 @@ private:
     std::string m_confirmLabel{"Delete"};
     bool m_isVersionMode{false};
     
+    std::string m_dontSaveLabel{"Don't save"};
+    std::string m_cancelLabel{"Keep working"};
+    std::string m_saveLabel{"Save"};
+    bool m_hasHistory{false};
+    AestraUI::HistorySheet::Line m_line;
+    std::vector<HistoryStep> m_recent;
+    // Wrapped with the renderer at the last paint (no bleed); layout reuses them for hit tests.
+    std::vector<std::string> m_titleLines;
+    AestraUI::NUIRect m_closeRect;
+    AestraUI::NUIRect m_lineBand;
+    float m_titleY{0.0f};
+    float m_messageY{0.0f};
+    float m_listY{0.0f};
+    float m_dividerY{0.0f};
+    /// History rows that fit between the line and the footer. A short window clamps the sheet, so the
+    /// prose list must not run under the answers; the count itself is already in the message.
+    size_t m_visibleRecent{0};
+    bool m_closeHovered{false};
+    std::function<void()> m_rememberAnswer; ///< set only while a "Don't ask me again" box is offered
+    bool m_dontAskTicked{false};
+    bool m_dontAskHovered{false};
+    bool m_dontAskPressed{false};
+    AestraUI::NUIRect m_dontAskRect;
+    bool m_keyboardFocus{false};  ///< the focus ring shows only after Left/Right, never as a resting outline
+
     // Button hover states
     bool m_saveHovered;
     bool m_dontSaveHovered;
@@ -113,6 +161,7 @@ private:
     AestraUI::NUIRect m_cancelButtonRect;
     AestraUI::NUIRect m_dialogRect;
     float m_messageCentreY = 0.0f; // the message line (and its dot) centre on this
+    std::vector<std::string> m_messageLines; // wrapped/paragraphed message lines
 
     void handleResponse(DialogResponse response);
     void calculateLayout();

@@ -427,6 +427,44 @@ int runSnapshotCycleTests() {
     return 0;
 }
 
+// A project brings its sends with their saved ids. A send added afterwards must not get one of them:
+// both would then answer to the same id, and editing the sidechain would move the reverb send.
+int runLoadedSendIdentityTests() {
+    const auto send = [](uint64_t id, uint32_t target) {
+        Aestra::Audio::AudioRoute route;
+        route.sendId = id;
+        route.targetChannelId = target;
+        return route;
+    };
+    {
+        Aestra::Audio::TrackManager tm;
+        auto* channel = tm.addChannel("Kick");
+        channel->addSend(send(1, 10)); // as the project reader does
+        channel->addSend(send(0, 2));  // as "add a send" does
+        const auto sends = channel->getSends();
+        require(sends[0].sendId == 1 && sends[1].sendId != 1, "a send added after loading has its own id");
+        auto edited = sends[1];
+        edited.gain = 0.25f;
+        channel->setSend(sends[1].sendId, edited);
+        require(channel->getSends()[0].gain != 0.25f && channel->getSends()[1].gain == 0.25f,
+                "editing the new send leaves the loaded one alone");
+    }
+    {
+        // Files saved while ids could repeat: they load with the clash resolved.
+        Aestra::Audio::TrackManager tm;
+        auto* channel = tm.addChannel("Kick");
+        channel->addSend(send(1, 10));
+        channel->addSend(send(1, 2));
+        require(channel->getSends()[0].sendId != channel->getSends()[1].sendId, "a repeated saved id is not kept");
+        channel->replaceSends({send(7, 10), send(7, 2), send(0, 3)});
+        const auto sends = channel->getSends();
+        require(sends[0].sendId == 7 && sends[1].sendId != 7 && sends[2].sendId != 7 &&
+                    sends[1].sendId != sends[2].sendId,
+                "replacing the sends keeps every id different");
+    }
+    return 0;
+}
+
 } // namespace
 
 int main() {
@@ -459,6 +497,9 @@ int main() {
         if (int rc = runChannelDeletionRoutingTests(tm); rc != 0) {
             return rc;
         }
+    }
+    if (int rc = runLoadedSendIdentityTests(); rc != 0) {
+        return rc;
     }
     if (int rc = runSnapshotCycleTests(); rc != 0) {
         return rc;

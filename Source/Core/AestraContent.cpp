@@ -24,6 +24,7 @@ constexpr int kCountInStartupFrameLimit = 60;
 #include "../AestraUI/Widgets/UIMixerInspector.h"
 #include "../AestraUI/Widgets/UIMixerPanel.h"
 #include "TakesPanel.h"
+#include "Models/EditingUnit.h"
 #include "ArsenalPanel.h"
 #include "Models/ProjectReset.h"
 #include "AudioGraphBuilder.h"
@@ -62,6 +63,7 @@ constexpr int kCountInStartupFrameLimit = 60;
 #include "TransportBar.h"
 #include "UISurfaceResolution.h"
 #include "DockedRailWidths.h"
+#include "DividerCoverage.h"
 
 // App includes
 #include "../App/ServiceLocator.h"
@@ -261,13 +263,14 @@ AestraContent::~AestraContent() {
     // TrackManager may be shared outside this component; clear the stored owner callbacks before member teardown.
     if (m_trackManager) {
         m_trackManager->setStopPreviewCallback(nullptr);
-        m_trackManager->setOnTakeCommitted(nullptr);
+        releaseRecordCallbacks();
     }
 
-    // Cancel any running plugin scan to prevent callbacks from accessing dead pointers
+    // Cancel any running plugin scan, wake pending approvals, and join the
+    // scanner thread before content teardown; drop any stale queued UI work.
     auto& pm = Aestra::Audio::PluginManager::getInstance();
-    pm.getScanner().cancelScan();
-    // Note: PluginManager's destructor will join the scan thread
+    pm.getScanner().cancelAndJoin();
+    clearMainThreadTasks();
 
     // Clean up temporary audition files
     for (const auto& file : m_tempFiles) {
@@ -349,7 +352,9 @@ Aestra::UISurfaceGeometry AestraContent::panelPreference(Audio::ViewType view) c
 
 void AestraContent::savePanelPreference(Audio::ViewType view, const Aestra::UISurfaceGeometry& preference) {
     if (auto* store = surfaceStore()) {
-        store->setSurfaceGeometry(floatingPanelSpec(view).storeKey, preference);
+        // Under the mouse it changes with every move, and a save waits for the disk: onUpdate() saves once at the end.
+        if (AestraUI::NUIComponent::isPointerButtonHeld()) store->setSurfaceGeometryLater(floatingPanelSpec(view).storeKey, preference);
+        else store->setSurfaceGeometry(floatingPanelSpec(view).storeKey, preference);
     }
 }
 
@@ -482,7 +487,6 @@ AestraContent::AestraContent()
     setupArsenalPanels();
     setupHistoryAndTakesPanels();
 
-
     // Create Focus Toggle Buttons
     auto& theme = AestraUI::NUIThemeManager::getInstance();
     const auto& themeProps = theme.getCurrentTheme();
@@ -491,30 +495,7 @@ AestraContent::AestraContent()
                                  WorkspaceFocusModel::kSegmentLabels.end()));
     m_viewToggle->setCornerRadius(themeProps.radiusL);             // tokenized: 12.0
     m_viewToggle->setAccentColor(theme.getColor("primary"));        // tokenized: theme accent
-    m_viewToggle->setOnSelectionChanged([this](size_t index) {
-        ViewFocus newFocus = WorkspaceFocusModel::focusForSegmentIndex(index);
-
-        // What the producer can see at the moment of the click, before the switch moves anything: the request is
-        // about the panels on screen, not about remembered-open flags a hidden workspace (Audition) left behind.
-        const bool pianoRollOpen = isViewOpen(Audio::ViewType::PianoRoll);
-        const bool arsenalOpen = isViewOpen(Audio::ViewType::Sequencer);
-
-        // This callback is the user's click: setViewFocus() mirrors programmatic switches into the tabs with
-        // syncSelectedIndex(), which does not land here, so a mode change alone never opens a panel.
-        setViewFocus(newFocus);
-
-        switch (WorkspaceFocusModel::panelRequestForTabClick(newFocus, pianoRollOpen, arsenalOpen)) {
-        case WorkspaceFocusModel::TabPanelRequest::ShowArsenal:
-            setArsenalPanelVisible(true); // opens it, or raises it when it is open but covered
-            break;
-        case WorkspaceFocusModel::TabPanelRequest::HideArsenalPanels:
-            setViewOpen(Audio::ViewType::PianoRoll, false); // the piano roll is an Arsenal editor, not a workspace
-            setArsenalPanelVisible(false);
-            break;
-        case WorkspaceFocusModel::TabPanelRequest::None:
-            break;
-        }
-    });
+    m_viewToggle->setOnSelectionChanged([this](size_t index) { chooseWorkspace(WorkspaceFocusModel::focusForSegmentIndex(index)); });
 
     // Initialize with Timeline mode as default (panel closed)
     m_viewToggle->setSelectedIndex(1); // Select "Timeline"
@@ -540,8 +521,8 @@ AestraContent::AestraContent()
     // Status toast: topmost but mouse-transparent (no handlers), so it never
     // steals clicks from the panels beneath it.
     m_notificationToast = std::make_shared<AestraUI::NotificationToast>();
-    m_notificationToast->setVisible(false);
-    m_overlayLayer->addChild(m_notificationToast);
+    m_notificationToast->setVisible(false); m_notificationToast->setClock([] { return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count(); });
+    m_notificationToast->setAlwaysOnTop(true); m_overlayLayer->addChild(m_notificationToast); // above plugin windows
 
     // Initialize preview engine
     m_previewEngine = std::make_unique<PreviewEngine>();
@@ -549,7 +530,7 @@ AestraContent::AestraContent()
         m_audioEngine->setPreviewEngine(m_previewEngine.get());
     }
     m_previewIsPlaying = false;
-    m_previewDuration = 8.0;
+    m_previewDuration = AestraUI::PreviewWindow::kSpanSeconds;
 
     // Add Transport Bar LAST to ensure it renders on top of sidebars (Z-Order Fix)
     if (m_transportBar) {
@@ -561,7 +542,7 @@ AestraContent::AestraContent()
 
 void AestraContent::setupTrackManagerUI() {
     // Create track manager UI (add to workspace)
-    m_trackManagerUI = std::make_shared<TrackManagerUI>(m_trackManager);
+    m_trackManagerUI = std::make_shared<TrackManagerUI>(m_trackManager); m_trackManagerUI->setSelectionModel(&m_selectionModel); // one selection (spec slice 2)
     m_playbackContext->setUiPatternMirror([this](bool patternMode) {
         if (m_trackManagerUI) {
             m_trackManagerUI->setPatternMode(patternMode);
@@ -586,41 +567,29 @@ void AestraContent::setupTrackManagerUI() {
     });
 
     // Wire up TrackManagerUI internal toggles to centralized authority (v3.1)
+    m_trackManagerUI->setOnImportFailed([this](const std::string& message) { showToast(message); }); m_trackManagerUI->setOnProjectDropped([this](const std::string& path) { if (onOpenProjectRequested) onOpenProjectRequested(path); }); wireMidiDrops();
     m_trackManagerUI->setOnToggleMixer([this]() { toggleView(Audio::ViewType::Mixer); });
     m_trackManagerUI->setOnTogglePianoRoll([this]() { toggleView(Audio::ViewType::PianoRoll); });
-    m_trackManagerUI->setOnOpenPatternInPianoRoll([this](PatternID patternId) { openPatternInPianoRoll(patternId); });
+    m_trackManagerUI->setOnOpenPatternInPianoRoll(
+        [this](PatternID patternId, double openedFromBeat) { openPatternInPianoRoll(patternId, 0, openedFromBeat); });
     m_trackManagerUI->setOnOpenAudioClipEditor([this](ClipInstanceID clipId) { openAudioClipEditor(clipId); });
+    m_trackManagerUI->setLetterKeysTaken([this]() { return m_musicalTyping.isEnabled() || (m_pianoRollPanel && m_pianoRollPanel->isVisible()); }); // S, O are notes then
     m_trackManagerUI->setOnBounceInPlace([this](const std::vector<ClipInstanceID>& ids) { bounceClipsInPlace(ids); });
     m_trackManagerUI->setOnToggleSequencer([this]() { toggleView(Audio::ViewType::Sequencer); });
     m_trackManagerUI->setOnTogglePlaylist([this]() { toggleView(Audio::ViewType::Playlist); });
     m_trackManagerUI->setOnLoopPresetChanged([this](int preset) {
-        if (!m_audioEngine)
-            return;
-        if (preset == 0) {
-            m_audioEngine->setLoopEnabled(false);
-            if (m_trackManager) {
-                m_trackManager->setTransportLoopRegion(0.0, 0.0, false);
-            }
-        }
+        if (preset == 0 && m_playbackContext) m_playbackContext->setTimelineLoopZone(0.0, 0.0);
     });
+    // The timeline loop goes through the playback context authority (its one writer), the
+    // same path the piano roll's ruler zone uses in song mode.
     m_trackManagerUI->setOnLoopRegionUpdate([this](double startBeat, double endBeat) {
-        if (!m_audioEngine) {
-            return;
-        }
-        m_audioEngine->setLoopRegion(startBeat, endBeat);
-        m_audioEngine->setLoopEnabled(endBeat > startBeat);
-        if (m_trackManager) {
-            m_trackManager->setTransportLoopRegion(startBeat, endBeat, endBeat > startBeat);
+        if (m_playbackContext) {
+            m_playbackContext->setTimelineLoopZone(startBeat, endBeat);
         }
     });
     m_trackManagerUI->setOnSelectionMade([this](double startBeat, double endBeat) {
-        if (!m_audioEngine) {
-            return;
-        }
-        m_audioEngine->setLoopRegion(startBeat, endBeat);
-        m_audioEngine->setLoopEnabled(endBeat > startBeat);
-        if (m_trackManager) {
-            m_trackManager->setTransportLoopRegion(startBeat, endBeat, endBeat > startBeat);
+        if (m_playbackContext) {
+            m_playbackContext->setTimelineLoopZone(startBeat, endBeat);
         }
     });
 
@@ -665,6 +634,7 @@ void AestraContent::setupTrackManagerUI() {
 
             size_t newIdx = m_auditionEngine->getQueue().size() - 1;
             m_auditionEngine->jumpToTrack(newIdx);
+            claimAuditionPreview();
             m_auditionEngine->play();
 
             setViewFocus(ViewFocus::Audition);
@@ -697,6 +667,7 @@ void AestraContent::setupTrackManagerUI() {
 
             size_t newIdx = m_auditionEngine->getQueue().size() - 1;
             m_auditionEngine->jumpToTrack(newIdx);
+            claimAuditionPreview();
             m_auditionEngine->play();
 
             setViewFocus(ViewFocus::Audition);
@@ -727,7 +698,16 @@ void AestraContent::setupTransportBar() {
     m_transportBar->setOnStop([this](bool hardStop) {
         clearPendingCountIn();
         stopFromCurrentFocus(hardStop);
-        stopSoundPreview();
+        stopSoundPreview(); // the browser-owned voice, if any
+        // Transport Stop also silences a clip loop owning the preview player (its panel poll only stops clip
+        // playback when the SONG starts, so nothing else would silence it here).
+        if (m_previewOwnership.current() == PreviewOwner::ClipEditor) {
+            m_previewOwnership.release(PreviewOwner::ClipEditor);
+            if (m_audioClipEditorPanel)
+                m_audioClipEditorPanel->onClipPlaybackTakenOver();
+            if (m_previewEngine)
+                m_previewEngine->stop();
+        }
     });
     m_transportBar->setOnRecord([this](bool recording) {
         if (!m_trackManager) {
@@ -736,11 +716,11 @@ void AestraContent::setupTransportBar() {
         const bool isRecordArmed = m_trackManager->isRecordArmed();
         // Nothing to record on: say so and don't arm. Arming first would set the record-armed flag with no
         // track to capture, so a later press on a new track would toggle it back off instead of recording.
-        if (recording && !m_trackManager->hasArmedTracks()) {
+        if (recording && !m_trackManager->hasArmedTracks() && !canRecordNotes()) {
             if (m_trackManager->getTrackCount() == 0) {
-                showToast("No tracks — there is nothing to record onto. Add a track and arm it.");
+                showToast("No tracks: there is nothing to record onto. Add a track and arm it.");
             } else {
-                showToast("No armed tracks — recording will capture nothing. Arm a track in the playlist.");
+                showToast("No armed tracks: recording will capture nothing. Arm a track in the playlist.");
             }
             return;
         }
@@ -770,7 +750,7 @@ void AestraContent::setupTransportBar() {
     m_transportBar->setOnMetronomeToggle([this](bool enabled) {
         if (m_trackManager) m_trackManager->enableMetronome(enabled);
     });
-    m_transportBar->setOnLoopRecordToggle([this](bool on) { if (m_trackManager) m_trackManager->setLoopRecordEnabled(on); });
+    wireRecordAids();
     m_transportBar->setOnCountInToggle([this](bool enabled) {
         m_countInEnabled = enabled;
         if (!enabled) {
@@ -813,14 +793,14 @@ void AestraContent::setupBrowserPanels() {
     // Browser toggle removed - browser content now starts directly with search/navigation
 
     // Create file browser (add to workspace)
-    m_fileBrowser = std::make_shared<AestraUI::FileBrowser>();
+    m_fileBrowser = std::make_shared<AestraUI::FileBrowser>(); m_fileBrowser->setSelectionModel(&m_selectionModel); // browser rows (slice 3)
     m_fileBrowser->setOnFileOpened([this](const AestraUI::FileItem& file) {
         AESTRA_LOG_DEBUG("File opened: " + file.path);
         if (file.type == AestraUI::FileType::ProjectFile) { // a project opens as a project, never as a sample
             if (onOpenProjectRequested) onOpenProjectRequested(file.path);
-            return;
-        }
-        loadSampleIntoSelectedTrack(file.path);
+        } else if (file.type == AestraUI::FileType::MidiFile) {
+            importMidiFile(file.path);
+        } else loadSampleIntoSelectedTrack(file.path);
     });
     m_fileBrowser->setOnSoundPreview([this](const AestraUI::FileItem& file) {
         AESTRA_LOG_DEBUG("Sound preview requested: " + file.path);
@@ -868,7 +848,7 @@ void AestraContent::setupBrowserPanels() {
     // Scan: one path for the library's Scan button and the finders' "Scan for plugins" (AestraContentPluginCatalog.cpp).
     m_pluginBrowser->setOnScanRequested([this]() { scanPlugins(); });
 
-    // Plugin load callback (double-click)
+    // Plugin load callback (single click)
     m_pluginBrowser->setOnPluginLoadRequested([this](const AestraUI::PluginListItem& plugin) {
         AESTRA_LOG_DEBUG("Plugin load requested: " + plugin.name + " (" + plugin.typeName + ")");
         if (plugin.typeName == "Effect") {
@@ -892,13 +872,9 @@ void AestraContent::setupBrowserPanels() {
     // The Add button follows the mode: a sampler row in the Arsenal, a placement on the arrangement in the Timeline.
     m_previewPanel->setAddAction(
         [this]() { return std::string(WorkspaceFocusModel::previewAddLabel(WorkspaceFocusModel::previewAddTarget(m_viewFocus))); },
-        [this](const AestraUI::FileItem& f) {
-            if (WorkspaceFocusModel::previewAddTarget(m_viewFocus) == WorkspaceFocusModel::PreviewAddTarget::Timeline)
-                loadSampleIntoSelectedTrack(f.path);
-            else
-                addSampleToArsenal(f.path);
-        });
+        [this](const AestraUI::FileItem& f) { addSoundWhereYouAre(f.path); });
     m_previewPanel->setOnAutoPlayChanged([this](bool on) { if (m_fileBrowser) m_fileBrowser->setAutoPreviewEnabled(on); });
+    wireFollowTempo();
     m_workspaceLayer->addChild(m_previewPanel);
 
     // Link file selection to preview panel
@@ -908,6 +884,7 @@ void AestraContent::setupBrowserPanels() {
             m_previewPanel->setFile(file.type == AestraUI::FileType::ProjectFile ? nullptr : &file); // nothing to audition in a project
             const bool filesTabActive = !m_browserToggle || m_browserToggle->getSelectedIndex() == 0;
             m_previewPanel->setVisible(filesTabActive && m_previewPanel->hasFileSelection());
+            m_fileBrowser->setPreviewHasLoop(previewLoop(file.path).has_value());
         }
         onResize(static_cast<int>(getBounds().width), static_cast<int>(getBounds().height));
     });
@@ -921,14 +898,11 @@ void AestraContent::setupBrowserPanels() {
     });
 
     // Create pattern browser panel (add to workspace, side panel)
-    m_patternBrowser = std::make_shared<PatternBrowserPanel>(m_trackManager.get());
+    m_patternBrowser = std::make_shared<PatternBrowserPanel>(m_trackManager.get()); m_patternBrowser->setSelectionModel(&m_selectionModel); // slice 3
     m_patternBrowser->setOnPatternSelected([this](PatternID patternId) {
         AESTRA_LOG_TRACE("Pattern selected: " + std::to_string(patternId.value));
         const UnitID editingUnit = resolveEditingUnitForPattern(patternId);
-        if (m_sequencerPanel) {
-            m_sequencerPanel->setActivePattern(patternId);
-            m_sequencerPanel->setSelectedUnit(editingUnit);
-        }
+        if (m_sequencerPanel) { m_patternFromBrowser = true; m_sequencerPanel->setActivePattern(patternId); m_patternFromBrowser = false; } // no unit (decision 2)
         if (m_pianoRollPanel) {
             m_pianoRollPanel->setEditingUnit(editingUnit);
             m_pianoRollPanel->loadPattern(patternId);
@@ -966,6 +940,7 @@ void AestraContent::setupBrowserPanels() {
         m_auditionEngine->addToQueue(filePath);
         const size_t newIndex = m_auditionEngine->getQueue().empty() ? 0 : (m_auditionEngine->getQueue().size() - 1);
         m_auditionEngine->jumpToTrack(newIndex);
+        claimAuditionPreview();
         m_auditionEngine->play();
     });
     m_patternBrowser->setOnClipPlaceOnTimelineRequested(
@@ -985,7 +960,7 @@ void AestraContent::setupBrowserPanels() {
         if (m_browserToggle) {
             m_browserToggle->setSelectedIndex(0);
         }
-        m_fileBrowser->selectFile(filePath);
+        m_fileBrowser->selectFile(filePath); m_fileBrowser->claimRowSelection(); // the revealed row is the one selection
     });
     m_workspaceLayer->addChild(m_patternBrowser);
     m_fileBrowser->registerContentView(AestraUI::FileBrowser::BrowserNavAction::Patterns, m_patternBrowser);
@@ -994,7 +969,7 @@ void AestraContent::setupBrowserPanels() {
 void AestraContent::setupMixerPanels() {
     // Create panels (add to overlay)
     m_mixerPanel = std::make_shared<MixerPanel>(m_trackManager);
-    m_mixerPanel->setVisible(false);
+    m_mixerPanel->setVisible(false); if (auto vm = m_mixerPanel->getViewModel()) vm->setSelectionModel(&m_selectionModel); // a channel is one selection with its track (slice 3)
     m_mixerPanel->setOnClose([this]() { setViewOpen(Audio::ViewType::Mixer, false); }); // close, never toggle: a covered panel's toggle raises it
     if (const auto mixerUI = m_mixerPanel->getMixerUI()) {
         wireMixerFinder(*mixerUI); // catalog refresh, Recent/Favorites, the full list (AestraContentPluginCatalog.cpp)
@@ -1033,51 +1008,30 @@ void AestraContent::setupMixerPanels() {
     m_routingMapPanel->setOnCollapse([this]() {
         setViewFocus(m_previousViewFocus);
     });
-    m_routingMapPanel->setOnRerouteMain([this](uint32_t sourceId, uint32_t targetId) {
-        if (m_mixerPanel) {
-            if (auto vm = m_mixerPanel->getViewModel()) {
-                vm->setMainOutputDestination(sourceId, targetId);
-            }
-        }
+    // Every edit goes through the mixer's view model: undoable, and checked against loops.
+    const auto mixer = [this]() { return m_mixerPanel ? m_mixerPanel->getViewModel() : nullptr; };
+    m_routingMapPanel->setOnRerouteMain([mixer](uint32_t sourceId, uint32_t targetId) {
+        if (auto vm = mixer()) vm->setMainOutputDestination(sourceId, targetId);
     });
-    m_routingMapPanel->setOnAddSend([this](uint32_t sourceId, uint32_t targetId, bool sidechainOnly) {
-        if (m_mixerPanel) {
-            if (auto vm = m_mixerPanel->getViewModel()) {
-                // sidechainOnly is part of the route itself now (Contract D2) —
-                // no post-append positional flip.
-                vm->addSend(sourceId, targetId, sidechainOnly);
-            }
-        }
+    m_routingMapPanel->setOnAddSend([mixer](uint32_t sourceId, uint32_t targetId, bool sidechainOnly) {
+        if (auto vm = mixer()) vm->addSend(sourceId, targetId, sidechainOnly); // sidechainOnly is part of the route (Contract D2)
     });
-    m_routingMapPanel->setOnNodeMuteToggle([this](uint32_t channelId) {
-        if (m_mixerPanel) {
-            if (auto vm = m_mixerPanel->getViewModel()) {
-                vm->toggleMute(channelId);
-            }
-        }
+    m_routingMapPanel->setOnRetargetSend([mixer](uint32_t channelId, uint64_t sendId, uint32_t targetId) {
+        if (auto vm = mixer()) vm->setSendDestination(channelId, sendId, targetId);
     });
-    m_routingMapPanel->setOnNodeSoloToggle([this](uint32_t channelId) {
-        if (m_mixerPanel) {
-            if (auto vm = m_mixerPanel->getViewModel()) {
-                vm->toggleSolo(channelId);
-            }
-        }
+    m_routingMapPanel->setOnNodeMuteToggle([mixer](uint32_t channelId) {
+        if (auto vm = mixer()) vm->toggleMute(channelId);
     });
-    m_routingMapPanel->setOnRemoveSend([this](uint32_t channelId, uint64_t sendId) {
-        if (m_mixerPanel) {
-            if (auto vm = m_mixerPanel->getViewModel()) {
-                vm->removeSend(channelId, sendId);
-            }
-        }
+    m_routingMapPanel->setOnNodeSoloToggle([mixer](uint32_t channelId) {
+        if (auto vm = mixer()) vm->toggleSolo(channelId);
     });
-    m_routingMapPanel->setOnEditSendLevel([this](uint32_t channelId, uint64_t sendId, float newDb) {
-        if (m_mixerPanel) {
-            if (auto vm = m_mixerPanel->getViewModel()) {
-                float linearGain = (newDb <= -144.0f) ? 0.0f : std::pow(10.0f, newDb / 20.0f);
-                vm->setSendLevel(channelId, sendId, linearGain);
-            }
-        }
+    m_routingMapPanel->setOnRemoveSend([mixer](uint32_t channelId, uint64_t sendId) {
+        if (auto vm = mixer()) vm->removeSend(channelId, sendId);
     });
+    m_routingMapPanel->setOnEditSendLevel([mixer](uint32_t channelId, uint64_t sendId, float newDb) {
+        if (auto vm = mixer()) vm->setSendLevel(channelId, sendId, newDb <= -144.0f ? 0.0f : std::pow(10.0f, newDb / 20.0f));
+    });
+    m_routingMapPanel->setPlatformBridge(m_platformBridge);
     m_overlayLayer->addChild(m_routingMapPanel);
 
     // The inspector's "Show in routing graph" link opens the full routing map (the minimap that used to do this is gone).
@@ -1091,8 +1045,9 @@ void AestraContent::setupMixerPanels() {
 }
 
 void AestraContent::setupPianoRollPanel() {
-    m_pianoRollPanel = std::make_shared<PianoRollPanel>(m_trackManager);
+    m_pianoRollPanel = std::make_shared<PianoRollPanel>(m_trackManager); m_pianoRollPanel->setSelectionModel(&m_selectionModel); // notes (slice 4)
     m_pianoRollPanel->setPlaybackContext(m_playbackContext.get());
+    m_pianoRollPanel->setOnShowToast([this](const std::string& message) { showToast(message); });
     if (m_audioEngine) {
         m_pianoRollPanel->setAudioEngine(m_audioEngine);
     }
@@ -1128,16 +1083,17 @@ void AestraContent::setupPianoRollPanel() {
             m_trackManagerUI->refreshTracks();
             m_trackManagerUI->invalidateCache();
         }
+        if (m_trackManager && m_trackManager->isPlaying()) m_trackManager->patternContentEdited();
         updatePatternLoopLength(patternId);
     });
     m_pianoRollPanel->setOnEditingUnitChanged([this](UnitID unitId) {
         // The Piano Roll's own unit switcher changed the editing unit — route it
         // through the Arsenal's selection choke point so hardware MIDI, musical
         // typing, and the Arsenal highlight all follow the same unit.
-        if (m_sequencerPanel) {
-            m_sequencerPanel->setSelectedUnit(unitId);
-        }
+        if (m_sequencerPanel) m_sequencerPanel->setSelectedUnit(unitId);
     });
+    // Its pattern menu too: the Arsenal's active pattern is what plays, and it switches playback at the same beat.
+    m_pianoRollPanel->setOnPatternChosen([this](PatternID id) { if (m_sequencerPanel) { m_sequencerPanel->setSelectedUnit(m_pianoRollPanel->getEditingUnitId()); m_sequencerPanel->setActivePattern(id); } });
     m_pianoRollPanel->setOnClose([this]() {
         m_pianoRollPanel->savePattern();
         setViewOpen(Audio::ViewType::PianoRoll, false);
@@ -1155,7 +1111,7 @@ void AestraContent::setupArsenalPanels() {
 
     // Create Arsenal panel
     m_sequencerPanel = std::make_shared<ArsenalPanel>(m_trackManager);
-    m_sequencerPanel->setPatternBrowser(m_patternBrowser.get());
+    m_sequencerPanel->setSelectionModel(&m_selectionModel); m_sequencerPanel->setPatternBrowser(m_patternBrowser.get());
     m_sequencerPanel->setOnPreferredHeightChanged([this](float preferredHeight) {
         if (!m_sequencerPanel) {
             return;
@@ -1350,7 +1306,7 @@ void AestraContent::setupArsenalPanels() {
         setDirty(true);
     });
     m_audioClipEditorPanel->setOnDragEnd([this]() { m_sampleEditorDragging = false; });
-    m_audioClipEditorPanel->setMinimumPanelSize(660.0f, 520.0f);
+    m_audioClipEditorPanel->setMinimumPanelSize(480.0f, 320.0f); // the sample editor's: they share one size
     m_audioClipEditorPanel->setOnResizeMove([this](const AestraUI::NUIRect& proposed) {
         m_sampleEditorRect = clampRectToAllowed(proposed, computePlacementRegion());
         if (m_audioClipEditorPanel)
@@ -1440,7 +1396,7 @@ void AestraContent::setupArsenalPanels() {
             loadSampleIntoUnitAsync(targetUnit, samplePath, false);
         });
     });
-    wireEmptySoundNotice();
+    wireEmptySoundNotice(); wirePluginRestart();
     m_sequencerPanel->setOnUnitAdded([this](UnitID) { applyKeySurfaceEvent(WorkspaceFocusModel::KeySurfaceEvent::UnitAdded); }); // F2 and Delete act on the new row
     m_sequencerPanel->setOnRequestSampleEditor([this](UnitID id) {
         if (!m_trackManager) return;
@@ -1450,14 +1406,8 @@ void AestraContent::setupArsenalPanels() {
     });
     m_sequencerPanel->setOnPluginDropped([this](const std::string& pluginId) { return loadInstrumentToArsenal(pluginId); });
     m_sequencerPanel->setOnPluginDroppedToUnit([this](UnitID unitId, const std::string& pluginId) { return loadInstrumentIntoArsenalUnit(unitId, pluginId); });
-    m_sequencerPanel->setOnSampleDroppedToUnit([this](UnitID unitId, const std::string& samplePath) { loadSampleIntoUnitAsync(unitId, samplePath, false); });
-    m_sequencerPanel->setOnKitFolderSelected([this](const std::string& folder) {
-        if (m_browserToggle) m_browserToggle->setSelectedIndex(0);
-        if (m_fileBrowser) {
-            m_fileBrowser->setVisible(true);
-            m_fileBrowser->navigateTo(folder);
-        }
-    });
+    m_sequencerPanel->setOnSampleDroppedToUnit([this](UnitID unitId, const std::string& samplePath) { dropFileOnArsenal(unitId, samplePath); });
+    wireArsenalKit(); // Browse a folder (AestraContentKit.cpp)
     wireArsenalSoundSets(*m_sequencerPanel, m_fileBrowser, m_trackManager, [this]() { setDirty(true); });
     m_sequencerPanel->setOnSelectedUnitChanged([this](UnitID unitId) {
         if (m_pianoRollPanel) {
@@ -1482,7 +1432,7 @@ void AestraContent::setupArsenalPanels() {
         const double positionSeconds = std::max(0.0, beat * (60.0 / bpm));
         m_trackManager->setPosition(positionSeconds);
         m_trackManager->setPlayStartPosition(positionSeconds);
-        if (m_audioEngine) {
+        if (m_audioEngine && !m_trackManager->isPlaying()) { // playing, the app's ScrubSeek moves it
             m_audioEngine->setGlobalSamplePos(
                 static_cast<uint64_t>(positionSeconds * static_cast<double>(m_audioEngine->getSampleRate())));
         }
@@ -1507,9 +1457,7 @@ void AestraContent::setupArsenalPanels() {
         // preparePatternForArsenal() — a full rewind here re-fired every note
         // currently sounding (audible flam on each edit) and made fresh
         // placements sound before the playhead reached them (#823).
-        if (m_trackManager) {
-            m_trackManager->patternContentEdited();
-        }
+        if (m_trackManager && m_trackManager->isPlaying()) m_trackManager->patternContentEdited();
         // Update audio engine loop length to match actual pattern length
         updatePatternLoopLength(patternId);
     });
@@ -1522,9 +1470,8 @@ void AestraContent::setupArsenalPanels() {
             m_patternBrowser->refreshPatterns();
             m_patternBrowser->setSelectedPatternId(patternId, false);
         }
-        if (m_sequencerPanel) {
-            m_sequencerPanel->setSelectedUnit(editingUnit);
-        }
+        const auto& sel = m_selectionModel.active(); // a pattern pick (browser or scene) keeps its selection: no unit over it
+        if (m_sequencerPanel && !m_patternFromBrowser && !(sel && (sel->surface == Aestra::SelectionSurface::ArsenalPatterns || sel->surface == Aestra::SelectionSurface::PatternsPanel))) m_sequencerPanel->setSelectedUnit(editingUnit);
         if (m_pianoRollPanel) {
             m_pianoRollPanel->setEditingUnit(editingUnit);
             m_pianoRollPanel->loadPattern(patternId);
@@ -1563,7 +1510,7 @@ void AestraContent::setupHistoryAndTakesPanels() {
     // removed by FD-47, the Versions dock lists a version's steps) — data providers and action callbacks are wired by the
     // app layer (AestraApp) because take operations need the project path and
     // the save/load safety rules that live there.
-    m_takesPanel = std::make_shared<Aestra::Audio::TakesPanel>();
+    m_takesPanel = std::make_shared<Aestra::Audio::TakesPanel>(); m_takesPanel->setSelectionModel(&m_selectionModel); // versions (slice 3)
     m_takesPanel->setVisible(false);
     m_takesPanel->setOnClose([this]() { toggleTakesPanel(); });
     wireFloatingPanel(m_takesPanel, ViewType::Takes);
@@ -1654,6 +1601,8 @@ void AestraContent::logModeStateIfChanged() {
 
 void AestraContent::onUpdate(double dt) {
     drainMainThreadTasks();
+    if (!AestraUI::NUIComponent::isPointerButtonHeld())
+        if (auto* store = surfaceStore()) store->savePending();
     syncKeyOwner();
     updateEmptySoundNotice();
     closeContextualPanels();
@@ -1669,16 +1618,6 @@ void AestraContent::onUpdate(double dt) {
         const double bpm = m_trackManager->getPlaylistModel().getBPM();
         if (m_transportBar && std::abs(m_transportBar->getTempo() - bpm) > 0.005) m_transportBar->showTempo(static_cast<float>(bpm));
     }
-
-    // PluginManager may start an initial asynchronous scan when no valid cache
-    // exists. Its bootstrap scan has no UI callback, so observe the transition
-    // here and publish the completed result on the main thread.
-    auto& pluginScanner = Aestra::Audio::PluginManager::getInstance().getScanner();
-    const bool pluginScanRunning = pluginScanner.isScanning();
-    if (m_pluginScanWasRunning && !pluginScanRunning) {
-        refreshPluginList();
-    }
-    m_pluginScanWasRunning = pluginScanRunning;
 
     // Drive preview state: clears the pending-load spinner once the decode
     // is ready, feeds playhead/duration to the panel, and stops at the end.
@@ -1825,9 +1764,9 @@ void AestraContent::onUpdate(double dt) {
         m_waveformVisualizer->setTransportPosition(pos);
     }
 
-    // Update Arsenal panel progress (if visible)
+    // The Arsenal's playhead (if visible)
     if (tm && m_sequencerPanel && m_sequencerPanel->isVisible()) {
-        m_sequencerPanel->repaint();
+        m_sequencerPanel->followTransport();
     }
 
     AestraUI::NUIComponent::onUpdate(dt);
@@ -1891,33 +1830,9 @@ void AestraContent::onRender(AestraUI::NUIRenderer& renderer) {
         bool occluded = false;
         const auto timeline = m_trackManagerUI->getBounds();
         if (m_overlayLayer && m_overlayLayer->isVisible() && timeline.width > 0.0f && timeline.height > 0.0f) {
-            // A panel paints its body with fillRoundedRect, so the pixels in each
-            // corner square (radius x radius) fall OUTSIDE the rounded shape and keep
-            // whatever the workspace left there. The overlay renders after the
-            // workspace, so an uncovered corner would show backgroundPrimary where the
-            // timeline should be. Coverage is therefore the panel inset by its corner
-            // radius, not its bounding rect.
-            const float corner = std::max(0.0f, themeManager.getRadius("m"));
             for (const auto& child : m_overlayLayer->getChildren()) {
                 const auto* panel = dynamic_cast<const Aestra::Audio::WindowPanel*>(child.get());
-                if (!panel || !panel->isVisible() || panel->isMinimized()) continue;
-                const auto p = panel->getBounds();
-                // A titlebar is a flat rect, so a panel too short to have a rounded
-                // body corner is still fully covered.
-                if (p.height <= corner || p.width <= corner) {
-                    constexpr float kEps = 0.5f;
-                    if (p.x <= timeline.x + kEps && p.y <= timeline.y + kEps && p.right() >= timeline.right() - kEps &&
-                        p.bottom() >= timeline.bottom() - kEps) {
-                        occluded = true;
-                        break;
-                    }
-                    continue;
-                }
-                const AestraUI::NUIRect opaque{p.x + corner, p.y + corner, p.width - corner * 2.0f,
-                                               p.height - corner * 2.0f};
-                constexpr float kEps = 0.5f;
-                if (opaque.x <= timeline.x + kEps && opaque.y <= timeline.y + kEps &&
-                    opaque.right() >= timeline.right() - kEps && opaque.bottom() >= timeline.bottom() - kEps) {
+                if (panel && panel->hides(timeline)) {
                     occluded = true;
                     break;
                 }
@@ -1933,12 +1848,7 @@ void AestraContent::onRender(AestraUI::NUIRenderer& renderer) {
     const bool embeddedPatternVisible =
         m_fileBrowser && m_fileBrowser->isVisible() &&
         m_fileBrowser->getActiveNavAction() == AestraUI::FileBrowser::BrowserNavAction::Patterns;
-    if (m_overlayLayer && m_overlayLayer->isVisible()) {
-        m_overlayLayer->onRender(renderer);
-    }
-
-    // Keep the dock divider visible over floating panels such as Arsenal (not over the modal full plugin list).
-    if (pluginPaletteOpen()) return;
+    // The divider is workspace: over the browser and timeline, under floating windows (owner, 13 Dec 2026).
     if (m_fileBrowser && m_fileBrowser->isVisible()) {
         drawDividerRail(m_fileBrowser);
     } else if (m_pluginBrowser && m_pluginBrowser->isVisible()) {
@@ -1946,6 +1856,10 @@ void AestraContent::onRender(AestraUI::NUIRenderer& renderer) {
     }
     if (m_patternBrowser && m_patternBrowser->isVisible() && !embeddedPatternVisible) {
         drawDividerRail(m_patternBrowser);
+    }
+    if (m_overlayLayer && m_overlayLayer->isVisible()) {
+        m_overlayLayer->onRender(renderer);
+        if (WindowPanel::renderClosing(*m_overlayLayer, renderer)) setDirty(true); // closing panels fade out on top
     }
 }
 
@@ -2124,8 +2038,8 @@ void AestraContent::onResize(int width, int height) {
         // The OUTPUT module: scope + meter on the transport's shared content
         // line, named and divided by the bar like every other module.
         namespace TM = TransportModule;
-        const float meterWidth = 60.0f;
-        const float waveformWidth = 150.0f;
+        const float meterWidth = 112.0f; // 24 LEDs a side: the meter needs the length, the scope does not
+        const float waveformWidth = 98.0f;
         const float gap = 6.0f;
         const float vuY = TM::kContentTop;
         const float visualizerHeight = TM::kContentHeight;
@@ -2205,8 +2119,8 @@ void AestraContent::onResize(int width, int height) {
     if ((m_sampleEditorPanel && m_sampleEditorPanel->isVisible()) ||
         (m_audioClipEditorPanel && m_audioClipEditorPanel->isVisible())) {
         if (m_sampleEditorRect.x == 0.0f && m_sampleEditorRect.y == 0.0f) {
-            m_sampleEditorRect.width = std::min(700.0f, region.width);
-            m_sampleEditorRect.height = std::min(500.0f, region.height);
+            m_sampleEditorRect.width = std::min(760.0f, std::max(480.0f, region.width * 0.8f)); // clear of the edges
+            m_sampleEditorRect.height = std::min(620.0f, std::max(320.0f, region.height * 0.8f));
             m_sampleEditorRect.x = region.x + (region.width - m_sampleEditorRect.width) * 0.5f;
             m_sampleEditorRect.y = region.y + (region.height - m_sampleEditorRect.height) * 0.5f;
         }
@@ -2237,11 +2151,13 @@ void AestraContent::applyKeySurfaceEvent(WorkspaceFocusModel::KeySurfaceEvent ev
 
 void AestraContent::publishKeyOwner() {
     const bool pianoRollShown = m_pianoRollPanel && m_pianoRollPanel->isVisible();
-    const auto owner = WorkspaceFocusModel::keyOwner(m_viewFocus, pianoRollShown, m_keySurface);
+    const bool browserFocused = m_fileBrowser && m_fileBrowser->isVisible() && m_fileBrowser->isFocused();
+    const auto owner = WorkspaceFocusModel::keyOwner(m_viewFocus, pianoRollShown, m_keySurface, browserFocused);
     if (owner == WorkspaceFocusModel::currentKeyOwner()) return;
     WorkspaceFocusModel::setCurrentKeyOwner(owner);
     if (m_sequencerPanel) m_sequencerPanel->repaint();
     if (m_pianoRollPanel) m_pianoRollPanel->repaint();
+    if (m_fileBrowser) m_fileBrowser->repaint();  // its key-owner tick appears/disappears with the owner
 }
 
 // The piano roll becoming visible, by any path (button, F7, a double-click on a pattern, a workspace switch that restores
@@ -2257,11 +2173,16 @@ void AestraContent::syncKeyOwner() {
     publishKeyOwner(); // the view focus may have changed
 }
 
+void AestraContent::notePointerLeftWindow() {
+    if (m_notificationToast) m_notificationToast->notePointerLeft();
+}
+
 bool AestraContent::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
     if (!isVisible() || !isEnabled()) {
         return false;
     }
     if (m_notificationToast) m_notificationToast->trackPointer(event.position); // a toast with buttons holds its time under the pointer
+    // (the window-leave counterpart is notePointerLeftWindow(), wired from the window leave callback)
 
     // The surface last pressed in owns the selection-level keys. A press inside the visible piano roll makes it
     // the key surface; a press anywhere else hands the keys back to the workspace.
@@ -2270,6 +2191,7 @@ bool AestraContent::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
                                  m_pianoRollPanel->getBounds().contains(event.position);
         applyKeySurfaceEvent(inPianoRoll ? WorkspaceFocusModel::KeySurfaceEvent::PressInPianoRoll
                                          : WorkspaceFocusModel::KeySurfaceEvent::PressElsewhere);
+        if (m_audioClipEditorPanel) m_audioClipEditorPanel->notePointerPress(event.position); // its keys (CE-2)
     }
 
     // Any left-press outside the file-browser search box dismisses its caret.
@@ -2348,8 +2270,7 @@ bool AestraContent::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
         }
     }
 
-    // Docked browser dividers sit behind floating Arsenal/editor overlays. Let
-    // their edge hit target win before the overlay consumes the press.
+    // The divider's hit test already gives way to floating windows (DividerLayering.h).
     if (!m_browserResizing && event.pressed && m_overlayLayer && m_overlayLayer->onMouseEvent(event)) {
         return true;
     }
@@ -2449,6 +2370,11 @@ void AestraContent::setViewOpen(Audio::ViewType view, bool open) {
             changed = true;
         }
         break;
+    case Audio::ViewType::Takes: // was missing: "Open versions..." and Muse's "versions" view did nothing
+        if (isViewOpen(view) != open) toggleTakesPanel();
+        return;
+    case Audio::ViewType::Count:
+        break; // a sentinel, not a view
     }
 
     if (changed) {
@@ -2500,7 +2426,7 @@ void AestraContent::toggleView(Audio::ViewType view) {
 
 void AestraContent::toggleFileBrowser() {
     if (m_fileBrowser) {
-        bool isVisible = m_fileBrowser->isVisible();
+        const bool isVisible = !m_browserAside.ask(!isBrowserVisible());
         m_fileBrowser->setVisible(!isVisible);
         if (m_pluginBrowser) {
             bool showPlugins = !isVisible && m_fileBrowser->getActiveNavAction() == AestraUI::FileBrowser::BrowserNavAction::Plugins;
@@ -2589,11 +2515,11 @@ void AestraContent::persistDockedRailWidths() {
 }
 
 bool AestraContent::isBrowserVisible() const {
-    return m_fileBrowser ? m_fileBrowser->isVisible() : false;
+    return m_fileBrowser && m_browserAside.chosen(m_fileBrowser->isVisible()); // saved with the session
 }
 
 void AestraContent::setBrowserVisible(bool visible) {
-    if (m_fileBrowser) {
+    if (visible = m_browserAside.ask(visible); m_fileBrowser) {
         bool currentlyVisible = m_fileBrowser->isVisible();
         if (currentlyVisible != visible) {
             m_fileBrowser->setVisible(visible);
@@ -2629,10 +2555,13 @@ void AestraContent::setViewFocus(ViewFocus focus) {
     if (isUpdating)
         return;
     isUpdating = true;
+    // Let go however this ends: left set by an exception, no workspace could be opened again until a restart.
+    const std::shared_ptr<void> release(nullptr, [](void*) { isUpdating = false; });
 
     bool wasPlaying = (m_transportBar && m_transportBar->getState() == TransportState::Playing);
     ViewFocus previousFocus = m_viewFocus;
     const bool focusChanged = (focus != previousFocus);
+    const bool preservePlayingTimeline = focusChanged && focus == ViewFocus::Timeline && previousFocus == ViewFocus::Arsenal && m_playbackContext && m_playbackContext->arsenalArmDeferred();
 
     m_viewFocus = focus;
 
@@ -2684,7 +2613,7 @@ void AestraContent::setViewFocus(ViewFocus focus) {
         }
         // === ENTERING TIMELINE ===
         else if (focusChanged && focus == ViewFocus::Timeline) {
-            stopPatternClipPreview(false);
+            if (!(m_playbackContext->arsenalArmDeferred() && !(m_trackManager && m_trackManager->isPatternMode()))) stopPatternClipPreview(false);
             // Pattern mode is mirrored in two places: AudioEngine (drives the transport's
             // loop/wrap) and TrackManager (gates the pattern scheduler and, in play(),
             // whether the timeline is scheduled at all). The engine mirror is cleared
@@ -2699,7 +2628,8 @@ void AestraContent::setViewFocus(ViewFocus focus) {
             // fixed separately. This asymmetry is latent, not the measured cause.)
             const bool leavingArsenal = (previousFocus == ViewFocus::Arsenal);
             const bool patternStillArmed = m_trackManager && m_trackManager->isPatternMode();
-            if (leavingArsenal || patternStillArmed) {
+            const bool arsenalArmDeferred = m_playbackContext->arsenalArmDeferred();
+            if ((leavingArsenal || patternStillArmed) && !(arsenalArmDeferred && !patternStillArmed)) {
                 if (patternStillArmed) {
                     m_playbackContext->teardownPatternPlayback(); // clears the mirror AND the scheduler
                 } else if (m_trackManager && m_trackManager->isPlaying()) {
@@ -2715,8 +2645,8 @@ void AestraContent::setViewFocus(ViewFocus focus) {
                 m_trackManager->setStopPreviewCallback([this]() { stopSoundPreview(); });
             }
 
-            // Restore playback position
-            if (m_trackManager) {
+            // Restore playback position unless timeline-only audio has played through.
+            if (m_trackManager && !(arsenalArmDeferred && !patternStillArmed && m_trackManager->isPlaying())) {
                 m_trackManager->setPosition(m_savedTimelinePosition);
                 m_trackManager->setPlayStartPosition(m_savedTimelinePosition);
             }
@@ -2762,10 +2692,9 @@ void AestraContent::setViewFocus(ViewFocus focus) {
             }
             m_audioEngine->panic(); // Silence all DAW audio
 
-            // Stop any file browser preview
-            stopSoundPreview();
-            if (m_previewEngine)
-                m_previewEngine->stop();
+            // Stop any file browser preview: entering Audition takes the preview voice (the clip editor's
+            // panel resets its playing state through the takeover callback, and the voice it was looping stops).
+            claimAuditionPreview();
 
             // Save timeline position for when we return
             if (m_trackManager && previousFocus == ViewFocus::Timeline) {
@@ -2793,7 +2722,7 @@ void AestraContent::setViewFocus(ViewFocus focus) {
 
             if (!m_auditionPanel) {
                 m_auditionPanel = std::make_shared<AuditionHub>(m_auditionEngine);
-                m_auditionPanel->setOnPlayRequest([this]() { stopSoundPreview(); });
+                m_auditionPanel->setOnPlayRequest([this]() { claimAuditionPreview(); });
                 m_auditionPanel->setOnActiveTrackPathChanged([this](const std::string& path) {
                     if (m_fileBrowser) {
                         m_fileBrowser->setActivePlaybackPath(path);
@@ -2840,7 +2769,7 @@ void AestraContent::setViewFocus(ViewFocus focus) {
                 AestraUI::NUIRect allowed = computePlacementRegion();
                 m_routingMapPanel->setBounds(allowed);
                 m_routingMapPanel->setVisible(true);
-                m_routingMapPanel->bringToFrontPriority();
+                m_routingMapPanel->bringToFrontPriority(); m_routingMapPanel->setFocused(true);
                 m_routingMapPanel->setDirty(true);
             }
             // Keep mixer visible so user still sees context. The centralized
@@ -2861,7 +2790,7 @@ void AestraContent::setViewFocus(ViewFocus focus) {
             if (isRoutingMap) {
                 m_routingMapPanel->setVisible(true);
             } else if (previousFocus == ViewFocus::RoutingMap) {
-                m_routingMapPanel->setVisible(false);
+                m_routingMapPanel->setVisible(false); m_routingMapPanel->letGo();
             }
         }
 
@@ -2923,14 +2852,11 @@ void AestraContent::setViewFocus(ViewFocus focus) {
     // and every ordinary workspace transition leave playback/scheduled-instances
     // untouched.
     const auto transitionKind = WorkspaceFocusModel::classifyTransition(focus, previousFocus);
-    if (wasPlaying && m_transportBar &&
+    if (wasPlaying && m_transportBar && !preservePlayingTimeline &&
         transitionKind == WorkspaceFocusModel::WorkspaceTransitionKind::PlaybackHotSwap) {
         AESTRA_LOG_DEBUG("[Focus] Hot-swapping playback mode");
-        m_transportBar->stop();
-        m_transportBar->play();
+        m_transportBar->stop(); m_transportBar->play();
     }
-
-    isUpdating = false;
 }
 
 void AestraContent::restoreWorkspaceState(ViewFocus focus, bool pianoRollOpen, bool sequencerOpen) {
@@ -3046,6 +2972,7 @@ AestraUI::NUIRect AestraContent::clampRectToAllowed(AestraUI::NUIRect panel, con
 
 AestraContent::BrowserResizeTarget
 AestraContent::hitTestBrowserResizeTarget(const AestraUI::NUIPoint& mouseScreen) const {
+    if (DividerLayering::coveredByFloating(m_overlayLayer.get(), mouseScreen, DividerLayering::windowCoverage)) return BrowserResizeTarget::None;
     const auto isNearRightEdge = [&mouseScreen](const auto& component) {
         if (!component || !component->isVisible()) {
             return false;
@@ -3422,9 +3349,7 @@ void AestraContent::updatePatternLoopLength(PatternID patternId) {
 }
 
 void AestraContent::handleTransportPlayRequest() {
-    if (m_sequencerPanel && m_sequencerPanel->isVisible() && resolveTransportFocus() == ViewFocus::Arsenal) {
-        noteEmptySounds(m_sequencerPanel->emptyUnits(true)); // Play over a silent sampler that has steps
-    }
+    if (resolveTransportFocus() == ViewFocus::Arsenal) noteArsenalPlay(); // a silent Play says why
     if (resolveTransportFocus() != ViewFocus::Timeline || !m_trackManager) {
         playFromCurrentFocus();
         return;
@@ -3491,7 +3416,7 @@ void AestraContent::playFromCurrentFocus() {
     if (focus == ViewFocus::Audition) {
         if (m_auditionEngine) {
             if (!m_auditionEngine->isPlaying()) {
-                stopSoundPreview();
+                stopPreviewsForAudition(); // the browser's preview, and a bounce or clip loop on the preview voice
             }
             m_auditionEngine->togglePlayPause();
         }
@@ -3527,7 +3452,7 @@ void AestraContent::stopFromCurrentFocus(bool hardStop) {
     if (m_patternClipPreviewActive && focus != ViewFocus::Arsenal) {
         stopPatternClipPreview(true);
     }
-
+    stopVersionPreview(); // every Stop, in any view, silences a version's bounce started from the Versions dock
     if (focus == ViewFocus::Audition) {
         if (m_auditionEngine) {
             m_auditionEngine->stop();
@@ -3538,18 +3463,18 @@ void AestraContent::stopFromCurrentFocus(bool hardStop) {
     if (focus == ViewFocus::Arsenal) {
         if (m_trackManager) {
             AESTRA_LOG_DEBUG("[Arsenal] Focus-aware stop");
-            if (hardStop) {
-                // Zero the cue BEFORE the stop command goes out: stop() pushes the
-                // stored play-start into the command, and the audio thread's drain is
-                // authoritative — a UI-side rewind after the fact races it.
+            if (WorkspaceFocusModel::stopReturnsToTop(focus, hardStop)) { // every Arsenal stop: back to beat 1
+                // Zero the cue BEFORE the stop command goes out: stop() pushes the stored play-start into the
+                // command, and the audio thread's drain is authoritative — a UI-side rewind after it races it.
                 m_trackManager->setPlayStartPosition(0.0);
             }
             m_trackManager->stopArsenalPlayback(true);
         }
+        if (m_playbackContext && m_playbackContext->arsenalArmDeferred()) m_playbackContext->onArsenalStop(getActivePatternLengthBeats());
         if (hardStop && m_audioEngine) {
             m_audioEngine->panic();
         }
-        if (hardStop && m_trackManager) {
+        if (WorkspaceFocusModel::stopReturnsToTop(focus, hardStop) && m_trackManager) {
             m_trackManager->setPlayStartPosition(0.0);
             m_trackManager->setPosition(0.0);
             m_trackManager->clearDisplayPositionOverride();
@@ -3606,7 +3531,7 @@ void AestraContent::pauseFromCurrentFocus() {
     }
 }
 
-void AestraContent::openPatternInPianoRoll(PatternID patternId, Aestra::Audio::UnitID unitId) {
+void AestraContent::openPatternInPianoRoll(PatternID patternId, Aestra::Audio::UnitID unitId, double openedFromBeat) {
     if (!m_pianoRollPanel || !m_trackManager || !patternId.isValid()) {
         return;
     }
@@ -3628,6 +3553,9 @@ void AestraContent::openPatternInPianoRoll(PatternID patternId, Aestra::Audio::U
     // resolution path in setViewOpen. Forcing a centred rect here used to
     // discard the user's placement on every open.
     m_pianoRollPanel->loadPattern(patternId);
+    // After the load (a pattern switch resets it): the clip this open came from, so a
+    // song-mode scrub lands in it while the playhead sits elsewhere.
+    m_pianoRollPanel->setOpenedFromArrangementBeat(openedFromBeat);
     setViewOpen(Audio::ViewType::PianoRoll, true);
     // The piano roll is a contextual editor, not a workspace: it opens inside
     // the owning focus (Arsenal for pattern construction, Timeline for
@@ -3640,19 +3568,10 @@ Aestra::Audio::UnitID AestraContent::resolveEditingUnitForPattern(PatternID patt
         return 0;
     }
 
-    const auto& unitManager = m_trackManager->getUnitManager();
-    for (const auto unitId : unitManager.getAllUnitIDs()) {
-        const auto* unit = unitManager.getUnit(unitId);
-        if (unit && unit->defaultPatternId == patternId) {
-            return unitId;
-        }
-    }
-
-    if (m_sequencerPanel) {
-        return m_sequencerPanel->getSelectedUnitId();
-    }
-
-    return 0;
+    const auto selected = m_sequencerPanel ? m_sequencerPanel->getSelectedUnitId() : 0;
+    const auto unit = Aestra::Audio::editingUnitForPattern(
+        m_trackManager->getUnitManager(), m_trackManager->getPatternManager().getPattern(patternId), patternId, selected);
+    return unit != 0 ? unit : selected; // an empty pattern no unit owns: the selected one, ready to write in
 }
 
 std::shared_ptr<AestraUI::FileBrowser> AestraContent::getFileBrowser() const {
@@ -3669,6 +3588,7 @@ void AestraContent::setPlatformBridge(AestraUI::NUIPlatformBridge* bridge) {
     }
     if (m_mixerPanel) {
         m_mixerPanel->setPlatformBridge(bridge);
+        if (m_routingMapPanel) m_routingMapPanel->setPlatformBridge(bridge);
     }
     if (m_pianoRollPanel) {
         m_pianoRollPanel->setPlatformBridge(bridge);
@@ -3786,13 +3706,14 @@ void AestraContent::resetToDefaultProject() {
     // Every caller replaces the project wholesale, so nothing of the old one
     // survives: clips, patterns, Arsenal units, tracks and the undo history
     // (which must go before the channels it refers to, #611).
+    discardNotesTake();
     Aestra::Audio::clearProjectContent(*m_trackManager);
 
     // Recreate the defaults a fresh launch has: one track and its mixer channel, then the Arsenal's
     // Pattern 1 and empty Sampler 1. More are added when the user asks (+ Track, + Channel).
     addDemoTracks();
     if (m_sequencerPanel) m_sequencerPanel->resetToDefault();
-
+    if (m_trackManagerUI) m_trackManagerUI->showStartOfNewProject(); // 16 bars from bar 1, not the last project's view
     // Reset modified flag
     m_trackManager->setModified(false);
 
@@ -3927,8 +3848,12 @@ void AestraContent::playSoundPreview(const AestraUI::FileItem& file) {
         return;
     }
 
-    m_previewDuration = 8.0;
-    auto result = m_previewEngine->play(file.path, 0.0f, m_previewDuration);
+    // Take the one preview voice: the previous owner (clip editor, Audition, Sample Editor) resets its UI state
+    // now, and its voice is replaced by the play below.
+    m_previewOwnership.claim(PreviewOwner::BrowserPreview);
+
+    m_previewDuration = AestraUI::PreviewWindow::kSpanSeconds;
+    const auto result = startFilePreview(file.path);
 
     if (result == PreviewResult::Success || result == PreviewResult::Pending) {
         m_previewIsPlaying = true;
@@ -3949,6 +3874,7 @@ void AestraContent::playSoundPreview(const AestraUI::FileItem& file) {
             AESTRA_LOG_DEBUG("Sound preview started (cache hit)");
         }
     } else {
+        m_previewOwnership.release(PreviewOwner::BrowserPreview); // nothing started: give the voice back
         AESTRA_LOG_WARNING("Failed to load preview audio: " + file.path);
     }
 }
@@ -3961,10 +3887,15 @@ void AestraContent::stopSoundPreview() {
     }
 
     if (m_previewEngine) {
-        if (m_previewIsPlaying)
-            AESTRA_LOG_TRACE("Stopping preview engine...");
-        m_previewEngine->stop();
+        // Stop only our own voice: when the clip editor (or Audition) owns the preview player now, this stop —
+        // from transport Play, a file selection, a project load — must not kill the new owner's voice.
+        if (m_previewOwnership.current() == PreviewOwner::BrowserPreview) {
+            if (m_previewIsPlaying)
+                AESTRA_LOG_TRACE("Stopping preview engine...");
+            m_previewEngine->stop();
+        }
     }
+    m_previewOwnership.release(PreviewOwner::BrowserPreview);
     m_previewIsPlaying = false;
     if (m_fileBrowser && (!m_auditionEngine || !m_auditionEngine->isPlaying())) {
         m_fileBrowser->setActivePlaybackPath("");
@@ -3973,18 +3904,18 @@ void AestraContent::stopSoundPreview() {
 }
 
 void AestraContent::enqueueMainThreadTask(std::function<void()> task) {
-    if (!task) {
+    if (!task || !m_mainThreadTasks) {
         return;
     }
-    std::lock_guard<std::mutex> lock(m_mainThreadTasksMutex);
-    m_mainThreadTasks.push_back(std::move(task));
+    std::lock_guard<std::mutex> lock(m_mainThreadTasks->mutex);
+    m_mainThreadTasks->tasks.push_back(std::move(task));
 }
 
 void AestraContent::drainMainThreadTasks() {
     std::vector<std::function<void()>> tasks;
     {
-        std::lock_guard<std::mutex> lock(m_mainThreadTasksMutex);
-        tasks.swap(m_mainThreadTasks);
+        std::lock_guard<std::mutex> lock(m_mainThreadTasks->mutex);
+        tasks.swap(m_mainThreadTasks->tasks);
     }
 
     for (auto& task : tasks) {
@@ -3992,6 +3923,14 @@ void AestraContent::drainMainThreadTasks() {
             task();
         }
     }
+}
+
+void AestraContent::clearMainThreadTasks() {
+    if (!m_mainThreadTasks) {
+        return;
+    }
+    std::lock_guard<std::mutex> lock(m_mainThreadTasks->mutex);
+    m_mainThreadTasks->tasks.clear();
 }
 
 void AestraContent::showToast(const std::string& message) {
@@ -4013,9 +3952,7 @@ void AestraContent::showActionToast(AestraUI::ActionToastSpec spec) {
 }
 
 void AestraContent::loadSampleIntoUnitAsync(UnitID unitId, const std::string& samplePath, bool openEditorWhenReady) {
-    if (!m_trackManager || unitId == 0 || samplePath.empty()) {
-        return;
-    }
+    if (!m_trackManager || unitId == 0 || samplePath.empty()) return;
 
     uint64_t generation = 0;
     {
@@ -4042,6 +3979,7 @@ void AestraContent::loadSampleIntoUnitAsync(UnitID unitId, const std::string& sa
     if (m_sequencerPanel) {
         m_sequencerPanel->setSelectedUnit(unitId);
         m_sequencerPanel->refreshUnits();
+        m_sequencerPanel->noteUnitLoading(unitId);
     }
 
     std::thread([weakSelf, generation, unitId, samplePath, previousSamplePath, previousUnitName, previousUnitEnabled, openEditorWhenReady]() {
@@ -4074,9 +4012,7 @@ void AestraContent::loadSampleIntoUnitAsync(UnitID unitId, const std::string& sa
         }
 
         auto self = std::dynamic_pointer_cast<AestraContent>(weakSelf.lock());
-        if (!self) {
-            return;
-        }
+        if (!self) return;
 
         self->enqueueMainThreadTask([weakSelf, generation, unitId, samplePath, previousSamplePath, previousUnitName, previousUnitEnabled, openEditorWhenReady, decoded,
                                      decodedData = std::move(decodedData), sampleRate, numChannels,
@@ -4095,12 +4031,14 @@ void AestraContent::loadSampleIntoUnitAsync(UnitID unitId, const std::string& sa
             }
 
             auto& unitManager = self->m_trackManager->getUnitManager();
+            auto sampleCommand = std::make_shared<Audio::LoadSampleCommand>(unitManager, unitId, samplePath);
+            sampleCommand->capturePrevious();
             if (!decoded ||
                 !unitManager.setUnitAudioClipFromDecoded(unitId, samplePath, std::move(decodedData), sampleRate,
                                                          numChannels, std::move(previewWaveform), durationSeconds)) {
                 unitManager.setUnitName(unitId, previousUnitName);
                 unitManager.setUnitEnabled(unitId, previousUnitEnabled);
-                if (self->m_sequencerPanel) self->m_sequencerPanel->refreshUnits();
+                if (self->m_sequencerPanel) { self->m_sequencerPanel->refreshUnits(); self->m_sequencerPanel->noteUnitLoaded(unitId, false); }
                 AESTRA_LOG_ERROR("Failed to load sample into Unit " + std::to_string(unitId) + ": " + samplePath);
                 self->showToast("Could not load " + std::filesystem::path(samplePath).filename().string());
                 return;
@@ -4108,14 +4046,14 @@ void AestraContent::loadSampleIntoUnitAsync(UnitID unitId, const std::string& sa
             // A new sample invalidates keep-length renders: re-render the notes already written.
             self->m_trackManager->prewarmSamplerKeepLength(false);
 
-            auto sampleCommand = std::make_shared<Audio::LoadSampleCommand>(
-                unitManager, unitId, samplePath);
             sampleCommand->markExecuted(previousSamplePath, previousUnitName, previousUnitEnabled);
+            self->applyKitSoundSource(unitId, generation, *sampleCommand); // a kit's folder joins the same undo step
             self->m_trackManager->getCommandHistory().pushExecuted(sampleCommand);
 
             if (self->m_sequencerPanel) {
-                self->m_sequencerPanel->setSelectedUnit(unitId);
+                // no reselect here: the load gesture selected the unit; anything picked or cleared while decoding stands
                 self->m_sequencerPanel->refreshUnits();
+                self->m_sequencerPanel->noteUnitLoaded(unitId, true);
             }
             if (openEditorWhenReady) {
                 self->m_sampleEditorUnitId = unitId;
@@ -4183,9 +4121,7 @@ void AestraContent::openSampleEditorForUnit(UnitID unitId, const std::string& sa
         return;
     }
     m_sampleEditorUnitId = unitId;
-    if (m_audioClipEditorPanel) {
-        m_audioClipEditorPanel->setVisible(false);
-    }
+    if (m_audioClipEditorPanel) m_audioClipEditorPanel->setVisible(false);
     syncSampleEditorToUnit(unitId);
     m_sampleEditorPanel->loadSample(samplePath);
     m_sampleEditorPanel->setVisible(true);
@@ -4212,7 +4148,8 @@ void AestraContent::openAudioClipEditor(ClipInstanceID clipId) {
 }
 
 void AestraContent::updateSoundPreview() {
-    if (m_previewEngine && m_previewIsPlaying) {
+    // Safety net on top of the takeover callbacks: the browser only counts as playing while it owns the voice.
+    if (m_previewEngine && m_previewIsPlaying && m_previewOwnership.current() == PreviewOwner::BrowserPreview) {
         if (m_previewEngine->isBufferReady() && m_previewPanel) {
             m_previewPanel->setLoading(false);
             if (m_previewEngine->isPlaying())
@@ -4243,14 +4180,21 @@ void AestraContent::seekSoundPreview(double seconds) {
 
         m_previewDuration = 300.0;
 
-        if ((!m_previewIsPlaying || !engineIsPlaying) && !m_currentPreviewFile.empty()) {
-            m_previewEngine->play(m_currentPreviewFile, 0.0f, m_previewDuration);
+        // A remembered file (stopSoundPreview keeps it for scrub-restart) must not let a seek retake the voice
+        // from another owner: after a stop the owner is None, so a clip claim does not clear it either.
+        const bool anotherOwner = m_previewOwnership.current() != PreviewOwner::None &&
+                                  m_previewOwnership.current() != PreviewOwner::BrowserPreview;
+        if (!anotherOwner && (!m_previewIsPlaying || !engineIsPlaying) && !m_currentPreviewFile.empty()) {
+            // Restarting our file claims the voice (a direct takeover also clears m_currentPreviewFile).
+            m_previewOwnership.claim(PreviewOwner::BrowserPreview);
+            startFilePreview(m_currentPreviewFile);
             m_previewIsPlaying = true;
             m_previewStartTime = std::chrono::steady_clock::now();
             if (m_previewPanel)
                 m_previewPanel->setPlaying(true);
         }
-        m_previewEngine->seek(seconds);
+        if (m_previewOwnership.current() == PreviewOwner::BrowserPreview)
+            m_previewEngine->seek(seconds / m_previewStretch); // never seek another owner's voice
     }
 }
 
@@ -4264,13 +4208,6 @@ bool AestraContent::hasRealtimePlaybackVisuals() const {
     if (m_auditionEngine && m_auditionEngine->isPlaying())
         return true;
     return false;
-}
-
-void AestraContent::updatePreviewPlayhead() {
-    if (m_previewPanel && m_previewEngine) {
-        m_previewPanel->setDuration(m_previewEngine->getDuration());
-        m_previewPanel->setPlayheadPosition(m_previewEngine->getPlaybackPosition());
-    }
 }
 
 // =============================================================================
@@ -4495,14 +4432,6 @@ void AestraContent::refreshProjectViews() {
 
     if (m_mixerPanel) {
         m_mixerPanel->refreshChannels();
-        // Select the master channel so the inspector effect rack binds on next update
-        auto viewModel = m_mixerPanel->getViewModel();
-        if (viewModel && viewModel->getSelectedChannelId() < 0) {
-            if (auto* ch = viewModel->getMaster()) {
-                viewModel->setSelectedChannelId(static_cast<int32_t>(ch->id));
-                m_lastSelectedChannelId = 0xFFFFFFFFu;
-            }
-        }
     }
 
     if (m_patternBrowser) {
@@ -4528,6 +4457,8 @@ void AestraContent::refreshProjectViews() {
     setDirty(true);
 }
 
+void AestraContent::settleDrags(bool keep, bool goOn) { if (m_mixerPanel) keep ? m_mixerPanel->getViewModel()->settleDrags(goOn) : m_mixerPanel->getViewModel()->dropDrags(); }
+
 void AestraContent::refreshAfterHistoryChange() {
     if (!m_trackManager)
         return;
@@ -4545,19 +4476,6 @@ void AestraContent::refreshAfterHistoryChange() {
     // graph snapshot, pattern clips from the scheduler set taken at play().
     m_trackManager->requestAudioGraphRebuild(Aestra::Audio::GraphDirtyReason::TimelineChanged);
     m_trackManager->refreshTimelinePatternInstances();
-}
-
-void AestraContent::toggleTakesPanel() {
-    if (!m_takesPanel)
-        return;
-    bool show = !m_takesPanel->isVisible();
-    m_takesPanel->setVisible(show);
-    if (show) {
-        applyPanelPreference(Audio::ViewType::Takes);
-        m_takesPanel->bringToFrontPriority();
-        m_takesPanel->refreshTakes();
-    }
-    onResize(static_cast<int>(getBounds().width), static_cast<int>(getBounds().height));
 }
 
 // Global Shortcuts
@@ -4594,6 +4512,10 @@ bool AestraContent::onKeyEvent(const AestraUI::NUIKeyEvent& event) {
         return true;
     }
 
+    // Routing map: Escape puts back a held box or wire, then clears the pick, then closes. Its search owns every key.
+    if (m_viewFocus == ViewFocus::RoutingMap && m_routingMapPanel &&
+        m_routingMapPanel->wantsKeyFirst(event.keyCode == AestraUI::NUIKeyCode::Escape) &&
+        m_routingMapPanel->onKeyEvent(event)) return true;
     if (m_sequencerPanel && m_sequencerPanel->isVisible() && m_sequencerPanel->handleDrawerKey(event)) return true; // sound drawer typing
     if ((event.modifiers & AestraUI::NUIModifiers::Ctrl) &&
         (event.keyCode == AestraUI::NUIKeyCode::Z || event.keyCode == AestraUI::NUIKeyCode::Y)) {
@@ -4603,6 +4525,7 @@ bool AestraContent::onKeyEvent(const AestraUI::NUIKeyEvent& event) {
     // Takes panel inline rename captures typing while active: it wins over global shortcuts (Ctrl+Z mid-edit).
     if (m_takesPanel && m_takesPanel->isVisible() && m_takesPanel->handleKeyEvent(event))
         return true;
+    if (m_audioClipEditorPanel && m_audioClipEditorPanel->handleKey(event)) return true; // CE-2: Space when linked
 
     const bool ctrlA = (event.modifiers & AestraUI::NUIModifiers::Ctrl) &&
                        event.keyCode == AestraUI::NUIKeyCode::A;
@@ -4613,6 +4536,19 @@ bool AestraContent::onKeyEvent(const AestraUI::NUIKeyEvent& event) {
                 if (current == ancestor) return true;
             return false;
         };
+        // Text fields first: a focused text input keeps its own Ctrl+A (select its text).
+        if (focused && dynamic_cast<AestraUI::NUITextInput*>(focused) && focused->isVisible()) {
+            return false;
+        }
+        // The key-owner state decides, not widget focus: the piano roll never takes focus,
+        // so after a timeline double-click opened it the timeline widget was still focused
+        // and Ctrl+A selected every clip instead of every note. When the piano roll owns
+        // the keys (syncKeyOwner ran above), it gets Ctrl+A wherever focus sits.
+        if (WorkspaceFocusModel::pianoRollOwnsSelectionKeys(m_pianoRollPanel && m_pianoRollPanel->isVisible(),
+                                                            m_keySurface) &&
+            m_pianoRollPanel && m_pianoRollPanel->handleKeyEvent(event)) {
+            return true;
+        }
         if (focused && !isWithin(focused, m_sequencerPanel.get())) {
             if (m_pianoRollPanel && m_pianoRollPanel->isVisible() &&
                 isWithin(focused, m_pianoRollPanel.get()) && m_pianoRollPanel->handleKeyEvent(event)) {
@@ -4631,9 +4567,9 @@ bool AestraContent::onKeyEvent(const AestraUI::NUIKeyEvent& event) {
     const bool arsenalPanelKey = event.keyCode == AestraUI::NUIKeyCode::Escape ||
         event.keyCode == AestraUI::NUIKeyCode::Delete || event.keyCode == AestraUI::NUIKeyCode::Backspace ||
         event.keyCode == AestraUI::NUIKeyCode::F2 ||
-        ((event.modifiers & AestraUI::NUIModifiers::Ctrl) && event.keyCode == AestraUI::NUIKeyCode::A);
+        ((event.modifiers & AestraUI::NUIModifiers::Ctrl) && ArsenalPanel::takesCtrlKey(event.keyCode));
     const bool pianoRollShown = m_pianoRollPanel && m_pianoRollPanel->isVisible();
-    if (arsenalPanelKey && WorkspaceFocusModel::arsenalOwnsSelectionKeys(m_viewFocus, pianoRollShown, m_keySurface) &&
+    if (arsenalPanelKey && !(event.keyCode == AestraUI::NUIKeyCode::Escape && pianoRollShown && m_pianoRollPanel->wantsEscape(event.repeat)) && WorkspaceFocusModel::arsenalOwnsSelectionKeys(m_viewFocus, pianoRollShown, m_keySurface) &&
         m_sequencerPanel &&
         m_sequencerPanel->isVisible() &&
         dynamic_cast<AestraUI::NUITextInput*>(AestraUI::NUIComponent::getFocusedComponent()) == nullptr &&
@@ -4685,7 +4621,7 @@ bool AestraContent::onKeyEvent(const AestraUI::NUIKeyEvent& event) {
     // undo/redo works regardless of which panel has focus
     if (event.modifiers & AestraUI::NUIModifiers::Ctrl) {
         bool performed = false;
-
+        if (event.keyCode == AestraUI::NUIKeyCode::Z || event.keyCode == AestraUI::NUIKeyCode::Y) settleDrags(event.keyCode == AestraUI::NUIKeyCode::Z && !(event.modifiers & AestraUI::NUIModifiers::Shift));
         if (m_trackManager) {
             if ((event.keyCode == AestraUI::NUIKeyCode::Z && (event.modifiers & AestraUI::NUIModifiers::Shift)) ||
                 event.keyCode == AestraUI::NUIKeyCode::Y) {
@@ -4697,8 +4633,6 @@ bool AestraContent::onKeyEvent(const AestraUI::NUIKeyEvent& event) {
             } else if (event.keyCode == AestraUI::NUIKeyCode::Z) {
                 performed = m_trackManager->getCommandHistory().undo();
                 AESTRA_LOG_DEBUG("[AestraContent] Ctrl+Z pressed, undo=" + std::to_string(performed));
-            } else {
-                AESTRA_LOG_DEBUG("[AestraContent] Ctrl+Key: code=" + std::to_string(static_cast<int>(event.keyCode)));
             }
         }
 
@@ -4708,7 +4642,6 @@ bool AestraContent::onKeyEvent(const AestraUI::NUIKeyEvent& event) {
         }
     }
 
-    // Debug log
     if (event.keyCode == AestraUI::NUIKeyCode::Space) {
         if (m_spaceShortcutLatched) {
             return true;
@@ -4716,14 +4649,6 @@ bool AestraContent::onKeyEvent(const AestraUI::NUIKeyEvent& event) {
         m_spaceShortcutLatched = true;
         AESTRA_LOG_DEBUG("[AestraContent] Spacebar pressed. ViewFocus: " +
                          std::to_string(static_cast<int>(m_viewFocus)));
-    }
-
-    // Escape closes the routing map overlay if it's open
-    if (event.keyCode == AestraUI::NUIKeyCode::Escape) {
-        if (m_viewFocus == ViewFocus::RoutingMap) {
-            setViewFocus(m_previousViewFocus);
-            return true;
-        }
     }
 
     // Spacebar follows the top-level selected mode first. Overlay/panel focus can
@@ -4752,10 +4677,12 @@ bool AestraContent::onKeyEvent(const AestraUI::NUIKeyEvent& event) {
         if (transportFocus == ViewFocus::Audition && m_auditionPanel && m_auditionPanel->isVisible()) {
             // If Audition Panel didn't handle it (maybe lost focus?), try to toggle play/pause on engine directly
             if (m_auditionEngine) {
-                // Ensure preview stops
+                // Resuming Audition takes the preview voice; pausing it gives the voice up.
                 if (!m_auditionEngine->isPlaying())
-                    stopSoundPreview();
+                    claimAuditionPreview();
                 m_auditionEngine->togglePlayPause();
+                if (!m_auditionEngine->isPlaying())
+                    m_previewOwnership.release(PreviewOwner::Audition);
                 return true;
             }
         } else {
@@ -4771,11 +4698,10 @@ bool AestraContent::onKeyEvent(const AestraUI::NUIKeyEvent& event) {
         }
     }
 
-    // Standard text inputs own letter keys. Most dispatch paths already give
-    // focused widgets first refusal; this explicit guard also protects the
-    // root-component path, which routes global shortcuts before focus.
-    if (dynamic_cast<AestraUI::NUITextInput*>(AestraUI::NUIComponent::getFocusedComponent()) == nullptr &&
-        m_musicalTyping.handleKeyEvent(event)) {
+    // Standard text inputs own letter keys (the guard also covers the root path, which routes shortcuts before focus).
+    const bool typingInField = dynamic_cast<AestraUI::NUITextInput*>(AestraUI::NUIComponent::getFocusedComponent()) != nullptr;
+    if (!typingInField && !m_musicalTyping.isEnabled() && m_transportBar && m_transportBar->handleShortcutKey(event)) return true; // R: Record (a note while Caps Lock typing is on)
+    if (!typingInField && m_musicalTyping.handleKeyEvent(event)) {
         if (m_transportBar) {
             m_transportBar->setMusicalTypingStatus(m_musicalTyping.isEnabled(), m_musicalTyping.displayOctave());
         }
@@ -4787,6 +4713,7 @@ bool AestraContent::onKeyEvent(const AestraUI::NUIKeyEvent& event) {
 
 void AestraContent::releaseMusicalTypingNotes() {
     m_musicalTyping.releaseAllNotes();
+    m_keyboardNoteInput.releaseAll(); // the piano roll's keys too: their releases go to another window as well
 }
 
 Aestra::Audio::CommandResult AestraContent::executeMuseCommand(const std::string& input) {

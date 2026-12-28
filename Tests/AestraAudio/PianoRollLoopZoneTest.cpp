@@ -9,8 +9,11 @@
 // is cut off there, so nothing hangs across the wrap.
 
 #include "Models/PatternManager.h"
+#include "Models/PlaylistModel.h"
+#include "Models/TrackManager.h"
 #include "Models/UnitManager.h"
 #include "Playback/PatternPlaybackEngine.h"
+#include "Playback/PlaybackContextController.h"
 #include "Playback/TimelineClock.h"
 
 #include <cstdint>
@@ -127,11 +130,65 @@ void testWithoutAZoneTheWholePatternPlays() {
     check(!seen.on[63].empty(), "without a zone the last note sounds too");
 }
 
+// SPEC 3 §5.2 in song mode: the piano-roll zone is pattern-local, so the panel maps it into
+// the clip being edited (the arrangementBeatForPatternBeat instance the playhead is in) and
+// sets the TIMELINE loop there. Clearing the zone restores the timeline loop that was there
+// before. Pattern mode keeps the Arsenal loop (covered above and by PlaybackContextTest);
+// with no instance there is nothing to map and the timeline loop is left alone.
+void testSongModeZoneMapsToTimelineLoopAndClearsBack() {
+    TrackManager tm;
+    const PatternID lead = tm.getPatternManager().createPattern();
+    auto* pattern = tm.getPatternManager().getPattern(lead);
+    pattern->type = PatternSource::Type::Midi;
+    pattern->name = "Lead";
+    pattern->lengthBeats = 8.0;
+    pattern->payload = MidiPayload{};
+
+    const PlaylistLaneID lane = tm.getPlaylistModel().createLane("A");
+    for (const double start : {0.0, 32.0}) {
+        ClipInstance clip;
+        clip.patternId = lead;
+        clip.sourceId = lead.value;
+        clip.startBeat = start;
+        clip.durationBeats = 8.0;
+        tm.getPlaylistModel().addClip(lane, clip);
+    }
+    const auto instances = tm.getPlaylistModel().collectMidiClipInstances(tm.getPatternManager());
+
+    const auto song = arrangementLoopZoneBeatAt(instances, lead, 2.0, 6.0, 36.0);
+    check(song.has_value() && std::abs(song->first - 34.0) < 1e-9 && std::abs(song->second - 38.0) < 1e-9,
+          "local zone [2, 6) in the bar-9 clip maps to song beats [34, 38)");
+    check(!arrangementLoopZoneBeatAt({}, lead, 2.0, 6.0, 36.0).has_value(),
+          "with no instance on the timeline the zone maps nowhere (the timeline loop stays put)");
+
+    PlaybackContextController controller(tm);
+    controller.setTimelineLoopZone(0.0, 16.0); // the timeline loop that was there before
+    const auto saved = controller.timelineLoopZone();
+    check(saved.enabled && std::abs(saved.startBeat) < 1e-9 && std::abs(saved.endBeat - 16.0) < 1e-9,
+          "the previous timeline loop [0, 16) is the state the panel saves");
+
+    controller.setTimelineLoopZone(song->first, song->second);
+    check(tm.getTimelineLoopStartBeat() == 34.0 && tm.getTimelineLoopEndBeat() == 38.0 && tm.isTimelineLoopEnabled(),
+          "in song mode the zone sets the timeline loop range to the mapped song beats");
+
+    controller.setTimelineLoopZone(saved); // the zone is cleared
+    check(tm.getTimelineLoopStartBeat() == 0.0 && tm.getTimelineLoopEndBeat() == 16.0 && tm.isTimelineLoopEnabled(),
+          "clearing the zone restores the previous timeline loop state");
+
+    PlaybackContextController::TimelineLoopZone off;
+    off.startBeat = 3.0;
+    off.endBeat = 9.0;
+    off.enabled = false;
+    controller.setTimelineLoopZone(off);
+    check(!tm.isTimelineLoopEnabled(), "restoring a disabled loop keeps it disabled");
+}
+
 } // namespace
 
 int main() {
     testAZoneLoopsOnlyItsRange();
     testWithoutAZoneTheWholePatternPlays();
+    testSongModeZoneMapsToTimelineLoopAndClearsBack();
     if (g_failures == 0) {
         std::cout << "Piano roll loop zone tests passed\n";
         return 0;

@@ -1,32 +1,40 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #include "ProjectSerializer.h"
-#include "ProjectMigrations.h"
-#include "ProjectUpgradeCopy.h"
-#include "WorkspaceFocus.h"
-#include "AutomationRegionJson.h"
-#include "AestraFile.h"
+
 #include "../AestraCore/include/AestraLog.h"
-#include "MiniAudioDecoder.h"
-#include "PluginManager.h"
-#include "Music/ScaleContext.h"
-#include "Models/LegacyTrackRepair.h"
+#include "AestraFile.h"
+#include "AutomationRegionJson.h"
 #include "CompJson.h"
+#include "Core/JournalCodec.h"
 #include "MarkerJson.h"
+#include "IO/ProjectAssetDecode.h"
+#include "MiniAudioDecoder.h"
+#include "Models/LegacyTrackRepair.h"
+#include "Music/ScaleContext.h"
+#include "PluginManager.h"
+#include "ProjectAssetPaths.h"
+#include "ProjectMigrations.h"
+#include "ProjectIdentity.h"
 #include "ProjectPresetsJson.h"
+#include "ProjectUpgradeCopy.h"
+#include "RoutingPositionJson.h"
 #include "TrackHeightsJson.h"
+#include "WorkspaceFocus.h"
+
+#include <algorithm>
 #include <array>
 #include <atomic>
-#include <algorithm>
 #include <cctype>
 #include <chrono>
 #include <cmath>
 #include <cstdint>
-#include <limits>
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
+#include <future>
 #include <iomanip>
+#include <limits>
 #include <sstream>
 #include <unordered_map>
 #include <unordered_set>
@@ -56,7 +64,7 @@ namespace {
 
     std::atomic<size_t> g_historyMaxEntries{PROJECT_HISTORY_DEFAULT_MAX_ENTRIES};
     std::atomic<uintmax_t> g_historyMaxTotalBytes{PROJECT_HISTORY_DEFAULT_MAX_TOTAL_BYTES};
-    constexpr uintmax_t PROJECT_MAX_FILE_BYTES = 64ull * 1024ull * 1024ull;
+    constexpr uintmax_t PROJECT_MAX_FILE_BYTES = ProjectAssets::kMaxProjectFileBytes;
     constexpr size_t PROJECT_MAX_SOURCES = 10000;
     constexpr size_t PROJECT_MAX_PATTERNS = 100000;
     constexpr size_t PROJECT_MAX_LANES = 2048;
@@ -67,9 +75,9 @@ namespace {
     constexpr size_t PROJECT_MAX_AUTOMATION_POINTS_PER_CURVE = 100000;
     constexpr size_t PROJECT_MAX_SENDS_PER_LANE = 256;
     constexpr size_t PROJECT_MAX_UI_PANELS = 256;
-    constexpr size_t PROJECT_MAX_STRING_BYTES = 4096;
+    constexpr size_t PROJECT_MAX_STRING_BYTES = ProjectAssets::kMaxStoredNameBytes;
     constexpr size_t PROJECT_MAX_PATH_BYTES = 32768;
-    constexpr size_t PROJECT_MAX_EFFECT_STATE_HEX_BYTES = 4ull * 1024ull * 1024ull;
+    constexpr size_t PROJECT_MAX_EFFECT_STATE_HEX_BYTES = PROJECT_MAX_FILE_BYTES; // a sampler's state is large
     constexpr size_t PROJECT_LOAD_WARNING_LIMIT_PER_CATEGORY = 64;
     std::atomic<uint64_t> g_projectHistoryCounter{0};
 
@@ -136,6 +144,43 @@ namespace {
         char buf[17];
         std::snprintf(buf, sizeof(buf), "%016llx", static_cast<unsigned long long>(hash));
         return std::string(buf);
+    }
+
+    bool hasJsonObjectEnvelope(const std::string& contents);
+    bool hasUnsafeNumericToken(const std::string& contents);
+    bool validateProjectStructure(const JSON& root, std::string& error);
+
+    bool verifyProjectFileContents(const std::string& path) {
+        std::ifstream in(path, std::ios::binary);
+        if (!in)
+            return false;
+        std::string contents((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+        if (contents.empty() || contents.size() > PROJECT_MAX_FILE_BYTES)
+            return false;
+        if (!hasJsonObjectEnvelope(contents) || hasUnsafeNumericToken(contents))
+            return false;
+        bool consumedAllInput = false;
+        JSON root;
+        try {
+            root = JSON::parseStrict(contents, consumedAllInput);
+        } catch (...) {
+            return false;
+        }
+        if (!root.isObject() || !consumedAllInput)
+            return false;
+        std::string structureError;
+        if (!validateProjectStructure(root, structureError))
+            return false;
+        if (!root.has("integrity") || !root["integrity"].isObject())
+            return false;
+        const JSON& integrityField = root["integrity"];
+        const std::string storedAlgo =
+            integrityField.has("algo") && integrityField["algo"].isString() ? integrityField["algo"].asString() : "";
+        const std::string storedHash =
+            integrityField.has("hash") && integrityField["hash"].isString() ? integrityField["hash"].asString() : "";
+        if (storedAlgo != INTEGRITY_ALGO || storedHash.size() != 16)
+            return false;
+        return computeIntegrityHashHex(root) == storedHash;
     }
 
     std::string bytesToHex(const std::vector<uint8_t>& bytes) {
@@ -245,51 +290,51 @@ namespace {
         return false;
     }
 
-    bool hasDecodableAudioExtension(const std::filesystem::path& path) {
-        std::string ext = path.extension().string();
-        std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char c) {
-            return static_cast<char>(std::tolower(c));
-        });
-        return ext == ".wav" || ext == ".wave" || ext == ".mp3" || ext == ".flac" ||
-               ext == ".ogg" || ext == ".aiff" || ext == ".aif" || ext == ".m4a";
-    }
+    using ProjectAssets::hasDecodableAudioExtension; // ProjectAssetPaths.h: shared with the app's opener
+    using ProjectAssets::isRegularDecodableAsset;
+    using ProjectAssets::resolveProjectAssetPath;
 
-    std::filesystem::path resolveProjectAssetPath(const std::filesystem::path& projectPath,
-                                                  const std::string& storedPath) {
-        std::filesystem::path assetPath(storedPath);
-        if (assetPath.is_relative() && projectPath.has_parent_path()) {
-            assetPath = projectPath.parent_path() / assetPath;
+    static std::filesystem::path getHistoryDirImpl(const std::filesystem::path& projectPath) {
+        if (projectPath.empty()) {
+            return {};
         }
-        return assetPath.lexically_normal();
+
+        return projectPath.parent_path() / (projectPath.stem().string() + ".history");
     }
 
-    bool isRegularDecodableAsset(const std::filesystem::path& path) {
-        std::error_code ec;
-        return hasDecodableAudioExtension(path) && std::filesystem::is_regular_file(path, ec) && !ec;
-    }
-
-    std::filesystem::path makePrivateRollbackPath() {
+    std::filesystem::path makePrivateRollbackPath(const std::string& capturedProjectPath) {
         namespace fs = std::filesystem;
 
         std::error_code ec;
-        fs::path base = fs::temp_directory_path(ec);
-        if (ec || base.empty()) {
-            return {};
+        fs::path base;
+        const bool besideProject = !capturedProjectPath.empty();
+        if (besideProject) {
+            base = getHistoryDirImpl(fs::path(capturedProjectPath));
+            if (base.empty()) {
+                return {};
+            }
+        } else {
+            base = fs::temp_directory_path(ec);
+            if (ec || base.empty()) {
+                return {};
+            }
+            base /= "Aestra";
+            base /= "project-load-rollback";
         }
-        base /= "Aestra";
-        base /= "project-load-rollback";
 
         fs::create_directories(base, ec);
         if (ec) {
             return {};
         }
+        if (!besideProject) {
 #ifndef _WIN32
-        // On shared /tmp, permissions may fail if another user owns the dir.
-        // Treat this as non-fatal — the dir exists and we can still write to it
-        // if the umask allows; only the chmod fails.
-        fs::permissions(base, fs::perms::owner_all, fs::perm_options::replace, ec);
-        ec.clear(); // non-fatal
+            // On shared /tmp, permissions may fail if another user owns the dir.
+            // Treat this as non-fatal — the dir exists and we can still write to it
+            // if the umask allows; only the chmod fails.
+            fs::permissions(base, fs::perms::owner_all, fs::perm_options::replace, ec);
+            ec.clear(); // non-fatal
 #endif
+        }
 
         const auto stamp = std::chrono::steady_clock::now().time_since_epoch().count();
         const auto seq = g_projectHistoryCounter.fetch_add(1, std::memory_order_relaxed);
@@ -430,6 +475,7 @@ namespace {
                 }
                 if (!validFiniteNumber(patterns[i], "id", error, true)) return false;
                 if (!validFiniteNumber(patterns[i], "length", error, true)) return false;
+                if (!validFiniteNumber(patterns[i], "explicitLength", error)) return false;
                 if (!validStringField(patterns[i], "name", PROJECT_MAX_STRING_BYTES, error)) return false;
                 if (!validStringField(patterns[i], "type", PROJECT_MAX_STRING_BYTES, error, true)) return false;
                 const std::string type = patterns[i]["type"].asString();
@@ -591,7 +637,13 @@ namespace {
     }
 }
 
-static bool writeAtomicallyImpl(const std::string& path, const std::string& contents) {
+bool Aestra::ProjectIdentity::hasProjectStructure(const JSON& root) {
+    std::string error; // the loader's own check, so a file read for its id is one it opens
+    return validateProjectStructure(root, error);
+}
+
+static bool writeAtomicallyImpl(const std::string& path, const std::string& contents,
+                                const std::function<bool(const std::string&)>& verifyTempPath = {}) {
     namespace fs = std::filesystem;
 
     std::error_code ec;
@@ -626,6 +678,12 @@ static bool writeAtomicallyImpl(const std::string& path, const std::string& cont
         }
     }
 
+    if (verifyTempPath && !verifyTempPath(tmp.string())) {
+        Log::error("Project save failed: written file failed verification: " + tmp.string());
+        fs::remove(tmp, ec);
+        return false;
+    }
+
 #ifdef _WIN32
     if (!MoveFileExW(tmp.wstring().c_str(), target.wstring().c_str(),
                      MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) {
@@ -653,12 +711,43 @@ static bool writeAtomicallyImpl(const std::string& path, const std::string& cont
     return true;
 }
 
-static std::filesystem::path getHistoryDirImpl(const std::filesystem::path& projectPath) {
-    if (projectPath.empty()) {
-        return {};
-    }
+bool ProjectSerializer::replayJournalFile(const std::string& journalPath, std::string& outSnapshotJson,
+                                          uint64_t& outRecoveredUpToMs) {
+    return Aestra::Audio::JournalCodec::replayToSnapshot(journalPath, outSnapshotJson, outRecoveredUpToMs);
+}
 
-    return projectPath.parent_path() / (projectPath.stem().string() + ".history");
+bool ProjectSerializer::verifyWrittenProject(const std::string& path) {
+    return verifyProjectFileContents(path);
+}
+
+std::vector<std::string> ProjectSerializer::listOrphanedRollbacks(const std::string& projectPath) {
+    namespace fs = std::filesystem;
+    std::vector<std::pair<fs::file_time_type, std::string>> found;
+    const fs::path historyDir = getHistoryDirImpl(fs::path(projectPath));
+    std::error_code ec;
+    if (historyDir.empty() || !fs::is_directory(historyDir, ec) || ec)
+        return {};
+    for (const auto& entry : fs::directory_iterator(historyDir, ec)) {
+        std::error_code entryEc;
+        if (!entry.is_regular_file(entryEc) || entryEc)
+            continue;
+        const std::string name = entry.path().filename().string();
+        if (name.rfind("rollback-", 0) != 0 || entry.path().extension() != ".rollback")
+            continue;
+        const auto written = fs::last_write_time(entry.path(), entryEc);
+        if (!entryEc)
+            found.push_back({written, entry.path().string()});
+    }
+    std::sort(found.begin(), found.end(), [](const auto& a, const auto& b) {
+        return a.first != b.first ? a.first > b.first : a.second > b.second;
+    });
+    std::vector<std::string> paths;
+    paths.reserve(found.size());
+    for (auto& [written, path] : found) {
+        (void)written;
+        paths.push_back(std::move(path));
+    }
+    return paths;
 }
 
 static std::string buildHistorySnapshotName(const std::filesystem::path& projectPath) {
@@ -780,11 +869,42 @@ static void writeHistorySnapshot(const std::string& projectPath, const std::stri
     pruneHistorySnapshots(historyDir);
 }
 
+std::vector<PluginInstancePtr>
+ProjectSerializer::collectPluginStateTargets(const std::shared_ptr<TrackManager>& trackManager) {
+    std::vector<PluginInstancePtr> targets;
+    if (!trackManager)
+        return targets;
+    std::unordered_set<const IPluginInstance*> seen;
+    const auto addPlugin = [&targets, &seen](const PluginInstancePtr& plugin) {
+        if (plugin != nullptr && plugin->isOutOfProcess() && seen.insert(plugin.get()).second)
+            targets.push_back(plugin);
+    };
+    const auto addChain = [&addPlugin](const EffectChain& chain) {
+        for (const auto& plugin : chain.livePluginInstances())
+            addPlugin(plugin);
+    };
+    for (size_t i = 0; i < trackManager->getChannelCount(); ++i) {
+        if (const auto* channel = trackManager->getChannel(i))
+            addChain(channel->getEffectChain());
+    }
+    if (const auto* master = trackManager->getMasterChannel())
+        addChain(master->getEffectChain());
+    for (const auto laneId : trackManager->getPlaylistModel().getLaneIDs()) {
+        const uint32_t channelId = trackManager->resolveLaneChannelId(laneId);
+        if (channelId == 0)
+            continue;
+        if (const auto* channel = trackManager->getChannelById(channelId))
+            addChain(channel->getEffectChain());
+    }
+    for (const auto& plugin : trackManager->getUnitManager().livePluginInstances())
+        addPlugin(plugin);
+    return targets;
+}
+
 ProjectSerializer::SerializeResult ProjectSerializer::serialize(const std::shared_ptr<TrackManager>& trackManager,
-                                                               double tempo,
-                                                               double playheadSeconds,
-                                                               int indentSpaces,
-                                                               const UIState* uiState) {
+                                                                double tempo, double playheadSeconds, int indentSpaces,
+                                                                const UIState* uiState,
+                                                                const PluginStateCaptureFn* capturer) {
     SerializeResult result;
     if (!trackManager) return result;
 
@@ -810,7 +930,7 @@ ProjectSerializer::SerializeResult ProjectSerializer::serialize(const std::share
             s.set("id", JSON(static_cast<double>(id.value)));
             // Ensure JSON-safe paths on Windows (avoid unescaped backslashes).
             s.set("path", JSON(std::filesystem::path(source->getFilePath()).generic_string()));
-            s.set("name", JSON(source->getName()));
+            s.set("name", JSON(ProjectAssets::storedName(source->getName())));
             sourcesJson.push(s);
         }
     }
@@ -827,8 +947,9 @@ ProjectSerializer::SerializeResult ProjectSerializer::serialize(const std::share
     for (const auto& p : patterns) {
         JSON pjs = JSON::object();
         pjs.set("id", JSON(static_cast<double>(p->id.value)));
-        pjs.set("name", JSON(p->name));
+        pjs.set("name", JSON(ProjectAssets::storedName(p->name)));
         pjs.set("length", JSON(p->lengthBeats));
+        pjs.set("explicitLength", JSON(p->explicitLengthBeats));
         pjs.set("mixerChannelId", JSON(static_cast<double>(p->getMixerChannelId())));
         
         if (p->isAudio()) {
@@ -847,6 +968,8 @@ ProjectSerializer::SerializeResult ProjectSerializer::serialize(const std::share
                 slicesArray.push(sl);
             }
             pjs.set("slices", slicesArray);
+            if (JSON pieces = audioPiecesToJson(payload.pieces); !pieces.isNull())
+                pjs.set("pieces", pieces); // clip editor
         } else {
             pjs.set("type", JSON("midi"));
             const auto& payload = std::get<MidiPayload>(p->payload);
@@ -904,7 +1027,7 @@ ProjectSerializer::SerializeResult ProjectSerializer::serialize(const std::share
         }
         JSON mjs = JSON::object();
         mjs.set("id", JSON(static_cast<double>(channel->getChannelId())));
-        mjs.set("name", JSON(channel->getName()));
+        mjs.set("name", JSON(ProjectAssets::storedName(channel->getName())));
         mjs.set("color", JSON(std::to_string(channel->getColor())));
         mjs.set("volume", JSON(static_cast<double>(channel->getVolume())));
         mjs.set("pan", JSON(static_cast<double>(channel->getPan())));
@@ -935,10 +1058,12 @@ ProjectSerializer::SerializeResult ProjectSerializer::serialize(const std::share
             sjs.set("sendId", JSON(std::to_string(send.sendId)));
             sendsJson.push(sjs);
         }
-        routingJson.set("sends", sendsJson);
+        routingJson.set("sends", sendsJson); routingPositionToJson(routingJson, *channel);
         mjs.set("routing", routingJson);
 
-        const auto effectChainState = channel->getEffectChain().saveState();
+        const auto& chain = channel->getEffectChain();
+        const auto effectChainState = chain.saveState(capturer);
+        result.noteCapture(chain, chain.lastSaveStateFailed() || chain.hasFaultBypassedOccupant());
         if (!effectChainState.empty()) {
             mjs.set("effectChainStateHex", JSON(bytesToHex(effectChainState)));
         }
@@ -950,7 +1075,9 @@ ProjectSerializer::SerializeResult ProjectSerializer::serialize(const std::share
     // terminal sink: no routing, no lane, just its insert chain).
     if (const auto* master = trackManager->getMasterChannel()) {
         JSON masterJson = JSON::object();
-        const auto masterChainState = master->getEffectChain().saveState();
+        const auto& chain = master->getEffectChain();
+        const auto masterChainState = chain.saveState(capturer);
+        result.noteCapture(chain, chain.lastSaveStateFailed() || chain.hasFaultBypassedOccupant());
         if (!masterChainState.empty()) {
             masterJson.set("effectChainStateHex", JSON(bytesToHex(masterChainState)));
         }
@@ -963,7 +1090,7 @@ ProjectSerializer::SerializeResult ProjectSerializer::serialize(const std::share
         if (const auto* lane = playlist.getLane(laneId)) {
             JSON ljs = JSON::object();
             ljs.set("id", JSON(lane->id.toString()));
-            ljs.set("name", JSON(lane->name));
+            ljs.set("name", JSON(ProjectAssets::storedName(lane->name)));
             // Store colors as strings to avoid scientific notation (AestraJSON parser can't parse exponent form).
             ljs.set("color", JSON(std::to_string(lane->colorRGBA)));
             ljs.set("volume", JSON(lane->volume));
@@ -1006,7 +1133,9 @@ ProjectSerializer::SerializeResult ProjectSerializer::serialize(const std::share
                 routingJson.set("sends", sendsJson);
                 ljs.set("routing", routingJson);
 
-                const auto effectChainState = channel->getEffectChain().saveState();
+                const auto& chain = channel->getEffectChain();
+                const auto effectChainState = chain.saveState(capturer);
+                result.noteCapture(chain, chain.lastSaveStateFailed() || chain.hasFaultBypassedOccupant());
                 if (!effectChainState.empty()) {
                     ljs.set("effectChainStateHex", JSON(bytesToHex(effectChainState)));
                 }
@@ -1029,7 +1158,7 @@ ProjectSerializer::SerializeResult ProjectSerializer::serialize(const std::share
                     // slot stays for older-build compatibility and v1 readers.
                     cj.set("slot", JSON(static_cast<double>(curve.effectSlot)));
                     cj.set("paramId", JSON(static_cast<double>(curve.paramId)));
-                    cj.set("instanceId", JSON(std::to_string(curve.deviceInstanceId)));
+                    cj.set("instanceId", JSON(std::to_string(curve.deviceInstanceId))); cj.set("name", JSON(curve.name)); // "EQ: Output", for its lane
                 }
 
                 JSON ptsJson = JSON::array();
@@ -1074,7 +1203,7 @@ ProjectSerializer::SerializeResult ProjectSerializer::serialize(const std::share
                     cjs.set("duration", JSON(clip.durationBeats));
                 }
                 cjs.set("sourceOffset", JSON(clip.sourceOffset));
-                cjs.set("name", JSON(clip.name));
+                cjs.set("name", JSON(ProjectAssets::storedName(clip.name)));
                 cjs.set("color", JSON(std::to_string(clip.colorRGBA)));
 
                 // Edits
@@ -1095,6 +1224,10 @@ ProjectSerializer::SerializeResult ProjectSerializer::serialize(const std::share
                     ejs.set("crossfadeShape", JSON(static_cast<double>(clip.edits.crossfadeShape)));
                 }
                 ejs.set("sourceStart", JSON(static_cast<double>(clip.edits.sourceStart)));
+                if (clip.edits.tempoBpm > 0.0f) { // Follow tempo: absent = the tempo it was made at is not known
+                    ejs.set("tempoBpm", JSON(static_cast<double>(clip.edits.tempoBpm)));
+                    ejs.set("followTempo", JSON(clip.edits.followTempo));
+                }
                 cjs.set("edits", ejs);
 
                 clipsJson.push(cjs);
@@ -1116,7 +1249,7 @@ ProjectSerializer::SerializeResult ProjectSerializer::serialize(const std::share
             }
             JSON tjs = JSON::object();
             tjs.set("trackId", JSON(static_cast<double>(track->trackId)));
-            tjs.set("name", JSON(track->name));
+            tjs.set("name", JSON(ProjectAssets::storedName(track->name)));
             tjs.set("channelId", JSON(static_cast<double>(track->channelId)));
             tjs.set("armed", JSON(track->armed));
             // Only a role the user chose is saved; a name-given role is read from the name again on load.
@@ -1139,9 +1272,11 @@ ProjectSerializer::SerializeResult ProjectSerializer::serialize(const std::share
     }
 
     // 4. Save Arsenal Units
-    root.set("arsenal", trackManager->getUnitManager().saveToJSON());
+    root.set("arsenal", trackManager->getUnitManager().saveToJSON(capturer));
+    result.noteCapture(trackManager->getUnitManager(), trackManager->getUnitManager().lastCaptureFailed());
     saveMarkers(root, trackManager->markers()); // only when the project has some (MarkerJson.h)
     if (!trackManager->projectPresets().empty()) root.set("presets", projectPresetsToJson(trackManager->projectPresets()));
+    if (ProjectIdentity::isValid(trackManager->projectId())) root.set(ProjectIdentity::kKey, JSON(trackManager->projectId()));
 
     // 5. Optional UI state (panels, dialog, etc.)
     if (uiState) {
@@ -1158,7 +1293,7 @@ ProjectSerializer::SerializeResult ProjectSerializer::serialize(const std::share
         }
         ui.set("pianoRollOpen", JSON(uiState->pianoRollOpen));
         ui.set("sequencerOpen", JSON(uiState->sequencerOpen));
-        trackHeightsToJson(ui, uiState->trackHeight, uiState->trackHeights);
+        timelineViewToJson(ui, *uiState);
 
         ui.set("panels", uiPanelsToJson(uiState->panels)); // ProjectPresetsJson.h
 
@@ -1168,36 +1303,96 @@ ProjectSerializer::SerializeResult ProjectSerializer::serialize(const std::share
     // Content integrity (#263): stamp a canonical-content checksum so load can
     // detect corruption. Must be the LAST field written — the hash covers every
     // other field, computed with the hash slot pinned to "".
-    {
-        const std::string hashHex = computeIntegrityHashHex(root);
-        JSON integrity = JSON::object();
-        integrity.set("algo", JSON(INTEGRITY_ALGO));
-        integrity.set("hash", JSON(hashHex));
-        root.set("integrity", integrity);
-    }
-
+    stampIntegrity(root);
     result.contents = root.toString(indentSpaces);
     result.ok = true;
     return result;
+}
+
+ProjectSerializer::SerializeResult
+ProjectSerializer::serializeWithAsyncPluginCapture(const std::shared_ptr<TrackManager>& trackManager, double tempo,
+                                                   double playheadSeconds, int indentSpaces, const UIState* uiState,
+                                                   const MainThreadPoster& postToMain, std::chrono::seconds hopTimeout,
+                                                   const TempoPlayheadSampler& tempoPlayheadSampler, const AbandonCheck& shouldAbandon) {
+    SerializeResult result;
+    if (!trackManager)
+        return result;
+    if (!postToMain)
+        return serialize(trackManager, tempo, playheadSeconds, indentSpaces, uiState);
+
+    // Shared ownership: if the bounded wait below times out, this function
+    // returns while the queued collect task may still run later. The result
+    // must outlive the stack frame (the task captures it by value).
+    auto targets = std::make_shared<std::vector<PluginInstancePtr>>();
+    auto collectPromise = std::make_shared<std::promise<void>>();
+    auto collectFuture = collectPromise->get_future();
+    if (!postToMain([collectPromise, targets, trackManager]() {
+            try {
+                *targets = collectPluginStateTargets(trackManager);
+            } catch (...) {}
+            collectPromise->set_value();
+        }))
+        return result;
+    if (!waitForHop(collectFuture, hopTimeout, shouldAbandon)) {
+        Log::warning("[ProjectLoad] Async capture collect timed out or was abandoned; skipping this serialize");
+        return result;
+    }
+
+    PluginStatePreCapture preCapture;
+    preCapture.targets = std::move(*targets);
+    preCapture.captureAll();
+
+    auto capturer = preCapture.capturer();
+    auto serializePromise = std::make_shared<std::promise<SerializeResult>>();
+    auto serializeFuture = serializePromise->get_future();
+    if (!postToMain([serializePromise, capturer, trackManager, tempo, playheadSeconds, indentSpaces, uiState,
+                     tempoPlayheadSampler]() mutable {
+            SerializeResult inner;
+            try {
+                // Sample tempo/playhead here, on the model thread, so the
+                // snapshot is not mixed-time (old tempo, new material).
+                double sampleTempo = tempo;
+                double samplePlayhead = playheadSeconds;
+                if (tempoPlayheadSampler) {
+                    const auto sampled = tempoPlayheadSampler();
+                    sampleTempo = sampled.first;
+                    samplePlayhead = sampled.second;
+                }
+                inner = serialize(trackManager, sampleTempo, samplePlayhead, indentSpaces, uiState, &capturer);
+            } catch (...) {}
+            serializePromise->set_value(std::move(inner));
+        }))
+        return result;
+    if (!waitForHop(serializeFuture, hopTimeout, shouldAbandon)) {
+        Log::warning("[ProjectLoad] Async capture serialize timed out or was abandoned; skipping this serialize");
+        return result;
+    }
+    return serializeFuture.get();
 }
 
 bool ProjectSerializer::writeAtomically(const std::string& path, const std::string& contents) {
     return writeAtomicallyImpl(path, contents);
 }
 
+void ProjectSerializer::stampIntegrity(JSON& root) {
+    JSON integrity = JSON::object();
+    integrity.set("algo", JSON(INTEGRITY_ALGO));
+    integrity.set("hash", JSON(computeIntegrityHashHex(root)));
+    root.set("integrity", integrity);
+}
+
 bool ProjectSerializer::save(const std::string& path,
                              const std::shared_ptr<TrackManager>& trackManager,
                              double tempo,
                              double playheadSeconds,
-                             const UIState* uiState) {
+                             const UIState* uiState, std::vector<std::string>* pluginsNotRead) {
     namespace fs = std::filesystem;
-
     // Serialize first — if this fails, we never touch the existing file
     auto ser = serialize(trackManager, tempo, playheadSeconds, 2, uiState);
     if (!ser.ok) return false;
 
     // Only create backup once we know serialization succeeded
-    if (fs::exists(path)) {
+    if (std::error_code unreadable; fs::exists(path, unreadable)) { // no throw: the write below fails and says so
         // An older schema's file is kept once as Song.vN.aes (ProjectUpgradeCopy.h).
         ProjectUpgradeCopy::keepBeforeSave(path, PROJECT_VERSION_CURRENT);
         fs::path backupPath = path;
@@ -1209,13 +1404,14 @@ bool ProjectSerializer::save(const std::string& path,
         }
     }
 
-    if (!writeAtomicallyImpl(path, ser.contents)) {
+    if (!writeAtomicallyImpl(path, ser.contents,
+                             [](const std::string& tempPath) { return verifyProjectFileContents(tempPath); })) {
         Log::error("Project save failed: " + path);
         return false;
     }
 
     writeHistorySnapshot(path, ser.contents);
-
+    if (pluginsNotRead) pluginsNotRead->insert(pluginsNotRead->end(), ser.pluginsNotRead.begin(), ser.pluginsNotRead.end());
     Log::info("Project saved to " + path);
     return true;
 }
@@ -1244,7 +1440,8 @@ ProjectSerializer::loadFirstValid(const std::vector<std::string>& candidatePaths
 
 ProjectSerializer::LoadResult ProjectSerializer::load(const std::string& path,
                                                       const std::shared_ptr<TrackManager>& trackManager,
-                                                      const std::string& assetBasePath) {
+                                                      const std::string& assetBasePath,
+                                                      const Aestra::Audio::DecodedProjectAssets* predecoded) {
     LoadResult result;
     if (!trackManager) {
         result.errorMessage = "Invalid track manager";
@@ -1338,10 +1535,7 @@ ProjectSerializer::LoadResult ProjectSerializer::load(const std::string& path,
     }
 
     // Version check
-    int fileVersion = 0;
-    if (root.has("version") && root["version"].isNumber() && std::isfinite(root["version"].asNumber())) {
-        fileVersion = static_cast<int>(root["version"].asNumber());
-    }
+    const int fileVersion = ProjectVersion::of(root); // the one rule, shared with album links
 
     result.sourceSchemaVersion = fileVersion;
     result.resultingSchemaVersion = fileVersion;
@@ -1389,6 +1583,7 @@ ProjectSerializer::LoadResult ProjectSerializer::load(const std::string& path,
     } else {
         result.resultingSchemaVersion = ProjectSerializer::PROJECT_VERSION_CURRENT;
     }
+    ProjectAssets::locateAssets(root, assetRoot); // a collected song finds its files wherever its folder is now
 
     // ========================================================================
     // PHASE 2: Build load plan and validate references (non-destructive)
@@ -1447,7 +1642,7 @@ ProjectSerializer::LoadResult ProjectSerializer::load(const std::string& path,
             const JSON& units = aj["units"];
             for (size_t i = 0; i < units.size(); ++i) {
                 if (!units[i].isObject() || !units[i].has("id")) continue;
-                uint64_t id = static_cast<uint64_t>(units[i]["id"].asNumber());
+                uint64_t id = units[i]["id"].asUint64();
                 if (id != 0) allUnitIds.insert(id);
             }
         }
@@ -1468,7 +1663,7 @@ ProjectSerializer::LoadResult ProjectSerializer::load(const std::string& path,
                     warningLimiter.warning(
                         ProjectLoadWarningCategory::ReferenceClip,
                         "[ProjectLoad] Clip references missing or unresolved pattern " + std::to_string(patternId) +
-                            " - clip will be preserved with placeholder",
+                            ": clip will be preserved with placeholder",
                         "[ProjectLoad] Additional recoverable clip-pattern warnings suppressed.");
                 }
             }
@@ -1490,7 +1685,7 @@ ProjectSerializer::LoadResult ProjectSerializer::load(const std::string& path,
                         warningLimiter.warning(
                             ProjectLoadWarningCategory::ReferenceUnit,
                             "[ProjectLoad] MIDI note references missing Arsenal unit " + std::to_string(unitId) +
-                                " - note preserved but unit reference unresolved",
+                                ": note preserved but unit reference unresolved",
                             "[ProjectLoad] Additional missing-Arsenal-unit MIDI note warnings suppressed.");
                     }
                 }
@@ -1506,7 +1701,7 @@ ProjectSerializer::LoadResult ProjectSerializer::load(const std::string& path,
             report->issues.push_back({
                 LoadIssueSeverity::Warning,
                 "integrity",
-                "Project content checksum mismatch - file was modified or corrupted since save; "
+                "Project content checksum mismatch: file was modified or corrupted since save; "
                 "loaded non-destructively, verify the session before overwriting backups",
                 0,
                 "",
@@ -1517,7 +1712,7 @@ ProjectSerializer::LoadResult ProjectSerializer::load(const std::string& path,
             report->issues.push_back({
                 LoadIssueSeverity::Warning,
                 "clip",
-                "Clip references missing or unresolved pattern - clip will be preserved with placeholder",
+                "Clip references missing or unresolved pattern: clip will be preserved with placeholder",
                 pid,
                 std::to_string(pid),
                 ""
@@ -1527,7 +1722,7 @@ ProjectSerializer::LoadResult ProjectSerializer::load(const std::string& path,
             report->issues.push_back({
                 LoadIssueSeverity::Warning,
                 "unit",
-                "MIDI note references missing Arsenal unit - note preserved but unit reference unresolved",
+                "MIDI note references missing Arsenal unit: note preserved but unit reference unresolved",
                 uid,
                 std::to_string(uid),
                 ""
@@ -1549,8 +1744,7 @@ ProjectSerializer::LoadResult ProjectSerializer::load(const std::string& path,
         for (size_t i = 0; i < sj.size(); ++i) {
             if (!sj[i].has("path")) continue;
             std::string storedPath = sj[i]["path"].asString();
-            std::filesystem::path filePath = resolveProjectAssetPath(assetRoot, storedPath);
-            if (!std::filesystem::exists(filePath) || !std::filesystem::is_regular_file(filePath)) {
+            if (!std::filesystem::is_regular_file(resolveProjectAssetPath(assetRoot, storedPath))) {
                 result.missingAssets.push_back(storedPath);
                 warningLimiter.warning(
                     ProjectLoadWarningCategory::MissingAsset,
@@ -1595,7 +1789,7 @@ ProjectSerializer::LoadResult ProjectSerializer::load(const std::string& path,
         }
         if (ui.has("pianoRollOpen") && ui["pianoRollOpen"].isBool()) uiState.pianoRollOpen = ui["pianoRollOpen"].asBool();
         if (ui.has("sequencerOpen") && ui["sequencerOpen"].isBool()) uiState.sequencerOpen = ui["sequencerOpen"].asBool();
-        trackHeightsFromJson(ui, uiState.trackHeight, uiState.trackHeights);
+        timelineViewFromJson(ui, uiState);
 
         if (ui.has("panels") && ui["panels"].isArray()) {
             const JSON& panels = ui["panels"];
@@ -1636,13 +1830,13 @@ ProjectSerializer::LoadResult ProjectSerializer::load(const std::string& path,
     if (!isRollbackLoad) {
         SerializeResult preloadSnapshot;
         try {
-            preloadSnapshot = serialize(trackManager, result.tempo, result.playhead, 0, nullptr);
+            preloadSnapshot = serialize(trackManager, trackManager->getPlaylistModel().getBPM(), trackManager->getPosition(), 0, nullptr);
         } catch (...) {
             Log::warning("[ProjectLoad] Could not create preload snapshot — rollback unavailable");
         }
         if (preloadSnapshot.ok && !preloadSnapshot.contents.empty()) {
             namespace fs = std::filesystem;
-            fs::path tmpPath = makePrivateRollbackPath();
+            fs::path tmpPath = makePrivateRollbackPath(trackManager->recordingProjectPath());
             if (!tmpPath.empty() && writeAtomicallyImpl(tmpPath.string(), preloadSnapshot.contents)) {
                 rollbackPath = tmpPath.string();
             } else {
@@ -1655,6 +1849,27 @@ ProjectSerializer::LoadResult ProjectSerializer::load(const std::string& path,
     Log::info("[ProjectLoad] Clearing existing state");
 #endif
 
+    const auto restoreFromRollback = [&]() {
+        if (rollbackPath.empty())
+            return;
+        namespace fs = std::filesystem;
+        Log::warning("[ProjectLoad] Attempting to restore previous state from rollback");
+        try {
+            LoadResult rollbackResult = load(rollbackPath, trackManager, path);
+            if (rollbackResult.ok) {
+                Log::info("[ProjectLoad] Rollback successful — previous state restored");
+            } else {
+                Log::error("[ProjectLoad] Rollback failed: " + rollbackResult.errorMessage);
+            }
+        } catch (const std::exception& restoreEx) {
+            Log::error("[ProjectLoad] Rollback threw exception: " + std::string(restoreEx.what()));
+        } catch (...) {
+            Log::error("[ProjectLoad] Rollback threw an unknown exception");
+        }
+        std::error_code rmEc;
+        fs::remove(rollbackPath, rmEc);
+    };
+
     try {
         playlist.clear();
         sourceManager.clear();
@@ -1663,7 +1878,7 @@ ProjectSerializer::LoadResult ProjectSerializer::load(const std::string& path,
         trackManager->clearAllTracks();
         playlist.setPatternManager(&patternManager);
         playlist.setBPM(result.tempo);
-    
+        trackManager->getTimelineClock().setTempo(result.tempo); // the clock that places the notes
         // 2. Load Sources (and decode audio files)
         std::unordered_map<uint64_t, ClipSourceID> idMap;
         if (root.has("sources")) {
@@ -1671,6 +1886,12 @@ ProjectSerializer::LoadResult ProjectSerializer::load(const std::string& path,
         #if defined(AESTRA_ENABLE_PROJECT_LOAD_LOGS)
             Log::info("[ProjectLoad] Loading sources count=" + std::to_string(sj.size()));
         #endif
+            // Register every source first, then decode the files in parallel (whatever the opener did not already
+            // decode, or that changed since), then attach on this thread what each source settled on in the first pass.
+            using CachedAsset = const Aestra::Audio::DecodedProjectAsset*;
+            struct DecodeJob { ClipSource* source; std::string storedPath; std::string filePath; CachedAsset cached; };
+            std::vector<DecodeJob> jobs;
+            std::vector<std::string> toDecode;
             for (size_t i = 0; i < sj.size(); ++i) {
                 uint64_t oldId = static_cast<uint64_t>(finiteNumberOr(sj[i], "id", 0.0, 0.0, MAX_EXACT_JSON_ID));
                 std::string storedPath = boundedStringOr(sj[i], "path", "", PROJECT_MAX_PATH_BYTES);
@@ -1693,44 +1914,33 @@ ProjectSerializer::LoadResult ProjectSerializer::load(const std::string& path,
                         "[ProjectLoad] Missing or unreadable audio asset: " + storedPath,
                         "[ProjectLoad] Additional missing or unreadable audio asset warnings suppressed.");
                 }
-                
-                // Actually decode the audio file and load into source
                 ClipSource* source = sourceManager.getSource(newId);
-                if (source && !source->isReady() && assetReadable && isRegularDecodableAsset(resolvedPath)) {
-                    std::vector<float> decodedData;
-                    uint32_t sampleRate = 0;
-                    uint32_t numChannels = 0;
-                    
-                    Log::info("[ProjectLoad] Decoding audio: " + filePath);
-                    if (decodeAudioFile(filePath, decodedData, sampleRate, numChannels, nullptr)) {
-                        auto buffer = std::make_shared<AudioBufferData>();
-                        buffer->interleavedData = std::move(decodedData);
-                        buffer->sampleRate = sampleRate;
-                        buffer->numChannels = numChannels;
-                        if (numChannels == 0) {
-                            Log::warning("[ProjectLoad] Audio file reports 0 channels: " + filePath);
-                            buffer->numChannels = 1;
-                        }
-                        buffer->numFrames = buffer->interleavedData.size() / buffer->numChannels;
-                        source->setBuffer(buffer);
-                        Log::info("[ProjectLoad] Loaded audio: " + filePath + 
-                                  " (" + std::to_string(buffer->numFrames) + " frames, " + 
-                                  std::to_string(sampleRate) + " Hz)");
-                    } else {
-                        warningLimiter.warning(
-                            ProjectLoadWarningCategory::MissingAssetDecode,
-                            "[ProjectLoad] Failed to decode: " + filePath + " — leaving source unloaded (retryable)",
-                            "[ProjectLoad] Additional audio decode failure warnings suppressed.");
-                        result.missingAssets.push_back(storedPath);
-                        // Deliberately NO fallback buffer: setBuffer with an
-                        // empty one would hand the render snapshot a non-null
-                        // but 0-frame buffer (PlaylistModel only null-checks the
-                        // shared pointer), while the source still reports
-                        // !isReady(). Leaving it genuinely unready keeps the
-                        // draw path's early-out authoritative and lets a later
-                        // decode attempt retry — the load guard above skips
-                        // ready sources only.
-                    }
+                const bool queued = std::any_of(jobs.begin(), jobs.end(), [&](const DecodeJob& j) { return j.source == source; });
+                if (source && !source->isReady() && !queued && assetReadable && isRegularDecodableAsset(resolvedPath)) {
+                    jobs.push_back({source, storedPath, filePath, predecoded ? predecoded->findFresh(filePath) : nullptr});
+                    if (!jobs.back().cached) toDecode.push_back(filePath);
+                }
+            }
+            const Aestra::Audio::DecodedProjectAssets decodedHere = Aestra::Audio::decodeProjectAssets(toDecode);
+            std::unordered_set<const AudioBufferData*> attached; // two sources on one file each get their own copy
+            for (const DecodeJob& job : jobs) {
+                const auto* asset = job.cached ? job.cached : decodedHere.find(job.filePath);
+                if (asset) {
+                    auto buffer = attached.insert(asset->buffer.get()).second ? asset->buffer
+                                                                              : std::make_shared<AudioBufferData>(*asset->buffer);
+                    job.source->setBuffer(buffer);
+                    Log::info("[ProjectLoad] Loaded audio: " + job.filePath + " (" + std::to_string(buffer->numFrames) +
+                              " frames, " + std::to_string(buffer->sampleRate) + " Hz)");
+                } else {
+                    warningLimiter.warning(
+                        ProjectLoadWarningCategory::MissingAssetDecode,
+                        "[ProjectLoad] Failed to decode: " + job.filePath + ". Leaving source unloaded (retryable)",
+                        "[ProjectLoad] Additional audio decode failure warnings suppressed.");
+                    result.missingAssets.push_back(job.storedPath);
+                    // Deliberately NO fallback buffer: setBuffer with an empty one would hand the render snapshot a
+                    // non-null but 0-frame buffer (PlaylistModel only null-checks the shared pointer), while the
+                    // source still reports !isReady(). Leaving it genuinely unready keeps the draw path's early-out
+                    // authoritative and lets a later decode attempt retry.
                 }
             }
         }
@@ -1743,12 +1953,13 @@ ProjectSerializer::LoadResult ProjectSerializer::load(const std::string& path,
             result.missingAssets.end());
         if (!result.missingAssets.empty()) {
             Log::warning("[ProjectLoad] " + std::to_string(result.missingAssets.size()) +
-                         " audio file(s) not found - clips will appear without waveforms");
+                         " audio file(s) not found: clips will appear without waveforms");
         }
     
         loadMarkers(root, trackManager->markers()); // a file with no markers loads with none (MarkerJson.h)
         // 5. Load Arsenal Units (must load before patterns - patterns reference unitId in MIDI note data)
         if (root.has("presets")) trackManager->projectPresets() = projectPresetsFromJson(root["presets"]); // FD-72
+        trackManager->projectId() = ProjectIdentity::fromJson(root); // "" when the file has none or a malformed one
         if (root.has("arsenal")) {
             trackManager->getUnitManager().loadFromJSON(root["arsenal"]);
         }
@@ -1766,6 +1977,8 @@ ProjectSerializer::LoadResult ProjectSerializer::load(const std::string& path,
                 uint64_t oldId = static_cast<uint64_t>(finiteNumberOr(pj[i], "id", 0.0, 0.0, static_cast<double>(UINT64_MAX)));
                 std::string name = boundedStringOr(pj[i], "name", "Pattern", PROJECT_MAX_STRING_BYTES);
                 double length = finiteNumberOr(pj[i], "length", 4.0, 0.0001, 1000000.0);
+                // Absent key = pre-explicitLength project: the stored length becomes the explicit floor.
+                double explicitLength = finiteNumberOr(pj[i], "explicitLength", length, 0.0, 1000000.0);
                 std::string type = boundedStringOr(pj[i], "type", "midi", PROJECT_MAX_STRING_BYTES);
                 if (oldId == 0) {
                     continue;
@@ -1792,10 +2005,12 @@ ProjectSerializer::LoadResult ProjectSerializer::load(const std::string& path,
                                 payload.slices.push_back(slice);
                             }
                         }
+                        payload.pieces = audioPiecesFromJsonOrThrow(pj[i], 0); // clip editor slices (AudioPiecesJson.h)
                         // Restore serialized pattern identity (#446); the map
                         // still covers collision/mint fallbacks.
                         PatternID newId = patternManager.createAudioPatternWithId(PatternID{oldId}, name, length, payload);
                         if (auto* pattern = patternManager.getPattern(newId)) {
+                            pattern->explicitLengthBeats = explicitLength;
                             if (pj[i].has("mixerChannelId") && pj[i]["mixerChannelId"].isNumber()) {
                                 const double rawMixerChannelId = pj[i]["mixerChannelId"].asNumber();
                                 if (std::isfinite(rawMixerChannelId) && rawMixerChannelId >= 0.0 &&
@@ -1836,6 +2051,7 @@ ProjectSerializer::LoadResult ProjectSerializer::load(const std::string& path,
                     PatternID newId = patternManager.createMidiPatternWithId(PatternID{oldId}, name, length, payload);
                     patternMap[oldId] = newId;
                     if (PatternSource* sp = patternManager.getPattern(newId)) {
+                        sp->explicitLengthBeats = explicitLength;
                         sp->swing = static_cast<float>(finiteNumberOr(pj[i], "swing", 0.0, 0.0, 1.0));
                         if (pj[i].has("unitSwing") && pj[i]["unitSwing"].isArray()) {
                             const JSON& unitSwing = pj[i]["unitSwing"];
@@ -1952,11 +2168,10 @@ ProjectSerializer::LoadResult ProjectSerializer::load(const std::string& path,
                     channel->setArmed(channels[i]["armed"].asBool());
                 if (channels[i].has("monitorInput") && channels[i]["monitorInput"].isBool())
                     channel->setMonitoringEnabled(channels[i]["monitorInput"].asBool());
-                channel->setInputChannelIndex(
-                    static_cast<int>(finiteNumberOr(channels[i], "inputChannelIndex", -1.0, -2.0, 1024.0)));
+                channel->setInputChannelIndex(InputSelection::fromSaved(
+                    finiteNumberOr(channels[i], "inputChannelIndex", -1.0, -1e9, 1e9), InputSelection::kNone));
                 channel->setWidth(static_cast<float>(finiteNumberOr(channels[i], "width", 1.0, 0.0, 4.0)));
-                channel->setTrimDb(
-                    static_cast<float>(finiteNumberOr(channels[i], "trim", 0.0, -24.0, 24.0)));
+                channel->setTrimDb(static_cast<float>(finiteNumberOr(channels[i], "trim", 0.0, -24.0, 24.0)));
                 channel->setTrackColorIndex(
                     static_cast<int>(finiteNumberOr(channels[i], "trackColorIndex", -1.0, -1.0, 1024.0)));
                 if (channels[i].has("frozen") && channels[i]["frozen"].isString())
@@ -1966,7 +2181,7 @@ ProjectSerializer::LoadResult ProjectSerializer::load(const std::string& path,
                     const JSON& routing = channels[i]["routing"];
                     const uint32_t mainOutputId = static_cast<uint32_t>(
                         finiteNumberOr(routing, "mainOutputId", 0.0, 0.0, static_cast<double>(UINT32_MAX)));
-                    channel->setMainOutputId(mainOutputId == 0 ? 0xFFFFFFFFu : mainOutputId);
+                    channel->setMainOutputId(mainOutputId == 0 ? 0xFFFFFFFFu : mainOutputId); routingPositionFromJson(routing, *channel);
                     if (routing.has("sends") && routing["sends"].isArray()) {
                         const JSON& sends = routing["sends"];
                         for (size_t s = 0; s < sends.size(); ++s) {
@@ -2111,7 +2326,7 @@ ProjectSerializer::LoadResult ProjectSerializer::load(const std::string& path,
                 if (!laneId.isValid()) {
                     warningLimiter.warning(
                         ProjectLoadWarningCategory::LaneCreate,
-                        "[ProjectLoad] Failed to create lane '" + laneName + "' — skipping",
+                        "[ProjectLoad] Failed to create lane '" + laneName + "'. Skipping",
                         "[ProjectLoad] Additional lane creation failure warnings suppressed.");
                     continue;
                 }
@@ -2134,7 +2349,7 @@ ProjectSerializer::LoadResult ProjectSerializer::load(const std::string& path,
                     if (!channel) {
                         warningLimiter.warning(
                             ProjectLoadWarningCategory::LaneCreateChannel,
-                            "[ProjectLoad] Failed to create channel for legacy lane '" + laneName + "' — removing lane",
+                            "[ProjectLoad] Failed to create channel for legacy lane '" + laneName + "'. Removing lane",
                             "[ProjectLoad] Additional legacy lane channel creation failures suppressed.");
                         playlist.removeLane(laneId);
                         continue;
@@ -2148,7 +2363,7 @@ ProjectSerializer::LoadResult ProjectSerializer::load(const std::string& path,
                             lane->colorRGBA = 0xFFFFFFFF;
                         }
                     } else if (lj[i].has("color") && lj[i]["color"].isNumber()) {
-                        lane->colorRGBA = static_cast<uint32_t>(std::llround(lj[i]["color"].asNumber()) & 0xFFFFFFFFu);
+                        lane->colorRGBA = static_cast<uint32_t>(std::llround(finiteNumberOr(lj[i], "color", 0.0, 0.0, 4294967295.0)) & 0xFFFFFFFFu);
                     } else {
                         lane->colorRGBA = 0xFFFFFFFF;
                     }
@@ -2176,7 +2391,7 @@ ProjectSerializer::LoadResult ProjectSerializer::load(const std::string& path,
                             const double raw = lj[i]["inputChannelIndex"].asNumber();
                             if (std::isfinite(raw)) {
                                 channel->setInputChannelIndex(
-                                    static_cast<int>(std::clamp(raw, -2.0, 1024.0)));
+                                    InputSelection::fromSaved(raw, InputSelection::kNone));
                             }
                         }
                         if (lj[i].has("width") && lj[i]["width"].isNumber()) {
@@ -2195,9 +2410,8 @@ ProjectSerializer::LoadResult ProjectSerializer::load(const std::string& path,
 
                         if (lj[i].has("routing") && lj[i]["routing"].isObject()) {
                             const JSON& rj = lj[i]["routing"];
-                            const uint32_t mainOutputId = (rj.has("mainOutputId") && rj["mainOutputId"].isNumber())
-                                ? static_cast<uint32_t>(rj["mainOutputId"].asNumber())
-                                : 0u;
+                            const uint32_t mainOutputId = static_cast<uint32_t>(
+                                finiteNumberOr(rj, "mainOutputId", 0.0, 0.0, static_cast<double>(UINT32_MAX)));
                             channel->setMainOutputId(mainOutputId == 0 ? 0xFFFFFFFFu : mainOutputId);
     
                             if (rj.has("sends") && rj["sends"].isArray()) {
@@ -2206,7 +2420,7 @@ ProjectSerializer::LoadResult ProjectSerializer::load(const std::string& path,
                                     if (!sj[s].isObject()) continue;
                                     if (!sj[s].has("targetId") || !sj[s]["targetId"].isNumber()) continue;
                                     AudioRoute route;
-                                    const uint32_t targetId = static_cast<uint32_t>(sj[s]["targetId"].asNumber());
+                                    const uint32_t targetId = sj[s]["targetId"].asUint32();
                                     route.targetChannelId = (targetId == 0) ? 0xFFFFFFFFu : targetId;
                                     if (sj[s].has("gain") && sj[s]["gain"].isNumber()) route.gain = static_cast<float>(sj[s]["gain"].asNumber());
                                     if (sj[s].has("pan") && sj[s]["pan"].isNumber()) route.pan = static_cast<float>(sj[s]["pan"].asNumber());
@@ -2265,7 +2479,7 @@ ProjectSerializer::LoadResult ProjectSerializer::load(const std::string& path,
                         double samplesPerBeat = (projectSampleRate * 60.0) / std::max(projectBPM, 1.0);
                         for (size_t a = 0; a < aj.size(); ++a) {
                             if (!aj[a].isObject()) continue;
-                            std::string param = boundedStringOr(aj[a], "param", "", PROJECT_MAX_STRING_BYTES);
+                            std::string param = boundedStringOr(aj[a], aj[a].has("name") ? "name" : "param", "", PROJECT_MAX_STRING_BYTES); // older files: "param"
                             auto target = automationTargetFromRawInt(
                                 static_cast<int>(finiteNumberOr(aj[a], "targetEnum", 0.0, 0.0, 255.0)));
                             // Warn for unrecognized targets (preserved non-fatally).
@@ -2525,7 +2739,7 @@ ProjectSerializer::LoadResult ProjectSerializer::load(const std::string& path,
                                         clip.colorRGBA = 0xFFFFFFFF;
                                     }
                                 } else if (cj[c].has("color") && cj[c]["color"].isNumber()) {
-                                    clip.colorRGBA = static_cast<uint32_t>(std::llround(cj[c]["color"].asNumber()) & 0xFFFFFFFFu);
+                                    clip.colorRGBA = static_cast<uint32_t>(std::llround(finiteNumberOr(cj[c], "color", 0.0, 0.0, 4294967295.0)) & 0xFFFFFFFFu);
                                 } else {
                                     clip.colorRGBA = 0xFFFFFFFF;
                                 }
@@ -2547,18 +2761,14 @@ ProjectSerializer::LoadResult ProjectSerializer::load(const std::string& path,
                                                                         ? FadeShape::Linear : FadeShape::EqualPower;
                                     }
                                     clip.edits.sourceStart = finiteNumberOr(ej, "sourceStart", 0.0, 0.0, 1.0e15);
+                                    clip.edits.tempoBpm = static_cast<float>(finiteNumberOr(ej, "tempoBpm", 0.0, 0.0, 1000.0));
+                                    clip.edits.followTempo = clip.edits.tempoBpm > 0.0f && ej.has("followTempo") &&
+                                                             ej["followTempo"].isBool() && ej["followTempo"].asBool();
                                 }
                                 if (isAudioClip) {
-                                    // Beats from the file are the timeline truth
-                                    // whenever the field is PRESENT — including an
-                                    // explicit 0 (a zero-length span is legal state,
-                                    // and replacing it with a derived positive span
-                                    // would shift the timeline on every save cycle).
-                                    // Absent or non-numeric beats mean a pre-
-                                    // co-write era file: keep the historical flat
-                                    // derivation so a rate-edited clip saved with a
-                                    // stale canonical does NOT reload at a shifted
-                                    // span.
+                                    // Beats from the file are the timeline truth whenever the field is PRESENT,
+                                    // an explicit 0 included. Absent or non-numeric: an older file, so keep the
+                                    // flat derivation it was saved under.
                                     clip.durationBeats = hasExplicitDuration
                                                              ? fileDurationBeats
                                                              : playlist.secondsToBeats(clip.durationSeconds);
@@ -2568,7 +2778,7 @@ ProjectSerializer::LoadResult ProjectSerializer::load(const std::string& path,
                                 warningLimiter.warning(
                                     ProjectLoadWarningCategory::DroppedClip,
                                     "[ProjectLoad] Clip references missing pattern " + std::to_string(oldPatId) +
-                                        " — clip dropped from lane '" + laneName + "'",
+                                        ". Clip dropped from lane '" + laneName + "'",
                                     "[ProjectLoad] Additional dropped clip missing-pattern warnings suppressed.");
                             }
                         }
@@ -2734,7 +2944,7 @@ ProjectSerializer::LoadResult ProjectSerializer::load(const std::string& path,
                 for (const Track& track : records)
                     if (!trackManager->restoreTrack(track))
                         warningLimiter.warning(ProjectLoadWarningCategory::EffectChain,
-                                               "[ProjectLoad] Failed to restore track '" + track.name + "' — skipped.",
+                                               "[ProjectLoad] Failed to restore track '" + track.name + "'. Skipped.",
                                                "[ProjectLoad] Additional track restore failures suppressed.");
             }
 
@@ -2769,26 +2979,12 @@ ProjectSerializer::LoadResult ProjectSerializer::load(const std::string& path,
     catch (const std::exception& e) {
         result.errorMessage = std::string("Project load failed at Phase 4: ") + e.what();
         Log::error("[ProjectLoad] " + result.errorMessage);
-
-        // Attempt to restore previous state from rollback file.
-        if (!rollbackPath.empty()) {
-            namespace fs = std::filesystem;
-            Log::warning("[ProjectLoad] Attempting to restore previous state from rollback");
-            try {
-                LoadResult rollbackResult = load(rollbackPath, trackManager, path);
-                if (rollbackResult.ok) {
-                    Log::info("[ProjectLoad] Rollback successful — previous state restored");
-                } else {
-                    Log::error("[ProjectLoad] Rollback failed: " + rollbackResult.errorMessage);
-                }
-            } catch (const std::exception& restoreEx) {
-                Log::error("[ProjectLoad] Rollback threw exception: " + std::string(restoreEx.what()));
-            }
-            // Clean up rollback file regardless of outcome
-            std::error_code rmEc;
-            fs::remove(rollbackPath, rmEc);
-        }
-
+        restoreFromRollback();
+        return result;
+    } catch (...) {
+        result.errorMessage = "Project load failed at Phase 4: unknown exception";
+        Log::error("[ProjectLoad] " + result.errorMessage);
+        restoreFromRollback();
         return result;
     }
 

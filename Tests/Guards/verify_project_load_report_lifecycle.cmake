@@ -26,7 +26,11 @@ file(READ "${AESTRA_SOURCE_ROOT}/Source/App/AestraAppRecovery.cpp" RECOVERY_TEXT
 # second copy was the one thing guaranteed to drift. The guard follows the code to
 # wherever it is defined rather than pinning a file, so an extraction does not read
 # as a regression -- but it still requires the ORDERING, which is the invariant.
-string(FIND "${APP_TEXT}" "menu->addItem(\"New Project\"" NEW_PROJECT_AT)
+# The label's case is copy, not contract (the menu system writes "New project"), so accept either.
+string(FIND "${APP_TEXT}" "menu->addItem(\"New project\"" NEW_PROJECT_AT)
+if(NEW_PROJECT_AT EQUAL -1)
+    string(FIND "${APP_TEXT}" "menu->addItem(\"New Project\"" NEW_PROJECT_AT)
+endif()
 if(NEW_PROJECT_AT EQUAL -1)
     message(FATAL_ERROR "Could not find the New Project application path")
 endif()

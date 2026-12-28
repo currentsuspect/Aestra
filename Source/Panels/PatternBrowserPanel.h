@@ -11,6 +11,7 @@
 #include "../AestraUI/Core/NUIDragDrop.h"
 #include "PatternSource.h"
 #include "ClipSource.h"
+#include "../Core/SelectionModel.h"
 
 // Forward declarations to avoid circular deps and build errors
 namespace AestraUI {
@@ -49,7 +50,15 @@ public:
 
     // Currently selected item
     Aestra::Audio::PatternID getSelectedPatternId() const { return m_selectedPatternId; }
+    Aestra::Audio::ClipSourceID getSelectedClipId() const { return m_selectedClipId; }
+    /// notify=false is a mirror of the pattern being edited elsewhere: it shows only while no other surface holds
+    /// the one selection (Selection System Spec decision 2, no linked selections).
     void setSelectedPatternId(Aestra::Audio::PatternID patternId, bool notify = false);
+    /// Join the one selection (spec slice 3): a pattern or clip picked here is the active selection, and selecting in
+    /// any other surface clears this panel's. Null leaves the panel standalone.
+    void setSelectionModel(Aestra::SelectionModel* model);
+    static uint64_t patternSelectionKey(Aestra::Audio::PatternID id) { return id.value & ~kClipKeyBit; }
+    static uint64_t clipSelectionKey(Aestra::Audio::ClipSourceID id) { return id.isValid() ? (id.value | kClipKeyBit) : 0; }
     bool isClipBinEmpty() const;
     bool usesCompactRail() const;
     void showPatternsTab();
@@ -110,6 +119,14 @@ private:
     Aestra::Audio::PatternID m_selectedPatternId;
     Aestra::Audio::PatternID m_hoveredPatternId;
     Aestra::Audio::ClipSourceID m_selectedClipId;
+    static constexpr uint64_t kClipKeyBit = 1ULL << 63;  // patterns and clips share the surface, never an id
+    Aestra::SelectionModel* m_selectionModel = nullptr;
+    Aestra::Subscription m_selectionSub;
+    bool m_pushingSelection = false;
+    void pickPattern(Aestra::Audio::PatternID id, Aestra::Reason reason);  // select here, take the one selection
+    void pickClip(Aestra::Audio::ClipSourceID id, Aestra::Reason reason);
+    void pushSelection(Aestra::Reason reason);
+    void onSelectionModelChanged(const Aestra::SelectionChange* change);
     Aestra::Audio::ClipSourceID m_hoveredClipId;
     
     // UI Layout

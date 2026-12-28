@@ -35,6 +35,9 @@ public:
     // Main loop
     bool processEvents();  // Returns false when window should close
     void swapBuffers();
+    /// Wait for the screen's refresh when presenting (the default). Ignored where not waiting could tear.
+    void waitForRefresh(bool wait);
+    int refreshRate() const; ///< Pictures a second of the monitor the window is on; 0 when unknown.
     bool isWindowInteractive() const;
     
     // Window properties
@@ -43,6 +46,7 @@ public:
     void getSize(int& width, int& height) const;
     void setPosition(int x, int y);
     void getPosition(int& x, int& y) const;
+    Aestra::WindowPlacement::Rect usableScreenArea(const Aestra::WindowPlacement::Rect& window) const;
     
     // Window controls
     void minimize();
@@ -71,6 +75,8 @@ public:
     void setMouseWheelCallback(std::function<void(float)> callback);
     /** Block root-component pointer/text dispatch while an external modal owns input. */
     void setRootInputBlockedCallback(std::function<bool()> callback);
+    /** Wheel routed only to an explicitly registered modal handler while input is blocked. */
+    void setModalWheelCallback(std::function<void(float)> callback);
     void setMousePositionFilter(std::function<void(int&, int&)> callback);
     void setKeyCallback(std::function<void(int, bool)> callback);
     void setKeyCallbackEx(std::function<void(int, bool, bool ctrl, bool shift, bool alt)> callback);
@@ -79,6 +85,8 @@ public:
     void setCloseCallback(std::function<void()> callback);
     void setDPIChangeCallback(std::function<void(float)> callback);
     void setFocusCallback(std::function<void(bool focused)> callback);
+    /// Files dropped on the window from another program. Not called while a modal owns the pointer.
+    void setFileDropCallback(std::function<void(const std::vector<std::string>& paths, int x, int y)> callback);
     void setHitTestCallback(Aestra::HitTestCallback callback);
     
     // AestraUI-specific: Root component
@@ -94,7 +102,7 @@ public:
     /// A plugin's editor window, made by the helper as a child of ours: place, show or hide it (window pixels).
     /// Takes X input focus back from an embedded plugin editor (no-op elsewhere or when Aestra already holds it).
     void reclaimInputFocus();
-    bool queryPointer(int& x, int& y, bool& anyButtonDown) const;
+    bool queryPointer(int& x, int& y, bool& anythingHeld) const;
     bool inputFocusInsideChild(std::uintptr_t child) const;
     bool placeChildWindow(std::uintptr_t child, int x, int y, int width, int height, bool visible);
     /// Arrow pointer on a plugin's window and all windows below it (the native pointer is hidden over Aestra's own).
@@ -108,10 +116,13 @@ public:
     
     // Cursor control
     void setCursorVisible(bool visible);
+    bool drawsCursorPictures() const { return m_window && m_window->drawsCursorPictures(); }
+    void setCursorPicture(const Aestra::CursorPicture* picture) { if (m_window) m_window->setCursorPicture(picture); }
     void setCursorPosition(int x, int y);
     NUIPoint getCursorPosition() const;         // Get current absolute cursor position
     void setCursorStyle(NUICursorStyle style);  // Set cursor appearance
     NUICursorStyle getCursorStyle() const;       // Get current cursor style
+    bool altHeld() const { return m_window && m_window->getCurrentModifiers().alt; }
     
     // Mouse Capture
     void setMouseCapture(bool captured);
@@ -144,6 +155,7 @@ public:
     bool isCursorCaptured() const { return m_cursorService.isCaptured(); }
 
 private:
+    int m_traceAfterRelease = 0; // AESTRA_CURSOR_TRACE: pointer readings still to log after a capture ends
     // NUICursorHost backing for m_cursorService: hide/show ride the existing
     // style channel (which already clips/unclips and stamps cursorCaptured on
     // events); the explicit grab call is belt-and-braces confinement so the
@@ -192,6 +204,7 @@ private:
 
     // AestraPlat window
     Aestra::IPlatformWindow* m_window;
+    bool m_waitsForRefresh = true; ///< The driver's default at start.
     
     // AestraUI-specific state
     NUIComponent* m_rootComponent;
@@ -228,6 +241,7 @@ private:
     std::function<void()> m_mouseLeaveCallback;
     std::function<void(int, bool)> m_mouseButtonCallback;
     std::function<void(float)> m_mouseWheelCallback;
+    std::function<void(float)> m_modalWheelCallback;
     std::function<bool()> m_rootInputBlockedCallback;
     std::function<void(int&, int&)> m_mousePositionFilter;
     std::function<void(int, bool)> m_keyCallback;

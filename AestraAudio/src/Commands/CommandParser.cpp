@@ -8,11 +8,13 @@
 #include "Commands/CommandHistory.h"
 #include "Commands/CommandRegistry.h"
 #include "Commands/CreateLaneCommand.h"
+#include "Commands/CreateTrackWithLaneCommand.h"
 #include "Commands/DuplicateClipCommand.h"
 #include "Commands/EffectCommands.h"
 #include "Commands/ImportAudioClipCommand.h"
 
 #include <algorithm>
+#include <cerrno>
 #include <chrono>
 #include <cctype>
 #include <cmath>
@@ -344,7 +346,12 @@ bool CommandParser::convertAndValidateValue(
 
     case FlagType::Int: {
         char* end = nullptr;
+        errno = 0;
         long val = std::strtol(rawValue.c_str(), &end, 10);
+        if (errno == ERANGE) {  // saturated to LONG_MIN/LONG_MAX: not the integer that was typed
+            outError = "flag --" + flag.name + " requires an integer in range, got: " + rawValue;
+            return false;
+        }
         if (end == rawValue.c_str() || *end != '\0') {
             outError = "flag --" + flag.name + " requires an integer, got: " + rawValue;
             return false;
@@ -363,6 +370,12 @@ bool CommandParser::convertAndValidateValue(
     case FlagType::Float: {
         char* end = nullptr;
         double val = std::strtod(rawValue.c_str(), &end);
+        // NaN compares false against every bound, and inf (typed, or 1e999 overflowing) sails past a
+        // max check on one side: a non-finite value is not a number an agent can mean here.
+        if (!std::isfinite(val)) {
+            outError = "flag --" + flag.name + " requires a finite number, got: " + rawValue;
+            return false;
+        }
         if (end == rawValue.c_str() || *end != '\0') {
             outError = "flag --" + flag.name + " requires a number, got: " + rawValue;
             return false;
@@ -425,10 +438,15 @@ bool CommandParser::describeCreated(const ICommand& cmd, CommandResult& out) {
         if (unit == UnitID{0}) return failed("failed to add unit");
         return created(static_cast<uint64_t>(unit), {}, "unit", "added unit " + std::to_string(unit));
     }
+    if (const auto* addTrack = dynamic_cast<const CreateTrackWithLaneCommand*>(&cmd)) {
+        const uint32_t channel = addTrack->getChannelId();
+        if (addTrack->getTrackId() == 0 || channel == 0) return failed("failed to add track");
+        return created(channel, {}, "track", "added track " + std::to_string(channel));
+    }
     if (const auto* addChannel = dynamic_cast<const AddChannelCommand*>(&cmd)) {
         const uint32_t channel = addChannel->getCreatedChannelId();
-        if (channel == 0) return failed("failed to add track");
-        return created(channel, {}, "track", "added track " + std::to_string(channel));
+        if (channel == 0) return failed("failed to add channel");
+        return created(channel, {}, "channel", "added channel " + std::to_string(channel));
     }
     if (const auto* lane = dynamic_cast<const CreateLaneCommand*>(&cmd)) {
         if (!lane->getLaneId().isValid()) return failed("failed to add lane");

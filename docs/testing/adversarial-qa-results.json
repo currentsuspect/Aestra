@@ -1,0 +1,432 @@
+{
+  "campaign": "Aestra adversarial QA, Dec 2026",
+  "environment": {
+    "hardware": "Intel Xeon @ 2.10GHz, 4 cores, 15 GB RAM (cloud VM)",
+    "os": "Linux 6.18 x86_64 (Ubuntu 24.04 userland)",
+    "compiler": "GCC 13.3",
+    "cmake": "3.28",
+    "commit": "d7eeb8b (develop)",
+    "display": "Xvfb + Mesa llvmpipe, test-only LD_PRELOAD shim dropping MSAA/sRGB (QA-009)",
+    "audio": "no sound card: RtAudio unavailable, app on its silent driver (callbacks still run)"
+  },
+  "findings": [
+    {
+      "id": "QA-001",
+      "severity": "P0",
+      "subsystem": "Patterns / undo / serialization",
+      "status": "fixed",
+      "preconditions": "Fresh profile, default layout.",
+      "steps": [
+        "Patterns tab, double-click Pattern 1 to open the piano roll",
+        "Draw one note",
+        "Pattern Browser: Delete (bin) on Pattern 1",
+        "Ctrl+Z",
+        "Ctrl+S, type a name, Save"
+      ],
+      "expected": "Project saves; undo of a note edit on a deleted pattern is refused or restores the pattern intact.",
+      "actual": "Undo recreates pattern 1 as a payload-less 'ghost' (type other, name ''). Every autosave then fails ('Autosave failed: serialization error', nothing on screen). Save throws std::bad_variant_access out of the app: terminate, process aborts. Relaunch offers the last good autosave (before the ghost).",
+      "frequency": "UI route 3/3, Muse route (clone_pattern, add_notes on clone, undo x2, redo x2, Save) 3/3; controls without the undo save fine.",
+      "evidence": "evidence/app/qa001_*.log, qa001_ui_*.log, tools/qa001_ui.sh, tools/qa001_app.sh",
+      "cause": "Confirmed: PatternManager::applyPatch -> getOrCreatePattern mints an empty pattern; ProjectSerializer::serialize calls std::get<MidiPayload> on it; the exception is not caught on the Save path.",
+      "regression_test": "Tests/Commands/QaGhostPatternRegressionTest.cpp (fails 4/4 on develop before the fix, passes after)",
+      "fix": "PR 1621, merged to develop 2026-12-21"
+    },
+    {
+      "id": "QA-013",
+      "severity": "P1",
+      "subsystem": "Undo history / mixer inspector",
+      "status": "fix merged",
+      "preconditions": "Fresh profile, mixer panel open (default).",
+      "steps": [
+        "Click + Track (or Muse add_track)",
+        "Ctrl+Z",
+        "Ctrl+Z",
+        "Ctrl+Y"
+      ],
+      "expected": "The undone steps can be redone.",
+      "actual": "After the undo of the new track, an unrequested 'Reroute Track' step appears on top of the history, Redo is greyed out and every undone step is lost. With 10 later edits undone, all 10 are unrecoverable.",
+      "frequency": "3/3 (Muse x2, mouse+keyboard x1)",
+      "evidence": "evidence/app/undo/*",
+      "cause": "Suspected (strong): UIMixerInspector rebuilds its Output dropdown and calls setSelectedIndex(); NUIDropdown::setSelectedIndex fires notifySelectionChanged -> inspector callback -> MixerViewModel::setMainOutputDestination -> pushAndExecute(SetMainOutputCommand 'Reroute Track'), which clears redo.",
+      "regression_test": "Tests/AestraAudio/QaInspectorRerouteUndoRegressionTest.cpp (fails on develop before the fix, passes after)",
+      "fix": "PR 1622, merged to develop 2026-12-21; app-level repro not rerun on the fixed build"
+    },
+    {
+      "id": "QA-002",
+      "severity": "P2",
+      "subsystem": "Muse / undo",
+      "status": "confirmed",
+      "preconditions": "Headless Muse session.",
+      "steps": [
+        "add_track",
+        "undo",
+        "play",
+        "stop",
+        "redo"
+      ],
+      "expected": "redo restores the track",
+      "actual": "play/stop are recorded as undo steps and wipe the redo stack",
+      "frequency": "deterministic",
+      "evidence": "Tests/Adversarial/QaMuseStateRegressionTest.cpp",
+      "cause": "Confirmed: Muse play/stop are undoable commands",
+      "regression_test": "QaMuseStateRegressionTest QA-002"
+    },
+    {
+      "id": "QA-004",
+      "severity": "P2",
+      "subsystem": "Audio file import (vendored miniaudio 0.11.23)",
+      "status": "confirmed under ASan",
+      "preconditions": "Any path ending in '.'",
+      "steps": [
+        "load or import a file whose path ends with a dot"
+      ],
+      "expected": "refused cleanly",
+      "actual": "heap-buffer-overflow read in ma_path_extension (miniaudio.h:66581)",
+      "frequency": "deterministic under ASan",
+      "evidence": "Tests/Adversarial/QaTrailingDotPathRegressionTest.cpp",
+      "cause": "Confirmed by ASan report",
+      "regression_test": "QaTrailingDotPathRegressionTest"
+    },
+    {
+      "id": "QA-009",
+      "severity": "P2 (impact on real hardware unverified)",
+      "subsystem": "Platform / window creation",
+      "status": "confirmed on Xvfb",
+      "preconditions": "GL stack with no 4x MSAA + sRGB visual",
+      "steps": [
+        "Start Aestra under Xvfb (Mesa llvmpipe)"
+      ],
+      "expected": "app falls back to a visual without MSAA/sRGB",
+      "actual": "'SDL_CreateWindow Error: Couldn't find matching GLX visual', app exits code 1",
+      "frequency": "deterministic",
+      "evidence": "evidence/app (app1/app2 logs)",
+      "cause": "Confirmed: PlatformWindowLinux.cpp 84-90 requests MSAA 4x + sRGB with no fallback",
+      "regression_test": "window-creation fallback test"
+    },
+    {
+      "id": "QA-010",
+      "severity": "P2",
+      "subsystem": "Crash-recovery journal",
+      "status": "confirmed",
+      "preconditions": "Fresh profile or a newly saved project",
+      "steps": [
+        "Launch Aestra (or Save As a new project)",
+        "wait 2 s"
+      ],
+      "expected": "journal appends",
+      "actual": "'[Journal] could not append ... journaling stopped for this document' for the whole session; works on relaunch once the folder exists",
+      "frequency": "every fresh profile and every Save As observed",
+      "evidence": "app logs",
+      "cause": "Confirmed: JournalCodec::appendFrame opens the file without creating its folder; JournalManager sets m_failed permanently",
+      "regression_test": "JournalManager test with a missing folder"
+    },
+    {
+      "id": "QA-012",
+      "severity": "P2",
+      "subsystem": "Save UX",
+      "status": "confirmed",
+      "preconditions": "Save that fails (disk full, read-only folder, QA-007 name)",
+      "steps": [
+        "Make the project folder read-only (or full)",
+        "Ctrl+S or File > Save"
+      ],
+      "expected": "user is told the save failed",
+      "actual": "nothing on screen; only the log and the unchanged unsaved count; old file kept intact",
+      "frequency": "3/3 (disk full, read-only Ctrl+S, read-only menu)",
+      "evidence": "evidence/app/diskfull_d1.log, ro2.png",
+      "cause": "Confirmed: saveCurrentProject() is called with no result callback (AestraApp.cpp 948, 1672)",
+      "regression_test": "UI test: failed save raises a toast"
+    },
+    {
+      "id": "QA-014",
+      "severity": "P2",
+      "subsystem": "Keyboard shortcuts",
+      "status": "confirmed",
+      "preconditions": "Nothing left to redo",
+      "steps": [
+        "Make 3 edits",
+        "Ctrl+Shift+Z"
+      ],
+      "expected": "nothing happens",
+      "actual": "an Undo is performed (BPM 113 -> 112); pressing again redoes",
+      "frequency": "deterministic",
+      "evidence": "notes",
+      "cause": "Confirmed: AestraContent redo fails, event not consumed, AestraWindowManager fallback treats Ctrl+Z with any modifiers as undo",
+      "regression_test": "key routing unit test"
+    },
+    {
+      "id": "QA-016",
+      "severity": "P2",
+      "subsystem": "Automation / serialization",
+      "status": "confirmed",
+      "preconditions": "A lane automation with two points on the same beat (a vertical step). Reachable from a project file; whether the UI can create one (e.g. with snap) is not verified.",
+      "steps": [
+        "Open Tests/Adversarial/fixtures/qa016_automation_step.aes (flat 0.2, steps to 0.9 at beat 4)",
+        "Save, reload; repeat"
+      ],
+      "expected": "the step survives every save and load unchanged",
+      "actual": "the two beat-4 points swap order on every load, so the curve alternates between 'flat then step up' and 'ramp up then drop'; it changes on every save",
+      "frequency": "deterministic, every pass (QaProjectRoundTripTool 3/3 passes changed)",
+      "evidence": "untrusted-input fuzzer seed 1 iters 158 and 291; Tests/Adversarial/QaProjectRoundTripTool.cpp",
+      "cause": "Confirmed: AutomationCurve::addPoint (AutomationCurve.h:246-251) inserts before existing points with an equal beat (loop stops at it->beat < beat), reversing same-beat runs; sortPoints uses unstable std::sort",
+      "regression_test": "Tests/Adversarial/QaAutomationStepOrderRegressionTest.cpp (fails on develop)"
+    },
+    {
+      "id": "QA-018",
+      "severity": "P2",
+      "subsystem": "Memory allocation (vendored thorvg)",
+      "status": "confirmed by code and ASan",
+      "preconditions": "Any build that links AestraUI (the app)",
+      "steps": [
+        "Build the app with -fsanitize=address",
+        "Start it"
+      ],
+      "expected": "the app's global operator new throws std::bad_alloc on failure, as the engine's #731 handling assumes",
+      "actual": "thorvg's tvgInitializer.cpp replaces the global operator new/delete/new[]/delete[] for the whole app with std::malloc/std::free; on failure new returns nullptr instead of throwing. ASan aborts the app at startup with alloc-dealloc-mismatch (MuseGrammar static init).",
+      "frequency": "deterministic (ASan startup); allocation-failure crash not reproduced",
+      "evidence": "AestraUI/External/thorvg/src/renderer/tvgInitializer.cpp:136-158, common/tvgAllocator.h; ASan log a994/asan.5880",
+      "cause": "Confirmed: global replacement allocation functions in vendored code",
+      "regression_test": "link-level test: operator new(huge) in the app binary must throw std::bad_alloc"
+    },
+    {
+      "id": "QA-003",
+      "severity": "P3",
+      "subsystem": "Lanes / tracks / serialization",
+      "status": "confirmed",
+      "preconditions": "Muse",
+      "steps": [
+        "add_lane",
+        "save",
+        "load"
+      ],
+      "expected": "reload equals saved",
+      "actual": "lane has no owning track; reload invents track 1 and changes trackId 0 -> 1",
+      "frequency": "deterministic",
+      "evidence": "QaMuseStateRegressionTest QA-003",
+      "cause": "Confirmed",
+      "regression_test": "QaMuseStateRegressionTest QA-003"
+    },
+    {
+      "id": "QA-005",
+      "severity": "P3",
+      "subsystem": "Patterns",
+      "status": "confirmed",
+      "preconditions": "Muse",
+      "steps": [
+        "add_unit",
+        "add_unit",
+        "delete_pattern 2",
+        "save",
+        "load"
+      ],
+      "expected": "reload equals saved",
+      "actual": "defaultPatternId 2 becomes 0",
+      "frequency": "deterministic",
+      "evidence": "QaMuseStateRegressionTest QA-005",
+      "cause": "Confirmed",
+      "regression_test": "QaMuseStateRegressionTest QA-005"
+    },
+    {
+      "id": "QA-006",
+      "severity": "P3",
+      "subsystem": "Undo / batch atomicity",
+      "status": "confirmed",
+      "preconditions": "Muse",
+      "steps": [
+        "add_unit",
+        "batch[load_sample, arrange_pattern on a missing lane]"
+      ],
+      "expected": "project unchanged",
+      "actual": "sampler plugin stays on the unit with no undo step; also commit_clip_edits leaves sources and render WAVs",
+      "frequency": "deterministic",
+      "evidence": "QaMuseStateRegressionTest QA-006",
+      "cause": "Confirmed",
+      "regression_test": "QaMuseStateRegressionTest QA-006"
+    },
+    {
+      "id": "QA-007",
+      "severity": "P3",
+      "subsystem": "Names / save verifier",
+      "status": "confirmed",
+      "preconditions": "Muse",
+      "steps": [
+        "add_unit",
+        "rename_pattern with 4097 bytes",
+        "save"
+      ],
+      "expected": "rename refused or save succeeds",
+      "actual": "rename accepted; every save and autosave fails until the name is shortened (old file kept)",
+      "frequency": "deterministic",
+      "evidence": "QaMuseStateRegressionTest QA-007",
+      "cause": "Confirmed: model has no length check; verifier refuses strings > 4096 bytes",
+      "regression_test": "QaMuseStateRegressionTest QA-007"
+    },
+    {
+      "id": "QA-008",
+      "severity": "P3",
+      "subsystem": "Muse transport",
+      "status": "confirmed (cause suspected)",
+      "preconditions": "App with Muse socket",
+      "steps": [
+        "build a project over Muse",
+        "Muse play",
+        "read get_meters"
+      ],
+      "expected": "audible, like the Play button",
+      "actual": "silent or partial on 3 of 6 probes; the app's Play button audible 3/3",
+      "frequency": "3/6",
+      "evidence": "evidence/app/session1.log",
+      "cause": "Suspected: Muse play only sets the engine transport, bypassing TrackManager::play",
+      "regression_test": "headless: play verb renders pattern clips"
+    },
+    {
+      "id": "QA-011",
+      "severity": "P3",
+      "subsystem": "Save / disk full",
+      "status": "confirmed",
+      "preconditions": "Project folder on a full disk",
+      "steps": [
+        "Grow a project past free space",
+        "Ctrl+S"
+      ],
+      "expected": "failed save leaves no temp file",
+      "actual": "old file intact, but a partial roundtrip.aes.tmp (20 KB) is left and keeps the disk full",
+      "frequency": "deterministic",
+      "evidence": "evidence/app/d1",
+      "cause": "Confirmed: writeAtomicallyImpl removes the temp file only on sync error",
+      "regression_test": "serializer test with a short write"
+    },
+    {
+      "id": "QA-015",
+      "severity": "P3",
+      "subsystem": "Undo history",
+      "status": "fix merged",
+      "preconditions": "Fresh profile",
+      "steps": [
+        "Launch Aestra",
+        "close the window without touching anything"
+      ],
+      "expected": "no unsaved changes",
+      "actual": "'1 unsaved', close prompt lists 'Reroute Track'",
+      "frequency": "deterministic",
+      "evidence": "evidence/app/undo/fresh_close_prompt.png",
+      "cause": "Same as QA-013",
+      "regression_test": "UIMixerInspectorSyncNoEditTest (was WILL_FAIL; passes after PR 1622)",
+      "fix": "PR 1622, merged to develop 2026-12-21; app-level repro not rerun on the fixed build"
+    },
+    {
+      "id": "QA-017",
+      "severity": "P4",
+      "subsystem": "Project load / normalization",
+      "status": "confirmed",
+      "preconditions": "Damaged or hand-edited project with an out-of-range number (2^64) in an audio clip field",
+      "steps": [
+        "Load project-unstable-roundtrip_seed1_iter149.aes",
+        "save, reload"
+      ],
+      "expected": "the first load normalizes the value once; later round trips are stable",
+      "actual": "clip 'duration' is 2066666.67 after the first load and 1000000 after the second: normalization is not idempotent (stable afterwards)",
+      "frequency": "deterministic",
+      "evidence": "untrusted-input fuzzer seed 1 iter 149",
+      "cause": "Suspected: first load derives duration from the bad value without the clamp the second load applies",
+      "regression_test": "QaProjectRoundTripTool on the saved input"
+    },
+    {
+      "id": "QA-019",
+      "severity": "P4",
+      "subsystem": "Muse clip editing / project load",
+      "status": "confirmed",
+      "preconditions": "A project with an audio clip",
+      "steps": [
+        "trim_clip --id <clip> --start 48 --end 4294967296",
+        "save, reload"
+      ],
+      "expected": "trim_clip refuses an end the loader will not accept, or the loader keeps the duration",
+      "actual": "the model holds a duration of 4294967247.96 beats; after save and load it is 1000000",
+      "frequency": "deterministic",
+      "evidence": "MuseStateFuzzTest seed 1 step 49 (after the seed-setup fix)",
+      "cause": "Confirmed: trim_clip has no upper limit (CommandRegistry.cpp trim_clip); the loader clamps clip duration to 1,000,000 (ProjectSerializer.cpp finiteNumberOr(..., 1000000.0))",
+      "regression_test": "MuseStateFuzzTest --seed 1 --steps 50 (roundtrip-mismatch at step 49)"
+    },
+    {
+      "id": "QA-020",
+      "severity": "P3",
+      "subsystem": "Muse clip editing / undo",
+      "status": "confirmed",
+      "preconditions": "Any project",
+      "steps": [
+        "trim_clip --id <32-hex id of no clip> --start 0 --end 2  (or a real clip with --start 3 --end 1)"
+      ],
+      "expected": "a refusal, and no undo step",
+      "actual": "status ok, undoable true, project unchanged, undo stack grows by one empty step",
+      "frequency": "deterministic",
+      "evidence": "MuseStateFuzzTest --bootstrap --script with an unknown id: 'undo=1 redo=0 unchanged'",
+      "cause": "Confirmed: the trim_clip factory (CommandRegistry.cpp) does not check the clip or the range; TrimClipCommand::execute returns early for a missing clip or newEnd <= newStart, after the command is already accepted",
+      "regression_test": "MuseStateFuzzTest --bootstrap --script with the steps above (expect a refusal)"
+    }
+  ],
+  "not_reproduced": [
+    {
+      "issue": "#994 heap corruption during render",
+      "result": "not reproduced on develop under an ASan app build",
+      "method": "50 tracks, Sat/Transient/EQ/LFO on channel 1, two 30 s 24-bit samples, pattern playback, 7,408 track edits over ~18 min in Arsenal and Timeline views",
+      "limits": "Mesa llvmpipe on Xvfb, not the reporter's threaded Mesa driver; perf/idle-frame-elision branch not on develop"
+    }
+  ],
+  "suites": {
+    "headless_release": {
+      "tests": 541,
+      "passed": 537,
+      "skipped": 4,
+      "failed": 0,
+      "seconds": 121.6
+    },
+    "app_ui_xvfb": {
+      "tests": 677,
+      "passed": 668,
+      "skipped": 4,
+      "failed": 5,
+      "failed_are_campaign_tests": true,
+      "seconds": 108
+    },
+    "asan_ubsan_debug": {
+      "tests": 549,
+      "passed": 539,
+      "skipped": 3,
+      "failed": 7,
+      "failed_are_campaign_tests": true,
+      "sanitizer_reports": 0,
+      "seconds": 192
+    }
+  },
+  "soak": {
+    "minutes": 44.5,
+    "edits": 862,
+    "rss_mib_start": 246,
+    "rss_mib_end": 266,
+    "fds": 11,
+    "threads": 25,
+    "xruns": 0,
+    "overruns": 0,
+    "nan": 0,
+    "max_callback_ms": 8.923,
+    "verdict": "no failures; memory growth inconclusive"
+  },
+  "performance": {
+    "scaling_runs": [
+      "perf/scaling-run1.json",
+      "perf/scaling-run2.json",
+      "perf/scaling-run3.json"
+    ],
+    "block_frames": 256,
+    "budget_us": 5333.33,
+    "over_budget_at_100_tracks": "12 of 12000 blocks"
+  },
+  "compound_scenarios": {
+    "A": "no memory error under ASan; third route to QA-001",
+    "B": "QA-001, QA-013, QA-014",
+    "C": "passed",
+    "D": "passed (12 kills; mid-write window not hit)",
+    "E": "passed (track count shows QA-013)"
+  }
+}

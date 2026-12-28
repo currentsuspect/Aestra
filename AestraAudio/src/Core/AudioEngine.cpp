@@ -558,6 +558,10 @@ void AudioEngine::drainLiveMidi(PatternPlaybackEngine::UnitMidiRoute* routes, si
     // never accumulated (for live input, late is worse than lost).
     LiveMidiQueue* queues[2] = {&m_liveMidiQueue, &m_hardwareMidiQueue};
     LiveMidiQueue::Event ev;
+    const double songBeat = static_cast<double>(m_globalSamplePos.load(std::memory_order_relaxed)) * std::max(1.0f, m_metronomeEngine.getBPM()) /
+                            (60.0 * std::max(1u, m_sampleRate.load(std::memory_order_relaxed)));
+    const bool rolling = m_transportPlaying.load(std::memory_order_relaxed); // addEvent caps itself; nothing allocates
+    if (rolling) m_liveNoteStamps.rolledTo(songBeat);
     if (!routes || routeCount == 0) {
         // No routable units this block: drain and drop so the queues can never
         // build a backlog of stale notes that would all fire at once later.
@@ -566,15 +570,14 @@ void AudioEngine::drainLiveMidi(PatternPlaybackEngine::UnitMidiRoute* routes, si
         }
         return;
     }
-    // MidiBuffer::addEvent itself caps at kMaxEvents. No allocation, no locks.
     for (auto* queue : queues) {
         for (uint32_t n = 0; n < LiveMidiQueue::kCapacity && queue->pop(ev); ++n) {
             for (size_t i = 0; i < routeCount; ++i) {
                 if (routes[i].unitId == static_cast<UnitID>(ev.unitId) && routes[i].midiBuffer != nullptr) {
                     const uint8_t data[3] = {ev.status, ev.data1, ev.data2};
-                    // Offset 0: live events sound at the start of the block they
-                    // were drained in (worst-case latency = one block).
+                    // Offset 0: live events sound at the start of the block they were drained in (one block at worst).
                     routes[i].midiBuffer->addEvent(0, data, 3);
+                    m_liveNoteStamps.stamp(ev, rolling, songBeat);
                     break;
                 }
             }
@@ -694,10 +697,10 @@ void AudioEngine::setPatternPlaybackMode(bool enabled, double lengthBeats) {
     // A loop-length change while playing shifts the monotonic scheduling
     // domain (iteration * loopLen + pos) on both threads at once; already
     // queued events were stamped in the OLD domain and would never come due.
-    // Rewind so the scheduler re-queues everything in the new domain.
+    // Re-queue in the new domain; a length change keeps what is sounding.
     if (enabled && (!wasEnabled || std::abs(oldLength - lengthBeats) > 1e-9)) {
         if (auto* patEng = m_patternEngine.load(std::memory_order_acquire)) {
-            patEng->rewindScheduledInstances();
+            wasEnabled ? patEng->retimeScheduledInstances() : patEng->rewindScheduledInstances();
         }
     }
 }
@@ -712,7 +715,7 @@ void AudioEngine::requestPlaybackContext(bool patternMode, double patternLengthB
     // cannot both skip it.
     if (patternMode && (!m_requestedPatternMode || std::abs(m_requestedPatternLength - patternLengthBeats) > 1e-9)) {
         if (auto* patEng = m_patternEngine.load(std::memory_order_acquire)) {
-            patEng->rewindScheduledInstances();
+            m_requestedPatternMode ? patEng->retimeScheduledInstances() : patEng->rewindScheduledInstances();
         }
     }
     m_requestedPatternMode = patternMode;
@@ -1099,7 +1102,7 @@ int AudioEngine::processBlockWithinCapacity(float* outputBuffer, const float* in
     // that block still renders (and is silenced below) so instrument plugins receive the panic.
     // Skipped, the panic waited for the next play while the plugins kept their notes held, and
     // the next thing to wake the engine (auditioning a pad) brought the hung note back.
-    if (m_fadeState.load(std::memory_order_relaxed) == FadeState::Silent && !transportHardStop) {
+    if (m_fadeState.load(std::memory_order_relaxed) == FadeState::Silent && !transportHardStop && !wakeForLiveNoteRt()) {
         std::memset(outputBuffer, 0, static_cast<size_t>(numFrames) * numOutputChannels * sizeof(float));
         // Clear meters so UI doesn't freeze on the last loud block.
         m_peakL.store(0.0f, std::memory_order_relaxed);
@@ -1246,6 +1249,7 @@ int AudioEngine::processBlockWithinCapacity(float* outputBuffer, const float* in
                 if (patternMode || isPlaying) {
                     m_patternLoopIteration.fetch_add(1, std::memory_order_release);
                 }
+                m_liveNoteStamps.loopWrapped();
                 if (!patternMode && isPlaying) {
                     resetCachedSamplerVoicesRt(true); // notes held at the wrap must not ring into the loop top
                 }
@@ -1915,21 +1919,9 @@ bool AudioEngine::setBufferConfig(uint32_t maxFrames, uint32_t numChannels) {
         compileGraph();
     }
 
-    // Prepare insert chains at a safe point (may allocate). This prevents RT prepare() calls.
+    // Prepare every plugin at a safe point (may allocate). This prevents RT prepare() calls.
     // Snapshot publication still depends on EffectChain::prepare(), so this remains required.
-    const double sampleRate = static_cast<double>(m_sampleRate.load(std::memory_order_relaxed));
-    const uint32_t maxBlockSize = maxBufferFrames;
-    if (auto trackMgr = m_trackManager.lock()) {
-        const size_t channelCount = trackMgr->getChannelCount();
-        for (size_t i = 0; i < channelCount; ++i) {
-            if (auto* channel = trackMgr->getChannel(i)) {
-                channel->getEffectChain().prepare(sampleRate, maxBlockSize);
-            }
-        }
-        if (auto* master = trackMgr->getMasterChannel()) {
-            master->getEffectChain().prepare(sampleRate, maxBlockSize);
-        }
-    }
+    preparePlugins(maxBufferFrames);
 
     // Publish the new config only after every allocation succeeded, so an
     // exception mid-config leaves the engine fully on its previous config.
@@ -2990,7 +2982,7 @@ void AudioEngine::renderTrack(const AudioGraph& graph, size_t orderedIndex, cons
                 // Automation Identity Contract: resolve by instance id, never
                 // by slot position; a dangling instance is skipped, never
                 // re-pointed at whatever now occupies a slot.
-                if (track.effectChainSnapshot && curve.deviceInstanceId != 0) {
+                if (track.effectChainSnapshot && curve.deviceInstanceId != 0 && !curve.points.empty()) { // no points: the knob is free
                     const size_t slotIndex =
                         track.effectChainSnapshot->findSlotByInstanceId(curve.deviceInstanceId);
                     if (slotIndex != EffectChain::kNoSlot) {

@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <cctype>
 #include <cmath>
+#include <utility>
 
 namespace Aestra {
 namespace Audio {
@@ -67,7 +68,9 @@ std::optional<std::vector<uint8_t>> fromBase64(const std::string& text) {
     return out;
 }
 
-bool presetWritable(const PluginParameter& p) { return !p.isBypass && !p.isReadOnly; }
+/// Bypass and playing controls (Verb's Freeze) are the producer's, not the sound's.
+bool presetHeld(const PluginParameter& p) { return p.isBypass || p.isPerformance; }
+bool presetWritable(const PluginParameter& p) { return !presetHeld(p) && !p.isReadOnly; }
 
 /// The plugin parameter a preset param means: same id and name first, then the name alone (an id renumbered
 /// between versions), then the id alone (a parameter renamed).
@@ -212,15 +215,14 @@ bool apply(IPluginInstance& plugin, const Preset& preset) {
     bool applied = false;
     const auto params = plugin.getParameters();
 
-    // A state blob carries bypass too; keep the plugin's own on/off across the load.
-    const PluginParameter* bypass = nullptr;
+    // A state blob carries the held controls too; put each back as it was after the load.
+    std::vector<std::pair<uint32_t, float>> held;
     for (const auto& p : params)
-        if (p.isBypass) bypass = &p;
-    const float bypassBefore = bypass ? plugin.getParameter(bypass->id) : 0.0f;
+        if (presetHeld(p)) held.emplace_back(p.id, plugin.getParameter(p.id));
 
     if (!preset.state.empty() && plugin.loadState(preset.state)) {
         applied = true;
-        if (bypass) plugin.setParameter(bypass->id, bypassBefore);
+        for (const auto& [id, value] : held) plugin.setParameter(id, value);
     }
     for (const auto& want : preset.params) {
         const PluginParameter* p = findParam(params, want);

@@ -10,6 +10,7 @@
 #include "UIMixerInsertList.h"
 #include "UIMixerStrip.h"
 #include "UIOutputChip.h"
+#include "NUIContextMenu.h"
 
 #include "Core/ChannelSlotMap.h"
 #include "Models/MeterSnapshot.h"
@@ -127,18 +128,20 @@ int main() {
         list.setRows({{"A", false}, {"B", false}, {"C", false}, {"D", false}, {"E", false}});
         check(list.drawnRowsBounds().bottom() == 50.0f + 2.0f * AestraUI::UIMixerInsertList::kRowH + AestraUI::UIMixerInsertList::kChipH,
               "an overflowing chain draws as many rows as fit, the last being + N more");
-        // CodeRabbit (#1512): with room for one row, two inserts draw one row and "+1 more" under it.
+        // With room for one row, two inserts draw that one row with "+1" inside it. A "+1 more" row under it (#1512)
+        // fell outside the list onto the strip's pan control (QA, 19 Dec 2026): the list never draws past its box.
         list.setBounds({10, 50, 100, AestraUI::UIMixerInsertList::heightForRows(1)});
         list.setRows({{"A", false}, {"B", false}});
-        check(list.drawnRowsBounds().bottom() == 50.0f + AestraUI::UIMixerInsertList::kRowH + AestraUI::UIMixerInsertList::kChipH,
-              "a one-row list that overflows draws two rows: the insert and + N more");
+        check(list.drawnRowsBounds().bottom() == 50.0f + AestraUI::UIMixerInsertList::kChipH,
+              "a one-row list that overflows draws one row, the count inside it");
+        check(list.drawnRowsBounds().bottom() <= list.getBounds().bottom(), "and never past its own box");
         list.setRows({});
         list.setBounds({0, 0, 100, AestraUI::UIMixerInsertList::heightForRows(1)});
         bool clicked = false;
         list.onClicked = [&] { clicked = true; };
         AestraUI::NUIMouseEvent down;
         down.type = AestraUI::NUIMouseEventType::Down;
-        down.position = {10, 10};
+        down.position = {50, 10}; // on "+ insert" (centred): only the words answer, not the whole row (owner, 13 Dec)
         down.button = AestraUI::NUIMouseButton::Left;
         down.pressed = true;
         AestraUI::NUIMouseEvent up = down;
@@ -213,7 +216,7 @@ int main() {
         check(strip.meterBarsRect().width >= 18.0f && strip.meterBarsRect().height > 100.0f, "the meters have room (18 px wide, tall)");
     }
 
-    std::cout << "[9] the top tint covers only the channel name: 4px under the name, every density, channels, buses and the master (owner, 29 Nov)\n";
+    std::cout << "[9] the colour mark is a 2px line at the top and the name sits under it, every density, channels, buses and the master (owner, 13 Dec)\n";
     {
         auto strip = makeStrip(drums->getChannelId());
         for (const auto density : {AestraUI::MixerDensity::Wide, AestraUI::MixerDensity::Normal, AestraUI::MixerDensity::Narrow}) {
@@ -221,21 +224,67 @@ int main() {
                 strip->setBounds({0, 0, 96, h});
                 strip->setDensity(density);
                 const auto name = strip->nameRect();
-                const auto chip = strip->outputChip() ? strip->outputChip()->getBounds() : AestraUI::NUIRect{};
                 const std::string at = "density " + std::to_string(static_cast<int>(density)) + ", " + std::to_string(static_cast<int>(h)) + "px";
-                check(name.height > 0.0f && std::fabs(strip->tintHeight() - (name.bottom() + 4.0f)) < 0.51f,
-                      at + ": tint " + std::to_string(strip->tintHeight()) + " = name bottom + 4 (" + std::to_string(name.bottom()) + ")");
-                check(chip.height <= 0.0f || strip->tintHeight() <= chip.y + 2.0f, at + ": the output chip under the name is not tinted");
-                check(strip->tintHeight() < strip->meterBarsRect().y - 40.0f, at + ": it stops well above the meters");
+                check(std::fabs(strip->markHeight() - 2.0f) < 0.01f, at + ": the mark is 2px");
+                check(name.height > 0.0f && name.y >= strip->markHeight(), at + ": the name sits under the line, not on it");
             }
         }
         auto busStrip = makeStrip(bus->getChannelId());
         busStrip->setBounds({0, 0, 96, 452});
-        check(std::fabs(busStrip->tintHeight() - (busStrip->nameRect().bottom() + 4.0f)) < 0.51f, "a bus follows the same rule as a channel");
+        check(std::fabs(busStrip->markHeight() - 2.0f) < 0.01f, "a bus follows the same rule as a channel");
         auto master = makeStrip(0);
         master->setBounds({0, 0, 120, 600});
-        check(master->nameRect().height > 0.0f && std::fabs(master->tintHeight() - (master->nameRect().bottom() + 4.0f)) < 0.51f,
-              "the master's tint ends 4px under its name too");
+        check(std::fabs(master->markHeight() - 2.0f) < 0.01f && master->nameRect().y >= 2.0f, "the master too");
+    }
+
+    std::cout << "[10] the master in a short mixer: readings give way before the fader, and never sit on it (22 Dec)\n";
+    {
+        auto master = makeStrip(0);
+        bool apart = true, usable = true;
+        for (int h = 190; h <= 700; h += 5) {
+            master->setBounds({0, 0, 146, static_cast<float>(h)});
+            const auto fader = master->faderBounds();
+            const auto& readings = master->masterReadingsRect();
+            if (readings.height > 0.0f && (fader.bottom() > readings.y || readings.bottom() > static_cast<float>(h))) apart = false;
+            if (fader.height < 80.0f || fader.bottom() > static_cast<float>(h)) usable = false;
+        }
+        check(apart, "the fader ends above the readings at every height");
+        check(usable, "the fader keeps room to move at every height the mixer allows");
+        master->setBounds({0, 0, 146, 196});
+        const float shortest = master->masterReadingsRect().height;
+        master->setBounds({0, 0, 146, 600});
+        check(master->masterReadingsRect().height > shortest && master->masterReadingsRect().height > 90.0f, "a tall mixer shows every reading");
+    }
+
+    std::cout << "[11] a click on \"to Master\" opens the list of places the channel can go (owner, 27 Dec)\n";
+    {
+        auto strip = makeStrip(lone->getChannelId());
+        const auto b = strip->outputChip()->getBounds();
+        AestraUI::NUIMouseEvent e;
+        e.position = {b.x + b.width * 0.5f, b.y + b.height * 0.5f};
+        e.button = AestraUI::NUIMouseButton::Left;
+        e.type = AestraUI::NUIMouseEventType::Down;
+        e.pressed = true;
+        strip->onMouseEvent(e);
+        e.type = AestraUI::NUIMouseEventType::Up;
+        e.pressed = false;
+        e.released = true;
+        strip->onMouseEvent(e);
+        std::shared_ptr<AestraUI::NUIContextMenu> menu;
+        for (const auto& child : strip->getChildren())
+            if (auto m = std::dynamic_pointer_cast<AestraUI::NUIContextMenu>(child)) menu = m;
+        check(menu && menu->isVisible(), "the click opens a list");
+        std::shared_ptr<AestraUI::NUIContextMenuItem> master, toBus;
+        for (const auto& item : menu ? menu->getItems() : std::vector<std::shared_ptr<AestraUI::NUIContextMenuItem>>{}) {
+            if (item->getText() == "Master") master = item;
+            if (item->getText() == "Drum Bus") toBus = item;
+        }
+        check(master && master->isChecked(), "Master is ticked, where it goes now");
+        check(toBus && !toBus->isChecked(), "the bus is offered");
+        if (toBus) toBus->getOnClick()();
+        check(vm.getChannelById(lone->getChannelId())->mainOutputId == bus->getChannelId(), "picking the bus sends the channel there");
+        strip->onUpdate(0.016);
+        check(strip->outputChip()->label() == "Drum Bus", "and the strip names it");
     }
 
     std::cout << (g_failures == 0 ? "ALL PASS\n" : "FAILURES\n");

@@ -1,5 +1,7 @@
 #include "Commands/SessionLog.h"
 
+#include "AestraJSON.h"
+
 #include <chrono>
 #include <sstream>
 
@@ -41,17 +43,17 @@ void SessionLog::append(
     json << "  \"v\": 1,\n";
     json << "  \"id\": " << result.commandId << ",\n";
     json << "  \"ts\": " << ms << ",\n";
-    json << "  \"cmd\": \"" << result.verb << "\",\n";
+    json << "  \"cmd\": " << JSON::quoted(result.verb) << ",\n";
     json << "  \"args\": {";
     bool first = true;
     for (const auto& kv : resolvedArgs) {
         if (!first) json << ", ";
         first = false;
-        json << "\"" << kv.first << "\": \"" << kv.second << "\"";
+        json << JSON::quoted(kv.first) << ": " << JSON::quoted(kv.second);
     }
     json << "},\n";
     json << "  \"status\": \"" << statusStr << "\",\n";
-    json << "  \"raw\": \"" << rawInput << "\",\n";
+    json << "  \"raw\": " << JSON::quoted(rawInput) << ",\n";
     json << "  \"undoable\": " << (result.undoable ? "true" : "false") << ",\n";
     json << "  \"exec_ms\": " << result.executionMs << "\n";
     json << "}\n";

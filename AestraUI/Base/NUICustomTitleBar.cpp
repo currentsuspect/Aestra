@@ -1,5 +1,7 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #include "NUICustomTitleBar.h"
+#include "../Graphics/ButtonShape.h"
+#include "NUIMenuBar.h"
 #include "NUIRenderer.h"
 #include "NUIThemeSystem.h"
 #include "../../AestraCore/include/AestraLog.h"
@@ -207,7 +209,9 @@ void NUICustomTitleBar::onRender(NUIRenderer& renderer) {
     const NUIColor accountInk = m_statusHovered ? text : muted;
     if (showStatus) {
         renderer.drawText(status, {statusX, textY}, userFont, accountInk);
-        renderer.drawText("·", {tierX - kSeparatorW * 0.62f, textY}, userFont,
+        // Centred in the gap by its measured width (a fixed 0.62 of the gap sat ~1.5 px right of centre).
+        const float dotW = renderer.measureText("·", userFont).width;
+        renderer.drawText("·", {std::round(tierX - (kSeparatorW + dotW) * 0.5f), textY}, userFont,
                           themeManager.getColor("textDisabled"));
     }
     if (showBadge) {
@@ -245,7 +249,7 @@ void NUICustomTitleBar::onRender(NUIRenderer& renderer) {
             }
             versionChipRect_ = NUIRect();
             if (!chipBranch_.empty()) {  // which branch and version this is: a click opens the picker
-                const std::string label = chipVersion_.empty() ? chipBranch_ : chipBranch_ + "  \xc2\xb7  " + chipVersion_;
+                const std::string label = chipVersion_.empty() ? chipBranch_ : chipBranch_ + " \xc2\xb7 " + chipVersion_;
                 const float labelW = renderer.measureText(label, userFont).width;
                 const float chipW = labelW + 14.0f + 8.0f + 14.0f + 12.0f;
                 const float chipX = nameX - 14.0f - chipW;
@@ -281,12 +285,21 @@ void NUICustomTitleBar::onRender(NUIRenderer& renderer) {
         const float rectX = std::round(centerX - rectW * 0.5f);
         const float rectY = bounds.y + std::round((height_ - rectH) * 0.5f);
         NUIRect toggleBg(rectX, rectY, rectW, rectH);
-        const float radius = 6.0f;
-        // Elevated fill to separate from surrounding chrome
-        renderer.fillRoundedRect(toggleBg, radius, themeManager.getColor("backgroundSecondary").withAlpha(0.98f));
-        renderer.strokeRoundedRect(toggleBg, radius, 1.0f, themeManager.getColor("border").withAlpha(0.24f));
+        // No plate behind the switch: it is its own sunk pill track (NUISegmentedControl::paintPill), flush with the
+        // bar like every other well. A 6 px-radius filled + outlined rectangle here showed as a ring around the round
+        // track in every theme (owner, 19 Dec 2026). The hairline to its right still sets it apart.
         renderer.drawLine({toggleBg.right() + 16.0f, toggleBg.y}, {toggleBg.right() + 16.0f, toggleBg.bottom()},
                           1.0f, themeManager.getColor("border").withAlpha(0.24f));
+    }
+
+    // The menu bar collapses to one "Menu" button before its items would reach the view switcher (owner, 21 Nov 2026: at 660 px "Help" ran
+    // into it). The switcher is centred, so its left edge is a function of the width alone (NUICustomTitleBar menu rule).
+    for (const auto& child : getChildren()) {
+        if (auto menu = std::dynamic_pointer_cast<NUIMenuBar>(child)) {
+            const auto mb = menu->getBounds();
+            const float toggleLeft = std::round(bounds.x + bounds.width * 0.5f - (static_cast<float>(themeManager.getCurrentTheme().layout.viewToggleWidth) + 4.0f) * 0.5f);
+            menu->setCollapsed(mb.x + mb.width + 12.0f > toggleLeft);
+        }
     }
 
     // Render custom children (NUIMenuBar, view toggle, etc.)
@@ -310,11 +323,11 @@ void NUICustomTitleBar::drawWindowControls(NUIRenderer& renderer) {
             float phase = std::sin(exportAnimPhase_) * 0.5f + 0.5f;
             float barWidth = exportButtonRect_.width * 0.4f;
             float barX = exportButtonRect_.x + (exportButtonRect_.width - barWidth) * phase;
-            renderer.fillRoundedRect(exportButtonRect_, 4.0f, exportTrack);
+            renderer.fillRoundedRect(exportButtonRect_, buttonRadius(exportButtonRect_.height), exportTrack);
             renderer.fillRoundedRect(NUIRect(barX, exportButtonRect_.y + 4.0f, barWidth, exportButtonRect_.height - 8.0f), 3.0f, exportColor);
         } else if (exportProgress_ >= 0.0f) {
             // Determinate progress
-            renderer.fillRoundedRect(exportButtonRect_, 4.0f, exportTrack);
+            renderer.fillRoundedRect(exportButtonRect_, buttonRadius(exportButtonRect_.height), exportTrack);
             float filledWidth = std::max(2.0f, exportButtonRect_.width * exportProgress_);
             renderer.fillRoundedRect(NUIRect(exportButtonRect_.x + 2.0f, exportButtonRect_.y + 4.0f,
                                              filledWidth - 4.0f, exportButtonRect_.height - 8.0f), 3.0f, exportColor);
@@ -331,7 +344,7 @@ void NUICustomTitleBar::drawWindowControls(NUIRenderer& renderer) {
     // Draw minimize button
     if (hoveredButton_ == HoverButton::Minimize) {
         // Rounded hover effect
-        renderer.fillRoundedRect(minimizeButtonRect_, 8.0f, hoverBgColor);
+        renderer.fillRoundedRect(minimizeButtonRect_, buttonRadius(minimizeButtonRect_.height), hoverBgColor);
     }
     minimizeIcon_->setColor(iconColor);
     NUIPoint minCenter(minimizeButtonRect_.x + minimizeButtonRect_.width * 0.5f,
@@ -343,7 +356,7 @@ void NUICustomTitleBar::drawWindowControls(NUIRenderer& renderer) {
     // Draw maximize/restore button
     if (hoveredButton_ == HoverButton::Maximize) {
         // Rounded hover effect
-        renderer.fillRoundedRect(maximizeButtonRect_, 8.0f, hoverBgColor);
+        renderer.fillRoundedRect(maximizeButtonRect_, buttonRadius(maximizeButtonRect_.height), hoverBgColor);
     }
     NUIPoint maxCenter(maximizeButtonRect_.x + maximizeButtonRect_.width * 0.5f,
                        maximizeButtonRect_.y + maximizeButtonRect_.height * 0.5f);
@@ -357,7 +370,7 @@ void NUICustomTitleBar::drawWindowControls(NUIRenderer& renderer) {
     // Draw close button with red hover
     if (hoveredButton_ == HoverButton::Close) {
         // Rounded hover effect
-        renderer.fillRoundedRect(closeButtonRect_, 8.0f, closeHoverBg.withAlpha(0.88f));
+        renderer.fillRoundedRect(closeButtonRect_, buttonRadius(closeButtonRect_.height), closeHoverBg.withAlpha(0.88f));
     }
     closeIcon_->setColor(themeManager.getColor("textPrimary").withAlpha(hoveredButton_ == HoverButton::Close ? 1.0f : 0.94f));
     NUIPoint closeCenter(closeButtonRect_.x + closeButtonRect_.width * 0.5f,
@@ -368,6 +381,11 @@ void NUICustomTitleBar::drawWindowControls(NUIRenderer& renderer) {
 
 bool NUICustomTitleBar::onMouseEvent(const NUIMouseEvent& event) {
     NUIPoint mousePos = event.position;
+    showHints(event, {{versionChipRect_, "Version\nThe one you are working on; click to switch"},
+                      {m_statusClusterRect, "Your account"},
+                      {minimizeButtonRect_, "Minimize"},
+                      {maximizeButtonRect_, "Maximize or restore"},
+                      {closeButtonRect_, "Close Aestra"}});
     
     // Let children handle events first (NUIMenuBar, view toggle, etc.)
     if (NUIComponent::onMouseEvent(event)) {
@@ -517,6 +535,11 @@ Aestra::HitTestResult NUICustomTitleBar::hitTest(const NUIPoint& point) {
 
     // 4. Fallback to Caption (Drag area)
     return Aestra::HitTestResult::Caption;
+}
+
+Aestra::HitTestResult NUICustomTitleBar::hitTestWindow(int x, int y) {
+    const NUIPoint point(static_cast<float>(x), static_cast<float>(y));
+    return isVisible() && getBounds().contains(point) ? hitTest(point) : Aestra::HitTestResult::Default;
 }
 
 } // namespace AestraUI

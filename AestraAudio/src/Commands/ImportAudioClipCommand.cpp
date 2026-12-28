@@ -115,6 +115,9 @@ void ImportAudioClipCommand::execute() {
     }
 
     m_clipId = placed;
+    // It plays through the track it landed on, so that track's curve, fader and effects act on it. Set on every run:
+    // redoing the track before this can give it a new channel.
+    patterns.setPatternMixerChannel(m_patternId, m_manager.resolveLaneChannelId(m_laneId));
     m_manager.markModified();
     m_manager.requestAudioGraphRebuild(GraphDirtyReason::TimelineChanged);
     m_executed = true;

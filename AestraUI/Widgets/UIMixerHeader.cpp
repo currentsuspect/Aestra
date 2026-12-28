@@ -24,9 +24,7 @@ void UIMixerHeader::cacheThemeColors()
     auto& theme = NUIThemeManager::getInstance();
     m_text = theme.getColor("textPrimary");
     m_textSecondary = theme.getColor("textSecondary");
-    m_selectedText = theme.getColor("textPrimary");
-    m_selectedBg = theme.getColor("selectionTint");
-    m_selectedBorder = theme.getColor("selectionEdge");
+    m_selectedText = theme.getColor("textOnPrimary"); // on the solid name plate (owner, 22 Dec 2026)
 }
 
 NUIColor UIMixerHeader::colorFromARGB(uint32_t argb)
@@ -73,6 +71,13 @@ void UIMixerHeader::setSelected(bool selected)
     repaint();
 }
 
+void UIMixerHeader::setMuted(bool muted)
+{
+    if (m_muted == muted) return;
+    m_muted = muted;
+    repaint();
+}
+
 void UIMixerHeader::setIsMaster(bool isMaster)
 {
     if (m_isMaster == isMaster) return;
@@ -101,14 +106,12 @@ void UIMixerHeader::onRender(NUIRenderer& renderer)
     // Safety check for invalid bounds
     if (bounds.width <= 0 || bounds.height <= 0) return;
 
-    // Selection belongs to the strip, not this label. Keeping it out of the
-    // header prevents the selected channel from acquiring a second card and a
-    // second border inside the selected strip.
+    // The selected strip's name plate is the solid highlight every list uses; the strip draws it edge to edge.
 
     // Design Spec, Mixer (board p-mixer2, locked): no plate. The name is textPrimary, centred, on the strip's Wash
     // (the track's colour fading down from the top); the tag under it is muted.
-    const NUIColor ink = m_text;
-    const NUIColor routeInk = NUIThemeManager::getInstance().getColor("textMuted");
+    const NUIColor ink = m_selected ? m_selectedText : m_text;
+    const NUIColor routeInk = m_selected ? m_selectedText.withAlpha(0.85f) : NUIThemeManager::getInstance().getColor("textMuted");
 
     NUIRect textRect{
         bounds.x + (m_compact ? 1.0f : PAD_X),
@@ -180,8 +183,13 @@ void UIMixerHeader::onRender(NUIRenderer& renderer)
 
     NUIRect nameRect{textRect.x, stackY, textRect.width, TRACK_NAME_H};
     const std::string shown = fitText(renderer, m_name, nameFont, nameRect.width);
-    renderer.drawTextCentered(shown, nameRect, nameFont, ink);
-    renderer.drawTextCentered(shown, {nameRect.x + 0.5f, nameRect.y, nameRect.width, nameRect.height}, nameFont, ink); // 700 weight: the renderer has one weight, so it is struck twice
+    // 700 weight: the renderer has one weight, so the name is struck twice, half a pixel apart. Both strikes share one
+    // snapped origin: drawTextCentered() rounds x, so centring each on its own moved the second by 0 or 1 px and
+    // neighbouring strips came out thin or smeared depending on the name's width.
+    const NUIPoint at{std::round(nameRect.x + (nameRect.width - renderer.measureText(shown, nameFont).width) * 0.5f),
+                      std::round(renderer.calculateTextY(nameRect, nameFont))};
+    renderer.drawText(shown, at, nameFont, ink);
+    renderer.drawText(shown, {at.x + 0.5f, at.y}, nameFont, ink);
 
     if (!m_route.empty()) {
         NUIRect routeRect{textRect.x, stackY + TRACK_NAME_H + TRACK_GAP, textRect.width, TRACK_ROUTE_H};
@@ -201,36 +209,49 @@ bool UIMixerHeader::onMouseEvent(const NUIMouseEvent& event)
     }
 
     if (event.pressed && event.button == NUIMouseButton::Right) {
-        if (!m_colorMenu) {
-            m_colorMenu = std::make_shared<NUIContextMenu>();
-            m_colorMenu->setCloseOnSelection(true);
-        }
-        m_colorMenu->clear();
-        if (!m_isMaster && onRenameRequested) {
-            m_colorMenu->addItem("Rename", [this]() { if (onRenameRequested) onRenameRequested(); });
-            m_colorMenu->addSeparator();
-        }
-
-        for (int k = 0; k < ASSIGNABLE_COUNT; ++k) {
-            const int i = ASSIGNABLE_ORDER[k]; // the legacy violet slots are not offered
-            const bool selected = (i == m_colorIndex);
-            m_colorMenu->addRadioItem(PALETTE_NAMES[i], "color", selected, [this, i]() {
-                m_colorIndex = i;
-                m_trackColorArgb = paletteIndexToARGB(i);
-                repaint();
-                if (onColorChanged) onColorChanged(i);
-            });
-        }
-
-        NUIComponent* root = this;
-        while (root->getParent()) root = root->getParent();
-        root->addChild(m_colorMenu);
-        m_colorMenu->showAt(event.position);
-        root->repaint();
+        showMenu(event.position);
         return true;
     }
 
     return false;
+}
+
+void UIMixerHeader::showMenu(const NUIPoint& at)
+{
+    if (!m_colorMenu) {
+        m_colorMenu = std::make_shared<NUIContextMenu>();
+        m_colorMenu->setCloseOnSelection(true);
+    }
+    m_colorMenu->clear();
+    if (!m_isMaster && onRenameRequested) {
+        m_colorMenu->addItem("Rename", [this]() { if (onRenameRequested) onRenameRequested(); });
+        m_colorMenu->addSeparator();
+    }
+
+    for (int k = 0; k < ASSIGNABLE_COUNT; ++k) {
+        const int i = ASSIGNABLE_ORDER[k]; // the legacy violet slots are not offered
+        const bool selected = (i == m_colorIndex);
+        m_colorMenu->addRadioItem(PALETTE_NAMES[i], "color", selected, [this, i]() {
+            m_colorIndex = i;
+            m_trackColorArgb = paletteIndexToARGB(i);
+            repaint();
+            if (onColorChanged) onColorChanged(i);
+        });
+    }
+
+    if (!m_isMaster && onDeleteRequested) {
+        m_colorMenu->addSeparator();
+        auto remove = std::make_shared<NUIContextMenuItem>("Delete channel");
+        remove->setDestructive(true);
+        remove->setOnClick([this]() { if (onDeleteRequested) onDeleteRequested(); });
+        m_colorMenu->addItem(remove);
+    }
+
+    NUIComponent* root = this;
+    while (root->getParent()) root = root->getParent();
+    root->addChild(m_colorMenu);
+    m_colorMenu->showAt(at);
+    root->repaint();
 }
 
 } // namespace AestraUI

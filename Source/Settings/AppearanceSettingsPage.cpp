@@ -59,7 +59,7 @@ void AppearanceSettingsPage::onShow() {
     m_pendingTheme = m_originalTheme;
     m_dirty = false;
     m_syncingSelection = true;
-    m_themeDropdown->setSelectedIndex(indexForTheme(m_pendingTheme));
+    m_themeDropdown->syncSelectedIndex(indexForTheme(m_pendingTheme));
     m_syncingSelection = false;
 }
 
@@ -83,7 +83,7 @@ void AppearanceSettingsPage::cancelChanges() {
     AestraUI::NUIThemeManager::getInstance().setActiveTheme(m_originalTheme);
     m_pendingTheme = m_originalTheme;
     m_syncingSelection = true;
-    m_themeDropdown->setSelectedIndex(indexForTheme(m_pendingTheme));
+    m_themeDropdown->syncSelectedIndex(indexForTheme(m_pendingTheme));
     m_syncingSelection = false;
     m_dirty = false;
 }
@@ -100,10 +100,9 @@ int AppearanceSettingsPage::indexForTheme(const std::string& themeName) const {
 
 void AppearanceSettingsPage::onRender(AestraUI::NUIRenderer& renderer) {
     m_form.paint(renderer);
+    // An open dropdown list draws in the root popup overlay pass, above
+    // everything and outside this page's clip — no local re-draw needed.
     renderChildren(renderer);
-    if (m_themeDropdown && m_themeDropdown->isOpen()) {
-        m_themeDropdown->renderDropdownList(renderer);
-    }
 }
 
 void AppearanceSettingsPage::onResize(int width, int height) {

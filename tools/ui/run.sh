@@ -11,6 +11,8 @@
 #   next real Aestra would start muted.
 # - No session bus, so a file dialog is zenity on this display, never a portal dialog on the real screen.
 #
+# - No first-run greeting; AESTRA_FIRST_RUN=1 shows it (on a state folder that has not answered it).
+#
 # Stop it with tools/ui/stop.sh. Drive it with tools/ui/drive.py.
 set -euo pipefail
 
@@ -33,6 +35,7 @@ if [ -z "$bin" ]; then
     done
 fi
 [ -x "$bin" ] || { echo "run.sh: no Aestra binary (pass its path)" >&2; exit 1; }
+bin="$(realpath "$bin")" # the app starts from its own state folder, so a relative path would not resolve there
 command -v Xvfb >/dev/null || { echo "run.sh: Xvfb is not installed" >&2; exit 1; }
 command -v bwrap >/dev/null || { echo "run.sh: bubblewrap (bwrap) is needed to keep the test instance silent" >&2; exit 1; }
 
@@ -65,7 +68,7 @@ env -u WAYLAND_DISPLAY -u DBUS_SESSION_BUS_ADDRESS \
     DISPLAY="$display" SDL_VIDEODRIVER=x11 XDG_SESSION_TYPE=x11 GDK_BACKEND=x11 \
     DBUS_SESSION_BUS_ADDRESS="unix:path=/nonexistent" \
     PIPEWIRE_REMOTE=/nonexistent PULSE_SERVER=unix:/nonexistent JACK_NO_START_SERVER=1 \
-    AESTRA_MUSE_PORT="${AESTRA_MUSE_PORT:-419${num: -2}}" \
+    AESTRA_MUSE_PORT="${AESTRA_MUSE_PORT:-419${num: -2}}" AESTRA_FIRST_RUN="${AESTRA_FIRST_RUN:-0}" \
     setsid nohup bwrap --dev-bind / / "${hide[@]}" --chdir "$state" "$bin" "${args[@]}" \
     >"$state/app.log" 2>&1 </dev/null &
 

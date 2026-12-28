@@ -79,6 +79,26 @@ void testDisabledRowsDoNotDismissMenu() {
     check(dropdown->getSelectedIndex() == -1, "disabled row is not selected");
 }
 
+// #1617: a display sync shows a value without running the selection callbacks (they are the user-pick path and write).
+void testSyncSelectedIndexIsDisplayOnly() {
+    auto dropdown = makeDropdown();
+    dropdown->addItem("Master", 0);
+    int notified = 0, itemCallbacks = 0;
+    dropdown->addItem("Drum Bus", 7, [&itemCallbacks]() { ++itemCallbacks; });
+    dropdown->setOnSelectionChanged([&notified](int) { ++notified; });
+
+    dropdown->syncSelectedIndex(1);
+    check(dropdown->getSelectedIndex() == 1 && dropdown->getSelectedValue() == 7, "sync shows the value");
+    check(notified == 0 && itemCallbacks == 0, "sync runs no selection or item callback");
+    dropdown->syncSelectedIndex(-1);
+    check(dropdown->getSelectedIndex() == -1 && notified == 0, "sync can show nothing selected without a write");
+    dropdown->syncSelectedIndex(5);
+    check(dropdown->getSelectedIndex() == -1, "an index outside the list is ignored");
+
+    dropdown->setSelectedIndex(1);
+    check(notified == 1 && itemCallbacks == 1, "setSelectedIndex is still the user-pick path and notifies");
+}
+
 void testKeyboardNavigationPreviewsAndSkipsUnavailableItems() {
     auto dropdown = makeDropdown();
     dropdown->addItem("Current", 0);
@@ -197,6 +217,7 @@ int main() {
     testDisabledRowsDoNotDismissMenu();
     testKeyboardNavigationPreviewsAndSkipsUnavailableItems();
     testLongMenusScrollToReachEveryItem();
+    testSyncSelectedIndexIsDisplayOnly();
     testSwitchingDropdownsTakesOneClick();
     testMenuFlipsAboveWhenLowerViewportEdgeIsTight();
     testHidingSelectionDoesNotLeaveInvisibleValueDisplayed();

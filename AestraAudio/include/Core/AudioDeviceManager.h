@@ -206,6 +206,8 @@ public:
      * @return Driver type currently servicing the stream.
      */
     AudioDriverType getActiveDriverType() const;
+    /// What the active driver calls itself ("WASAPI Shared", "RtAudio (PulseAudio)"); empty when there is none.
+    std::string getActiveDriverName() const;
 
     /**
      * @brief Set preferred driver type
@@ -411,6 +413,8 @@ private:
     // Driver management
     std::vector<std::unique_ptr<IAudioDriver>> m_drivers;
     IAudioDriver* m_activeDriver = nullptr;
+    /// The real driver that opened last: m_currentConfig.deviceId is a number in its list, also after the stream closes.
+    IAudioDriver* m_idDriver = nullptr;
     AudioDriverType m_preferredDriverType =
         AudioDriverType::WASAPI_EXCLUSIVE; // Prefer Exclusive, auto-fallback to Shared if blocked
 
@@ -483,8 +487,13 @@ private:
     // Locked helpers: caller must hold m_mutex. These do NOT touch the health
     // monitor thread and do NOT fire callbacks (see synchronization policy).
     std::vector<AudioDeviceInfo> getDevicesLocked() const;
+    bool onSafetyDriverLocked() const; // the silent driver is what is running
+    // The user picked a device while on the silent driver: report the return of sound, as an automatic restore does.
+    void captureSoundIsBackLocked(PendingModeChange& outPending);
     bool isStreamRunningLocked() const;
     bool openStreamLocked(const AudioStreamConfig& config, AudioCallback callback, void* userData);
+    /// @p config's output by its number in the list as it is now (see AudioStreamConfig::outputName).
+    uint32_t currentNumberLocked(const AudioStreamConfig& config) const;
     void closeStreamLocked();
     bool startStreamLocked();
     void stopStreamLocked();

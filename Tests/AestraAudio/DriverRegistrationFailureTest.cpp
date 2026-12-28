@@ -9,6 +9,7 @@
 
 #include "AestraAudio.h"
 #include "DummyAudioDriver.h"
+#include "OutputChannels.h"
 
 #include <iostream>
 #include <memory>
@@ -40,6 +41,28 @@ std::unique_ptr<AudioDeviceManager> managerWithOnlyTheSilentDriver() {
     manager->addDriver(std::make_unique<DummyAudioDriver>());
     return manager;
 }
+
+// A driver that says it is available, with the devices it is given: ASIO on a PC without one has none.
+class ListedDriver : public DummyAudioDriver {
+public:
+    ListedDriver(AudioDriverType type, std::vector<AudioDeviceInfo> devices) : m_type(type), m_devices(std::move(devices)) {}
+    AudioDriverType getDriverType() const override { return m_type; }
+    std::vector<AudioDeviceInfo> getDevices() override { return m_devices; }
+    bool openStream(const AudioStreamConfig& config, AudioCallback callback, void* userData) override {
+        opened = config.deviceId;
+        return works && !m_devices.empty() && DummyAudioDriver::openStream(config, callback, userData);
+    }
+    void unplugFirst() {
+        m_devices.erase(m_devices.begin());
+        for (auto& device : m_devices) --device.id;
+    }
+    bool works = true;
+    uint32_t opened = 999; ///< the id it was last asked for
+
+private:
+    AudioDriverType m_type;
+    std::vector<AudioDeviceInfo> m_devices;
+};
 
 AudioStreamConfig silentConfig(AudioDeviceManager& manager) {
     AudioStreamConfig config;
@@ -109,6 +132,100 @@ int main() {
               "a new initialization does not keep a fallback reason built from the previous cause");
         manager->shutdown();
 #endif
+    }
+
+    {
+        // Windows without an ASIO driver (beta report, 27 Dec 2026): ASIO comes first, is "available" and lists nothing.
+        AudioDeviceInfo speakers;
+        speakers.id = 0;
+        speakers.name = "Speakers";
+        speakers.maxOutputChannels = 2;
+        speakers.isDefaultOutput = true;
+        speakers.supportedSampleRates = {48000};
+        auto manager = std::make_unique<AudioDeviceManager>();
+        manager->initialize(false);
+        manager->addDriver(std::make_unique<ListedDriver>(AudioDriverType::ASIO_EXTERNAL, std::vector<AudioDeviceInfo>{}));
+        manager->addDriver(std::make_unique<ListedDriver>(AudioDriverType::WASAPI_SHARED, std::vector<AudioDeviceInfo>{speakers}));
+        manager->addDriver(std::make_unique<DummyAudioDriver>());
+        const auto devices = manager->getDevices();
+        check(devices.size() == 1 && devices[0].name == "Speakers", "no ASIO driver: Windows' own devices are listed");
+        check(manager->getDefaultOutputDevice().name == "Speakers", "and the default output is one of them");
+        check(manager->openStream(silentConfig(*manager), silentCallback, nullptr), "and it opens");
+        check(manager->getActiveDriverType() == AudioDriverType::WASAPI_SHARED, "on the real driver, not the silent one");
+        manager->closeStream();
+    }
+
+    {
+        // An ASIO driver that will not open: the next driver has its own ids, so it gets its own device.
+        const auto device = [](uint32_t id, const char* name, bool standard) {
+            AudioDeviceInfo d;
+            d.id = id;
+            d.name = name;
+            d.maxOutputChannels = 2;
+            d.isDefaultOutput = standard;
+            d.supportedSampleRates = {48000};
+            return d;
+        };
+        const ListedDriver* played = nullptr;
+        const auto twoDrivers = [&] {
+            auto manager = std::make_unique<AudioDeviceManager>();
+            manager->initialize(false);
+            auto asio = std::make_unique<ListedDriver>(AudioDriverType::ASIO_EXTERNAL,
+                                                       std::vector<AudioDeviceInfo>{device(0, "ASIO4ALL", false), device(1, "Headphones", false)});
+            asio->works = false;
+            auto windows = std::make_unique<ListedDriver>(AudioDriverType::WASAPI_SHARED,
+                                                          std::vector<AudioDeviceInfo>{device(0, "Headphones", false), device(1, "Speakers", true)});
+            played = windows.get();
+            manager->addDriver(std::move(asio));
+            manager->addDriver(std::move(windows));
+            return manager;
+        };
+        auto manager = twoDrivers();
+        AudioStreamConfig config = silentConfig(*manager);
+        check(manager->openStream(config, silentCallback, nullptr) && played->opened == 1,
+              "a device the next driver does not have: its default output, not whatever has that number");
+        check(manager->setBufferSize(512) && played->opened == 1, "and a new buffer size leaves it playing there");
+        manager->closeStream();
+        manager = twoDrivers();
+        config.deviceId = 1;
+        check(manager->openStream(config, silentCallback, nullptr) && played->opened == 0, "one it does have: found by its name");
+        // A new buffer size closes and reopens. The device number is the second driver's by now, not the first one's.
+        check(manager->setBufferSize(512) && played->opened == 0, "a new buffer size stays on the same device");
+        manager->setPreRestartConfigCallback([](const AudioStreamConfig&) { return false; });
+        check(!manager->setBufferSize(1024) && played->opened == 0 && manager->getCurrentConfig().bufferSize == 512,
+              "one that is refused goes back to it");
+        check(!manager->switchDevice(1) && played->opened == 0, "and so does a refused change of device");
+        manager->setPreRestartConfigCallback(nullptr);
+        manager->closeStream();
+
+        // Something listed before it is unplugged: the same device has another number now.
+        manager = std::make_unique<AudioDeviceManager>();
+        manager->initialize(false);
+        auto only = std::make_unique<ListedDriver>(
+            AudioDriverType::WASAPI_SHARED,
+            std::vector<AudioDeviceInfo>{device(0, "A", true), device(1, "B", false), device(2, "C", false)});
+        ListedDriver* list = only.get();
+        manager->addDriver(std::move(only));
+        config.deviceId = 1;
+        manager->openStream(config, silentCallback, nullptr);
+        list->unplugFirst();
+        check(manager->setBufferSize(512) && list->opened == 0 && manager->getCurrentConfig().outputName == "B",
+              "a device unplugged before it in the list: still the same one after a new buffer size");
+        check(manager->setSampleRate(44100) && list->opened == 0, "and after a new sample rate");
+        check(manager->switchDevice(1) && list->opened == 1 && manager->getCurrentConfig().outputName == "C", "and the next one can be picked");
+        manager->closeStream();
+    }
+
+    // A 7.1 headset takes eight channels and the mix has two: reading eight from two ran past the end (review, #1720).
+    {
+        const std::vector<float> stereo{0.5f, -0.25f, 1.0f, 0.75f};
+        std::vector<float> surround(16, 9.0f);
+        fitOutputChannels(stereo.data(), 2, surround.data(), 8, 2);
+        check(surround == std::vector<float>{0.5f, -0.25f, 0, 0, 0, 0, 0, 0, 1.0f, 0.75f, 0, 0, 0, 0, 0, 0},
+              "on a surround output the mix plays front left and right, the rest is silent");
+        std::vector<float> mono(2, 9.0f);
+        fitOutputChannels(stereo.data(), 2, mono.data(), 1, 2);
+        check(mono == std::vector<float>{0.125f, 0.875f}, "on a mono output both sides are heard");
     }
 
     if (g_failures > 0) {

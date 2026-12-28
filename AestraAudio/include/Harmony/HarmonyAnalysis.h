@@ -37,6 +37,9 @@ enum class ChordQuality {
     Major, Minor, Diminished, Augmented, Sus2, Sus4,
     Dominant7, Major7, Minor7, HalfDiminished7, Diminished7,
     Major6, Minor6, Add9,
+    Power, MinorAdd9, MinorMajor7, Dominant7Sus4,
+    Dominant9, Major9, Minor9, Dominant7Flat9, Dominant7Sharp9,
+    Dominant11, Minor11, Dominant13, Major13, Minor13,
     Count
 };
 
@@ -89,10 +92,16 @@ Key detectKey(const std::vector<HarmonyNote>& notes);
 
 /**
  * The key of a pitch-class weighting (index 0 = C): how much of each pitch class the music holds, in any unit.
- * This is the scorer detectKey uses; audio key detection (Harmony/AudioKeyDetect.h) feeds it a chroma vector.
+ * This is the scorer detectKey uses.
  * All zero gives the invalid key.
  */
 Key keyFromPitchClassWeights(const std::array<double, 12>& weights);
+
+/**
+ * The same question for what a recording holds, where overtones, drums and one loud bass note blur the picture: the
+ * weights are evened out and compared with the scale and its home chord instead of the listening-test profiles.
+ */
+Key keyFromAudioChroma(const std::array<double, 12>& weights);
 
 /** Parse a chord name such as "Dm7", "F/A", "Bbmaj7". False when it is not a chord. */
 bool parseChordName(const std::string& text, int& root, ChordQuality& quality, int& bass);

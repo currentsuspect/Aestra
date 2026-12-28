@@ -60,7 +60,8 @@ public:
         double fps30 = 30.0;                    ///< Target FPS for idle state
         double fps60 = 60.0;                    ///< Target FPS for active state
         double idleTimeout = 2.0;               ///< Seconds of inactivity before lowering to 30 FPS
-        double performanceThreshold = 0.018;    ///< Max frame time (18ms) to sustain 60 FPS
+        double performanceThreshold = 0.033;    ///< Work per frame past which 60 is given up. Below it a 20 ms frame
+                                                ///< runs at 50; a cut at 18 ms rested it down to 30.
         int performanceSampleCount = 10;        ///< Number of frames to average for performance check
         double transitionSpeed = 0.05;          ///< Lerp factor for smooth FPS transitions (0-1)
         bool enableLogging = false;             ///< Enable debug logging
@@ -94,6 +95,15 @@ public:
      * @brief Get current configuration
      */
     const Config& getConfig() const { return m_config; }
+
+    /**
+     * @brief Pictures a second of the monitor (0: unknown).
+     *
+     * Under the hands Auto aims for this instead of fps60, or for a half, a third... of it when a frame takes too long,
+     * so every picture stays up equally long: 60 on a 165 Hz screen is shown for two refreshes, then three, and looks
+     * uneven. Never below fps60. Playback alone stays at fps60: a fast screen must not cost the audio its processor.
+     */
+    void setDisplayRate(double hz) { m_displayRate = hz; }
 
     // ========================================================================
     // Activity Tracking
@@ -134,6 +144,16 @@ public:
     double endFrame(const std::chrono::high_resolution_clock::time_point& frameStart, double deltaTime);
 
     /**
+     * @brief What is left of endFrame()'s rest once the frame has been presented.
+     *
+     * endFrame() plans the rest before the present, and a present waits for the graphics card. That wait is part of
+     * the frame: resting in full after it made a 17 ms frame take 28 ms, so moving any panel ran at 35 fps.
+     */
+    static double restAfterPresent(double plannedRest, double presentSeconds) {
+        return presentSeconds < plannedRest ? plannedRest - presentSeconds : 0.0;
+    }
+
+    /**
      * @brief Sleep for the calculated duration
      * @param sleepDuration Duration in seconds
      */
@@ -162,6 +182,12 @@ public:
      * @brief Check if system can sustain 60 FPS
      */
     bool canSustain60FPS() const;
+
+    /**
+     * @brief Someone is using the mouse or keyboard right now (within the idle timeout). Playback and animation do
+     * not count, unlike the "active" state.
+     */
+    bool handsOn() const;
 
     /**
      * @brief Check if user is currently active
@@ -197,8 +223,10 @@ private:
      */
     void updateTargetFPS(double deltaTime);
 
+    double handsOnRate(); ///< fps60, or what the screen and the work per frame allow above it
+
     /**
-     * @brief Smooth transition between FPS targets
+     * @brief Up at once, so the first move is not a slow one; down smoothly.
      */
     void smoothTransition(double targetFPS);
 
@@ -232,10 +260,13 @@ private:
     bool m_animationActive;
     bool m_audioVisualizationActive;
     std::chrono::high_resolution_clock::time_point m_lastActivityTime;
+    std::chrono::high_resolution_clock::time_point m_lastInputTime{}; ///< Last mouse or key input; epoch = never
 
     // Performance tracking
     std::deque<double> m_frameTimeHistory;
     double m_averageFrameTime;
+    double m_displayRate = 0.0;
+    int m_refreshesPerFrame = 1;
     double m_actualFPS;
     int m_framesSince60FPSChange;
 

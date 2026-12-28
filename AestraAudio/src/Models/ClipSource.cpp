@@ -25,6 +25,8 @@ bool compactSourcesEnabled() {
 }
 } // namespace
 
+bool clipSourceCompactionEnabled() { return compactSourcesEnabled(); }
+
 void ClipSource::setBuffer(std::shared_ptr<AudioBufferData> buffer) {
     const bool wasReady = isValid();
     // Compact BEFORE the buffer is published: the render graph keeps raw pointers into float storage, so

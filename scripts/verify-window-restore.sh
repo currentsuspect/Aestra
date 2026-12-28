@@ -76,10 +76,10 @@ echo "   geometry: $(geom)   wm state: $(state)"
 
 echo
 echo "-- CHECK 2: maximize, quit, and the RESTORE size must survive --"
-DISPLAY="$DISP" wmctrl -r "Aestra v1.0" -b add,maximized_vert,maximized_horz
+DISPLAY="$DISP" wmctrl -r "Aestra" -b add,maximized_vert,maximized_horz
 sleep 3
 echo "   maximized to: $(geom)"
-DISPLAY="$DISP" wmctrl -c "Aestra v1.0"
+DISPLAY="$DISP" wmctrl -c "Aestra"
 echo "   (dismiss the unsaved-changes dialog if it appears)"
 for _ in $(seq 1 30); do kill -0 "$APP_PID" 2>/dev/null || break; sleep 1; done
 

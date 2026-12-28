@@ -1,11 +1,17 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #include "SettingsDialog.h"
+#include "../../AestraUI/Graphics/ButtonShape.h"
 
 #include "../AestraCore/include/AestraConfig.h"
 #include "../AestraCore/include/AestraLog.h"
 #include "../AestraUI/Core/NUIThemeSystem.h"
 
 #include <algorithm>
+
+// The exact build ("0.9.0-beta.2"), not just the release it leads to: it is what a bug report quotes.
+#ifndef AESTRA_UPDATE_VERSION_STRING
+#define AESTRA_UPDATE_VERSION_STRING AESTRA_VERSION_STRING
+#endif
 
 namespace Aestra {
 
@@ -261,7 +267,7 @@ void SettingsDialog::onRender(AestraUI::NUIRenderer& renderer) {
         renderer.drawText(note, {noteX, renderer.calculateTextY(m_titleBounds, noteFont)}, noteFont, warn);
     }
     if (m_closeButtonHovered) {
-        renderer.fillRoundedRect(m_closeButtonBounds, props.radiusS, theme.getColor("controlHover"));
+        renderer.fillRoundedRect(m_closeButtonBounds, AestraUI::buttonRadius(m_closeButtonBounds.height), theme.getColor("controlHover"));
     }
     const float cx = m_closeButtonBounds.x + m_closeButtonBounds.width * 0.5f;
     const float cy = m_closeButtonBounds.y + m_closeButtonBounds.height * 0.5f;
@@ -275,9 +281,9 @@ void SettingsDialog::onRender(AestraUI::NUIRenderer& renderer) {
                       {m_sidebarBounds.right() - 0.5f, m_sidebarBounds.bottom()}, 1.0f, border);
     for (const auto& item : m_sidebarItems) {
         if (item.active) {
-            renderer.fillRoundedRect(item.bounds, 4.0f, theme.getColor("selectionFill"));
+            renderer.fillRoundedRect(item.bounds, AestraUI::buttonRadius(item.bounds.height), theme.getColor("selectionFill"));
         } else if (item.hovered) {
-            renderer.fillRoundedRect(item.bounds, 4.0f, theme.getColor("surfaceRaised"));
+            renderer.fillRoundedRect(item.bounds, AestraUI::buttonRadius(item.bounds.height), theme.getColor("surfaceRaised"));
         }
         renderer.drawText(item.title, {item.bounds.x + 10.0f, renderer.calculateTextY(item.bounds, 13.0f)}, 13.0f,
                           theme.getColor(item.active ? "textPrimary" : "textSecondary"));
@@ -293,7 +299,7 @@ void SettingsDialog::onRender(AestraUI::NUIRenderer& renderer) {
     }
     const AestraUI::NUIRect versionRow(m_sidebarBounds.x + 18.0f, m_sidebarBounds.bottom() - 30.0f,
                                        m_sidebarBounds.width - 26.0f, 20.0f);
-    renderer.drawText(std::string("Aestra ") + AESTRA_VERSION_STRING,
+    renderer.drawText(std::string("Aestra ") + AESTRA_UPDATE_VERSION_STRING,
                       {versionRow.x, renderer.calculateTextY(versionRow, 11.0f)}, 11.0f,
                       theme.getColor("textDisabled"));
 

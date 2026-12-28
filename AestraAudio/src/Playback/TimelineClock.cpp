@@ -10,6 +10,9 @@ namespace Audio {
 TimelineClock::TimelineClock(double defaultBPM) : m_defaultBPM(defaultBPM) {}
 
 void TimelineClock::setTempo(double bpm) {
+    if (!std::isfinite(bpm) || bpm <= 0.0) {
+        return;  // an unusable tempo must never become the map's default (divisions by it downstream)
+    }
     m_defaultBPM = bpm;
     m_tempoMap.clear(); // Single tempo mode
 }

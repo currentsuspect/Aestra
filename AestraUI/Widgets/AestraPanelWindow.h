@@ -20,6 +20,7 @@ namespace AestraUI {
 
 // Forward declaration
 class NUIPlatformBridge;
+class PluginEditRecorder;
 
 // ---------------------------------------------------------------------------
 // Shared modal-dialog chrome
@@ -111,12 +112,19 @@ public:
     /// Puts an accessory (the preset bar) in the title bar; nullptr removes it.
     void setTitleAccessory(std::shared_ptr<PanelTitleAccessory> accessory);
     PanelTitleAccessory* titleAccessory() const { return m_accessory.get(); }
+    /// The accessory is not a component, but its hint is this window's, and goes when something covers the window.
+    bool subtreeContains(const void* candidate) const override {
+        return (candidate && candidate == static_cast<const void*>(m_accessory.get())) || NUIComponent::subtreeContains(candidate);
+    }
     /// Keys for the accessory while its popover is open; false when it does not want them.
     bool routeKeyToAccessory(const NUIKeyEvent& event);
     void setBadgeText(const std::string& text);   // empty = no badge
     /// The two-row header (FD-73): row one is the title, the context text and close; row two belongs to the
     /// accessory (preset controls, menu, power). Plugin editors turn it on; every other panel keeps one row.
     void setTwoRowHeader(bool twoRow);
+    /// Undo for the plugin this window edits: one step per gesture.
+    void setEditRecorder(std::shared_ptr<PluginEditRecorder> recorder) { m_editRecorder = std::move(recorder); }
+    PluginEditRecorder* editRecorder() const { return m_editRecorder.get(); }
     bool hasTwoRowHeader() const { return m_twoRowHeader; }
     /// Where the plugin sits ("Channel 1 · Insert 1"), drawn after the title in the two-row header.
     void setPanelContext(const std::string& text);
@@ -128,6 +136,8 @@ public:
     /// Whether a press at @p p belongs to this panel for the close-on-outside-click rule (default: inside its bounds).
     virtual bool isInsideForOutsideClick(const NUIPoint& p) const { return getBounds().contains(p); }
     void setCloseOnOutsideClick(bool close) { m_closeOnOutsideClick = close; }
+    /// Closes it as a press outside would, unless the producer keeps it open.
+    void closeUnlessKept() { if (m_closeOnOutsideClick && m_onClose) m_onClose(); }
     bool closesOnOutsideClick() const { return m_closeOnOutsideClick; }
     // SPEC 3 section 1.1: a docked panel is locked where it is; a right-click on the title bar asks for its menu.
     void setLocked(bool locked) { m_locked = locked; }
@@ -156,6 +166,7 @@ public:
     static constexpr float kRadius = 0.0f; // sharp corners, as in the FD-73 mock
     NUIRect getContentRect() const;
     bool hitTestCloseButton(float x, float y) const;
+    NUIRect closeButtonRect() const;
     bool hitTestTitleBar(float x, float y) const;
 
     // Consume any mouse event that lands inside the panel bounds. A floating
@@ -178,6 +189,10 @@ public:
     ~AestraPanelWindow() override; // cancels an active knob capture (see .cpp)
 
 protected:
+    /// What this window's own controls do, for the hint under a resting pointer: "Name\nwhat it does". Asked for on every
+    /// move, after the last layout. Add nothing while one of the window's own lists is open.
+    virtual void collectHints(std::vector<Hint>& /*hints*/) const {}
+
     // Shared infinite-drag capture for editor knobs. Continuous parameter
     // knobs call beginKnobCapture() on press (hides + confines + routes here)
     // and endKnobCapture() on release (restores the cursor at the knob
@@ -218,9 +233,19 @@ protected:
 
 public:
     /// The plugin whose knobs this window shows, so a double-click on a knob can put it back to the plugin's default.
+    /// Asks for a knob's own menu (automate, reset): the parameter and where the pointer is.
+    void setOnKnobMenu(std::function<void(uint32_t, const NUIPoint&)> callback) { m_onKnobMenu = std::move(callback); }
     void setKnobDefaultsFrom(std::weak_ptr<Aestra::Audio::IPluginInstance> plugin) { m_knobPlugin = std::move(plugin); }
 
 protected:
+    /// A right press on the control in @p rect opens its menu. False when it is something else, or nobody made a menu.
+    bool knobMenuAt(const NUIMouseEvent& event, const NUIRect& rect, uint32_t param) const {
+        if (!m_onKnobMenu || !event.pressed || event.button != NUIMouseButton::Right || !rect.contains(event.position)) return false;
+        m_onKnobMenu(param, event.position);
+        return true;
+    }
+
+    std::function<void(uint32_t, const NUIPoint&)> m_onKnobMenu;
     std::weak_ptr<Aestra::Audio::IPluginInstance> m_knobPlugin;
 
     int m_knobDragParam = -1;
@@ -250,6 +275,7 @@ private:
     std::string m_contextText;
     bool m_twoRowHeader = false;
     std::shared_ptr<PanelTitleAccessory> m_accessory;
+    std::shared_ptr<PluginEditRecorder> m_editRecorder; ///< after the accessory: it asks the preset bar before it goes
     std::function<void()> m_onClose;
     std::function<void()> m_onWindowDragEnd;
     bool m_closeOnOutsideClick = true;

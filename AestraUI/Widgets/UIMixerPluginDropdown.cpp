@@ -2,6 +2,7 @@
 #include "UIMixerPluginDropdown.h"
 
 #include "../../AestraCore/include/AestraLog.h"
+#include "Helpers/PopupPlacement.h"
 #include "Helpers/TextFit.h"
 #include "NUIRenderer.h"
 #include "NUIThemeSystem.h"
@@ -116,6 +117,20 @@ void UIMixerPluginDropdown::showAt(const NUIRect& triggerRect, float panelBottom
         }
     }
 
+    openAt(x, y, totalH);
+}
+
+void UIMixerPluginDropdown::showBeside(const NUIRect& triggerRect, float viewTopY, float viewBottomY) {
+    if (m_families.empty() && onRequestRefresh) {
+        AESTRA_LOG_WARNING("[UIMixerPluginDropdown] open with an empty catalog; requesting refresh");
+        onRequestRefresh();
+    }
+    const float totalH = std::min(kHeight, std::max(SEARCH_H + FOOTER_H + ROW_H, viewBottomY - viewTopY - 8.0f));
+    m_openUpward = false;
+    openAt(triggerRect.x, PopupPlacement::besideY(triggerRect.y, totalH, viewTopY, viewBottomY), totalH);
+}
+
+void UIMixerPluginDropdown::openAt(float x, float y, float totalH) {
     setBounds(NUIRect{x, y, kWidth, totalH});
     m_searchInput->setBounds(NUIRect{x + 32.0f, y + 4.0f, kWidth - 80.0f, SEARCH_H - 8.0f});
     // Clear the model before updating the child input: setText() emits the
@@ -123,7 +138,7 @@ void UIMixerPluginDropdown::showAt(const NUIRect& triggerRect, float panelBottom
     m_searchQuery.clear();
     m_searchInput->setText("");
     m_open = true;
-    setPopupOpen(this, true);
+    setPopupOverlayOpen(this, true);
     setVisible(true);
     m_hoveredFooter = false;
     rebuildRows(); // picks may have changed since the last open
@@ -135,7 +150,7 @@ void UIMixerPluginDropdown::hide() {
     if (!m_open)
         return;
     m_open = false;
-    setPopupOpen(this, false);
+    setPopupOverlayOpen(this, false);
     setVisible(false);
     setFocused(false);
     m_hoveredRow = -1;
@@ -337,6 +352,14 @@ void UIMixerPluginDropdown::renderItem(NUIRenderer& renderer, const PaletteRow& 
 }
 
 void UIMixerPluginDropdown::onRender(NUIRenderer& renderer) {
+    // The open finder draws in the root overlay pass, above every panel.
+    // Renders that never start at a root keep the inline draw (the mixer's
+    // own manual paint call still works off-root).
+    if (!popupOverlayPassActive())
+        renderPopupOverlay(renderer);
+}
+
+void UIMixerPluginDropdown::renderPopupOverlay(NUIRenderer& renderer) {
     if (!m_open)
         return;
     const auto b = getBounds();
@@ -422,6 +445,10 @@ void UIMixerPluginDropdown::onRender(NUIRenderer& renderer) {
 
     renderer.clearClipRect();
     renderer.strokeRoundedRect(b, RADIUS, 1.0f, m_border);
+}
+
+NUIRect UIMixerPluginDropdown::popupOverlayBounds() const {
+    return m_open ? getBounds() : NUIRect{};
 }
 
 bool UIMixerPluginDropdown::onMouseEvent(const NUIMouseEvent& event) {

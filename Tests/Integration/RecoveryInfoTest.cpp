@@ -51,6 +51,15 @@ int main() {
         require(contains(info.detail, "Last saved to disk 2 minutes ago"), "it says when the file was last saved");
         require(contains(info.detail, "no version"), "it still says there is no version");
         require(!contains(info.detail, "No version of this project has been saved yet"), "it no longer claims nothing was saved");
+        require(info.savedToDisk, "a timed disk save counts as saved to disk");
+    }
+
+    {   // Existence is not the timestamp: a readable project file whose mtime converts to zero is still
+        // saved, and the card must not offer the destructive untitled path for it.
+        const TakeManager::Manifest none;
+        const auto info = build(none, {}, 0, kNow, true);
+        require(info.savedToDisk, "an existing project file is saved to disk even at timestamp zero");
+        require(info.detail == "Saved to disk; no version of this project yet.", "it says saved without inventing a time");
     }
 
     {   // Nothing on disk and nothing versioned: the honest sentence stays.

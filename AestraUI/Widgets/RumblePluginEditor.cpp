@@ -69,7 +69,7 @@ void label(NUIRenderer& r, const std::string& text, const NUIRect& rect) {
 
 // A pill button in the dense-row style: quiet hover, sunk when engaged.
 void pill(NUIRenderer& r, const NUIRect& rect, const std::string& text, bool hovered, bool engaged, bool quiet = false) {
-    const float radius = Depth::Radius::pill(rect.height);
+    const float radius = Depth::Radius::button(rect.height);
     if (engaged) {
         Depth::bed(r, rect, radius);
     } else if (!quiet || hovered) {
@@ -98,7 +98,7 @@ void drawArc(NUIRenderer& r, NUIPoint c, float radius, float from, float to, flo
     r.drawPolyline(pts.data(), static_cast<int>(pts.size()), thickness, color);
 }
 
-bool near(const NUIPoint& a, const NUIPoint& b, float d) {
+bool isNear(const NUIPoint& a, const NUIPoint& b, float d) { // not "near": windows.h defines near as a macro
     return std::abs(a.x - b.x) <= d && std::abs(a.y - b.y) <= d;
 }
 
@@ -527,14 +527,14 @@ void RumblePluginEditor::drawRow(NUIRenderer& r) {
 void RumblePluginEditor::drawActions(NUIRenderer& r) {
     // More like this: the one accent action.
     const bool moreHover = m_more.contains(m_hover);
-    r.fillRoundedRect(m_more, Depth::Radius::pill(m_more.height), token(moreHover ? "primaryHover" : "primary"));
+    r.fillRoundedRect(m_more, Depth::Radius::button(m_more.height), token(moreHover ? "primaryHover" : "primary"));
     r.drawTextCentered("More like this", m_more, 11.0f, token("textOnPrimary"));
 
     // Distance: a segment switch, a lit thumb in a sunk track.
     const NUIRect track{m_distance[0].x - 3.0f, m_distance[0].y - 3.0f, m_distance.back().right() - m_distance[0].x + 6.0f, 28.0f};
-    Depth::bed(r, track, Depth::Radius::pill(track.height));
+    Depth::bed(r, track, Depth::Radius::button(track.height));
     const size_t chosen = static_cast<size_t>(m_session->distance());
-    Depth::object(r, m_distance[chosen], Depth::Radius::pill(m_distance[chosen].height));
+    Depth::object(r, m_distance[chosen], Depth::Radius::button(m_distance[chosen].height));
     for (size_t i = 0; i < m_distance.size(); ++i) {
         const bool on = i == chosen;
         r.drawTextCentered(kDistanceNames[i], m_distance[i], 11.0f,
@@ -546,7 +546,7 @@ void RumblePluginEditor::drawActions(NUIRenderer& r) {
         const bool held = m_session->held(static_cast<Variation::Quality>(i));
         const NUIRect& chip = m_holds[i];
         if (held) {
-            Depth::bed(r, chip, Depth::Radius::pill(chip.height));
+            Depth::bed(r, chip, Depth::Radius::button(chip.height));
             drawLock(r, {chip.x + 11.0f, chip.y + chip.height * 0.5f}, token("secondary"));
             r.drawTextCentered(kHoldNames[i], {chip.x + 8.0f, chip.y, chip.width - 6.0f, chip.height}, 11.0f, token("textPrimary"));
         } else {
@@ -591,12 +591,12 @@ void RumblePluginEditor::drawPicture(NUIRenderer& r) {
     r.drawText("pitch falls", {x0 + 12.0f, std::max(yTop, dot.y - 16.0f)}, 9.0f, token("textSecondary"));
 
     // What Rumble already did, and the numbers.
-    const std::string info = m_session->currentName() + "  ·  " + fmt("%.2f s", length) + "  ·  falls " +
+    const std::string info = m_session->currentName() + " · " + fmt("%.2f s", length) + " · falls " +
                              fmt("%.1f st", RumbleVoice::dropSemitones(sound[RumbleSound::Punch])) + " in " +
                              fmt("%.0f ms", RumbleVoice::dropSeconds(sound) * 1000.0);
     const float iw = r.measureText(info, 11.0f).width;
     r.drawText(info, {m_picture.right() - 12.0f - iw, m_picture.y + 7.0f}, 11.0f, token("textSecondary"));
-    r.drawText("Levelled  ·  Sub in mono  ·  Lands on its note", {x0, m_picture.y + 7.0f}, 10.0f, token("textMuted"));
+    r.drawText("Levelled · Sub in mono · Lands on its note", {x0, m_picture.y + 7.0f}, 10.0f, token("textMuted"));
 }
 
 void RumblePluginEditor::drawControls(NUIRenderer& r) {
@@ -744,8 +744,8 @@ bool RumblePluginEditor::handlePress(const NUIPoint& p) {
         const double length = RumbleVoice::holdSeconds(sound[RumbleSound::Hold]) + RumbleVoice::tailSeconds(sound[RumbleSound::Tail]);
         const NUIPoint sq{pictureX(length), m_picture.y + kPicTop + (m_picture.height - kPicTop - kPicBottom) * 0.5f};
         const NUIPoint dot{m_picture.x + kPicX, pictureDropY(RumbleVoice::dropSemitones(sound[RumbleSound::Punch]))};
-        if (near(p, sq, 10.0f)) m_dragging = Handle::Length;
-        else if (near(p, dot, 10.0f)) m_dragging = Handle::Drop;
+        if (isNear(p, sq, 10.0f)) m_dragging = Handle::Length;
+        else if (isNear(p, dot, 10.0f)) m_dragging = Handle::Drop;
         setDirty(true);
         return true;
     }
@@ -808,6 +808,31 @@ bool RumblePluginEditor::onKeyEvent(const NUIKeyEvent& event) {
     return true;
 }
 
+void RumblePluginEditor::collectHints(std::vector<Hint>& hints) const {
+    static constexpr const char* kControls[kControlCount] = {
+        "Punch\nHow far the pitch drops at the start", "Tail\nHow long it rings",      "Weight\nMore body under the note",
+        "Tone\nFrom dark to bright",                   "Dirt\nDistortion on the 808", "Slide\nHow slowly one note glides to the next"};
+    static constexpr const char* kDetails[10] = {"Drop time\nHow long the pitch takes to fall",
+                                                 "Hold\nHow long it stays at full level before the tail",
+                                                 "Curve\nThe shape of the tail",
+                                                 "2nd\nHow much of the 2nd harmonic is added",
+                                                 "3rd\nHow much of the 3rd harmonic is added",
+                                                 "Clip\nHow the distortion cuts the wave",
+                                                 "Click\nHow loud the click at the start is",
+                                                 "Click length\nHow long the click lasts",
+                                                 "Click tone\nHow bright the click is",
+                                                 "Velocity\nHow much harder notes play louder"};
+    for (size_t i = 0; i < kControlCount; ++i) hints.push_back({m_controls[i], kControls[i]});
+    if (m_showEverything)
+        for (size_t i = 0; i < m_everything.size(); ++i) hints.push_back({m_everything[i], kDetails[i]});
+    hints.push_back({m_more, "More like this\nMakes six new ones from the one you picked"});
+    for (const auto& r : m_distance) hints.push_back({r, "How different\nHow far the new ones may move from the one you picked"});
+    for (const auto& r : m_holds) hints.push_back({r, "Hold\nKeeps this the same in the new ones"});
+    hints.push_back({m_back, "Back\nReturns to the last six"});
+    hints.push_back({m_keep, "Keep\nSaves this 808 to your own list"});
+    hints.push_back({m_everythingToggle, "Everything\nShows or hides the finer settings"});
+}
+
 bool RumblePluginEditor::onMouseEvent(const NUIMouseEvent& event) {
     if (!isVisible()) return false;
     if (AestraPanelWindow::onMouseEvent(event)) return true;
@@ -837,7 +862,7 @@ bool RumblePluginEditor::onMouseEvent(const NUIMouseEvent& event) {
             const uint32_t id = everything ? kEverythingIds[i - kControlCount] : kControlIds[i];
             if (!rect.contains(event.position) || id >= RumbleSound::Count) continue;
             const long long now = nowMs();
-            const bool twice = event.doubleClick || (now - m_lastClickMs < 400 && near(event.position, m_lastClickPos, 5.0f));
+            const bool twice = event.doubleClick || (now - m_lastClickMs < 400 && isNear(event.position, m_lastClickPos, 5.0f));
             m_lastClickMs = twice ? 0 : now;
             m_lastClickPos = event.position;
             if (twice) {

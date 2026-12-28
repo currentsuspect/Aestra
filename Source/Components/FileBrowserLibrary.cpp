@@ -84,6 +84,15 @@ void FileBrowser::setLibraryRoot(const std::string& path) {
     invalidateCache();
 }
 
+// "Purple" was a default collection until library file v4 (owner, 2026-12-22: a new user has no idea what it is for).
+// Saved lists carry it, so it is dropped once, and only when nothing was ever put in it.
+void FileBrowser::dropRetiredDefaultCollection() {
+    static const std::string retired = "Purple";
+    for (const auto& [pathKey, tags] : tagsByPath_)
+        if (std::find(tags.begin(), tags.end(), retired) != tags.end()) return;
+    collections_.erase(std::remove(collections_.begin(), collections_.end(), retired), collections_.end());
+}
+
 bool FileBrowser::createCollection(const std::string& rawName) {
     const std::string name = trimName(rawName);
     if (name.empty() || std::find(collections_.begin(), collections_.end(), name) != collections_.end()) {

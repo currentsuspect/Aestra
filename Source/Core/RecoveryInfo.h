@@ -19,6 +19,7 @@ namespace RecoveryInfo {
 
 struct Info {
     bool hasVersion = false;        ///< the project has a saved version to compare against
+    bool savedToDisk = false;       ///< a project file exists but has no version yet (#1309): it is not unsaved
     std::string lastSavedName;
     uint64_t lastSavedMs = 0;
     std::string branch;             ///< the open branch as shown ("Main mix")
@@ -40,7 +41,7 @@ inline std::string gapWords(uint64_t fromMs, uint64_t toMs) {
 }
 
 inline Info build(const TakeManager::Manifest& manifest, std::vector<uint64_t> autosaveTimesMs,
-                  uint64_t projectSavedMs = 0, uint64_t nowMs = 0) {
+                  uint64_t projectSavedMs = 0, uint64_t nowMs = 0, bool projectFileExists = false) {
     Info info;
     std::sort(autosaveTimesMs.begin(), autosaveTimesMs.end());
     const auto* open = manifest.ok ? manifest.activeTake() : nullptr;
@@ -57,12 +58,18 @@ inline Info build(const TakeManager::Manifest& manifest, std::vector<uint64_t> a
         if (!info.hasVersion || t > info.lastSavedMs) info.autosaveMs.push_back(t);
     if (info.autosaveMs.size() > kMaxDots) info.autosaveMs.erase(info.autosaveMs.begin(), info.autosaveMs.end() - kMaxDots);
 
+    // Existence is not the timestamp: a readable project file can still report a zero/unreadable mtime, and
+    // the card must not call it unsaved (and offer a destructive delete) on that evidence alone.
+    info.savedToDisk = projectFileExists || projectSavedMs > 0;
     const uint64_t newest = autosaveTimesMs.empty() ? 0 : autosaveTimesMs.back();
     if (!info.hasVersion) {
         // A project saved to disk but never versioned is not an unsaved project (#1309); say what is known.
-        info.detail = projectSavedMs > 0
-                          ? "Last saved to disk " + gapWords(projectSavedMs, nowMs) + " ago; no version of this project yet."
-                          : "No version of this project has been saved yet.";
+        if (projectSavedMs > 0)
+            info.detail = "Last saved to disk " + gapWords(projectSavedMs, nowMs) + " ago; no version of this project yet.";
+        else if (info.savedToDisk)
+            info.detail = "Saved to disk; no version of this project yet.";
+        else
+            info.detail = "No version of this project has been saved yet.";
     } else if (newest > info.lastSavedMs) {
         info.detail = "The newest autosave is " + gapWords(info.lastSavedMs, newest) + " after your last saved version.";
     } else {

@@ -14,11 +14,13 @@
 // hid it, so adding a second construction path (a command) without fixing the
 // model would have turned a latent bug into a live one.
 
+#include "AutomationLaneEditing.h"
 #include "Commands/EditAutomationCurvesCommand.h"
 #include "Core/AutomationCurve.h"
 #include "Models/PlaylistModel.h"
 #include "Models/TrackManager.h"
 
+#include <cmath>
 #include <iostream>
 #include <memory>
 #include <string>
@@ -198,6 +200,40 @@ void testUndoRequestsGraphRebuild() {
     check(fx.manager.hasPendingGraphRebuild(), "redo requests an audio graph rebuild too");
 }
 
+// Not `near`: that is a macro in the Windows headers this TU pulls in.
+bool nearValue(double a, double b) { return std::fabs(a - b) < 1e-9; }
+
+// Prompt 1 B: Delete removes exactly the selected points, as ONE undo step
+// through the same EditAutomationCurvesCommand every automation edit uses.
+void testDeleteSelectedPointsOneUndo() {
+    Fixture fx;
+    AutomationCurve curve = makeVolumeCurve();
+    for (auto [b, v] : {std::pair{0.0, 0.2f}, {2.0, 0.4f}, {4.0, 0.6f}, {6.0, 0.8f}})
+        curve.addPoint(b, v, 24000.0);
+    fx.curves().push_back(curve);
+    fx.curves()[0].getPoints()[1].selected = true;
+    fx.curves()[0].getPoints()[2].selected = true;
+
+    const std::vector<AutomationCurve> before = fx.curves();
+    check(deleteSelectedAutomationPoints(fx.curves(), -1) == 2, "Delete removes exactly the two selected points");
+    check(fx.curves().size() == 1 && fx.curves()[0].getPoints().size() == 2 &&
+              nearValue(fx.curves()[0].getPoints()[0].beat, 0.0) && nearValue(fx.curves()[0].getPoints()[1].beat, 6.0),
+          "the unselected points at beats 0 and 6 remain");
+
+    fx.manager.getCommandHistory().pushAndExecute(std::make_shared<EditAutomationCurvesCommand>(
+        fx.manager, fx.laneId, before, fx.curves(), "Delete Automation Points"));
+
+    fx.manager.getCommandHistory().undo();
+    check(fx.curves()[0].getPoints().size() == 4, "ONE undo restores both deleted points");
+    if (fx.curves()[0].getPoints().size() == 4) {
+        checkNear(static_cast<float>(fx.curves()[0].getPoints()[1].beat), 2.0f, 1e-6f, "undo restores beat 2");
+        checkNear(static_cast<float>(fx.curves()[0].getPoints()[2].beat), 4.0f, 1e-6f, "undo restores beat 4");
+    }
+    check(!fx.manager.getCommandHistory().canUndo(), "the deletion was a single history step");
+    fx.manager.getCommandHistory().redo();
+    check(fx.curves()[0].getPoints().size() == 2, "redo deletes them again");
+}
+
 } // namespace
 
 int main() {
@@ -206,6 +242,7 @@ int main() {
     testUndoRedoRoundTrip();
     testPointMoveUndoRestoresPosition();
     testUndoRequestsGraphRebuild();
+    testDeleteSelectedPointsOneUndo();
 
     if (g_failures == 0) {
         std::cout << "Automation command history tests passed\n";

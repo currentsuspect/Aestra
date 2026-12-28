@@ -1,6 +1,7 @@
 #pragma once
-#include "ClipSource.h"
 #include "../Music/ScaleContext.h"
+#include "AudioPieces.h"
+#include "ClipSource.h"
 
 #include <algorithm>
 #include <cstdint>
@@ -78,6 +79,9 @@ struct AudioSlicePayload {
     double startOffsetSeconds{0.0};
     double durationSeconds{0.0};
     std::vector<AudioSlice> slices;
+    /// The clip editor's pieces (AudioPieces.h): empty = play the source as it is. On the pattern, so every
+    /// copy of the clip follows it; the recording itself is never rewritten.
+    AudioPieceList pieces;
 };
 
 /**
@@ -92,6 +96,7 @@ public:
     PatternID id;
     std::string name;
     double lengthBeats{4.0};
+    double explicitLengthBeats{0.0};
     Type type{Type::Empty};
     std::variant<std::monostate, MidiPayload, AudioSlicePayload> payload;
     /** Stable mixer destination for audio patterns (0 routes directly to Master). */

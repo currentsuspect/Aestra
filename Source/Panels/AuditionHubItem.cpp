@@ -197,14 +197,14 @@ void AuditionHub::renderItemPage(NUIRenderer& r, const AuditionHubLayout::Frame&
     // a long reference never runs under the level-match rail.
     const float heroText = std::max(40.0f, p.hero.right() - AuditionHubLayout::kPad - tx);
     r.setClipRect(p.hero);
-    r.drawText(fitText(r, kicker + (m_ref ? "  \xc2\xb7  COMPARING WITH " + AuditionLibrary::displayName(*m_ref) : ""), 10.5f, heroText),
+    r.drawText(fitText(r, kicker + (m_ref ? " \xc2\xb7 COMPARING WITH " + AuditionLibrary::displayName(*m_ref) : ""), 10.5f, heroText),
                {tx, p.cover.y + 4.0f}, 10.5f, violet);
     // The title takes the biggest size it fits at, down to a floor, then is cut with "..." rather than overflow.
     constexpr float kTitleSizes[] = {52.0f, 44.0f, 36.0f, 30.0f, 26.0f};
     const float titleSize = fitFontSize(r, m_item.title, kTitleSizes, heroText);
     r.drawText(fitText(r, m_item.title, titleSize, heroText), {tx, p.cover.y + 28.0f + (52.0f - titleSize) * 0.5f}, titleSize, text);
     std::string meta = m_item.subtitle;
-    if (m_item.seconds > 0.0) meta += "  \xc2\xb7  " + mmss(m_item.seconds);
+    if (m_item.seconds > 0.0) meta += " \xc2\xb7 " + mmss(m_item.seconds);
     r.drawText(fitText(r, meta, 12.0f, heroText), {tx, p.cover.y + 98.0f}, 12.0f, muted);
     r.setClipRect(f.content);
 

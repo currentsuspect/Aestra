@@ -21,4 +21,14 @@ inline float hangX(float triggerLeft, float triggerRight, float width, float vie
     return std::max(x, viewLeft);
 }
 
+/// Top edge for a popup `height` tall that opens BESIDE its trigger (to its left or right), kept inside
+/// [viewTop, viewBottom] with a 4px margin. Its top lines up with the trigger's; near the bottom it slides up only
+/// as far as it must, never flipping above the trigger the way a popup hung UNDER a trigger does (owner,
+/// 13 Dec 2026: the flip sent the inspector's finder into the title bar with room to spare).
+inline float besideY(float triggerTop, float height, float viewTop, float viewBottom) {
+    constexpr float kMargin = 4.0f;
+    const float y = std::min(triggerTop, viewBottom - kMargin - height);
+    return std::max(y, viewTop + kMargin);
+}
+
 } // namespace AestraUI::PopupPlacement

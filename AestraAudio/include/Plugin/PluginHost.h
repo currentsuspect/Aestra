@@ -9,6 +9,8 @@
 #include <functional>
 #include <memory>
 #include <string>
+#include <unordered_map>
+#include <unordered_set>
 #include <vector>
 
 namespace Aestra {
@@ -101,7 +103,12 @@ struct PluginParameter {
     bool isReadOnly = false;   ///< Read-only (output only)
 
     uint32_t stepCount = 0; ///< 0 = continuous, >0 = stepped
+
+    /// Something the player does, not part of the sound (Verb's Freeze): like bypass, a preset never touches it.
+    bool isPerformance = false;
 };
+
+class PluginPictureFeed;
 
 /**
  * @brief Abstract plugin instance interface
@@ -178,6 +185,9 @@ public:
                          uint32_t numOutputChannels, uint32_t numFrames, const MidiBuffer* midiInput = nullptr,
                          MidiBuffer* midiOutput = nullptr) = 0;
 
+    /// Where the effect chain leaves this plugin's sound for its editor's picture; null when it draws none.
+    virtual PluginPictureFeed* pictureFeed() noexcept { return nullptr; }
+
     // ==============================
     // Parameters
     // ==============================
@@ -198,6 +208,8 @@ public:
      * @return Current value, or 0 if parameter not found
      */
     virtual float getParameter(uint32_t id) const = 0;
+
+    virtual float getParameterApproximate(uint32_t id) const { return getParameter(id); }
 
     /**
      * @brief Set parameter value (normalized 0-1)
@@ -247,6 +259,18 @@ public:
      * change mechanism (VST3 IParameterChanges, CLAP param events).
      */
     virtual void applyAutomation(uint32_t /*id*/, float /*normalizedValue*/) noexcept {}
+
+    /// The power button in the plugin's own window is off. The chain glides to the dry sound; see playOnWhileOff().
+    virtual bool isSwitchedOff() const noexcept { return false; }
+    /// Audio thread. While @p on, process() plays as if switched on: the chain mixes its sound out.
+    virtual void playOnWhileOff(bool /*on*/) noexcept {}
+
+    virtual bool isOutOfProcess() const noexcept { return false; }
+    /// Its saved sound is still loading (a sampler reading samples): it is silent until that is done.
+    virtual bool isStillLoading() const noexcept { return false; }
+
+    /// True when a note's own pan moves the plugin's whole output, because the plugin says it cannot pan one note.
+    virtual bool pansNotesTogether() const noexcept { return false; }
 
     /**
      * @brief Get parameter value as display string
@@ -299,6 +323,17 @@ public:
     virtual std::vector<uint8_t> saveState() const = 0;
 
     /**
+     * @brief saveState() that can tell a failed capture from a genuinely empty state.
+     * @return true when @p outState holds the plugin's state (possibly empty); false on capture failure.
+     * Implementations whose capture can fail (host wrappers, out-of-process) must override this;
+     * the default exists for infallible built-in implementations.
+     */
+    virtual bool saveStateWithResult(std::vector<uint8_t>& outState) const {
+        outState = saveState();
+        return true;
+    }
+
+    /**
      * @brief Load plugin state from binary data
      * @param state State data from previous saveState()
      * @return true on success
@@ -323,7 +358,8 @@ public:
 
     /**
      * @brief Whether the plugin makes its own top-level window (the sandbox helper does), so the app must not make one
-     * to embed it in. When true, openEditor() ignores its argument: pass nullptr.
+     * to embed it in. When true, openEditor()'s argument is not a parent to embed in: pass nullptr, or on Linux the
+     * app's own X11 window id, which the sandbox helper makes the plugin's window transient for (kept above the app).
      */
     virtual bool ownsEditorWindow() const { return false; }
 
@@ -436,6 +472,60 @@ public:
  * @brief Unique pointer type for plugin instances
  */
 using PluginInstancePtr = std::shared_ptr<IPluginInstance>;
+
+/// Counts up with every reading of a plugin's settings, so that of two readings the newer one can be told.
+inline uint64_t nextPluginReading() {
+    static std::atomic<uint64_t> last{0};
+    return ++last;
+}
+
+/// Hands out settings that were read ahead of the save that writes them.
+struct PluginStateCaptureFn : std::function<bool(const IPluginInstance& plugin, std::vector<uint8_t>& outState)> {
+    using std::function<bool(const IPluginInstance& plugin, std::vector<uint8_t>& outState)>::function;
+    uint64_t reading{0}; ///< when (nextPluginReading)
+};
+
+struct PluginStatePreCapture {
+    struct Store {
+        std::vector<PluginInstancePtr> targets;
+        std::unordered_map<const IPluginInstance*, std::vector<uint8_t>> captured;
+    };
+
+    std::vector<PluginInstancePtr> targets;
+    uint64_t reading{0};
+
+    void captureAll(const std::atomic<bool>* stopRequested = nullptr) {
+        reading = nextPluginReading();
+        for (const auto& target : targets) {
+            if (stopRequested != nullptr && stopRequested->load(std::memory_order_acquire))
+                break;
+            if (!target || !target->isOutOfProcess())
+                continue;
+            std::vector<uint8_t> state;
+            if (target->saveStateWithResult(state))
+                captured[target.get()] = std::move(state);
+        }
+    }
+
+    PluginStateCaptureFn capturer() const {
+        auto store = std::make_shared<Store>();
+        store->targets = targets;
+        store->captured = captured;
+        PluginStateCaptureFn capture = [store](const IPluginInstance& plugin, std::vector<uint8_t>& outState) {
+            if (!plugin.isOutOfProcess())
+                return plugin.saveStateWithResult(outState);
+            const auto it = store->captured.find(&plugin);
+            if (it == store->captured.end())
+                return false;
+            outState = it->second;
+            return true;
+        };
+        capture.reading = reading;
+        return capture;
+    }
+
+    std::unordered_map<const IPluginInstance*, std::vector<uint8_t>> captured;
+};
 
 /**
  * @brief Simple MIDI buffer for plugin processing

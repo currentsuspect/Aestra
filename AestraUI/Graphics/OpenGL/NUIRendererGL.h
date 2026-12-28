@@ -3,6 +3,7 @@
 
 #include "../NUIRenderer.h"
 #include "../NUITransformStack.h"
+#include "../PolylineStroke.h"
 #include <ft2build.h>
 #include FT_FREETYPE_H
 #include "NUIRenderCache.h"
@@ -38,6 +39,7 @@ public:
     // ========================================================================
     
     bool initialize(int width, int height) override;
+    std::string deviceDescription() const override;
     void shutdown() override;
     void resize(int width, int height) override;
     
@@ -264,6 +266,8 @@ private:
                             std::unordered_map<uint32_t, FontData>& cache,
                             int& atlasX, int& atlasY, int& atlasRowHeight);
     bool tryLoadFallbackGlyph(uint32_t codepoint, int atlasSize);
+    /// The glyph for a character no face covers (U+25A1), or atlas.cache->end() when no face has that either.
+    std::unordered_map<uint32_t, FontData>::const_iterator missingGlyphBox(const AtlasInfo& atlas);
 
     // REMOVED: renderCharacterImproved (replaced by atlas rendering)
     
@@ -307,6 +311,7 @@ private:
     // Vertex batch
     std::vector<Vertex> vertices_;
     std::vector<uint32_t> indices_;
+    std::vector<StrokeColumn> strokeColumns_; // drawPolyline scratch, kept for its capacity
 
     // Index source for the pending batch. While every vertex belongs to a quad
     // emitted in the canonical (0,1,2)(0,2,3) order, no per-quad indices are
@@ -435,6 +440,7 @@ private:
     FT_Face ftFace_;
     FT_Face ftCJKFace_ = nullptr;
     FT_Face ftSymbolFace_ = nullptr; ///< dingbats/arrows the UI face lacks (after CJK)
+    std::vector<FT_Face> ftScriptFaces_; ///< Arabic, Hebrew, Devanagari, Thai, broad sans (after CJK, before symbols)
     
     // Projection matrix (orthographic)
     float projectionMatrix_[16];

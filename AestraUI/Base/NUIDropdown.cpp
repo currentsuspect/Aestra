@@ -192,6 +192,15 @@ void NUIDropdown::setSelectedIndex(int index) {
     }
 }
 
+void NUIDropdown::syncSelectedIndex(int index) {
+    if (selectedIndex_ == index)
+        return;
+    if (index >= -1 && index < static_cast<int>(items_.size()) && (index == -1 || items_[index].visible)) {
+        selectedIndex_ = index;
+        setDirty(true);
+    }
+}
+
 void NUIDropdown::setSelectedByValue(int value) {
     for (int i = 0; i < static_cast<int>(items_.size()); ++i) {
         if (items_[i].visible && items_[i].value == value) {
@@ -231,7 +240,7 @@ void NUIDropdown::onRender(NUIRenderer& renderer) {
     auto bounds = getBounds();
     // Closed, a dropdown is a Field (Design Spec): a sunk pill well with no outline. It sinks deeper while its
     // list is open, as the preset picker does with its fold; hover lightens it one step.
-    const float cornerRadius = bounds.height * 0.5f;
+    const float cornerRadius = buttonRadius(bounds.height);
     const bool hovered = isEnabled() && isHovered();
     Depth::bed(renderer, bounds, cornerRadius, isOpen_ ? Depth::Cut::Deep : Depth::Cut::Shallow);
     if (!isOpen_ && headerMotion_.hover() > 0.0f) {
@@ -304,9 +313,21 @@ void NUIDropdown::onRender(NUIRenderer& renderer) {
     renderer.drawLine(p1, p3, lineWidth, arrowColor_);
     renderer.drawLine(p2, p3, lineWidth, arrowColor_);
 
-    if (isOpen_) {
+    // The open list draws in the root overlay pass (renderPopupOverlay), above
+    // every panel. Renders that never start at a root (offscreen caches,
+    // standalone tests) keep the inline draw.
+    if (isOpen_ && !popupOverlayPassActive()) {
         renderDropdownList(renderer);
     }
+}
+
+void NUIDropdown::renderPopupOverlay(NUIRenderer& renderer) {
+    if (isOpen_)
+        renderDropdownList(renderer);
+}
+
+NUIRect NUIDropdown::popupOverlayBounds() const {
+    return isOpen_ ? getDropdownBounds() : NUIRect{};
 }
 
 bool NUIDropdown::onMouseEvent(const NUIMouseEvent& event) {
@@ -438,7 +459,7 @@ void NUIDropdown::openDropdown() {
     if (s_openDropdown && s_openDropdown != this) {
         s_openDropdown->closeDropdown();
     }
-    NUIComponent::setPopupOpen(this, true);
+    NUIComponent::setPopupOverlayOpen(this, true);
     isOpen_ = true;
     hoveredIndex_ =
         selectedIndex_ >= 0 && items_[selectedIndex_].enabled ? selectedIndex_ : getNextSelectableIndex(-1, 1);
@@ -454,7 +475,7 @@ void NUIDropdown::closeDropdown() {
     if (!isOpen_)
         return;
     isOpen_ = false;
-    NUIComponent::setPopupOpen(this, false);
+    NUIComponent::setPopupOverlayOpen(this, false);
     hoveredIndex_ = -1;
     scrollOffset_ = 0;
     if (onClose_)
@@ -470,7 +491,7 @@ void NUIDropdown::onUpdate(double deltaTime) {
     float targetRotation = isOpen_ ? 180.0f : 0.0f;
     float diff = targetRotation - chevronRotation_;
     if (std::abs(diff) > 0.5f) {
-        chevronRotation_ += diff * 0.25f;
+        chevronRotation_ += diff * (1.0f - std::pow(0.75f, static_cast<float>(deltaTime) * 60.0f));
         setDirty(true);
     } else {
         chevronRotation_ = targetRotation;
@@ -491,7 +512,7 @@ void NUIDropdown::onUpdate(double deltaTime) {
     }
 
     float targetProgress = isOpen_ ? 1.0f : 0.0f;
-    dropdownAnimProgress_ += (targetProgress - dropdownAnimProgress_) * 0.15f;
+    dropdownAnimProgress_ += (targetProgress - dropdownAnimProgress_) * (1.0f - std::pow(0.85f, dt * 60.0f));
 }
 
 void NUIDropdown::renderDropdownListInternal(NUIRenderer& renderer) {

@@ -44,9 +44,9 @@ int main() {
     check(kTimelineScrollbarWidth > 0.0f, "scrollbar gutter must reserve real width");
     expectNear(timelineGridEndX(80.0f, 800.0f), 80.0 + 800.0 - kTimelineScrollbarWidth, 0.0001,
                "grid end excludes exactly one scrollbar gutter");
-    // Time band = toolbar row (30) + minimap row (24) + marker-lane + ruler row (44); the
+    // Time band = toolbar row (30) + minimap row (24) + loop lane, marker lane and ruler (63); the
     // minimap surface is cropped to start at the track-controls boundary.
-    expectNear(timelineTrackAreaTopY(40.0f), 138.0, 0.0001, "track area follows shared vertical stack");
+    expectNear(timelineTrackAreaTopY(40.0f), 157.0, 0.0001, "track area follows shared vertical stack");
 
     // Beat conversion is deliberately unclamped: zoom anchoring and dragging
     // left of bar one must preserve negative intermediate values.

@@ -12,8 +12,12 @@
 
 #pragma once
 
+#include "BrowserAside.h"
+#include "Harmony/SongKey.h"
+#include "../AestraAudio/include/IO/BounceInPlace.h"
 #include "../AestraUI/Widgets/NotificationToast.h"
 #include "../Panels/ArsenalEmptyNotice.h"
+#include "../Components/ClipJobUi.h"
 #include "AuditionHooks.h"
 #include "PanelPlacement.h"
 #include "SamplerEditHistory.h"
@@ -31,6 +35,9 @@
 #include "../AestraUI/Widgets/UnitRow.h" // AestraUI::PluginLoadResult, named by the load functions below
 #include "Events/Connection.h"
 #include "KeyboardNoteInput.h"
+#include "PreviewOwnership.h"
+#include "SelectionModel.h"
+#include "Models/NotesRecorder.h"
 #include "MusicalTypingController.h"
 #include "NUILabel.h"
 #include "NUISegmentedControl.h"
@@ -70,12 +77,15 @@ namespace Aestra::Audio {
     class AudioEngine;
     class MidiInputService;
     class PlaybackContextController;
+    class ImportMidiPatternsCommand;
     class TrackManager;
     class TrackManagerUI;
     class PreviewEngine;
+    enum class PreviewResult;
     class MixerPanel;
     class PianoRollPanel;
     class ArsenalPanel;
+    class LoadSampleCommand;
     class SampleEditorPanel;
     class AudioClipEditorPanel;
     class PatternBrowserPanel;
@@ -99,6 +109,7 @@ namespace AestraUI {
 // headless-constructible module shared by the app and the table-driven tests.
 #include "../Panels/DspLoadReadout.h"
 #include "WorkspaceFocus.h"
+#include "ContentTaskQueue.h"
 
 /**
  * @brief Playback scope - what the transport will play
@@ -116,6 +127,7 @@ enum class PlaybackScope {
  */
 class AestraContent : public AestraUI::NUIComponent {
 public:
+    void discardNotesTake(); ///< the project is being replaced: its take goes with it
     /** @brief Create the main application workspace component. */
     AestraContent();
     /** @brief Tear down the workspace and owned panels. */
@@ -155,6 +167,8 @@ public:
     void onResize(int width, int height) override;
     /** @brief Handle workspace mouse interactions (including dock resize drags). */
     bool onMouseEvent(const AestraUI::NUIMouseEvent& event) override;
+    /// The pointer left the window: releases any toast hold (no pill is under it any more).
+    void notePointerLeftWindow();
     /** @brief Handle global keyboard shortcuts for the workspace. */
     bool onKeyEvent(const AestraUI::NUIKeyEvent& event) override; // [NEW] Global shortcuts
     /** @brief Release notes held by computer-keyboard musical typing. */
@@ -168,6 +182,7 @@ public:
      * history panel must all invalidate the same surfaces.
      */
     void refreshAfterHistoryChange();
+    void settleDrags(bool keep = true, bool goOn = false); ///< MixerViewModel::settleDrags() before a save (@p goOn) or an undo; dropDrags() before a redo
 
     /** @brief Open or close a specific workspace overlay. */
     void setViewOpen(Aestra::Audio::ViewType view, bool open);
@@ -244,6 +259,12 @@ public:
     void setMixerVisible(bool visible);
     /** @brief Set the active workspace mode. */
     void setViewFocus(ViewFocus focus);
+    /** @brief The user picked a workspace (its title-bar tab, or View > Go to): the mode and what its panels do. */
+    void chooseWorkspace(ViewFocus focus);
+    /** @brief The user picked a panel in the View menu: shown, brought forward or hidden, leaving Audition for it. */
+    void choosePanel(Aestra::Audio::ViewType view);
+    /** @brief Whether View should offer to hide this panel: it is on screen with nothing over it. */
+    bool isPanelInFront(Aestra::Audio::ViewType view) { return isViewOpen(view) && !isCovered(view); }
     /// Open the routing graph (V81-R1), selecting `channelId` first when it is not 0. Remembers where to go back.
     void showRoutingGraph(uint32_t channelId);
     /** @brief Get the active workspace mode. */
@@ -276,8 +297,11 @@ public:
     /// Stop the device stream so a render can drive the engine by hand; true when it was running.
     bool pauseStreamForRender();
     void resumeStreamAfterRender(bool wasRunning);
-    /// Play a file through the preview engine, or stop it if it is the file already playing. True when it is playing after.
+    /// Play a version's bounce on the shared preview voice (heard in every view), or stop it if it is the one playing.
+    /// True when it is playing after.
     bool togglePreviewFile(const std::string& path);
+    /// Silences a version's bounce while it still holds the preview voice; every transport Stop calls it.
+    void stopVersionPreview();
     /// What the Audition hub needs from the app (the open project, the reference list, import and bounce); applied when it is shown.
     void setAuditionHooks(Aestra::AuditionHooks hooks) { m_auditionHooks = std::move(hooks); applyAuditionHooks(); }
     void applyAuditionHooks();
@@ -287,6 +311,8 @@ public:
     bool isPreviewFilePlaying(const std::string& path) const;
     /** @brief Get the Takes panel (for app-level action wiring). */
     std::shared_ptr<Aestra::Audio::TakesPanel> getTakesPanel() const { return m_takesPanel; }
+    std::shared_ptr<Aestra::Audio::MixerPanel> getMixerPanel() const { return m_mixerPanel; }
+    std::shared_ptr<Aestra::Audio::PianoRollPanel> getPianoRollPanel() const { return m_pianoRollPanel; }
 
     /** @brief Compute the safe workspace rectangle after chrome and sidebars. */
     AestraUI::NUIRect computeSafeRect() const;
@@ -340,6 +366,8 @@ public:
     AestraUI::PanelMode panelMode(Aestra::Audio::ViewType view) const;
     void applyPanelMode(Aestra::Audio::ViewType view);
     void wireEditorMode();  ///< the plugin editors' shared mode, from the store
+    void showKnobMenu(const std::shared_ptr<Aestra::Audio::IPluginInstance>& plugin, uint32_t param,
+                      const AestraUI::NUIPoint& at); ///< AestraContentKnobAutomation.cpp: automate, clear, reset
     void wirePluginPresets(); ///< AestraContentPresets.cpp: the preset bar's track name and undo (FD-72)
     void wirePanelMode(const std::shared_ptr<Aestra::Audio::WindowPanel>& panel, Aestra::Audio::ViewType view);
     void showPanelMenu(Aestra::Audio::ViewType view, const AestraUI::NUIPoint& at);
@@ -442,7 +470,13 @@ public:
     /** @brief Propagate transport tempo to tempo-aware internal plugins. */
     void setPluginTempo(float bpm);
     /** @brief File > Import MIDI File: one pattern per MIDI track, one undo step (AestraContentMidiFile.cpp). */
-    bool importMidiFile(const std::string& path);
+    /// @p unit plays the notes (0: the unit being edited). @p place runs the import when it does more than add patterns.
+    using MidiImportPlacer = std::function<bool(const std::shared_ptr<Aestra::Audio::ImportMidiPatternsCommand>&)>;
+    bool importMidiFile(const std::string& path, Aestra::Audio::UnitID unit = 0, const MidiImportPlacer& place = {});
+    /** @brief A sound or a MIDI file dropped on an Arsenal row, or on its floor (@p unit 0). */
+    void dropFileOnArsenal(Aestra::Audio::UnitID unit, const std::string& path);
+    /** @brief Files opened or dropped that hold notes: timeline drops place them, the browser's open imports them. */
+    void wireMidiDrops();
     /** @brief File > Export Selected Pattern as MIDI: the active pattern to a .mid, written atomically. */
     bool exportActivePatternAsMidi(const std::string& path);
     /** @brief Get the playback graph controller for canonical graph invalidation. */
@@ -474,17 +508,40 @@ public:
     bool pluginPaletteOpen() const;
     /** @brief Refresh track/pattern/arsenal UI after an external project load. */
     void refreshProjectViews();
+    /// Escape: the open mixer shows no channel selected. False when it had none.
+    bool clearMixerSelection();
+    /// Edit > Copy and Paste while the Arsenal owns the keys: hands it that key. False when the timeline should act.
+    bool arsenalClipboardKey(AestraUI::NUIKeyCode key);
 
     /** @brief Start preview playback for a file-browser item. */
     void playSoundPreview(const AestraUI::FileItem& file);
+    // Follow tempo in the browser's preview (AestraContentTempo.cpp).
+    void wireFollowTempo();
+    std::optional<Aestra::Audio::TempoFollow::Loop> previewLoop(const std::string& path) const;
+    Aestra::Audio::PreviewResult startFilePreview(const std::string& path);
+    struct StatedTempo { std::string path; double bpm = 0.0, seconds = 0.0; };
+    const StatedTempo& statedTempoOf(const std::string& path) const; ///< the last file asked about is remembered
+    mutable StatedTempo m_statedTempo;
+    double m_previewStretch = 1.0; ///< how much faster than the file the preview plays
     /** @brief Stop the active file-browser preview. */
     void stopSoundPreview();
+    /// True from playSoundPreview until the browser's preview stops: by a stop, at its end, at its time limit, or
+    /// when another part of Aestra takes the preview voice.
+    bool isSoundPreviewPlaying() const {
+        return m_previewIsPlaying && m_previewOwnership.current() == PreviewOwner::BrowserPreview;
+    }
     /** @brief A new Arsenal sampler row playing @p filePath (the preview dock's Add to Arsenal). */
     void addSampleToArsenal(const std::string& filePath);
     /** @brief Load a sample into the currently selected track. */
     void loadSampleIntoSelectedTrack(const std::string& filePath);
+    void addSoundWhereYouAre(const std::string& filePath); ///< the dock's Add and File > Import: at the playhead, or a row in the Arsenal
     /** @brief Decode and publish a sample to an Arsenal unit off the UI/drop path. */
     void loadSampleIntoUnitAsync(Aestra::Audio::UnitID unitId, const std::string& samplePath, bool openEditorWhenReady);
+    /** @brief Browse a folder in the Arsenal (AestraContentKit.cpp): a folder of sounds or one sound into a sampler. */
+    void wireArsenalKit();
+    void loadKitIntoUnit(Aestra::Audio::UnitID unit, const std::string& path, bool folder);
+    /** @brief As a sample load commits: a kit load also sets the unit's kit folder, in the same undo step. */
+    void applyKitSoundSource(Aestra::Audio::UnitID unit, uint64_t generation, Aestra::Audio::LoadSampleCommand& command);
     /** @brief Advance preview-state bookkeeping. */
     void updateSoundPreview();
     /** @brief Seek inside the active file preview. */
@@ -497,17 +554,37 @@ public:
     /** @brief Update the preview playhead visible in the UI. */
     void updatePreviewPlayhead();
 
+    /// Today's bounce: stops the stream and renders on the UI thread. The fallback when the off-thread one cannot run.
+    Aestra::Audio::BounceInPlaceResult bounceClipsInPlaceBlocking(const std::vector<Aestra::Audio::ClipInstanceID>& clipIds);
+    /// FD-105 / FD-106: the long clip jobs (Denoise, Bounce in Place) the views start and show (AestraContentEditorPreview.cpp).
+    void setClipJobHooks(Aestra::ClipJobUiHooks hooks);
+    /// A clip job finished and changed the project: refresh the editor and the timeline.
+    void clipJobApplied(Aestra::Audio::ClipInstanceID clip);
+    /// Commit any pending editor gesture on @p clip against the CURRENT audio (no selection side effects).
+    void finalizeClipEditorGesture(Aestra::Audio::ClipInstanceID clip);
     /** @brief Show a transient status pill (bottom-center overlay). */
     /// A project file was opened from the file browser (double-click, Enter). The app asks about unsaved work, then loads it.
     std::function<void(const std::string&)> onOpenProjectRequested;
+
     void showToast(const std::string& message); // one wait time for every toast (ToastStack.h)
     /// A toast with buttons, in the same bottom slot (the "no sound yet" notice; AestraContentEmptyNotice.cpp).
     void showActionToast(AestraUI::ActionToastSpec spec);
+    void dismissLastingToast() { if (m_notificationToast) m_notificationToast->dismissLasting(); }
     /// Queues silent units for the "no sound yet" toast; it shows when the rules allow (once per unit, never while recording).
     void noteEmptySounds(const std::vector<Aestra::Audio::UnitID>& units);
+    void noteArsenalPlay();
     void updateEmptySoundNotice();
     void wireEmptySoundNotice();
     Aestra::ArsenalEmptyNotice::Tracker m_emptyNotice;
+
+    // Plugins that crashed (AestraContentPluginStopped.cpp): said once each, restarted when the user asks.
+    void wirePluginRestart();
+    void updateStoppedPlugins(double dt);
+    void restartPlugins(const std::vector<std::shared_ptr<Aestra::Audio::IPluginInstance>>& plugins);
+    void showStoppedState();
+    double m_stoppedLookSeconds = 0.0;
+    std::vector<std::weak_ptr<Aestra::Audio::IPluginInstance>> m_stoppedTold;    ///< the user has been told about these
+    std::vector<std::weak_ptr<Aestra::Audio::IPluginInstance>> m_stoppedOnToast; ///< the last message was about these
 
     /** @brief Load an effect plugin onto the selected track. */
     void loadEffectToSelectedTrack(const std::string& pluginId);
@@ -519,7 +596,10 @@ public:
     AestraUI::PluginLoadResult reportPluginLoadFailure(const std::string& pluginName, const std::string& fallbackReason);
     /** @brief Open a pattern in the piano-roll editor. */
     // unitId: the unit to edit (a row's "Open in Piano Roll"); 0 resolves the pattern's own unit.
-    void openPatternInPianoRoll(Aestra::Audio::PatternID patternId, Aestra::Audio::UnitID unitId = 0);
+    // openedFromBeat: song beat of the timeline clip this open came from (<0 = not from a clip);
+    // the editor's song-mode scrub/loop mapping lands in that clip when the playhead is elsewhere.
+    void openPatternInPianoRoll(Aestra::Audio::PatternID patternId, Aestra::Audio::UnitID unitId = 0,
+                                double openedFromBeat = -1.0);
 
     /** @brief Execute a Muse CLI command string through the grammar/parser pipeline. */
     Aestra::Audio::CommandResult executeMuseCommand(const std::string& input);
@@ -549,11 +629,16 @@ private:
     // Pattern loop length helpers
     double getActivePatternLengthBeats() const;
     void updatePatternLoopLength(Aestra::Audio::PatternID patternId);
+    /// Each frame: when the open pattern's length changed with no edit in a panel (undo, redo, Muse), what plays and the
+    /// Arsenal's grid follow it.
+    void followPatternLength();
+    std::pair<uint64_t, double> m_patternLengthSeen{0, 0.0}; ///< the open pattern and its length at the last frame
 
     std::shared_ptr<AestraUI::NUIComponent> m_workspaceLayer;
     std::shared_ptr<OverlayLayer> m_overlayLayer;
 
     std::shared_ptr<Aestra::TransportBar> m_transportBar;
+    Aestra::Audio::Harmony::SongKeyWatch m_songKeyWatch; ///< the key offered while the song has none
     
     // View focus toggle (Arsenal/Timeline segmented control)
     std::shared_ptr<AestraUI::NUISegmentedControl> m_viewToggle;
@@ -570,7 +655,6 @@ private:
     std::shared_ptr<AestraUI::UIPluginPalettePanel> m_pluginPalette; ///< the finder's full list, made on first use
     std::shared_ptr<AestraUI::FilePreviewPanel> m_previewPanel;
     std::shared_ptr<Aestra::Audio::PatternBrowserPanel> m_patternBrowser;
-    bool m_pluginScanWasRunning{false};
     float m_fileBrowserWidthPref{-1.0f};
     float m_patternBrowserWidthPref{-1.0f};
     bool m_browserResizing{false};
@@ -589,6 +673,8 @@ private:
     Aestra::Audio::AudioEngine* m_audioEngine = nullptr;
     Aestra::Audio::MidiInputService* m_midiInput = nullptr;
 
+    Aestra::SelectionModel m_selectionModel;
+    bool m_patternFromBrowser = false; // the pattern browser is changing the active pattern: select no unit (spec decision 2)
     std::shared_ptr<Aestra::Audio::MixerPanel> m_mixerPanel;
     std::shared_ptr<Aestra::Audio::PianoRollPanel> m_pianoRollPanel;
     // Musical typing: QWERTY plays the piano roll's editing unit live.
@@ -605,10 +691,18 @@ private:
     std::shared_ptr<Aestra::Audio::AuditionEngine> m_auditionEngine;
     std::shared_ptr<Aestra::AuditionHub> m_auditionPanel;
     Aestra::AuditionHooks m_auditionHooks;
-    bool m_browserHiddenByAudition{false};
-    bool m_browserWasVisible{true};
+    Aestra::BrowserAside m_browserAside; ///< the browser is out of the way while Audition is open
 
     std::unique_ptr<Aestra::Audio::PreviewEngine> m_previewEngine;
+    /// The one preview owner at a time (browser / clip editor / Audition / Sample Editor); UI thread only.
+    PreviewOwnership m_previewOwnership;
+    std::string m_versionPreviewPath; ///< the bounce togglePreviewFile started, while Versions owns the preview voice
+    /// Register each preview owner's takeover callback (resets ITS UI only) — called once both editors exist.
+    void wirePreviewOwnership();
+    /// Claim the preview voice for Audition and stop the PreviewEngine voice it replaces, if browser/clip had it.
+    PreviewOwner claimAuditionPreview();
+    /// Before transport Play resumes Audition: silences every other preview, so only the Audition engine is heard.
+    void stopPreviewsForAudition();
     Aestra::MusicalTypingController m_musicalTyping;
     bool m_spaceShortcutLatched{false};
     bool m_audioActive = false;
@@ -660,6 +754,9 @@ private:
     // Scoped connections for playback-critical callback lifecycle safety
     Aestra::Events::ScopedConnections m_connections;
     Aestra::Audio::UnitID m_sampleEditorUnitId{0};
+    /// The unit whose Sample Editor Preview actually started: selection (above) can be cleared or changed while
+    /// it sounds (opening the clip editor clears it), so stops must address this retained ID, not the selection.
+    Aestra::Audio::UnitID m_samplePreviewUnitId{0};
     bool m_sampleEditorDragging{false};
     AestraUI::NUIPoint m_sampleEditorDragStartMouse{0.0f, 0.0f}; // window-absolute
     AestraUI::NUIRect m_sampleEditorDragStartRect{0.0f, 0.0f, 0.0f, 0.0f};
@@ -671,6 +768,7 @@ private:
     /// AudioEngine::bounceRangeToWav with the live stream paused around it (AestraContentBounce.cpp).
     bool bounceRangeWithStreamPaused(double startBeat, double endBeat, const std::string& path, int32_t trackId);
     void syncSampleEditorToUnit(Aestra::Audio::UnitID unitId);
+    Aestra::ClipJobUiHooks m_clipJobHooks;
     void wireEditorActions(); ///< normalize, reverse, Preview in both editors (AestraContentEditorPreview.cpp)
     void updateDspLoadReadout(double dt); ///< feeds the transport's DSP load (AestraContentMeters.cpp)
     /// Per-frame services that live outside this (size-pinned) file: the DSP load readout and, every two seconds, a
@@ -678,6 +776,12 @@ private:
     void updateFrameServices(double dt);
     /** @brief Connect the transport bar's KEY module (AestraContentKey.cpp); showKeyModule() keeps it in step each frame. */
     void wireKeyModule();
+    void wireRecordAids(); ///< Loop record and Punch (AestraContentRecordAids.cpp)
+    void releaseRecordCallbacks(); ///< the recorder's callbacks into this, before teardown
+    bool canRecordNotes() const; ///< a sound is selected and the song, not a pattern, is what plays
+    void updateNotesRecording(); ///< each frame: follow a MIDI take, and put it on the timeline when it ends
+    Aestra::Audio::NotesRecorder m_notesRecorder;
+    Aestra::Audio::PunchWindow m_notesPunch; ///< for the notes take now running, set when it starts
     void showKeyModule();
     double m_midiPortPollSeconds = 0.0;
     Aestra::DspLoadReadout m_dspLoad;
@@ -689,11 +793,19 @@ private:
     void placeSampleOnTimeline(Aestra::Audio::ClipSourceID sourceId, const std::string& filePath);
     std::unordered_set<std::string> m_sampleImportsInFlight; ///< main thread only
     void drainMainThreadTasks();
+    void clearMainThreadTasks();
 
-    std::mutex m_mainThreadTasksMutex;
-    std::vector<std::function<void()>> m_mainThreadTasks;
+    // Heap-shared so scanner workers can queue work without dereferencing
+    // AestraContent; queued tasks capture weak_from_this() and no-op once destroyed.
+    std::shared_ptr<ContentTaskQueue> m_mainThreadTasks{std::make_shared<ContentTaskQueue>()};
     std::mutex m_sampleUnitLoadGenerationsMutex;
     std::unordered_map<Aestra::Audio::UnitID, uint64_t> m_sampleUnitLoadGenerations;
+    struct PendingKitSource {
+        uint64_t generation = 0;  ///< the sample load it belongs to
+        std::string previousFolder, previousSet, newFolder, sound;  ///< sound: the one loading; a folder's first plays once it is in
+        std::string loadedNote;  ///< a folder: "Loaded N sounds from X", said once the first sound is in
+    };
+    std::unordered_map<Aestra::Audio::UnitID, PendingKitSource> m_pendingKitSources;  ///< main thread only
 
     Aestra::Audio::CommandParser m_commandParser;
     std::unique_ptr<Aestra::Audio::SessionLog> m_sessionLog;

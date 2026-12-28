@@ -293,6 +293,33 @@ int main() {
         }
     }
 
+    // ---------------------------------------------------------------------
+    // Opened, never saved, and then it stops answering: the settings the song
+    // was opened with are its last good ones.
+    // ---------------------------------------------------------------------
+    {
+        const char* kEq = "com.Aestrastudios.eq";
+        check(manager().initialize(), "opened: premise, the plugin manager starts");
+        EffectChain chain;
+        chain.prepare(48000.0, 512);
+        auto eq = manager().createInstanceById(kEq);
+        check(eq != nullptr, "opened: premise, the built-in EQ can be made");
+        if (eq) {
+            eq->initialize(48000.0, 512);
+            check(chain.insertPlugin(0, eq), "opened: insert ok");
+        }
+        const std::vector<uint8_t> song = chain.saveState();
+        std::vector<SlotRecord> saved;
+        check(parseBlob(song, saved) && !saved[0].state.empty(), "opened: premise, it has settings");
+
+        EffectChain opened;
+        opened.prepare(48000.0, 512);
+        LoadReport report;
+        check(opened.loadState(song, manager(), &report) && opened.getPlugin(0) != nullptr, "opened: loads and runs");
+        const PluginStateCaptureFn noAnswer = [](const IPluginInstance&, std::vector<uint8_t>&) { return false; };
+        check(opened.saveState(&noAnswer) == song, "opened: a save it does not answer keeps the settings it was opened with");
+    }
+
     if (g_failures != 0) {
         std::cerr << "[FAIL] EffectChainCrashedPluginStateTest: " << g_failures << " failure(s)\n";
         return 1;

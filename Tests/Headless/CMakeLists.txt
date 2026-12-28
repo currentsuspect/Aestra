@@ -298,6 +298,21 @@ if(TARGET AestraAudioCore AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/LiveMidiInputT
     )
 endif()
 
+# Record MIDI (FD-114): live notes stamped by the engine during a take, and a performance turned into notes.
+foreach(live_note_test LiveNoteCaptureTest LiveNoteTakeTest)
+    add_executable(${live_note_test} ${live_note_test}.cpp)
+    target_link_libraries(${live_note_test} PRIVATE AestraAudioCore)
+    target_include_directories(${live_note_test} PRIVATE
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include
+        ${CMAKE_SOURCE_DIR}/AestraCore/include
+    )
+    add_test(NAME ${live_note_test} COMMAND ${live_note_test})
+    set_tests_properties(${live_note_test} PROPERTIES
+        LABELS "headless;audio;midi;recording;contract:audio"
+        ENVIRONMENT "AESTRA_HEADLESS=1"
+    )
+endforeach()
+
 # Hardware MIDI Input Test — RtMidi message translation (pure) plus the
 # hardware SPSC queue path (AudioEngine::postHardwareMidiEvent) audible with
 # transport stopped. Uses only header-inline APIs, so it links AestraAudioCore
@@ -461,6 +476,7 @@ if(TARGET AestraAudioCore)
     )
     target_link_libraries(AutomationCommandHistoryTest PRIVATE AestraAudioCore)
     target_include_directories(AutomationCommandHistoryTest PRIVATE
+        ${CMAKE_SOURCE_DIR}/Source/Components
         ${CMAKE_SOURCE_DIR}/AestraAudio/include
         ${CMAKE_SOURCE_DIR}/AestraCore/include
     )
@@ -810,3 +826,41 @@ set_tests_properties(HeadlessCheckEndToEndTest PROPERTIES
     ENVIRONMENT "AESTRA_HEADLESS=1"
     TIMEOUT 300
 )
+
+# FD-104: MuseRepl --project renders what the app would render, byte for byte; the
+# snapshot runner (MuseRenderOffload) drives the real helper. POSIX only: the runner
+# starts the helper with posix_spawn and the test shells out.
+if(NOT WIN32 AND TARGET MuseRepl)
+    add_executable(MuseReplProjectParityTest
+        MuseReplProjectParityTest.cpp
+        ${CMAKE_SOURCE_DIR}/Source/App/MuseRenderOffload.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Core/AudioSettingsStore.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Core/ProjectSerializer.cpp
+    )
+    target_link_libraries(MuseReplProjectParityTest PRIVATE AestraAudio)
+    target_include_directories(MuseReplProjectParityTest PRIVATE
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Core
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/DSP
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Models
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Playback
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/IO
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Drivers
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Plugin
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Commands
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Headless
+        ${CMAKE_SOURCE_DIR}/AestraCore/include
+        ${CMAKE_SOURCE_DIR}/Source
+        ${CMAKE_SOURCE_DIR}/Source/App
+    )
+    target_compile_definitions(MuseReplProjectParityTest PRIVATE MUSE_REPL_EXE="$<TARGET_FILE:MuseRepl>")
+    add_dependencies(MuseReplProjectParityTest MuseRepl)
+    add_test(NAME MuseReplProjectParityTest COMMAND MuseReplProjectParityTest)
+    set_tests_properties(MuseReplProjectParityTest PROPERTIES
+        LABELS "headless;muse;integration;contract:audio"
+        ENVIRONMENT "AESTRA_HEADLESS=1"
+        TIMEOUT 300
+    )
+endif()
+
+include(${CMAKE_SOURCE_DIR}/Tests/cmake/ThrowawayHome.cmake) # keep last: covers every test registered above

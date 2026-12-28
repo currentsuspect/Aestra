@@ -55,3 +55,48 @@ void AestraContent::updateEmptySoundNotice() {
     spec.onSecondary = [this]() { if (m_sequencerPanel) m_sequencerPanel->openSoundTypePicker(); };
     showActionToast(std::move(spec));
 }
+
+void AestraContent::noteArsenalPlay() {
+    if (!m_trackManager || !m_sequencerPanel || m_trackManager->isPlaying()) return;
+    const bool open = m_sequencerPanel->isVisible();
+    if (const auto silent = m_sequencerPanel->emptyUnits(true); open && !silent.empty()) {
+        noteEmptySounds(silent); // steps on a unit with no sound: the notice that names it says more
+        return;
+    }
+
+    using namespace Aestra::ArsenalEmptyNotice;
+    const auto* pattern = m_trackManager->getPatternManager().getPattern(m_sequencerPanel->getActivePatternID());
+    bool audible = pattern && !pattern->isMidi();
+    if (pattern && pattern->isMidi())
+        for (const auto& note : std::get<Aestra::Audio::MidiPayload>(pattern->payload).notes)
+            if (m_trackManager->getUnitManager().getUnit(note.unitId) && !m_sequencerPanel->isUnitEmpty(note.unitId)) { audible = true; break; }
+
+    const SilentPlay say = silentPlay({audible, m_trackManager->getPlaylistModel().getTotalDurationBeats() > 0.0, open,
+                                       !m_trackManager->getUnitManager().getAllUnitIDs().empty()});
+    if (say.text.empty()) return;
+    const auto action = [this](PlayAction a) -> std::function<void()> {
+        switch (a) {
+        case PlayAction::PlayTimeline:
+            return [this] {
+                stopFromCurrentFocus(false);
+                setViewFocus(ViewFocus::Timeline);
+                requestTransportPlay();
+            };
+        case PlayAction::OpenArsenal:
+            return [this] { setArsenalPanelVisible(true); };
+        case PlayAction::AddSound:
+            return [this] { if (m_sequencerPanel) m_sequencerPanel->openSoundTypePicker(); };
+        case PlayAction::None:
+            break;
+        }
+        return {};
+    };
+    AestraUI::ActionToastSpec spec;
+    spec.text = say.text;
+    spec.dotRgb = 0xF5A524; // amber: attention, not an error
+    spec.primaryLabel = say.primary == PlayAction::None ? "OK" : label(say.primary);
+    spec.secondaryLabel = label(say.secondary);
+    spec.onPrimary = action(say.primary);
+    spec.onSecondary = action(say.secondary);
+    showActionToast(std::move(spec));
+}

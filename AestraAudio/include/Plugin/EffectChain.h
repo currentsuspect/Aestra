@@ -1,6 +1,7 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #pragma once
 
+#include "EffectSlotBlend.h"
 #include "PluginHost.h"
 
 #include <array>
@@ -20,11 +21,12 @@ class PluginManager;
 class EffectChainSnapshot;
 
 /**
- * @brief RT-visible automatic bypass state for unsafe plugin output.
+ * @brief What the audio thread shares with the control thread about one slot's occupant. It moves with the plugin.
  */
 struct EffectSlotFaultState {
-    std::atomic<bool> bypassedByNonFiniteOutput{false};
+    std::atomic<bool> bypassedByNonFiniteOutput{false}; ///< Automatic bypass for unsafe plugin output
     std::atomic<uint64_t> nonFiniteOutputCount{0};
+    EffectSlotBlend blend; ///< Dry/wet and the on/off fade
 };
 
 /**
@@ -63,6 +65,7 @@ struct EffectSlot {
     // memoization, hence mutable.
     mutable std::vector<uint8_t> lastGoodPluginState;
     mutable uint64_t lastGoodInstanceId{0};
+    mutable uint64_t lastGoodReading{0}; ///< when it was read (nextPluginReading)
 
     /// RT predicate: is there a plugin to process here? Placeholders answer true.
     bool isEmpty() const { return plugin == nullptr; }
@@ -249,6 +252,17 @@ public:
     bool insertPlugin(size_t slotIndex, PluginInstancePtr plugin, uint64_t preservedInstanceId = 0);
 
     /**
+     * @brief Put @p fresh in the place of a crashed plugin, with that plugin's last good settings
+     *
+     * The slot keeps its identity (so its automation), its bypass and its dry/wet.
+     *
+     * @param fresh A new, not yet initialized instance of the same plugin
+     * @return false, with the crashed plugin left in place, when the slot holds no crashed plugin or @p fresh does not
+     *         start or refuses the settings
+     */
+    bool restartPlugin(size_t slotIndex, PluginInstancePtr fresh);
+
+    /**
      * @brief Remove plugin from slot
      *
      * @param slotIndex Slot index
@@ -341,6 +355,9 @@ public:
      */
     void reset();
 
+    /// The next block plays every slot as it is set, with no fade or glide left over: what a render starts with.
+    void restartBlends();
+
     // ==============================
     // Bypass Control
     // ==============================
@@ -359,6 +376,11 @@ public:
      * @brief Check if a slot was automatically bypassed after unsafe non-finite output.
      */
     bool isSlotBypassedByNonFiniteOutput(size_t slotIndex) const;
+
+    /// True when any occupant is currently fault-bypassed (quarantined for non-finite output).
+    /// Live playback skips such a slot, but a save/load only carries the user's bypass flag, so
+    /// a restored copy would run the plugin again — snapshot renders must fall back instead.
+    bool hasFaultBypassedOccupant() const;
 
     /**
      * @brief Number of times a slot produced non-finite output and was quarantined.
@@ -420,7 +442,18 @@ public:
      * @brief Save entire chain state
      * @return Binary state data
      */
-    std::vector<uint8_t> saveState() const;
+    std::vector<uint8_t> saveState(const PluginStateCaptureFn* capturer = nullptr) const;
+
+    /// True when the most recent saveState() could not capture some occupant's state (its record
+    /// then carries the last-good blob, if any). Lets a caller that cannot tolerate a substituted
+    /// state — the FD-104 snapshot render — fall back instead of rendering the wrong sound.
+    bool lastSaveStateFailed() const { return m_lastCaptureFailed; }
+
+    /// The running plugins the most recent saveState() could not read, by name. One that had crashed before is not here:
+    /// saving again would not read it either.
+    const std::vector<std::string>& pluginsNotRead() const { return m_pluginsNotRead; }
+
+    std::vector<PluginInstancePtr> livePluginInstances() const;
 
     /**
      * @brief Load entire chain state
@@ -522,10 +555,10 @@ private:
 
     std::function<void()> m_onLatencyChanged;
     uint32_t m_announcedLatency{0}; ///< the total the owner was last told (refreshLatency compares against it)
+    mutable bool m_lastCaptureFailed{false};
+    mutable std::vector<std::string> m_pluginsNotRead;
     void announceLatency();
 
-    // Pre-allocated buffers for dry/wet mixing
-    std::vector<float> m_dryBuffer;
     uint32_t m_maxBlockSize = 0;
     double m_sampleRate = 44100.0;
 
@@ -534,6 +567,7 @@ private:
     // ==============================
 
     void publishSnapshot();
+    void prepareBlends(); ///< Room for each effect's dry sound, at its present latency
 };
 
 /**
@@ -633,7 +667,7 @@ public:
      * @param numFrames Number of frames to process
      * @param sidechainInputs Optional sidechain input channels
      * @param numSidechainChannels Number of sidechain channels
-     * @param dryBuffer Pre-allocated buffer for dry/wet mixing (stereo, numFrames * 2 size required)
+     * @param dryBuffer Unused: each slot now keeps its own dry sound (EffectSlotBlend)
      */
     void process(float** buffer, uint32_t numChannels, uint32_t numFrames,
                  const float* const* sidechainInputs, uint32_t numSidechainChannels,

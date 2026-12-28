@@ -16,7 +16,7 @@ AestraUI::NUIAdaptiveFPS::Config fpsConfig;
 fpsConfig.fps30 = 30.0;                    // Idle FPS
 fpsConfig.fps60 = 60.0;                    // Active FPS
 fpsConfig.idleTimeout = 2.0;               // Seconds before lowering FPS
-fpsConfig.performanceThreshold = 0.018;    // Max 18ms frame time for 60 FPS
+fpsConfig.performanceThreshold = 0.033;    // Work per frame past which 60 is given up
 fpsConfig.performanceSampleCount = 10;     // Average over N frames
 fpsConfig.transitionSpeed = 0.05;          // Smooth transition factor
 fpsConfig.enableLogging = false;           // Debug logging

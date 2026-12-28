@@ -31,8 +31,8 @@ inline constexpr float kLeftPad = 10.0f;
 inline constexpr float kRightPad = 6.0f;
 inline constexpr float kTrackNumberWidth = 14.0f;
 inline constexpr float kNumberNameGap = 5.0f;
-// Width of the "Lane N" prefix a nested row reserves left of its name.
-inline constexpr float kNestedPrefixWidth = 48.0f;
+// How far a lane's name steps in from its track's name.
+inline constexpr float kNestedPrefixWidth = 14.0f;
 inline constexpr float kButton = 24.0f;
 inline constexpr float kButtonGap = 2.0f;
 inline constexpr float kLaneCountWidth = 62.0f;
@@ -58,6 +58,7 @@ struct HeaderRowInput
     bool nested = false;      // owned non-primary lane row: two buttons, indented name
     bool showChevron = false; // multi-lane primary row, when the chevron fits
     bool showLaneCount = false;
+    bool hasSourceText = true; // something to write under the name; without it the name has the row to itself
     float nameLineHeight = 26.0f; // theme trackLabelHeight - 2
     float laneCountWidth = HeaderMetrics::kLaneCountWidth;
 };
@@ -85,9 +86,10 @@ struct HeaderRowLayout
     float labelH = 0.0f;
 
     bool sourceLineDrawn = false;
+    bool hasSourceText = true; // what the row was laid out for
     float sourceLineY = 0.0f;
 
-    /// Optical centre of the name text: what the "Lane N" / track-number marker aligns to (SPEC 3 §3.2).
+    /// Optical centre of the name text: what the track-number marker aligns to (SPEC 3 §3.2).
     float nameCentreY = 0.0f;
 };
 
@@ -142,7 +144,9 @@ inline HeaderRowLayout computeRow(const HeaderRowInput& in) {
     // --- vertical: name (and the second line under it) as one block, centred in the row ------------------------
     const float nameLineHeight = std::min(in.nameLineHeight, std::max(kMinNameHeight, h));
     float nameH = nameLineHeight;
-    if (showsSourceLine(h) && h >= kMinNameHeight + kSourceLineGap + kSourceLineHeight) {
+    out.hasSourceText = in.hasSourceText;
+    // An empty track has no second line. Its room used to be kept anyway, which put the name 7 px above its own M S R.
+    if (in.hasSourceText && showsSourceLine(h) && h >= kMinNameHeight + kSourceLineGap + kSourceLineHeight) {
         nameH = std::min(nameLineHeight, h - kSourceLineGap - kSourceLineHeight);
         out.sourceLineDrawn = true;
     }

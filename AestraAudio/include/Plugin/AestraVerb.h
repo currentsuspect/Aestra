@@ -4,7 +4,7 @@
 #pragma once
 
 #include "Plugin/InternalPluginBase.h"
-#include "Plugin/PluginHost.h"
+#include "Plugin/AestraVerbDecay.h"
 #include "DSP/FastMath.h"
 #include "DSP/ReverbSIMD.h"
 #include <algorithm>
@@ -291,6 +291,7 @@ public:
     bool initialize(double sampleRate, uint32_t maxBlockSize) override {
         (void)maxBlockSize;
         m_sampleRate = sampleRate > 1.0 ? sampleRate : 48000.0;
+        pictureFeed()->setSampleRate(m_sampleRate);
         seedDefaultsOnce();
         // Snap smoothed values to the current (preserved-or-default) params.
         // Runs on every initialize, not just the first, because a re-prepare
@@ -873,6 +874,15 @@ public:
         }
     }
 
+    /// Decay time at @p hz with the current knobs, for the editor's picture.
+    float decaySecondsAt(float hz) const {
+        const ModeConstants constants = constantsForMode(currentMode());
+        const float damping = std::clamp(getParameter(kDamping) * constants.dampingScalar, 0.0f, 0.98f);
+        return VerbDecay::secondsAt(hz, (0.3f + getParameter(kDecay) * 9.7f) * constants.decayScalar,
+                                    VerbDecay::lowRatio(modeIndex()), VerbDecay::highRatio(damping),
+                                    static_cast<float>(m_sampleRate));
+    }
+
     std::string getParameterDisplay(uint32_t id) const override {
         if (id >= kParamCount) return "";
         const float v = getParameter(id);
@@ -988,7 +998,7 @@ public:
         {kMode, "Mode", "MOD", "", 0.0f, 0.0f, 1.0f, true, false, false, kModeCount - 1},
         {kLowCut, "Low Cut", "LO", "Hz", 0.0f, 0.0f, 1.0f, true},
         {kHighCut, "High Cut", "HI", "Hz", 1.0f, 0.0f, 1.0f, true},
-        {kFreeze, "Freeze", "FRZ", "", 0.0f, 0.0f, 1.0f, true, false, false, 1},
+        {kFreeze, "Freeze", "FRZ", "", 0.0f, 0.0f, 1.0f, true, false, false, 1, true},
         {kAttack, "Attack", "ATK", "", 0.0f, 0.0f, 1.0f, true},
         {kShape, "Shape", "SHP", "", 0.5f, 0.0f, 1.0f, true},
         {kPredelaySync, "Pre Sync", "PSYNC", "", 0.0f, 0.0f, 1.0f, true, false, false, kPredelaySyncCount - 1},
@@ -1286,20 +1296,10 @@ private:
             damping <= 0.0f ? 0.0f : std::pow(damping, kReferenceSampleRate / sr);
         cache.dampingCoeff = 1.0f - dampingPole;
         // Damping sets how much faster the top decays than the mids: 0 -> same (1.0), 0.98 -> ~0.13x at 8 kHz.
-        cache.highDecayRatio = std::pow(0.12f, damping);
+        cache.highDecayRatio = VerbDecay::highRatio(damping);
 
         // Per-mode low-end decay, as a ratio of the mid decay time (see the per-line damping below).
-        switch (mode) {
-            case Mode::Hall:       cache.lowDecayRatio = 0.95f; break;
-            case Mode::Plate:      cache.lowDecayRatio = 0.90f; break;
-            case Mode::Cathedral:  cache.lowDecayRatio = 1.00f; break;
-            case Mode::Chamber:    cache.lowDecayRatio = 0.90f; break;
-            case Mode::BrightHall: cache.lowDecayRatio = 0.90f; break;
-            case Mode::Ambience:   cache.lowDecayRatio = 0.80f; break;
-            case Mode::Scoring:    cache.lowDecayRatio = 0.95f; break;
-            case Mode::SmoothPlate:cache.lowDecayRatio = 0.90f; break;
-            default:               cache.lowDecayRatio = 0.85f; break;
-        }
+        cache.lowDecayRatio = VerbDecay::lowRatio(static_cast<int>(mode));
 
         // Per-mode tone cutoff
         float toneCutHz;

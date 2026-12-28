@@ -6,6 +6,7 @@
 #include "AudioEngine.h"
 #include "AudioCommandQueue.h"
 #include "PatternManager.h"
+#include "Models/EditingUnit.h"
 #include "Commands/AddNoteCommand.h"
 #include "Commands/RemoveNoteCommand.h"
 #include "Commands/MoveNoteCommand.h"
@@ -35,7 +36,9 @@ namespace {
 double quantizePatternLengthBeats(double contentEndBeat, int beatsPerBar) {
     const double barBeats = static_cast<double>(std::max(1, beatsPerBar));
     const double safeContentEnd = std::max(0.0, contentEndBeat);
-    const double barsNeeded = std::max(1.0, std::ceil(safeContentEnd / barBeats));
+    // Note times are floats: a note that ends on the bar line can end a hair past it, which is not another bar.
+    constexpr double kHairBeats = 1.0e-3;
+    const double barsNeeded = std::max(1.0, std::ceil((safeContentEnd - kHairBeats) / barBeats));
     return barsNeeded * barBeats;
 }
 // Space reserved left of the tool strip for the "PIANO ROLL" title on the panel shell.
@@ -95,53 +98,18 @@ PianoRollPanel::PianoRollPanel(std::shared_ptr<TrackManager> trackManager)
         if (patternValue < 0) {
             return;
         }
-        PatternID patternId(static_cast<uint64_t>(patternValue));
-        if (!patternId.isValid() || patternId == m_currentPatternId) {
-            return;
-        }
-        savePattern();
-        UnitID resolvedUnitId = 0;
-        if (const auto* pattern = m_trackManager->getPatternManager().getPattern(patternId);
-            pattern && pattern->isMidi()) {
-            const auto& midiPayload = std::get<MidiPayload>(pattern->payload);
-            const auto noteIt = std::find_if(midiPayload.notes.begin(), midiPayload.notes.end(),
-                                             [](const MidiNote& note) { return note.unitId != 0; });
-            if (noteIt != midiPayload.notes.end()) {
-                resolvedUnitId = noteIt->unitId;
-            }
-        }
-        if (resolvedUnitId == 0) {
-            for (const auto unitId : m_trackManager->getUnitManager().getAllUnitIDs()) {
-                const auto* unit = m_trackManager->getUnitManager().getUnit(unitId);
-                if (unit && unit->defaultPatternId == patternId) {
-                    resolvedUnitId = unitId;
-                    break;
-                }
-            }
-        }
-        if (resolvedUnitId != 0 && resolvedUnitId != m_editingUnitId) {
-            setEditingUnit(resolvedUnitId);
-        }
-        loadPattern(patternId);
+        choosePattern(PatternID(static_cast<uint64_t>(patternValue)));
     });
 
     m_pianoRoll->setOnUnitChoiceSelected([this](int unitValue) {
         if (unitValue <= 0 || !m_trackManager) {
             return;
         }
-        const UnitID unitId = static_cast<UnitID>(unitValue);
-        if (unitId == m_editingUnitId) {
-            return;
-        }
-        if (!m_trackManager->getUnitManager().getUnit(unitId)) {
-            return;
-        }
-        setEditingUnit(unitId);
-        // Let the rest of the app follow the switch (Arsenal selection, hardware
-        // MIDI + musical-typing target) via the same choke point Arsenal uses.
-        if (m_onEditingUnitChanged) {
-            m_onEditingUnitChanged(unitId);
-        }
+        chooseUnit(static_cast<UnitID>(unitValue));
+    });
+    m_pianoRoll->setOnGhostNoteOpened([this](uint64_t patternId, uint64_t unitId) {
+        choosePattern(PatternID(patternId)); // nothing to do when it is another sound in this pattern
+        chooseUnit(static_cast<UnitID>(unitId));
     });
 
     // Setup playback state check and note preview
@@ -171,9 +139,41 @@ PianoRollPanel::PianoRollPanel(std::shared_ptr<TrackManager> trackManager)
             m_audioEngine->commandQueue().push(cmd);
         }
     });
-    // Ruler loop zone (SPEC 3 §5.2): pattern playback loops only that range of this pattern.
+    // Ruler loop zone (SPEC 3 §5.2): pattern playback loops only that range of this pattern;
+    // in song mode the same zone loops the song, in the clip being edited. The timeline loop
+    // the zone replaces is saved here and restored when the zone clears, so drawing a zone in
+    // the editor never silently destroys the loop set on the timeline.
     m_pianoRoll->setOnLoopZoneChanged([this](std::optional<std::pair<double, double>> zone) {
-        if (!m_playbackContext || !m_trackManager || !m_currentPatternId.isValid()) return;
+        if (!m_trackManager || !m_currentPatternId.isValid())
+            return;
+        if (!zone) {
+            // Clearing the zone hands the timeline its loop back in ANY mode (a zone drawn in
+            // song mode, cleared from the Arsenal, must not strand the saved state). Restoring
+            // writes only the timeline region; an active pattern override stays effective.
+            restoreSavedTimelineLoop();
+        } else if (!m_trackManager->isPatternMode() && m_playbackContext) {
+            const double hint = m_trackManager->getPlaylistModel().secondsToBeats(m_trackManager->getPosition());
+            const std::optional<double> lastHint = m_lastArrangementBeatInPattern >= 0.0
+                                                       ? std::optional<double>(m_lastArrangementBeatInPattern)
+                                                       : std::nullopt;
+            const auto instances = mappingInstances();
+            if (const auto song = Aestra::Audio::arrangementLoopZoneBeatAt(instances, m_currentPatternId, zone->first,
+                                                                           zone->second, hint, lastHint,
+                                                                           openedClipBeat(instances))) {
+                // Snapshot the loop this zone replaces — unless a snapshot is already held
+                // AND the loop still is ours, in which case a redraw of the zone keeps the
+                // original. If the timeline loop changed under us (its own ruler wrote a
+                // new range), that newer loop is what clearing must restore.
+                if (!m_hasSavedTimelineLoop || !timelineLoopIsInstalledZone()) {
+                    saveCurrentTimelineLoop();
+                }
+                m_installedSongLoopStart = song->first;
+                m_installedSongLoopEnd = song->second;
+                m_playbackContext->setTimelineLoopZone(song->first, song->second);
+            }
+        }
+        if (!m_playbackContext)
+            return;
         std::optional<TrackManager::ArsenalLoopZone> arsenalZone;
         if (zone) {
             arsenalZone = TrackManager::ArsenalLoopZone{m_currentPatternId, zone->first, zone->second};
@@ -188,7 +188,9 @@ PianoRollPanel::PianoRollPanel(std::shared_ptr<TrackManager> trackManager)
         if (!m_trackManager) return;
 
         m_trackManager->setUserScrubbing(active);
+        m_heldScrubBeat.reset();
         double positionSeconds = 0.0;
+        bool applyScrub = true;
         if (m_trackManager->isPatternMode()) {
             const double bpm = std::max(1.0, m_trackManager->getTimelineClock().getCurrentTempo());
             // Inside a loop zone the transport runs from the zone's start (beat 0 = zone start):
@@ -200,14 +202,29 @@ PianoRollPanel::PianoRollPanel(std::shared_ptr<TrackManager> trackManager)
                 transportBeat = std::clamp(beat - zone->startBeat, 0.0, zone->endBeat - zone->startBeat);
             }
             positionSeconds = transportBeat * (60.0 / bpm);
+        } else if (const auto songBeat = arrangementBeatForLocal(beat)) {
+            // `beat` is pattern-local (the editor's axis): land it inside the clip being
+            // edited. Feeding the local beat to the playlist clock sent the song to the
+            // pattern's first beats — where this pattern may not play at all, so the
+            // editor playhead vanished and the scrub looked like it did nothing.
+            positionSeconds = m_trackManager->getPlaylistModel().beatToSeconds(*songBeat);
+            m_lastArrangementBeatInPattern = *songBeat;
+            if (active) m_heldScrubBeat = beat;
         } else {
-            positionSeconds = m_trackManager->getPlaylistModel().beatToSeconds(beat);
+            // No clip of this pattern to land in: leave the song position alone. The toast
+            // fires once, on release, not on every drag motion.
+            applyScrub = false;
+            if (!active && m_onShowToast) {
+                m_onShowToast("This pattern isn't on the timeline");
+            }
         }
+        if (!applyScrub)
+            return;
         positionSeconds = std::max(0.0, positionSeconds);
 
         m_trackManager->setPosition(positionSeconds);
         m_trackManager->setPlayStartPosition(positionSeconds);
-        if (m_audioEngine) {
+        if (m_audioEngine && !m_trackManager->isPlaying()) { // playing, the app's ScrubSeek moves it
             const uint32_t sampleRate = m_audioEngine->getSampleRate();
             const uint64_t samplePosition = static_cast<uint64_t>(positionSeconds * sampleRate);
             m_audioEngine->setGlobalSamplePos(samplePosition);
@@ -256,6 +273,77 @@ bool PianoRollPanel::handleKeyEvent(const AestraUI::NUIKeyEvent& event) {
     return m_pianoRoll->onKeyEvent(event);
 }
 
+std::vector<MidiClipPlaybackInstance> PianoRollPanel::mappingInstances() const {
+    if (!m_trackManager)
+        return {};
+    // While the song plays, resolve against what the scheduler was given (the display path's
+    // rule): a clip mid-drag still sounds where it was scheduled.
+    // Stopped, the scheduled set is stale or empty, so resolve against the model.
+    if (m_trackManager->isPlaying() && !m_trackManager->isPatternMode()) {
+        return m_trackManager->getScheduledTimelineInstances();
+    }
+    return m_trackManager->getPlaylistModel().collectMidiClipInstances(m_trackManager->getPatternManager());
+}
+
+std::optional<double> PianoRollPanel::arrangementBeatForLocal(double localBeat) const {
+    if (!m_trackManager || !m_currentPatternId.isValid())
+        return std::nullopt;
+    const double hint = m_trackManager->getPlaylistModel().secondsToBeats(m_trackManager->getPosition());
+    const std::optional<double> lastHint =
+        m_lastArrangementBeatInPattern >= 0.0 ? std::optional<double>(m_lastArrangementBeatInPattern) : std::nullopt;
+    const auto instances = mappingInstances();
+    return Aestra::Audio::arrangementBeatForPatternBeat(instances, m_currentPatternId, localBeat, hint, lastHint,
+                                                        openedClipBeat(instances));
+}
+
+// The clip the editor was opened from. Opened another way (F7, the pattern menu) no clip was named: the one nearest the
+// song's playhead, so the ruler still moves the song.
+std::optional<double> PianoRollPanel::openedClipBeat(const std::vector<MidiClipPlaybackInstance>& instances) const {
+    if (m_openedFromArrangementBeat &&
+        Aestra::Audio::patternInstanceForHint(instances, m_currentPatternId, *m_openedFromArrangementBeat))
+        return m_openedFromArrangementBeat;
+    const double now = m_trackManager->getPlaylistModel().secondsToBeats(m_trackManager->getPosition());
+    std::optional<double> nearest;
+    double nearestGap = 0.0;
+    for (const auto& clip : instances) {
+        if (clip.patternId != m_currentPatternId) continue;
+        const double gap = std::max({0.0, clip.startBeat - now, now - clip.endBeat()});
+        if (nearest && gap >= nearestGap) continue;
+        nearest = clip.startBeat;
+        nearestGap = gap;
+    }
+    return nearest;
+}
+
+bool PianoRollPanel::timelineLoopIsInstalledZone() const {
+    if (!m_playbackContext)
+        return false;
+    const auto now = m_playbackContext->timelineLoopZone();
+    return now.enabled && std::abs(now.startBeat - m_installedSongLoopStart) < 1e-9 &&
+           std::abs(now.endBeat - m_installedSongLoopEnd) < 1e-9;
+}
+
+void PianoRollPanel::saveCurrentTimelineLoop() {
+    if (!m_playbackContext)
+        return;
+    const auto saved = m_playbackContext->timelineLoopZone();
+    m_savedTimelineLoopStart = saved.startBeat;
+    m_savedTimelineLoopEnd = saved.endBeat;
+    m_savedTimelineLoopEnabled = saved.enabled;
+    m_hasSavedTimelineLoop = true;
+}
+
+void PianoRollPanel::restoreSavedTimelineLoop() {
+    if (!m_hasSavedTimelineLoop || !m_playbackContext)
+        return;
+    // Restore only if the loop still is the one this zone installed: a newer timeline edit
+    // (the timeline ruler writing its own range) since then wins over our snapshot.
+    if (timelineLoopIsInstalledZone()) {
+        m_playbackContext->setTimelineLoopZone(PlaybackContextController::TimelineLoopZone{
+            m_savedTimelineLoopStart, m_savedTimelineLoopEnd, m_savedTimelineLoopEnabled});
+    }
+    m_hasSavedTimelineLoop = false;
+}
 
 void PianoRollPanel::setPixelsPerBeat(float ppb) {
     if (m_pianoRoll) {
@@ -293,6 +381,28 @@ void PianoRollPanel::onResize(int width, int height) {
     WindowPanel::onResize(width, height);
 }
 
+void PianoRollPanel::chooseUnit(UnitID unitId) {
+    if (!m_trackManager || unitId == m_editingUnitId || !m_trackManager->getUnitManager().getUnit(unitId)) return;
+    setEditingUnit(unitId);
+    // Let the rest of the app follow the switch (Arsenal selection, hardware
+    // MIDI + musical-typing target) via the same choke point Arsenal uses.
+    if (m_onEditingUnitChanged) m_onEditingUnitChanged(unitId);
+}
+
+void PianoRollPanel::choosePattern(PatternID patternId) {
+    if (!m_trackManager || !patternId.isValid() || patternId == m_currentPatternId) return;
+    savePattern();
+    // Never a unit the rack no longer has, or new notes would be written under it and play nothing.
+    const UnitID resolvedUnitId = editingUnitForPattern(
+        m_trackManager->getUnitManager(), m_trackManager->getPatternManager().getPattern(patternId), patternId);
+    if (resolvedUnitId != 0 && resolvedUnitId != m_editingUnitId) {
+        setEditingUnit(resolvedUnitId);
+    }
+    loadPattern(patternId);
+    // What is on screen is what plays: the Arsenal and the engine follow the menu.
+    if (m_currentPatternId == patternId && m_onPatternChosen) m_onPatternChosen(patternId);
+}
+
 void PianoRollPanel::loadPattern(PatternID patternId) {
     if (!m_trackManager || !patternId.isValid()) return;
     
@@ -306,6 +416,9 @@ void PianoRollPanel::loadPattern(PatternID patternId) {
         const bool switchedPattern = m_currentPatternId != patternId;
         if (switchedPattern && m_pianoRoll->getLoopZone()) {
             m_pianoRoll->setLoopZone(std::nullopt);
+            // A song-mode zone held the timeline loop: switching patterns ends the zone
+            // (the setLoopZone above does not notify), so hand the timeline its loop back.
+            restoreSavedTimelineLoop();
             if (m_playbackContext) {
                 double oldLength = std::max(0.25, pattern->lengthBeats);
                 if (auto* oldPattern = pm.getPattern(m_currentPatternId)) {
@@ -316,6 +429,8 @@ void PianoRollPanel::loadPattern(PatternID patternId) {
         }
         if (m_currentPatternId != patternId) {
             m_lastEditTransaction.reset(); // a continuing edit never spans patterns
+            m_lastArrangementBeatInPattern = -1.0; // scrub hints belong to the pattern they were in
+            m_openedFromArrangementBeat.reset();   // re-set by the opener right after this load
         }
         m_currentPatternId = patternId;
 
@@ -326,7 +441,7 @@ void PianoRollPanel::loadPattern(PatternID patternId) {
             m_pianoRoll->setSnapToScale(ctx.snapToScale);
         } else {
             m_pianoRoll->setScale(0, AestraUI::ScaleType::Chromatic);
-            m_pianoRoll->setSnapToScale(false);
+            m_pianoRoll->setSnapToScale(m_snapNewPatternsToScale);
         }
 
         // Convert backend notes to UI notes. Only the editing unit's notes are
@@ -367,24 +482,18 @@ void PianoRollPanel::loadPattern(PatternID patternId) {
         }
 
         m_pianoRoll->setDefaultUnitId(m_editingUnitId);
+        m_pianoRoll->setPansNotesTogether([this] {
+            const auto plugin = m_trackManager ? m_trackManager->getUnitManager().getUnitPlugin(m_editingUnitId) : nullptr;
+            return plugin && plugin->pansNotesTogether();
+        });
         m_pianoRoll->setNotes(uiNotes);
         refreshHarmony();
         if (switchedPattern) m_pianoRoll->frameNotesVertically(); // FD-63: open on the notes, not a fixed octave
-        double longestBeat = pattern->lengthBeats;
-        for (const auto& note : midiPayload.notes) {
-            longestBeat = std::max(longestBeat, note.startBeat + note.durationBeats);
-        }
-        const double barBeats = static_cast<double>(beatsPerBar());
-        const double quantizedLengthBeats = quantizePatternLengthBeats(longestBeat, beatsPerBar());
-        const double resolvedLengthBeats = std::max(barBeats, std::max(pattern->lengthBeats, quantizedLengthBeats));
-        if (std::abs(resolvedLengthBeats - pattern->lengthBeats) > 0.001) {
-            pm.applyPatch(patternId, [resolvedLengthBeats](PatternSource& p) {
-                p.lengthBeats = resolvedLengthBeats;
-            });
-            m_patternDurationBeats = resolvedLengthBeats;
-        } else {
-            m_patternDurationBeats = resolvedLengthBeats;
-        }
+        // Opening is not an edit: show the stored length (at least a bar, as savePattern's no-edit path
+        // does) and never write it. Growing it here to fit a note's tail changed what was playing (an 808
+        // rang on past the loop end) and, mid-play, made the scheduler replan: the "refresh" heard on open.
+        // A real note edit still grows the pattern to fit (savePattern).
+        m_patternDurationBeats = std::max(static_cast<double>(beatsPerBar()), pattern->lengthBeats);
         m_pianoRoll->setPatternLengthBeats(m_patternDurationBeats);
         m_pianoRoll->setTotalDurationBeats(m_patternDurationBeats);
         m_pianoRoll->setPatternName(sourceLabel);
@@ -451,15 +560,34 @@ void PianoRollPanel::savePattern() {
     double newLengthBeats = m_patternDurationBeats;
     if (!diff.empty()) {
         double longestBeat = 0.0;
-        for (const auto& note : currentNotes) {
-            longestBeat = std::max(longestBeat, note.startBeat + note.durationBeats);
+        const auto count = [&longestBeat](const MidiNote& note) { longestBeat = std::max(longestBeat, note.startBeat + note.durationBeats); };
+        const auto* sized = pm.getPattern(m_currentPatternId);
+        if (sized && std::abs(sized->lengthBeats - sized->explicitLengthBeats) < 0.001) {
+            // Cut to this length by hand: the notes left past its end do not make it longer again, only one that is put
+            // there now does. A new key for a note is a note removed and one added at the same time and length.
+            const auto fits = [end = sized->lengthBeats + 0.001](const MidiNote& note) { return note.startBeat + note.durationBeats <= end; };
+            const auto wasThere = [&diff](const MidiNote& note) {
+                return std::any_of(diff.removed.begin(), diff.removed.end(), [&note](const MidiNote& old) {
+                    return std::abs(old.startBeat - note.startBeat) < 0.001 && std::abs(old.durationBeats - note.durationBeats) < 0.001;
+                });
+            };
+            for (const auto& note : currentNotes) if (fits(note)) count(note);
+            for (const auto& note : diff.added) if (!wasThere(note)) count(note);
+            for (const auto* changed : {&diff.moved, &diff.resized})
+                for (const auto& [before, after] : *changed) count(after);
+        } else {
+            for (const auto& note : currentNotes) count(note);
         }
-        // Keep patterns musical in whole bars. A note edit only ever grows the
-        // pattern to fit its notes; shrinking is the length control's job (owner
-        // ruling, #981), so an explicitly sized pattern keeps its length.
+        // Keep patterns musical in whole bars, sized to their notes: an edit
+        // grows the pattern to fit, and removing the notes that grew it
+        // shrinks it back — floor 2 bars and the Arsenal's 8-beat minimum
+        // loop (so the screen keeps matching the sound in any signature).
+        // A length the bars control set is recorded in explicitLengthBeats
+        // and is never shrunk past.
         newLengthBeats = quantizePatternLengthBeats(longestBeat, beatsPerBar());
         if (const auto* storedPattern = pm.getPattern(m_currentPatternId)) {
-            newLengthBeats = std::max(newLengthBeats, storedPattern->lengthBeats);
+            newLengthBeats = std::max({8.0, 2.0 * static_cast<double>(beatsPerBar()),
+                                       storedPattern->explicitLengthBeats, newLengthBeats});
         }
     } else if (const auto* storedPattern = pm.getPattern(m_currentPatternId)) {
         // Nothing changed: adopt the stored length instead of rewriting it, so an
@@ -573,16 +701,11 @@ void PianoRollPanel::adjustPatternLengthBars(int barsDelta) {
     auto* pattern = pm.getPattern(m_currentPatternId);
     if (!pattern || !pattern->isMidi()) return;
 
-    const auto& midiPayload = std::get<MidiPayload>(pattern->payload);
-    double contentEndBeat = 0.0;
-    for (const auto& note : midiPayload.notes) {
-        contentEndBeat = std::max(contentEndBeat, note.startBeat + note.durationBeats);
-    }
-
-    const double barBeats = static_cast<double>(beatsPerBar());
-    const double minLengthBeats = quantizePatternLengthBeats(contentEndBeat, beatsPerBar());
-    const double requestedLengthBeats = m_patternDurationBeats + (static_cast<double>(barsDelta) * barBeats);
-    const double newLengthBeats = std::max(barBeats, std::max(minLengthBeats, requestedLengthBeats));
+    // Not held at the last note, which made "-" do nothing (owner, 26 Dec 2026); the Arsenal's never was.
+    // 8 beats is the shortest the roll shows. A pattern that is shorter already stays as it is.
+    const double shortest = std::min(8.0, m_patternDurationBeats);
+    const double newLengthBeats =
+        std::max(shortest, m_patternDurationBeats + static_cast<double>(barsDelta) * static_cast<double>(beatsPerBar()));
 
     if (std::abs(newLengthBeats - m_patternDurationBeats) <= 0.001) {
         m_pianoRoll->setPatternLengthBeats(m_patternDurationBeats);
@@ -591,9 +714,10 @@ void PianoRollPanel::adjustPatternLengthBars(int barsDelta) {
     }
 
     m_patternDurationBeats = newLengthBeats;
-    pm.applyPatch(m_currentPatternId, [newLengthBeats](PatternSource& source) {
-        source.lengthBeats = newLengthBeats;
-    });
+    m_applyingUndoRedo = true; // own push: keep the view lengths below, no reload
+    m_trackManager->getCommandHistory().pushAndExecute(
+        std::make_shared<SetPatternLengthCommand>(pm, m_currentPatternId, newLengthBeats, true));
+    m_applyingUndoRedo = false;
 
     m_pianoRoll->setPatternLengthBeats(m_patternDurationBeats);
     m_pianoRoll->setTotalDurationBeats(m_patternDurationBeats);
@@ -615,6 +739,7 @@ void PianoRollPanel::setEditingUnit(UnitID unitId) {
     if (m_switchingUnit) {
         return;
     }
+    if (m_trackManager) unitId = liveUnitOrNone(m_trackManager->getUnitManager(), unitId); // a gone unit is no unit
     const bool changed = unitId != m_editingUnitId;
     if (changed && m_currentPatternId.isValid()) {
         m_switchingUnit = true;
@@ -662,6 +787,7 @@ void PianoRollPanel::rebuildUnitSwitcher() {
 
 void PianoRollPanel::onUpdate(double deltaTime) {
     WindowPanel::onUpdate(deltaTime);
+    syncNoteSelection();  // a click, a marquee, Ctrl+A or Escape in the grid changed which notes are selected
     // Muse Quiet (FD-63): ideas come after a short pause in the writing, never while playing.
     if (m_museWanted && isVisible() && m_pianoRoll && m_pianoRoll->getMuseMode() != AestraUI::MuseMode::Off) {
         m_museIdle += deltaTime;
@@ -719,24 +845,23 @@ void PianoRollPanel::onUpdate(double deltaTime) {
                         thisPatternPlaying = m_trackManager->isPlaying() &&
                                              m_trackManager->scheduledArsenalPattern() == m_currentPatternId;
                     } else {
-                        // Timeline playback. This editor's X axis is PATTERN-LOCAL beats and the
-                        // transport reports ARRANGEMENT beats, so the playhead goes through the
-                        // clip currently playing this pattern (SPEC 3 §2.1). It used to park at
-                        // 0 because the panel resolved no clip, so it never moved while the song
-                        // played. With no clip of this pattern under the playhead it still parks
-                        // at 0 rather than invent a position.
-                        playheadBeat = 0.0;
-                        if (m_trackManager->isPlaying()) {
-                            auto& playlist = m_trackManager->getPlaylistModel();
-                            const double arrangementBeat = playlist.secondsToBeats(positionSeconds);
-                            // Only clips the scheduler actually took: past its cap a clip makes no MIDI.
-                            const auto& instances = m_trackManager->getScheduledTimelineInstances();
-                            if (const auto local =
-                                    Aestra::Audio::patternLocalBeatAt(instances, m_currentPatternId, arrangementBeat)) {
-                                playheadBeat = *local;
-                                follow = m_followPlayhead;
-                                thisPatternPlaying = true;
-                            }
+                        // Timeline mode. This editor's X axis is PATTERN-LOCAL beats and the transport reports
+                        // ARRANGEMENT beats, so the playhead goes through the clip of this pattern the song is in
+                        // (SPEC 3 §2.1), playing or stopped (owner, 27 Dec 2026: a seek here must stay where it was
+                        // put). With the song outside every clip of this pattern it parks at 0 rather than invent a
+                        // position.
+                        const bool playing = m_trackManager->isPlaying();
+                        const double seconds = playing ? positionSeconds : m_trackManager->getUIPosition();
+                        // Beats to seconds and back can land a hair before the clip's first beat.
+                        const double arrangementBeat = m_trackManager->getPlaylistModel().secondsToBeats(seconds) + 1e-9;
+                        // Playing, what the scheduler was given: a clip mid-drag still sounds where it was.
+                        if (!playing && m_heldScrubBeat) playheadBeat = *m_heldScrubBeat;
+                        else if (const auto local = Aestra::Audio::patternLocalBeatAt(mappingInstances(), m_currentPatternId,
+                                                                                 arrangementBeat)) {
+                            playheadBeat = *local;
+                            follow = playing && m_followPlayhead;
+                            thisPatternPlaying = playing;
+                            m_lastArrangementBeatInPattern = arrangementBeat; // a seek from here lands back in this clip
                         }
                     }
                 }
@@ -824,13 +949,15 @@ void PianoRollPanel::updateGhostChannels() {
     for (const auto& p : allPatterns) {
         if (!p->isMidi()) continue;
         
-        // Skip the current pattern being edited (it's already shown as foreground)
-        if (p->id == m_currentPatternId) continue;
+        // Skip the current pattern being edited (it's already shown as foreground), and every other while they are
+        // hidden: this runs every frame and copies all their notes
+        if (p->id == m_currentPatternId || !m_pianoRoll->showsOtherPatterns()) continue;
         
         AestraUI::PianoRollNoteLayer::GhostPattern gp;
         gp.color = otherInk;
         gp.strokeAlpha = 0.32f;
         gp.otherPattern = true;
+        gp.patternId = p->id.value;
 
         const auto& midiPayload = std::get<MidiPayload>(p->payload);
         for (const auto& vn : midiPayload.notes) {
@@ -841,6 +968,7 @@ void PianoRollPanel::updateGhostChannels() {
             uiNote.velocity = vn.velocity; // already 0..1 (was divided by 127 twice, F19)
             uiNote.selected = false;
             uiNote.isDeleted = false;
+            uiNote.unitId = vn.unitId;
             gp.notes.push_back(uiNote);
         }
         ghosts.push_back(gp);
@@ -865,6 +993,7 @@ void PianoRollPanel::updateGhostChannels() {
                                               (colorValue & 0xff) * scale, 1.0f);
                 gp.fillAlpha = 0.30f;
                 gp.strokeAlpha = 0.45f;
+                gp.patternId = m_currentPatternId.value;
             }
             AestraUI::MidiNote uiNote;
             uiNote.pitch = vn.pitch;
@@ -873,6 +1002,7 @@ void PianoRollPanel::updateGhostChannels() {
             uiNote.velocity = vn.velocity;
             uiNote.selected = false;
             uiNote.isDeleted = false;
+            uiNote.unitId = vn.unitId;
             gp.notes.push_back(uiNote);
         }
         for (auto& [unitId, gp] : unitGhosts) {
@@ -891,21 +1021,6 @@ void PianoRollPanel::updateGhostChannels() {
         }
     }
 }
-
-namespace {
-// The service spells flats in ASCII ("Bb", "bVII") for Muse and the verbs; the ruler shows real flat signs ("B♭",
-// "♭VII"). A "b" is a flat after a note letter (names) or before a numeral (romans); "dim", "sus" and "add" stay.
-std::string withFlatSigns(const std::string& s, bool roman) {
-    std::string out;
-    for (size_t i = 0; i < s.size(); ++i) {
-        const bool flat = s[i] == 'b' && (roman ? (i + 1 < s.size() && (s[i + 1] == 'I' || s[i + 1] == 'V' ||
-                                                                         s[i + 1] == 'i' || s[i + 1] == 'v'))
-                                                : (i > 0 && s[i - 1] >= 'A' && s[i - 1] <= 'G'));
-        out += flat ? std::string("\xE2\x99\xAD") : std::string(1, s[i]);
-    }
-    return out;
-}
-} // namespace
 
 // V83-HS1 (FD-63): the harmony of the whole pattern, every unit, re-read after each load and committed edit. The
 // analysis is a few hundred notes of arithmetic, so it runs here on the UI thread; the audio thread never sees it.
@@ -931,8 +1046,8 @@ void PianoRollPanel::refreshHarmony() {
         AestraUI::PianoRollChord c;
         c.startBeat = span.startBeat;
         c.endBeat = span.endBeat;
-        c.name = withFlatSigns(span.name, false);
-        c.roman = withFlatSigns(span.roman, true);
+        c.name = span.name; // "Bb", in ASCII: no bundled font has the flat sign, and it drew as an empty box
+        c.roman = span.roman;
         c.root = span.root;
         c.userSet = span.userSet;
         for (const int pc : H::chordTones(span.root, span.quality)) c.toneMask |= static_cast<uint16_t>(1u << pc);
@@ -954,6 +1069,7 @@ void PianoRollPanel::refreshMuseIdeas() {
     std::vector<Aestra::Audio::Harmony::HarmonyNote> mine;
     for (const auto& n : std::get<MidiPayload>(pattern->payload).notes) {
         if (m_editingUnitId != 0 && n.unitId != 0 && n.unitId != m_editingUnitId) continue;
+        if (n.startBeat >= pattern->lengthBeats) continue; // kept past the end of a shortened pattern, and not heard
         mine.push_back({n.startBeat, n.durationBeats, n.pitch, n.velocity});
     }
     namespace M = Aestra::Audio::Muse;
@@ -972,4 +1088,53 @@ void PianoRollPanel::refreshMuseIdeas() {
         ideas.push_back(std::move(out));
     }
     m_pianoRoll->setMuseIdeas(bar, std::move(ideas));
+}
+
+// Selection System Spec slice 4 (decision 7): the selected notes are the one selection. The grid keeps its own
+// `selected` flags (drawing and every note command read them); this panel pushes them into the model when they change
+// and clears them when another surface takes the selection. The unit being edited is a target, not a selection: it
+// stays when the notes take the selection from the Arsenal.
+uint64_t PianoRollPanel::noteSelectionKey(const AestraUI::MidiNote& note) {
+    const auto tick = static_cast<uint64_t>(std::llround(std::max(0.0, note.startBeat) * 960.0));
+    uint64_t z = (tick << 7) ^ static_cast<uint64_t>(note.pitch & 0x7F) ^ (note.unitId * 0x9E3779B97F4A7C15ULL);
+    z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9ULL;
+    z = (z ^ (z >> 27)) * 0x94D049BB133111EBULL;
+    z ^= z >> 31;
+    return z == 0 ? 1 : z;
+}
+
+void PianoRollPanel::setSelectionModel(Aestra::SelectionModel* model) {
+    if (model == m_selectionModel) return;
+    m_selectionSub.reset();
+    m_selectionModel = model;
+    m_syncedNoteIds.clear();
+    if (!m_selectionModel) return;
+    m_selectionSub = m_selectionModel->subscribe([this](const Aestra::SelectionChange&) { onSelectionModelChanged(); });
+    syncNoteSelection();
+}
+
+void PianoRollPanel::syncNoteSelection() {
+    if (!m_selectionModel || !m_pianoRoll) return;
+    std::vector<uint64_t> ids;
+    for (const auto& note : m_pianoRoll->getNotes())
+        if (note.selected && !note.isDeleted) ids.push_back(noteSelectionKey(note));
+    std::sort(ids.begin(), ids.end());
+    ids.erase(std::unique(ids.begin(), ids.end()), ids.end());
+    if (ids == m_syncedNoteIds) return;
+    m_syncedNoteIds = ids;
+    const auto& active = m_selectionModel->active();
+    m_pushingSelection = true;
+    if (!ids.empty())
+        m_selectionModel->select(Aestra::SelectionSurface::PianoRollNotes, ids, Aestra::SelectMode::Replace, Aestra::Reason::Click);
+    else if (active && active->surface == Aestra::SelectionSurface::PianoRollNotes)
+        m_selectionModel->clear(Aestra::Reason::Click);
+    m_pushingSelection = false;
+}
+
+void PianoRollPanel::onSelectionModelChanged() {
+    if (m_pushingSelection || !m_selectionModel) return;
+    const auto& active = m_selectionModel->active();
+    if (active && active->surface == Aestra::SelectionSurface::PianoRollNotes) return;  // ours
+    m_syncedNoteIds.clear();
+    if (m_pianoRoll) m_pianoRoll->deselectAllNotes();  // another surface took it, or it was cleared (decision 1)
 }

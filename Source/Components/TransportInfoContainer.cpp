@@ -5,6 +5,7 @@
  */
 
 #include "TransportInfoContainer.h"
+#include "../../AestraUI/Core/NUIAppIcons.h"
 #include "TransportModuleStyle.h"
 #include <sstream>
 #include <iomanip>
@@ -39,21 +40,13 @@ BPMDisplay::BPMDisplay()
     , m_holdDelay(0.0f)
 {
     // Create up arrow icon (small triangle pointing up)
-    const char* upArrowSvg = R"(
-        <svg viewBox="0 0 24 24" fill="currentColor">
-            <path d="M7 14l5-5 5 5z"/>
-        </svg>
-    )";
+    const char* upArrowSvg = AestraUI::Icons::kChevronUp;
     m_upArrow = std::make_shared<AestraUI::NUIIcon>(upArrowSvg);
     m_upArrow->setIconSize(AestraUI::NUIIconSize::Small);
     m_upArrow->setColorFromTheme("textSecondary"); 	// #9a9aa3 - Inactive by default
     
     // Create down arrow icon (small triangle pointing down)
-    const char* downArrowSvg = R"(
-        <svg viewBox="0 0 24 24" fill="currentColor">
-            <path d="M7 10l5 5 5-5z"/>
-        </svg>
-    )";
+    const char* downArrowSvg = AestraUI::Icons::kChevronDown;
     m_downArrow = std::make_shared<AestraUI::NUIIcon>(downArrowSvg);
     m_downArrow->setIconSize(AestraUI::NUIIconSize::Small);
     m_downArrow->setColorFromTheme("textSecondary");
@@ -251,7 +244,7 @@ void BPMDisplay::onRender(AestraUI::NUIRenderer& renderer) {
         const std::string value = ss.str();
         AestraUI::NUIColor bpmColor =
             m_isHovered ? themeManager.getColor("accentText") : themeManager.getColor("textPrimary");
-        const float valueY = renderer.calculateTextY(bounds, kValueSize);
+        const float valueY = Aestra::TransportModule::readingTop(renderer, bounds, kValueSize);
         renderer.drawText(value, {bounds.x, valueY}, kValueSize, bpmColor);
         const float valueW = renderer.measureText(value, kValueSize).width;
         const AestraUI::NUIRect unitRect(bounds.x + valueW + 4.0f, bounds.y + 3.0f, 30.0f, bounds.height);
@@ -362,7 +355,7 @@ bool BPMDisplay::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
     // Capture hover changes for redraw
     if (wasHovered != m_isHovered || inUp || inDown) {
         if (inBounds) {
-            AestraUI::NUIComponent::showRemoteTooltip("BPM - scroll to adjust", getBounds(), this);
+            AestraUI::NUIComponent::showRemoteTooltip("BPM: Wheel to adjust", getBounds(), this);
         } else {
             AestraUI::NUIComponent::hideRemoteTooltip(this);
         }
@@ -496,7 +489,7 @@ bool TimerDisplay::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
             m_tapArmed = false;
             return true;
         }
-        AestraUI::NUIComponent::showRemoteTooltip("Position — click to swap bars and clock time", getBounds(), this);
+        AestraUI::NUIComponent::showRemoteTooltip("Position: click to swap bars and clock time", getBounds(), this);
         return false;
     }
     m_tapArmed = false;
@@ -549,7 +542,8 @@ void TimeSignatureDisplay::onRender(AestraUI::NUIRenderer& renderer) {
     AestraUI::NUIColor textColor = m_isHovered ? themeManager.getColor("accentText") : themeManager.getColor("textSecondary");
     std::string text = getDisplayText();
     constexpr float kMeterSize = 13.0f;
-    renderer.drawText(text, {bounds.x, renderer.calculateTextY(bounds, kMeterSize)}, kMeterSize, textColor);
+    renderer.drawText(text, {bounds.x, Aestra::TransportModule::readingTop(renderer, bounds, kMeterSize)}, kMeterSize,
+                      textColor);
 }
 
 
@@ -572,7 +566,7 @@ bool TimeSignatureDisplay::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
     // Capture hover changes for redraw
     if (wasHovered != m_isHovered) {
         if (inside) {
-            AestraUI::NUIComponent::showRemoteTooltip("Time signature - click to cycle", getBounds(), this);
+            AestraUI::NUIComponent::showRemoteTooltip("Time signature: click to cycle", getBounds(), this);
         } else {
             AestraUI::NUIComponent::hideRemoteTooltip(this);
         }

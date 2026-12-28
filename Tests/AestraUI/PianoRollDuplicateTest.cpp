@@ -237,7 +237,59 @@ int main() {
         check(commits == 0 && view.getNotes().size() == 1, "nothing selected, nothing happens");
     }
 
-    std::cout << "[9] the highlight clears two ways: a left press outside it, or a right press\n";
+    std::cout << "[8b] in the real view: Ctrl+L stops where the music loops, not at the next grid line after it\n";
+    {
+        PianoRollView view;
+        view.setBounds({0.0f, 0.0f, 900.0f, 600.0f});
+        view.onResize(900, 600);
+        view.setBeatsPerBar(4);
+        view.setTotalDurationBeats(20.0); // five bars
+        view.setViewWindow(0.0, 20.0);
+        view.setSnap(SnapGrid::Bar);
+        NUIKeyEvent ctrlL;
+        ctrlL.keyCode = NUIKeyCode::L;
+        ctrlL.pressed = true;
+        ctrlL.modifiers = NUIModifiers::Ctrl;
+        const auto endOf = [&](size_t i) { return view.getNotes()[i].startBeat + view.getNotes()[i].durationBeats; };
+        view.setNotes({note(60, 16.0, 0.5, true), note(62, 19.0, 0.5, true), note(65, 19.0, 0.25, true)});
+        view.onKeyEvent(ctrlL);
+        check(near(endOf(0), 19.0) && near(endOf(1), 20.0) && near(endOf(2), 20.0), "the last chord ends with the fifth bar");
+        view.onKeyEvent(ctrlL);
+        check(near(endOf(1), 20.0) && near(endOf(2), 20.0), "pressed again, it stays there");
+
+        view.setLoopZone(std::make_pair(4.0, 8.0));
+        view.setNotes({note(60, 6.0, 0.5, true), note(62, 9.0, 0.5, false), note(64, 18.0, 0.5, true)});
+        view.onKeyEvent(ctrlL);
+        check(near(endOf(0), 8.0), "inside a loop drawn on the ruler, it ends with that loop");
+        check(near(endOf(2), 20.0), "a note outside it still ends with the pattern");
+        view.setLoopZone(std::nullopt);
+        view.setNotes({note(60, 6.0, 0.5, true), note(62, 9.0, 0.5, false)});
+        view.onKeyEvent(ctrlL);
+        check(near(endOf(0), 9.0), "with the loop cleared, it reaches the next note again");
+
+        view.setLoopZone(std::make_pair(4.0, 8.0));
+        view.setNotes({note(60, 7.99995, 0.00002, true)});
+        view.onKeyEvent(ctrlL);
+        check(endOf(0) < 8.1, "a note a hair before the loop's end is still inside it");
+        view.setLoopZone(std::nullopt);
+
+        view.setSnap(SnapGrid::Beat);
+        for (const bool lengthFirst : {true, false}) { // a one-bar pattern: the grid shows two bars, the music has one
+            if (lengthFirst) view.setPatternLengthBeats(4.0);
+            view.setTotalDurationBeats(4.0);
+            if (!lengthFirst) view.setPatternLengthBeats(4.0);
+            view.setNotes({note(60, 2.0, 0.5, true)});
+            view.onKeyEvent(ctrlL);
+            check(near(endOf(0), 4.0), "in a one-bar pattern it ends with that bar");
+            view.setLoopZone(std::make_pair(0.0, 8.0));
+            view.setNotes({note(60, 2.0, 0.5, true)});
+            view.onKeyEvent(ctrlL);
+            check(near(endOf(0), 4.0), "also with a loop drawn past it");
+            view.setLoopZone(std::nullopt);
+        }
+    }
+
+    std::cout << "[9] the highlight clears two ways: a right click, or Esc\n";
     {
         PianoRollView view;
         view.setBounds({0.0f, 0.0f, 900.0f, 600.0f});
@@ -270,17 +322,14 @@ int main() {
         };
         const auto raise = [&] { view.setLoopZone(std::make_pair(4.0, 8.0)); };
 
+        // Only a right click or Esc clears it (owner, 27 Dec 2026): a left click is for working, inside it or outside.
+        const auto clearsBefore = clears;
         raise();
-        press(NUIMouseButton::Left, gx(6.0), gy);
-        check(view.getLoopZone().has_value(), "a left press INSIDE the highlight (empty grid) leaves it");
-        press(NUIMouseButton::Left, gx(2.0), gy);
-        check(!view.getLoopZone() && clears == 1, "a left press on the grid outside it, before it, clears it");
-        raise();
-        press(NUIMouseButton::Left, gx(12.0), gy);
-        check(!view.getLoopZone(), "a left press outside it, after it, clears it");
-        raise();
-        press(NUIMouseButton::Left, gx(8.0), gy);
-        check(!view.getLoopZone(), "the end is outside: [4, 8) does not include 8");
+        for (const double beat : {6.0, 2.0, 12.0, 8.0}) {
+            press(NUIMouseButton::Left, gx(beat), gy);
+            check(view.getLoopZone().has_value(), "a left press on the grid at beat " + std::to_string(beat) + " keeps it");
+        }
+        check(clears == clearsBefore, "and nobody is told it cleared");
         raise();
         press(NUIMouseButton::Right, gx(6.0), gy);
         check(!view.getLoopZone(), "a right press clears it, even inside it");
@@ -289,15 +338,84 @@ int main() {
         check(!view.getLoopZone(), "and outside it");
 
         raise();
-        press(NUIMouseButton::Left, gx(4.75), grid.y + 6.0f);
-        check(view.getLoopZone().has_value(), "a left press inside it that selects or adds does not clear it");
-
-        raise();
         press(NUIMouseButton::Right, ruler.x + static_cast<float>(10.0 * ppb), ruler.y + ruler.height * 0.5f);
         check(!view.getLoopZone(), "a right click on the ruler, without dragging out a new range, clears it");
         raise();
         press(NUIMouseButton::Left, ruler.x + static_cast<float>(10.0 * ppb), ruler.y + ruler.height * 0.5f);
-        check(view.getLoopZone().has_value(), "a left press on the ruler is the scrub: it leaves the highlight");
+        check(view.getLoopZone().has_value() && std::abs(view.getPlayheadBeat() - 10.0) < 0.05,
+              "a left click on the ruler outside it moves the playhead there and keeps it");
+        raise();
+        press(NUIMouseButton::Left, ruler.x + static_cast<float>(6.0 * ppb), ruler.bottom() - 6.0f);
+        check(view.getLoopZone().has_value(), "inside it, it only moves the playhead");
+
+        // Ctrl+drag out and back to where it began: nothing was drawn, so the zone and its stripes are as they were.
+        for (const bool striped : {true, false}) {
+            raise();
+            if (!striped) {
+                NUIKeyEvent off;
+                off.keyCode = NUIKeyCode::Escape;
+                off.pressed = true;
+                view.onKeyEvent(off);
+            }
+            const auto had = view.getLoopZone();
+            const float ry = ruler.bottom() - 6.0f;
+            const auto at = [&](double beat, bool down, bool up) {
+                NUIMouseEvent e;
+                e.position = {ruler.x + static_cast<float>(beat * ppb), ry};
+                e.button = down || up ? NUIMouseButton::Left : NUIMouseButton::None;
+                e.pressed = down;
+                e.released = up;
+                e.modifiers = NUIModifiers::Ctrl;
+                view.onMouseEvent(e);
+            };
+            at(10.0, true, false);
+            at(13.0, false, false);
+            check(view.getLoopZone() != had, "a Ctrl+drag shows the new range as it is drawn");
+            at(10.0, false, false);
+            at(10.0, false, true);
+            check(had && view.getLoopZone() == had && view.isLoopZoneHighlighted() == striped,
+                  "back where it began, the old one returns as it was");
+        }
+
+        // The bar moved out and back remembers nothing (review, #1709): a Ctrl+click later must not bring a cleared loop back.
+        {
+            raise();
+            const auto had = view.getLoopZone();
+            const double inside = (had->first + had->second) * 0.5;
+            const auto at = [&](double beat, bool down, bool up, bool ctrl) {
+                NUIMouseEvent e;
+                e.position = {ruler.x + static_cast<float>(beat * ppb), ruler.y + 3.0f};
+                e.button = down || up ? NUIMouseButton::Left : NUIMouseButton::None;
+                e.pressed = down;
+                e.released = up;
+                e.modifiers = ctrl ? NUIModifiers::Ctrl : NUIModifiers::None;
+                view.onMouseEvent(e);
+            };
+            at(inside, true, false, false);
+            at(inside + 1.0, false, false, false);
+            check(view.getLoopZone() != had, "the bar carries the loop along");
+            at(inside, false, false, false);
+            at(inside, false, true, false);
+            check(view.getLoopZone() == had, "and back");
+            view.setLoopZone(std::nullopt);
+            at(10.0, true, false, true);
+            at(10.0, false, true, true);
+            check(!view.getLoopZone(), "a cleared loop stays cleared");
+
+            // Esc twice with a new range still under the mouse, then let go where it began (review, #1718).
+            raise();
+            at(10.0, true, false, true);
+            at(13.0, false, false, true);
+            NUIKeyEvent off;
+            off.keyCode = NUIKeyCode::Escape;
+            off.pressed = true;
+            view.onKeyEvent(off);
+            view.onKeyEvent(off);
+            check(!view.getLoopZone(), "Esc twice clears the loop, even mid-drag");
+            at(10.0, false, false, true);
+            at(10.0, false, true, true);
+            check(!view.getLoopZone(), "and letting go does not bring the old one back");
+        }
 
         raise();
         press(NUIMouseButton::Left, grid.x - 20.0f, gy);
@@ -305,8 +423,38 @@ int main() {
         NUIKeyEvent esc;
         esc.keyCode = NUIKeyCode::Escape;
         esc.pressed = true;
+        auto picked = note(60, 4.5, 0.5);
+        picked.selected = true;
+        view.setNotes({picked});
+        const auto selected = [&] {
+            const auto& notes = view.getNotes();
+            return std::count_if(notes.begin(), notes.end(), [](const auto& n) { return n.selected; });
+        };
+        check(selected() > 0, "with notes selected");
         view.onKeyEvent(esc);
-        check(!view.getLoopZone(), "Esc still clears it too");
+        check(view.getLoopZone() && !view.isLoopZoneHighlighted() && selected() > 0,
+              "Esc takes the stripes; the loop and the selected notes stay");
+        esc.repeat = true;
+        view.onKeyEvent(esc);
+        check(selected() > 0, "holding Esc is still the first press");
+        esc.repeat = false;
+        view.onKeyEvent(esc);
+        check(selected() == 0 && view.getLoopZone(), "a second Esc deselects them; the loop stays");
+        view.onKeyEvent(esc);
+        check(!view.getLoopZone(), "a third Esc clears the loop, as on the timeline");
+        raise();
+        view.onKeyEvent(esc);
+        view.setNotes({picked});
+        const auto count = view.getNotes().size();
+        NUIKeyEvent copy;
+        copy.keyCode = NUIKeyCode::D;
+        copy.modifiers = NUIModifiers::Ctrl;
+        copy.pressed = true;
+        view.onKeyEvent(copy);
+        check(view.getNotes().size() == count + 1 && view.getLoopZone()->first == 4.0,
+              "with the stripes gone, Ctrl+D copies the notes and leaves the loop where it is");
+        press(NUIMouseButton::Right, gx(6.0), gy);
+        check(!view.getLoopZone(), "a right click clears a loop without stripes too");
     }
 
     std::cout << "[10] the look (FD-48, board 6): flat opaque notes in the unit's colour, ivory keys, scale rows\n";
@@ -383,15 +531,15 @@ int main() {
         check(Look::expressionTag(0.4f, 2) == "40% \xC3\x97" "2", "both, chance first");
 
         // D minor reads 1 2 b3 4 5 b6 b7 (the board), off-scale keys and chromatic rolls read nothing.
-        const char* dMinor[7] = {"1", "2", "\xE2\x99\xAD" "3", "4", "5", "\xE2\x99\xAD" "6", "\xE2\x99\xAD" "7"};
+        const char* dMinor[7] = {"1", "2", "b3", "4", "5", "b6", "b7"};
         const int dMinorPitches[7] = {62, 64, 65, 67, 69, 70, 72};
         bool degreesOk = true;
         for (int i = 0; i < 7; ++i) degreesOk = degreesOk && Look::scaleDegreeLabel(dMinorPitches[i], 2, ScaleType::Minor) == dMinor[i];
         check(degreesOk, "D minor's keys read 1 2 b3 4 5 b6 b7");
         check(Look::scaleDegreeLabel(63, 2, ScaleType::Minor).empty(), "an off-scale key reads nothing");
         check(Look::scaleDegreeLabel(60, 0, ScaleType::Chromatic).empty(), "a chromatic roll has no degrees");
-        check(Look::scaleDegreeLabel(66, 0, ScaleType::Lydian) == "\xE2\x99\xAF" "4", "Lydian's tritone is #4");
-        check(Look::scaleDegreeLabel(66, 0, ScaleType::Locrian) == "\xE2\x99\xAD" "5", "Locrian's tritone is b5");
+        check(Look::scaleDegreeLabel(66, 0, ScaleType::Lydian) == "#4", "Lydian's tritone is #4");
+        check(Look::scaleDegreeLabel(66, 0, ScaleType::Locrian) == "b5", "Locrian's tritone is b5");
         check(Look::scaleDegreeLabel(50, 2, ScaleType::Minor) == "1", "every octave of the root is 1");
     }
 

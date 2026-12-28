@@ -21,8 +21,8 @@ const char* kSystemPromptHeader =
     "get_pattern, get_meters) to ground every decision in actual session state.\n"
     "- Verify with verify_render, not with render_song. render_song reports "
     "numbers; verify_render applies checks and returns a verdict of \"pass\" or "
-    "\"fail\". A verdict of \"fail\" means the audio is wrong — silent, clipped, "
-    "or different from the render you compared against — so fix the mix and "
+    "\"fail\". A verdict of \"fail\" means the audio is wrong: silent, clipped, "
+    "or different from the render you compared against, so fix the mix and "
     "verify again. Never describe a render as good, finished or delivered until "
     "verify_render has said pass.\n"
     "- A verify_render reply arrives with status \"ok\" even when the verdict is "
@@ -38,8 +38,8 @@ const char* kSystemPromptHeader =
 std::string modeInstructions(AgentLoop::Mode mode) {
     switch (mode) {
     case AgentLoop::Mode::Direct:
-        return "Mode: direct. Execute exactly what the instruction asks — no "
-               "embellishment, no extra creative choices — then finish.\n";
+        return "Mode: direct. Execute exactly what the instruction asks: no "
+               "embellishment, no extra creative choices. Then finish.\n";
     case AgentLoop::Mode::Collaborative:
         return "Mode: collaborative. Before major creative choices (style, key, "
                "arrangement direction), call ask_user with one concise question. "

@@ -44,7 +44,7 @@ constexpr int EXIT_USAGE = 2;         // never reached the service
 
 void printUsage() {
     std::cout <<
-        "muse — one verb per invocation against a running Aestra (or MuseRepl).\n"
+        "muse: one verb per invocation against a running Aestra (or MuseRepl).\n"
         "\n"
         "Usage:\n"
         "  muse [options] <verb> [--flag value ...]\n"
@@ -135,7 +135,7 @@ int main(int argc, char** argv) {
     Aestra::MuseAgent::MuseSocketClient client;
     if (!client.connect(invocation.host, port, error)) {
         std::cerr << "cannot reach a Muse socket at " << invocation.host << ":" << port
-                  << " — " << error << "\n"
+                  << ": " << error << "\n"
                   << "Is the app running with AESTRA_MUSE_PORT set, or MuseRepl --port?\n";
         return EXIT_USAGE;
     }
@@ -153,7 +153,7 @@ int main(int argc, char** argv) {
 
     if (outcome == Aestra::MuseAgent::MuseSocketClient::Outcome::TimedOut) {
         std::cerr << "timed out after " << invocation.timeoutSeconds << "s waiting for "
-                  << invocation.verb << " — raise --timeout, or 0 to wait indefinitely\n";
+                  << invocation.verb << ": raise --timeout, or 0 to wait indefinitely\n";
         return EXIT_USAGE;
     }
     if (outcome == Aestra::MuseAgent::MuseSocketClient::Outcome::Disconnected || line.empty()) {

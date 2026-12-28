@@ -4,6 +4,7 @@
 // Split out of FileBrowser.cpp so no one file has to hold the whole browser;
 // see Tests/Guards/file_size_ratchet.cmake.
 #include "FileBrowserInternal.h"
+#include "../Core/SelectionId.h"
 
 using namespace Aestra;
 
@@ -12,6 +13,7 @@ namespace AestraUI {
 using namespace FileBrowserInternal;
 
 bool FileBrowser::onMouseEvent(const NUIMouseEvent& event) {
+    const SelectionGesture gesture(*this, Aestra::Reason::Click);
     lastMousePos_ = event.position;
     NUIRect bounds = getBounds();
     const auto& view = getActiveView();
@@ -90,7 +92,19 @@ bool FileBrowser::onMouseEvent(const NUIMouseEvent& event) {
         return true;
     }
     if (placesOpen_ && browserLayout.navPane.contains(event.position)) {
-        return true; // Places covers the rows: nothing under it takes the event
+        // Places covers the rows: nothing under it takes the event, and a row lit before the pointer came over Places
+        // goes dark (owner, 13 Dec 2026: rows under the open Library list still showed hover). Moving over Places also
+        // shows its scrollbar, which then fades like the file list's.
+        if (hoveredIndex_ != -1) {
+            hoveredIndex_ = -1;
+            setDirty(true);
+        }
+        navScrollbarFadeTimer_ = 0.0f;
+        if (navScrollbarOpacity_ < 1.0f) {
+            navScrollbarOpacity_ = 1.0f;
+            invalidateCache();  // resting opacity was baked into the cache; a repaint alone keeps it invisible
+        }
+        return true;
     }
 
     // Clear hover if mouse leaves the file browser entirely (but allow scrollbar dragging)
@@ -148,6 +162,12 @@ bool FileBrowser::handleChromeMouse(const NUIMouseEvent& event, const BrowserLay
                  browserLayout.searchActionButton.contains(event.position))
             newChromeAction = ChromeAction::ClearSearch;
     }
+    showHints(event, {{newChromeAction == ChromeAction::Back ? browserLayout.backButton : NUIRect{}, "Back"},
+                      {newChromeAction == ChromeAction::Forward ? browserLayout.forwardButton : NUIRect{}, "Forward"},
+                      {newChromeAction == ChromeAction::Up ? browserLayout.upButton : NUIRect{}, "Up one folder"},
+                      {newChromeAction == ChromeAction::Filter ? browserLayout.filterButton : NUIRect{}, "Filter the list"},
+                      {newChromeAction == ChromeAction::Sort ? browserLayout.sortButton : NUIRect{}, "Sort the list"},
+                      {newChromeAction == ChromeAction::ClearSearch ? browserLayout.searchActionButton : NUIRect{}, "Clear the search"}});
     if (newChromeAction != hoveredChromeAction_) {
         hoveredChromeAction_ = newChromeAction;
         setDirty(true);
@@ -217,15 +237,20 @@ bool FileBrowser::handleDragInitiation(const NUIMouseEvent& event, const std::ve
 	        if (dist >= dragManager.getDragThreshold()) {
 	            const FileItem* dragFile = view[dragSourceIndex_];
 
-	            if (!dragFile->isDirectory && dragFile->type != FileType::ProjectFile && FileFilter::isAllowed(dragFile->path)) { // a project is opened, not dropped
+	            if (!dragFile->isDirectory && FileFilter::isAllowed(dragFile->path)) {
 	                AestraUI::DragData dragData;
-	                if (dragFile->type == FileType::MidiFile) {
+	                if (dragFile->type == FileType::ProjectFile) {
+	                    dragData.type = AestraUI::DragDataType::Project;
+	                } else if (dragFile->type == FileType::MidiFile) {
 	                    dragData.type = AestraUI::DragDataType::MidiClip;
 	                } else {
 	                    dragData.type = AestraUI::DragDataType::File;
 	                }
 	                dragData.filePath = dragFile->path;
 	                dragData.displayName = dragFile->name;
+	                dragData.contentSeconds = dragFile->durationSec; // the timeline draws the clip at its real length
+	                if (BrowserLibrary::AudioInfo info; dragData.contentSeconds <= 0.0 && BrowserLibrary::readAudioInfo(dragFile->path, info))
+	                    dragData.contentSeconds = info.durationSec;
 	                dragData.accentColor = NUIThemeManager::getInstance().getColor("accentPrimary");
                 dragData.previewWidth = 150.0f;
                 dragData.previewHeight = 30.0f;
@@ -258,6 +283,8 @@ bool FileBrowser::handleWheelScroll(const NUIMouseEvent& event, const BrowserLay
         if (navOverflow > 0.0f) {
             navScrollOffset_ = std::clamp(navScrollOffset_ - event.wheelDelta * 3.0f * BROWSER_NAV_ROW_H,
                                           0.0f, navOverflow);
+            navScrollbarFadeTimer_ = 0.0f;
+            navScrollbarOpacity_ = 1.0f;
             invalidateCache();
             return true;
         }
@@ -384,7 +411,7 @@ bool FileBrowser::handleListMouse(const NUIMouseEvent& event, const std::vector<
                 const FileItem* hoveredItem =
                     hoveredIndex_ >= 0 && hoveredIndex_ < static_cast<int>(view.size()) ? view[hoveredIndex_] : nullptr;
                 const bool canDrag = hoveredItem && !hoveredItem->isDirectory && !hoveredItem->isPlaceholder &&
-                                     hoveredItem->type != FileType::ProjectFile && FileFilter::isAllowed(hoveredItem->path);
+                                     FileFilter::isAllowed(hoveredItem->path);
                 m_platformBridge->setCursorStyle(canDrag ? NUICursorStyle::Grab
                                                          : hoveredItem ? NUICursorStyle::Hand : NUICursorStyle::Arrow);
             }
@@ -465,7 +492,7 @@ bool FileBrowser::handleListMouse(const NUIMouseEvent& event, const std::vector<
 	                }
 
 		                // Store drag potential state for allowed files
-		                if (!clickedFile->isDirectory && clickedFile->type != FileType::ProjectFile && FileFilter::isAllowed(clickedFile->path)) {
+		                if (!clickedFile->isDirectory && FileFilter::isAllowed(clickedFile->path)) {
 		                    dragPotential_ = true;
 	                    dragSourceIndex_ = itemIndex;
 	                    dragStartPos_ = event.position;
@@ -542,6 +569,7 @@ bool FileBrowser::handleListMouse(const NUIMouseEvent& event, const std::vector<
 
 bool FileBrowser::onKeyEvent(const NUIKeyEvent& event) {
     if (!isVisible() || !isEnabled()) return false;
+    const SelectionGesture gesture(*this, Aestra::Reason::Key);
 
     // DOMINANT ROUTING: If search is focused, give it the event and STOP.
     // Do NOT let NUIComponent::onKeyEvent run if search handles it, to prevent double-handling or parent overrides.
@@ -755,5 +783,91 @@ void FileBrowser::onMouseLeave() {
     NUIComponent::onMouseLeave();
 }
 
+
+// Selection System Spec slice 3: the browser's rows are one surface of the one selection. Rows are keyed by path,
+// never by row index, so a re-sort or a filter names the same files. Clearing the rows never touches the audition
+// preview: playback follows activePlaybackPath_, not the selection.
+uint64_t FileBrowser::rowSelectionKey(const std::string& path) { return Aestra::selectionIdFromString(path, 'B'); }
+
+void FileBrowser::setSelectionModel(Aestra::SelectionModel* model) {
+    if (model == selectionModel_) return;
+    selectionSub_.reset();
+    selectionModel_ = model;
+    syncedRows_ = rowSelectionState();
+    if (!selectionModel_) return;
+    selectionSub_ = selectionModel_->subscribe([this](const Aestra::SelectionChange&) { onSelectionModelChanged(); });
+    onSelectionModelChanged();
+}
+
+bool FileBrowser::isLiveItem(const FileItem* item) const {
+    if (!item) return false;
+    std::function<bool(const std::vector<FileItem>&)> in = [&](const std::vector<FileItem>& items) {
+        for (const auto& it : items) if (&it == item || in(it.children)) return true;
+        return false;
+    };
+    return in(rootItems_) || in(searchResults_);
+}
+
+FileBrowser::RowSelectionState FileBrowser::rowSelectionState() const {
+    RowSelectionState st{selectedIndices_, selectedIndex_, selectedFile_, {}};
+    const auto& view = getActiveView();
+    for (int i : selectedIndices_)
+        if (i >= 0 && i < static_cast<int>(view.size()) && view[static_cast<size_t>(i)]) st.paths.push_back(view[static_cast<size_t>(i)]->path);
+    if (selectedIndex_ >= 0 && selectedIndex_ < static_cast<int>(view.size()) && view[static_cast<size_t>(selectedIndex_)])
+        st.paths.push_back(view[static_cast<size_t>(selectedIndex_)]->path);  // the focused row's file, last
+    if (isLiveItem(selectedFile_)) st.paths.push_back(selectedFile_->path);
+    return st;
+}
+
+void FileBrowser::pushRowSelection(Aestra::Reason reason) {
+    syncedRows_ = rowSelectionState();
+    if (!selectionModel_) return;
+    const auto& view = getActiveView();
+    std::vector<uint64_t> ids;
+    for (int i : selectedIndices_)
+        if (i >= 0 && i < static_cast<int>(view.size()) && view[static_cast<size_t>(i)]) ids.push_back(rowSelectionKey(view[static_cast<size_t>(i)]->path));
+    if (ids.empty() && isLiveItem(selectedFile_)) {
+        // Picked but filtered out of view: still the selection. A file that IS in view with no row selected was
+        // deselected on purpose (Ctrl-click on the last row), so it is not republished.
+        const bool inView = std::find(view.begin(), view.end(), selectedFile_) != view.end();
+        if (!inView) ids.push_back(rowSelectionKey(selectedFile_->path));
+    }
+    // Replace makes the last id primary: the focused row goes last, if it is still selected.
+    const bool focusSelected = selectedIndices_.empty() ||
+                               std::find(selectedIndices_.begin(), selectedIndices_.end(), selectedIndex_) != selectedIndices_.end();
+    if (focusSelected && selectedIndex_ >= 0 && selectedIndex_ < static_cast<int>(view.size()) && view[static_cast<size_t>(selectedIndex_)]) {
+        const uint64_t primary = rowSelectionKey(view[static_cast<size_t>(selectedIndex_)]->path);
+        ids.erase(std::remove(ids.begin(), ids.end(), primary), ids.end());
+        ids.push_back(primary);
+    }
+    const auto& active = selectionModel_->active();
+    pushingSelection_ = true;
+    if (!ids.empty()) selectionModel_->select(Aestra::SelectionSurface::BrowserRows, ids, Aestra::SelectMode::Replace, reason);
+    else if (active && active->surface == Aestra::SelectionSurface::BrowserRows) selectionModel_->clear(reason);
+    pushingSelection_ = false;
+}
+
+void FileBrowser::reconcileSelectionWithModel() {
+    if (!selectionModel_ || rowSelectionState() == syncedRows_) return;
+    const auto& active = selectionModel_->active();
+    if (!active || active->surface == Aestra::SelectionSurface::BrowserRows) {
+        pushRowSelection(Aestra::Reason::Programmatic);
+        return;
+    }
+    clearSelection();  // another surface holds the one selection: the browser's own pick does not take it
+    syncedRows_ = rowSelectionState();
+    invalidateCache();
+}
+
+void FileBrowser::onSelectionModelChanged() {
+    if (pushingSelection_ || !selectionModel_) return;
+    const auto& active = selectionModel_->active();
+    if (active && active->surface == Aestra::SelectionSurface::BrowserRows) return;  // ours; the rows show it
+    // Another surface took the selection, or it was cleared: no row stays selected (decision 1).
+    if (selectedIndices_.empty() && selectedIndex_ < 0 && !selectedFile_) return;
+    clearSelection();
+    syncedRows_ = rowSelectionState();
+    invalidateCache();
+}
 
 } // namespace AestraUI

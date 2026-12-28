@@ -2,6 +2,9 @@
 
 #ifdef AESTRA_LICENSE_HAS_CURL
 #include <curl/curl.h>
+#ifdef __linux__
+#include "SystemCurl.h"
+#endif
 #endif
 #ifdef _WIN32
 #ifndef NOMINMAX
@@ -27,6 +30,16 @@ namespace License {
 namespace {
 #ifdef AESTRA_LICENSE_HAS_CURL
 std::once_flag g_curlInitOnce;
+
+/// False when this computer has no libcurl (Linux, where it is loaded rather than linked: SystemCurl.h).
+bool curlReady() {
+#ifdef __linux__
+    if (!SystemCurl::get().loaded) return false;
+#endif
+    std::call_once(g_curlInitOnce, [] { curl_global_init(CURL_GLOBAL_DEFAULT); });
+    return true;
+}
+constexpr const char* kNoCurl = "Aestra needs libcurl to go online, and this computer does not have it.";
 
 size_t writeBody(char* ptr, size_t size, size_t nmemb, void* userdata) {
     auto* body = static_cast<std::string*>(userdata);
@@ -78,9 +91,11 @@ HttpResponse CurlHttpTransport::send(const HttpRequest& request) {
     response.error = "libcurl HTTP transport is not available in this build.";
     return response;
 #else
-    std::call_once(g_curlInitOnce, [] { curl_global_init(CURL_GLOBAL_DEFAULT); });
-
     HttpResponse response;
+    if (!curlReady()) {
+        response.error = kNoCurl;
+        return response;
+    }
     CURL* curl = curl_easy_init();
     if (curl == nullptr) {
         response.status = 0;
@@ -205,7 +220,10 @@ DownloadResult CurlHttpTransport::download(const DownloadRequest& request, const
     result.error = "libcurl HTTP transport is not available in this build.";
     return result;
 #else
-    std::call_once(g_curlInitOnce, [] { curl_global_init(CURL_GLOBAL_DEFAULT); });
+    if (!curlReady()) {
+        result.error = kNoCurl;
+        return result;
+    }
     CURL* curl = curl_easy_init();
     if (!curl) {
         result.error = "HTTP transport initialization failed.";
@@ -222,7 +240,11 @@ DownloadResult CurlHttpTransport::download(const DownloadRequest& request, const
         if (isAllowedHeaderName(name)) headers = curl_slist_append(headers, (name + ": " + value).c_str());
     }
     curl_easy_setopt(curl, CURLOPT_URL, request.url.c_str());
+#if LIBCURL_VERSION_NUM >= 0x075500
     curl_easy_setopt(curl, CURLOPT_PROTOCOLS_STR, "https"); // a download is https or nothing
+#else
+    curl_easy_setopt(curl, CURLOPT_PROTOCOLS, CURLPROTO_HTTPS); // headers before 7.85 have no string form
+#endif
     curl_easy_setopt(curl, CURLOPT_FOLLOWLOCATION, 0L);     // the file is on the host the feed named, not wherever it points
     curl_easy_setopt(curl, CURLOPT_NOSIGNAL, 1L);
     curl_easy_setopt(curl, CURLOPT_CONNECTTIMEOUT_MS, static_cast<long>(request.connectTimeoutMs));

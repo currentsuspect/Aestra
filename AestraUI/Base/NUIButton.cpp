@@ -29,7 +29,8 @@ void NUIButton::setStyle(Style style) {
             break;
             
         case Style::Secondary:
-            borderEnabled_ = true;
+            // A tonal pill, no outline (owner, 19 Dec 2026: thin outlines on buttons read cheap; Design Spec rule).
+            borderEnabled_ = false;
             break;
             
         case Style::Text:
@@ -65,7 +66,7 @@ void NUIButton::renderSpecLook(NUIRenderer& renderer) {
     const auto& t = NUIThemeManager::getInstance().getCurrentTheme();
     const auto b = getBounds();
     NUIRect r{std::floor(b.x), std::floor(b.y), std::floor(b.width), std::floor(b.height)};
-    const float radius = r.height * 0.5f;
+    const float radius = Depth::Radius::button(r.height);
     const float fontSize = fontSize_ > 0.0f ? fontSize_ : (r.height <= 26.0f ? t.fontSizeS : t.fontSizeM);
 
     // tc: the tone; ton: what reads on it; tt: the tone as text.
@@ -85,14 +86,14 @@ void NUIButton::renderSpecLook(NUIRenderer& renderer) {
     if (!isEnabled()) {
         if (look_ != Look::Quiet)
             renderer.fillRoundedRect(r, radius, t.surfaceTertiary);
-        renderer.drawTextCentered(text_, r, fontSize, t.textDisabled);
+        drawLabel(renderer, r, fontSize, t.textDisabled);
         renderChildren(renderer);
         return;
     }
 
     const bool full = hoverStrength_ == HoverStrength::Full;
     const float e = motion_.hover();
-    const bool latched = toggleable_ && toggled_;
+    const bool latched = (toggleable_ && toggled_) || heldOpen_;
 
     NUIColor text = look_ == Look::Solid ? ton : tt;
 
@@ -136,8 +137,47 @@ void NUIButton::renderSpecLook(NUIRenderer& renderer) {
         renderer.drawLine({ax + 1.0f, ay - 3.0f}, {ax + 4.0f, ay}, 1.5f, text);
         renderer.drawLine({ax + 1.0f, ay + 3.0f}, {ax + 4.0f, ay}, 1.5f, text);
     }
-    renderer.drawTextCentered(text_, textRect, fontSize, text);
+    renderProgressFill(renderer, r, radius);
+    drawLabel(renderer, textRect, fontSize, text);
     renderChildren(renderer);
+}
+
+// The icon, the text and the chevron as one group centred in the pill: each glyph sits on the text's middle line.
+void NUIButton::drawLabel(NUIRenderer& renderer, const NUIRect& r, float fontSize, const NUIColor& text) {
+    if (!icon_ && !trailingChevron_) {
+        renderer.drawTextCentered(text_, r, fontSize, text);
+        return;
+    }
+    constexpr float kIcon = 14.0f, kGap = 6.0f, kChevron = 8.0f;
+    const float textW = text_.empty() ? 0.0f : renderer.measureText(text_, fontSize).width;
+    const float iconW = icon_ ? kIcon + (text_.empty() ? 0.0f : kGap) : 0.0f;
+    const float chevronW = trailingChevron_ ? kGap + kChevron : 0.0f;
+    float x = std::round(r.x + (r.width - (iconW + textW + chevronW)) * 0.5f);
+    const float cy = r.y + r.height * 0.5f;
+    if (icon_) {
+        icon_->renderAt(renderer, {x, std::round(cy - kIcon * 0.5f), kIcon, kIcon}, text);
+        x += iconW;
+    }
+    if (!text_.empty())
+        renderer.drawTextCentered(text_, {x, r.y, textW, r.height}, fontSize, text);
+    if (trailingChevron_) {
+        const float cx = x + textW + kGap + kChevron * 0.5f;
+        const NUIColor ink = text.withAlpha(text.a * 0.7f);
+        renderer.drawLine({cx - 3.5f, cy - 1.5f}, {cx, cy + 2.0f}, 1.4f, ink);
+        renderer.drawLine({cx, cy + 2.0f}, {cx + 3.5f, cy - 1.5f}, 1.4f, ink);
+    }
+}
+
+void NUIButton::renderProgressFill(NUIRenderer& renderer, const NUIRect& rect, float radius) {
+    if (!progress_.active())
+        return;
+    const float shown = progress_.shown();
+    if (shown <= 0.0f)
+        return;
+    NUIColor color = hasProgressColor_ ? progressColor_ : NUIThemeManager::getInstance().getColor("selectionFill");
+    NUIRect fill = rect;
+    fill.width = std::max(1.0f, rect.width * shown);
+    renderer.fillRoundedRect(fill, std::min(radius, fill.width * 0.5f), color);
 }
 
 void NUIButton::onRender(NUIRenderer& renderer) {
@@ -178,7 +218,7 @@ void NUIButton::renderContents(NUIRenderer& renderer) {
     }
     
     auto bounds = getBounds();
-    float radius = cornerRadius_ >= 0.0f ? cornerRadius_ : (theme ? theme->getBorderRadius() : themeProps.radiusM);
+    float radius = cornerRadius_ >= 0.0f ? cornerRadius_ : Depth::Radius::button(bounds.height);
     NUIRect visualRect{
         std::floor(bounds.x) + 0.5f,
         std::floor(bounds.y) + 0.5f,
@@ -191,13 +231,21 @@ void NUIButton::renderContents(NUIRenderer& renderer) {
     // Create render rect for background
     // If background relies on flat design logic, we should be careful.
     const float pop = motion_.hover(); // colour pop: eased in and out, the same for every group
-    const bool themeHover = !hasCustomBg_ && !active && !hasCustomHover_ && style_ != Style::Primary;
-    bool shouldDrawBackground = hovered || active || hasCustomBg_ || style_ == Style::Primary || (themeHover && pop > 0.0f);
+    // Secondary is a tonal pill: its surface fill is drawn at rest too, easing one step lighter with the hover.
+    const bool tonalPill = style_ == Style::Secondary && !hasCustomBg_ && !hasCustomHover_ && !active;
+    const bool themeHover = !hasCustomBg_ && !active && !hasCustomHover_ && style_ != Style::Primary && !tonalPill;
+    bool shouldDrawBackground = hovered || active || hasCustomBg_ || style_ == Style::Primary || tonalPill ||
+                                (themeHover && pop > 0.0f);
     
     if (shouldDrawBackground) {
         NUIColor drawColor = backgroundColor;
         
-        if (themeHover) {
+        if (tonalPill) {
+            const NUIColor& rest = themeProps.surfaceTertiary;
+            const NUIColor& lit = themeProps.surfaceRaised;
+            drawColor = NUIColor(rest.r + (lit.r - rest.r) * pop, rest.g + (lit.g - rest.g) * pop,
+                                 rest.b + (lit.b - rest.b) * pop, rest.a + (lit.a - rest.a) * pop);
+        } else if (themeHover) {
             // The theme's hover fill eases in and out instead of switching, so a button fading out is not
             // cut off. (A button with its own colours keeps them exactly, as before.)
             const NUIColor hover = hovered ? backgroundColor : themeProps.hover;
@@ -239,6 +287,8 @@ void NUIButton::renderContents(NUIRenderer& renderer) {
         renderer.strokeRoundedRect(strokeRect, strokeRadius, borderWidth, borderColor);
     }
     
+    renderProgressFill(renderer, visualRect, radius);
+
     // Draw text
     float fontSize = fontSize_ > 0.0f ? fontSize_ : (theme ? theme->getFontSizeNormal() : themeProps.fontSizeS);
     NUIColor textColor = getCurrentTextColor();
@@ -259,6 +309,7 @@ void NUIButton::onUpdate(double deltaTime) {
     const bool wasMoving = motion_.animating();
     motion_.update(static_cast<float>(deltaTime), hovered, isEnabled() && pressed_);
     if (wasMoving || motion_.animating()) setDirty();
+    if (progress_.update(static_cast<float>(deltaTime))) setDirty();
 }
 
 bool NUIButton::onMouseEvent(const NUIMouseEvent& event) {
@@ -347,8 +398,10 @@ NUIColor NUIButton::getCurrentBackgroundColor() const {
     if (hasCustomBg_) return backgroundColor_;
     
     // Default Style Behavior
-    // Text, Icon and Secondary styles should be transparent by default unless hovered/pressed state overrides
-    if (style_ == Style::Text || style_ == Style::Icon || style_ == Style::Secondary) {
+    // Text and Icon styles are transparent at rest unless hovered/pressed. Secondary is a tonal pill: a quiet surface
+    // fill at rest and one step lighter on hover, with no outline (it was transparent with a 1px border).
+    if (style_ == Style::Secondary && !active) return hovered ? themeProps.surfaceRaised : themeProps.surfaceTertiary;
+    if (style_ == Style::Text || style_ == Style::Icon) {
        if (!active && !hovered) {
            return NUIColor::transparent();
        }
@@ -363,7 +416,7 @@ NUIColor NUIButton::getCurrentBackgroundColor() const {
             if (hovered) return themeProps.primaryHover;
             return themeProps.primary;
         }
-        if ((style_ == Style::Text || style_ == Style::Icon || style_ == Style::Secondary) && !active && !hovered) {
+        if ((style_ == Style::Text || style_ == Style::Icon) && !active && !hovered) {
             return NUIColor::transparent();
         }
         return colors.background;
@@ -392,7 +445,7 @@ NUIColor NUIButton::getCurrentTextColor() const {
     if (!theme) {
         const auto& props = NUIThemeManager::getInstance().getCurrentTheme();
         if (!isEnabled()) return props.textDisabled;
-        return style_ == Style::Primary ? props.buttonTextActive : props.buttonTextDefault;
+        return style_ == Style::Primary ? props.textOnPrimary : props.buttonTextDefault;
     }
     if (!isEnabled()) return theme->getColor("textDisabled", NUIColor::fromHex(0x888888));
     

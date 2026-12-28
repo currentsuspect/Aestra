@@ -1,6 +1,8 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 
 #include "PluginBrowserPanel.h"
+#include "PaletteDraw.h"
+#include "../Core/NUIGlyphs.h"
 #include "NUIWheel.h"
 #include "../Platform/NUIPlatformBridge.h"
 #include "NUIRenderer.h"
@@ -58,11 +60,13 @@ namespace Colors {
     NUIColor pillInactiveText() { return NUIThemeManager::getInstance().getColor("textSecondary"); }
 
     // Favorite star
-    NUIColor starActive() { return NUIThemeManager::getInstance().getColor("accentText"); }
-    NUIColor starGhost() { return NUIThemeManager::getInstance().getColor("controlGuide"); }
+    NUIColor favorite() { return NUIThemeManager::getInstance().getColor("textPrimary"); }
+    NUIColor favoriteGhost() { return NUIThemeManager::getInstance().getColor("textMuted"); }
 }
 
 namespace {
+/// The Restart button of a crashed plugin's row, at the row's end.
+NUIRect restartRect(const NUIRect& slot) { return {slot.right() - 60.0f, slot.y + slot.height * 0.5f - 10.0f, 56.0f, 20.0f}; }
 /// The power key on an insert row, after the chain number (Design Spec, "Panels: inspector").
 NUIRect powerKeyRect(const NUIRect& slot) { return {slot.x + 20.0f, slot.y + slot.height * 0.5f - 9.0f, 18.0f, 18.0f}; }
 
@@ -142,7 +146,7 @@ void PluginBrowserPanel::renderHeaderBar(NUIRenderer& renderer) {
 
     // Scan control — accent pill, consistent with the filter pills.
     NUIRect scanBtn = getScanButtonRect();
-    const float scanRadius = 2.0f;
+    const float scanRadius = buttonRadius(scanBtn.height);
     if (m_scanning) {
         renderer.fillRoundedRect(scanBtn, scanRadius, NUIThemeManager::getInstance().getColor("selectionTint"));
         auto dots = renderer.measureText("\xe2\x80\xa6", 11.0f); // ellipsis glyph
@@ -180,7 +184,7 @@ void PluginBrowserPanel::renderFilterBar(NUIRenderer& renderer) {
                         int columns = 3) {
         const float w = std::max(24.0f, (availW - (columns - 1) * gap) / static_cast<float>(columns));
         NUIRect rect = {startX + col * (w + gap), y, w, pillH};
-        renderer.fillRoundedRect(rect, 2.0f, active ? Colors::pillActiveBg() : Colors::pillInactiveBg());
+        renderer.fillRoundedRect(rect, buttonRadius(rect.height), active ? Colors::pillActiveBg() : Colors::pillInactiveBg());
 
         NUIColor textColor = active ? Colors::pillActiveText() : Colors::pillInactiveText();
         auto measured = renderer.measureText(label, 10.0f);
@@ -210,7 +214,7 @@ void PluginBrowserPanel::renderPluginList(NUIRenderer& renderer) {
     renderer.setClipRect({bounds.x + 8.0f, listTop, bounds.width - 12.0f, listHeight});
 
     // Rebuild star rects each render
-    m_starRects.assign(m_filteredPlugins.size(), NUIRect{});
+    m_favoriteRects.assign(m_filteredPlugins.size(), NUIRect{});
 
     float yOffset = listTop - m_scrollOffset;
 
@@ -262,18 +266,15 @@ void PluginBrowserPanel::renderPluginRow(NUIRenderer& renderer,
         renderer.fillRect(rowRect, NUIThemeManager::getInstance().getColor("surfaceTertiary"));
     }
 
-    // Star rect (for hit-testing)
-    float starX = rowRect.x + 4;
-    float starY = rowRect.y + (rowRect.height - 14) * 0.5f;
-    float starSize = 14.0f;
-    m_starRects[index] = {starX, starY, starSize, starSize};
+    // Favourite heart (for hit-testing)
+    float heartX = rowRect.x + 4;
+    float heartY = rowRect.y + (rowRect.height - 14) * 0.5f;
+    float heartSize = 14.0f;
+    m_favoriteRects[index] = {heartX, heartY, heartSize, heartSize};
 
-    // Render star
-    if (plugin.isFavorite) {
-        renderer.drawText("\xe2\x98\x85", {starX + 1, starY + 1}, 12.0f, Colors::starActive());
-    } else if (index == m_hoveredRow) {
-        renderer.drawText("\xe2\x98\x85", {starX + 1, starY + 1}, 12.0f, Colors::starGhost());
-    }
+    if (plugin.isFavorite || index == m_hoveredRow)
+        PaletteDraw::icon(renderer, plugin.isFavorite ? Glyphs::kHeart : Glyphs::kHeartLine, {heartX + 1.0f, heartY + 1.0f, 12.0f, 12.0f},
+                          plugin.isFavorite ? Colors::favorite() : Colors::favoriteGhost());
 
     // Type swatch: a 4 px bar in the type's colour (the same swatch language as the Arsenal rows and the pattern list).
     float dotX = rowRect.x + 22;
@@ -350,7 +351,7 @@ void PluginBrowserPanel::renderScanProgress(NUIRenderer& renderer) {
     renderer.fillRoundedRect({barX, barY, barWidth, 6}, 3.0f, Colors::pillInactiveBg());
     renderer.fillRoundedRect({barX, barY, std::max(6.0f, barWidth * m_scanProgress), 6}, 3.0f, Colors::accentPrimary());
 
-    std::string status = m_scanStatus.empty() ? "Scanning plugins\xe2\x80\xa6" : m_scanStatus;
+    std::string status = m_scanStatus.empty() ? "Scanning plugins..." : m_scanStatus;
     status = fitText(renderer, status, 12.0f, barWidth);
     renderer.drawText(status, {barX, barY - 22}, 12.0f, Colors::textPrimary().withAlpha(0.9f));
 }
@@ -364,6 +365,14 @@ bool PluginBrowserPanel::onMouseEvent(const NUIMouseEvent& event) {
     float mx = event.position.x;
     float my = event.position.y;
     const bool insideBounds = bounds.contains(event.position);
+
+    if (event.button == NUIMouseButton::None && !m_isPressed) {
+        const float rowsTop = bounds.y + CONTENT_TOP_PAD + HEADER_BAR_HEIGHT + FILTER_BAR_HEIGHT + 4.0f;
+        const int row = insideBounds && my >= rowsTop ? hitTestRow(static_cast<int>(my)) : -1;
+        const bool starred = row >= 0 && row < static_cast<int>(m_favoriteRects.size()) && row < static_cast<int>(m_filteredPlugins.size());
+        showHints(event, {{starred ? m_favoriteRects[static_cast<size_t>(row)] : NUIRect{}, "Favourite\nKeeps it one click away"},
+                          {insideBounds ? getScanButtonRect() : NUIRect{}, "Scan\nLooks for new plugins on this computer"}});
+    }
 
     // Click handling
     if (event.pressed && event.button == NUIMouseButton::Left) {
@@ -413,7 +422,7 @@ bool PluginBrowserPanel::onMouseEvent(const NUIMouseEvent& event) {
                 // The list takes keyboard focus so arrows/Enter navigate it.
                 setFocused(true);
                 // Check star hit first
-                if (rowIndex < static_cast<int>(m_starRects.size()) && m_starRects[rowIndex].contains(mx, my)) {
+                if (rowIndex < static_cast<int>(m_favoriteRects.size()) && m_favoriteRects[rowIndex].contains(mx, my)) {
                     toggleFavorite(m_filteredPlugins[rowIndex].id);
                     repaint();
                     return true;
@@ -449,11 +458,14 @@ bool PluginBrowserPanel::onMouseEvent(const NUIMouseEvent& event) {
             // Was a click
             if (m_pressedIndex >= 0 && m_pressedIndex < static_cast<int>(m_filteredPlugins.size())) {
                 // Single click: select AND request load immediately (no double-click required).
+                // Copy the clicked item first: the selection callback is free to change the filter, which rebuilds
+                // m_filteredPlugins and resets m_pressedIndex, and the load must still be of the plugin clicked.
+                const PluginListItem clicked = m_filteredPlugins[m_pressedIndex];
                 m_selectedIndex = m_pressedIndex;
                 if (m_onPluginSelected) {
-                    m_onPluginSelected(m_filteredPlugins[m_pressedIndex]);
+                    m_onPluginSelected(clicked);
                 }
-                requestLoad(m_filteredPlugins[m_pressedIndex]);
+                requestLoad(clicked);
             }
             m_isPressed = false;
             m_pressedIndex = -1;
@@ -842,15 +854,17 @@ void EffectChainRack::onRender(NUIRenderer& renderer) {
     // Design Spec, "Panels: inspector": the chain sits in a sunk well.
     Depth::bed(renderer, bounds, 8.0f);
 
-    // Enable clipping
-    renderer.setClipRect(bounds);
+    // Clip to the rack, inside whatever clip it is drawn in: the renderer holds one clip, not a stack, so setting
+    // our own and clearing it afterwards let the rack paint above a scrolled inspector (owner, 13 Dec 2026).
+    renderer.setClipRect(m_outerClip ? intersectRects(bounds, *m_outerClip) : bounds);
 
     const int visible = visibleSlotCount();
     for (int i = 0; i < visible; ++i) {
         renderSlot(renderer, i, bounds.y + kWellInset + i * SLOT_HEIGHT - m_scrollOffset);
     }
 
-    renderer.clearClipRect();
+    if (m_outerClip) renderer.setClipRect(*m_outerClip);
+    else renderer.clearClipRect();
 
     // Render Drag Ghost
     if (m_isDraggingReorder && m_draggingSlotIndex >= 0) {
@@ -898,9 +912,14 @@ void EffectChainRack::renderSlot(NUIRenderer& renderer, int index, float yOffset
     std::snprintf(numBuf, sizeof(numBuf), "%d", index + 1);
     renderer.drawTextCentered(numBuf, {slotRect.x + 2.0f, slotRect.y, 16.0f, slotRect.height}, theme.fontSizeMicro, muted);
 
+    if (slot.stopped) {
+        drawStoppedSlot(renderer, slotRect, slot);
+        return;
+    }
+
     const bool on = !slot.bypassed;
     const NUIRect key = powerKeyRect(slotRect);
-    renderer.fillRoundedRect(key, 3.0f, on ? theme.primary : theme.surfaceRaised);
+    renderer.fillRoundedRect(key, buttonRadius(key.height), on ? theme.primary : theme.surfaceRaised);
     {
         const NUIColor glyph = on ? theme.textOnPrimary : muted;
         const NUIPoint c = key.center();
@@ -945,6 +964,26 @@ void EffectChainRack::renderSlot(NUIRenderer& renderer, int index, float yOffset
     const float range = 1.5f * 3.14159f;
     drawArc(startAng, startAng + range, theme.backgroundPrimary);
     drawArc(startAng, startAng + range * slot.dryWet, on ? theme.textSecondary : muted.withAlpha(0.5f));
+}
+
+// A crashed plugin (owner's pick, 26 Dec 2026): an amber mark where the power key was, and a button that says what it does.
+void EffectChainRack::drawStoppedSlot(NUIRenderer& renderer, const NUIRect& slotRect, const EffectSlotInfo& slot) {
+    const auto& theme = NUIThemeManager::getInstance().getCurrentTheme();
+    const NUIColor ink = NUIThemeManager::getInstance().getColor("textOnStatus");
+    const NUIRect mark = powerKeyRect(slotRect);
+    const NUIPoint c = mark.center();
+    renderer.fillRoundedRect(mark, buttonRadius(mark.height), NUIThemeManager::getInstance().getColor("warning"));
+    renderer.drawLine({c.x, c.y - 4.5f}, {c.x, c.y + 1.0f}, 2.0f, ink);
+    renderer.fillRoundedRect({c.x - 1.1f, c.y + 2.8f, 2.2f, 2.2f}, 1.1f, ink);
+
+    const NUIRect button = restartRect(slotRect);
+    const bool hot = button.contains(m_currentMousePos.x, m_currentMousePos.y);
+    renderer.fillRoundedRect(button, buttonRadius(button.height), hot ? theme.primary : theme.surfaceRaised);
+    renderer.drawTextCentered("Restart", button, theme.fontSizeS, hot ? theme.textOnPrimary : theme.textPrimary);
+
+    const float x = mark.right() + 8.0f;
+    renderer.drawText(fitText(renderer, slot.name, theme.fontSizeS, std::max(0.0f, button.x - 8.0f - x)),
+                      {x, slotRect.y + slotRect.height * 0.5f - theme.fontSizeS * 0.62f}, theme.fontSizeS, theme.textSecondary);
 }
 
 NUIRect EffectChainRack::slotRectForTop(float slotY) const {
@@ -1022,6 +1061,7 @@ bool EffectChainRack::onMouseEvent(const NUIMouseEvent& event) {
                     static_cast<int>(slotRect.y + 14.0f));
             }
             m_activeKnobSlot = -1;
+            if (m_onSlotMixFinished) m_onSlotMixFinished();
             return true;
         }
 
@@ -1095,6 +1135,16 @@ bool EffectChainRack::onMouseEvent(const NUIMouseEvent& event) {
 
     if (event.pressed && event.button == NUIMouseButton::Left) {
         if (slotIdx >= 0 && slotIdx < MAX_SLOTS) {
+             // A crashed plugin's row has no knob and no power key; the rest of it still drags and opens the menu.
+             if (!m_slots[slotIdx].isEmpty && m_slots[slotIdx].stopped) {
+                 if (restartRect(getSlotBounds(slotIdx)).contains(mx, my)) {
+                     if (m_onSlotRestartRequested) m_onSlotRestartRequested(slotIdx);
+                 } else {
+                     m_draggingSlotIndex = slotIdx;
+                     m_dragStartPos = event.position;
+                 }
+                 return true;
+             }
              // 1. Knob Hit Test (non-empty slots only; an empty slot's knob
              // region must not swallow the add-effect click below).
              if (!m_slots[slotIdx].isEmpty && isOverKnob(slotIdx)) {
@@ -1109,6 +1159,7 @@ bool EffectChainRack::onMouseEvent(const NUIMouseEvent& event) {
                      if (m_slots[slotIdx].dryWet != kDefaultDryWet) {
                          m_slots[slotIdx].dryWet = kDefaultDryWet;
                          if (m_onSlotMixChanged) m_onSlotMixChanged(slotIdx, kDefaultDryWet);
+                         if (m_onSlotMixFinished) m_onSlotMixFinished();
                      }
                      repaint();
                      return true;
@@ -1116,7 +1167,7 @@ bool EffectChainRack::onMouseEvent(const NUIMouseEvent& event) {
                  m_activeKnobSlot = slotIdx;
                  if (m_platformBridge) {
                      m_platformBridge->beginCursorCapture(
-                         this, NUICursorRestorePolicy::KnobCenter,
+                         this, NUICursorRestorePolicy::GrabOrigin, // the pointer comes back exactly where it was pressed (owner, 13 Dec 2026)
                          static_cast<int>(event.position.x), static_cast<int>(event.position.y));
                  }
                  return true;
@@ -1144,12 +1195,9 @@ bool EffectChainRack::onMouseEvent(const NUIMouseEvent& event) {
                  }
 
                  // Non-empty slot: double-click opens it; single press starts drag.
-                 auto now = std::chrono::steady_clock::now();
-                 auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(now - m_lastClickTime).count();
-                 bool isDoubleClick = (slotIdx == m_lastClickSlot && elapsed < 300);
-
-                  m_lastClickTime = now;
-                  m_lastClickSlot = slotIdx;
+                 // The tracker alone cannot tell rows apart, so both presses must land on the same one.
+                 const bool isDoubleClick = m_rowClickTracker.registerPress() && slotIdx == m_lastClickSlot;
+                 m_lastClickSlot = slotIdx;
 
                   if (isDoubleClick) {
                      if (m_onSlotClicked) m_onSlotClicked(slotIdx);
@@ -1257,7 +1305,7 @@ void EffectChainRack::setSlot(int index, const EffectSlotInfo& info) {
         const EffectSlotInfo& after = m_slots[index];
         if (after.name == before.name && after.bypassed == before.bypassed && after.isEmpty == before.isEmpty &&
             after.dryWet == before.dryWet && after.pendingRemoval == before.pendingRemoval &&
-            after.nonFiniteOutputFault == before.nonFiniteOutputFault) {
+            after.nonFiniteOutputFault == before.nonFiniteOutputFault && after.stopped == before.stopped) {
             return;
         }
         // Removing a plugin shrinks the drawn row set, which can leave the

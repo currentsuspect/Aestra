@@ -1,5 +1,7 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #include "FilePreviewPanel.h"
+#include "../../AestraUI/Core/NUIAppIcons.h"
+#include "../../AestraUI/Graphics/ButtonShape.h"
 #include "../AestraUI/Core/NUIThemeSystem.h"
 #include "../AestraUI/Graphics/NUIRenderer.h"
 #include <algorithm>
@@ -14,34 +16,6 @@
 namespace AestraUI {
 
 namespace {
-
-std::vector<float> generateWaveformFromAudio(const std::vector<float>& samples,
-                                             uint32_t numChannels,
-                                             size_t targetSize = 256) {
-    std::vector<float> waveform(targetSize, 0.0f);
-    if (samples.empty() || numChannels == 0) return waveform;
-
-    size_t totalFrames = samples.size() / numChannels;
-    float framesPerBin = static_cast<float>(totalFrames) / targetSize;
-
-    for (size_t bin = 0; bin < targetSize; ++bin) {
-        size_t startFrame = static_cast<size_t>(bin * framesPerBin);
-        size_t endFrame = static_cast<size_t>((bin + 1) * framesPerBin);
-        endFrame = std::min(endFrame, totalFrames);
-
-        float maxAmp = 0.0f;
-        for (size_t frame = startFrame; frame < endFrame; ++frame) {
-            float sum = 0.0f;
-            for (uint32_t ch = 0; ch < numChannels; ++ch) {
-                sum += std::abs(samples[frame * numChannels + ch]);
-            }
-            maxAmp = std::max(maxAmp, sum / numChannels);
-        }
-        waveform[bin] = std::min(1.0f, maxAmp);
-    }
-
-    return waveform;
-}
 
 std::string truncateToWidth(NUIRenderer& renderer, const std::string& text, float fontSize, float maxWidth) {
     if (maxWidth <= 0.0f) return "";
@@ -81,18 +55,19 @@ std::string truncateToWidth(NUIRenderer& renderer, const std::string& text, floa
 FilePreviewPanel::FilePreviewPanel() {
     setId("FilePreviewPanel");
 
-    folderIcon_ = std::make_shared<NUIIcon>(R"(<svg viewBox="0 0 24 24" fill="currentColor"><path d="M20 6h-8l-2-2H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm-2.06 11L15 10l.94-2H21v9h-3.06z" opacity="0.8"/><path d="M20,6H12L10,4H4A2,2,0,0,0,2,6V18A2,2,0,0,0,4,20H20A2,2,0,0,0,22,18V8A2,2,0,0,0,20,6Z"/></svg>)");
+    folderIcon_ = std::make_shared<NUIIcon>(AestraUI::Icons::kFolder);
 
-    fileIcon_ = std::make_shared<NUIIcon>("<svg viewBox='0 0 24 24' fill='currentColor'><path d='M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z'/></svg>");
+    fileIcon_ = std::make_shared<NUIIcon>(AestraUI::Icons::kFileBare);
 
-    audioFileIcon_ = std::make_shared<NUIIcon>("<svg viewBox='0 0 24 24' fill='currentColor'><path d='M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z'/></svg>");
+    audioFileIcon_ = std::make_shared<NUIIcon>(AestraUI::Icons::kFileAudio);
 
-    playIcon_ = std::make_shared<NUIIcon>("<svg viewBox='0 0 24 24' fill='currentColor'><path d='M8 5v14l11-7z'/></svg>");
+    playIcon_ = std::make_shared<NUIIcon>(AestraUI::Icons::kPlay);
 
-    stopIcon_ = std::make_shared<NUIIcon>("<svg viewBox='0 0 24 24' fill='currentColor'><path d='M6 6h12v12H6z'/></svg>");
+    stopIcon_ = std::make_shared<NUIIcon>(AestraUI::Icons::kStop);
 }
 
 void FilePreviewPanel::setFile(const FileItem* file) {
+    hideRemoteTooltip(this); // a hint about the last file: the arrow keys change files with the pointer still on it
     hasCurrentFile_ = file != nullptr;
     m_currentFilePath.clear();
     m_currentFileBpm = 0;
@@ -107,6 +82,9 @@ void FilePreviewPanel::setFile(const FileItem* file) {
         std::lock_guard<std::mutex> lock(waveformMutex_);
         waveformData_.clear();
     }
+
+    playheadPosition_ = 0.0;
+    duration_ = 0.0; // the engine reports the new sound's; the last one's must not size its picture
 
     currentGeneration_++;
 
@@ -233,9 +211,8 @@ void FilePreviewPanel::waveformWorker(const std::string& path, uint64_t generati
     uint32_t sampleRate = 0;
     uint32_t numChannels = 0;
 
-    constexpr uint64_t kPreviewMaxFrames = 48000 * 24;
-    constexpr double kPreviewMaxSeconds = static_cast<double>(kPreviewMaxFrames) / 48000.0;
-    bool success = Aestra::Audio::decodeAudioPreview(path, audioData, sampleRate, numChannels, kPreviewMaxSeconds);
+    bool success = Aestra::Audio::decodeAudioPreview(path, audioData, sampleRate, numChannels,
+                                                    PreviewWindow::kDecodeSeconds);
 
     if (generation != currentGeneration_.load(std::memory_order_acquire)) {
         finishStale();
@@ -243,7 +220,7 @@ void FilePreviewPanel::waveformWorker(const std::string& path, uint64_t generati
     }
 
     if (success && !audioData.empty()) {
-        std::vector<float> waveform = generateWaveformFromAudio(audioData, numChannels, 1024);
+        std::vector<float> waveform = PreviewWindow::levels(audioData, numChannels, sampleRate);
 
         std::lock_guard<std::mutex> lock(waveformMutex_);
         if (generation == currentGeneration_.load(std::memory_order_acquire)) {
@@ -335,11 +312,6 @@ void FilePreviewPanel::onRender(NUIRenderer& renderer) {
     const float xs = theme.getFontSize("xs");
     const float s = theme.getFontSize("s");
 
-    float progress = 0.0f;
-    if (duration_ > 0.0) {
-        progress = std::clamp(static_cast<float>(playheadPosition_ / duration_), 0.0f, 1.0f);
-    }
-
     // Label and name
     const NUIRect labelRow(bounds.x + padX, bounds.y + 8.0f, laneW, 16.0f);
     const std::string label = isPlaying_ ? "PLAYING" : "PREVIEW";
@@ -352,31 +324,43 @@ void FilePreviewPanel::onRender(NUIRenderer& renderer) {
                       NUIPoint(nameX, std::round(renderer.calculateTextY(labelRow, s))), s,
                       theme.getColor("textPrimary"));
 
-    // Waveform: the whole sound, teal while it plays, a white playhead line.
+    const bool light = theme.getCurrentTheme().mode == 1;
+    // Waveform: the seconds that are playing, teal while they play, with the playhead over the moment being heard.
     const NUIRect wave(bounds.x + padX, bounds.y + 28.0f, laneW, 30.0f);
     scrubberBounds_ = wave;
-    renderer.fillRect(wave, theme.getColor("backgroundPrimary").darkened(0.35f));
+    renderer.fillRect(wave, theme.getColor(light ? "backgroundPrimary" : "editorWell"));
     {
         std::lock_guard<std::mutex> lock(waveformMutex_);
-        if (!waveformData_.empty() && wave.width > 0.0f) {
+        const double decoded = static_cast<double>(waveformData_.size()) / PreviewWindow::kLevelsPerSecond;
+        if (!isSeekDragging_) { // a scrub moves through a picture that holds still
+            const auto w = PreviewWindow::at(playheadPosition_,
+                                             duration_ > 0.0 ? duration_ : std::min(decoded, PreviewWindow::kSpanSeconds));
+            windowStart_ = w.start;
+            windowSpan_ = w.span;
+        }
+        if (!waveformData_.empty() && wave.width > 0.0f && windowSpan_ > 0.0) {
             const float midY = wave.y + wave.height * 0.5f;
             const float maxAmp = wave.height * 0.44f;
-            const float perPx = static_cast<float>(waveformData_.size()) / wave.width;
-            const NUIColor rest = muted.withAlpha(0.42f);
-            for (float x = 0.0f; x < wave.width; x += 2.0f) {
-                int a = std::clamp(static_cast<int>(x * perPx), 0, static_cast<int>(waveformData_.size()) - 1);
-                int b = std::clamp(static_cast<int>((x + 2.0f) * perPx), a + 1, static_cast<int>(waveformData_.size()));
-                float amp = 0.0f;
-                for (int i = a; i < b; ++i) amp = std::max(amp, waveformData_[static_cast<size_t>(i)]);
-                const float h = std::max(1.0f, amp * maxAmp * 2.0f);
-                renderer.drawLine(NUIPoint(wave.x + x, midY - h * 0.5f), NUIPoint(wave.x + x, midY + h * 0.5f), 1.0f,
-                                  isPlaying_ ? live.withAlpha(0.85f) : rest);
+            const NUIColor ink = isPlaying_ ? live.withAlpha(light ? 1.0f : 0.85f) : muted.withAlpha(light ? 0.65f : 0.42f);
+            // Bars belong to moments, not to pixels, so they travel with the sound instead of flickering in place.
+            constexpr float kBarStep = 2.0f;
+            const double barSeconds = windowSpan_ * kBarStep / wave.width;
+            const double first = std::floor(windowStart_ / barSeconds);
+            const float shift = std::round(static_cast<float>((first - windowStart_ / barSeconds) * kBarStep));
+            for (int k = 0;; ++k) {
+                const float x = shift + static_cast<float>(k) * kBarStep;
+                if (x >= wave.width) break;
+                if (x < 0.0f) continue;
+                const double from = (first + k) * barSeconds;
+                const float h = std::max(1.0f, PreviewWindow::peak(waveformData_, from, from + barSeconds) * maxAmp * 2.0f);
+                renderer.drawLine(NUIPoint(wave.x + x, midY - h * 0.5f), NUIPoint(wave.x + x, midY + h * 0.5f), 1.0f, ink);
             }
         }
     }
-    if (duration_ > 0.0 && (isPlaying_ || progress > 0.0f)) {
-        const float px = wave.x + wave.width * progress;
-        renderer.drawLine(NUIPoint(px, wave.y), NUIPoint(px, wave.bottom()), 1.0f, theme.getColor("textPrimary"));
+    if (duration_ > 0.0 && windowSpan_ > 0.0 && (isPlaying_ || playheadPosition_ > 0.0)) {
+        const auto at = std::clamp((playheadPosition_ - windowStart_) / windowSpan_, 0.0, 1.0);
+        const float px = std::round(wave.x + (wave.width - 1.0f) * static_cast<float>(at));
+        renderer.fillRect(NUIRect(px, wave.y, 1.0f, wave.height), theme.getColor("textPrimary"));
     }
 
     // Facts: what the header told us.
@@ -410,29 +394,35 @@ void FilePreviewPanel::onRender(NUIRenderer& renderer) {
     // Actions
     const float rowY = factsRow.bottom() + 6.0f;
     playButtonBounds_ = NUIRect(bounds.x + padX, rowY, 24.0f, 22.0f);
-    renderer.fillRoundedRect(playButtonBounds_, 3.0f, theme.getColor("surfaceRaised"));
+    renderer.fillRoundedRect(playButtonBounds_, buttonRadius(playButtonBounds_.height), theme.getColor("surfaceRaised"));
     if (auto& icon = isPlaying_ ? stopIcon_ : playIcon_) {
         icon->setBounds(NUIRect(playButtonBounds_.x + 6.0f, playButtonBounds_.y + 5.0f, 12.0f, 12.0f));
         icon->setColor(isPlaying_ ? live : theme.getColor("textPrimary"));
         icon->onRender(renderer);
     }
-    {
-        const std::string t = "Auto-play";
-        const float w = renderer.measureText(t, xs).width + 24.0f;
-        autoPlayBounds_ = NUIRect(playButtonBounds_.right() + 6.0f, rowY, w, 22.0f);
-        renderer.strokeRoundedRect(autoPlayBounds_, 3.0f, 1.0f,
-                                   autoPlay_ ? live.withAlpha(0.55f) : theme.getColor("border").withAlpha(0.75f));
-        renderer.fillCircle(NUIPoint(autoPlayBounds_.x + 9.0f, autoPlayBounds_.y + 11.0f), 3.0f,
-                            autoPlay_ ? live : muted.withAlpha(0.45f));
-        renderer.drawText(t, NUIPoint(autoPlayBounds_.x + 16.0f, std::round(renderer.calculateTextY(autoPlayBounds_, xs))),
-                          xs, autoPlay_ ? live : muted);
+    const auto drawSwitch = [&](const std::string& t, float x, float y, bool on) {
+        const NUIRect r(x, y, renderer.measureText(t, xs).width + 24.0f, 22.0f);
+        renderer.fillRoundedRect(r, buttonRadius(r.height), theme.getColor("surfaceRaised"));
+        renderer.fillCircle(NUIPoint(r.x + 9.0f, r.y + 11.0f), 3.0f, on ? live : muted.withAlpha(0.45f));
+        renderer.drawText(t, NUIPoint(r.x + 16.0f, std::round(renderer.calculateTextY(r, xs))), xs,
+                          theme.getColor(on ? "textPrimary" : "textMuted"));
+        return r;
+    };
+    autoPlayBounds_ = drawSwitch("Auto-play", playButtonBounds_.right() + 6.0f, rowY, autoPlay_);
+    // A loop's own row: whether it takes the song's tempo, and what that does to it.
+    followBounds_ = NUIRect();
+    if (const std::string tempo = tempoReadout_ ? tempoReadout_(currentFile_) : std::string(); !tempo.empty()) {
+        followBounds_ = drawSwitch("Follow tempo", playButtonBounds_.x, rowY + 28.0f, followTempo_);
+        const NUIRect row(followBounds_.right() + 8.0f, followBounds_.y, 0.0f, followBounds_.height);
+        renderer.drawText(tempo, NUIPoint(row.x, std::round(renderer.calculateTextY(row, xs))), xs,
+                          followTempo_ ? theme.getColor("textPrimary") : muted.withAlpha(0.80f));
     }
     if (onAdd_) {
         const std::string t = addLabel_ ? addLabel_() : "Add to Arsenal";
         const float w = renderer.measureText(t, xs).width + 18.0f;
         addBounds_ = NUIRect(bounds.right() - padX - w, rowY, w, 22.0f);
         if (addBounds_.x > autoPlayBounds_.right() + 6.0f) {
-            renderer.fillRoundedRect(addBounds_, 3.0f, theme.getColor("selected"));
+            renderer.fillRoundedRect(addBounds_, buttonRadius(addBounds_.height), theme.getColor("selected"));
             renderer.drawTextCentered(t, addBounds_, xs, theme.getColor("selectedText"));
         } else {
             addBounds_ = NUIRect();
@@ -458,17 +448,23 @@ bool FilePreviewPanel::onMouseEvent(const NUIMouseEvent& event) {
     if (!bounds.contains(event.position)) return false;
 
     if (!hasCurrentFile_ || currentFile_.isDirectory) {
+        hideRemoteTooltip(this);
         if (event.pressed && event.button == NUIMouseButton::Right) {
             return true;
         }
         return false;
     }
 
+    showHints(event, {{playButtonBounds_, "Play or stop"},
+                      {autoPlayBounds_, "Auto play\nPlays a sound as soon as you pick it"},
+                      {followBounds_, "Follow tempo\nPlays loops at the song's speed"},
+                      {addBounds_, "Add\nPuts this sound in the song"},
+                      {duration_ > 0.0 ? scrubberBounds_ : NUIRect{}, "Click to play from there"}});
+
     auto seekFromPosition = [&](const NUIPoint& pos) {
         if (duration_ <= 0.0 || scrubberBounds_.width <= 0.0f) return;
         float relativeX = pos.x - scrubberBounds_.x;
-        float progress = std::clamp(relativeX / scrubberBounds_.width, 0.0f, 1.0f);
-        double seekTime = progress * duration_;
+        const double seekTime = PreviewWindow::Window{windowStart_, windowSpan_}.timeAt(relativeX / scrubberBounds_.width);
         if (onSeek_) onSeek_(seekTime);
     };
 
@@ -490,6 +486,12 @@ bool FilePreviewPanel::onMouseEvent(const NUIMouseEvent& event) {
         if (autoPlayBounds_.contains(event.position)) {
             autoPlay_ = !autoPlay_;
             if (onAutoPlayChanged_) onAutoPlayChanged_(autoPlay_);
+            setDirty(true);
+            return true;
+        }
+        if (!followBounds_.isEmpty() && followBounds_.contains(event.position)) {
+            followTempo_ = !followTempo_;
+            if (onFollowTempoChanged_) onFollowTempoChanged_(followTempo_);
             setDirty(true);
             return true;
         }

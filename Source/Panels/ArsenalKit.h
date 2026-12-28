@@ -15,7 +15,8 @@ namespace Aestra {
 
 /**
  * @brief Kits and the empty state (V81-AR1, FD-27 point 6): an Arsenal with no sounds offers to start from a
- * folder of them. Selecting the folder opens it in the File Browser; no units, samples or patterns are created by selection.
+ * folder of them. Browse a folder loads the folder's sounds, nested folders included, into a sampler (KitFolderLoad):
+ * the first sound plays at once and the row's arrows walk the rest. A click in the picker only plays a sound.
  *
  * `plan` remains available as a pure import planner for future explicit kit-building workflows. `ArsenalKitCard` is the empty-state card.
  */
@@ -54,6 +55,22 @@ struct ArsenalKit {
         return out;
     }
 
+    /// Whether the kit offer ("Start with a kit") is still shown: only while no unit has a sample. @p clipPaths is each unit's loaded sample path
+    /// (empty when it has none). A sample that arrives by a drop, "Add to Arsenal" or a project load sets the same unit path, and undoing the load
+    /// clears it, so this one rule covers all four; the folded line then keeps "+ Add a sound" and "Browse a folder" only.
+    static bool offersKit(const std::vector<std::string>& clipPaths) {
+        return std::none_of(clipPaths.begin(), clipPaths.end(), [](const std::string& p) { return !p.empty(); });
+    }
+
+    /// offersKit over the rows' units (drop, Add to Arsenal and project load all set the unit's audioClipPath; undo clears it).
+    template <class UnitMgr, class Rows>
+    static bool offersKitFor(const UnitMgr& units, const Rows& rows) {
+        std::vector<std::string> paths;
+        for (const auto& row : rows)
+            if (const auto* u = row ? units.getUnit(row->getUnitId()) : nullptr) paths.push_back(u->audioClipPath);
+        return offersKit(paths);
+    }
+
 private:
     static std::string lower(std::string s) {
         for (auto& c : s) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
@@ -75,7 +92,13 @@ public:
     void place(bool shown, const AestraUI::NUIRect& slot) { m_mode = Mode::Full; m_shown = shown; m_slot = slot; }
     /// The folded line: @p slot is kFoldedReserve tall (an 8 px gap under the last row, then the line); @p visible is false
     /// while it is scrolled out of the list's viewport, so it neither draws nor takes clicks.
-    void placeFolded(bool visible, const AestraUI::NUIRect& slot) { m_mode = Mode::Folded; m_shown = visible; m_slot = slot; }
+    /// @p kitOffer false drops the "Start with a kit" words (a sample is loaded); the slot's height is unchanged, so no row moves.
+    void placeFolded(bool visible, const AestraUI::NUIRect& slot, bool kitOffer = true) { m_mode = Mode::Folded; m_shown = visible; m_slot = slot; m_kitOffer = kitOffer; }
+    /// Refresh the folded line's offer from the units without moving anything. The panel calls this each frame, so a sample cleared
+    /// by an undo (Muse or the undo stack, neither runs a layout) brings "Start with a kit" back at once (ArsenalKitOfferRefreshTest).
+    template <class UnitMgr, class Rows>
+    void refreshOffer(const UnitMgr& units, const Rows& rows) { if (m_mode == Mode::Folded) m_kitOffer = ArsenalKit::offersKitFor(units, rows); }
+    bool kitOffered() const { return m_kitOffer; }
     bool shown() const { return m_shown; }
     bool folded() const { return m_mode == Mode::Folded; }
     /// Folded line: "+ Add a sound" sits at the left (the panel's own button is placed here), the kit offer at the right.
@@ -97,7 +120,7 @@ public:
             const auto b = browseRect();
             const AestraUI::NUIColor muted = theme.getColor("textMuted");
             renderer.drawTextCentered("Browse a folder", b, tp.fontSizeS, theme.getColor("textSecondary"));
-            renderer.drawTextCentered("Start with a kit", {b.x - 120.0f, b.y, 112.0f, b.height}, tp.fontSizeS, muted);
+            if (m_kitOffer) renderer.drawTextCentered("Start with a kit", {b.x - 120.0f, b.y, 112.0f, b.height}, tp.fontSizeS, muted);
             return;
         }
         if (m_slot.width < kW) return;
@@ -106,12 +129,12 @@ public:
         renderer.strokeRoundedRect(c, tp.radiusM, 1.0f, theme.getColor("borderSubtle").withAlpha(0.5f));
         renderer.drawTextCentered("Start with a kit", {c.x + 12.0f, c.y + 10.0f, c.width - 24.0f, 24.0f},
                                   tp.fontSizeL, theme.getColor("textPrimary").withAlpha(0.96f));
-        // Two centred lines under the heading, each inside the card's padding. The second line used to be left over
-        // from when a kit made units ("named after it, ready to play"); browsing adds nothing now, so say that.
+        // Two centred lines under the heading, each inside the card's padding: what the button loads, and that
+        // hearing a sound in the picker loads nothing (owner, 16 Dec 2026).
         const AestraUI::NUIColor body = theme.getColor("textSecondary").withAlpha(0.85f);
-        renderer.drawTextCentered("Browse a folder of sounds without changing your Arsenal.",
+        renderer.drawTextCentered("Load a folder of sounds into a sampler, ready to play.",
                                   {c.x + 20.0f, c.y + 40.0f, c.width - 40.0f, 18.0f}, tp.fontSizeXS, body);
-        renderer.drawTextCentered("Nothing is added until you choose a sound.",
+        renderer.drawTextCentered("Click any sound to hear it before you load.",
                                   {c.x + 20.0f, c.y + 58.0f, c.width - 40.0f, 18.0f}, tp.fontSizeXS, body);
         const auto b = buttonRect();
         renderer.fillRoundedRect(b, tp.radiusS, theme.getColor("selectionFill"));
@@ -121,6 +144,7 @@ public:
 
 private:
     Mode m_mode{Mode::Full};
+    bool m_kitOffer{true};
     bool m_shown{false};
     AestraUI::NUIRect m_slot{};
 };

@@ -137,6 +137,8 @@ bool UIParamBar::onMouseEvent(const NUIMouseEvent& event) {
             m_hovered = inside;
             repaint();
         }
+        // Its owner may hand it raw events, without the enter that shows a component's own hint.
+        if (!getTooltip().empty()) showHints(event, {{b, getTooltip().c_str()}});
         return false;
     }
     if (!inside && !m_dragging)

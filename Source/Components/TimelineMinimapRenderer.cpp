@@ -76,12 +76,8 @@ void TimelineMinimapRenderer::render(NUIRenderer& renderer, const TimelineMinima
     const NUIRect& b = layout.bounds;
     if (b.isEmpty()) return;
 
-    // Glass shell — flat dark base. The old lightened top half was a frosty
-    // highlight that fought the neutral black/grey material language.
-    renderer.fillRoundedRect(b, 7.0f, colors.glassFill);
-    if (colors.glassBorder.a > 0.0f) {
-        renderer.strokeRoundedRect(b, 7.0f, 1.0f, colors.glassBorder);
-    }
+    // A row of the time band like the ones around it: edge to edge, no box of its own (owner, 22 Dec 2026).
+    renderer.fillRect(b, colors.glassFill);
 
     // Corner separator (matches the ruler corner boundary).
     if (!layout.cornerRect.isEmpty() && colors.cornerSeparator.a > 0.0f) {
@@ -108,10 +104,6 @@ void TimelineMinimapRenderer::render(NUIRenderer& renderer, const TimelineMinima
     const NUIRect map = layout.mapRect;
     if (map.isEmpty()) return;
 
-    // "Loaded baseline" so empty looks different from not-loaded.
-    renderer.drawLine(NUIPoint(map.x, map.bottom() - 1.0f), NUIPoint(map.right(), map.bottom() - 1.0f), 1.0f,
-                      colors.baseline);
-
     NUIRect viewportRect;
     bool hasViewportRect = false;
     if (model.view.isValid()) {
@@ -121,7 +113,6 @@ void TimelineMinimapRenderer::render(NUIRenderer& renderer, const TimelineMinima
         const float vw = std::max(1.0f, std::abs(x1 - x0));
         viewportRect = NUIRect(vx, map.y, vw, map.height);
         hasViewportRect = true;
-        renderer.fillRoundedRect(viewportRect, 5.0f, colors.viewFill);
     }
 
     const int N = static_cast<int>(s->bucketCount);
@@ -130,8 +121,8 @@ void TimelineMinimapRenderer::render(NUIRenderer& renderer, const TimelineMinima
     const auto* buckets = s->buckets.data();
 
     // Histogram bars: one column per pixel (resampling via MAX or SUM).
-    const float barTop = map.y + 1.0f;
-    const float barBottom = map.bottom() - 1.0f;
+    const float barTop = map.y + 2.0f;
+    const float barBottom = map.bottom() - 2.0f;
     const float barHeight = std::max(0.0f, barBottom - barTop);
     const float minH = 1.0f;
     const float maxH = std::max(minH, barHeight);
@@ -155,17 +146,27 @@ void TimelineMinimapRenderer::render(NUIRenderer& renderer, const TimelineMinima
     const float availableHeight = barBottom - barTop;
     const float minTrackH = 1.0f;
     const float maxTrackH = 3.0f;
-    const float gap = 0.0f;
 
     float trackH = maxTrackH;
     float rowH = maxTrackH;
     if (numTracksToShow > 0) {
         rowH = availableHeight / static_cast<float>(numTracksToShow);
-        trackH = std::max(minTrackH, std::min(maxTrackH, rowH - gap));
+        // Whole pixels, with a gap when there is room: lanes on fractions of a pixel ran together into one bar.
+        trackH = std::clamp(std::floor(rowH) - 1.0f, minTrackH, maxTrackH);
     }
 
     std::vector<char> prevPresent(TimelineSummaryBucket::kTrackLaneCount, 0);
     std::vector<uint32_t> runLen(TimelineSummaryBucket::kTrackLaneCount, 0); // contiguous occupied columns per lane
+
+    // A solid lane is drawn as one rectangle per run of columns, not one per column: the same pixels, but this strip
+    // was a fifth of the main thread's work in every frame.
+    struct SolidRun { float x = 0.0f, y = 0.0f; int columns = 0; NUIColor tint; };
+    std::vector<SolidRun> solid(TimelineSummaryBucket::kTrackLaneCount);
+    const auto endRun = [&](uint32_t lane) {
+        SolidRun& run = solid[lane];
+        if (run.columns > 0) renderer.fillRect(NUIRect(run.x, run.y, static_cast<float>(run.columns), trackH), run.tint);
+        run.columns = 0;
+    };
 
     for (int px = 0; px < W; ++px) {
         const int a = std::clamp(static_cast<int>((static_cast<int64_t>(px) * N) / W), 0, N - 1);
@@ -187,27 +188,9 @@ void TimelineMinimapRenderer::render(NUIRenderer& renderer, const TimelineMinima
                 [](const TimelineSummaryBucket& bk) { return std::max(0.0f, bk.energySum); });
             maxValue = std::max(1.0f, s->maxEnergySum);
             tint = colors.densityTint;
-        } else {
-            const float audio = aggregateValue(
-                buckets, a, b, model.aggregation,
-                [](const TimelineSummaryBucket& bk) { return bucketValueClamped(bk.audioCount); });
-            const float midi = aggregateValue(
-                buckets, a, b, model.aggregation,
-                [](const TimelineSummaryBucket& bk) { return bucketValueClamped(bk.midiCount); });
-
-            value = std::max(audio, midi);
-            const float maxAudio = static_cast<float>(std::max<uint32_t>(1u, s->maxAudio));
-            const float maxMidi = static_cast<float>(std::max<uint32_t>(1u, s->maxMidi));
-            maxValue = std::max(maxAudio, maxMidi);
-
-            // The band says how busy the arrangement is, in neutral ink. It used to be tinted by
-            // clip TYPE (amber audio, cyan MIDI), and every span was typed Audio, so the whole
-            // minimap wore an amber band that named no clip's colour (owner: the beige/orange
-            // "stack" and "false colour advertisement"). Lane colour lives on the lines below.
-            const float na = logNorm(audio, maxAudio);
-            const float nm = logNorm(midi, maxMidi);
-            tint = (na <= 0.0f && nm <= 0.0f) ? colors.baseline : colors.densityTint;
         }
+        // Clips mode draws no band: a grey block behind the lane lines said how many clips overlap, which the lines
+        // already show, and read as a slab (owner, 22 Dec 2026).
 
         const float x = map.x + static_cast<float>(px);
         const float normValue = (maxValue > 0.0f) ? std::clamp(value / maxValue, 0.0f, 1.0f) : 0.0f;
@@ -232,11 +215,17 @@ void TimelineMinimapRenderer::render(NUIRenderer& renderer, const TimelineMinima
                  const bool runStart = (prevPresent[i] == 0);
                  const uint32_t runPos = runStart ? 0u : runLen[i]; // dash phase relative to the run's first column
                  prevPresent[i] = 1;
-                 float currentY = barTop + (static_cast<float>(i) * rowH);
+                 float currentY = std::round(barTop + (static_cast<float>(i) * rowH));
                  
                  // Stop drawing if out of bounds (culling)
                  if (currentY + trackH > barBottom) break; 
-                 
+
+                 if (solid[i].columns > 0) { // the run goes on: same lane, same colour
+                     ++solid[i].columns;
+                     runLen[i] = runPos + 1;
+                     continue;
+                 }
+
                  // Shared TRACK_PALETTE, same modulo as the track-color fallback.
                  // Restrained through the same helper the timeline's lane strips
                  // use: raw palette hues here read as a second, louder colour
@@ -271,14 +260,19 @@ void TimelineMinimapRenderer::render(NUIRenderer& renderer, const TimelineMinima
                  }
                  runLen[i] = runPos + 1;
 
-                 NUIRect lineRect(x, tickY, 1.0f, tickH);
-                 renderer.fillRect(lineRect, lineTint);
+                 if (hidden)
+                     renderer.fillRect(NUIRect(x, tickY, 1.0f, tickH), lineTint);
+                 else
+                     solid[i] = {x, tickY, 1, lineTint};
              } else {
+                 endRun(i);
                  prevPresent[i] = 0;
                  runLen[i] = 0;
              }
         }
     }
+
+    for (uint32_t i = 0; i < TimelineSummaryBucket::kTrackLaneCount; ++i) endRun(i);
 
     // Overlays: selection + loop under viewport.
     if (model.showLoop && model.loop.isValid()) {
@@ -301,25 +295,32 @@ void TimelineMinimapRenderer::render(NUIRenderer& renderer, const TimelineMinima
         }
     }
 
-    // Viewport outline stays above the content; fill was rendered beneath it.
-    if (hasViewportRect) {
-        renderer.strokeRoundedRect(viewportRect, 5.0f, 1.0f, colors.viewOutline);
-        const float handleH = std::min(10.0f, std::max(4.0f, viewportRect.height - 4.0f));
-        const float handleY = viewportRect.y + (viewportRect.height - handleH) * 0.5f;
-        renderer.fillRoundedRect(NUIRect(viewportRect.x + 2.0f, handleY, 2.0f, handleH), 1.0f,
-                                 colors.viewHandle);
-        renderer.fillRoundedRect(NUIRect(viewportRect.right() - 4.0f, handleY, 2.0f, handleH), 1.0f,
-                                 colors.viewHandle);
+    // Viewport outline stays above the content; fill was rendered beneath it. It is drawn only when the view shows
+    // part of the song: with the whole song in view the frame spanned the band and read as a selection that was
+    // not there (owner, 19 Dec 2026).
+    if (hasViewportRect && viewportRect.width < map.width * 0.98f) {
+        drawViewFrame(renderer, b, viewportRect.x, viewportRect.right(), colors, colors.viewHandle, colors.viewHandle);
     }
 
-    // Playhead: collision-free outline (dark underlay + bright center).
+    // Playhead: one crisp pixel, the row's full height.
     if (model.showPlayhead) {
         const float phX = timeToX(model.playheadBeat, map, domainStart, domainEnd);
         if (phX >= map.x - 1.0f && phX <= map.right() + 1.0f) {
-            renderer.drawLine(NUIPoint(phX, map.y), NUIPoint(phX, map.bottom()), 2.0f, colors.playheadDark);
-            renderer.drawLine(NUIPoint(phX, map.y), NUIPoint(phX, map.bottom()), 1.0f, colors.playheadBright);
+            renderer.fillRect(NUIRect(std::round(phX), b.y, 1.0f, b.height), colors.playheadBright);
         }
     }
+}
+
+void TimelineMinimapRenderer::drawViewFrame(NUIRenderer& renderer, const NUIRect& row, float left, float right,
+                                            const TimelineMinimapRenderColors& colors, const NUIColor& leftSide,
+                                            const NUIColor& rightSide)
+{
+    const float x0 = std::round(left);
+    const float x1 = std::max(x0 + 5.0f, std::round(right));
+    renderer.fillRect(NUIRect(x0, row.y, x1 - x0, 1.0f), colors.viewOutline);
+    renderer.fillRect(NUIRect(x0, row.bottom() - 1.0f, x1 - x0, 1.0f), colors.viewOutline);
+    renderer.fillRect(NUIRect(x0, row.y, 2.0f, row.height), leftSide);
+    renderer.fillRect(NUIRect(x1 - 2.0f, row.y, 2.0f, row.height), rightSide);
 }
 
 float TimelineMinimapRenderer::timeToX(double beat, const NUIRect& mapRect, double domainStartBeat, double domainEndBeat)

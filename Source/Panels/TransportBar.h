@@ -60,6 +60,10 @@ public:
     void pause();
     void stop();
     void togglePlayPause();
+    /// Press the Record button as a click would: arm or disarm, and tell the owner. False when it cannot be pressed.
+    bool toggleRecord();
+    /// The transport's own keys: R is Record. Plain only, and never on a key repeat.
+    bool handleShortcutKey(const AestraUI::NUIKeyEvent& event);
     
     TransportState getState() const { return m_state; }
     
@@ -92,8 +96,10 @@ public:
     // View Toggle Callbacks
     void setOnToggleView(std::function<void(Audio::ViewType)> callback) { m_onToggleView = callback; }
     void setOnCountInToggle(std::function<void(bool)> callback) { m_onCountInToggle = callback; }
-    void setOnWaitToggle(std::function<void(bool)> callback) { m_onWaitToggle = callback; }
     void setOnLoopRecordToggle(std::function<void(bool)> callback) { m_onLoopRecordToggle = callback; }
+    void setOnPunchToggle(std::function<void(bool)> callback) { m_onPunchToggle = std::move(callback); }
+    /// What Record would record now; asked while the pointer is on the button.
+    void setRecordHint(std::function<std::string()> hint) { m_recordHint = std::move(hint); }
     
     // Access to info container for time signature callback wiring
     TransportInfoContainer* getInfoContainer() const { return m_infoContainer.get(); }
@@ -111,6 +117,8 @@ public:
     // Component overrides
     void onRender(AestraUI::NUIRenderer& renderer) override;
     void onResize(int width, int height) override;
+    /// Re-reads the buttons' hover and pressed fills and the key label colour (set once when the buttons are built).
+    void onThemeChanged(const AestraUI::NUIThemeProperties& theme) override;
     bool onMouseEvent(const AestraUI::NUIMouseEvent& event) override;
 
     /** Width at the bar's right edge occupied by overlay siblings (the
@@ -129,6 +137,8 @@ public:
 
     /** @brief The song key module (V83-KEY3, FD-98): the key as heard, a semitone stepper, and a menu to name or move it. */
     void showKey(const Audio::ProjectHarmony& harmony);
+    /** @brief The key the song seems to be in, shown as "F min?" while it has none; hasKey() false = no guess. */
+    void showKeyGuess(const Audio::ProjectHarmony& guess);
     const Audio::ProjectHarmony& shownKey() const { return m_harmony; }
     /** @brief The user changed the key: the new harmony and the history name. The owner runs it as ONE undoable command. */
     /** @brief The user chose the computer keyboard's root octave, or turned it on/off (right-click the key module). */
@@ -151,8 +161,8 @@ private:
     
     // Transport Extras
     std::shared_ptr<AestraUI::NUIButton> m_countInButton;
-    std::shared_ptr<AestraUI::NUIButton> m_waitButton;
     std::shared_ptr<AestraUI::NUIButton> m_loopRecordButton;
+    std::shared_ptr<AestraUI::NUIButton> m_punchButton;
     
 
 
@@ -177,7 +187,6 @@ private:
 
     // Transport Extras Icons
     std::shared_ptr<AestraUI::NUIIcon> m_countInIcon;
-    std::shared_ptr<AestraUI::NUIIcon> m_waitIcon;
     std::shared_ptr<AestraUI::NUIIcon> m_loopRecordIcon;
 
 
@@ -207,8 +216,9 @@ private:
     
     // Extra Transport Callbacks
     std::function<void(bool)> m_onCountInToggle;
-    std::function<void(bool)> m_onWaitToggle;
     std::function<void(bool)> m_onLoopRecordToggle;
+    std::function<void(bool)> m_onPunchToggle;
+    std::function<std::string()> m_recordHint;
     
     // Internal state
     TransportState m_state;
@@ -226,8 +236,8 @@ private:
     
     // Transport Extras
     bool m_countInActive{false};
-    bool m_waitActive{false};
     bool m_loopRecordActive{false};
+    bool m_punchActive{false};
 
     int m_beatsPerBar{4};  // Time signature numerator (4 for 4/4)
 
@@ -244,6 +254,7 @@ private:
     // Song key module: what is shown, where its three hit areas are (bar-local), and the open menu.
     Audio::ProjectHarmony m_harmony;
     bool m_showKey{true};
+    Audio::ProjectHarmony m_keyGuess;
     AestraUI::NUIRect m_keyMinusRect, m_keyNameRect, m_keyPlusRect, m_keyTypingRect;
     std::shared_ptr<AestraUI::NUIContextMenu> m_keyMenu;
     void openKeyMenu();

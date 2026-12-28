@@ -6,10 +6,13 @@
 #include <string>
 #include <atomic>
 #include <functional>
+#include <vector>
 
 #include "../AestraPlat/include/AestraPlatform.h"
 #include "../AestraUI/Core/NUIComponent.h"
 #include "NUICustomWindow.h"
+#include "HeldKeys.h"
+#include "../Components/DragChip.h"
 #include "../AestraUI/Core/NUIThemeSystem.h"
 #include "../AestraUI/Core/NUIAdaptiveFPS.h"
 #include "../AestraUI/Graphics/NUIRenderer.h"
@@ -25,6 +28,9 @@ namespace Aestra {
     class AboutPanel;
     class RecoveryDialog;
     class MissingAssetsDialog;
+    class ProjectBrowserDialog;
+    class ModalSheet;
+    class ProjectLoadingOverlay;
 }
 class UnifiedHUD;
 class TextDiagnosticOverlay;
@@ -95,10 +101,23 @@ public:
     void setConfirmationDialog(std::shared_ptr<Aestra::ConfirmationDialog> dialog);
 
     void setAboutPanel(std::shared_ptr<Aestra::AboutPanel> dialog);
+    /// The dimmed screen and animated mark shown while a project opens; drawn over everything. Input during the
+    /// load is held through setInputHold, not routed here.
+    void setProjectLoadingOverlay(std::shared_ptr<Aestra::ProjectLoadingOverlay> overlay) { m_projectLoadingOverlay = std::move(overlay); }
     /** @brief Attach the recovery dialog. */
     void setRecoveryDialog(std::shared_ptr<Aestra::RecoveryDialog> dialog);
     /** @brief Attach the missing-assets dialog (T-7 relink/recovery). */
     void setMissingAssetsDialog(std::shared_ptr<Aestra::MissingAssetsDialog> dialog);
+    /** @brief Attach the File > Open Project browser (#19, slice 1). */
+    void setProjectBrowserDialog(std::shared_ptr<Aestra::ProjectBrowserDialog> dialog);
+    /** @brief Attach a sheet (a whole-window modal: Open a project, the file picker). Routed and drawn as one. */
+    void addSheet(std::shared_ptr<Aestra::ModalSheet> sheet);
+    /** @brief The sheet taking input now (the newest visible one), or nullptr. */
+    Aestra::ModalSheet* visibleSheet() const;
+    /** @brief Recovery, missing audio, confirm or About is up: they block the root and have no field to type in. */
+    bool textlessModalVisible() const;
+    /** @brief Any dialog, sheet or loading cover is up. */
+    bool isModalDialogOpen() const;
     /** @brief Attach the unified HUD overlay. */
     void setUnifiedHUD(std::shared_ptr<UnifiedHUD> hud);
     void setTextDiagnostics(std::shared_ptr<TextDiagnosticOverlay> overlay);
@@ -113,6 +132,10 @@ public:
     std::shared_ptr<Aestra::RecoveryDialog> getRecoveryDialog() { return m_recoveryDialog; }
     /** @brief Get the missing-assets dialog. */
     std::shared_ptr<Aestra::MissingAssetsDialog> getMissingAssetsDialog() { return m_missingAssetsDialog; }
+    /** @brief Get the File > Open Project browser. */
+    std::shared_ptr<Aestra::ProjectBrowserDialog> getProjectBrowserDialog() { return m_projectBrowserDialog; }
+    /** @brief Show the File > Open Project browser. */
+    void showProjectBrowserDialog();
     /** @brief Get the export dialog. */
     std::shared_ptr<class ExportDialog> getExportDialog() { return m_exportDialog; }
     /** @brief Attach the export dialog. */
@@ -138,7 +161,7 @@ public:
     /** @brief Check whether the native window is fullscreen. */
     bool isFullScreen() const;
     /** @brief Swap the renderer backbuffer to screen. */
-    void swapBuffers();
+    double swapBuffers(); ///< Presents the frame; returns the seconds it waited.
 
     /** @brief Update the title-bar export progress indicator. */
     void setExportProgress(float progress);  // 0-1, -1 for indeterminate
@@ -201,6 +224,7 @@ public:
 private:
     std::unique_ptr<AestraUI::NUIPlatformBridge> m_window;
     std::unique_ptr<AestraUI::NUIRenderer> m_renderer;
+    Aestra::DragChip m_dragChip; ///< what the pointer carries during a drag
 
     std::shared_ptr<AestraRootComponent> m_rootComponent;
     std::shared_ptr<AestraUI::NUICustomWindow> m_customWindow;
@@ -214,14 +238,15 @@ private:
     bool m_modalWasOpen = false; // for the one-time cursor hand-back when a modal opens
     bool m_popupWasOpen = false; // likewise for a menu/dropdown (File menu over a panel edge)
     std::function<bool()> m_inputHold; // setInputHold: a bounce rendering the live song
-    /** True while any modal dialog covers the content (it then owns the cursor, not the content). */
-    bool isModalDialogOpen() const;
     std::shared_ptr<Aestra::ConfirmationDialog> m_confirmationDialog;
 
     std::shared_ptr<Aestra::AboutPanel> m_aboutPanel;
+    std::shared_ptr<Aestra::ProjectLoadingOverlay> m_projectLoadingOverlay;
     bool m_confirmationDialogRaised{false};
     std::shared_ptr<Aestra::RecoveryDialog> m_recoveryDialog;
     std::shared_ptr<Aestra::MissingAssetsDialog> m_missingAssetsDialog;
+    std::shared_ptr<Aestra::ProjectBrowserDialog> m_projectBrowserDialog;
+    std::vector<std::shared_ptr<Aestra::ModalSheet>> m_sheets; ///< every sheet, oldest first; see visibleSheet()
     std::shared_ptr<UnifiedHUD> m_unifiedHUD;
     std::shared_ptr<TextDiagnosticOverlay> m_textDiagnostics;
     std::shared_ptr<class ExportDialog> m_exportDialog;
@@ -237,6 +262,9 @@ private:
     std::shared_ptr<AestraUI::NUIContextMenu> m_retiredMenu;
     void retireMenu(std::shared_ptr<AestraUI::NUIContextMenu> menu);
     float m_activeMenuXOffset{-1.0f};
+    /// The title-bar menu this press just closed (its x offset), or -1. The press lands outside the open menu, so it
+    /// closes it; the release then reaches the menu bar, which would reopen it. This lets that release finish the toggle.
+    float m_menuClosedByPressXOffset{-1.0f};
 
     // Cursor
     bool m_useCustomCursor{true};
@@ -245,10 +273,6 @@ private:
      *  exactly one known state, and a hidden native pointer without a drawn
      *  custom cursor (the invisible-cursor failure) self-heals. */
     void resolveCursorState();
-    // One overlay glyph per cursor style that has artwork in NUICursorRegistry, indexed by the
-    // style. A style without a glyph draws the arrow.
-    std::array<std::shared_ptr<AestraUI::NUIIcon>, AestraUI::kNUICursorStyleCount> m_cursorIcons{};
-    bool m_cursorsBuiltForDark = true; // polarity the cursor glyphs were built for
     /** Combines the pointer position's panel cursor with the widgets' and drag-and-drop's claims,
      *  per frame, after the widgets have handled the latest move (see the mouse-move handler). */
     void resolveActiveCursorStyle();
@@ -268,8 +292,10 @@ private:
     int m_lastMouseX{0};
     int m_lastMouseY{0};
     AestraUI::NUIModifiers m_keyModifiers{AestraUI::NUIModifiers::None};
+    Aestra::HeldKeys m_heldKeys; ///< keys down now, so a sheet can tell a held key's repeats from fresh presses
 
     // Frame state
     std::chrono::time_point<std::chrono::high_resolution_clock> m_frameStart;
     double m_deltaTime{0.0};
+    int m_displayRate = 0; ///< the screen's refresh rate last told to m_adaptiveFPS
 };

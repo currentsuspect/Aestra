@@ -32,7 +32,7 @@ public:
     /// @return true when this press completes a double-click.
     bool registerPress(NUIMouseButton button, float x, float y, int64_t nowMs) {
         const bool pair = m_pending && button == m_button && (nowMs - m_ms) < kWindowMs &&
-                          (near(x, y, m_x, m_y) || (m_warpValid && near(x, y, m_warpX, m_warpY)));
+                          (closeEnough(x, y, m_x, m_y) || (m_warpValid && closeEnough(x, y, m_warpX, m_warpY)));
         if (pair) {
             m_pending = false;
             m_warpValid = false;
@@ -61,7 +61,7 @@ public:
     }
 
 private:
-    static bool near(float ax, float ay, float bx, float by) {
+    static bool closeEnough(float ax, float ay, float bx, float by) { // not "near": windows.h defines near as a macro
         return std::fabs(ax - bx) <= kTolerancePx && std::fabs(ay - by) <= kTolerancePx;
     }
 

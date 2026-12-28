@@ -80,6 +80,8 @@ AuditionHub::~AuditionHub() {
 }
 
 void AuditionHub::setOnPlayRequest(std::function<void()> cb) { m_onPlayRequest = std::move(cb); }
+// Before the hub starts a track: the app silences every other preview, so a bounce or clip loop never plays under it.
+void AuditionHub::requestPlay() { if (m_onPlayRequest) m_onPlayRequest(); }
 void AuditionHub::setOnActiveTrackPathChanged(std::function<void(const std::string&)> cb) { m_onActiveTrackPathChanged = std::move(cb); }
 void AuditionHub::addFileToQueue(const std::string& filePath, bool isReference) { if (m_engine) m_engine->addToQueue(filePath, isReference); }
 void AuditionHub::addTimelineTrack(uint32_t trackId, const std::string& trackName) {
@@ -468,7 +470,9 @@ void AuditionHub::renderPlayer(NUIRenderer& r, const AuditionHubLayout::Frame& f
     } else if (m_engine) {
         if (const auto item = m_engine->getCurrentItem()) { title = item->title.empty() ? std::filesystem::path(item->filePath).stem().string() : item->title; sub = item->artist; seed = AuditionLibrary::seedOf(title); fallbackSeconds = item->durationSeconds; }
     }
-    drawCover(r, f.cover, seed);
+    // A generated cover belongs to a song. With nothing loaded the slot is plain, not somebody's artwork.
+    if (m_hasNow || seed != 0) drawCover(r, f.cover, seed);
+    else r.fillRect(f.cover, theme.getColor("surfaceTertiary"));
     r.drawText(fitText(r, title, 13.0f, f.transportPrev.x - 20.0f - (f.cover.right() + 14.0f)), {f.cover.right() + 14.0f, f.cover.y + 8.0f}, 13.0f, text);
     float x = f.cover.right() + 14.0f;
     if (!badge.empty()) {
@@ -593,6 +597,17 @@ bool AuditionHub::onMouseEvent(const NUIMouseEvent& event) {
     if (!getBounds().contains(p)) return false;
 
     if (event.type == NUIMouseEventType::Move) {
+        if (f.player.contains(p)) {
+            showHints(event, {{f.toggleA, "A\nYour mix"}, // the order a click looks in: a narrow player lays Next over A
+                              {f.toggleB, "B\nThe reference, to compare your mix with"},
+                              {f.transportPrev, "Previous"},
+                              {f.transportPlay, "Play or pause"},
+                              {f.transportNext, "Next"},
+                              {f.listenOn, "Listen on\nHear it as it sounds on other speakers"},
+                              {NUIRect(f.seek.x, f.seek.y - 6.0f, f.seek.width, f.seek.height + 12.0f), "Click to jump there"}});
+        } else {
+            hideRemoteTooltip(this);
+        }
         m_hoverNav = -1;
         for (int i = 0; i < AuditionHubLayout::kPages; ++i) if (f.navItems[static_cast<size_t>(i)].contains(p)) m_hoverNav = i;
         m_hoverControl.clear();
@@ -618,9 +633,9 @@ bool AuditionHub::onMouseEvent(const NUIMouseEvent& event) {
             if (!m_engine) return true;
             if (f.toggleA.contains(p)) m_engine->setListenSide(Audio::AuditionEngine::ListenSide::Mix);
             else if (f.toggleB.contains(p)) { if (m_engine->hasReference()) m_engine->setListenSide(Audio::AuditionEngine::ListenSide::Reference); }
-            else if (f.transportPlay.contains(p)) { m_engine->togglePlayPause(); setDirty(true); }
-            else if (f.transportPrev.contains(p)) m_engine->previousTrack();
-            else if (f.transportNext.contains(p)) m_engine->nextTrack();
+            else if (f.transportPlay.contains(p)) { if (!m_engine->isPlaying()) requestPlay(); m_engine->togglePlayPause(); setDirty(true); }
+            else if (f.transportPrev.contains(p)) { requestPlay(); m_engine->previousTrack(); }
+            else if (f.transportNext.contains(p)) { requestPlay(); m_engine->nextTrack(); }
             else if (f.listenOn.contains(p)) openListenOnMenu({f.listenOn.x, f.listenOn.y - 8.0f - 7.0f * 28.0f});
             else if (NUIRect(f.seek.x, f.seek.y - 6.0f, f.seek.width, f.seek.height + 12.0f).contains(p))
                 m_engine->seekNormalized(std::clamp((p.x - f.seek.x) / f.seek.width, 0.0f, 1.0f));
@@ -668,8 +683,8 @@ bool AuditionHub::onMouseEvent(const NUIMouseEvent& event) {
 bool AuditionHub::onKeyEvent(const NUIKeyEvent& event) {
     if (!isVisible()) return false;
     if (m_page != Page::Search && event.pressed && m_engine) {  // the arrows move through the queue on every page
-        if (event.keyCode == NUIKeyCode::Left) { m_engine->previousTrack(); return true; }
-        if (event.keyCode == NUIKeyCode::Right) { m_engine->nextTrack(); return true; }
+        if (event.keyCode == NUIKeyCode::Left) { requestPlay(); m_engine->previousTrack(); return true; }
+        if (event.keyCode == NUIKeyCode::Right) { requestPlay(); m_engine->nextTrack(); return true; }
     }
     if (m_page == Page::Search && event.pressed) {
         if (event.keyCode == NUIKeyCode::Escape) { m_search.clear(); setPage(Page::Home); return true; }

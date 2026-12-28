@@ -50,6 +50,12 @@ public:
     /// Called as Aestra exits: if the user asked to restart into an update, hand over to the updater.
     void applyPendingRestart();
 
+    /// Swap (download here, restart into it) or ManualDownload (an AppImage or a folder Aestra cannot write beside: the
+    /// check still runs, but the user is sent to the website). Decided once from the environment and the app folder.
+    License::UpdateInstallMode installMode() const;
+    /// ManualDownload's "Download": open the website in the user's browser.
+    void openDownloadPage();
+
     /// The version this build reports (AESTRA_UPDATE_VERSION_STRING).
     static std::string currentVersion();
 
@@ -63,6 +69,8 @@ private:
     License::UpdateSettings m_settings;
     std::filesystem::path dataDir() const;
     void handleLastUpdate();
+    void handleUpdateNote(const std::filesystem::path& fresh, const std::filesystem::path& seen, const std::filesystem::path& appDir,
+                          bool mayClearBackup);
     License::UpdateLayout makeLayout(std::string* error) const;
 
     std::unique_ptr<License::UpdateSession> m_session;

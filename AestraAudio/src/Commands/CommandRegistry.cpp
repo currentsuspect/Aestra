@@ -1,5 +1,7 @@
 #include "Commands/CommandRegistry.h"
 #include "CommandRegistryFlags.h"
+#include "Commands/MacroCommand.h"
+#include "Commands/ClipFollowsTrackCommand.h"
 #include "Commands/AddChannelCommand.h"
 #include "Commands/AddClipCommand.h"
 #include "Commands/AddNoteCommand.h"
@@ -31,6 +33,9 @@
 #include "Commands/SetUnitMixerChannelCommand.h"
 #include "Commands/RenderAudioClipCommand.h"
 #include "Commands/DeleteSilenceCommand.h"
+#include "Denoise/DenoiseProcessor.h"
+#include "Models/ArsenalUnitNaming.h"
+#include "Models/ClipRenderService.h"
 #include "Commands/RemoveNoteCommand.h"
 #include "Commands/SetMuteCommand.h"
 #include "Commands/SetPanCommand.h"
@@ -39,6 +44,10 @@
 #include "Commands/TrimClipCommand.h"
 #include "Commands/UpdateNoteCommand.h"
 #include "Commands/MuseStubs.h"
+#include "Commands/CreateTrackWithLaneCommand.h"
+#include "Commands/MuseTrackTarget.h"
+#include "Commands/RemoveTrackCommand.h"
+#include "Commands/RenameCommand.h"
 #include "Models/ClipInstance.h"
 #include "Models/TrackManager.h"
 
@@ -200,7 +209,14 @@ void CommandRegistry::initialize() {
         if (!tm) return nullptr;
         auto it = flags.find("name");
         std::string name = (it != flags.end()) ? it->second : "";
-        return std::make_unique<AddChannelCommand>(*tm, name);
+        return std::make_unique<CreateTrackWithLaneCommand>(*tm, name); // what the + Track button does
+    });
+
+    reg.registerCommand("add_channel", [](const auto& flags, const CommandContext& ctx) -> std::unique_ptr<ICommand> {
+        TrackManager* tm = ctx.trackManager;
+        if (!tm) return nullptr;
+        auto it = flags.find("name");
+        return std::make_unique<AddChannelCommand>(*tm, it != flags.end() ? it->second : std::string());
     });
 
     reg.registerCommand("delete_track", [](const auto& flags, const CommandContext& ctx) -> std::unique_ptr<ICommand> {
@@ -212,6 +228,9 @@ void CommandRegistry::initialize() {
         if (!trackOpt) return nullptr;
         if (*trackOpt < 0 || !tm->getChannel(static_cast<size_t>(*trackOpt)))
             return CommandRegistry::fail("no such track: " + std::string(*trackRaw));
+        // A track on the timeline goes as its own menu deletes it: rows, clips and channel. A bus is only a channel.
+        if (const auto lane = laneForTrack(*tm, static_cast<size_t>(*trackOpt)); tm->getTrackForLane(lane))
+            return std::make_unique<RemoveTrackCommand>(*tm, lane);
         return std::make_unique<DeleteTrackCommand>(*tm, *trackOpt);
     });
 
@@ -226,6 +245,11 @@ void CommandRegistry::initialize() {
         if (nameIt == flags.end()) return nullptr;
         if (*trackOpt < 0 || !tm->getChannel(static_cast<size_t>(*trackOpt)))
             return CommandRegistry::fail("no such track: " + std::string(*trackRaw));
+        if (const auto lane = laneForTrack(*tm, static_cast<size_t>(*trackOpt)); tm->getTrackForLane(lane)) {
+            auto step = std::make_unique<MacroCommand>("Rename Track"); // the row, the track and its channel together
+            step->addCommand(RenameCommand::forTrack(*tm, lane, nameIt->second));
+            return step;
+        }
         return std::make_unique<RenameTrackCommand>(*tm, *trackOpt, nameIt->second);
     });
 
@@ -346,7 +370,7 @@ void CommandRegistry::initialize() {
         if (fileIt == flags.end()) return nullptr;
         const std::string& filePath = fileIt->second;
 
-        PlaylistLaneID laneId = pm->getLaneId(static_cast<size_t>(*trackOpt));
+        PlaylistLaneID laneId = laneForTrack(*tm, static_cast<size_t>(*trackOpt));
         if (!laneId.isValid())
             return CommandRegistry::fail("track " + std::string(*trackRaw) + " has no playlist lane");
 
@@ -423,6 +447,42 @@ void CommandRegistry::initialize() {
                                                       ripple);
     });
 
+    // FD-105: the helper runs here, on the calling thread (MuseRepl, tests). The running app answers this verb through
+    // a deferred handler instead (Source/App/DenoiseService), so its window keeps working.
+    reg.registerCommand("denoise_clip", [](const auto& flags, const CommandContext& ctx) -> std::unique_ptr<ICommand> {
+        if (!ctx.trackManager) return nullptr;
+        auto idRaw = requireFlag(flags, "clip");
+        if (!idRaw) return nullptr;
+        auto idOpt = parseObjectId(*idRaw);
+        if (!idOpt) return CommandRegistry::fail("not a clip id: " + std::string(*idRaw));
+        float attenuation = kDefaultDenoiseAttenuationDb;
+        if (auto raw = requireFlag(flags, "attenuation")) {
+            auto parsed = safeStof(*raw);
+            if (!parsed || *parsed < 0.0f || *parsed > 100.0f)
+                return CommandRegistry::fail("attenuation must be 0..100 dB");
+            attenuation = *parsed;
+        }
+        const ClipInstanceID clipId(*idOpt);
+        auto& tm = *ctx.trackManager;
+        const ClipInstance* clip = tm.getPlaylistModel().getClip(clipId);
+        if (!clip) return CommandRegistry::fail("no clip with id " + std::string(*idRaw));
+        ClipRenderService service(tm.getSourceManager(), tm.getPatternManager());
+        const auto region = service.resolveClipRegion(*clip, tm.getPlaylistModel().getProjectSampleRate());
+        if (!region.isValid()) return CommandRegistry::fail("this clip has no audio to denoise");
+        auto input = ClipRenderService::extractRegion(*region.buffer, region.startFrame, region.frameCount);
+        if (!input) return CommandRegistry::fail("this clip has no audio to denoise");
+        DenoiseOptions options;
+        options.attenuationDb = attenuation;
+        options.helperPath = denoiseInstalledHelperPath();
+        if (options.helperPath.empty())
+            return CommandRegistry::fail(
+                "Denoise's helper is not installed here. Run Denoise once in the Aestra app (it downloads the helper), "
+                "or set AESTRA_DEEPFILTER_PATH to a deep-filter 0.5.6 executable.");
+        const DenoiseOutcome out = denoiseBuffer(*input, options);
+        if (!out.ok) return CommandRegistry::fail(out.error);
+        return std::make_unique<DenoiseAudioClipCommand>(tm, clipId, out.buffer);
+    });
+
     reg.registerCommand("commit_clip_edits", [](const auto& flags,
                                                 const CommandContext& ctx) -> std::unique_ptr<ICommand> {
         if (!ctx.trackManager) return nullptr;
@@ -451,8 +511,12 @@ void CommandRegistry::initialize() {
         if (!startOpt) return nullptr;
 
         ClipInstanceID clipId(*idOpt);
-        PlaylistLaneID laneId = pm->getLaneId(static_cast<size_t>(*trackOpt));
-        return std::make_unique<MoveClipCommand>(*pm, clipId, *startOpt, laneId);
+        PlaylistLaneID laneId = laneForTrack(*ctx.trackManager, static_cast<size_t>(*trackOpt));
+        auto step = std::make_unique<MacroCommand>("Move Clip"); // the sound goes with the clip, as in the app
+        step->addCommand(std::make_shared<MoveClipCommand>(*pm, clipId, *startOpt, laneId));
+        step->addCommand(std::make_shared<ClipFollowsTrackCommand>(
+            *ctx.trackManager, std::vector<ClipFollowsTrackCommand::Landed>{{clipId, pm->findClipLane(clipId)}}));
+        return step;
     });
 
     reg.registerCommand("duplicate_clip", [](const auto& flags, const CommandContext& ctx) -> std::unique_ptr<ICommand> {
@@ -532,6 +596,12 @@ void CommandRegistry::initialize() {
                                              " (expected sampler or 808)");
             }
         }
+        if (name.empty()) { // named as the Arsenal names one: a unit without a name leaves holes in messages
+            std::vector<std::string> existing;
+            for (const UnitID id : tm->getUnitManager().getAllUnitIDs())
+                if (const auto* unit = tm->getUnitManager().getUnit(id)) existing.push_back(unit->name);
+            name = ArsenalUnitNaming::nextUnitName(type == UnitType::PitchedSampler ? "808 " : "Sampler ", existing);
+        }
         return std::make_unique<AddUnitCommand>(tm->getUnitManager(), name, type);
     });
 
@@ -550,6 +620,14 @@ void CommandRegistry::initialize() {
         std::error_code ec;
         if (!std::filesystem::exists(std::filesystem::path(std::string(*fileRaw)), ec))
             return CommandRegistry::fail("file not found: " + std::string(*fileRaw));
+        // Anything else would replace the unit's sound with silence and answer "ok". The first moment decides; the
+        // full decoder, which knows more formats, is only asked when that fails.
+        std::vector<float> probe;
+        uint32_t rate = 0, channels = 0;
+        const std::string file(*fileRaw);
+        if (!std::filesystem::is_regular_file(std::filesystem::path(file), ec) ||
+            (!decodeAudioPreview(file, probe, rate, channels, 0.05) && !decodeAudioFile(file, probe, rate, channels)))
+            return CommandRegistry::fail("could not read audio from: " + file);
         return std::make_unique<LoadSampleCommand>(tm->getUnitManager(), *unitOpt, std::string(*fileRaw));
     });
 
@@ -763,11 +841,13 @@ void CommandRegistry::initialize() {
             return CommandRegistry::fail("no such MIDI pattern: " + std::string(*patternRaw));
         // The target is a Playlist lane. Permit exactly one append position;
         // mixer insert count is intentionally unrelated.
-        if (static_cast<size_t>(*trackOpt) > tm->getPlaylistModel().getLaneCount())
+        const auto row = laneIndexForTrack(*tm, static_cast<size_t>(*trackOpt));
+        if (!row) return CommandRegistry::fail("track " + std::string(*trackRaw) + " has no playlist lane");
+        if (*row > tm->getPlaylistModel().getLaneCount())
             return CommandRegistry::fail("no such playlist lane: " + std::string(*trackRaw));
 
         return std::make_unique<ArrangePatternCommand>(*tm, patternId,
-                                                       static_cast<size_t>(*trackOpt),
+                                                       *row,
                                                        static_cast<double>(*startOpt));
     });
 
@@ -1135,7 +1215,7 @@ void CommandRegistry::initialize() {
         if (!tm->getPatternManager().getPattern(patternId))
             return CommandRegistry::fail("no such pattern: " + std::string(*patternRaw));
         return std::make_unique<SetPatternLengthCommand>(tm->getPatternManager(), patternId,
-                                                         static_cast<double>(*beatsOpt));
+                                                         static_cast<double>(*beatsOpt), true);
     });
 
     reg.registerCommand("set_note", [parseNoteKey, findNote](const auto& flags, const CommandContext& ctx) -> std::unique_ptr<ICommand> {

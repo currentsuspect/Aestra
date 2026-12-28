@@ -5,6 +5,7 @@
 #include "AestraLog.h"
 #include <algorithm>
 #include <chrono>
+#include <cmath>
 
 namespace AestraUI {
 
@@ -17,7 +18,10 @@ std::string fitText(NUIRenderer& renderer, const std::string& text, float fontSi
     constexpr const char* ellipsis = "...";
     std::string fitted = text;
     while (!fitted.empty() && renderer.measureText(fitted + ellipsis, fontSize).width > maxWidth) {
-        fitted.pop_back();
+        // Drop exactly one whole UTF-8 character ("·" and emoji are multi-byte): cut at the last code point's start.
+        size_t cut = fitted.size() - 1;
+        while (cut > 0 && (static_cast<unsigned char>(fitted[cut]) & 0xC0) == 0x80) --cut;
+        fitted.resize(cut);
     }
     return fitted.empty() ? ellipsis : fitted + ellipsis;
 }
@@ -43,6 +47,25 @@ void UnitNameLabel::setUnitType(Aestra::Audio::UnitType type) {
     repaint();
 }
 
+// Vertical placement from the font's own metrics, centred on this label (which the row centres): the name alone
+// centres its cap height; with the type line, the block from the name's cap line to the type line's baseline is
+// centred. Fixed tops (+3 / +19) left the pair about 2 px low beside the M / S keys.
+float UnitNameLabel::nameLineTop(const NUIRenderer& renderer) const {
+    const auto bounds = getBounds();
+    const float centreY = bounds.y + bounds.height * 0.5f;
+    if (m_compact) return std::round(renderer.calculateOpticalTextY(centreY, kNameSize));
+    const auto nm = renderer.getFontMetrics(kNameSize);
+    const auto tm = renderer.getFontMetrics(kTypeSize);
+    const float capLine = nm.ascent - nm.capHeight; // the name's cap line, below its line top
+    const float baseline = kLineStep + tm.ascent;   // the type line's baseline, below the name's line top
+    return std::round(centreY - (capLine + baseline) * 0.5f);
+}
+
+float UnitNameLabel::nameCapCentreY(const NUIRenderer& renderer) const {
+    const auto nm = renderer.getFontMetrics(kNameSize);
+    return nameLineTop(renderer) + nm.ascent - nm.capHeight * 0.5f;
+}
+
 void UnitNameLabel::onRender(NUIRenderer& renderer) {
     if (m_isRenaming && m_textInput) {
         renderChildren(renderer);
@@ -52,15 +75,38 @@ void UnitNameLabel::onRender(NUIRenderer& renderer) {
     auto& theme = NUIThemeManager::getInstance();
     auto bounds = getBounds();
 
-    const std::string displayName = fitText(renderer, m_unitName.empty() ? "Unit" : m_unitName,
+    const std::string displayName = fitText(renderer, (m_stopped && m_compact ? "Stopped: " : "") + (m_unitName.empty() ? "Unit" : m_unitName),
                                             13.0f, std::max(0.0f, bounds.width - 20.0f));
 
-    renderer.setClipRect(bounds);
+    NUIRect clip = bounds;
+    clip.y = std::max(bounds.y, m_bandTop);
+    clip.height = std::min(bounds.bottom(), m_bandBottom) - clip.y;
+    if (clip.height <= 0.0f) return;
+    renderer.setClipRect(clip);
+
+    const float nameTop = nameLineTop(renderer);
+    const float typeTop = nameTop + kLineStep;
 
     renderer.drawText(displayName,
-                      NUIPoint(bounds.x + 10.0f, bounds.y + 3.0f),
-                      13.0f,
-                      m_ink.set ? m_ink.name : theme.getColor("textPrimary"));
+                      NUIPoint(bounds.x + 10.0f, nameTop),
+                      kNameSize,
+                      m_stopped && m_compact && !m_litRow ? theme.getColor("warning") : m_ink.set ? m_ink.name : theme.getColor("textPrimary"));
+
+    m_restartRect = {};
+    if (m_stopped && !m_compact) {
+        const NUIColor ink = m_litRow && m_ink.set ? m_ink.name : theme.getColor("textPrimary");
+        const float x = bounds.x + 10.0f;
+        renderer.drawText("Stopped", {x, typeTop}, kTypeSize, m_litRow ? ink : theme.getColor("warning"));
+        const float dotX = x + renderer.measureText("Stopped ", kTypeSize).width;
+        renderer.drawText("\xc2\xb7", {dotX, typeTop}, kTypeSize, ink);
+        const float wordX = dotX + renderer.measureText("\xc2\xb7", kTypeSize).width + 6.0f; // room for the pill under the pointer
+        const float wordW = renderer.measureText("Restart", kTypeSize).width;
+        m_restartRect = {wordX - 4.0f, typeTop - 2.0f, wordW + 8.0f, kTypeSize + 6.0f};
+        if (m_restartHot) renderer.fillRoundedRect(m_restartRect, m_restartRect.height * 0.5f, ink.withAlpha(0.18f));
+        renderer.drawText("Restart", {wordX, typeTop}, kTypeSize, ink);
+        renderer.clearClipRect();
+        return;
+    }
 
     if (m_compact) {
         // Compact representation: name only. The type line returns at Full
@@ -90,15 +136,19 @@ void UnitNameLabel::onRender(NUIRenderer& renderer) {
     }
 
     renderer.drawText(typeLabel,
-                      NUIPoint(bounds.x + 10.0f, bounds.y + 19.0f),
-                      10.0f,
+                      NUIPoint(bounds.x + 10.0f, typeTop),
+                      kTypeSize,
                       m_ink.set ? m_ink.kind : theme.getColor("textSecondary"));
     if (m_role.known()) {
         // The role follows the type: "Sampler · Drums · Kick". Read from the name it is quiet; chosen by the user it
         // is a little brighter, so a guess and a decision never look the same.
-        const float typeW = renderer.measureText(typeLabel + "  ", 10.0f).width;
-        renderer.drawText("\xc2\xb7 " + Aestra::Audio::roleLabel(m_role),
-                          NUIPoint(bounds.x + 10.0f + typeW, bounds.y + 19.0f), 10.0f,
+        // One space before the dot, as between the role's own parts (two spaces here made the first gap wider).
+        const float typeW = renderer.measureText(typeLabel + " ", kTypeSize).width;
+        // Same right margin as the name: the line ends in "..." instead of running under the M key.
+        const std::string role = fitText(renderer, "\xc2\xb7 " + Aestra::Audio::roleLabel(m_role), kTypeSize,
+                                         std::max(0.0f, bounds.width - 20.0f - typeW));
+        renderer.drawText(role,
+                          NUIPoint(bounds.x + 10.0f + typeW, typeTop), kTypeSize,
                           m_role.source == Aestra::Audio::RoleSource::User ? (m_ink.set ? m_ink.kind : theme.getColor("textSecondary")) : (m_ink.set ? m_ink.kindGuess : theme.getColor("textMuted")));
     }
     renderer.clearClipRect();
@@ -110,8 +160,18 @@ bool UnitNameLabel::onMouseEvent(const NUIMouseEvent& event) {
             return true;
     }
 
+    const bool hot = !m_restartRect.isEmpty() && m_restartRect.contains(event.position);
+    if (hot != m_restartHot) {
+        m_restartHot = hot;
+        repaint();
+    }
     if (!containsPoint(event.position))
         return false;
+
+    if (hot && event.pressed && event.button == NUIMouseButton::Left) {
+        if (m_onRestart) m_onRestart();
+        return true;
+    }
 
     if (event.pressed && event.button == NUIMouseButton::Left) {
         auto now = std::chrono::steady_clock::now();

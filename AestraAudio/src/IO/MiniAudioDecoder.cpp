@@ -13,6 +13,7 @@
 #include <cstring>
 #include <fstream>
 #include <limits>
+#include <new>
 
 #ifdef _WIN32
 #include <mfapi.h>
@@ -26,9 +27,10 @@ namespace Aestra {
 namespace Audio {
 
 namespace {
-// ~192 MB at float32: enough for several minutes of stereo/96 kHz audio while
-// keeping corrupt length reports from forcing multi-GB allocations.
-constexpr size_t kMaxDecodedSamples = 48000000;
+// Half an hour of stereo at 48 kHz (34 minutes at 44.1), so full mixes and long takes load. The old 48M refused anything
+// past nine minutes. ~720 MB at float32 while decoding, half that once compacted to 16-bit; memory fills as the file is
+// read (loadWithMiniAudio), so a header that lies about its length does not cost that much.
+constexpr size_t kMaxDecodedSamples = 180000000;
 
 void downmixToStereoImpl(const std::vector<float>& input, uint32_t inChannels, std::vector<float>& output) {
     if (inChannels == 0)
@@ -268,6 +270,12 @@ bool loadWithMediaFoundation(const std::string& filePath, std::vector<float>& au
         PropVariantClear(&var);
     }
 
+    // The same limit as loadWithMiniAudio, counted as stereo: a file it refused for length would otherwise be read here
+    // whole. Refused up front from the stated duration (100 ns units); the loop below holds the limit if that is absent.
+    const size_t maxDecoded = kMaxDecodedSamples / std::max<UINT32>(ch, 2) * ch;
+    if (maxFrames == 0 && static_cast<double>(duration) * 1e-7 * sr * ch > static_cast<double>(maxDecoded))
+        return false;
+
     audioData.clear();
     while (true) {
         DWORD flags = 0;
@@ -296,6 +304,11 @@ bool loadWithMediaFoundation(const std::string& filePath, std::vector<float>& au
             }
 
             size_t prev = audioData.size();
+            if (maxFrames == 0 && prev + samplesToCopy > maxDecoded) {
+                buf->Unlock();
+                std::vector<float>().swap(audioData);
+                return false;
+            }
             audioData.resize(prev + samplesToCopy);
             std::memcpy(audioData.data() + prev, data, samplesToCopy * sizeof(float));
             buf->Unlock();
@@ -371,7 +384,13 @@ bool loadWithMiniAudio(const std::string& filePath, std::vector<float>& audioDat
         ma_decoder_uninit(&decoder);
         return false;
     }
-    audioData.resize(sampleCount);
+    audioData.clear();
+    try {
+        audioData.reserve(sampleCount); // address space only: pages are touched as they are decoded below
+    } catch (const std::bad_alloc&) {
+        ma_decoder_uninit(&decoder);
+        return false;
+    }
 
     ma_uint64 totalRead = 0;
     const ma_uint64 chunkSize = 4096 * 4; // Read in chunks to report progress
@@ -379,6 +398,7 @@ bool loadWithMiniAudio(const std::string& filePath, std::vector<float>& audioDat
     while (totalRead < len) {
         ma_uint64 toRead = std::min(chunkSize, len - totalRead);
         ma_uint64 framesRead = 0;
+        audioData.resize(static_cast<size_t>(totalRead + toRead) * decoder.outputChannels); // never past the reserve
         if (ma_decoder_read_pcm_frames(&decoder, audioData.data() + (totalRead * decoder.outputChannels), toRead,
                                        &framesRead) != MA_SUCCESS)
             break;
@@ -394,7 +414,7 @@ bool loadWithMiniAudio(const std::string& filePath, std::vector<float>& audioDat
     sampleRate = decoder.outputSampleRate;
     numChannels = decoder.outputChannels;
     ma_decoder_uninit(&decoder);
-    if (totalRead != len)
+    if (audioData.size() != static_cast<size_t>(totalRead) * numChannels)
         audioData.resize(static_cast<size_t>(totalRead) * numChannels);
     if (progressCallback)
         progressCallback(1.0f);

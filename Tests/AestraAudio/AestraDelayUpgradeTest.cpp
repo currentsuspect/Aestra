@@ -143,6 +143,72 @@ bool testPingPongSustainedInputDoesNotAccumulateLeft() {
     return true;
 }
 
+// Owner's pick, 22 Dec 2026: "even pairs". The first echo is on the left wherever the hit falls (it used to depend on a
+// clock that ran on its own), the second on the right at the same level, and the next pair is quieter.
+bool testPingPongPairsStartLeftWheneverTheHitFalls() {
+    for (const size_t at : {size_t{0}, size_t{300}, size_t{500}, size_t{777}, size_t{1300}}) {
+        AestraDelay delay;
+        delay.initialize(48000.0, 512);
+        delay.setParameter(AestraDelay::kTime, 0.0f); // 480 samples
+        delay.setParameter(AestraDelay::kFeedback, 0.5f);
+        delay.setParameter(AestraDelay::kDamping, 0.0f);
+        delay.setParameter(AestraDelay::kStereoMode, 1.0f);
+        delay.setParameter(AestraDelay::kMix, 1.0f);
+        delay.activate();
+        std::vector<float> in(4096, 0.0f);
+        in[at] = 1.0f;
+        const auto out = processStereo(delay, in, in);
+        const float first = out.left[at + 480], second = out.right[at + 960], third = out.left[at + 1440];
+        if (first < 0.7f || first < 3.0f * out.right[at + 480] || second < 3.0f * out.left[at + 960] ||
+            std::abs(second - first) > 0.05f * first || std::abs(third / first - 0.475f * 0.475f) > 0.02f) {
+            std::cerr << "Ping-pong hit at " << at << ": first " << first << ", second " << second << ", third " << third
+                      << "\n";
+            return false;
+        }
+    }
+    return true;
+}
+
+bool testPingPongDoesNotCutHeldNotes() {
+    AestraDelay delay;
+    delay.initialize(48000.0, 512);
+    delay.setParameter(AestraDelay::kTime, 0.1f);
+    delay.setParameter(AestraDelay::kFeedback, 0.0f);
+    delay.setParameter(AestraDelay::kStereoMode, 1.0f);
+    delay.setParameter(AestraDelay::kMix, 1.0f);
+    delay.activate();
+    std::vector<float> in(48000 * 2);
+    constexpr float step = 2.0f * 3.14159265358979323846f * 210.0f / 48000.0f;
+    for (size_t i = 0; i < in.size(); ++i)
+        in[i] = 0.5f * std::sin(static_cast<float>(i) * step);
+    const auto out = processStereo(delay, in, in);
+    float jump = 0.0f;
+    for (size_t i = 24001; i < in.size(); ++i)
+        jump = std::max({jump, std::abs(out.left[i] - out.left[i - 1]), std::abs(out.right[i] - out.right[i - 1])});
+    if (jump > 0.5f * step * 1.2f) { // 1.2: the two sides overlap through the bleed
+        std::cerr << "A held note jumps by " << jump << ", its own steepest step is " << 0.5f * step << "\n";
+        return false;
+    }
+    return true;
+}
+
+bool testTailCoversTheFirstEcho() {
+    for (const float pingPong : {0.0f, 1.0f}) {
+        AestraDelay delay;
+        delay.initialize(48000.0, 512);
+        delay.setParameter(AestraDelay::kTime, 0.0f);
+        delay.setParameter(AestraDelay::kFeedback, 0.0f);
+        delay.setParameter(AestraDelay::kStereoMode, pingPong);
+        delay.activate();
+        const uint32_t needed = pingPong > 0.5f ? 960u : 480u;
+        if (delay.getTailSamples() < needed) {
+            std::cerr << "Tail " << delay.getTailSamples() << " ends before the echo at " << needed << "\n";
+            return false;
+        }
+    }
+    return true;
+}
+
 bool testHighFeedbackStaysFinite() {
     AestraDelay delay;
     delay.initialize(48000.0, 512);
@@ -378,6 +444,25 @@ bool testNonFiniteAudioIsContained() {
     return true;
 }
 
+// Owner, 2026-12-22: "moving time shifts the whole thing that I'm trying to delay instead of creating a copy". A new Delay
+// started at 100% Mix, which is the echo without the sound. A fresh one must leave the sound where it is, loudest.
+bool testAFreshDelayAddsACopy() {
+    AestraDelay delay;
+    delay.initialize(48000.0, 512);
+    delay.setParameter(AestraDelay::kTime, 0.05f); // ~110 ms
+    delay.activate();
+    std::vector<float> in(24000, 0.0f);
+    in[0] = 1.0f;
+    const auto out = processStereo(delay, in, in);
+    const float sound = std::abs(out.left[0]);
+    const float echo = std::abs(out.left[peakIndexInRange(out.left, 1000, 24000)]);
+    if (sound < 0.5f || echo < 0.1f || echo >= sound) {
+        std::cerr << "A fresh Delay should keep the sound and add a quieter copy. sound=" << sound << " echo=" << echo << "\n";
+        return false;
+    }
+    return true;
+}
+
 bool testDryPathIsNotSaturatedAtZeroMix() {
     AestraDelay delay;
     delay.initialize(48000.0, 512);
@@ -491,7 +576,7 @@ bool testPreResetStateIsRejected() {
     // And the rejected load must leave the plugin at its declared defaults, not
     // carrying the values that were in the rejected blob.
     if (std::abs(delay.getParameter(AestraDelay::kTime) - 0.25f) > 1.0e-6f ||
-        std::abs(delay.getParameter(AestraDelay::kMix) - 1.0f) > 1.0e-6f) {
+        std::abs(delay.getParameter(AestraDelay::kMix) - 0.3f) > 1.0e-6f) {
         std::cerr << "A rejected blob still mutated parameters. time="
                   << delay.getParameter(AestraDelay::kTime) << " mix=" << delay.getParameter(AestraDelay::kMix)
                   << "\n";
@@ -504,11 +589,19 @@ bool testPreResetStateIsRejected() {
 
 int main() {
     std::cout << "AestraDelay Upgrade Tests\n";
+    if (!testAFreshDelayAddsACopy())
+        return 1;
     if (!testSyncedEighthAt120Bpm())
         return 1;
     if (!testPingPongAlternates())
         return 1;
     if (!testPingPongSustainedInputDoesNotAccumulateLeft())
+        return 1;
+    if (!testPingPongPairsStartLeftWheneverTheHitFalls())
+        return 1;
+    if (!testPingPongDoesNotCutHeldNotes())
+        return 1;
+    if (!testTailCoversTheFirstEcho())
         return 1;
     if (!testHighFeedbackStaysFinite())
         return 1;

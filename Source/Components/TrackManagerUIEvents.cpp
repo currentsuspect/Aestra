@@ -29,6 +29,8 @@
 #include <cmath>
 #include <map>
 #include <memory>
+#include <tuple>
+#include <utility>
 
 #include "TrackManagerUIInternal.h"
 
@@ -54,6 +56,10 @@ bool TrackManagerUI::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
     // both strand a gesture.
     if (m_marquee.active()) {
         return handleSelectionBoxMouse(event, localPos);
+    }
+    if (m_stroke.active) { // Stretch, Brush, Slip or Erase under way: the same rule
+        continueClipToolStroke(event);
+        return true;
     }
     // An open track rename takes its own clicks; a press elsewhere commits it and goes on as usual.
     if (m_trackRename.onMouseEvent(event)) {
@@ -81,14 +87,14 @@ bool TrackManagerUI::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
     if (handleFoldedRowMouse(event))
         return true; // V82-T2: "show" / "hide" on the folded empty tracks
 
-    // Fix for "Sticky Drag": Route events to any track that is currently dragging automation
+    // Fix for "Sticky Drag": Route events to any track that is currently dragging automation or a fade
     // regardless of whether the mouse is inside its bounds.
     for (auto& track : m_trackUIComponents) {
         if (!track || !track->isVisible())
             continue;
 
-        // If track is in the middle of an automation drag operation, force-feed it the event
-        if (track->isDraggingAutomation()) {
+        // If track is in the middle of such a drag, force-feed it the event
+        if (track->isDraggingAutomation() || track->isDraggingFade()) {
             // Pass event with global coordinates since TrackUIComponent expects global coords
             if (track->onMouseEvent(event))
                 return true;
@@ -123,12 +129,18 @@ bool TrackManagerUI::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
     updateToolbarBounds();
 
     updateToolbarHover(event);
+    updateLoopHandleHover(localPos, timelineGridStartX(
+        0.0f, AestraUI::NUIThemeManager::getInstance().getLayoutDimensions().trackControlsWidth));
 
     if (m_addTrackBtn && m_addTrackBtn->onMouseEvent(event)) {
         return true;
     }
 
     if (handleContextMenuMouse(event)) {
+        return true;
+    }
+
+    if (handleClipToolMouse(event)) {
         return true;
     }
 
@@ -176,6 +188,17 @@ bool TrackManagerUI::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
             return true;
         }
         updateInstantClipDrag(event.position);
+        return true;
+    }
+
+    if (beginClipToolStroke(event)) {
+        return true;
+    }
+
+    // Inside the selected stretch a right-click is about the time. It comes before the clips, whose plain right-click
+    // deletes them.
+    if (event.pressed && event.button == AestraUI::NUIMouseButton::Right && localPos.y >= kTimelineTimeBandHeight &&
+        openTimeMenu(event.position)) {
         return true;
     }
 
@@ -310,6 +333,7 @@ void TrackManagerUI::updateToolbarHover(const AestraUI::NUIMouseEvent& event) {
         bool oldFollowHovered = m_followPlayheadHovered;
         const bool oldMuteHovered = m_muteToolHovered;
         const bool oldBoardHovered = m_muteToolHovered || m_snapHovered || m_fitSongHovered;
+        const bool oldSnapHovered = m_snapHovered, oldFitHovered = m_fitSongHovered;
         m_muteToolHovered = m_muteToolBounds.contains(event.position);
         m_snapHovered = m_snapBounds.contains(event.position);
         m_fitSongHovered = m_fitSongBounds.contains(event.position);
@@ -324,26 +348,32 @@ void TrackManagerUI::updateToolbarHover(const AestraUI::NUIMouseEvent& event) {
 
         // Toolbar Tooltips
         bool anyToolbarHovered = m_menuHovered || m_selectToolHovered || m_splitToolHovered ||
-                                 m_multiSelectToolHovered || m_paintToolHovered || m_followPlayheadHovered || m_muteToolHovered;
+                                 m_multiSelectToolHovered || m_paintToolHovered || m_followPlayheadHovered || m_muteToolHovered ||
+                                 m_snapHovered || m_fitSongHovered;
         bool anyOldHovered = oldMenuHovered || oldSelectHovered || oldSplitHovered ||
-                             oldMultiSelectHovered || oldPaintHovered || oldFollowHovered || oldMuteHovered;
+                             oldMultiSelectHovered || oldPaintHovered || oldFollowHovered || oldMuteHovered ||
+                             oldSnapHovered || oldFitHovered;
 
-        if (m_toolbarBounds.contains(event.position) && anyToolbarHovered) {
+        if (anyToolbarHovered) {
             std::string tooltipText;
             if (m_menuHovered && !oldMenuHovered)
-                tooltipText = "Menu";
+                tooltipText = "Timeline menu\nLoop, snap and Audition";
             else if (m_selectToolHovered && !oldSelectHovered)
-                tooltipText = "Select (1)";
+                tooltipText = "Select (1)\nPick, move and trim clips";
             else if (m_splitToolHovered && !oldSplitHovered)
-                tooltipText = "Split (3): click a clip to cut it at the line";
+                tooltipText = "Split (3)\nClick a clip to cut it at the line";
             else if (m_muteToolHovered && !oldMuteHovered)
-                tooltipText = "Mute (4): click a clip to silence it (drag to sweep); Alt+click works with any tool";
+                tooltipText = "Mute (4)\nClick or sweep clips to silence them; Alt+Click with any tool";
             else if (m_multiSelectToolHovered && !oldMultiSelectHovered)
-                tooltipText = "Multi-Select Tool";
+                tooltipText = "Multi-select tool";
             else if (m_paintToolHovered && !oldPaintHovered)
-                tooltipText = "Draw (2): click empty grid to stamp the copied clip";
+                tooltipText = "Draw (2)\nClick the grid to place the copied clip once";
             else if (m_followPlayheadHovered && !oldFollowHovered)
-                tooltipText = "Follow Playhead";
+                tooltipText = "Follow playhead\nThe view moves with the song; right-click to choose how";
+            else if (m_snapHovered && !oldSnapHovered)
+                tooltipText = "Snap\nThe grid that clips and edits line up to";
+            else if (m_fitSongHovered && !oldFitHovered)
+                tooltipText = "Fit song\nZoom so the whole song is in view";
             if (!tooltipText.empty()) {
                 AestraUI::NUIComponent::showRemoteTooltip(tooltipText, event.position, this);
             }
@@ -586,6 +616,7 @@ void TrackManagerUI::clearRulerSelection() {
     // selection must not quietly change what plays.
     m_hasRulerSelection = false;
     m_isDraggingRulerSelection = false;
+    m_minimapSelectionBeatRange = {}; // the overview shows a highlight exactly when the grid does
     invalidateCache();
 }
 
@@ -721,7 +752,7 @@ bool TrackManagerUI::handleRulerPress(const AestraUI::NUIMouseEvent& event, cons
     // scrub, selection, and click-seek remain confined to right of that edge.
     const bool inRulerRow =
         localPos.y >= kTimelineRulerTop && localPos.y < kTimelineTimeBandHeight;
-    if (isInRuler || (inRulerRow && m_hasRulerSelection)) {
+    if (isInRuler || (inRulerRow && m_loopEnabled)) {
         auto& themeManager = AestraUI::NUIThemeManager::getInstance();
         const auto& layout = themeManager.getLayoutDimensions();
         float controlAreaWidth = layout.trackControlsWidth;
@@ -730,16 +761,23 @@ bool TrackManagerUI::handleRulerPress(const AestraUI::NUIMouseEvent& event, cons
         // === LOOP MARKER INTERACTION (highest priority) ===
         // Hover tracking lives in tryBeginLoopHandleDrag so the pre-toolbar
         // dispatch path and this path share one hit-test/grab contract.
-        if (m_hasRulerSelection) {
-            updateLoopHandleHover(localPos, gridStartX);
-            if (tryBeginLoopHandleDrag(event, localPos)) {
-                return true;
-            }
+        updateLoopHandleHover(localPos, gridStartX);
+        if (tryBeginLoopHandleDrag(event, localPos)) {
+            return true;
         }
         // Corner dead zone: only marker hover/grab (handled above) is allowed
         // here — a click in the toolbar cell's empty remainder must never seek.
         if (!isInRuler) {
             return false;
+        }
+
+        // The middle of the loop's bar takes the whole loop with it, and the selection too.
+        if (m_hoveringLoopBody && event.pressed && event.button == AestraUI::NUIMouseButton::Left &&
+            !(event.modifiers & AestraUI::NUIModifiers::Ctrl)) {
+            m_loopMove = LoopMove{(localPos.x - gridStartX + m_timelineScrollOffset) / m_pixelsPerBeat, m_loopStartBeat, m_loopEndBeat};
+            updateSelectionLoopRegion(m_loopStartBeat, m_loopEndBeat); // taken hold of: it is what is selected now
+            invalidateCache();
+            return true;
         }
 
         // Right-click or Ctrl+Left-click starts ruler selection for looping
@@ -756,6 +794,8 @@ bool TrackManagerUI::handleRulerPress(const AestraUI::NUIMouseEvent& event, cons
         if (isSelectionClick) {
             // Start ruler selection
             m_isDraggingRulerSelection = true;
+            m_selectionBeforePress.reset();
+            if (m_hasRulerSelection) m_selectionBeforePress = getSelectionBeatRange();
 
             float gridStartX = controlAreaWidth + kTimelineGridInsetX;
 
@@ -805,30 +845,36 @@ bool TrackManagerUI::handleRulerPress(const AestraUI::NUIMouseEvent& event, cons
 
 // Shared loop-handle hit test. Returns true when localPos sits inside a
 // handle's grab zone; hitStart reports which one. Pure — no state mutation.
-bool TrackManagerUI::hitLoopHandle(const AestraUI::NUIPoint& localPos, float gridStartX, bool& hitStart) const {
+// A handle is live exactly where and when it is drawn: in the loop lane, while a loop shows. It used to answer over the
+// whole ruler, so a press on a bar number beside a loop end moved the loop, and to go dead once the ruler zone was
+// cleared, though the loop still ran.
+bool TrackManagerUI::hitLoopHandle(const AestraUI::NUIPoint& localPos, float gridStartX, bool& hitStart, bool& onBody) const {
+    onBody = false;
+    if (!m_loopEnabled || m_loopEndBeat <= m_loopStartBeat || localPos.y < kTimelineRulerTop ||
+        localPos.y >= kTimelineRulerTop + kTimelineLoopLaneHeight) {
+        return false;
+    }
     const float loopStartX =
         gridStartX + (static_cast<float>(m_loopStartBeat) * m_pixelsPerBeat) - m_timelineScrollOffset;
     const float loopEndX =
         gridStartX + (static_cast<float>(m_loopEndBeat) * m_pixelsPerBeat) - m_timelineScrollOffset;
 
-    constexpr float hitZone = 12.0f; // Hit zone around markers
-    const bool nearLoopStart = std::abs(localPos.x - loopStartX) < hitZone;
-    const bool nearLoopEnd = std::abs(localPos.x - loopEndX) < hitZone;
-    if (nearLoopStart == nearLoopEnd) {
-        return false; // neither zone, or ambiguous double overlap
-    }
-    hitStart = nearLoopStart;
-    return true;
+    const auto part = AestraUI::SpanTool::hit(localPos.x, loopStartX, loopEndX);
+    hitStart = part == AestraUI::SpanTool::Part::Start;
+    onBody = part == AestraUI::SpanTool::Part::Body;
+    return hitStart || part == AestraUI::SpanTool::Part::End;
 }
 
 void TrackManagerUI::updateLoopHandleHover(const AestraUI::NUIPoint& localPos, float gridStartX) {
-    bool hitStart = false;
-    const bool hit = hitLoopHandle(localPos, gridStartX, hitStart);
+    bool hitStart = false, onBody = false;
+    const bool hit = hitLoopHandle(localPos, gridStartX, hitStart, onBody);
+    const bool wasHoveringBody = m_hoveringLoopBody;
+    m_hoveringLoopBody = onBody && localPos.x >= gridStartX;
     const bool wasHoveringStart = m_hoveringLoopStart;
     const bool wasHoveringEnd = m_hoveringLoopEnd;
     m_hoveringLoopStart = hit && hitStart;
     m_hoveringLoopEnd = hit && !hitStart;
-    if (wasHoveringStart != m_hoveringLoopStart || wasHoveringEnd != m_hoveringLoopEnd) {
+    if (wasHoveringStart != m_hoveringLoopStart || wasHoveringEnd != m_hoveringLoopEnd || wasHoveringBody != m_hoveringLoopBody) {
         invalidateCache(); // Hover state changed
     }
 }
@@ -840,10 +886,7 @@ bool TrackManagerUI::tryBeginLoopHandleDrag(const AestraUI::NUIMouseEvent& event
     if (!event.pressed || event.button != AestraUI::NUIMouseButton::Left) {
         return false;
     }
-    if (!m_playlistVisible || !m_hasRulerSelection) {
-        return false;
-    }
-    if (localPos.y < kTimelineRulerTop || localPos.y >= kTimelineTimeBandHeight) {
+    if (!m_playlistVisible) {
         return false;
     }
 
@@ -853,8 +896,8 @@ bool TrackManagerUI::tryBeginLoopHandleDrag(const AestraUI::NUIMouseEvent& event
 
     updateLoopHandleHover(localPos, gridStartX);
 
-    bool hitStart = false;
-    if (!hitLoopHandle(localPos, gridStartX, hitStart)) {
+    bool hitStart = false, onBody = false;
+    if (!hitLoopHandle(localPos, gridStartX, hitStart, onBody)) {
         return false;
     }
     if (hitStart) {
@@ -903,11 +946,24 @@ bool TrackManagerUI::handleRulerSelectionDrag(const AestraUI::NUIMouseEvent& eve
                 double selEndBeat = std::max(m_rulerSelectionStartBeat, m_rulerSelectionEndBeat);
 
                 selectLoopRange(selStartBeat, selEndBeat);
+                clearClipSelection(); // the stretch is what is selected now: Copy and Cut act on it
+                selectClip(ClipInstanceID{});
 
                 Log::info("[TrackManagerUI] Ruler selection: " + std::to_string(selStartBeat) + " to " +
                           std::to_string(selEndBeat) + " beats");
+            } else if (event.button == AestraUI::NUIMouseButton::Left) {
+                // Ctrl+click without a drag: only a right click or Esc clears (owner, 27 Dec 2026).
+                if (const auto had = std::exchange(m_selectionBeforePress, std::nullopt)) {
+                    std::tie(m_rulerSelectionStartBeat, m_rulerSelectionEndBeat) = *had;
+                    m_hasRulerSelection = true;
+                }
+            } else if (const auto had = std::exchange(m_selectionBeforePress, std::nullopt);
+                       had && positionInBeats >= had->first && positionInBeats <= had->second) {
+                // A right-click on the selection itself asks what to do with it.
+                updateSelectionLoopRegion(had->first, had->second);
+                openTimeMenu(event.position);
             } else {
-                // Click without drag - clear selection and disable loop
+                // Right click without drag - clear selection and disable loop
                 clearLoopRange();
             }
 
@@ -920,6 +976,21 @@ bool TrackManagerUI::handleRulerSelectionDrag(const AestraUI::NUIMouseEvent& eve
 }
 
 bool TrackManagerUI::handleLoopMarkerDrag(const AestraUI::NUIMouseEvent& event, const AestraUI::NUIPoint& localPos) {
+    if (m_loopMove) {
+        const float gridStartX =
+            AestraUI::NUIThemeManager::getInstance().getLayoutDimensions().trackControlsWidth + kTimelineGridInsetX;
+        moveLoopTo(localPos.x - gridStartX);
+        if (event.released && event.button == AestraUI::NUIMouseButton::Left) {
+            const bool moved = m_loopStartBeat != m_loopMove->startBeat;
+            m_loopMove.reset();
+            if (moved) {
+                m_loopPreset = TimelineLoopPreset::Selection;
+                if (m_onLoopPresetChanged) m_onLoopPresetChanged(timelineLoopPresetId(TimelineLoopPreset::Selection));
+            }
+            invalidateCache();
+        }
+        return true;
+    }
     // Handle loop marker dragging
     if (m_isDraggingLoopStart || m_isDraggingLoopEnd) {
         auto& themeManager = AestraUI::NUIThemeManager::getInstance();
@@ -1046,6 +1117,91 @@ bool TrackManagerUI::handleSplitToolClick(const AestraUI::NUIMouseEvent& event, 
     }
     return false;
 }
+// Prompt 1 B: Delete for automation points / a selected automation clip.
+// Every automation row (or a component in Automation playlist mode) whose
+// lane holds a selection deletes it; each lane's deletion is one undo step
+// (EditAutomationCurvesCommand is per-lane, as every automation edit is).
+// A lane appears once here even when its track row is also in the list.
+bool TrackManagerUI::deleteSelectedAutomation() {
+    std::vector<PlaylistLaneID> handled;
+    bool any = false;
+    for (const auto& component : m_trackUIComponents) {
+        if (!component || !(component->isAutomationRow() || component->getPlaylistMode() == PlaylistMode::Automation))
+            continue;
+        const PlaylistLaneID laneId = component->getLaneId();
+        if (std::find(handled.begin(), handled.end(), laneId) != handled.end())
+            continue;
+        handled.push_back(laneId);
+        any = component->deleteSelectedAutomation() || any;
+    }
+    return any;
+}
+
+// Prompt 1 H: Escape clears the automation point selection (nothing else;
+// the clip-selection Escape below still owns its own press afterwards).
+bool TrackManagerUI::clearSelectedAutomationPointSelection() {
+    std::vector<PlaylistLaneID> handled;
+    bool any = false;
+    for (const auto& component : m_trackUIComponents) {
+        if (!component || !(component->isAutomationRow() || component->getPlaylistMode() == PlaylistMode::Automation))
+            continue;
+        const PlaylistLaneID laneId = component->getLaneId();
+        if (std::find(handled.begin(), handled.end(), laneId) != handled.end())
+            continue;
+        handled.push_back(laneId);
+        any = component->clearSelectedAutomationPoints() || any;
+    }
+    return any;
+}
+
+bool TrackManagerUI::toggleSoloOrArmOfSelectedTracks(bool arm) {
+    if (m_selectedTracks.empty())
+        return false;
+    // A solo can refresh the rows, so walk a copy and skip any row that is no longer selected. A track and its
+    // automation row share one lane: touch each lane once, and take the first row's flip as the target so a mixed
+    // selection ends up all the same.
+    const std::vector<TrackUIComponent*> picked(m_selectedTracks.begin(), m_selectedTracks.end());
+    std::unordered_set<std::string> doneLanes;
+    std::optional<bool> target;
+    for (TrackUIComponent* track : picked) {
+        if (m_selectedTracks.count(track) == 0 || !doneLanes.insert(track->getLaneId().toString()).second)
+            continue;
+        const bool now = arm ? track->isArmToggled() : track->isSoloToggled();
+        if (!target)
+            target = !now;
+        if (now != *target)
+            arm ? track->toggleArmFromKey() : track->toggleSoloFromKey();
+    }
+    // A track row and its automation row share a lane, and either can be the selected one: bring every row on those
+    // lanes to the state the model now holds, so the visible buttons agree with what the key just did.
+    for (auto& row : m_trackUIComponents) {
+        if (row && doneLanes.count(row->getLaneId().toString()) != 0)
+            row->updateUI();
+    }
+    return true;
+}
+
+bool TrackManagerUI::openSelectedClipInEditor() {
+    ClipInstanceID clipId = m_selectedClipId;
+    if (!clipId.isValid() && m_clipSelection.size() == 1)
+        clipId = m_clipSelection.anchor();
+    if (!clipId.isValid() || !m_trackManager)
+        return false;
+    const ClipInstance* clip = m_trackManager->getPlaylistModel().getClip(clipId);
+    const auto* pattern = clip ? m_trackManager->getPatternManager().getPattern(clip->patternId) : nullptr;
+    if (!pattern)
+        return false;
+    if (pattern->isMidi() && m_onOpenPatternInPianoRoll) {
+        m_onOpenPatternInPianoRoll(clip->patternId, clip->startBeat);
+        return true;
+    }
+    if (pattern->isAudio() && m_onOpenAudioClipEditor) {
+        m_onOpenAudioClipEditor(clipId);
+        return true;
+    }
+    return false;
+}
+
 bool TrackManagerUI::onKeyEvent(const AestraUI::NUIKeyEvent& event) {
     if (event.pressed) {
         // Hotkey 'A' opens or closes the selected tracks' automation rows (V82-T1)
@@ -1084,6 +1240,24 @@ bool TrackManagerUI::onKeyEvent(const AestraUI::NUIKeyEvent& event) {
             return true;
         }
 
+        // S solos and O arms the selected tracks, as their header buttons do. Alone, and not while computer-keyboard
+        // notes own the letters (S and O are notes then).
+        const bool plainKey = !(event.modifiers & (AestraUI::NUIModifiers::Ctrl | AestraUI::NUIModifiers::Alt |
+                                                   AestraUI::NUIModifiers::Shift | AestraUI::NUIModifiers::Super));
+        const bool letterKey = event.keyCode == AestraUI::NUIKeyCode::S || event.keyCode == AestraUI::NUIKeyCode::O;
+        if (plainKey && letterKey && !(m_letterKeysTaken && m_letterKeysTaken())) {
+            // A held key repeats: the first press already flipped the selection, so a repeat is swallowed, not re-run.
+            if (event.repeat)
+                return !m_selectedTracks.empty();
+            if (toggleSoloOrArmOfSelectedTracks(event.keyCode == AestraUI::NUIKeyCode::O))
+                return true;
+        }
+
+        // Enter opens the selected clip in its editor (the clip menu's Enter row).
+        if (plainKey && event.keyCode == AestraUI::NUIKeyCode::Enter && openSelectedClipInEditor()) {
+            return true;
+        }
+
         // Tool shortcuts
         if (event.keyCode == AestraUI::NUIKeyCode::Num1) {
             setCurrentTool(PlaylistTool::Select);
@@ -1099,6 +1273,23 @@ bool TrackManagerUI::onKeyEvent(const AestraUI::NUIKeyEvent& event) {
         }
         if (event.keyCode == AestraUI::NUIKeyCode::Num4) {
             setCurrentTool(PlaylistTool::Mute);
+            return true;
+        }
+        // The strip's tools, left to right.
+        if (event.keyCode == AestraUI::NUIKeyCode::Num5) {
+            setCurrentTool(PlaylistTool::Stretch);
+            return true;
+        }
+        if (event.keyCode == AestraUI::NUIKeyCode::Num6) {
+            setCurrentTool(PlaylistTool::Brush);
+            return true;
+        }
+        if (event.keyCode == AestraUI::NUIKeyCode::Num7) {
+            setCurrentTool(PlaylistTool::Slip);
+            return true;
+        }
+        if (event.keyCode == AestraUI::NUIKeyCode::Num8) {
+            setCurrentTool(PlaylistTool::Erase);
             return true;
         }
 
@@ -1117,6 +1308,28 @@ bool TrackManagerUI::onKeyEvent(const AestraUI::NUIKeyEvent& event) {
             return true;
         }
 
+        // Prompt 1 B: automation points, else a selected automation clip.
+        // After the marker and timeline-clip branches above, whose behaviour
+        // outside Automation mode this leaves exactly as it was; reaching
+        // here means no clip or marker owns the key (a point click clears the
+        // clip selection, so the automation selection is the live one).
+        if ((event.keyCode == AestraUI::NUIKeyCode::Delete || event.keyCode == AestraUI::NUIKeyCode::Backspace) &&
+            deleteSelectedAutomation()) {
+            return true;
+        }
+
+        // Last in line: the selected tracks. A held key must not run on from a clip delete into its track.
+        if ((event.keyCode == AestraUI::NUIKeyCode::Delete || event.keyCode == AestraUI::NUIKeyCode::Backspace) &&
+            !event.repeat && deleteSelectedTracks()) {
+            return true;
+        }
+
+        // Esc drops a clip tool's gesture: nothing it was about to do is done.
+        if (event.keyCode == AestraUI::NUIKeyCode::Escape && m_stroke.active) {
+            endClipToolStroke(false);
+            return true;
+        }
+
         // Esc mid-drag cancels the marker's move: the chip goes back and nothing is committed.
         if (event.keyCode == AestraUI::NUIKeyCode::Escape && m_isDraggingMarker) {
             m_isDraggingMarker = false;
@@ -1126,15 +1339,31 @@ bool TrackManagerUI::onKeyEvent(const AestraUI::NUIKeyEvent& event) {
             return true;
         }
 
-        // Esc is the selection exit, and that includes the ruler zone (SPEC 3 §1.2).
+        // Prompt 1 H: Escape clears the automation point selection first;
+        // with no points selected, the selection exit below runs as before.
+        if (event.keyCode == AestraUI::NUIKeyCode::Escape && clearSelectedAutomationPointSelection()) {
+            return true;
+        }
+
+        // Esc is the selection exit, one step a press (owner, 27 Dec 2026): the highlight's stripes, then what is
+        // selected, then the loop the highlight left behind.
+        if (event.keyCode == AestraUI::NUIKeyCode::Escape && (m_hasRulerSelection || m_isDraggingRulerSelection)) {
+            clearRulerSelection();
+            return true;
+        }
+        if (event.keyCode == AestraUI::NUIKeyCode::Escape && event.repeat) return true; // a held key is one step
         if (event.keyCode == AestraUI::NUIKeyCode::Escape &&
             (m_selectedClipId.isValid() || !m_selectedTracks.empty() || !m_clipSelection.empty() ||
-             m_hasRulerSelection || m_selectedMarkerId != 0)) {
+             m_selectedMarkerId != 0)) {
             clearClipSelection();
             selectClip(ClipInstanceID{});
             clearSelection();
-            clearRulerSelection();
             selectMarker(0);
+            return true;
+        }
+        if (event.keyCode == AestraUI::NUIKeyCode::Escape && m_loopEnabled && m_loopPreset == TimelineLoopPreset::Selection) {
+            clearLoopRange();
+            invalidateCache();
             return true;
         }
 
@@ -1168,15 +1397,16 @@ bool TrackManagerUI::onKeyEvent(const AestraUI::NUIKeyEvent& event) {
                 return true;
             }
             if (event.keyCode == AestraUI::NUIKeyCode::X &&
-                (m_selectedClipId.isValid() || !m_clipSelection.empty())) {
+                (m_selectedClipId.isValid() || !m_clipSelection.empty() || m_hasRulerSelection)) {
                 cutSelectedClip();
                 return true;
             }
-            if (event.keyCode == AestraUI::NUIKeyCode::C && (m_selectedClipId.isValid() || !m_clipSelection.empty())) {
+            if (event.keyCode == AestraUI::NUIKeyCode::C &&
+                (m_selectedClipId.isValid() || !m_clipSelection.empty() || m_hasRulerSelection)) {
                 copySelectedClip();
                 return true;
             }
-            if (event.keyCode == AestraUI::NUIKeyCode::V && hasClipboardClip()) {
+            if (event.keyCode == AestraUI::NUIKeyCode::V && (hasClipboardClip() || hasCopiedTime())) {
                 pasteClipboardAtCursor();
                 return true;
             }

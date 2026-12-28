@@ -10,6 +10,7 @@
 #include <fstream>
 #include <iostream>
 #include <memory>
+#include <stdexcept>
 #include <string>
 #include <vector>
 
@@ -25,11 +26,12 @@
 
 namespace {
 
+// Throws instead of exiting: std::exit would skip destructors (leaking the FIFO, a zombie child and
+// the ScopedTempDirectory); main catches, reports, and unwinding runs the guards (CodeRabbit, #1515).
 void require(bool condition, const char* message) {
     if (condition)
         return;
-    std::cerr << "[FAIL] " << message << '\n';
-    std::exit(1);
+    throw std::runtime_error(message);
 }
 
 void writeFile(const std::filesystem::path& path, const std::string& contents) {
@@ -72,10 +74,8 @@ void requireDiagnostic(const std::filesystem::path& path,
     const auto result = ProjectSerializer::load(path.string(), manager);
     require(!result.ok, "corrupt recovery candidate unexpectedly loaded");
     if (result.errorMessage != expectedDiagnostic) {
-        std::cerr << "[FAIL] " << caseName << " diagnostic mismatch\n"
-                  << "  expected: " << expectedDiagnostic << '\n'
-                  << "  actual:   " << result.errorMessage << '\n';
-        std::exit(1);
+        throw std::runtime_error(std::string(caseName) + " diagnostic mismatch\n  expected: " +
+                                 expectedDiagnostic + "\n  actual:   " + result.errorMessage);
     }
     requireSentinelIntact(manager);
     std::cout << "[PASS] " << caseName << ": " << result.errorMessage << '\n';
@@ -90,6 +90,28 @@ void testKilledAtomicWrite(const std::filesystem::path& target, const std::strin
     require(ProjectSerializer::writeAtomically(target.string(), committedContents),
             "could not establish the last committed autosave");
     require(::mkfifo(temporary.c_str(), 0600) == 0, "could not create temporary FIFO for interrupted writer");
+    // Scoped cleanup (CodeRabbit, #1515): a failed require now throws, and these guards run during
+    // unwinding — no failure branch below cleans up by hand any more.
+    struct FifoGuard {
+        fs::path path;
+        ~FifoGuard() { std::error_code ec; fs::remove(path, ec); }
+    };
+    struct ChildGuard {
+        pid_t pid = -1;
+        bool reaped = false;
+        ~ChildGuard() {
+            if (pid > 0 && !reaped) {
+                ::kill(pid, SIGKILL);
+                int ignoredStatus = 0;
+                ::waitpid(pid, &ignoredStatus, 0);
+            }
+        }
+    };
+    struct FdGuard {
+        int fd = -1;
+        ~FdGuard() { if (fd >= 0) ::close(fd); }
+    };
+    FifoGuard fifoGuard{temporary};
 
     const std::string inFlightContents(8 * 1024 * 1024, 'x');
     const pid_t child = ::fork();
@@ -98,17 +120,13 @@ void testKilledAtomicWrite(const std::filesystem::path& target, const std::strin
         const bool committed = ProjectSerializer::writeAtomically(target.string(), inFlightContents);
         _exit(committed ? 0 : 1);
     }
+    ChildGuard childGuard{child};
 
     // The blocking FIFO open rendezvous with the writer, so the read end cannot
     // observe a no-writer hangup before the first bytes arrive.
     const int reader = ::open(temporary.c_str(), O_RDONLY);
-    if (reader < 0) {
-        ::kill(child, SIGKILL);
-        int ignoredStatus = 0;
-        ::waitpid(child, &ignoredStatus, 0);
-        fs::remove(temporary);
-        require(false, "could not open temporary FIFO reader");
-    }
+    require(reader >= 0, "could not open temporary FIFO reader");
+    FdGuard readerGuard{reader};
 
     pollfd descriptor{};
     descriptor.fd = reader;
@@ -116,30 +134,19 @@ void testKilledAtomicWrite(const std::filesystem::path& target, const std::strin
     int pollResult = 0;
     for (int attempt = 0; attempt < 100 && pollResult == 0; ++attempt)
         pollResult = ::poll(&descriptor, 1, 50);
-    if (pollResult <= 0 || (descriptor.revents & POLLIN) == 0) {
-        ::kill(child, SIGKILL);
-        int ignoredStatus = 0;
-        ::waitpid(child, &ignoredStatus, 0);
-        ::close(reader);
-        fs::remove(temporary);
-        require(false, "atomic writer did not begin writing its temporary file");
-    }
+    require(pollResult > 0 && (descriptor.revents & POLLIN) != 0,
+            "atomic writer did not begin writing its temporary file");
 
     char firstByte = 0;
-    if (::read(reader, &firstByte, 1) != 1) {
-        ::kill(child, SIGKILL);
-        int ignoredStatus = 0;
-        ::waitpid(child, &ignoredStatus, 0);
-        ::close(reader);
-        fs::remove(temporary);
-        require(false, "could not observe bytes from the in-flight write");
-    }
+    require(::read(reader, &firstByte, 1) == 1, "could not observe bytes from the in-flight write");
     require(::kill(child, SIGKILL) == 0, "could not kill the in-flight autosave writer");
     int childStatus = 0;
     require(::waitpid(child, &childStatus, 0) == child, "could not reap the interrupted autosave writer");
+    childGuard.reaped = true;
     require(WIFSIGNALED(childStatus) && WTERMSIG(childStatus) == SIGKILL,
             "autosave writer did not exit from the requested mid-write kill");
     ::close(reader);
+    readerGuard.fd = -1;
 
     require(fs::exists(temporary), "interrupted writer should leave its uncommitted temporary entry");
     require(fs::is_fifo(temporary), "interrupted writer temporary entry should still be the FIFO");
@@ -159,6 +166,8 @@ void testKilledAtomicWrite(const std::filesystem::path& target, const std::strin
 } // namespace
 
 int main() {
+    // require() throws; catching here unwinds through every guard (temp dir included) before reporting.
+    try {
     const Aestra::Tests::ScopedTempDirectory tempDirScope{"AutosaveRecoveryCorruptionContract"};
     const auto& tempDir = tempDirScope.path();
     const int currentVersion = ProjectSerializer::PROJECT_VERSION_CURRENT;
@@ -197,4 +206,8 @@ int main() {
 
     std::cout << "All autosave recovery corruption contracts passed.\n";
     return 0;
+    } catch (const std::exception& e) {
+        std::cerr << "[FAIL] " << e.what() << '\n';
+        return 1;
+    }
 }

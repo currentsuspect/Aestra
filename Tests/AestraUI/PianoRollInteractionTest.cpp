@@ -172,18 +172,21 @@ static void test_shared_timeline_grid_density() {
 
 static void test_connect_note_legato() {
     // Note at [0,1) with a follower starting at 2 → elongate end to 2 (gap filled).
-    ASSERT(computeConnectedNoteEnd(0.0, 1.0, {0.0, 2.0}, 0.25) == 2.0,
+    ASSERT(computeConnectedNoteEnd(0.0, 1.0, {0.0, 2.0}, 8.0) == 2.0,
            "connect should extend the note up to the next note's start");
     // Already overlapping the next note (next starts before end) → never shorten.
-    ASSERT(computeConnectedNoteEnd(0.0, 3.0, {0.0, 2.0}, 0.25) == 3.0,
+    ASSERT(computeConnectedNoteEnd(0.0, 3.0, {0.0, 2.0}, 8.0) == 3.0,
            "connect must never shorten a note that already reaches past the next");
-    // No follower → extend to the next snap boundary beyond the end.
-    ASSERT(computeConnectedNoteEnd(0.0, 1.3, {0.0}, 0.5) == 1.5,
-           "connect should fill out to the next snap line when nothing follows");
-    // No follower, end already on a boundary → advance to the next boundary.
-    ASSERT(computeConnectedNoteEnd(0.0, 2.0, {0.0}, 1.0) == 3.0,
-           "connect should reach the next beat when the end sits on one");
-    PASS("Ctrl+L connect elongates to the next note or the next grid line");
+    // No follower → ring until the music loops, wherever the grid is.
+    ASSERT(computeConnectedNoteEnd(18.0, 18.7, {0.0, 18.0}, 20.0) == 20.0,
+           "the last note should reach the loop point when nothing follows");
+    ASSERT(computeConnectedNoteEnd(19.0, 20.0, {19.0}, 20.0) == 20.0,
+           "a note that already ends at the loop point should not go past it");
+    // A follower past the loop point (kept in a shortened pattern, or outside the drawn loop) is not heard after it.
+    ASSERT(computeConnectedNoteEnd(18.0, 19.0, {18.0, 24.0}, 20.0) == 20.0,
+           "the loop point should win over a note behind it");
+    ASSERT(computeConnectedNoteEnd(18.0, 22.0, {18.0}, 20.0) == 22.0, "a note already past the loop point is not shortened");
+    PASS("Ctrl+L connect elongates to the next note or the loop point");
 }
 
 static void test_quantize_to_grid() {
@@ -568,11 +571,74 @@ static void test_grid_tiers_follow_snap() {
 // Scrollable-domain parity with the Track Manager timeline
 // ---------------------------------------------------------------------------
 
+// The panel hands over the unit's colour on every frame. The same colour again is no change: it kept the whole window
+// drawing at full speed for as long as the piano roll was open (28 Dec 2026).
+static void test_the_same_note_colour_is_no_redraw() {
+    PianoRollView view;
+    view.setBounds(NUIRect(0, 0, 900, 600));
+    view.setNoteColor(NUIColor(0.2f, 0.4f, 0.6f, 1.0f));
+    view.setDirty(false);
+    view.setNoteColor(NUIColor(0.2f, 0.4f, 0.6f, 1.0f));
+    ASSERT(!view.isDirty(), "the same colour again asks for no redraw");
+    view.setNoteColor(NUIColor(0.8f, 0.4f, 0.6f, 1.0f));
+    ASSERT(view.isDirty(), "another colour does");
+    PASS("the note colour redraws only when it changes");
+}
+
 // SPEC 3 §2.4 (owner: "the minimap scrollbar on piano roll ... when I come back, it
 // 'remembers' that it was still clicked"). PianoRollView dropped every event outside its
 // bounds, releases included, so a minimap drag released above the editor never ended: back
 // over the editor, plain mouse moves kept scrolling the view. A release now always reaches
 // the children, wherever the button comes up.
+// Owner, 27 Dec 2026: "the bottom scroll bar should not be there ... the minimap is the scroll bar. Also, the right scroll
+// bar is just off looking." One horizontal bar (the minimap); the vertical one lies on the grid's edge and rests unseen.
+static void test_scroll_bars_stay_out_of_the_way() {
+    PianoRollView view;
+    view.setBounds({200.0f, 120.0f, 1200.0f, 700.0f});
+    view.onResize(1200, 700);
+    view.setBeatsPerBar(4);
+    view.setTotalDurationBeats(16.0);
+    view.setNotes({});
+    std::shared_ptr<NUIScrollbar> across, down;
+    for (const auto& child : view.getChildren())
+        if (auto bar = std::dynamic_pointer_cast<NUIScrollbar>(child))
+            (bar->getOrientation() == NUIScrollbar::Orientation::Horizontal ? across : down) = bar;
+    ASSERT(across && down, "both bars exist");
+    ASSERT(!across->isVisible(), "the minimap is the horizontal scroll bar");
+    const NUIRect grid = view.getGridBounds();
+    ASSERT(std::abs(down->getBounds().right() - grid.right()) < 0.5f, "the grid runs to the edge, under the vertical bar");
+    view.setLocalMinimapVisible(false);
+    ASSERT(across->isVisible(), "without the minimap the horizontal bar comes back");
+    view.setLocalMinimapVisible(true);
+
+    for (int i = 0; i < 180; ++i) view.onUpdate(1.0 / 60.0);
+    ASSERT(down->getOpacity() < 0.01f, "at rest the vertical bar is not drawn");
+    const double before = down->getCurrentRangeStart();
+    NUIMouseEvent wheel;
+    wheel.type = NUIMouseEventType::Scroll;
+    wheel.position = {grid.right() - 3.0f, grid.y + grid.height * 0.5f};
+    wheel.wheelDelta = 1.0f;
+    view.onMouseEvent(wheel);
+    for (int i = 0; i < 20; ++i) view.onUpdate(1.0 / 60.0);
+    ASSERT(std::abs(down->getCurrentRangeStart() - before) > 10.0, "the wheel over the bar scrolls the notes");
+    ASSERT(down->getOpacity() > 0.99f, "scrolling shows the bar");
+    NUIMouseEvent away;
+    away.type = NUIMouseEventType::Move;
+    away.position = {grid.x + 50.0f, grid.y + 50.0f};
+    view.onMouseEvent(away);
+    for (int i = 0; i < 180; ++i) view.onUpdate(1.0 / 60.0);
+    ASSERT(down->getOpacity() < 0.01f, "and it fades again");
+    away.position = {grid.right() - 3.0f, grid.y + grid.height * 0.5f};
+    view.onMouseEvent(away);
+    for (int i = 0; i < 20; ++i) view.onUpdate(1.0 / 60.0);
+    ASSERT(down->getOpacity() > 0.99f, "the pointer on the bar shows it");
+    away.position.x = view.getBounds().right() + 40.0f;
+    view.onMouseEvent(away);
+    for (int i = 0; i < 180; ++i) view.onUpdate(1.0 / 60.0);
+    ASSERT(down->getOpacity() < 0.01f, "straight out of the editor it fades too");
+    PASS("scroll bars stay out of the way");
+}
+
 static void test_minimap_drag_released_outside_the_editor_ends() {
     PianoRollView view;
     view.setBounds({200.0f, 120.0f, 900.0f, 600.0f}); // away from the window origin
@@ -657,28 +723,45 @@ static void test_ruler_draws_and_clears_a_loop_zone() {
            "the zone snaps to the editor's grid: [4, 8)");
     ASSERT(view.getLoopZone().has_value(), "the view keeps the zone");
 
-    // A plain left press scrubs: no new zone.
-    view.onMouseEvent(mouse(NUIMouseEventType::Down, NUIMouseButton::Left, xAt(2.0), y));
-    view.onMouseEvent(mouse(NUIMouseEventType::Up, NUIMouseButton::Left, xAt(2.0), y));
-    ASSERT(notifications == 1 && view.getLoopZone().has_value(), "a plain left press on the ruler still just scrubs");
+    // A scrub or a left click, inside the zone or outside, only moves the playhead (owner, 27 Dec 2026), as on the
+    // timeline.
+    const float numbers = ruler.bottom() - 6.0f; // below the zone's own lane
+    const auto click = [&](double from, double to) {
+        view.onMouseEvent(mouse(NUIMouseEventType::Down, NUIMouseButton::Left, xAt(from), numbers));
+        if (to != from) view.onMouseEvent(mouse(NUIMouseEventType::Move, NUIMouseButton::None, xAt(to), numbers));
+        view.onMouseEvent(mouse(NUIMouseEventType::Up, NUIMouseButton::Left, xAt(to), numbers));
+    };
+    click(1.0, 2.0);
+    click(6.0, 6.0);
+    ASSERT(notifications == 1 && view.getLoopZone().has_value(), "a scrub outside and a click inside keep the zone");
+    click(2.0, 2.0);
+    ASSERT(notifications == 1 && view.getLoopZone().has_value() && std::abs(view.getPlayheadBeat() - 2.0) < 0.05,
+           "a click outside goes there and keeps it");
 
     // Esc clears it.
     NUIKeyEvent esc;
     esc.keyCode = NUIKeyCode::Escape;
     esc.pressed = true;
     view.onKeyEvent(esc);
-    ASSERT(notifications == 2 && !last.has_value() && !view.getLoopZone(), "Esc clears the zone");
+    ASSERT(notifications == 1 && view.getLoopZone() && !view.isLoopZoneHighlighted(), "Esc takes the stripes, not the loop");
+    const float bar = view.getRulerBounds().y + 8.0f;
+    view.onMouseEvent(mouse(NUIMouseEventType::Down, NUIMouseButton::Left, xAt(8.0), bar));
+    view.onMouseEvent(mouse(NUIMouseEventType::Up, NUIMouseButton::Left, xAt(10.0), bar));
+    ASSERT(notifications == 2 && std::abs(view.getLoopZone()->second - 10.0) < 1e-6 && !view.isLoopZoneHighlighted(),
+           "resizing the loop by its bar does not bring the stripes back");
+    view.onKeyEvent(esc);
+    ASSERT(notifications == 3 && !last.has_value() && !view.getLoopZone(), "the next Esc clears the loop");
 
-    // Ctrl+left-drag makes one too; a Select-tool press on empty grid clears it.
+    // Ctrl+left-drag makes one too; a right press on the grid clears it.
     view.onMouseEvent(mouse(NUIMouseEventType::Down, NUIMouseButton::Left, xAt(1.0), y, NUIModifiers::Ctrl));
     view.onMouseEvent(mouse(NUIMouseEventType::Up, NUIMouseButton::Left, xAt(3.0), y, NUIModifiers::Ctrl));
     ASSERT(view.getLoopZone().has_value(), "Ctrl+left-drag on the ruler makes a zone");
     view.setTool(PianoRollTool::Pointer);
     const NUIRect grid = view.getGridBounds();
     // At beat 0.25: outside the [1, 3) highlight whatever the grid's width (the FD-63 inspector narrows it).
-    view.onMouseEvent(mouse(NUIMouseEventType::Down, NUIMouseButton::Left, xAt(0.25), grid.y + 40.0f));
-    view.onMouseEvent(mouse(NUIMouseEventType::Up, NUIMouseButton::Left, xAt(0.25), grid.y + 40.0f));
-    ASSERT(!view.getLoopZone(), "a Select-tool press on empty grid clears the zone");
+    view.onMouseEvent(mouse(NUIMouseEventType::Down, NUIMouseButton::Right, xAt(0.25), grid.y + 40.0f));
+    view.onMouseEvent(mouse(NUIMouseEventType::Up, NUIMouseButton::Right, xAt(0.25), grid.y + 40.0f));
+    ASSERT(!view.getLoopZone(), "a right press on the grid clears the zone");
 
     // A drag past the pattern end is clamped to it: past the end there is only silence to loop
     // (review, #970). The pattern here is 16 beats.
@@ -702,7 +785,26 @@ static void test_ruler_draws_and_clears_a_loop_zone() {
     view.setTotalDurationBeats(8.0);
     ASSERT(!view.getLoopZone() && notifications == 2 && !last.has_value(),
            "a zone wholly past the new end is cleared");
-    PASS("the ruler makes a loop zone; Esc and an empty-grid click clear it");
+
+    // The bar in the ruler's top lane is the same tool as on the timeline: its middle moves the zone, its end resizes it.
+    view.setTotalDurationBeats(16.0);
+    view.setLoopZone(std::make_pair(4.0, 8.0));
+    notifications = 0;
+    const float lane = view.getRulerBounds().y + 8.0f;
+    view.onMouseEvent(mouse(NUIMouseEventType::Down, NUIMouseButton::Left, xAt(6.0), lane));
+    view.onMouseEvent(mouse(NUIMouseEventType::Move, NUIMouseButton::None, xAt(8.0), lane));
+    ASSERT(view.getLoopZone() && std::abs(view.getLoopZone()->first - 6.0) < 1e-6 && notifications == 0,
+           "the zone follows the pointer before the release");
+    view.onMouseEvent(mouse(NUIMouseEventType::Move, NUIMouseButton::None, xAt(40.0), lane));
+    view.onMouseEvent(mouse(NUIMouseEventType::Up, NUIMouseButton::Left, xAt(40.0), lane));
+    ASSERT(view.getLoopZone() && std::abs(view.getLoopZone()->first - 12.0) < 1e-6 &&
+               std::abs(view.getLoopZone()->second - 16.0) < 1e-6 && notifications == 1,
+           "it stops at the pattern's end at full length, and playback hears it once");
+    view.onMouseEvent(mouse(NUIMouseEventType::Down, NUIMouseButton::Left, xAt(12.0), lane));
+    view.onMouseEvent(mouse(NUIMouseEventType::Up, NUIMouseButton::Left, xAt(10.0), lane));
+    ASSERT(view.getLoopZone() && std::abs(view.getLoopZone()->first - 10.0) < 1e-6 &&
+               std::abs(view.getLoopZone()->second - 16.0) < 1e-6, "its end resizes it");
+    PASS("the ruler makes a loop zone; Esc and a right click clear it");
 }
 
 
@@ -1083,9 +1185,10 @@ static void test_alt_drag_clone_is_drawn_while_dragging() {
     PASS("the Alt+drag clone is drawn while dragging");
 }
 
-// Drag-painting sets a note's length from its start to the pointer. It used to add the drag to
-// the remembered length (and remember the sum), so equal ~2-beat drags painted 3, 5, 7 beats.
-static void test_drag_painted_notes_keep_the_dragged_length() {
+// FL-style placement (owner decision 14 Dec): a Draw press places the note at the remembered
+// length, and the drag MOVES that new note in time and pitch — it does not stretch its length.
+// Place+drag is one gesture, so it commits once: one undo removes the note.
+static void test_draw_press_places_and_drag_moves_the_new_note() {
     constexpr float kPpb = 80.0f;
     constexpr float kKey = 24.0f;
     PianoRollNoteLayer layer;
@@ -1096,96 +1199,227 @@ static void test_drag_painted_notes_keep_the_dragged_length() {
     layer.setTool(GlobalTool::Pencil);
     layer.setVisible(true);
 
-    auto paint = [&](int pitch, float fromBeat, float toBeat) {
-        const float y = (127.0f - pitch) * kKey + kKey * 0.5f;
+    int commits = 0;
+    std::vector<MidiNote> committed;
+    layer.setOnNotesChanged([&](const std::vector<MidiNote>& n) {
+        ++commits;
+        committed = n;
+    });
+
+    auto pressAt = [&](float beat, int pitch) {
         NUIMouseEvent press;
         press.type = NUIMouseEventType::Down;
-        press.position = NUIPoint(fromBeat * kPpb, y);
+        press.position = NUIPoint(beat * kPpb, (127.0f - pitch) * kKey + kKey * 0.5f);
         press.button = NUIMouseButton::Left;
         press.pressed = true;
         layer.onMouseEvent(press);
+    };
+    auto moveTo = [&](float beat, int pitch) {
         NUIMouseEvent move;
         move.type = NUIMouseEventType::Move;
-        for (int i = 1; i <= 8; ++i) {
-            move.position = NUIPoint((fromBeat + (toBeat - fromBeat) * i / 8.0f) * kPpb, y);
-            layer.onMouseEvent(move);
+        move.position = NUIPoint(beat * kPpb, (127.0f - pitch) * kKey + kKey * 0.5f);
+        layer.onMouseEvent(move);
+    };
+    auto releaseAt = [&](float beat, int pitch) {
+        NUIMouseEvent release;
+        release.type = NUIMouseEventType::Up;
+        release.position = NUIPoint(beat * kPpb, (127.0f - pitch) * kKey + kKey * 0.5f);
+        release.button = NUIMouseButton::Left;
+        release.released = true;
+        layer.onMouseEvent(release);
+    };
+
+    // Press at bar 1 (beat 0) on C4 (60), drag to bar 2 (beat 4) on E4 (64).
+    pressAt(0.1f, 60);
+    moveTo(4.1f, 64);
+    releaseAt(4.1f, 64);
+
+    const auto& notes = layer.getNotes();
+    ASSERT(notes.size() == 1, "one press+drag places exactly one note, got " + std::to_string(notes.size()));
+    ASSERT(std::abs(notes[0].startBeat - 4.0) < 1e-9 && notes[0].pitch == 64,
+           "the drag moves the new note to bar 2 / E4; got beat " + std::to_string(notes[0].startBeat) + " pitch " +
+               std::to_string(notes[0].pitch));
+    ASSERT(std::abs(notes[0].durationBeats - 1.0) < 1e-9,
+           "the placed note keeps the remembered length (1 beat), not the drag distance; got " +
+               std::to_string(notes[0].durationBeats));
+    ASSERT(commits == 1 && committed.size() == 1, "place+drag commits once, so one undo removes the note");
+
+    // A plain click afterwards still places at the remembered length.
+    pressAt(8.1f, 55);
+    releaseAt(8.1f, 55);
+    const auto& afterClick = layer.getNotes();
+    ASSERT(afterClick.size() == 2, "a click after the drag places a second note");
+    double clickDuration = -1.0;
+    for (const auto& n : afterClick)
+        if (n.pitch == 55)
+            clickDuration = n.durationBeats;
+    ASSERT(std::abs(clickDuration - 1.0) < 1e-9,
+           "a click places the remembered 1-beat length; got " + std::to_string(clickDuration));
+    ASSERT(commits == 2, "the click is its own commit");
+    PASS("Draw press places and the drag moves the new note");
+}
+
+// Click a note, place another: the new one took the length only, and lost Velocity, Pan, Chance and Ratchet
+// (owner, 24 Dec 2026). Every way of making a note after another must carry all four.
+static void test_a_new_note_takes_the_selected_notes_expressions() {
+    constexpr float kPpb = 80.0f;
+    constexpr float kKey = 24.0f;
+    const auto press = [](PianoRollNoteLayer& layer, float beat, int pitch, NUIModifiers mods, bool twice = false) {
+        NUIMouseEvent e;
+        e.type = NUIMouseEventType::Down;
+        e.position = NUIPoint(beat * kPpb, (127.0f - pitch) * kKey + kKey * 0.5f);
+        e.button = NUIMouseButton::Left;
+        e.pressed = true;
+        e.doubleClick = twice;
+        e.modifiers = mods;
+        layer.onMouseEvent(e);
+        e.type = NUIMouseEventType::Up;
+        e.pressed = false;
+        e.released = true;
+        e.doubleClick = false;
+        layer.onMouseEvent(e);
+    };
+    const auto key = [](PianoRollNoteLayer& layer, NUIKeyCode code) {
+        NUIKeyEvent e;
+        e.keyCode = code;
+        e.pressed = true;
+        e.modifiers = NUIModifiers::Ctrl;
+        layer.onKeyEvent(e);
+    };
+    const auto setUp = [&](PianoRollNoteLayer& layer) {
+        layer.setBounds(NUIRect(0.0f, 0.0f, 1600.0f, 128.0f * kKey));
+        layer.setPixelsPerBeat(kPpb);
+        layer.setKeyHeight(kKey);
+        layer.setSnap(SnapGrid::Beat);
+        layer.setTool(GlobalTool::Pencil);
+        layer.setVisible(true);
+        layer.setFocused(true);
+        MidiNote plain{50, 0.0, 1.0, 0.79f};
+        MidiNote shaped{60, 0.0, 1.0, 0.3f};
+        shaped.pan = -0.5f;
+        shaped.chance = 0.4f;
+        shaped.ratchet = 3;
+        layer.setNotes({plain, shaped});
+        press(layer, 0.5f, 60, NUIModifiers::None); // select the shaped note
+    };
+    // Every note but the plain one carries the expressions, and there are as many as expected.
+    const auto allCarry = [](const PianoRollNoteLayer& layer, size_t expected, float velocity = 0.3f) {
+        size_t n = 0;
+        for (const auto& note : layer.getNotes()) {
+            if (note.isDeleted || note.pitch == 50) continue;
+            ++n;
+            if (std::abs(note.velocity - velocity) > 1e-5f || std::abs(note.pan + 0.5f) > 1e-5f ||
+                std::abs(note.chance - 0.4f) > 1e-5f || note.ratchet != 3)
+                return false;
         }
-        NUIMouseEvent release = move;
-        release.type = NUIMouseEventType::Up;
-        release.button = NUIMouseButton::Left;
-        release.released = true;
-        layer.onMouseEvent(release);
-    };
-    auto lengthAt = [&](int pitch) {
-        for (const auto& n : layer.getNotes())
-            if (!n.isDeleted && n.pitch == pitch) return n.durationBeats;
-        return -1.0;
+        return n == expected;
     };
 
-    paint(72, 0.1f, 2.0f); // each drag covers ~1.9 beats: snaps to 2
-    paint(69, 0.1f, 2.0f);
-    paint(65, 0.1f, 2.0f);
-    std::string got = std::to_string(lengthAt(72)) + ", " + std::to_string(lengthAt(69)) + ", " +
-                      std::to_string(lengthAt(65));
-    ASSERT(std::abs(lengthAt(72) - 2.0) < 1e-9 && std::abs(lengthAt(69) - 2.0) < 1e-9 &&
-               std::abs(lengthAt(65) - 2.0) < 1e-9,
-           "three equal drags paint three 2-beat notes; got " + got);
+    { PianoRollNoteLayer l; setUp(l); press(l, 4.1f, 62, NUIModifiers::None); press(l, 5.1f, 64, NUIModifiers::None);
+      ASSERT(allCarry(l, 3), "a drawn note, and the one after it, take the selected note's expressions"); }
+    { PianoRollNoteLayer l; setUp(l); press(l, 4.1f, 62, NUIModifiers::Shift);
+      ASSERT(allCarry(l, 2), "a brushed note takes them"); }
+    { PianoRollNoteLayer l; setUp(l); l.setChordMode(true); press(l, 4.1f, 62, NUIModifiers::None);
+      ASSERT(allCarry(l, 4), "every note of a stamped chord takes them"); }
+    { PianoRollNoteLayer l; setUp(l); l.setTool(GlobalTool::Pointer); press(l, 4.1f, 62, NUIModifiers::None, true);
+      ASSERT(allCarry(l, 2), "a note added by double-click takes them"); }
+    { PianoRollNoteLayer l; setUp(l); key(l, NUIKeyCode::C); l.setPlayheadBeat(8.0); key(l, NUIKeyCode::V);
+      ASSERT(allCarry(l, 2), "a pasted note keeps them"); }
+    { PianoRollNoteLayer l; setUp(l); key(l, NUIKeyCode::D);
+      ASSERT(allCarry(l, 2), "a duplicated note keeps them"); }
+    { // An edit made after selecting (the lanes and the inspector write to the note) counts too.
+      PianoRollNoteLayer l; setUp(l);
+      auto notes = l.getNotes();
+      for (auto& n : notes) if (n.pitch == 60) { n.velocity = 0.9f; n.selected = true; }
+      l.setNotes(notes); press(l, 4.1f, 62, NUIModifiers::None);
+      ASSERT(allCarry(l, 2, 0.9f), "an edit to the selected note reaches the next one"); }
+    PASS("a new note takes the selected note's expressions");
+}
 
-    paint(60, 4.1f, 4.1f); // a plain click reuses the last painted length
-    ASSERT(std::abs(lengthAt(60) - 2.0) < 1e-9,
-           "a click places the remembered 2-beat length; got " + std::to_string(lengthAt(60)));
+// Owner, 27 Dec 2026: a left press never clears the highlight, with the Select tool either; a right press does.
+static void test_only_a_right_press_clears_the_zone() {
+    PianoRollView view;
+    view.setBounds({0.0f, 0.0f, 900.0f, 600.0f});
+    view.onResize(900, 600);
+    view.setBeatsPerBar(4);
+    view.setTotalDurationBeats(16.0);
+    view.setViewWindow(0.0, 16.0);
+    view.setTool(PianoRollTool::Pointer);
 
-    // Drag out to 4 beats, then back to the start: the note returns to the click length (2),
-    // not the last dragged length (review, #1001).
-    {
-        const int pitch = 55;
-        const float y = (127.0f - pitch) * kKey + kKey * 0.5f;
-        NUIMouseEvent press;
-        press.type = NUIMouseEventType::Down;
-        press.position = NUIPoint(8.1f * kPpb, y);
-        press.button = NUIMouseButton::Left;
-        press.pressed = true;
-        layer.onMouseEvent(press);
-        NUIMouseEvent move;
-        move.type = NUIMouseEventType::Move;
-        move.position = NUIPoint(12.0f * kPpb, y);
-        layer.onMouseEvent(move);
-        move.position = NUIPoint(8.1f * kPpb, y); // back to where it started
-        layer.onMouseEvent(move);
-        NUIMouseEvent release = move;
-        release.type = NUIMouseEventType::Up;
-        release.button = NUIMouseButton::Left;
-        release.released = true;
-        layer.onMouseEvent(release);
-        ASSERT(std::abs(lengthAt(pitch) - 2.0) < 1e-9,
-               "dragging back to the start restores the click length; got " + std::to_string(lengthAt(pitch)));
-    }
+    int notifications = 0;
+    std::optional<std::pair<double, double>> last;
+    view.setOnLoopZoneChanged([&](std::optional<std::pair<double, double>> zone) {
+        ++notifications;
+        last = zone;
+    });
+    view.setLoopZone(std::make_pair(1.0, 3.0));
 
-    // Alt fine-drag keeps a sub-cell length (review, #1001): 0.3 beats under Beat snap, not a
-    // whole 1-beat cell.
-    {
-        const int pitch = 50;
-        const float y = (127.0f - pitch) * kKey + kKey * 0.5f;
-        NUIMouseEvent press;
-        press.type = NUIMouseEventType::Down;
-        press.position = NUIPoint(12.0f * kPpb, y); // snapped start: beat 12
-        press.button = NUIMouseButton::Left;
-        press.pressed = true;
-        layer.onMouseEvent(press);
-        NUIMouseEvent move;
-        move.type = NUIMouseEventType::Move;
-        move.modifiers = NUIModifiers::Alt;
-        move.position = NUIPoint(12.3f * kPpb, y);
-        layer.onMouseEvent(move);
-        NUIMouseEvent release = move;
-        release.type = NUIMouseEventType::Up;
-        release.button = NUIMouseButton::Left;
-        release.released = true;
-        layer.onMouseEvent(release);
-        ASSERT(std::abs(lengthAt(pitch) - 0.3) < 0.01,
-               "an Alt fine-drag keeps its sub-cell length; got " + std::to_string(lengthAt(pitch)));
-    }
-    PASS("drag-painted notes keep the dragged length");
+    const NUIRect ruler = view.getRulerBounds();
+    const double ppb = static_cast<double>(view.getGridBounds().width) / view.getViewDurationBeats();
+    const auto xAt = [&](double beat) { return ruler.x + static_cast<float>(beat * ppb); };
+    const NUIRect grid = view.getGridBounds();
+    auto mouse = [](NUIMouseEventType type, NUIMouseButton button, NUIModifiers mods, float x, float y) {
+        NUIMouseEvent e;
+        e.type = type;
+        e.button = button;
+        e.position = {x, y};
+        e.pressed = type == NUIMouseEventType::Down;
+        e.released = type == NUIMouseEventType::Up;
+        e.modifiers = mods;
+        return e;
+    };
+
+    // Shift extends a selection instead of exiting it: a Shift press inside the zone keeps it.
+    view.onMouseEvent(
+        mouse(NUIMouseEventType::Down, NUIMouseButton::Left, NUIModifiers::Shift, xAt(1.5), grid.y + 40.0f));
+    view.onMouseEvent(
+        mouse(NUIMouseEventType::Up, NUIMouseButton::Left, NUIModifiers::Shift, xAt(1.5), grid.y + 40.0f));
+    ASSERT(view.getLoopZone().has_value(), "a Shift press inside the zone does not clear it");
+
+    view.onMouseEvent(
+        mouse(NUIMouseEventType::Down, NUIMouseButton::Left, NUIModifiers::None, xAt(2.0), grid.y + 40.0f));
+    view.onMouseEvent(mouse(NUIMouseEventType::Up, NUIMouseButton::Left, NUIModifiers::None, xAt(2.0), grid.y + 40.0f));
+    ASSERT(view.getLoopZone().has_value() && notifications == 0, "a plain Select-tool press on empty grid keeps it");
+    view.onMouseEvent(
+        mouse(NUIMouseEventType::Down, NUIMouseButton::Right, NUIModifiers::None, xAt(2.5), grid.y + 40.0f));
+    ASSERT(!view.getLoopZone() && notifications == 1 && !last.has_value(), "a right press clears it");
+    PASS("only a right press clears the loop zone");
+}
+
+// Drag-selection is findable (D): in the Pointer tool a plain drag on empty space marquees.
+static void test_pointer_plain_drag_on_empty_space_selects_inside() {
+    constexpr float kPpb = 80.0f;
+    constexpr float kKey = 24.0f;
+    PianoRollNoteLayer layer;
+    layer.setBounds(NUIRect(0.0f, 0.0f, 1600.0f, 128.0f * kKey));
+    layer.setPixelsPerBeat(kPpb);
+    layer.setKeyHeight(kKey);
+    layer.setSnap(SnapGrid::Beat);
+    layer.setTool(GlobalTool::Pointer);
+    layer.setVisible(true);
+    layer.setNotes(
+        {{60, 1.0, 1.0, 0.8f, 0.0f, 0, false, false, 1.0f}, {62, 6.0, 1.0, 0.8f, 0.0f, 0, false, false, 1.0f}});
+
+    auto mouse = [](NUIMouseEventType type, float x, float y) {
+        NUIMouseEvent e;
+        e.type = type;
+        e.position = {x, y};
+        e.button = NUIMouseButton::Left;
+        e.pressed = type == NUIMouseEventType::Down;
+        e.released = type == NUIMouseEventType::Up;
+        return e;
+    };
+    const float y60 = (127.0f - 60.0f) * kKey + kKey * 0.5f;
+    const float y62 = (127.0f - 62.0f) * kKey + kKey * 0.5f;
+    // Plain drag from empty space above-left of the first note to below-right of it (not the second).
+    layer.onMouseEvent(mouse(NUIMouseEventType::Down, 0.5f * kPpb, y62 - kKey));
+    layer.onMouseEvent(mouse(NUIMouseEventType::Move, 3.0f * kPpb, y60 + kKey));
+    layer.onMouseEvent(mouse(NUIMouseEventType::Up, 3.0f * kPpb, y60 + kKey));
+
+    const auto& notes = layer.getNotes();
+    ASSERT(notes.size() == 2 && notes[0].selected && !notes[1].selected,
+           "a plain Pointer drag on empty space selects the notes inside the box only");
+    PASS("Pointer plain drag on empty space marquees");
 }
 
 // A lane drag edits one note in place. It used to copy the list and re-sort it on every mouse move; the sort is not stable,
@@ -1268,7 +1502,20 @@ static void test_inspector_summarizes_and_edits_the_selection() {
     ASSERT(s.ratchet == 3, "the selection is x3");
     ASSERT(layer->getNotes()[3].ratchet == 1, "the unselected note is untouched");
 
+    for (int hits = 1; hits < 4; ++hits)
+        ASSERT(std::abs(inspector.ratchetButton(hits).right() - inspector.ratchetButton(hits + 1).x) < 0.01f, "no dead gap between the ratchet cells");
+    const std::vector<PianoRollIdea> ideas(3);
+    inspector.setMuse(&ideas, -1, MuseMode::Quiet, "");
+    ASSERT(inspector.ideaButton(2).height == 48.0f, "with room, an idea card has its full height");
+    inspector.setBounds(NUIRect(668.0f, 42.0f, PianoRollInspector::kWidth, 434.0f)); // a 900x500 editor, under its toolbar
+    ASSERT(inspector.ideaButton(2).bottom() + 26.0f <= 476.0f && inspector.ideaButton(0).height >= 28.0f, "in a low window three ideas and their key fit");
+    inspector.setBounds(NUIRect(1000.0f, 40.0f, PianoRollInspector::kWidth, 700.0f));
+
     const NUIRect bar = inspector.velocityBar();
+    press(bar.right() + 8.0f, bar.y + 3.0f, true); // the cap's right half, past the end of the slot
+    press(bar.right() + 8.0f, bar.y + 3.0f, false);
+    ASSERT(inspector.summarize().velocity == 1.0f && commits == 2, "the whole cap can be grabbed at the end of the bar");
+    commits = 1;
     press(bar.x + bar.width * 0.25f, bar.y + 3.0f, true);
     NUIMouseEvent move;
     move.type = NUIMouseEventType::Move;
@@ -1400,7 +1647,10 @@ int main() {
     test_inspector_summarizes_and_edits_the_selection();
 
     test_alt_drag_copy_is_one_gesture_and_moves_only_the_clone();
-    test_drag_painted_notes_keep_the_dragged_length();
+    test_draw_press_places_and_drag_moves_the_new_note();
+    test_a_new_note_takes_the_selected_notes_expressions();
+    test_only_a_right_press_clears_the_zone();
+    test_pointer_plain_drag_on_empty_space_selects_inside();
 
     test_deleted_notes_ignored();
     test_pencil_places_in_the_cell_under_the_pointer();
@@ -1428,7 +1678,9 @@ int main() {
     test_grid_tiers_follow_snap();
     test_snap_tiers_are_visible_not_just_present();
     test_scroll_domain_floor_and_growth();
+    test_the_same_note_colour_is_no_redraw();
     test_minimap_drag_released_outside_the_editor_ends();
+    test_scroll_bars_stay_out_of_the_way();
     test_ruler_draws_and_clears_a_loop_zone();
     test_pressed_notes_press_their_keys();
     test_velocity_lane_lines_up_with_the_grid();

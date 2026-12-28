@@ -13,6 +13,7 @@
 #include "Commands/SetUnitSoloCommand.h"
 #include "UnitGroupMenu.h"
 #include "NUIRenderer.h"
+#include "NoteStrip.h"
 #include "NUIThemeSystem.h"
 #include "PluginBrowserPanel.h"
 #include "TrackColorPalette.h"
@@ -38,36 +39,13 @@ NUIColor colorFromUnitValue(uint32_t value) {
                     static_cast<float>(value & 0xff) * scale, 1.0f);
 }
 
-AestraUI::NUIComponent* getRootComponent(AestraUI::NUIComponent* component) {
-    AestraUI::NUIComponent* root = component;
-    while (root && root->getParent()) {
-        root = root->getParent();
-    }
-    return root;
-}
-
 void detachContextMenu(const std::shared_ptr<AestraUI::NUIContextMenu>& menu) {
-    if (!menu)
-        return;
-    if (auto* parent = menu->getParent()) {
-        parent->removeChild(menu);
-    }
+    AestraUI::NUIContextMenu::detach(menu);
 }
 
 void attachAndShowContextMenu(AestraUI::NUIComponent* owner, const std::shared_ptr<AestraUI::NUIContextMenu>& menu,
                               const AestraUI::NUIPoint& position) {
-    if (!owner || !menu)
-        return;
-    AestraUI::NUIComponent* root = getRootComponent(owner);
-    if (!root)
-        root = owner;
-    root->addChild(menu);
-    // The menu lives on the root, so it outlives `owner`; bind the owner so the
-    // menu drops its (owner-capturing) callbacks if the owner is destroyed
-    // while the menu is still up.
-    menu->setOwner(owner->weak_from_this());
-    menu->showAt(position);
-    root->repaint();
+    AestraUI::NUIContextMenu::attachAndShow(owner, menu, position); // the kit's one way to pop a menu
 }
 } // namespace
 
@@ -159,10 +137,8 @@ void UnitRow::updateState() {
                 m_onEditUnit(m_unitId);
             }
         };
-        m_nameLabel->m_onRename = [this](const std::string& name) {
-            if (m_onRenameUnit)
-                m_onRenameUnit(m_unitId, name);
-        };
+        m_nameLabel->m_onRename = [this](const std::string& name) { if (m_onRenameUnit) m_onRenameUnit(m_unitId, name); };
+        m_nameLabel->m_onRestart = [this] { if (m_onRestartPlugin) m_onRestartPlugin(m_unitId); };
     } else {
         m_nameLabel->setUnitName(m_name);
         m_nameLabel->setUnitType(displayType);
@@ -188,7 +164,7 @@ void UnitRow::setFitToWidth(bool fit) {
 void UnitRow::onRender(NUIRenderer& renderer) {
     if (m_nameLabel) {
         m_nameLabel->setUnitType(shouldUseNoteRoll() ? Aestra::Audio::UnitType::Instrument : m_type);
-        m_nameLabel->setRole(m_manager.unitRole(m_unitId));
+        m_nameLabel->setRole(m_manager.unitRole(m_unitId)); showPluginStopped();
     }
 
     // Invalidate cache if flagged (e.g. state change or hover)
@@ -212,8 +188,8 @@ void UnitRow::onRender(NUIRenderer& renderer) {
 
     // Render dynamic children (Input Widget, Context Menu) on top
     // Push UnitRow position so children (relative coords) draw correctly
-    if (hasViewport)
-        renderer.setClipRect(m_viewport);
+    if (hasViewport) renderer.setClipRect(m_viewport);
+    if (hasViewport && m_nameLabel) m_nameLabel->setVisibleBand(m_viewport.y - bounds.y, m_viewport.bottom() - bounds.y);
     renderer.pushTransform(bounds.x, bounds.y);
     renderChildren(renderer);
     renderer.popTransform();
@@ -295,19 +271,14 @@ void UnitRow::drawDragHandle(NUIRenderer& renderer, const NUIRect& bounds) {
     }
 }
 
-// A lettered key as the board draws it: a filled surfaceTertiary key, no outline, solid in its colour when on.
-static void drawKey(NUIRenderer& renderer, const NUIRect& bounds, const char* label, bool active, const UnitRowLook::Row& look, const char* activeToken) {
-    auto& theme = NUIThemeManager::getInstance();
-    const NUIColor on = theme.getColor(activeToken);
-    const float radius = theme.getRadius("xs");
-    if (active) renderer.fillRoundedRect(bounds, radius, on);
-    else renderer.fillRoundedRect(bounds, radius, look.keyFill);
-    renderer.drawTextCentered(label, bounds, 10.0f, active ? theme.getContrastColor(on) : look.keyLabel);
+// A lettered key as the board draws it: a filled key, no outline, solid in its colour when on.
+static void drawKey(NUIRenderer& renderer, const NUIRect& bounds, const char* label, bool active, const UnitRowLook::Row& look, const NUIColor& on, const NUIColor& letter) {
+    renderer.fillRoundedRect(bounds, buttonRadius(bounds.height), active ? on : look.keyFill);
+    renderer.drawTextCentered(label, bounds, 10.0f, active ? letter : look.keyLabel);
 }
 
-void UnitRow::drawMuteIcon(NUIRenderer& renderer, const NUIRect& bounds, bool active, bool engaged) { drawKey(renderer, bounds, "M", active, m_look, "warning"); }
-
-void UnitRow::drawSoloIcon(NUIRenderer& renderer, const NUIRect& bounds, bool active, bool engaged) { drawKey(renderer, bounds, "S", active, m_look, "success"); }
+void UnitRow::drawMuteIcon(NUIRenderer& renderer, const NUIRect& bounds, bool active, bool engaged) { drawKey(renderer, bounds, "M", active, m_look, m_look.muteFill, m_look.muteLabel); }
+void UnitRow::drawSoloIcon(NUIRenderer& renderer, const NUIRect& bounds, bool active, bool engaged) { drawKey(renderer, bounds, "S", active, m_look, m_look.soloFill, m_look.soloLabel); }
 
 std::array<NUIRect, 3> UnitRow::controlPillRects(const NUIRect& controlBounds) const {
     // The mock: M and S close the row's head; the output chip ends the row. The control rect starts 42 px in, in
@@ -330,11 +301,10 @@ void UnitRow::drawControlBlock(NUIRenderer& renderer, const NUIRect& bounds) {
     const float nameX = bounds.x + 12.0f;
     const bool engaged = m_isHovered || m_isSelected;
 
-    // Center the status dot on the primary name line ("Sampler 2"), using the
-    // same line-height metric the renderer uses for vertical text centering,
-    // so it reads as part of the label, not a top-attached status indicator.
-    const float nameTopY = m_nameLabel ? m_nameLabel->getBounds().y + 3.0f : bounds.y + 11.0f;
-    const float nameLineCenterY = nameTopY + renderer.getFontMetrics(12.0f).lineHeight * 0.5f;
+    // Center the status dot on the primary name line ("Sampler 2"), so it reads as part of the label, not a
+    // top-attached status indicator. The label owns where its name sits, so the dot reads that answer, not a copy.
+    const float nameLineCenterY = m_nameLabel ? m_nameLabel->nameCapCentreY(renderer)
+                                              : bounds.y + bounds.height * 0.5f;
     renderer.fillCircle(NUIPoint(nameX, nameLineCenterY), 3.0f,
                         m_look.dot);
 
@@ -345,8 +315,8 @@ void UnitRow::drawControlBlock(NUIRenderer& renderer, const NUIRect& bounds) {
     const NUIRect& muteRect = pills[1];
     const NUIRect& soloRect = pills[2];
     // The output chip: a flat 1 px outline with the channel's colour square and its name (the mock).
-    renderer.fillRoundedRect(routeRect, routeRect.height * 0.5f, theme.getColor("backgroundPrimary")); // the board's pill, not an outline
-    if (m_mixerRouteShortLabel == "!") renderer.strokeRoundedRect(routeRect, routeRect.height * 0.5f, 1.0f, theme.getColor("error").withAlpha(0.75f));
+    renderer.fillRoundedRect(routeRect, buttonRadius(routeRect.height), theme.getColor("backgroundPrimary")); // the board's pill, not an outline
+    if (m_mixerRouteShortLabel == "!") renderer.strokeRoundedRect(routeRect, buttonRadius(routeRect.height), 1.0f, theme.getColor("error").withAlpha(0.75f));
     const NUIColor routeText = theme.getColor("textSecondary");
     if (m_density == Density::Minimal) {
         renderer.drawTextCentered(m_mixerRouteShortLabel, routeRect, 7.5f, routeText);
@@ -576,37 +546,21 @@ void UnitRow::drawContextBlock(NUIRenderer& renderer, const NUIRect& bounds) {
                               theme.getColor("border").withAlpha(0.07f));
         }
 
-        int minPitch = noteSpans.empty() ? 60 : noteSpans[0].pitch;
-        int maxPitch = noteSpans.empty() ? 72 : noteSpans[0].pitch;
-        for (const auto& span : noteSpans) {
-            minPitch = std::min(minPitch, span.pitch);
-            maxPitch = std::max(maxPitch, span.pitch);
-        }
-        minPitch = std::max(0, minPitch - 2);
-        maxPitch = std::min(127, maxPitch + 2);
-        const int pitchRange = std::max(12, maxPitch - minPitch);
-        const NUIColor noteFill = pads.active;
-        const NUIColor noteStroke = theme.getColor("border").withAlpha(0.10f);
-        const float noteHeight = 4.0f;
+        std::vector<NoteStrip::Note> strip;
+        strip.reserve(noteSpans.size());
+        for (const auto& span : noteSpans) strip.push_back({span.startBeat, span.endBeat, span.pitch});
+        const auto rows = NoteStrip::layout(strip, timelineStrip.y + 2.0f, timelineStrip.height - 4.0f);
 
         for (const auto& span : noteSpans) {
-            const float startX = timelineStrip.x +
-                                 static_cast<float>(span.startBeat / visibleLengthBeats) * totalWidth + 1.5f -
-                                 m_scrollX;
-            const float endX =
-                timelineStrip.x + static_cast<float>(span.endBeat / visibleLengthBeats) * totalWidth - 1.5f - m_scrollX;
-            const float width = std::max(6.0f, endX - startX);
+            const float startX = std::round(timelineStrip.x + static_cast<float>(span.startBeat / visibleLengthBeats) * totalWidth - m_scrollX) + 1.0f;
+            const float endX = std::round(timelineStrip.x + static_cast<float>(span.endBeat / visibleLengthBeats) * totalWidth - m_scrollX) - 1.0f;
+            const float width = std::max(3.0f, endX - startX);
             if (startX + width < timelineStrip.x || startX > timelineStrip.right()) {
                 continue;
             }
 
-            float normalizedPitch = static_cast<float>(span.pitch - minPitch) / static_cast<float>(pitchRange);
-            float noteY = timelineStrip.bottom() - 2.0f -
-                          (normalizedPitch * (timelineStrip.height - noteHeight - 4.0f)) - noteHeight;
-            NUIRect noteRect(startX, noteY, width, noteHeight);
             const bool isPlaying = (playBeat >= 0.0 && playBeat >= span.startBeat && playBeat < span.endBeat);
-            renderer.fillRoundedRect(noteRect, 2.0f, isPlaying ? pads.playheadFill : noteFill);
-            renderer.strokeRoundedRect(noteRect, 2.0f, 1.0f, isPlaying ? pads.playhead : noteStroke);
+            renderer.fillRect(NUIRect(startX, rows.y(span.pitch), width, rows.height), isPlaying ? pads.playheadFill : pads.active);
         }
     } else if (m_type == Aestra::Audio::UnitType::Audio) {
         if (!m_audioPreviewWaveform.empty()) {
@@ -627,7 +581,7 @@ void UnitRow::drawContextBlock(NUIRenderer& renderer, const NUIRect& bounds) {
     if (!unitHasContent && m_isHovered) {
         std::string emptyLabel = "Drop a sample or open Step Editor";
         if (m_type == Aestra::Audio::UnitType::PitchedSampler) {
-            emptyLabel = "Drop a sample - pitch and slide per step";
+            emptyLabel = "Drop a sample: pitch and slide per step";
         } else if (m_type == Aestra::Audio::UnitType::Instrument) {
             emptyLabel = "Open Piano Roll to add notes";
         } else if (m_type == Aestra::Audio::UnitType::Audio) {
@@ -684,6 +638,7 @@ bool UnitRow::shouldUseNoteRoll() const {
 }
 
 bool UnitRow::onMouseEvent(const NUIMouseEvent& event) {
+    showControlHints(event);
     // Pointer events outside the panel's list viewport belong to whatever is
     // rendered there (rows scrolled out of view are not clickable). Ongoing
     // drags/step edits keep receiving events so gestures can finish.
@@ -1587,13 +1542,13 @@ DropFeedback UnitRow::onDragEnter(const DragData& data, const NUIPoint& position
     }
 
     // Accept file drags (audio files)
-    if (data.type == DragDataType::File) {
+    if (data.type == DragDataType::File || data.type == DragDataType::MidiClip) {
         // Check if it's an audio file
         std::string path = data.filePath;
         std::string ext = path.substr(path.find_last_of('.') + 1);
         std::transform(ext.begin(), ext.end(), ext.begin(), ::tolower);
 
-        if (ext == "wav" || ext == "mp3" || ext == "flac" || ext == "ogg" || ext == "aiff") {
+        if (ext == "wav" || ext == "mp3" || ext == "flac" || ext == "ogg" || ext == "aiff" || ext == "mid" || ext == "midi") {
             return markAccepted();
         }
     }
@@ -1636,21 +1591,18 @@ DropResult UnitRow::onDrop(const DragData& data, const NUIPoint& position) {
         return result;
     }
 
-    if (data.type == DragDataType::File) {
+    if (data.type == DragDataType::File || data.type == DragDataType::MidiClip) {
         std::string path = data.filePath;
         std::string ext = path.substr(path.find_last_of('.') + 1);
         std::transform(ext.begin(), ext.end(), ext.begin(), ::tolower);
 
-        if (ext == "wav" || ext == "mp3" || ext == "flac" || ext == "ogg" || ext == "aiff") {
+        if (ext == "wav" || ext == "mp3" || ext == "flac" || ext == "ogg" || ext == "aiff" || ext == "mid" || ext == "midi") {
             // Extract filename for unit name
             std::string filename = path.substr(path.find_last_of("/\\") + 1);
             // Remove extension
             filename = filename.substr(0, filename.find_last_of('.'));
 
-            // Update the display name; sample loading is owned by the panel callback so it can be async and undoable.
-            m_manager.setUnitName(m_unitId, filename);
-
-            // Trigger callback if set
+            // The loader names and enables the unit itself, after noting what to put back if the load fails or is undone.
             if (m_onSampleDropped) {
                 m_onSampleDropped(m_unitId, path);
             }
@@ -1659,7 +1611,7 @@ DropResult UnitRow::onDrop(const DragData& data, const NUIPoint& position) {
             invalidateVisuals();
 
             result.accepted = true;
-            result.message = "Sample loaded: " + filename;
+            result.message = (data.type == DragDataType::MidiClip ? "Notes added: " : "Sample loaded: ") + filename;
             Aestra::Log::info("[UnitRow] Sample dropped: " + filename);
         }
     }
@@ -1712,7 +1664,7 @@ UnitRow::Density UnitRow::densityForWidth(float width) {
 
 float UnitRow::controlFloorForDensity(float width) {
     const Density d = densityForWidth(width);
-    return (d == Density::Minimal)   ? 169.0f
+    return (d == Density::Minimal)   ? 195.0f // 80 px for the name beside the keys, the chip and the stripe (it showed "Sa..." at 54)
            : (d == Density::Compact) ? 262.0f
                                      : 294.0f;
 }
@@ -1787,7 +1739,7 @@ void UnitRow::showRowContextMenu(const NUIPoint& pos) {
 
     // Every pattern unit can open in the piano roll, a loaded one-shot included (it was Instrument-only).
     if (hasPattern && type != Aestra::Audio::UnitType::Audio) {
-        m_rowContextMenu->addItem("Open in Piano Roll", [this]() {
+        m_rowContextMenu->addItem("Open in piano roll", [this]() {
             // Verify unit still exists (defensive check against use-after-free)
             if (!m_manager.getUnit(m_unitId))
                 return;
@@ -1802,14 +1754,14 @@ void UnitRow::showRowContextMenu(const NUIPoint& pos) {
             hasSample = !unit->audioClipPath.empty();
 
         if (hasSample) {
-            m_rowContextMenu->addItem("Replace Sample", [this]() {
+            m_rowContextMenu->addItem("Replace sample...", [this]() {
                 if (!m_manager.getUnit(m_unitId))
                     return;
                 if (m_onLoadUnitSample)
                     m_onLoadUnitSample(m_unitId);
             });
         } else {
-            m_rowContextMenu->addItem("Load Sample", [this]() {
+            m_rowContextMenu->addItem("Load sample...", [this]() {
                 if (!m_manager.getUnit(m_unitId))
                     return;
                 if (m_onLoadUnitSample)
@@ -1818,7 +1770,7 @@ void UnitRow::showRowContextMenu(const NUIPoint& pos) {
         }
     }
     if (type == Aestra::Audio::UnitType::Audio) {
-        m_rowContextMenu->addItem("Load Audio Clip", [this]() {
+        m_rowContextMenu->addItem("Load audio clip...", [this]() {
             if (!m_manager.getUnit(m_unitId))
                 return;
             if (m_onLoadUnitSample)
@@ -1953,18 +1905,17 @@ void UnitRow::showRowContextMenu(const NUIPoint& pos) {
         ? "Organize " + std::to_string(selectedCount) + " units"
         : "Organize unit", categoryMenu);
 
-    m_rowContextMenu->addItem(m_hasMultipleSelection && m_hasMultipleSelection()
-                                  ? "Duplicate Selected Units"
-                                  : "Duplicate Unit", [this]() {
-        if (!m_manager.getUnit(m_unitId))
-            return;
-        if (m_onDuplicateUnit)
-            m_onDuplicateUnit(m_unitId);
-    });
+    for (const bool withNotes : {false, true}) {
+        const std::string what = selectedCount > 1 ? "Duplicate selected units" : "Duplicate unit";
+        auto item = std::make_shared<NUIContextMenuItem>(withNotes ? what + " with notes" : what);
+        item->setShortcut(withNotes ? "Ctrl+Shift+D" : "Ctrl+D");
+        item->setOnClick([this, withNotes]() { if (m_manager.getUnit(m_unitId) && m_onDuplicateUnit) m_onDuplicateUnit(m_unitId, withNotes); });
+        m_rowContextMenu->addItem(item);
+    }
     addUnitGroupMoveItem(*m_rowContextMenu, m_trackManager.get(), m_unitId, m_onGroupChanged); // the first group was a guess
 
     m_rowContextMenu->addSeparator();
-    m_rowContextMenu->addItem(selectedCount > 1 ? "Delete Selected Units" : "Delete Unit", [this, pos]() {
+    m_rowContextMenu->addItem(selectedCount > 1 ? "Delete selected units" : "Delete unit", [this, pos]() {
         if (!m_manager.getUnit(m_unitId))
             return;
         showDeleteConfirmation(pos);
@@ -1976,7 +1927,7 @@ void UnitRow::showRowContextMenu(const NUIPoint& pos) {
 void UnitRow::showDeleteConfirmation(const NUIPoint& pos) {
     auto confirm = std::make_shared<NUIContextMenu>();
     const size_t selectedCount = m_getSelectedUnitIds ? m_getSelectedUnitIds().size() : 1;
-    confirm->addItem(selectedCount > 1 ? "Confirm Delete " + std::to_string(selectedCount) + " Units" : "Confirm Delete",
+    confirm->addItem(selectedCount > 1 ? "Confirm delete " + std::to_string(selectedCount) + " units" : "Confirm delete",
       [this]() {
         // Verify unit still exists (defensive check against use-after-free)
         if (!m_manager.getUnit(m_unitId))

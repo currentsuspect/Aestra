@@ -3,6 +3,7 @@
 
 #include "../AestraUI/Core/NUIThemeSystem.h"
 #include "../AestraUI/Graphics/NUIRenderer.h"
+#include "../AestraUI/Base/NUIScrollbar.h"
 
 #include <algorithm>
 #include <cmath>
@@ -127,6 +128,18 @@ void SettingsForm::paint(AestraUI::NUIRenderer& renderer) const {
         }
     }
     renderer.clearClipRect();
+
+    // A page taller than its area says so: the Audio page's PERFORMANCE section sat below the fold with nothing to
+    // show the page scrolls (QA, 19 Dec 2026). The DAW-wide overlay scrollbar, drawn only when there is more to see.
+    const float content = contentHeight();
+    if (content > m_area.height + 0.5f && m_area.height > 0.0f) {
+        const float maxScroll = content - m_area.height;
+        const AestraUI::NUIRect gutter(m_area.right() - AestraUI::kOverlayScrollbarThickness, m_area.y,
+                                       AestraUI::kOverlayScrollbarThickness, m_area.height);
+        const float thumbH = std::max(AestraUI::kOverlayScrollbarMinThumb, m_area.height * m_area.height / content);
+        const float thumbY = m_area.y + (m_area.height - thumbH) * std::clamp(m_scroll / maxScroll, 0.0f, 1.0f);
+        AestraUI::drawOverlayScrollbar(renderer, gutter, AestraUI::NUIRect(gutter.x, thumbY, gutter.width, thumbH), {});
+    }
 }
 
 bool SettingsForm::onMouseWheel(const AestraUI::NUIMouseEvent& event) {

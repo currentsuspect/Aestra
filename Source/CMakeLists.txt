@@ -13,19 +13,40 @@ set(Aestra_SOURCES
 	App/AestraApp.h
 	App/AestraApp.cpp
 	App/AestraAppVersions.cpp
+	App/AestraAppViewMenu.cpp
 	App/AestraAppUpdates.cpp
 	App/AestraAppAudioStatus.cpp
+	App/AestraAppReportDetails.cpp
 	App/AudioDeviceNotice.h
 	App/UpdateNotifier.cpp
 	App/UpdateNotifier.h
 	App/AestraAppRecovery.cpp
     App/MuseHostVerbs.cpp
     App/MuseTransportVerbs.cpp
+    App/MuseRenderOffload.h
+    App/DenoiseHelperInstaller.cpp
+    App/DenoiseHelperInstaller.h
+    App/DenoiseService.cpp
+    App/DenoiseService.h
+    App/BounceService.cpp
+    App/BounceService.h
+    App/ClipJobBoard.h
+    App/AestraAppClipJobs.cpp
+    App/MuseRenderOffload.cpp
+    App/AestraAppMuseRender.cpp
     App/MuseProjectLoadReport.h
     App/MuseProjectLoadReport.cpp
     App/ProjectLifecycle.h
     App/ProjectLifecycle.cpp
+    App/ProjectBrowserWiring.cpp
+    App/ProjectOpenWithProgress.cpp
+    App/ContentPack.cpp
+    App/ContentPack.h
+    App/CollectSong.cpp
+    App/DemoSong.cpp
+    App/FirstRunSetup.cpp
     App/MidiFileMenu.cpp
+    App/FilePickerWiring.cpp
 	
 	# Core
 	Core/AestraAudioController.h
@@ -38,16 +59,22 @@ set(Aestra_SOURCES
 	Core/AestraContent.cpp
 	Core/AestraContentBounce.cpp
 	Core/AestraContentEmptyNotice.cpp
+	Core/AestraContentPluginStopped.cpp
+	Core/PluginStoppedNotice.h
 	Core/AestraContentMidiFile.cpp
 	Core/AestraContentEditorPreview.cpp
 	Core/AestraContentMeters.cpp
 	Core/AestraContentKey.cpp
 	Panels/DspLoadReadout.h
 	Core/AestraContentImport.cpp
+	Core/AestraContentTempo.cpp
+	Core/AestraContentKit.cpp
 	Core/AestraContentPanelMode.cpp
 	Core/AestraContentPresets.cpp
+	Core/AestraContentKnobAutomation.cpp
 	Core/AestraContentPluginCatalog.cpp
 	Core/AestraContentPlacement.cpp
+	Core/AestraContentRecordAids.cpp
 	Core/AestraContentRouting.cpp
 	Core/WorkspaceFocus.h
 	Core/MusicalTypingController.h
@@ -56,6 +83,13 @@ set(Aestra_SOURCES
 	Core/ProjectSerializer.cpp
 	Core/TakeManager.h
 	Core/TakeManager.cpp
+	Core/AlbumModel.h
+	Core/AlbumModel.cpp
+	Core/AlbumLinks.h
+	Core/AlbumLinks.cpp
+	Core/ProjectIdentity.h
+	Core/ProjectVersion.h
+	Core/Sha256.h
 	Core/Preferences.h
 	Core/AudioSettingsStore.cpp
 	Core/Preferences.cpp
@@ -77,6 +111,8 @@ set(Aestra_SOURCES
 	Panels/ArsenalPanel.h
 	Panels/ArsenalPanel.cpp
 	Panels/ArsenalPanelScenes.cpp
+	Panels/ArsenalPanelSelection.cpp
+	Panels/ArsenalPanelKit.cpp
 	Panels/ArsenalSceneMenu.cpp
 	# Panels/StepSequencerPanel removed
 	Panels/PatternBrowserPanel.h
@@ -95,6 +131,12 @@ set(Aestra_SOURCES
 	Panels/SampleEditorPanel.cpp
 	Panels/AudioClipEditorPanel.h
 	Panels/AudioClipEditorPanel.cpp
+	Panels/AudioClipEditorPanelPieces.cpp
+	Panels/AudioClipEditorPanelLayout.cpp
+	Panels/ClipPiecesView.h
+	Panels/ClipPiecesView.cpp
+	Panels/ClipKnob.h
+	Panels/ClipKnob.cpp
 	
 	# Settings
 	Settings/SettingsForm.h
@@ -103,10 +145,23 @@ set(Aestra_SOURCES
 	Settings/ConfirmationDialog.cpp
 	Settings/AboutPanel.h
 	Settings/AboutPanel.cpp
+	Components/ProjectLoadingMark.h
+	Components/ProjectLoadingOverlay.h
+	Components/ProjectLoadingOverlay.cpp
 	Settings/RecoveryDialog.h
 	Settings/RecoveryDialog.cpp
 	Settings/MissingAssetsDialog.h
 	Settings/MissingAssetsDialog.cpp
+	Settings/ProjectBrowserDialog.h
+	Settings/ProjectBrowserDialog.cpp
+	Settings/ModalSheet.h
+	Settings/InAppFilePicker.h
+	Settings/FilePickerDialog.h
+	Settings/FilePickerDialog.cpp
+	Settings/FirstRunCard.h
+	Settings/FirstRunCard.cpp
+	Settings/ProjectBrowserModel.h
+	Settings/ProjectBrowserModel.cpp
 	Settings/SettingsDialog.h
 	Settings/SettingsDialog.cpp
 	Settings/ISettingsPage.h
@@ -140,6 +195,7 @@ set(Aestra_SOURCES
 	Components/FileBrowserLibrary.cpp
 	Components/FileBrowserScan.cpp
 	Components/FileBrowserInternal.h
+	Components/TextFit.h
 	Components/FilePreviewPanel.h
 	Components/FilePreviewPanel.cpp
 	Components/AudioVisualizer.h
@@ -149,6 +205,7 @@ set(Aestra_SOURCES
 	Components/TrackUIComponentAutomationClips.cpp
 	Components/TrackUIComponentHeader.cpp
 	Components/TrackUIComponentMute.cpp
+	Components/TrackUIComponentPieces.cpp
 	Components/TrackUIComponentComp.cpp
 	Components/TrackUIComponentAutomationRow.cpp
 	Components/TrackHeaderText.h
@@ -162,11 +219,14 @@ set(Aestra_SOURCES
 	Components/TrackManagerUIToolbar.cpp
 	Components/TrackManagerUIAutomation.cpp
 	Components/TrackManagerUIClipOps.cpp
+	Components/TrackManagerUISelection.cpp
+	Components/TrackManagerUIClipJobs.cpp
 	Components/TrackManagerUIRender.cpp
 	Components/TrackManagerUIEvents.cpp
 	Components/TrackManagerUIMarkers.cpp
 	Components/TrackManagerUIView.cpp
 	Components/TrackManagerUIFold.cpp
+	Components/TrackManagerUIClipTools.cpp
 	Components/TimelineFold.h
 	Components/TrackManagerUIDragDrop.cpp
 	Components/MixerView.h
@@ -203,12 +263,13 @@ set(Aestra_SOURCES
 
 
 add_executable(Aestra ${Aestra_SOURCES})
+aestra_utf8_file_names(Aestra)
 
 if(AESTRA_ENABLE_TEST_LICENSES)
 	target_compile_definitions(Aestra PRIVATE AESTRA_ENABLE_TEST_LICENSES=1)
 endif()
 
-set_source_files_properties(App/UpdateNotifier.cpp PROPERTIES COMPILE_DEFINITIONS "AESTRA_UPDATE_VERSION_STRING=\"${AESTRA_UPDATE_VERSION}\"")
+set_source_files_properties(App/UpdateNotifier.cpp App/AestraAppReportDetails.cpp Settings/SettingsDialog.cpp PROPERTIES COMPILE_DEFINITIONS "AESTRA_UPDATE_VERSION_STRING=\"${AESTRA_UPDATE_VERSION}\"")
 if(TARGET AestraLicense)
 	target_link_libraries(Aestra PRIVATE AestraLicense)
 	target_compile_definitions(Aestra PRIVATE AESTRA_HAS_LICENSE_GATE=1)
@@ -238,6 +299,12 @@ if(TARGET AestraPluginHost)
 		COMMAND ${CMAKE_COMMAND} -DAESTRA_EXE=$<TARGET_FILE:Aestra> -DHELPER=$<TARGET_FILE:AestraPluginHost>
 			-P ${CMAKE_SOURCE_DIR}/cmake/CheckPluginHostBesideApp.cmake
 		VERBATIM)
+endif()
+
+# FD-104: snapshot renders run in MuseRepl beside the app. Without this a clean
+# --target Aestra build ships no helper and every render silently runs in-app.
+if(NOT WIN32 AND TARGET MuseRepl)
+	add_dependencies(Aestra MuseRepl)
 endif()
 
 # Link against AESTRA libraries
@@ -314,6 +381,7 @@ if(WIN32)
 	)
 	
 	# Link Windows libraries
+	target_link_libraries(Aestra PRIVATE winmm) # timeBeginPeriod
 	# Note: We don't explicitly link opengl32 here
 	# AestraPlat links it privately for WGL functions (context creation)
 	# GLAD provides all GL* functions dynamically

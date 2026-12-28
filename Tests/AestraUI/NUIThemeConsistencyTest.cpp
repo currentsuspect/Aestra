@@ -3,6 +3,8 @@
 #include "NUIThemeSystem.h"
 #include "NUIComponent.h"
 #include "NUIConfigLoader.h"
+#include "NUIButton.h"
+#include "../Support/NullRenderer.h"
 
 #include <algorithm>
 #include <cmath>
@@ -463,8 +465,8 @@ void testEditorNeutralsFollowTheme() {
           "the default dark theme is a warm-tinted ramp, not a neutral grey one");
     check(editorNeutral(0.045f, 0.9f).r > editorNeutral(0.045f, 0.9f).b && std::fabs(editorNeutral(0.045f, 0.9f).a - 0.9f) < 1e-5f,
           "Ink's editor near-blacks take the warm temperature");
-    check(colorsEqual(manager.getColor("backgroundSecondary"), NUIColor::fromHex(0x211e1c)) &&
-              colorsEqual(manager.getColor("surfaceRaised"), NUIColor::fromHex(0x3d3835)),
+    check(colorsEqual(manager.getColor("backgroundSecondary"), NUIColor::fromHex(0x191614)) &&
+              colorsEqual(manager.getColor("surfaceRaised"), NUIColor::fromHex(0x36322f)),
           "the default dark surfaces are Ink's warm card and raised steps");
 }
 
@@ -491,7 +493,29 @@ void testControlKitTokens() {
     check(manager.getColor("controlGuide").b > selected.b, "a graph guide is stronger than the selected fill");
 }
 
+// A label nobody can read is a broken button: in the light themes a solid violet button drew the page's dark text (3:1).
+void testPrimaryButtonsAreReadable() {
+    struct LabelInk final : Aestra::Testing::NullRenderer {
+        void drawTextCentered(const std::string&, const NUIRect&, float, const NUIColor& c) override { ink = c; ++drawn; }
+        NUIColor ink;
+        int drawn = 0;
+    };
+    auto& manager = NUIThemeManager::getInstance();
+    for (const auto& kit : NUIThemePresets::kitThemes()) {
+        manager.setActiveTheme(kit.key);
+        NUIButton button("Stable");
+        button.setStyle(NUIButton::Style::Primary);
+        button.setBounds({0, 0, 96, 24});
+        LabelInk renderer;
+        button.onRender(renderer);
+        check(renderer.drawn == 1 && contrastRatio(renderer.ink, manager.getCurrentTheme().primary) >= 4.5f,
+              std::string("a primary button's label reads on its fill in ") + kit.key);
+    }
+    manager.setActiveTheme("Aestra-dark");
+}
+
 int main() {
+    testPrimaryButtonsAreReadable();
     testSemanticDefaults();
     testStatePriorityAndGeometry();
     testDefaultContrast();

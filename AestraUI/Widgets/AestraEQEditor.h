@@ -1,9 +1,11 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #pragma once
 
+#include "../Core/NUIFrameClock.h"
 #include "AestraPanelWindow.h"
 #include "EmberControls.h"
 #include "NUIComponent.h"
+#include "NUIContextMenu.h"
 #include "NUITypes.h"
 #include "Plugin/AestraEQ.h"
 #include "PluginHost.h"
@@ -11,6 +13,7 @@
 #include <array>
 #include <atomic>
 #include <chrono>
+#include <utility>
 #include <condition_variable>
 #include <memory>
 #include <mutex>
@@ -31,6 +34,9 @@ public:
     bool onKeyEvent(const NUIKeyEvent& event) override;
     using AestraPanelWindow::onResize;
     void onResize() { layoutControls(); }
+
+protected:
+    void collectHints(std::vector<Hint>& hints) const override;
 
 private:
     // onMouseEvent decomposition — called by the dispatcher in this order;
@@ -140,10 +146,10 @@ private:
     void drawNodeHoverTooltip(NUIRenderer& renderer, const NUIRect& bounds);
     void drawBandTypeMenu(NUIRenderer& renderer);
     void drawBandStereoMenu(NUIRenderer& renderer);
-    void drawBandContextMenu(NUIRenderer& renderer);
     void drawNumericEditBox(NUIRenderer& renderer);
 
     void updateSpectrumSnapshot();
+    NUIFrameClock m_spectrumClock, m_collisionClock;
     void analyzerWorkerMain();
 
     NUIRect graphInnerBounds(const NUIRect& outer) const;
@@ -166,8 +172,9 @@ private:
     int adjacentGraphBand(int direction) const;
     void openBandContextMenu(int bandIdx, const NUIPoint& position);
     void closeBandContextMenu();
-    void applyBandContextAction(BandMenuAction action);
-    bool canApplyBandContextAction(BandMenuAction action) const;
+    bool bandMenuOpen() const;
+    void applyBandContextAction(BandMenuAction action, int bandIdx);
+    bool canApplyBandContextAction(BandMenuAction action, int bandIdx) const;
     void copyBandToClipboard(int bandIdx);
     bool pasteClipboardToBand(int bandIdx);
     int findDuplicateTargetBand(int bandIdx) const;
@@ -243,8 +250,7 @@ private:
     std::array<NUIRect, 8> m_typeOptionRects{};
     NUIRect m_stereoMenuRect;
     std::array<NUIRect, 5> m_stereoOptionRects{};
-    NUIRect m_bandContextMenuRect;
-    std::array<NUIRect, 10> m_bandContextOptionRects{};
+    std::shared_ptr<NUIContextMenu> m_bandMenu; ///< a band's right-click menu
 
     int m_hoveredBand = -1;
     bool m_hoveredBandFromGraph = false;
@@ -255,8 +261,6 @@ private:
     int m_stereoMenuBand = -1;
     bool m_stereoMenuFromNodeQuickAction = false;
     int m_hoveredStereoOption = -1;
-    int m_bandContextMenuBand = -1;
-    int m_hoveredBandContextOption = -1;
     int m_draggingGraphBand = -1;
     int m_draggingDetectorBand = -1;
     int m_draggingCardBand = -1;

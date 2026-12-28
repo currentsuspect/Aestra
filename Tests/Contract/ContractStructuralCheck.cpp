@@ -147,8 +147,9 @@ int main(int argc, char** argv) {
     if (mode == "selection-playback") {
         // Context changes only: choosing the active pattern or unit. Pattern
         // edits (e.g. the Arsenal length commands) are model changes, not context.
+        // setSelectedUnit lives in ArsenalPanelSelection.cpp since the selection model (slice 1).
         return run("F16", "editor-context change rewinds the scheduler",
-                   {{"Source/Panels/ArsenalPanel.cpp"},
+                   {{"Source/Panels/ArsenalPanel.cpp", "Source/Panels/ArsenalPanelSelection.cpp"},
                     {},
                     std::regex(R"(preparePatternForArsenal\s*\(|rewindScheduledInstances\s*\()", ecma),
                     {"ArsenalPanel::setActivePattern", "ArsenalPanel::ensureDefaultPattern",

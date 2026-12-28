@@ -2,6 +2,10 @@
 
 #include <SDL2/SDL_syswm.h>
 #include <algorithm>
+#include "../../include/LinuxVideoDriver.h"
+#include "../../include/TypedText.h"
+#include "../../include/WindowMaximizePolicy.h"
+#include <cstdlib>
 #include <iostream>
 #include <vector>
 #if defined(SDL_VIDEO_DRIVER_X11)
@@ -9,6 +13,7 @@
 #include <X11/cursorfont.h>
 #include "InputFocusPolicy.h"
 #include "XErrorGuard.h"
+#include "XFullscreen.h"
 #include "XInputFocus.h"
 #endif
 #include "AestraInputTrace.h"
@@ -31,6 +36,14 @@ bool getX11WindowInfo(SDL_Window* window, Display*& display, ::Window& x11Window
     return (display != nullptr && x11Window != 0);
 }
 
+// Whether the desktop session is Wayland, read from the environment (the decision itself is LinuxVideo::isWaylandSession).
+bool runningInWaylandSession() {
+    Aestra::LinuxVideo::LinuxSessionEnv env;
+    if (const char* sessionType = std::getenv("XDG_SESSION_TYPE")) env.xdgSessionType = sessionType;
+    if (const char* waylandDisplay = std::getenv("WAYLAND_DISPLAY")) env.waylandDisplay = waylandDisplay;
+    return Aestra::LinuxVideo::isWaylandSession(env);
+}
+
 } // namespace
 
 PlatformWindowLinux::PlatformWindowLinux() {
@@ -46,8 +59,19 @@ bool PlatformWindowLinux::create(const WindowDesc& desc) {
     Uint32 flags = SDL_WINDOW_OPENGL | SDL_WINDOW_SHOWN | SDL_WINDOW_ALLOW_HIGHDPI;
     if (desc.resizable)
         flags |= SDL_WINDOW_RESIZABLE;
-    if (desc.startMaximized)
-        flags |= SDL_WINDOW_MAXIMIZED;
+    // Under XWayland the maximise request is a ~1 s wait for nothing (see WindowMaximizePolicy.h); create at the
+    // saved size and let the compositor place the window. m_maximized below still records the intent, so the state
+    // persists as maximised and applyWindowState does not ask again.
+    {
+        const char* driver = SDL_GetCurrentVideoDriver();
+        const bool driverIsX11 = driver && std::string(driver) == "x11";
+        const bool requestMaximize = Aestra::WindowMaximize::shouldRequestMaximizeAtCreate(
+            desc.startMaximized, driverIsX11, runningInWaylandSession());
+        if (requestMaximize)
+            flags |= SDL_WINDOW_MAXIMIZED;
+        // Held back, the window floats: its moves and resizes are the size to save (shouldRememberRestoreBounds).
+        m_maximizeHeldBack = desc.startMaximized && !requestMaximize;
+    }
     if (desc.startFullscreen)
         flags |= SDL_WINDOW_FULLSCREEN_DESKTOP;
     if (!desc.decorated)
@@ -62,18 +86,23 @@ bool PlatformWindowLinux::create(const WindowDesc& desc) {
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 3);
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
     SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
-    SDL_GL_SetAttribute(SDL_GL_FRAMEBUFFER_SRGB_CAPABLE, 1);
-    SDL_GL_SetAttribute(SDL_GL_MULTISAMPLEBUFFERS, 1);
-    SDL_GL_SetAttribute(SDL_GL_MULTISAMPLESAMPLES, 4);
-
-    m_window = SDL_CreateWindow(desc.title.c_str(), x, y, desc.width, desc.height, flags);
+    // No multisampling, as on Windows: the renderer softens its own lines, shapes and text, and on an HD 4000 it cost a fifth of
+    // every frame to blur whole-pixel lines. A virtual machine or an old card may not offer sRGB either, and asking anyway made
+    // the window, and so the app, fail to open (QA-009): ask for less until it does. The renderer never turns sRGB writes on.
+    SDL_GL_SetAttribute(SDL_GL_MULTISAMPLEBUFFERS, 0);
+    SDL_GL_SetAttribute(SDL_GL_MULTISAMPLESAMPLES, 0);
+    for (const int srgb : {1, 0}) {
+        SDL_GL_SetAttribute(SDL_GL_FRAMEBUFFER_SRGB_CAPABLE, srgb);
+        m_window = SDL_CreateWindow(desc.title.c_str(), x, y, desc.width, desc.height, flags);
+        if (m_window) break;
+        std::cerr << "No window with sRGB " << srgb << ": " << SDL_GetError() << std::endl;
+    }
 
     if (!m_window) {
         std::cerr << "SDL_CreateWindow Error: " << SDL_GetError() << std::endl;
         return false;
     }
 
-    m_isFullscreen = desc.startFullscreen;
     m_isWindowVisible = true;
     m_isWindowMapped = true;
     m_maximized = desc.startMaximized;
@@ -99,7 +128,16 @@ bool PlatformWindowLinux::create(const WindowDesc& desc) {
     return true;
 }
 
+void PlatformWindowLinux::FreeCursor::operator()(SDL_Cursor* cursor) const {
+    SDL_FreeCursor(cursor);
+}
+
 void PlatformWindowLinux::destroy() {
+    if (!m_pictureCursors.empty()) {
+        SDL_SetCursor(SDL_GetDefaultCursor());
+        m_pictureCursors.clear();
+        m_cursorPicture = nullptr;
+    }
     if (m_glContext) {
         SDL_GL_DeleteContext(m_glContext);
         m_glContext = nullptr;
@@ -113,6 +151,7 @@ void PlatformWindowLinux::destroy() {
 bool PlatformWindowLinux::pollEvents() {
     SDL_Event e;
     traceFocusOwnerChange();
+    releaseKeysHeardElsewhere();
     while (SDL_PollEvent(&e)) {
         traceInputEvent(e);
         switch (e.type) {
@@ -128,6 +167,7 @@ bool PlatformWindowLinux::pollEvents() {
                 switch (e.window.event) {
                 case SDL_WINDOWEVENT_MAXIMIZED:
                     m_maximized = true;
+                    m_maximizeHeldBack = false;
                     break;
                 case SDL_WINDOWEVENT_MOVED:
                     rememberRestoreBoundsIfNormal();
@@ -158,6 +198,9 @@ bool PlatformWindowLinux::pollEvents() {
                         m_focusCallback(true);
                     break;
                 case SDL_WINDOWEVENT_FOCUS_LOST:
+                    // A drag's pointer lock never outlives focus: the release that ends the drag may go to another
+                    // window, and a lock left on makes presses land a row away from the pointer (owner, 14 Dec 2026).
+                    releasePointerLock();
                     if (m_focusCallback)
                         m_focusCallback(false);
                     break;
@@ -174,6 +217,7 @@ bool PlatformWindowLinux::pollEvents() {
                     break;
                 case SDL_WINDOWEVENT_RESTORED:
                     m_maximized = false;
+                    m_maximizeHeldBack = false;
                     if (m_isWindowVisible) {
                         m_isWindowMapped = true;
                     }
@@ -191,7 +235,25 @@ bool PlatformWindowLinux::pollEvents() {
             }
             break;
 
+        case SDL_DROPBEGIN:
+        case SDL_DROPFILE:
+        case SDL_DROPTEXT:
+        case SDL_DROPCOMPLETE:
+            collectDrop(e);
+            break;
+
         case SDL_MOUSEMOTION:
+            if (m_dropWaitsForPointer)
+                deliverDrop(e.motion.x, e.motion.y);
+            if (m_pointerLocked) {
+                // Locked (a knob drag): the absolute position is meaningless, the hand's motion is in xrel/yrel.
+                // Report a virtual position that starts at the anchor and follows the hand.
+                m_lockedX += e.motion.xrel;
+                m_lockedY += e.motion.yrel;
+                if (m_mouseMoveCallback)
+                    m_mouseMoveCallback(m_lockedX, m_lockedY);
+                break;
+            }
             if (m_mouseMoveCallback)
                 m_mouseMoveCallback(e.motion.x, e.motion.y);
             break;
@@ -203,7 +265,19 @@ bool PlatformWindowLinux::pollEvents() {
                 e.button.windowID == SDL_GetWindowID(m_window))
                 reclaimFocusForPress(e.button.x, e.button.y);
             m_lastButtonTimeMs = e.button.timestamp; // when it happened (SDL ticks), for double-click pairing
-            if (m_mouseButtonCallback) {
+            // A lock lives only while the drag's button is held, so a new press of THAT button means the drag
+            // ended unseen: drop the stale lock before the press is handled. An unrelated button (Right/Middle
+            // during a Left drag) must not drop it — the dispatcher keeps the original drag owner for those,
+            // and dropping relative mode mid-drag would mix virtual and absolute readings (CodeRabbit, #1570).
+            // While a real lock is on (its release), the button reports the same virtual position as the
+            // motion did, so hover and press can never point at different places.
+            if (e.type == SDL_MOUSEBUTTONDOWN && m_pointerLocked && e.button.button == SDL_BUTTON_LEFT)
+                releasePointerLock();
+            if (m_mouseButtonCallback && m_pointerLocked) {
+                MouseButton btn = e.button.button == SDL_BUTTON_RIGHT ? MouseButton::Right
+                                  : e.button.button == SDL_BUTTON_MIDDLE ? MouseButton::Middle : MouseButton::Left;
+                m_mouseButtonCallback(btn, e.type == SDL_MOUSEBUTTONDOWN, m_lockedX, m_lockedY);
+            } else if (m_mouseButtonCallback) {
                 MouseButton btn = MouseButton::Left;
                 if (e.button.button == SDL_BUTTON_RIGHT)
                     btn = MouseButton::Right;
@@ -247,23 +321,16 @@ bool PlatformWindowLinux::pollEvents() {
             if (m_keyCallback) {
                 KeyCode key = translateKey(e.key.keysym.sym);
                 KeyModifiers mods = getModifiers(e.key.keysym.mod);
+                m_keysDown.erase(std::remove(m_keysDown.begin(), m_keysDown.end(), key), m_keysDown.end());
+                if (e.type == SDL_KEYDOWN) m_keysDown.push_back(key);
                 m_keyCallback(key, e.type == SDL_KEYDOWN, mods);
             }
             break;
 
         case SDL_TEXTINPUT:
-            if (m_charCallback) {
-                // Primitive UTF-8 decoding for single codepoint (simplified)
-                // In real app, might need full UTF8 decoder, but SDL gives char array
-                // For now pass the first byte if ASCII, or handle full utf8
-                // Aestras might expect unicode. e.text.text is char[32] utf8
-                // We'll just cast first byte for now if we don't have a decoder handy,
-                // or implement a quick one.
-                unsigned char* p = (unsigned char*)e.text.text;
-                if (*p < 0x80)
-                    m_charCallback(*p);
-                // TODO: Proper UTF8 decoding
-            }
+            // Every typed character goes on, accented letters included; the app decides what each field can take.
+            if (m_charCallback)
+                TypedText::forEachCharacter(e.text.text, [this](unsigned int cp) { m_charCallback(cp); });
             break;
         }
     }
@@ -288,6 +355,18 @@ void PlatformWindowLinux::setSize(int width, int height) {
 void PlatformWindowLinux::getSize(int& width, int& height) const {
     if (m_window)
         SDL_GetWindowSize(m_window, &width, &height);
+}
+
+WindowPlacement::Rect PlatformWindowLinux::usableScreenArea(const WindowPlacement::Rect& window) const {
+    std::vector<WindowPlacement::Rect> screens(static_cast<size_t>(std::max(0, SDL_GetNumVideoDisplays())));
+    for (size_t i = 0; i < screens.size(); ++i) {
+        SDL_Rect r{};
+        if (SDL_GetDisplayBounds(static_cast<int>(i), &r) == 0) screens[i] = {r.x, r.y, r.w, r.h};
+    }
+    const int best = std::max(0, WindowPlacement::screenFor(window, screens));
+    SDL_Rect usable;
+    if (SDL_GetDisplayUsableBounds(best, &usable) != 0) return {};
+    return {usable.x, usable.y, usable.w, usable.h};
 }
 
 void PlatformWindowLinux::setPosition(int x, int y) {
@@ -357,6 +436,7 @@ void PlatformWindowLinux::maximize() {
         rememberRestoreBoundsIfNormal(); // capture before the rect becomes the maximized one
         SDL_MaximizeWindow(m_window);
         m_maximized = true;
+        m_maximizeHeldBack = false;
     }
 }
 
@@ -364,6 +444,7 @@ void PlatformWindowLinux::restore() {
     if (m_window) {
         SDL_RestoreWindow(m_window);
         m_maximized = false;
+        m_maximizeHeldBack = false;
     }
 }
 
@@ -391,7 +472,11 @@ bool PlatformWindowLinux::getRestoreBounds(int& x, int& y, int& width, int& heig
 }
 
 void PlatformWindowLinux::rememberRestoreBoundsIfNormal() {
-    if (!m_window || isMaximized() || m_isFullscreen)
+    if (!m_window)
+        return;
+    const bool flagMaximized = (SDL_GetWindowFlags(m_window) & SDL_WINDOW_MAXIMIZED) != 0;
+    if (!Aestra::WindowMaximize::shouldRememberRestoreBounds(m_maximized, m_maximizeHeldBack, flagMaximized,
+                                                             isFullscreen()))
         return;
     int w = 0, h = 0, x = 0, y = 0;
     SDL_GetWindowSize(m_window, &w, &h);
@@ -420,12 +505,27 @@ void PlatformWindowLinux::requestClose() {
 void PlatformWindowLinux::setFullscreen(bool fullscreen) {
     if (m_window) {
         SDL_SetWindowFullscreen(m_window, fullscreen ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0);
-        m_isFullscreen = fullscreen;
+#if defined(SDL_VIDEO_DRIVER_X11)
+        Display* display = nullptr;
+        ::Window x11Window = 0;
+        if (getX11WindowInfo(m_window, display, x11Window) && XFullscreen::managed(display) &&
+            XFullscreen::isFullscreen(display, x11Window) != fullscreen)
+            XFullscreen::request(display, x11Window, fullscreen);
+#endif
     }
 }
 
 bool PlatformWindowLinux::isFullscreen() const {
-    return m_isFullscreen;
+    if (!m_window)
+        return false;
+#if defined(SDL_VIDEO_DRIVER_X11)
+    // The desktop's own shortcut changes this without going through Aestra, so ask, never remember.
+    Display* display = nullptr;
+    ::Window x11Window = 0;
+    if (getX11WindowInfo(m_window, display, x11Window) && XFullscreen::managed(display))
+        return XFullscreen::isFullscreen(display, x11Window);
+#endif
+    return (SDL_GetWindowFlags(m_window) & SDL_WINDOW_FULLSCREEN) != 0;
 }
 
 bool PlatformWindowLinux::createGLContext() {
@@ -447,6 +547,17 @@ bool PlatformWindowLinux::makeContextCurrent() {
 
 void PlatformWindowLinux::setVSync(bool enabled) {
     SDL_GL_SetSwapInterval(enabled ? 1 : 0);
+}
+
+int PlatformWindowLinux::refreshRate() const {
+    SDL_DisplayMode mode{};
+    const int display = m_window ? SDL_GetWindowDisplayIndex(m_window) : -1;
+    return display >= 0 && SDL_GetCurrentDisplayMode(display, &mode) == 0 ? mode.refresh_rate : 0;
+}
+
+bool PlatformWindowLinux::presentsWithoutTearing() const {
+    static const bool wayland = runningInWaylandSession();
+    return wayland;
 }
 
 void* PlatformWindowLinux::getNativeHandle() const {
@@ -570,6 +681,28 @@ float PlatformWindowLinux::getDPIScale() const {
     return m_dpiScale;
 }
 
+bool PlatformWindowLinux::drawsCursorPictures() const {
+    static const bool asked = std::getenv("AESTRA_SYSTEM_CURSOR") != nullptr;
+    return asked;
+}
+
+void PlatformWindowLinux::setCursorPicture(const CursorPicture* picture) {
+    if (picture == m_cursorPicture) return;
+    SDL_Cursor* cursor = nullptr;
+    if (picture && picture->rgba.size() == static_cast<size_t>(picture->width) * picture->height * 4) {
+        auto& known = m_pictureCursors[picture];
+        if (!known) {
+            SDL_Surface* surface = SDL_CreateRGBSurfaceWithFormatFrom(const_cast<std::uint8_t*>(picture->rgba.data()), picture->width,
+                                                                      picture->height, 32, picture->width * 4, SDL_PIXELFORMAT_RGBA32);
+            if (surface) known.reset(SDL_CreateColorCursor(surface, picture->hotX, picture->hotY));
+            SDL_FreeSurface(surface);
+        }
+        cursor = known.get();
+    }
+    m_cursorPicture = cursor ? picture : nullptr; // one that could not be made is tried again
+    SDL_SetCursor(cursor ? cursor : SDL_GetDefaultCursor());
+}
+
 void PlatformWindowLinux::setCursorVisible(bool visible) {
     SDL_ShowCursor(visible ? SDL_ENABLE : SDL_DISABLE);
 }
@@ -586,7 +719,7 @@ void PlatformWindowLinux::getCursorPosition(int& x, int& y) const {
 
 void PlatformWindowLinux::setMouseCapture(bool captured) {
     // No-op — cursor capture handled via warp in NUISlider
-    // SDL_SetRelativeMouseMode removed: focus-dependent, unreliable
+    // Relative mode is taken per drag in setCursorClipRect (pointer lock), not here.
     (void)captured;
 }
 
@@ -599,6 +732,7 @@ void PlatformWindowLinux::setCursorClip(bool clipped) {
             SDL_SetWindowMouseRect(m_window, &rect);
         } else {
             SDL_SetWindowMouseRect(m_window, nullptr);
+            releasePointerLock();
         }
     }
 }
@@ -607,7 +741,26 @@ void PlatformWindowLinux::setCursorClipRect(int x, int y, int w, int h) {
     if (m_window) {
         SDL_Rect rect = {x, y, w, h}; // window-relative, matches SDL_WarpMouseInWindow
         SDL_SetWindowMouseRect(m_window, &rect);
+        // Lock the pointer for the drag (relative mode). Measured 13 Dec 2026 on the owner's Hyprland (XWayland)
+        // with AESTRA_CURSOR_TRACE: without a lock every warp is ignored, so the hidden pointer travelled with the
+        // hand and the release warp never landed (a grab alone changed nothing). Locked, the release warp lands.
+        // Motion comes as xrel/yrel then; the event loop turns it into a virtual position from the anchor.
+        if (!m_pointerLocked) {
+            m_lockedX = x + w / 2;
+            m_lockedY = y + h / 2;
+            SDL_SetWindowMouseGrab(m_window, SDL_TRUE);
+            m_pointerLocked = SDL_SetRelativeMouseMode(SDL_TRUE) == 0;
+            if (!m_pointerLocked) SDL_SetWindowMouseGrab(m_window, SDL_FALSE);
+        }
     }
+}
+
+void PlatformWindowLinux::releasePointerLock() {
+    if (!m_window || !m_pointerLocked) return;
+    SDL_SetRelativeMouseMode(SDL_FALSE);
+    SDL_SetWindowMouseGrab(m_window, SDL_FALSE);
+    SDL_SetWindowMouseRect(m_window, nullptr);
+    m_pointerLocked = false;
 }
 
 KeyModifiers PlatformWindowLinux::getCurrentModifiers() const {

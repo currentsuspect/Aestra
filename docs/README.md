@@ -7,7 +7,7 @@
 
 Welcome to the **Aestra Documentation Portal**! This is your guide to understanding, building, validating, and contributing to Aestra.
 
-The public repository is currently on a **0.x pre-beta line**. The working roadmap target is **v1 Beta in December 2026**.
+Aestra is in **beta** (0.9).
 
 ## 📌 Current docs posture
 

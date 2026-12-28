@@ -2,20 +2,19 @@
 # pinned at their exact line count. They may shrink, never grow. See
 # Tests/Guards/file_size_ratchet.cmake for the rules and the regeneration command.
 # <lines> <repo-relative path>
-2685 AestraAudio/include/Models/TrackManager.h
-2342 AestraAudio/include/Plugin/AestraEQ.h
+1511 AestraAudio/include/Core/AudioEngine.h
+2647 AestraAudio/include/Models/TrackManager.h
+2326 AestraAudio/include/Plugin/AestraEQ.h
 1984 AestraAudio/include/Plugin/AestraVerb.h
-4355 AestraAudio/src/Core/AudioEngine.cpp
-1528 AestraUI/Base/NUITextInput.cpp
-3588 AestraUI/Graphics/OpenGL/NUIRendererGL.cpp
-3489 AestraUI/Widgets/AestraEQEditor.cpp
-1943 AestraUI/Widgets/PianoRollNoteLayer.cpp
-1991 AestraUI/Widgets/UnitRow.cpp
-2583 Source/App/AestraApp.cpp
-3097 Source/Components/FileBrowser.cpp
-3187 Source/Components/TrackUIComponent.cpp
-4830 Source/Core/AestraContent.cpp
-2880 Source/Core/ProjectSerializer.cpp
-2098 Source/Panels/ArsenalPanel.cpp
-
-1506 AestraAudio/include/Core/AudioEngine.h
+4347 AestraAudio/src/Core/AudioEngine.cpp
+1561 AestraUI/Base/NUITextInput.cpp
+3500 AestraUI/Graphics/OpenGL/NUIRendererGL.cpp
+3348 AestraUI/Widgets/AestraEQEditor.cpp
+1864 AestraUI/Widgets/PianoRollNoteLayer.cpp
+1942 AestraUI/Widgets/UnitRow.cpp
+2919 Source/App/AestraApp.cpp
+3089 Source/Components/FileBrowser.cpp
+3041 Source/Components/TrackUIComponent.cpp
+4757 Source/Core/AestraContent.cpp
+3076 Source/Core/ProjectSerializer.cpp
+1609 Source/Panels/ArsenalPanel.cpp

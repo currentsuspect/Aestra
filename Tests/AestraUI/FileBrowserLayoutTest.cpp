@@ -58,6 +58,12 @@ void testPlacesOverlay() {
     check(same(l.navPane, 0, l.location.bottom(), 288, 700 - l.location.bottom()), "Places drops from under the location band");
     check(near(l.navHeader.bottom(), l.navViewport.y) && near(l.navViewport.bottom(), l.navPane.bottom()),
           "its title band and rows tile it exactly");
+
+    AestraUI::FileBrowserBands b;
+    b.preview = 112.0f;
+    const auto docked = AestraUI::resolveFileBrowserLayout(288, 700, b, 92);
+    check(near(docked.navPane.bottom(), 588) && near(docked.navViewport.bottom(), 588),
+          "with a preview showing, Places ends above it so its last rows can be reached");
 }
 
 void testEmbeddedViewsDropTheFolderBands() {

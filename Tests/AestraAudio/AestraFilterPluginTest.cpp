@@ -93,6 +93,12 @@ float normForHz(float hz) {
     return std::log(hz / 20.0f) / std::log(1000.0f);
 }
 
+// The input as it should come out of a plugin that only adds its reported latency.
+float late(const std::vector<float>& in, size_t i, const AestraFilter& flt) {
+    const size_t latency = flt.getLatencySamples();
+    return i < latency ? 0.0f : in[i - latency];
+}
+
 bool testBypassPassesAudioUnchanged() {
     AestraFilter flt;
     flt.initialize(kSampleRate, kBlockSize);
@@ -103,23 +109,23 @@ bool testBypassPassesAudioUnchanged() {
     const auto refL = makeSine(1024, 1000.0f, 0.5f, kSampleRate);
     const auto refR = makeSine(1024, 500.0f, 0.3f, kSampleRate);
 
-    // (a) Separate buffers: bypass is a pure passthrough, so require exact
-    // byte-for-byte equality (not epsilon) on both channels.
+    // (a) Separate buffers: bypass only delays by the reported latency, so
+    // require exact equality (not epsilon) with the late input on both channels.
     auto out = processStereo(flt, refL, refR);
     for (uint32_t i = 0; i < refL.size(); ++i) {
-        if (out.left[i] != refL[i] || out.right[i] != refR[i])
+        if (out.left[i] != late(refL, i, flt) || out.right[i] != late(refR, i, flt))
             return false;
     }
 
-    // (b) In-place buffers (output == input): the copyOrClear in-place guard
-    // must leave the samples untouched (and finite) on both channels.
+    // (b) In-place buffers (output == input) must come out the same.
+    flt.activate();
     std::vector<float> ioL = refL;
     std::vector<float> ioR = refR;
     const float* ins[] = {ioL.data(), ioR.data()};
     float* outs[] = {ioL.data(), ioR.data()};
     flt.process(ins, outs, 2, 2, static_cast<uint32_t>(ioL.size()));
     for (uint32_t i = 0; i < refL.size(); ++i) {
-        if (ioL[i] != refL[i] || ioR[i] != refR[i])
+        if (ioL[i] != late(refL, i, flt) || ioR[i] != late(refR, i, flt))
             return false;
     }
     return allFinite(ioL) && allFinite(ioR);
@@ -278,6 +284,54 @@ bool testDriveAddsHarmonics() {
     return driven > 0.01f && driven > 10.0f * clean;
 }
 
+// Drive's curve makes overtones above what the sample rate can hold. Worked out at the project's own rate they folded
+// back as tones that were never played: at full drive a 7 kHz note carried them 19 dB below itself.
+bool testDriveAddsNoFalseTones() {
+    for (const float freq : {5000.0f, 7000.0f, 9300.0f}) {
+        AestraFilter flt;
+        flt.initialize(kSampleRate, kBlockSize);
+        flt.setParameter(AestraFilter::kDrive, 1.0f);
+        flt.activate();
+        const auto in = makeSine(72000, freq, 0.5f, kSampleRate);
+        const auto out = processStereo(flt, in, in);
+        const float note = goertzelMag(out.left, 24000, freq, kSampleRate);
+        float worst = 0.0f;
+        for (float hz = 100.0f; hz < 16000.0f; hz += 100.0f) {
+            if (std::fmod(hz, freq) > 1.0f)
+                worst = std::max(worst, goertzelMag(out.left, 24000, hz, kSampleRate));
+        }
+        if (worst > note * 0.001f) {
+            std::cout << "  " << freq << " Hz: a false tone " << 20.0f * std::log10(worst / note) << " dB below the note\n";
+            return false;
+        }
+    }
+    return true;
+}
+
+// Drive's oversampler rests while Drive is at zero. Raising Drive in the middle of a note must not click.
+bool testRaisingDriveIsClickFree() {
+    AestraFilter flt;
+    flt.initialize(kSampleRate, kBlockSize);
+    flt.activate();
+    const float freq = 200.0f;
+    const auto in = makeSine(16384, freq, 0.5f, kSampleRate);
+    std::vector<float> out(in.size()), right(in.size());
+    float bend = 0.0f;
+    for (uint32_t at = 0; at < in.size(); at += 256) {
+        flt.setParameter(AestraFilter::kDrive, (at / 2048) % 2 == 1 ? 1.0f : 0.0f);
+        const float* ins[] = {&in[at], &in[at]};
+        float* outs[] = {&out[at], &right[at]};
+        flt.process(ins, outs, 2, 2, 256);
+    }
+    for (size_t i = 1024; i + 1 < out.size(); ++i)
+        bend = std::max(bend, std::abs(out[i + 1] - 2.0f * out[i] + out[i - 1]));
+    if (bend > 0.012f) {
+        std::cout << "  sharpest corner " << bend << "\n";
+        return false;
+    }
+    return true;
+}
+
 bool testMixZeroIsIdentity() {
     AestraFilter flt;
     flt.initialize(kSampleRate, kBlockSize);
@@ -289,7 +343,7 @@ bool testMixZeroIsIdentity() {
     const auto in = makeSine(4096, 1000.0f, 0.5f, kSampleRate);
     auto out = processStereo(flt, in, in);
     for (uint32_t i = 0; i < in.size(); ++i) {
-        if (std::abs(out.left[i] - in[i]) > 1e-6f)
+        if (std::abs(out.left[i] - late(in, i, flt)) > 1e-6f)
             return false;
     }
     return true;
@@ -414,8 +468,11 @@ bool testBypassToggleIsSafe() {
     const auto quiet = makeSine(4096, 200.0f, 0.05f, kSampleRate);
     auto bypassed = processStereo(flt, quiet, quiet);
     for (uint32_t i = 0; i < quiet.size(); ++i) {
-        if (std::abs(bypassed.left[i] - quiet[i]) > 1e-6f)
-            return false; // zero-latency bypass stays bit-exact
+        // The loud note's last samples are still on their way through the reported latency, then the quiet one follows.
+        const size_t latency = flt.getLatencySamples();
+        const float expected = i < latency ? loud[loud.size() - latency + i] : quiet[i - latency];
+        if (bypassed.left[i] != expected)
+            return false;
     }
 
     // Resume: no burst of stale high-Q ring from the loud era.
@@ -568,6 +625,8 @@ int main() {
         {"NegativeEnvelopeClosesFilter", testNegativeEnvelopeClosesFilter},
         {"DriveZeroIsTransparent", testDriveZeroIsTransparent},
         {"DriveAddsHarmonics", testDriveAddsHarmonics},
+        {"DriveAddsNoFalseTones", testDriveAddsNoFalseTones},
+        {"RaisingDriveIsClickFree", testRaisingDriveIsClickFree},
         {"MixZeroIsIdentity", testMixZeroIsIdentity},
         {"SurvivesHostileInput", testSurvivesHostileInput},
         {"StateRoundTrip", testStateRoundTrip},

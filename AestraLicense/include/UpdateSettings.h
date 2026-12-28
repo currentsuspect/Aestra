@@ -33,6 +33,21 @@ inline bool shouldAnnounceUpdate(UpdateCheckStatus status, const std::string& of
            (settings.lastNotified.empty() || isNewerVersion(offeredVersion, settings.lastNotified));
 }
 
+/// How an available update gets onto this machine. Swap: Aestra downloads it and AestraUpdater replaces the app folder.
+/// ManualDownload: that cannot work (an AppImage is one read-only file, and a folder Aestra cannot write beside cannot be
+/// swapped), so the update check still runs but "Download" opens the website instead.
+enum class UpdateInstallMode { Swap, ManualDownload };
+
+/// Where ManualDownload sends the user.
+inline const char* manualDownloadUrl() { return "https://aestra.studio"; }
+
+/// @param appImageEnv    getenv("APPIMAGE"): the AppImage runtime sets it for everything it starts (nullptr when unset)
+/// @param folderWritable whether the folder holding the app folder can be written to, which the swap needs
+inline UpdateInstallMode chooseInstallMode(const char* appImageEnv, bool folderWritable) {
+    const bool appImage = appImageEnv != nullptr && *appImageEnv != '\0';
+    return (appImage || !folderWritable) ? UpdateInstallMode::ManualDownload : UpdateInstallMode::Swap;
+}
+
 /// What the Settings > Updates page says about the state of things: a headline, one line of detail, and how to colour it.
 struct UpdateStatusText {
     enum class Tone { Neutral, Good, Warn };

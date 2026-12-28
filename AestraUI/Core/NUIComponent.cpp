@@ -25,6 +25,9 @@ namespace {
 // Define static tooltip state
 TooltipState NUIComponent::s_tooltipState;
 std::vector<const void*> NUIComponent::s_openPopups;
+std::vector<NUIComponent*> NUIComponent::s_popupOverlayOwners;
+bool NUIComponent::s_popupOverlayPassActive = false;
+bool NUIComponent::s_popupOverlayPaintSuspended = false;
 bool NUIComponent::s_cursorCaptureActive = false;
 NUIComponent* NUIComponent::s_pressOwner = nullptr;
 NUIMouseButton NUIComponent::s_pressOwnerButton = NUIMouseButton::None;
@@ -39,6 +42,9 @@ NUIComponent::NUIComponent() {
 NUIComponent::~NUIComponent() {
     hideRemoteTooltip(this);
     setPopupOpen(this, false);
+    const auto overlayIt = std::find(s_popupOverlayOwners.begin(), s_popupOverlayOwners.end(), this);
+    if (overlayIt != s_popupOverlayOwners.end())
+        s_popupOverlayOwners.erase(overlayIt);
     // Children are still attached here, so a whole subtree going at once forgets its owner too.
     if (s_pressOwner && subtreeContains(s_pressOwner)) {
         s_pressOwner = nullptr;
@@ -49,6 +55,12 @@ NUIComponent::~NUIComponent() {
     if (g_focusedComponent == this) {
         g_focusedComponent = nullptr;
     }
+    // Let go of the children before the list destroys them: a child whose destructor detaches
+    // a sibling (a track row closing the menu it opened) must not edit this list mid-destruction,
+    // which released that sibling twice and corrupted the heap (#994 hunt, Dec 2026).
+    for (auto& child : children_) {
+        if (child) child->parent_ = nullptr;
+    }
 }
 
 // ============================================================================
@@ -57,15 +69,29 @@ NUIComponent::~NUIComponent() {
 
 void NUIComponent::onRender(NUIRenderer& renderer) {
     if (!visible_) return;
-    
+
     // Skip rendering leaf components that haven't changed
     if (!dirty_ && children_.empty()) return;
-    
+
+    // The parentless component a render starts at is the root: after its
+    // tree, open popups draw in the overlay pass (above every panel, outside
+    // every ancestor clip). A render that starts mid-tree — an offscreen
+    // cache capture, a standalone subtree — is not a root pass: the flag
+    // stays down and popup widgets keep their inline draw.
+    const bool rootPass = parent_ == nullptr && !s_popupOverlayPassActive;
+    if (rootPass)
+        s_popupOverlayPassActive = true;
+
     // Render children
     renderChildren(renderer);
-    
+
     // Clear dirty flag after rendering
     dirty_ = false;
+
+    if (rootPass) {
+        renderOpenPopupOverlays(renderer, bounds_);
+        s_popupOverlayPassActive = false;
+    }
 }
 
 void NUIComponent::onUpdate(double deltaTime) {
@@ -124,13 +150,35 @@ bool NUIComponent::onMouseEvent(const NUIMouseEvent& event) {
     // pre-existing delivery behaviour for that case.
     const bool cursorCaptureInFlight = event.cursorCaptured;
 
+    const bool idle = event.button == NUIMouseButton::None && !cursorCaptureInFlight && s_pointerButtonsHeld == 0;
+    bool hintCovered = false; // a control in front has the hint, whether or not it claims the move
     bool eventHandledByChild = false;
     for (auto it = children_.rbegin(); it != children_.rend(); ++it) {
         if (!cursorCaptureInFlight && !(*it)->isVisible()) {
             continue;  // hidden: not eligible for ordinary input
         }
-        if ((*it)->onMouseEvent(event)) {
-            noteEventClaimer(it->get()); // the innermost loop to see a claim records it first
+        const auto child = *it; // its handler may remove it
+        const bool claimed = child->onMouseEvent(event);
+        // A control that handles the mouse itself never reaches the hover code below, and its hint never showed.
+        if (idle) {
+            const bool under = child->isVisible() && child->containsPoint(event.position);
+            if (!under) hideRemoteTooltip(child.get()); // many panels return early for a pointer outside them
+            else if (!child->tooltipText_.empty()) {
+                if (!hintCovered && !child->hovered_)
+                    showRemoteTooltip(child->tooltipText_, child->globalTooltipAnchor(), child.get());
+                hintCovered = true;
+            }
+        }
+        if (claimed) {
+            if (idle) // covered by this one
+                for (size_t i = 0; i < children_.size(); ++i) {
+                    const auto other = children_[i]; // leaving may remove it
+                    if (other == child) continue;
+                    other->hideHintsWithin();
+                    // It never saw the pointer go, and would not show its hint when the pointer comes back.
+                    if (other->hovered_ && !other->containsPoint(event.position)) other->setHovered(false);
+                }
+            noteEventClaimer(child.get()); // the innermost loop to see a claim records it first
             eventHandledByChild = true;
             break;  // Stop at first child that handles the event
         }
@@ -313,7 +361,58 @@ bool NUIComponent::dispatchMouseEvent(NUIComponent* target, const NUIMouseEvent&
     if (tracksOwnership) {
         s_eventClaimer = nullptr;
     }
-    bool handled = target->onMouseEvent(event);
+    // Open popups draw in the root overlay pass above every panel, so they
+    // take input first too: a press inside the popup bounds reaches the popup
+    // even when a panel sits on top of it (the clip editor's route picker).
+    // An outside press is offered to the popup so it can close itself; its
+    // answer decides consumption (a dropdown closes and lets the press
+    // through to the panel beneath, the modal pickers consume it).
+    bool routedToPopup = false;
+    if (outermost && !event.cursorCaptured && !s_popupOverlayOwners.empty()) {
+        const std::vector<NUIComponent*> owners = s_popupOverlayOwners; // handlers may close popups
+        for (auto it = owners.rbegin(); it != owners.rend() && !routedToPopup; ++it) {
+            NUIComponent* owner = *it;
+            if (!owner)
+                continue;
+            // Only owners inside the dispatch target's subtree take priority,
+            // so a modal dialog dispatched as its own target keeps its
+            // presses instead of an unrelated open popup taking them (root
+            // dispatch still includes every owner). A parentless owner is
+            // eligible only at a parentless root dispatch.
+            bool inTarget = false;
+            for (const NUIComponent* link = owner; link; link = link->getParent()) {
+                if (link == target) {
+                    inTarget = true;
+                    break;
+                }
+            }
+            if (!inTarget && !(owner->getParent() == nullptr && target->getParent() == nullptr))
+                continue;
+            bool chainVisible = true;
+            for (const NUIComponent* link = owner; link; link = link->getParent()) {
+                if (!link->isVisible()) {
+                    chainVisible = false;
+                    break;
+                }
+            }
+            if (!chainVisible)
+                continue;
+            const NUIRect bounds = owner->popupOverlayBounds();
+            if (bounds.isEmpty())
+                continue;
+            if (bounds.contains(event.position)) {
+                owner->onMouseEvent(event);
+                noteEventClaimer(owner);
+                routedToPopup = true; // the popup owns this point while it is open
+            } else if (event.pressed && owner->onMouseEvent(event)) {
+                noteEventClaimer(owner);
+                routedToPopup = true;
+            }
+        }
+    }
+    // routedToPopup still flows through the press-ownership bookkeeping
+    // below, with the popup as claimer, so its release finds it again.
+    bool handled = routedToPopup || target->onMouseEvent(event);
     if (tracksOwnership) {
         NUIComponent* claimer = s_eventClaimer ? s_eventClaimer : (handled ? target : nullptr);
         s_eventClaimer = nullptr;
@@ -499,9 +598,7 @@ void NUIComponent::setVisible(bool visible) {
             // A tooltip owned anywhere inside this component goes with it. Hiding a panel hides
             // only the panel, and its buttons own their tooltips, so a panel switch used to
             // leave one stuck on screen (SPEC 3 §1.3).
-            if (s_tooltipState.owner != nullptr && subtreeContains(s_tooltipState.owner)) {
-                hideRemoteTooltip();
-            }
+            hideHintsWithin();
         }
         setDirty();
     }
@@ -690,6 +787,47 @@ void NUIComponent::renderChildren(NUIRenderer& renderer) {
     }
 }
 
+void NUIComponent::renderChildrenWithPopupOverlay(NUIRenderer& renderer) {
+    const bool previousPass = s_popupOverlayPassActive;
+    s_popupOverlayPassActive = true;
+    renderChildren(renderer);
+    renderOpenPopupOverlays(renderer, bounds_);
+    s_popupOverlayPassActive = previousPass;
+}
+
+bool NUIComponent::popupOverlayPassActive() {
+    return s_popupOverlayPassActive;
+}
+
+void NUIComponent::renderOpenPopupOverlays(NUIRenderer& renderer, const NUIRect& viewport) {
+    (void)viewport; // the overlay draws with the clip reset to the full window
+    if (s_popupOverlayPaintSuspended || s_popupOverlayOwners.empty())
+        return; // a modal above the tree is up: stay painted underneath it
+    // Copy the registry: drawing a popup may close another popup (or itself).
+    const std::vector<NUIComponent*> owners = s_popupOverlayOwners;
+    renderer.clearClipRect(); // no ancestor clip rect survives into the overlay pass
+    for (NUIComponent* owner : owners) {
+        if (!owner)
+            continue;
+        // Skip owners closed/unregistered by an earlier draw in this pass,
+        // and owners hidden with their panel: their list must not ghost.
+        if (std::find(s_popupOverlayOwners.begin(), s_popupOverlayOwners.end(), owner) ==
+            s_popupOverlayOwners.end())
+            continue;
+        bool chainVisible = true;
+        for (const NUIComponent* link = owner; link; link = link->getParent()) {
+            if (!link->isVisible()) {
+                chainVisible = false;
+                break;
+            }
+        }
+        if (!chainVisible)
+            continue;
+        owner->renderPopupOverlay(renderer);
+        renderer.clearClipRect(); // a popup may leave its own list clip behind
+    }
+}
+
 void NUIComponent::updateChildren(double deltaTime) {
     for (size_t i = 0; i < children_.size(); ++i) {
         auto child = children_[i];
@@ -760,6 +898,23 @@ bool NUIComponent::isAnyPopupOpen() {
     return !s_openPopups.empty();
 }
 
+void NUIComponent::setPopupOverlayOpen(NUIComponent* popup, bool open) {
+    if (!popup)
+        return;
+    const auto it = std::find(s_popupOverlayOwners.begin(), s_popupOverlayOwners.end(), popup);
+    if (open) {
+        if (it == s_popupOverlayOwners.end())
+            s_popupOverlayOwners.push_back(popup);
+    } else if (it != s_popupOverlayOwners.end()) {
+        s_popupOverlayOwners.erase(it);
+    }
+    setPopupOpen(popup, open); // tooltip suppression rides along, as before
+}
+
+void NUIComponent::setPopupOverlayPaintSuspended(bool suspended) {
+    s_popupOverlayPaintSuspended = suspended;
+}
+
 void NUIComponent::showRemoteTooltip(const std::string& text, const NUIRect& anchor, const void* owner, bool force) {
     if (text.empty()) {
         hideRemoteTooltip(owner);
@@ -788,6 +943,9 @@ void NUIComponent::showRemoteTooltip(const std::string& text, const NUIRect& anc
             s_tooltipState.immediate = true;
             s_tooltipState.forced = true;
             s_tooltipState.delayTimer = kTooltipDelaySeconds;
+        } else if (anchor.width > 0.0f) {
+            s_tooltipState.position = anchorPoint; // it may be the next row's button, with the same words
+            s_tooltipState.anchor = anchor;
         }
         return;
     }
@@ -813,6 +971,9 @@ void NUIComponent::showRemoteTooltip(const std::string& text, const NUIRect& anc
             s_tooltipState.alpha = 0.0f;
         }
         s_tooltipState.dismissGraceTimer = 0.0f;
+    } else if (!force && anchor.width > 0.0f) {
+        s_tooltipState.position = anchorPoint; // the same words for the next row: the hint goes with it
+        s_tooltipState.anchor = anchor;
     } else if (force) {
         s_tooltipState.text = text;
         s_tooltipState.position = anchorPoint;
@@ -867,6 +1028,30 @@ void NUIComponent::dismissHoverTooltipAfterScroll() {
     if (s_tooltipState.active && !s_tooltipState.forced) {
         hideRemoteTooltip();
     }
+}
+
+void NUIComponent::showHints(const NUIMouseEvent& event, const Hint* hints, size_t count) {
+    if (event.button != NUIMouseButton::None || event.cursorCaptured) return;
+    for (size_t i = 0; i < count; ++i) {
+        const Hint& hint = hints[i];
+        if (!hint.area.contains(event.position)) continue;
+        showRemoteTooltip(hint.text, hint.area, this);
+        return;
+    }
+    hideRemoteTooltip(this);
+}
+
+void NUIComponent::hideHintsWithin() {
+    const void* owner = s_tooltipState.owner;
+    if (owner == nullptr || !subtreeContains(owner)) return;
+    hideRemoteTooltip();
+    forgetHover(owner); // or it would think the pointer never left, and keep its hint to itself when it is seen again
+}
+
+void NUIComponent::forgetHover(const void* owner) {
+    if (owner == static_cast<const void*>(this)) return setHovered(false);
+    for (size_t i = 0; i < children_.size(); ++i)
+        if (const auto child = children_[i]; child && child->subtreeContains(owner)) return child->forgetHover(owner);
 }
 
 void NUIComponent::hideRemoteTooltip(const void* owner) {
@@ -963,27 +1148,35 @@ void NUIComponent::renderGlobalTooltip(NUIRenderer& renderer, const NUIRect& vie
     const float padY = 6.0f;
     const float fontSize = props.fontSizeS;
     const float keySize = props.fontSizeXS;
-    const TooltipParts parts = splitTooltipShortcut(s_tooltipState.text);
+    // "Stretch (5)\nLonger or shorter": the name and its key, then a quieter line saying what it does.
+    const auto lineBreak = s_tooltipState.text.find('\n');
+    const std::string detail = lineBreak == std::string::npos ? std::string() : s_tooltipState.text.substr(lineBreak + 1);
+    const TooltipParts parts = splitTooltipShortcut(s_tooltipState.text.substr(0, lineBreak));
+    const auto detailSize = detail.empty() ? NUISize{} : renderer.measureText(detail, keySize);
     const auto labelSize = renderer.measureText(parts.label, fontSize);
     float keyW = 0.0f;
     if (!parts.key.empty())
         keyW = renderer.measureText(parts.key, keySize).width + 10.0f;
     const float gap = parts.key.empty() ? 0.0f : 8.0f;
-    const float h = std::max(labelSize.height, keySize + 6.0f) + padY * 2.0f;
-    const float w = labelSize.width + gap + keyW + padX * 2.0f;
+    const float nameH = std::max(labelSize.height, keySize + 6.0f) + padY * 2.0f;
+    const float h = nameH + (detail.empty() ? 0.0f : detailSize.height + padY - 2.0f);
+    const float w = std::max(labelSize.width + gap + keyW, detailSize.width) + padX * 2.0f;
 
     const NUIRect tipRect = calculateTooltipBounds(s_tooltipState.anchor, {w, h}, viewport);
     renderer.setOpacity(alpha);
     Depth::floatingCard(renderer, tipRect, 8.0f, props.surfaceRaised);
-    const NUIRect labelRect{tipRect.x + padX, tipRect.y, labelSize.width, tipRect.height};
+    const NUIRect labelRect{tipRect.x + padX, tipRect.y, labelSize.width, nameH};
     renderer.drawTextCentered(parts.label, labelRect, fontSize, props.textPrimary);
     if (!parts.key.empty()) {
         const float tagH = keySize + 6.0f;
-        const NUIRect tag{labelRect.right() + gap, tipRect.y + (tipRect.height - tagH) * 0.5f, keyW, tagH};
+        const NUIRect tag{labelRect.right() + gap, tipRect.y + (nameH - tagH) * 0.5f, keyW, tagH};
         renderer.fillRoundedRect(tag, Depth::Radius::small, props.backgroundPrimary);
         renderer.drawInnerShadow(tag, Depth::Radius::small, 1.0f, 1.0f, props.neuLo);
         renderer.drawTextCentered(parts.key, tag, keySize, props.textSecondary);
     }
+    if (!detail.empty())
+        renderer.drawTextCentered(detail, {tipRect.x + padX, tipRect.y + nameH - 4.0f, detailSize.width, detailSize.height}, keySize,
+                                  props.textSecondary);
     renderer.setOpacity(1.0f);
 }
 

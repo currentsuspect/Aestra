@@ -668,13 +668,11 @@ void SampleEditorPanel::buildUI() {
     auto styleModeButton = [&theme](const std::shared_ptr<NUIButton>& button) {
         button->setStyle(NUIButton::Style::Text);
         button->setFontSize(11.0f);
-        button->setCornerRadius(2.0f);
         button->setGlowEnabled(false);
     };
     auto styleActionButton = [&theme](const std::shared_ptr<NUIButton>& button) {
         button->setStyle(NUIButton::Style::Text);
         button->setFontSize(11.0f);
-        button->setCornerRadius(2.0f);
         button->setGlowEnabled(false);
         button->setBackgroundColor(theme.getColor("surfaceRaised").withAlpha(0.72f));
         button->setHoverColor(theme.getColor("selectionTint"));
@@ -700,13 +698,21 @@ void SampleEditorPanel::buildUI() {
     m_previewBtn = std::make_shared<NUIButton>("Preview");
     m_previewBtn->setTooltip("Hear the sample as it is set now: trim, envelope and pitch");
     m_normalizeBtn = std::make_shared<NUIButton>("Normalize");
+    m_normalizeBtn->setTooltip("As loud as it goes without clipping");
     m_reverseBtn = std::make_shared<NUIButton>("Reverse");
+    m_reverseBtn->setTooltip("Play the sample backwards");
     m_oneShotModeBtn = std::make_shared<NUIButton>("One-Shot");
+    m_oneShotModeBtn->setTooltip("Plays the sample once, without repeating");
     m_loopModeBtn = std::make_shared<NUIButton>("Loop");
+    m_loopModeBtn->setTooltip("Repeats while the note is held");
     m_pingPongModeBtn = std::make_shared<NUIButton>("Ping-Pong");
+    m_pingPongModeBtn->setTooltip("Repeats forwards, then backwards");
     m_monoModeBtn = std::make_shared<NUIButton>("Mono");
+    m_monoModeBtn->setTooltip("One note at a time");
     m_polyModeBtn = std::make_shared<NUIButton>("Poly");
+    m_polyModeBtn->setTooltip("Notes can sound together");
     m_cutSelfModeBtn = std::make_shared<NUIButton>("Cut-Self");
+    m_cutSelfModeBtn->setTooltip("A new note stops the one before");
     m_keepLengthBtn = std::make_shared<NUIButton>("Keep length");
     m_keepLengthBtn->setTooltip("Pitch notes without speeding up or slowing down the sample");
     styleActionButton(m_previewBtn);
@@ -719,7 +725,7 @@ void SampleEditorPanel::buildUI() {
     styleModeButton(m_polyModeBtn);
     styleModeButton(m_cutSelfModeBtn);
     styleModeButton(m_keepLengthBtn);
-    m_waveformHintLabel = makeLabel("Scroll to zoom  |  drag the tabs to trim");
+    m_waveformHintLabel = makeLabel("Wheel zooms \xC2\xB7 Drag the tabs to trim");
     m_waveformHintLabel->setTextColor(theme.getColor("textSecondary").withAlpha(0.56f));
     m_waveformHintLabel->setAlignment(NUILabel::Alignment::Left);
     m_modeLabel = makeLabel("PLAY");
@@ -913,6 +919,13 @@ void SampleEditorPanel::togglePreview() {
         onPreviewRequested(true, seconds);
     }
     m_previewBtn->setText(m_previewSecondsLeft > 0.0 ? "Stop" : "Preview");
+    repaint();
+}
+
+void SampleEditorPanel::onPreviewTakenOver() {
+    m_previewSecondsLeft = 0.0;
+    if (m_previewBtn)
+        m_previewBtn->setText("Preview");
     repaint();
 }
 
@@ -1229,9 +1242,8 @@ void SampleEditorPanel::updateModeButtons() {
         const bool active = m_loopPoints.mode == mode;
         button->setBackgroundColor(active ? activeBg : inactiveBg);
         button->setHoverColor(active ? activeBg : hoverBg);
-        button->setPressedColor(theme.getColor("selectionFill"));
+        button->setPressedColor(active ? activeBg : theme.getColor("selectionFill")); // its white label needs the solid fill
         button->setTextColor(active ? activeText : inactiveText);
-        button->setCornerRadius(2.0f);
         button->setBorderEnabled(false);
         button->setBorderColor(active ? theme.getColor("selectionEdge") : borderCol);
     };
@@ -1303,9 +1315,8 @@ void SampleEditorPanel::updateMonoPolyControls() {
         if (!button) return;
         button->setBackgroundColor(active ? activeBg : inactiveBg);
         button->setHoverColor(active ? activeBg : hoverBg);
-        button->setPressedColor(theme.getColor("selectionFill"));
+        button->setPressedColor(active ? activeBg : theme.getColor("selectionFill"));
         button->setTextColor(active ? activeText : inactiveText);
-        button->setCornerRadius(2.0f);
         button->setBorderEnabled(false);
         button->setBorderColor(active ? theme.getColor("selectionEdge") : inactiveBorder);
     };

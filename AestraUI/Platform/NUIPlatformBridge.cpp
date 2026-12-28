@@ -109,6 +109,11 @@ void NUIPlatformBridge::setupEventBridges() {
         float deltaY = static_cast<float>(y - m_lastMouseY);
 
         // Store mouse position for wheel events and delta calculation
+        if (m_traceAfterRelease > 0 && !m_cursorService.isCaptured()) {
+            --m_traceAfterRelease;
+            AESTRA_LOG_INFO("[CursorTrace] after release motion=" + std::to_string(x) + "," + std::to_string(y) +
+                            " from-last=" + std::to_string(x - m_lastMouseX) + "," + std::to_string(y - m_lastMouseY));
+        }
         m_lastMouseX = x;
         m_lastMouseY = y;
 
@@ -146,7 +151,10 @@ void NUIPlatformBridge::setupEventBridges() {
                 // to the anchor (so it can never reach the window edge). The
                 // OS pointer is a pure implementation detail here — the owner
                 // sees an anchored position and a service-computed delta only.
-                const auto d = m_cursorService.feedPhysicalMotion(x, y);
+                const auto d = (m_window && m_window->isRelativePointerLocked())
+                                   ? m_cursorService.feedRelativeMotion(static_cast<int>(deltaX),
+                                                                       static_cast<int>(deltaY))
+                                   : m_cursorService.feedPhysicalMotion(x, y);
                 event.position = {static_cast<float>(m_cursorService.anchorX()),
                                   static_cast<float>(m_cursorService.anchorY())};
                 event.delta = {static_cast<float>(d.dx), static_cast<float>(d.dy)};
@@ -264,6 +272,8 @@ void NUIPlatformBridge::setupEventBridges() {
         }
 
         if (m_rootInputBlockedCallback && m_rootInputBlockedCallback()) {
+            if (m_modalWheelCallback)
+                m_modalWheelCallback(delta);
             return;
         }
 
@@ -319,9 +329,8 @@ void NUIPlatformBridge::setupEventBridges() {
     });
 
     m_window->setCharCallback([this](unsigned int codepoint) {
-        if (m_rootInputBlockedCallback && m_rootInputBlockedCallback()) {
-            return;
-        }
+        // Characters never go to the root tree from here; the app routes them (a sheet that blocks the root still
+        // has fields to type in), so they are handed on even while the root is blocked.
         if (m_charCallback) {
             m_charCallback(codepoint);
         }
@@ -477,6 +486,14 @@ void NUIPlatformBridge::swapBuffers() {
     if (m_window) m_window->swapBuffers();
 }
 
+int NUIPlatformBridge::refreshRate() const { return m_window ? m_window->refreshRate() : 0; }
+
+void NUIPlatformBridge::waitForRefresh(bool wait) {
+    if (!m_window || wait == m_waitsForRefresh || !m_window->presentsWithoutTearing()) return;
+    m_waitsForRefresh = wait;
+    m_window->setVSync(wait);
+}
+
 // =============================================================================
 // Window Properties
 // =============================================================================
@@ -495,6 +512,10 @@ void NUIPlatformBridge::getSize(int& width, int& height) const {
 
 void NUIPlatformBridge::setPosition(int x, int y) {
     if (m_window) m_window->setPosition(x, y);
+}
+
+Aestra::WindowPlacement::Rect NUIPlatformBridge::usableScreenArea(const Aestra::WindowPlacement::Rect& window) const {
+    return m_window ? m_window->usableScreenArea(window) : Aestra::WindowPlacement::Rect{};
 }
 
 void NUIPlatformBridge::getPosition(int& x, int& y) const {
@@ -589,6 +610,10 @@ void NUIPlatformBridge::setMouseWheelCallback(std::function<void(float)> callbac
     m_mouseWheelCallback = callback;
 }
 
+void NUIPlatformBridge::setModalWheelCallback(std::function<void(float)> callback) {
+    m_modalWheelCallback = std::move(callback);
+}
+
 void NUIPlatformBridge::setRootInputBlockedCallback(std::function<bool()> callback) {
     m_rootInputBlockedCallback = std::move(callback);
 }
@@ -625,6 +650,13 @@ void NUIPlatformBridge::setFocusCallback(std::function<void(bool)> callback) {
     m_focusCallback = callback;
 }
 
+void NUIPlatformBridge::setFileDropCallback(std::function<void(const std::vector<std::string>&, int, int)> callback) {
+    if (!m_window) return;
+    m_window->setFileDropCallback([this, callback = std::move(callback)](const std::vector<std::string>& paths, int x, int y) {
+        if (callback && isWindowInteractive() && !(m_rootInputBlockedCallback && m_rootInputBlockedCallback())) callback(paths, x, y);
+    });
+}
+
 void NUIPlatformBridge::setHitTestCallback(Aestra::HitTestCallback callback) {
     if (m_window) {
         m_window->setHitTestCallback(callback);
@@ -643,8 +675,8 @@ void NUIPlatformBridge::reclaimInputFocus() {
     if (m_window) m_window->reclaimInputFocus();
 }
 
-bool NUIPlatformBridge::queryPointer(int& x, int& y, bool& anyButtonDown) const {
-    return m_window && m_window->queryPointer(x, y, anyButtonDown);
+bool NUIPlatformBridge::queryPointer(int& x, int& y, bool& anythingHeld) const {
+    return m_window && m_window->queryPointer(x, y, anythingHeld);
 }
 
 bool NUIPlatformBridge::inputFocusInsideChild(std::uintptr_t child) const {
@@ -719,9 +751,16 @@ void NUIPlatformBridge::beginCursorCapture(NUIComponent* owner, NUICursorRestore
 }
 
 void NUIPlatformBridge::endCursorCapture(int x, int y) {
+    // Where the cursor actually lands: the grab origin for GrabOrigin captures, else the restore point the
+    // caller supplied. Recording the supplied point unconditionally paired a second press at the knob centre
+    // with a first press made >6px away, eating the press that should have started a drag (CodeRabbit, #1570).
+    const bool grabOrigin = m_cursorService.activePolicy() == NUICursorRestorePolicy::GrabOrigin;
+    const int landedX = grabOrigin ? m_cursorService.anchorX() : x;
+    const int landedY = grabOrigin ? m_cursorService.anchorY() : y;
     m_cursorService.endDragCapture(x, y);
+    if (cursorTraceEnabled()) m_traceAfterRelease = 20;
     // The cursor was warped here: the second press of a knob's double-click lands here, not where the first did.
-    m_pressPairer.noteCursorWarp(static_cast<float>(x), static_cast<float>(y));
+    m_pressPairer.noteCursorWarp(static_cast<float>(landedX), static_cast<float>(landedY));
     m_cursorCaptureOwner = nullptr;
     m_pendingStyleResolve = true;
 }
@@ -785,7 +824,8 @@ void NUIPlatformBridge::applyCursorStyle(NUICursorStyle style) {
         default: cursor = ::LoadCursor(NULL, IDC_ARROW); break;
     }
 
-    if (cursor) {
+    // Where the system draws Aestra's own pictures the next frame picks one; its stock pointer would flash in between.
+    if (cursor && !drawsCursorPictures()) {
         ::SetCursor(cursor);
     }
     if (m_window) m_window->setCursorClip(false);

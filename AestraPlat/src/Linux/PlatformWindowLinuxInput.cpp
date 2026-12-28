@@ -2,6 +2,7 @@
 // an embedded plugin editor. Split out so PlatformWindowLinux.cpp stays about the window.
 
 #include "PlatformWindowLinux.h"
+#include <utility>
 
 #include "AestraInputTrace.h"
 
@@ -113,6 +114,9 @@ void PlatformWindowLinux::reclaimFocusForPress(int x, int y) {
     const bool take = shouldReclaimInputFocus(XInputFocus::known(snap), XInputFocus::isAestra(snap), true,
                                               XInputFocus::childUnder(display, win, x, y));
     if (!take) return;
+    // A key is down in the plugin (Vital plays notes from the computer keyboard): taken now, it would never hear the key
+    // come up and the note would sound on. The panel gives the keyboard back a moment after the key is let go.
+    if (snap.relation == XInputFocus::Relation::Descendant && XInputFocus::anyKeyDown(display)) return;
     XInputFocus::reclaim(display, win);
     if (InputTrace::enabled()) InputTrace::log("press on Aestra while focus was elsewhere: focus RECLAIMED | was " + XInputFocus::describe(snap));
 #else
@@ -132,7 +136,23 @@ void PlatformWindowLinux::reclaimInputFocus() {
 #endif
 }
 
-bool PlatformWindowLinux::queryPointer(int& x, int& y, bool& anyButtonDown) const {
+void PlatformWindowLinux::releaseKeysHeardElsewhere() {
+#if defined(SDL_VIDEO_DRIVER_X11)
+    if (m_keysDown.empty()) return;
+    Display* display = nullptr;
+    ::Window win = 0;
+    // SDL says nothing when the keyboard moves to a window inside its own, so the key-up is missed without a focus loss.
+    if (!x11Handles(m_window, display, win) || XInputFocus::anyKeyDown(display) ||
+        XInputFocus::isAestra(XInputFocus::query(display, win))) return;
+    const auto keys = std::move(m_keysDown);
+    m_keysDown.clear();
+    if (InputTrace::enabled()) InputTrace::log("keys released while a plugin had the keyboard: " + std::to_string(keys.size()));
+    for (const KeyCode key : keys)
+        if (m_keyCallback) m_keyCallback(key, false, getCurrentModifiers());
+#endif
+}
+
+bool PlatformWindowLinux::queryPointer(int& x, int& y, bool& anythingHeld) const {
 #if defined(SDL_VIDEO_DRIVER_X11)
     Display* display = nullptr;
     ::Window win = 0;
@@ -143,10 +163,11 @@ bool PlatformWindowLinux::queryPointer(int& x, int& y, bool& anyButtonDown) cons
     if (!XQueryPointer(display, win, &root, &child, &rootX, &rootY, &winX, &winY, &mask)) return false;
     x = winX;
     y = winY;
-    anyButtonDown = (mask & (Button1Mask | Button2Mask | Button3Mask | Button4Mask | Button5Mask)) != 0;
+    anythingHeld = (mask & (Button1Mask | Button2Mask | Button3Mask | Button4Mask | Button5Mask)) != 0 ||
+                   XInputFocus::anyKeyDown(display);
     return true;
 #else
-    (void)x; (void)y; (void)anyButtonDown;
+    (void)x; (void)y; (void)anythingHeld;
     return false;
 #endif
 }
@@ -163,6 +184,32 @@ bool PlatformWindowLinux::inputFocusInsideChild(std::uintptr_t child) const {
     (void)child;
     return false;
 #endif
+}
+
+void PlatformWindowLinux::collectDrop(const SDL_Event& e) {
+    const bool ours = e.drop.windowID == 0 || e.drop.windowID == SDL_GetWindowID(m_window);
+    if (e.type == SDL_DROPBEGIN) {
+        m_droppedFiles.clear();
+        m_dropWaitsForPointer = false;
+    } else if (e.type == SDL_DROPFILE && ours && e.drop.file) {
+        m_droppedFiles.emplace_back(e.drop.file);
+    } else if (e.type == SDL_DROPCOMPLETE && !m_droppedFiles.empty()) {
+        int x = 0, y = 0;
+        bool buttonDown = false;
+        if (queryPointer(x, y, buttonDown))
+            deliverDrop(x, y);
+        else
+            m_dropWaitsForPointer = true;
+    }
+    if ((e.type == SDL_DROPFILE || e.type == SDL_DROPTEXT) && e.drop.file)
+        SDL_free(e.drop.file);
+}
+
+void PlatformWindowLinux::deliverDrop(int x, int y) {
+    m_dropWaitsForPointer = false;
+    const auto files = std::exchange(m_droppedFiles, {});
+    if (m_fileDropCallback && !files.empty())
+        m_fileDropCallback(files, x, y);
 }
 
 } // namespace Aestra

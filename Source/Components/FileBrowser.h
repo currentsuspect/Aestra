@@ -6,7 +6,9 @@
 #include "NUIIcon.h"
 #include "../AestraUI/Core/NUIDragDrop.h"
 #include "BrowserLibrary.h"
+#include "../Core/SelectionModel.h"
 #include "AestraFileDialog.h"
+#include "../Settings/InAppFilePicker.h"
 #include <string>
 #include <vector>
 #include <memory>
@@ -190,6 +192,16 @@ public:
     bool isLoadingPlayback() const { return isLoadingPlayback_; }
     void setActivePlaybackPath(const std::string& path);
     
+    /// Join the one selection (Selection System Spec slice 3): rows picked here are the active selection, keyed by
+    /// path; selecting in any other surface clears them. The audition preview is untouched either way.
+    void setSelectionModel(Aestra::SelectionModel* model);
+    static uint64_t rowSelectionKey(const std::string& path);
+    /// Settle a selection the browser made by itself (a folder load picking its first row, a restore after a
+    /// rescan): it joins the model when no other surface holds the selection, and is dropped when one does.
+    void reconcileSelectionWithModel();
+    /// A command that reveals a file here ("Show in File Browser") makes its row the one selection.
+    void claimRowSelection() { pushRowSelection(Aestra::Reason::Command); }
+
     // Multi-select
     void toggleFileSelection(int index, bool ctrlPressed, bool shiftPressed);
     void clearSelection();
@@ -209,6 +221,7 @@ public:
     
     // Preview panel
     void setPreviewPanelVisible(bool visible);
+    void setPreviewHasLoop(bool loop) { previewHasLoop_ = loop; } ///< before the layout pass that sizes the dock
     bool isPreviewPanelVisible() const { return previewPanelVisible_; }
     
     // Favorites (files or folders, anywhere on disk)
@@ -373,6 +386,7 @@ public:
     /// Places (FD-47): favourites, the project, the library, this computer and
     /// collections, in one list that drops over the rows from the place chip.
     void setPlacesOpen(bool open);
+    void updateNavScrollbarFade(double deltaTime); // the Places scrollbar's idle fade
     bool isPlacesOpen() const { return placesOpen_; }
     /// The kind a nav action belongs to: 0 Sounds, 1 Patterns, 2 Plugins.
     static int kindOf(BrowserNavAction action);
@@ -531,8 +545,9 @@ public:
         std::string createUntitledCollection();
         void finishCollectionRename(bool accept);
         NUIColor collectionColor(const std::string& name) const;
+        void dropRetiredDefaultCollection();
         void applyThemeColors(); ///< reads every cached colour from the active theme (FileBrowserTheme.cpp)
-        std::vector<std::string> collections_{"Purple", "Drums", "Instruments", "Vocals"};
+        std::vector<std::string> collections_{"Drums", "Instruments", "Vocals"};
         std::function<std::vector<std::string>()> projectFilesProvider_;
         // Inline collection-name editor. A finished editor is parked in
         // retiredNavEditors_ and dropped on the next onRender(): it must never
@@ -572,6 +587,34 @@ public:
     int selectedIndex_;
     std::vector<int> selectedIndices_;     // Multi-select support
     int lastShiftSelectIndex_;             // For shift-select range
+
+    // The one selection (spec slice 3). A gesture (mouse, key) that changes the rows pushes them; the browser's own
+    // changes are settled by reconcileSelectionWithModel() each update.
+    struct RowSelectionState {
+        std::vector<int> indices;
+        int index = -1;
+        const FileItem* file = nullptr;
+        std::vector<std::string> paths;  // identity: a re-sort can keep the indices and the item address but move the files
+        bool operator==(const RowSelectionState& o) const {
+            return indices == o.indices && index == o.index && file == o.file && paths == o.paths;
+        }
+        bool operator!=(const RowSelectionState& o) const { return !(*this == o); }
+    };
+    RowSelectionState rowSelectionState() const;
+    bool isLiveItem(const FileItem* item) const; // still one of this browser's items (pointer compare, no read)
+    struct SelectionGesture {  // RAII: pushes the rows if the gesture changed them
+        FileBrowser& browser;
+        Aestra::Reason reason;
+        RowSelectionState before;
+        SelectionGesture(FileBrowser& b, Aestra::Reason r) : browser(b), reason(r), before(b.rowSelectionState()) {}
+        ~SelectionGesture() { if (browser.rowSelectionState() != before) browser.pushRowSelection(reason); }
+    };
+    void pushRowSelection(Aestra::Reason reason);
+    void onSelectionModelChanged();
+    Aestra::SelectionModel* selectionModel_ = nullptr;
+    Aestra::Subscription selectionSub_;
+    RowSelectionState syncedRows_;
+    bool pushingSelection_ = false;
     
     // UI state
     float scrollOffset_;          // Current rendered scroll position
@@ -669,6 +712,8 @@ public:
         void updateContentViews();
         // Nav pane vertical scroll for short browser viewports.
         float navScrollOffset_ = 0.0f;   // current offset, clamped in render
+        float navScrollbarOpacity_ = 1.0f;   // Places scrollbar: shown on open/scroll/hover, then fades
+        float navScrollbarFadeTimer_ = 0.0f;
         float navContentHeight_ = 0.0f;  // measured content height below the header
         float navViewportHeight_ = 0.0f; // visible content height below the header
 	    std::shared_ptr<NUIContextMenu> popupMenu_;
@@ -684,6 +729,7 @@ public:
     
     // Preview panel state
         bool previewPanelVisible_{false};
+        bool previewHasLoop_{false};
         float previewPanelWidth_{0.0f};
         std::vector<float> waveformData_;  // Cached waveform amplitude data
         bool isLoadingPreview_{false};     // True while loading waveform/preview

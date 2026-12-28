@@ -17,7 +17,6 @@ namespace {
     constexpr float BTN_IN_W = 30.0f;
     constexpr float BTN_H = 20.0f;
     constexpr float BTN_GAP = 3.0f;
-    constexpr float BTN_RADIUS = 3.0f;  // keys, matching the track-header M / S / R
 
     // Mute / solo / input-monitor render as lettered keys, the same language
     // as the arrangement track headers. FD-14 #6: the strip's third slot is
@@ -152,19 +151,20 @@ void UIMixerButtonRow::onRender(NUIRenderer& renderer)
             std::max(1.0f, std::floor(rect.height) - 1.0f)
         };
 
-        // Design Spec, KeyToggle (locked): off is a flat surfaceTertiary tile with no edge and a textSecondary
-        // letter; hover is one step lighter; a key held down sinks; on fills with its state colour.
-        NUIColor textColor = theme.getColor("textSecondary");
+        // Mixer redesign (owner, 13 Dec 2026): off is the letter alone in textMuted, no tile; hover lays the hover
+        // overlay under it and lifts the letter; a key held down sinks; on fills with its state colour.
+        NUIColor textColor = theme.getColor("textMuted");
         if (active) {
-            renderer.fillRoundedRect(visualRect, BTN_RADIUS, pressed ? activeBg.withAlpha(0.8f) : activeBg);
+            renderer.fillRoundedRect(visualRect, buttonRadius(visualRect.height), pressed ? activeBg.withAlpha(0.8f) : activeBg);
             textColor = inkOnActive;
         } else if (pressed) {
-            Depth::bed(renderer, visualRect, BTN_RADIUS, Depth::Cut::Shallow);
+            Depth::bed(renderer, visualRect, buttonRadius(visualRect.height), Depth::Cut::Shallow);
             textColor = theme.getColor("textPrimary");
         } else {
-            renderer.fillRoundedRect(visualRect, BTN_RADIUS,
-                                     theme.getColor(hovered ? "surfaceRaised" : "surfaceTertiary"));
-            if (hovered) textColor = theme.getColor("textPrimary");
+            if (hovered) {
+                renderer.fillRoundedRect(visualRect, buttonRadius(visualRect.height), theme.getColor("hover"));
+                textColor = theme.getColor("textPrimary");
+            }
         }
         renderer.drawTextCentered(letters[i], rect, 9.5f, textColor);
     }
@@ -185,8 +185,8 @@ bool UIMixerButtonRow::onMouseEvent(const NUIMouseEvent& event)
             if (m_hovered != -1) {
                 std::string text;
                 if (m_hovered == 0) text = "Mute";
-                else if (m_hovered == 1) text = "Solo";
-                else if (m_hovered == 2) text = "Input Monitor";
+                else if (m_hovered == 1) text = "Solo\nCtrl+Click keeps it heard when others are soloed";
+                else if (m_hovered == 2) text = "Input monitor\nHear the input through this channel";
                 
                 const auto& rect = m_buttonBounds[m_hovered];
                 // m_buttonBounds are window-absolute (from getBounds()); so is the tooltip anchor.

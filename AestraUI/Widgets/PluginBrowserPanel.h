@@ -150,7 +150,7 @@ public:
     /**
      * @brief Load the highlighted plugin (spec item 4).
      *
-     * Same action as double-click (fires onPluginLoadRequested). No-op
+     * Same action as a single click (fires onPluginLoadRequested). No-op
      * without a valid selection.
      */
     void activateSelected();
@@ -291,7 +291,7 @@ private:
     float m_targetScrollOffset = 0.0f;
 
     // Star hit rects (parallel to m_filteredPlugins, rebuilt each render)
-    std::vector<NUIRect> m_starRects;
+    std::vector<NUIRect> m_favoriteRects;
 
     // Scanning
     bool m_scanning = false;
@@ -353,10 +353,15 @@ public:
         float dryWet = 1.0f;    ///< Dry/Wet mix (0.0 - 1.0), default 1.0 (Wet)
         bool pendingRemoval = false; ///< UI is waiting for engine to confirm removal
         bool nonFiniteOutputFault = false; ///< Auto-bypassed after unsafe plugin output
+        bool stopped = false; ///< The plugin crashed: the row offers Restart in place of the power key and the dry/wet
     };
 
     EffectChainRack();
     ~EffectChainRack() override; // cancels an active knob capture (see .cpp)
+
+    /// The clip the rack is drawn inside (the inspector's scrolling viewport). The renderer keeps one clip, not a
+    /// stack, so the rack clips to the overlap of this and its own bounds and puts this back when it is done.
+    void setOuterClip(std::optional<NUIRect> clip) { m_outerClip = clip; }
 
     /** Platform bridge for dry/wet knob cursor capture (may be null in tests). */
     void setPlatformBridge(NUIPlatformBridge* bridge) { m_platformBridge = bridge; }
@@ -379,6 +384,10 @@ public:
     void setOnSlotReplaceRequested(std::function<void(int slot)> callback);
     void setOnAddPluginRequested(std::function<void(int slot)> callback);
     void setOnSlotMixChanged(std::function<void(int slot, float mix)> callback);
+    /// The dry/wet knob was let go, or reset with a double-click.
+    /// "Restart" was pressed on a slot whose plugin crashed.
+    void setOnSlotRestartRequested(std::function<void(int)> callback) { m_onSlotRestartRequested = std::move(callback); }
+    void setOnSlotMixFinished(std::function<void()> callback) { m_onSlotMixFinished = std::move(callback); }
     void setOnSlotMoveRequested(std::function<void(int from, int to)> callback);
 
     /**
@@ -400,9 +409,11 @@ public:
     }
 
 private:
+    std::optional<NUIRect> m_outerClip;
     void renderSlot(NUIRenderer& renderer, int index, float slotY);
     int hitTestSlot(float y) const;
     NUIRect slotRectForTop(float slotY) const;
+    void drawStoppedSlot(NUIRenderer& renderer, const NUIRect& slotRect, const EffectSlotInfo& slot);
     /// Drop the open context menu, whichever layer it was added to.
     /// Never called from an item's own callback: the menu owns the item and its handler, so freeing it
     /// mid-click would pull the ground out from under NUIContextMenu::handleItemClick. A chosen item
@@ -434,7 +445,7 @@ private:
     float m_scrollOffset = 0.0f;
 
     // Double-click detection
-    std::chrono::steady_clock::time_point m_lastClickTime{};
+    NUIDoubleClickTracker m_rowClickTracker;
     int m_lastClickSlot = -1;
 
     // Drag Interaction State
@@ -449,8 +460,10 @@ private:
     std::function<void(int, bool)> m_onSlotBypassToggled;
     std::function<void(int)> m_onSlotRemoveRequested;
     std::function<void(int)> m_onSlotReplaceRequested;
+    std::function<void(int)> m_onSlotRestartRequested;
     std::function<void(int)> m_onAddPluginRequested;
     std::function<void(int, float)> m_onSlotMixChanged;
+    std::function<void()> m_onSlotMixFinished;
     std::function<void(int, int)> m_onSlotMoveRequested; // from, to
 
     // Drag Reorder State

@@ -1,5 +1,7 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #include "UIMixerStrip.h"
+#include "RoutingDestinationMenu.h"
+#include "../Base/NUIContextMenu.h"
 #include "CapLook.h"
 #include "MixerLane.h"
 #include "CorrelationLeds.h"
@@ -51,12 +53,14 @@ namespace {
     // on the strip's bottom edge and was not drawn at all.
     constexpr float MASTER_ROW_H = 15.0f;
     // Integrated, short-term, true peak, correlation (with its bar), gain: one line each.
-    constexpr float MASTER_READOUT_H = MASTER_ROW_H * 6.0f + 8.0f;
+    constexpr int MASTER_ROWS = 6;
+    constexpr float masterReadoutHeight(int rows) { return rows > 0 ? MASTER_ROW_H * static_cast<float>(rows) + 8.0f : 0.0f; }
+    // A short mixer gives up readings before the master's fader: all six rows, then the two loudnesses and the true
+    // peak, then none (the gain is above the fader too).
+    constexpr float MIN_MASTER_LANE_H = 96.0f;
 
     constexpr float MASTER_LR_LABEL_H = 11.0f; // the master meter's L / R labels (UIMixerMeter LR_LABEL_HEIGHT)
 
-    constexpr float SELECT_TOP_H = 3.0f;
-    constexpr float kStripRadius = 8.0f; // board p-mixer2: strips are 8px round
     constexpr float MIXER_MIN_CHANNEL_HEIGHT = 220.0f;
 
     // Resolve a palette index to a renderer colour (matches UIMixerHeader::colorFromARGB).
@@ -140,9 +144,13 @@ UIMixerStrip::UIMixerStrip(uint32_t channelId,
     cacheThemeColors();
 
     m_header = std::make_shared<UIMixerHeader>();
+    if (m_channelId != 0) m_header->setTooltip("Channel\nDouble-click to rename, right-click for colours");
     m_header->setIsMaster(m_channelId == 0);
     m_header->onRenameRequested = [this]() {
         if (onRenameRequested && m_header) onRenameRequested(m_channelId, m_header->getBounds());
+    };
+    m_header->onDeleteRequested = [this]() {
+        if (onDeleteRequested) onDeleteRequested(m_channelId);
     };
     m_header->onColorChanged = [this](int index) {
         if (!m_viewModel) return;
@@ -163,20 +171,23 @@ UIMixerStrip::UIMixerStrip(uint32_t channelId,
     m_insertList->onClicked = [this]() {
         if (onFXClicked) onFXClicked(m_channelId);
     };
+    m_insertList->onRowClicked = [this](int slot) {
+        if (onInsertOpened) onInsertOpened(m_channelId, slot);
+    };
     addChild(m_insertList);
 
     // Where this channel goes, by name and colour (FD-28). The master has no output to name.
     m_outputChip = std::make_shared<UIOutputChip>();
     m_outputChip->setVisible(m_channelId != 0);
-    m_outputChip->onClicked = [this]() {
-        if (onOutputClicked) onOutputClicked(m_channelId);
-    };
+    m_outputChip->setTooltip("Output\nClick to choose where this channel goes");
+    m_outputChip->onClicked = [this]() { openOutputMenu(); };
     addChild(m_outputChip);
 
     // Pan as a bar with its value under it (the strip's pan, V81-M1): drag along it, double-click to centre.
     m_panBar = std::make_shared<UIParamBar>(UIParamBar::Look::Bar);
     m_panBar->setRange(-1.0f, 1.0f, 0.0f);
     m_panBar->setBipolar(true);
+    m_panBar->setTooltip("Pan\nDrag left or right, double-click for the centre");
     m_panBar->onValueChanged = [this](float pan) {
         if (!m_viewModel || !m_continuousParams) return;
         auto* channel = m_viewModel->getChannelById(m_channelId);
@@ -192,6 +203,7 @@ UIMixerStrip::UIMixerStrip(uint32_t channelId,
 
     // Sends by destination and level; a click opens the channel's inspector.
     m_sendList = std::make_shared<UIMixerSendList>();
+    m_sendList->setTooltip("Sends\nClick to change them");
     m_sendList->onClicked = [this]() {
         if (m_viewModel) m_viewModel->setSelectedChannelId(static_cast<int32_t>(m_channelId));
     };
@@ -250,11 +262,13 @@ UIMixerStrip::UIMixerStrip(uint32_t channelId,
     addChild(m_buttons);
 
     m_meter = std::make_shared<UIMixerMeter>();
+    m_meter->setTooltip("Level\nClick to clear the clip light");
     m_meter->setShowCorrelation(true);
     m_meter->setMasterMode(m_channelId == 0);
     addChild(m_meter);
 
     m_fader = std::make_shared<UIMixerFader>();
+    m_fader->setTooltip("Volume\nDrag, or double-click for 0 dB. Shift is fine");
     m_fader->setRangeDb(-90.0f, 6.0f);
     m_fader->setDefaultDb(0.0f);
     // The master keeps its gain readout above the travel; every fader prints its own scale (MixerLane.h). Only a
@@ -337,9 +351,10 @@ void UIMixerStrip::cacheThemeColors()
     auto& theme = NUIThemeManager::getInstance();
     // Selection is a navigation state, not a second channel colour. The
     // inspector and a thin top marker carry it; the strip surface stays calm.
+    // A quiet body in the highlight's own hue; the name plate carries the full colour.
     m_selectedTint = theme.getColor("selectionTint");
     m_selectedOutline = theme.getColor("selectionEdge");
-    m_selectedTopHighlight = theme.getColor("selected");
+    m_hairline = theme.getColor("borderSubtle");
     
     // A muted strip fades toward the bed: darker on dark themes, paler on light ones, never a grey slab (polish pass).
     m_mutedOverlay = theme.getColor("backgroundPrimary").withAlpha(0.55f);
@@ -369,6 +384,32 @@ void UIMixerStrip::setDensity(MixerDensity density)
     layoutChildren();
     invalidateStaticCache();
     repaint();
+}
+
+UIMixerStrip::~UIMixerStrip() {
+    if (m_outputMenu && m_outputMenu->isVisible()) m_outputMenu->hide(); // gives the keyboard back to who had it
+    NUIContextMenu::detach(m_outputMenu); // the window holds the menu, and would keep it
+}
+
+void UIMixerStrip::openOutputMenu()
+{
+    const auto* channel = m_viewModel ? m_viewModel->getChannelById(m_channelId) : nullptr;
+    if (!channel) return;
+    RoutingDestinationMenu list;
+    list.source = m_channelId;
+    list.offerMaster = true;
+    list.current = channel->mainOutputId;
+    // The menu lives on the window, and the strips are rebuilt when a channel comes or goes.
+    list.onPick = [this, alive = weak_from_this()](uint32_t target) {
+        const auto self = alive.lock();
+        if (!self || !m_viewModel) return;
+        m_viewModel->setMainOutputDestination(m_channelId, target);
+        invalidateStaticCache();
+    };
+    NUIContextMenu::detach(m_outputMenu);
+    m_outputMenu = list.build(*m_viewModel);
+    const auto at = m_outputChip->getBounds();
+    NUIContextMenu::attachAndShow(this, m_outputMenu, {at.x, at.bottom() + 2.0f}, at);
 }
 
 void UIMixerStrip::layoutChildren()
@@ -406,10 +447,13 @@ void UIMixerStrip::layoutChildren()
     const bool hasPan = (m_panBar && m_panBar->isVisible());
     const float keysH = hasButtons ? BUTTONS_H + 6.0f : 0.0f;
     const float panH = hasPan ? PAN_H + 6.0f : 0.0f;
-    const int wantedSends = (m_sendList && m_sendList->isVisible()) ? std::min(static_cast<int>(m_sendList->rows().size()), UIMixerSendList::kMaxRows) : 0;
+    // Every strip keeps the same send rows, used or not, so its keys and fader sit level with its neighbours'
+    // (owner, 13 Dec 2026: a strip with a send used to push everything under it ~30 px lower).
+    const int wantedSends = (m_sendList && m_sendList->isVisible()) ? UIMixerSendList::kReservedRows : 0;
     const bool hasInserts = (m_insertList && m_insertList->isVisible() && !narrow);
     const float masterGap = (isMaster && hasInserts) ? 10.0f : 0.0f;
-    const float readoutH = isMaster ? MASTER_READOUT_H : 0.0f;
+    m_masterRows = isMaster ? MASTER_ROWS : 0;
+    float readoutH = masterReadoutHeight(m_masterRows);
 
     int insertRows = m_density == MixerDensity::Wide ? INSERT_ROWS * 2 : INSERT_ROWS;
     int sendRows = wantedSends;
@@ -420,6 +464,11 @@ void UIMixerStrip::layoutChildren()
     };
     while (sendRows > 0 && meterHeightFor(insertRows, sendRows) < MIN_METER_H) --sendRows;
     while (insertRows > 1 && meterHeightFor(insertRows, sendRows) < MIN_METER_H) --insertRows;
+
+    while (m_masterRows > 0 && meterHeightFor(insertRows, sendRows) < MIN_MASTER_LANE_H) {
+        m_masterRows = m_masterRows > 3 ? 3 : 0;
+        readoutH = masterReadoutHeight(m_masterRows);
+    }
 
     y += masterGap;
     if (hasInserts) {
@@ -457,8 +506,7 @@ void UIMixerStrip::layoutChildren()
         if (m_fader) m_fader->setBounds(MixerLane::faderX(gx), meterY, MixerLane::kFaderW, meterH);
         // Readouts sit under the column they describe: observed signal (Peak, LUFS)
         // under the meter, user-controlled gain under the fader.
-        const float readoutY = footerY - MASTER_READOUT_H;
-        m_masterMeterReadoutRect = NUIRect{contentX, readoutY, contentW, MASTER_READOUT_H};
+        m_masterMeterReadoutRect = m_masterRows > 0 ? NUIRect{contentX, footerY - readoutH, contentW, readoutH} : NUIRect{};
         m_masterGainReadoutRect = NUIRect{};
         return;
     }
@@ -493,24 +541,13 @@ void UIMixerStrip::layoutChildren()
 
 void UIMixerStrip::renderWash(NUIRenderer& renderer, const NUIRect& bounds)
 {
-    // The top tint (StripWash.h): a flat solid tint of the track's colour (the master's textSecondary) over the
-    // channel name, a hard edge, nothing below. Buses, returns and the master the same. The first rows are laid one
-    // by one so they follow the strip's rounded top corners.
+    // The colour mark (StripWash.h): one 2px line of the track's colour across the top, nothing tinted below it
+    // (owner, 13 Dec 2026). The master's line is neutral: it names no track.
     auto& theme = NUIThemeManager::getInstance();
-    const NUIColor tc = m_channelId == 0 ? theme.getColor("textSecondary")
+    const NUIColor tc = m_channelId == 0 ? theme.getColor("borderStrong")
                         : m_trackColorIndex >= 0 ? trackColorFromIndex(m_trackColorIndex) : theme.getColor("accentPrimary");
-    const NUIColor tint = MixerMinimal::desaturate(tc, MixerMinimal::kTintDesaturate);
-    const float alpha = StripWash::kAlpha;
-    const float top = tintHeight();
-    const int cornerRows = std::min(static_cast<int>(kStripRadius), static_cast<int>(top));
-    for (int row = 0; row < cornerRows; ++row) {
-        const float inset = StripWash::cornerInset(row, kStripRadius);
-        renderer.fillRect({bounds.x + inset, bounds.y + static_cast<float>(row), bounds.width - inset * 2.0f, 1.0f},
-                          tint.withAlpha(alpha));
-    }
-    if (top > static_cast<float>(cornerRows))
-        renderer.fillRect({bounds.x, bounds.y + static_cast<float>(cornerRows), bounds.width, top - static_cast<float>(cornerRows)},
-                          tint.withAlpha(alpha));
+    const float h = StripWash::markHeight(bounds.height);
+    if (h > 0.0f) renderer.fillRect({bounds.x, bounds.y, bounds.width, h}, tc);
 }
 
 void UIMixerStrip::renderMasterReadout(NUIRenderer& renderer,
@@ -561,6 +598,8 @@ void UIMixerStrip::renderMasterReadout(NUIRenderer& renderer,
         tpText = buf;
     }
     line(clipped ? "OVER" : "TRUE PEAK", clipped ? "OVER" : "PEAK", tpText, "dBTP", (clipped || tp > 0.0f) ? clipColor : (tp > -1.0f ? warnColor : valueColor));
+
+    if (m_masterRows < MASTER_ROWS) return;
 
     // Phase correlation: a value and a bar from -1 (out of phase) through 0 to +1 (mono).
     std::snprintf(buf, sizeof(buf), "%+.2f", channel.correlation);
@@ -664,6 +703,7 @@ void UIMixerStrip::onUpdate(double deltaTime)
         }
         m_header->setTrackColorIndex(channel->trackColorIndex);
         m_header->setSelected(selected);
+        m_header->setMuted(channel && channel->muted);
     }
 
     if (m_buttons && m_buttons->isVisible()) {
@@ -709,11 +749,14 @@ void UIMixerStrip::onUpdate(double deltaTime)
     if (m_insertList && m_insertList->isVisible()) {
         std::vector<UIMixerInsertList::Row> rows;
         std::string sig;
-        for (const auto& insert : channel->inserts) {
+        for (size_t slot = 0; slot < channel->inserts.size(); ++slot) {
+            const auto& insert = channel->inserts[slot];
             if (insert.isEmpty || insert.pendingRemoval)
                 continue;
-            rows.push_back({insert.name, insert.bypassed});
-            sig += insert.name + (insert.bypassed ? "~|" : "|");
+            rows.push_back({insert.name, insert.bypassed, static_cast<int>(slot), insert.stopped});
+            // The slot is part of the row: an insert moved to another slot keeps its name, and a click on it must
+            // open the slot it is in now (CodeRabbit, #1570).
+            sig += insert.name + "@" + std::to_string(slot) + (insert.bypassed ? "~" : "") + (insert.stopped ? "!|" : "|");
         }
         if (m_cachedInsertSig != sig) {
             m_cachedInsertSig = sig;
@@ -793,23 +836,16 @@ void UIMixerStrip::onRender(NUIRenderer& renderer)
 
     const bool selected = m_viewModel && (m_viewModel->getSelectedChannelId() == static_cast<int32_t>(m_channelId));
 
-    // Design Spec, Mixer (locked): each strip is a flat panel resting on the mixer's sunk bed, set apart by the
-    // gap and a soft shadow, not by lines. The master is the same panel, its place and its cap set it apart.
-    // A selected strip's body is the opaque selection tint, drawn as the panel itself (not as a wash over it).
-    Depth::restingPanel(renderer, bounds, kStripRadius, selected ? m_selectedTint : m_stripBg);
-    renderWash(renderer, bounds);
-
-    if (selected) {
-        // Selection = a slight tinted body + a strong top edge. No outline.
-        //
-        // This started at five layers (tint, top bar, inner highlight, outer
-        // glow ring, outline). The outline was the last redundant one: with a
-        // tinted body and a bright edge the strip is already unmistakable, and
-        // the border was what made a selected strip read as a different kind of
-        // component rather than the same strip, selected.
-        renderer.fillRoundedRect(NUIRect{bounds.x + kStripRadius, bounds.y, bounds.width - kStripRadius * 2.0f, SELECT_TOP_H},
-                                 SELECT_TOP_H * 0.5f, m_selectedTopHighlight);
+    // Mixer redesign (owner, 13 Dec 2026): strips are flat and sit edge to edge, set apart by one hairline, not by a
+    // gap, a radius or a shadow. A selected strip's name plate is the solid highlight over a tinted body; the
+    // colour line on top stays the track's, so selection never hides which track it is.
+    renderer.fillRect(bounds, selected ? m_selectedTint : m_stripBg);
+    if (selected && m_header) {
+        const auto plate = m_header->getBounds();
+        renderer.fillRect({bounds.x, bounds.y, bounds.width, plate.bottom() - bounds.y}, NUIThemeManager::getInstance().getColor("primary"));
     }
+    renderer.fillRect({bounds.right() - 1.0f, bounds.y, 1.0f, bounds.height}, m_hairline);
+    renderWash(renderer, bounds);
 
     // While dragging, render live (no caching) so interactive controls update every frame.
     const bool dragging =
@@ -823,7 +859,8 @@ void UIMixerStrip::onRender(NUIRenderer& renderer)
         } else if (channel) {
         }
         if (channel && channel->muted) {
-            renderer.fillRoundedRect(getBounds(), kStripRadius, m_mutedOverlay);
+            renderer.fillRect(getBounds(), m_mutedOverlay);
+            if (m_buttons && m_buttons->isVisible()) m_buttons->onRender(renderer); // keys stay readable (see below)
         }
         return;
     }
@@ -874,7 +911,10 @@ void UIMixerStrip::onRender(NUIRenderer& renderer)
         renderer.drawTextCentered(label, badge, 8.4f, text.withAlpha(0.964f));
     }
     if (channel && channel->muted) {
-        renderer.fillRoundedRect(getBounds(), kStripRadius, m_mutedOverlay);
+        renderer.fillRect(getBounds(), m_mutedOverlay);
+        // The keys stay readable and usable on a muted strip: bare letters dimmed by the overlay fell to ~1.8:1
+        // (CodeRabbit, #1570). M is lit there anyway, which says why the strip is dim.
+        if (m_buttons && m_buttons->isVisible()) m_buttons->onRender(renderer);
     }
 }
 
@@ -924,6 +964,12 @@ bool UIMixerStrip::onMouseEvent(const NUIMouseEvent& event)
     }
 
     const bool handledByChildren = NUIComponent::onMouseEvent(event);
+    // A right-click no control wanted is on the channel itself: its menu, wherever on the strip it lands.
+    if (!handledByChildren && m_header && event.pressed && event.button == NUIMouseButton::Right &&
+        getBounds().contains(event.position)) {
+        m_header->showMenu(event.position);
+        return true;
+    }
     return handledSelection || handledByChildren;
 }
 
@@ -969,13 +1015,12 @@ NUIRect UIMixerStrip::meterBarsRect() const
     return NUIRect{b.x, b.y + top, b.width, std::max(0.0f, b.height - top)};
 }
 
-float UIMixerStrip::tintHeight() const
+float UIMixerStrip::markHeight() const
 {
-    const auto b = getBounds();
-    const auto name = nameRect();
-    if (name.isEmpty()) return 0.0f;
-    return StripWash::tintHeight(name.bottom() - b.y, b.height);
+    return StripWash::markHeight(getBounds().height);
 }
+
+NUIRect UIMixerStrip::faderBounds() const { return m_fader ? m_fader->getBounds() : NUIRect{}; }
 
 NUIRect UIMixerStrip::nameRect() const
 {

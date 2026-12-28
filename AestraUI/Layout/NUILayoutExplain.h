@@ -195,7 +195,7 @@ public:
             if (!p) {
                 break;
             }
-            o += "  ↑ " + p->name + ": " + rect(p->resolved) + " — " + p->rule + "\n";
+            o += "  ↑ " + p->name + ": " + rect(p->resolved) + " \xC2\xB7 " + p->rule + "\n";
             up = p->from;
         }
         return o;

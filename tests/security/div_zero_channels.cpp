@@ -3,6 +3,7 @@
 // input — the load must not crash, and a failed decode leaves the source
 // genuinely unready (no fallback buffer), keeping it retryable.
 
+#include "AestraJSON.h"
 #include "ProjectSerializer.h"
 #include "TrackManager.h"
 
@@ -47,6 +48,7 @@ void writeZeroChannelWav(const fs::path& path) {
 }
 
 std::string buildProjectJson(const std::string& wavPath) {
+    const std::string quotedWavPath = Aestra::JSON(wavPath).toString();
     return "{\n"
            "  \"version\": 1,\n"
            "  \"tempo\": 120.0,\n"
@@ -54,7 +56,9 @@ std::string buildProjectJson(const std::string& wavPath) {
            "  \"sources\": [\n"
            "    {\n"
            "      \"id\": 1,\n"
-           "      \"path\": \"" + wavPath + "\"\n"
+           "      \"path\": " +
+           quotedWavPath +
+           "\n"
            "    }\n"
            "  ],\n"
            "  \"lanes\": []\n"
@@ -64,6 +68,14 @@ std::string buildProjectJson(const std::string& wavPath) {
 
 int main() {
     std::cout << "=== SEC-003: ProjectSerializer zero-channel WAV handling ===" << std::endl;
+
+    bool consumedAllInput = false;
+    (void)Aestra::JSON::parseStrict(buildProjectJson(R"(C:\Users\runner\AppData\Local\Temp\zero_channels.wav)"),
+                                    consumedAllInput);
+    if (!consumedAllInput) {
+        std::cout << "  [FAIL] Windows-style asset path must be escaped in project JSON" << std::endl;
+        return 1;
+    }
 
     const fs::path tempDir = fs::temp_directory_path() / "aestra_sec003";
     fs::create_directories(tempDir);

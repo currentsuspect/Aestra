@@ -1,8 +1,10 @@
 // © 2026 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #include "TimelineClipPaint.h"
+#include "TextFit.h"
 
 #include "../AestraUI/Core/NUIThemeSystem.h"
 #include "../AestraUI/Widgets/TrackColorPalette.h"
+#include "Models/TrackManager.h"
 
 #include <algorithm>
 #include <cmath>
@@ -26,9 +28,28 @@ AestraUI::NUIColor identityFromARGB(uint32_t argb) {
     const float mx = std::max({color.r, color.g, color.b});
     const float mn = std::min({color.r, color.g, color.b});
     if (mx - mn < 0.06f) {
-        return AestraUI::NUIThemeManager::getInstance().getColor("selected");
+        return AestraUI::NUIColor::fromARGB(AestraUI::paletteIndexToARGB(-1));
     }
     return color.withAlpha(1.0f);
+}
+
+AestraUI::NUIColor laneIdentity(TrackManager* trackManager, const PlaylistLane& lane) {
+    if (!trackManager || !AestraUI::isUnsetTrackColor(lane.colorRGBA)) return identityFromARGB(lane.colorRGBA);
+    // The channel's slot is its position in the mixer, as the strips and the Arsenal's route chips count it.
+    int channelIndex = -1;
+    uint32_t channelArgb = 0;
+    size_t slot = static_cast<size_t>(std::max(0, lane.index));
+    if (const uint32_t channelId = trackManager->resolveLaneChannelId(lane.id); channelId != 0) {
+        for (size_t i = 0; i < trackManager->getChannelCount(); ++i) {
+            const auto* channel = trackManager->getChannel(i);
+            if (!channel || channel->getChannelId() != channelId) continue;
+            channelIndex = channel->getTrackColorIndex();
+            channelArgb = channel->getColor();
+            slot = i;
+            break;
+        }
+    }
+    return identityFromARGB(AestraUI::laneIdentityARGB(lane.colorRGBA, channelIndex, channelArgb, slot));
 }
 
 AestraUI::NUIColor headerBandColor(const AestraUI::NUIColor& identity) {
@@ -39,9 +60,14 @@ AestraUI::NUIColor headerLabelInk(float alpha) {
     return kTextOnTrack.withAlpha(alpha);
 }
 
+AestraUI::NUIRect paintedRect(const AestraUI::NUIRect& visible) {
+    return {visible.x + 1.0f, visible.y, std::max(0.0f, visible.width - 1.0f), visible.height};
+}
+
 void paintBody(AestraUI::NUIRenderer& renderer, const AestraUI::NUIRect& visible, const AestraUI::NUIColor& identity,
                bool selected) {
-    renderer.fillRect(visible, AestraUI::clipBodyTone(identity, selected));
+    renderer.fillRect(paintedRect(visible), AestraUI::clipBodyTone(identity, selected,
+                                               AestraUI::NUIThemeManager::getInstance().getCurrentTheme().mode == 1));
     // Split clips meet at a 1px seam of the bed, so butted clips never merge into one slab.
     renderer.fillRect({visible.x, visible.y, 1.0f, visible.height}, timelineBed());
 }
@@ -49,18 +75,23 @@ void paintBody(AestraUI::NUIRenderer& renderer, const AestraUI::NUIRect& visible
 AestraUI::NUIRect menuSlot(const AestraUI::NUIRect& visible) {
     if (!showsHeaderBand(visible) || visible.width <= 40.0f) return {visible.x, visible.y, 0.0f, 0.0f};
     const float side = headerBandHeight(visible.height);
-    return {std::round(visible.x), std::round(visible.y), side, side};
+    return {std::round(paintedRect(visible).x), std::round(visible.y), side, side};
 }
 
 void paintHeaderBand(AestraUI::NUIRenderer& renderer, const AestraUI::NUIRect& visible,
-                     const AestraUI::NUIColor& identity, const std::string& label, float fontSize) {
+                     const AestraUI::NUIColor& identity, const std::string& label, float fontSize,
+                     float labelRight) {
     const float bandHeight = headerBandHeight(visible.height);
-    const AestraUI::NUIRect band(visible.x, visible.y, visible.width, bandHeight);
+    const AestraUI::NUIRect painted = paintedRect(visible);
+    const AestraUI::NUIRect band(painted.x, painted.y, painted.width, bandHeight);
     renderer.fillRect(band, headerBandColor(identity));
     if (label.empty()) return;
     const float slot = menuSlot(visible).width;
-    renderer.drawText(label, AestraUI::NUIPoint(band.x + (slot > 0.0f ? slot + 2.0f : 4.0f),
-                                                renderer.calculateTextY(band, fontSize)),
+    const float x = band.x + (slot > 0.0f ? slot + 2.0f : 4.0f);
+    const std::string shown = AestraUI::ellipsizeEnd(renderer, label, fontSize, std::min(band.right(), labelRight) - 4.0f - x);
+    // A name cut to nothing but its dots, or a letter and dots, says nothing: a narrow clip goes without.
+    if (shown.empty() || (shown != label && label.compare(0, 2, shown, 0, 2) != 0)) return;
+    renderer.drawText(shown, AestraUI::NUIPoint(x, renderer.calculateTextY(band, fontSize)),
                       fontSize, headerLabelInk());
 }
 
@@ -102,7 +133,7 @@ void paintMiniPianoRoll(AestraUI::NUIRenderer& renderer, const AestraUI::NUIRect
         reach = std::max(reach, n.startBeat + n.durationBeats);
     }
     const int pitchRange = std::max(1, maxPitch - minPitch);
-    const float rowHeight = std::clamp(noteAreaHeight / static_cast<float>(pitchRange + 1), 1.0f, 2.0f);
+    const float rowHeight = std::floor(std::clamp(noteAreaHeight / static_cast<float>(pitchRange + 1), 1.0f, 2.0f)); // whole pixels: a part of one blurs
     const double ppb = pixelsPerBeat;
 
     // Clip-relative beats of the on-screen part; the pattern starts at -sourceOffset in the same frame.
@@ -127,7 +158,7 @@ void paintMiniPianoRoll(AestraUI::NUIRenderer& renderer, const AestraUI::NUIRect
             if (right <= x) right = x + 1.0f;
             if (x >= visible.right()) continue;
             const float t = maxPitch > minPitch ? static_cast<float>(n.pitch - minPitch) / pitchRange : 0.5f;
-            const float y = noteAreaY + (noteAreaHeight - rowHeight) * (1.0f - t);
+            const float y = std::round(noteAreaY + (noteAreaHeight - rowHeight) * (1.0f - t));
             renderer.fillRect(AestraUI::NUIRect(x, y, right - x, rowHeight), ink.withAlpha(0.95f));
         }
     }

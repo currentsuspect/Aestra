@@ -32,6 +32,12 @@ int main() {
     for (const char* name : {"Track", "Track ", "Track 7b", "track 7", "Track 007x"})
         assert(!isDefaultTrackName(name));
     assert(isDefaultTrackName("Track 12"));
+    assert(kShowEmptyTracksByDefault && "a track just added must not arrive hidden (owner, 2026-12-21)");
+    assert(emptyTracksRow(true, 0) == EmptyTracksRow::None && "nothing to hide: no row");
+    assert(emptyTracksRow(true, 2) == EmptyTracksRow::Hide);
+    assert(emptyTracksRow(false, 2) == EmptyTracksRow::Show);
+    assert(emptyTracksRow(false, 0) == EmptyTracksRow::None && "hidden, but none to bring back: no row");
+
     std::printf("[PASS] only untouched tracks fold: renamed, used, automated or multi-lane tracks always show\n");
     return 0;
 }

@@ -12,7 +12,10 @@
 
 #include "GoldenAudio/GoldenAudioHarness.h"
 
+#include "AestraJSON.h"
 #include "Commands/CommandHistory.h"
+#include "Commands/MuseService.h"
+#include "IO/MiniAudioDecoder.h"
 #include "IO/AudioExporter.h"
 #include "IO/BounceInPlace.h"
 #include "Plugin/EffectChain.h"
@@ -498,6 +501,67 @@ int main() {
         pm.addClipFromPattern(laneB, other, 1.0, 2.0);
         const auto refused = bounceClipsInPlace(*engine, *tm, {drums});
         check(!refused.ok && !refused.error.empty(), "another clip through one of the same tracks is refused: " + refused.error);
+    }
+
+    std::cout << "[N] FD-106: the render is separable from the edit, and the Muse verbs agree with the in-app bounce\n";
+    {
+        // The in-app render half, with progress.
+        Session a;
+        const BouncePlan plan = planBounce(*a.tm, {a.clip});
+        check(plan.ok && !plan.toMaster && plan.channels.size() == 1, "planBounce decides the span and the track from the project alone");
+        std::vector<float> reported;
+        const BounceRender direct = renderBounce(*a.engine, *a.tm, plan, [&](float f) { reported.push_back(f); });
+        check(direct.ok && direct.buffer && direct.buffer->numFrames > 0, "renderBounce renders: " + direct.error);
+        bool monotone = true;
+        for (size_t i = 1; i < reported.size(); ++i) monotone = monotone && reported[i] >= reported[i - 1];
+        check(!reported.empty() && monotone && reported.back() > 0.999f, "its progress never goes backwards and ends at 100% (" + std::to_string(reported.size()) + " reports)");
+        check(a.clipCount() == 1 && a.tm->getPlaylistModel().getClip(a.clip) != nullptr, "rendering alone changes nothing in the project");
+        check(!a.channel->getEffectChain().isSlotBypassed(0), "...and bypasses nothing");
+
+        // The same project through the Muse verb (what MuseRepl runs on a snapshot), written to a WAV.
+        Session b;
+        MuseService service(b.tm.get(), b.engine.get());
+        std::vector<float> verbProgress;
+        service.setProgressSink([&](float f) { verbProgress.push_back(f); });
+        const std::string wav = (std::filesystem::temp_directory_path() / "aestra-render-bounce-test.wav").string();
+        const std::string request = "{\"id\":7,\"verb\":\"render_bounce\",\"args\":{\"clips\":[\"" + b.clip.toString() + "\"],\"file\":\"" + wav + "\"}}";
+        const std::string response = service.handleRequest(request);
+        check(response.find("\"status\":\"ok\"") != std::string::npos, "render_bounce answers ok: " + response);
+        check(!verbProgress.empty() && verbProgress.back() >= 0.99f, "the verb reports progress through the sink");
+        std::vector<float> samples;
+        uint32_t rate = 0, channels = 0;
+        check(decodeAudioFile(wav, samples, rate, channels) && channels == 2, "the WAV is stereo");
+        double worstDb = -300.0;
+        if (samples.size() == direct.buffer->interleavedData.size()) {
+            double diff = 0.0, ref = 1e-12;
+            for (size_t i = 0; i < samples.size(); ++i) {
+                diff = std::max(diff, static_cast<double>(std::fabs(samples[i] - direct.buffer->interleavedData[i])));
+                ref = std::max(ref, static_cast<double>(std::fabs(direct.buffer->interleavedData[i])));
+            }
+            worstDb = 20.0 * std::log10(std::max(diff / ref, 1e-12));
+        } else {
+            worstDb = 0.0;
+        }
+        check(samples.size() == direct.buffer->interleavedData.size(), "same length as the in-app render");
+        check(worstDb < -80.0, "out-of-process render equals the in-app render with an insert effect (worst difference " + std::to_string(worstDb) + " dB re peak)");
+        check(b.clipCount() == 1 && b.tm->getPlaylistModel().getClip(b.clip) != nullptr, "render_bounce changes nothing in the project");
+        std::filesystem::remove(wav);
+
+        // bounce_in_place: the same render, applied as one undo step.
+        const auto beforeMaster = b.masterRender();
+        const std::string applied = service.handleRequest("{\"id\":8,\"verb\":\"bounce_in_place\",\"args\":{\"clips\":[\"" + b.clip.toString() + "\"]}}");
+        check(applied.find("\"status\":\"ok\"") != std::string::npos, "bounce_in_place answers ok: " + applied);
+        check(b.clipCount() == 1 && b.tm->getPlaylistModel().getClip(b.clip) == nullptr && b.channel->getEffectChain().isSlotBypassed(0),
+              "the clip was replaced and the insert bypassed, as in the app");
+        check(maxDiff(beforeMaster, b.masterRender()) < 1e-4, "the project sounds the same afterwards");
+        b.tm->getCommandHistory().undo();
+        check(b.tm->getPlaylistModel().getClip(b.clip) != nullptr && !b.channel->getEffectChain().isSlotBypassed(0), "one undo restores it");
+
+        // Refusals are plain and change nothing.
+        const std::string bad = service.handleRequest("{\"id\":9,\"verb\":\"bounce_in_place\",\"args\":{\"clips\":[\"00000000000000000000000000000001\"]}}");
+        check(bad.find("\"status\":\"ok\"") == std::string::npos, "an unknown clip is refused");
+        const std::string empty = service.handleRequest("{\"id\":10,\"verb\":\"render_bounce\",\"args\":{\"clips\":[]}}");
+        check(empty.find("\"status\":\"ok\"") == std::string::npos, "an empty clip list is refused");
     }
 
     std::cout << (g_failures == 0 ? "ALL PASS\n" : "FAILURES\n");

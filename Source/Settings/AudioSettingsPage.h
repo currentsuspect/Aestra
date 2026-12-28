@@ -88,7 +88,7 @@ public:
 
 private:
     void createUI();
-    void applyQualityPreset(int preset); ///< Eco = 0, High Quality = 2: sets Resampling and Dithering
+    void applyQualityPreset(int preset); ///< Eco = 0, High Quality = 2: sets Resampling
     void layoutComponents();
     void updateSampleRateList();
     void updateBufferSizeList();
@@ -135,8 +135,6 @@ private:
     std::shared_ptr<AestraUI::NUILabel> m_resamplingLabel;
     std::shared_ptr<AestraUI::NUIDropdown> m_resamplingDropdown;
     
-    std::shared_ptr<AestraUI::NUILabel> m_ditheringLabel;
-    std::shared_ptr<AestraUI::NUIDropdown> m_ditheringDropdown;
     
     std::shared_ptr<AestraUI::NUILabel> m_dcRemovalLabel;
     std::shared_ptr<AestraUI::NUIToggle> m_dcRemovalToggle; // Toggle button

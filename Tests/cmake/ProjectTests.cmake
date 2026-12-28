@@ -138,6 +138,31 @@ set_tests_properties(ProjectLoadReportLifecycleGuardTest PROPERTIES
     LABELS "app;project;muse;recovery;guard;contract:durability"
 )
 
+# Source guard (#1607): Muse requests wait while a project open decodes, so the
+# open cannot replace an agent edit made in between. The main loop has no
+# headless harness, so the gate is pinned in the source.
+add_test(
+    NAME MuseWaitsForProjectOpenGuardTest
+    COMMAND ${CMAKE_COMMAND}
+        -DAESTRA_SOURCE_ROOT=${CMAKE_SOURCE_DIR}
+        -P ${CMAKE_CURRENT_SOURCE_DIR}/Guards/verify_muse_waits_for_project_open.cmake
+)
+set_tests_properties(MuseWaitsForProjectOpenGuardTest PROPERTIES
+    LABELS "app;project;muse;guard;contract:durability"
+)
+
+# Source guard (#1514): the first-run plugin scan runs through AestraContent::scanPlugins(), whose completion
+# republishes every finder. Same reason as above for a guard rather than a unit test.
+add_test(
+    NAME FirstPluginScanPathGuardTest
+    COMMAND ${CMAKE_COMMAND}
+        -DAESTRA_SOURCE_ROOT=${CMAKE_SOURCE_DIR}
+        -P ${CMAKE_CURRENT_SOURCE_DIR}/Guards/verify_first_plugin_scan_path.cmake
+)
+set_tests_properties(FirstPluginScanPathGuardTest PROPERTIES
+    LABELS "app;plugins;guard;contract:plugins"
+)
+
 # SourceManager revision counter — the change signal TrackManagerUI uses to
 # notice sources that are ready but still have no waveform cache.
 add_executable(SourceManagerRevisionTest AestraAudio/SourceManagerRevisionTest.cpp)
@@ -182,6 +207,37 @@ target_link_libraries(LegacyTrackRepairTest PRIVATE AestraAudioCore)
 target_include_directories(LegacyTrackRepairTest PRIVATE ${CMAKE_SOURCE_DIR}/AestraAudio/include ${CMAKE_SOURCE_DIR}/AestraCore/include)
 add_test(NAME LegacyTrackRepairTest COMMAND LegacyTrackRepairTest)
 set_tests_properties(LegacyTrackRepairTest PROPERTIES LABELS "project;serialization;regression;contract:durability")
+
+# Follow tempo: a loop keeps its beats and its pitch when the song's tempo changes, measured on what the engine plays.
+add_executable(TempoFollowTest AestraAudio/TempoFollowTest.cpp)
+target_link_libraries(TempoFollowTest PRIVATE AestraAudio)
+target_include_directories(TempoFollowTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Core
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Models
+    ${CMAKE_SOURCE_DIR}/AestraCore/include
+)
+add_test(NAME TempoFollowTest COMMAND TempoFollowTest)
+set_tests_properties(TempoFollowTest PROPERTIES TIMEOUT 300 LABELS "audio;model;tempo;contract:durability")
+
+# The stretcher itself: hits keep their attack and their moment, tones stay clean, nothing ticks.
+add_executable(TimeStretchTest AestraAudio/TimeStretchTest.cpp)
+target_link_libraries(TimeStretchTest PRIVATE AestraAudioCore)
+target_include_directories(TimeStretchTest PRIVATE ${CMAKE_SOURCE_DIR}/AestraAudio/include)
+add_test(NAME TimeStretchTest COMMAND TimeStretchTest)
+set_tests_properties(TimeStretchTest PROPERTIES TIMEOUT 300 LABELS "audio;dsp;contract:core")
+
+# The timeline tools: Stretch keeps the audio and the far end, Slip keeps the clip, Brush never overlaps.
+add_executable(ClipToolsTest AestraAudio/ClipToolsTest.cpp)
+target_link_libraries(ClipToolsTest PRIVATE AestraAudio)
+target_include_directories(ClipToolsTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Core
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Models
+    ${CMAKE_SOURCE_DIR}/AestraCore/include
+)
+add_test(NAME ClipToolsTest COMMAND ClipToolsTest)
+set_tests_properties(ClipToolsTest PROPERTIES TIMEOUT 120 LABELS "audio;model;tempo;contract:durability")
 
 # setBPM re-derived an audio clip's beat span without the varispeed, so a project load flattened every stretched clip.
 add_executable(SetBpmKeepsClipStretchTest AestraAudio/SetBpmKeepsClipStretchTest.cpp)

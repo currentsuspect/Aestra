@@ -15,6 +15,9 @@ struct AudioBufferData;
 class WaveformCache;
 class SourceManager;
 
+/// Whether mono/stereo sources are packed to 16/24-bit PCM when lossless (AESTRA_COMPACT_SOURCES=0 turns it off).
+bool clipSourceCompactionEnabled();
+
 /**
  * @brief Type-safe identifier for clip sources
  */
@@ -300,11 +303,96 @@ public:
         m_filteredForRate = 0;
         m_filteredContentRevision = 0;
         m_filteredSpecVersion = 0;
+        m_reversedFilteredBuffer.reset();
+        m_reversedFilteredForRate = 0;
+        m_reversedFilteredContentRevision = ~uint64_t{0};
+        m_reversedFilteredSpecVersion = 0;
+    }
+
+    // ---- Reversed variant (clip editor pieces) --------------------------------
+    // The whole buffer, back to front, for pieces that play reversed (AudioPieces.h): the render kernel reads
+    // it forwards, so reversing needs no engine change. Same threading contract as the filtered variant.
+    std::shared_ptr<const AudioBufferData> getReversedBuffer() const {
+        return m_reversedContentRevision == m_contentRevision ? m_reversedBuffer : nullptr;
+    }
+    /// Build the reversed copy for the current content if it is missing. Model thread; O(frames).
+    void ensureReversedVariant() {
+        if (!m_buffer || !m_buffer->isValid() || getReversedBuffer())
+            return;
+        m_reversedBuffer = reversedCopyOf(*m_buffer);
+        m_reversedContentRevision = m_contentRevision;
+    }
+
+    // The reversed copy of the ANTI-ALIASED filtered variant: a reversed piece must not lose the
+    // prefilter a forward piece gets (a 96 kHz source in a 48 kHz project would alias its top
+    // octave when reversed). Keyed like the filtered variant itself; built on the model thread
+    // from the ready filtered copy, O(frames). Null/no-op until that copy exists.
+    std::shared_ptr<const AudioBufferData> getReversedFilteredBufferFor(uint32_t targetRate) const {
+        if (m_reversedFilteredBuffer && m_filteredBuffer && m_reversedFilteredForRate == targetRate &&
+            m_reversedFilteredContentRevision == m_filteredContentRevision &&
+            m_reversedFilteredSpecVersion == m_filteredSpecVersion) {
+            return m_reversedFilteredBuffer;
+        }
+        return nullptr;
+    }
+    void ensureReversedFilteredVariant(uint32_t targetRate) {
+        const auto filtered = getFilteredBufferFor(targetRate);
+        if (!filtered || getReversedFilteredBufferFor(targetRate))
+            return;
+        m_reversedFilteredBuffer = reversedCopyOf(*filtered);
+        m_reversedFilteredForRate = targetRate;
+        m_reversedFilteredContentRevision = m_filteredContentRevision;
+        m_reversedFilteredSpecVersion = m_filteredSpecVersion;
+    }
+
+    // ---- Copies stretched in time (Follow tempo) -------------------------------
+    // Made by ClipStretchService, one per song tempo in use. Same threading contract as the filtered variant.
+    struct StretchedCopy {
+        float stretch{1.0f}; ///< ClipEdits::tempoStretch it was made for
+        float speed{1.0f};   ///< the clip speed that plays it at its own pitch
+        std::shared_ptr<const AudioBufferData> from;     ///< the buffer it was made from
+        std::shared_ptr<const AudioBufferData> audio;    ///< null when the source is too short to stretch
+        std::shared_ptr<const AudioBufferData> reversed; ///< back to front, for pieces that play reversed
+    };
+    const StretchedCopy* getStretchedCopy(float stretch) const {
+        for (const auto& copy : m_stretched)
+            if (copy.stretch == stretch && m_stretchedRevision == m_contentRevision) return &copy;
+        return nullptr;
+    }
+    void addStretchedCopy(StretchedCopy copy) {
+        if (m_stretchedRevision != m_contentRevision) m_stretched.clear();
+        m_stretchedRevision = m_contentRevision;
+        m_stretched.erase(std::remove_if(m_stretched.begin(), m_stretched.end(),
+                                         [&](const StretchedCopy& c) { return c.stretch == copy.stretch; }),
+                          m_stretched.end());
+        m_stretched.push_back(std::move(copy));
+    }
+    void keepStretchedCopies(const std::vector<float>& stretches) {
+        m_stretched.erase(std::remove_if(m_stretched.begin(), m_stretched.end(),
+                                         [&](const StretchedCopy& c) {
+                                             return m_stretchedRevision != m_contentRevision ||
+                                                    std::find(stretches.begin(), stretches.end(), c.stretch) ==
+                                                        stretches.end();
+                                         }),
+                          m_stretched.end());
     }
 
     uint32_t filteredVariantRate() const { return m_filteredForRate; }
     uint32_t filteredVariantSpec() const { return m_filteredSpecVersion; }
     bool hasFilteredVariant() const { return m_filteredBuffer != nullptr; }
+
+    static std::shared_ptr<AudioBufferData> reversedCopyOf(const AudioBufferData& buffer) {
+        auto rev = std::make_shared<AudioBufferData>();
+        rev->sampleRate = buffer.sampleRate;
+        rev->numChannels = buffer.numChannels;
+        rev->numFrames = buffer.numFrames;
+        const uint64_t ch = buffer.numChannels;
+        rev->interleavedData.resize(static_cast<size_t>(buffer.numFrames * ch));
+        for (uint64_t f = 0; f < buffer.numFrames; ++f)
+            buffer.copyFloats((buffer.numFrames - 1 - f) * ch, ch, rev->interleavedData.data() + f * ch);
+        rev->tryCompact();
+        return rev;
+    }
 
 private:
     // Owning manager, bound at creation time inside SourceManager. Null for
@@ -329,6 +417,18 @@ private:
     uint32_t m_filteredForRate{0};
     uint64_t m_filteredContentRevision{0};
     uint32_t m_filteredSpecVersion{0};
+
+    std::vector<StretchedCopy> m_stretched;
+    uint64_t m_stretchedRevision{0};
+
+    std::shared_ptr<AudioBufferData> m_reversedBuffer;
+    uint64_t m_reversedContentRevision{~uint64_t{0}};
+
+    // Reversed copy of the filtered variant (see getReversedFilteredBufferFor).
+    std::shared_ptr<AudioBufferData> m_reversedFilteredBuffer;
+    uint32_t m_reversedFilteredForRate{0};
+    uint64_t m_reversedFilteredContentRevision{~uint64_t{0}};
+    uint32_t m_reversedFilteredSpecVersion{0};
 };
 
 } // namespace Audio

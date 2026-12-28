@@ -8,6 +8,7 @@
 #include "MixerViewModel.h"
 
 #include "Core/ChannelSlotMap.h"
+#include "Core/InputSelection.h"
 #include "Models/TrackManager.h"
 #include "Plugin/EffectChain.h"
 #include "Plugin/PluginManager.h"
@@ -77,6 +78,26 @@ int main() {
     expect(vmMaster->inserts.size() == 13, "the master chain follows its own size too");
     expect(!vmMaster->inserts[12].isEmpty, "the master's plugin past the tenth appears");
 
+    // Dry/wet and bypass from the mixer undo and redo (22 Dec 2026). A drag is many values and one step.
+    {
+        auto& history = tm.getCommandHistory();
+        vm.setTrackManager(&tm);
+        vm.setCommandHistory(&history);
+        auto& chain = grown->getEffectChain();
+        const size_t steps = history.getUndoStack().size();
+        for (const float mix : {0.9f, 0.7f, 0.5f, 0.25f}) vm.setInsertMix(grownId, 11, mix);
+        vm.finishInsertMix();
+        expect(history.getUndoStack().size() == steps + 1, "a dry/wet drag is one step");
+        expect(history.undo() && chain.getSlotDryWetMix(11) == 1.0f, "undo goes back to where the drag began");
+        expect(history.redo() && chain.getSlotDryWetMix(11) == 0.25f, "redo goes to where it ended");
+        vm.finishInsertMix();
+        expect(history.getUndoStack().size() == steps + 1, "letting go of an unmoved knob records nothing");
+        vm.setInsertBypass(grownId, 11, true);
+        expect(chain.isSlotBypassed(11) && history.undo() && !chain.isSlotBypassed(11), "bypass undoes");
+        expect(history.redo() && chain.isSlotBypassed(11), "and redoes");
+        history.undo();
+    }
+
     // The chain only ever shrinks through a project load; the view follows that too.
     std::vector<uint8_t> plainState = plain->getEffectChain().saveState();
     auto& manager = Audio::PluginManager::getInstance();
@@ -86,6 +107,20 @@ int main() {
     vmGrown = vm.getChannelById(grownId);
     expect(vmGrown && vmGrown->inserts.size() == Audio::EffectChain::kInitialSlots,
            "the insert list shrinks back with the chain");
+
+    // A pair picked on another interface is still picked, so the input menu still has it.
+    const int pair = Audio::InputSelection::stereoPair(2);
+    const auto shown = [&](int inputs) {
+        tm.setInputChannelCount(inputs);
+        vm.inputNames = {"Auto"};
+        vm.inputDeviceIds = {Audio::InputSelection::kAuto};
+        vm.syncFromEngine(tm, *slotMap);
+        vm.syncFromEngine(tm, *slotMap);
+        return vm.inputDeviceIds.size() == 2 && vm.inputDeviceIds[1] == pair ? vm.inputNames[1] : std::string("missing");
+    };
+    plain->setInputChannelIndex(pair);
+    expect(shown(3) == "Input 3 (4 not connected)", "a pair with one side gone says which: " + shown(3));
+    expect(shown(2) == "Inputs 3+4 (stereo)", "a pair with both gone keeps its name");
 
     std::cout << (g_failures == 0 ? "[PASS] MixerViewModelDynamicInsertsTest\n" : "[FAIL] MixerViewModelDynamicInsertsTest\n");
     return g_failures == 0 ? 0 : 1;

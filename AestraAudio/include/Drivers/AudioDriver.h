@@ -36,6 +36,8 @@ struct AudioDeviceInfo {
 struct AudioStreamConfig {
     /** @brief Selected output device identifier. */
     uint32_t deviceId = 0;
+    /** @brief The output's name when it was chosen: an id is a place in a list, and shifts when a device is unplugged. */
+    std::string outputName;
     /** @brief Selected input device identifier. */
     uint32_t inputDeviceId = 0;
     /** @brief Requested sample rate. */

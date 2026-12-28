@@ -1487,7 +1487,7 @@ void NUIThemePresets::finishDerivedTokens(NUIThemeProperties& theme) {
     deriveSelectionFamily(theme);
     theme.textOnStatus = NUIColor::fromHex(0x12100e);
     const bool light = theme.mode == 1;
-    theme.neuHi = light ? NUIColor::white().withAlpha(0.90f) : NUIColor::white().withAlpha(0.055f);
+    theme.neuHi = light ? NUIColor::white().withAlpha(0.90f) : NUIColor::white().withAlpha(0.15f);
     theme.neuLo = light ? NUIColor::black().withAlpha(0.17f) : NUIColor::black().withAlpha(0.85f);
     theme.neuEdge = theme.mode == 2 ? theme.borderSubtle : NUIColor(0.0f, 0.0f, 0.0f, 0.0f);
     theme.glassHi = light ? NUIColor::white().withAlpha(0.65f) : NUIColor::white().withAlpha(0.10f);

@@ -46,30 +46,53 @@ void NotificationToast::onRender(NUIRenderer& renderer)
 
     // Newest in the bottom slot, each older one a slot higher.
     const auto& entries = stack_.entries();
+    passivePills_.clear();
     for (std::size_t i = 0; i < entries.size(); ++i) {
         const ToastEntry& e = entries[entries.size() - 1 - i];
-        const double remaining = kToastSeconds - e.age;
-        const float alpha = static_cast<float>(std::clamp(std::min(e.age / kFadeIn, remaining / kFadeOut), 0.0, 1.0));
+        const double remaining = e.duration - e.age;
+        const float alpha = static_cast<float>(std::clamp(std::min(e.fadeAge / kFadeIn, remaining / kFadeOut), 0.0, 1.0));
         const NUISize textSize = renderer.measureText(e.text, kFontSize);
         const float pillW = std::min(bounds.width, textSize.width + 32.0f);
         const float pillH = std::min(kSlotHeight, 32.0f);
         const float slotY = bounds.bottom() - kSlotHeight * static_cast<float>(i + 1 + (action_ ? 1 : 0));
         const NUIRect pill(bounds.x + (bounds.width - pillW) * 0.5f, slotY + (kSlotHeight - pillH) * 0.5f, pillW, pillH);
         // Design Spec, Toast (locked 12 Nov 2026): an accent-filled pill floating on a soft shadow, no outline.
+        passivePills_.push_back(pill);
         renderer.setOpacity(alpha);
         Depth::floatingCard(renderer, pill, pillH * 0.5f, t.primary);
         renderer.drawTextCentered(e.text, pill, kFontSize, t.textOnPrimary);
+        // It shows it is waiting (owner, 13 Dec 2026): a thin line along the pill's foot runs down with its time.
+        const float left = static_cast<float>(std::clamp(remaining / e.duration, 0.0, 1.0));
+        const float inset = pillH * 0.5f;
+        const float trackW = std::max(0.0f, pillW - inset * 2.0f);
+        renderer.fillRect({pill.x + inset, pill.bottom() - 4.0f, trackW * left, 1.5f}, t.textOnPrimary.withAlpha(0.45f));
     }
     renderer.setOpacity(1.0f);
+    // The pills were just rebuilt: a toast that appeared under a stationary pointer (async completion)
+    // must hold from this frame, and a moved pill must let go — re-evaluate against the last known
+    // pointer position (CodeRabbit, #1571).
+    if (m_hasPointer) applyPointerHold(m_lastPointer);
+}
+
+double NotificationToast::secondsSinceLastUpdate(double deltaTime)
+{
+    if (!m_clock) return deltaTime;
+    const double now = m_clock();
+    const double passed = m_lastTick ? std::max(0.0, now - *m_lastTick) : 0.0;
+    m_lastTick = now;
+    return passed;
 }
 
 void NotificationToast::onUpdate(double deltaTime)
 {
+    deltaTime = secondsSinceLastUpdate(deltaTime);
     if (action_) {
-        if (actionTimer_.update(deltaTime))
+        if (actionTimer_.update(deltaTime) && !action_->stays)
             finishAction(action_->onClose); // its time is up: the same as the x
     }
     if (stack_.empty() && !action_) {
+        passivePills_.clear();
+        stack_.setHeld(false);
         setVisible(false);
         return;
     }
@@ -77,10 +100,31 @@ void NotificationToast::onUpdate(double deltaTime)
     repaint(); // animate the fades while anything is showing
 }
 
-void NotificationToast::trackPointer(const NUIPoint& position)
+void NotificationToast::applyPointerHold(const NUIPoint& position)
 {
     if (action_)
         actionTimer_.setHovered(pill_.width > 0.0f && pill_.contains(position)); // the time stands still while it is over the pill
+    // A plain toast holds too while the pointer is over it, so it can be read to the end (owner, 13 Dec 2026). It
+    // still takes no clicks: the pointer only stops its clock.
+    bool over = false;
+    for (const auto& r : passivePills_) over = over || r.contains(position);
+    stack_.setHeld(over && !stack_.empty());
+}
+
+void NotificationToast::trackPointer(const NUIPoint& position)
+{
+    m_lastPointer = position;
+    m_hasPointer = true;
+    applyPointerHold(position);
+}
+
+void NotificationToast::notePointerLeft()
+{
+    // The pointer left the window: no pill is under it any more, so nothing may stay held (a held stack
+    // never expires, and the empty-stack reset in onUpdate can then release the action timer's hold too).
+    m_hasPointer = false;
+    actionTimer_.setHovered(false);
+    stack_.setHeld(false);
 }
 
 bool NotificationToast::onMouseEvent(const NUIMouseEvent& event)
@@ -110,9 +154,12 @@ void NotificationToast::finishAction(const std::function<void()>& callback)
 
 void NotificationToast::showAction(ActionToastSpec spec)
 {
+    if (action_ && action_->stays && !spec.stays)
+        return;
     action_ = std::move(spec);
     actionTimer_ = ActionToastTimer{};
     pill_ = {};
+    if (!isVisible()) m_lastTick.reset(); // the time spent hidden is not this toast's
     setVisible(true);
     repaint();
 }
@@ -148,7 +195,7 @@ void NotificationToast::drawAction(NUIRenderer& renderer)
 
     constexpr double kFadeIn = 0.12, kFadeOut = 0.35;
     const double age = actionTimer_.age(); // stands still while the pointer is over the pill, so the pill stays solid
-    const double remaining = kActionToastSeconds - age;
+    const double remaining = action_->stays ? kFadeOut : kActionToastSeconds - age;
     renderer.setOpacity(static_cast<float>(std::clamp(std::min(age / kFadeIn, remaining / kFadeOut), 0.0, 1.0)));
 
     // Design Spec, Toast: a floating card, no outline. The dot is the row's own colour; the primary is a raised cap.
@@ -177,6 +224,7 @@ void NotificationToast::drawAction(NUIRenderer& renderer)
 void NotificationToast::show(const std::string& text)
 {
     stack_.push(text);
+    if (!isVisible()) m_lastTick.reset(); // the time spent hidden is not this toast's
     setVisible(true);
     repaint();
 }

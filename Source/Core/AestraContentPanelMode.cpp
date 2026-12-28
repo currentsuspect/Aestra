@@ -2,6 +2,7 @@
 // SPEC 3 section 1.1: each floating panel is Floating or Docked, and Contextual or Keep Open.
 // Kept out of AestraContent.cpp, which is at its size pin.
 #include "AestraContent.h"
+#include "TakesPanel.h"
 
 #include "../AestraUI/Widgets/PanelModeMenu.h"
 #include "../AestraUI/Widgets/PluginUIController.h"
@@ -27,6 +28,19 @@ const Content::FloatingPanelGeometry* specFor(Audio::ViewType view) {
 AestraUI::PanelMode AestraContent::panelMode(Audio::ViewType view) const {
     const auto* spec = specFor(view);
     return spec ? readPanelMode(surfaceStore(), spec->storeKey, /*isPluginEditor=*/false) : defaultPanelMode(false);
+}
+
+void AestraContent::toggleTakesPanel() {
+    if (!m_takesPanel)
+        return;
+    bool show = !m_takesPanel->isVisible();
+    m_takesPanel->setVisible(show);
+    if (show) {
+        applyPanelPreference(Audio::ViewType::Takes);
+        m_takesPanel->bringToFrontPriority();
+        m_takesPanel->refreshTakes();
+    }
+    onResize(static_cast<int>(getBounds().width), static_cast<int>(getBounds().height));
 }
 
 void AestraContent::applyPanelMode(Audio::ViewType view) {
@@ -76,6 +90,7 @@ void AestraContent::showPanelMenu(Audio::ViewType view, const AestraUI::NUIPoint
         if (auto shown = weak.lock(); shown && m_overlayLayer)
             m_overlayLayer->removeChild(shown);
     });
+    menu->setAlwaysOnTop(true); // above plugin windows, which are always-on-top in this layer (owner, 13 Dec 2026)
     m_overlayLayer->addChild(menu);
     menu->showAt(at);
 }
@@ -178,4 +193,42 @@ bool AestraContent::placeFullWindowPanel(Audio::WindowPanel& panel) {
     if (now.x != whole.x || now.y != whole.y || now.width != whole.width || now.height != whole.height)
         panel.setBounds(whole);
     return true;
+}
+
+void AestraContent::chooseWorkspace(ViewFocus newFocus) {
+    // Read before the switch moves anything (WorkspaceFocusModel::panelOpenForTabClick has the rule).
+    const auto open = [this, newFocus](Audio::ViewType view) {
+        const auto state = getViewOpenState(view);
+        return WorkspaceFocusModel::panelOpenForTabClick(newFocus, state.visible, state.requestedOpen);
+    };
+    const bool pianoRollOpen = open(Audio::ViewType::PianoRoll);
+    const bool arsenalOpen = open(Audio::ViewType::Sequencer);
+
+    // This is the user's choice: setViewFocus() mirrors programmatic switches into the tabs with
+    // syncSelectedIndex(), which does not land here, so a mode change alone never opens a panel.
+    setViewFocus(newFocus);
+
+    switch (WorkspaceFocusModel::panelRequestForTabClick(newFocus, pianoRollOpen, arsenalOpen)) {
+    case WorkspaceFocusModel::TabPanelRequest::ShowArsenal:
+        setArsenalPanelVisible(true); // opens it, or raises it when it is open but covered
+        break;
+    case WorkspaceFocusModel::TabPanelRequest::HideArsenalPanels:
+        setViewOpen(Audio::ViewType::PianoRoll, false); // the piano roll is an Arsenal editor, not a workspace
+        setArsenalPanelVisible(false);
+        break;
+    case WorkspaceFocusModel::TabPanelRequest::None:
+        break;
+    }
+}
+
+void AestraContent::choosePanel(Audio::ViewType view) {
+    // Audition and the routing map hide the panels but remember them, so a plain toggle there would close a panel
+    // nobody can see. Choosing one goes to where it lives and shows it.
+    if (WorkspaceFocusModel::hidesPanels(m_viewFocus) && !isPanelInFront(view)) { // the routing map leaves an open mixer on screen
+        setViewFocus(WorkspaceFocusModel::homeOfPanel(view == Audio::ViewType::Sequencer));
+        if (view == Audio::ViewType::Sequencer) setArsenalPanelVisible(true);
+        else setViewOpen(view, true);
+        return;
+    }
+    toggleView(view);
 }

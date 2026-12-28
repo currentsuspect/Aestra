@@ -188,6 +188,13 @@ void emptyWell(NUIRenderer& renderer, const NUIRect& area) {
         bed(renderer, well, Radius::medium, Cut::Shallow);
 }
 
+void hoverFill(NUIRenderer& renderer, const NUIRect& rect, float radius, const NUIColor& color) {
+    if (rect.width <= 0.0f || rect.height <= 0.0f) return;
+    const float r = std::clamp(radius, 0.0f, std::min(rect.width, rect.height) * 0.5f);
+    if (r <= 0.0f) renderer.fillRect(rect, color); // a sharp component: its own shape is a rectangle
+    else renderer.fillRoundedRect(rect, r, color);
+}
+
 void restingPanel(NUIRenderer& renderer, const NUIRect& rect, float radius, const NUIColor& fill) {
     const auto& t = theme();
     renderer.drawShadow(rect, 0.0f, 2.0f, 4.0f, scaledAlpha(t.neuLo, 0.5f));
@@ -201,12 +208,16 @@ void focusRing(NUIRenderer& renderer, const NUIRect& rect, float radius, float g
     renderer.strokeRoundedRect(ring, radius > 0.0f ? radius + out : 0.0f, 2.0f, theme().focusRing);
 }
 
-void glass(NUIRenderer& renderer, const NUIRect& rect, float radius) {
+void glassReflection(NUIRenderer& renderer, const NUIRect& rect, float radius) {
     const auto& t = theme();
     // Reflection: the spec's 158deg band, glassHi fading to 30% by 36% of the way, then a crisp edge. The renderer
     // has no angled gradient, so the band is a vertical ramp over the top 36% with that crisp lower edge.
     const NUIRect band{rect.x, rect.y, rect.width, std::max(1.0f, rect.height * 0.36f)};
     renderer.fillRoundedRectVertical(band, std::min(radius, band.height * 0.5f), t.glassHi, scaledAlpha(t.glassHi, 0.3f));
+}
+
+void glassRim(NUIRenderer& renderer, const NUIRect& rect, float radius) {
+    const auto& t = theme();
     // Lit top edge, the faint pane edge, and shade where the glass meets its bezel at the top and bottom.
     renderer.drawInnerShadow(rect, radius, 1.0f, 0.5f, t.glassEdge, true);
     renderer.strokeRoundedRect(rect, radius, 1.0f, scaledAlpha(t.glassEdge, 0.35f));

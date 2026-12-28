@@ -31,6 +31,7 @@
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
+#include <functional>
 #include <optional>
 #include <string>
 #include <unordered_map>
@@ -67,6 +68,8 @@ struct RequestContext {
     TrackManager* trackManager = nullptr;
     AudioEngine* engine = nullptr;
     const std::optional<JSON>* projectLoadReport = nullptr;
+    const std::function<void(float)>* progressSink = nullptr; ///< long renders report 0..1 here
+    const std::function<bool(const std::string&)>* hasDeferredVerb = nullptr; ///< app-registered async verbs (batch guard)
 };
 
 /**
@@ -220,7 +223,21 @@ inline bool queryTakesArgs(const std::string& verb) {
 // it renders, and a render is not an undoable project edit either.
 inline bool isActionVerb(const std::string& verb) {
     return verb == "render_pattern" || verb == "render_song" || verb == "batch" ||
-           verb == "undo" || verb == "redo" || verb == "verify_render";
+           verb == "undo" || verb == "redo" || verb == "verify_render" || verb == "render_bounce" ||
+           verb == "bounce_in_place";
+}
+
+// The verbs that drive the engine by hand to render audio. None of them runs while a take is
+// recording (#1273): the engine would be rewound and driven by the render under an open capture.
+// handleRequest refuses them before it pauses the device stream, and handleRequestDeferred hands
+// them to handleRequest before a render offload or a deferred handler can take one.
+inline bool isRenderVerb(const std::string& verb) {
+    return verb == "render_song" || verb == "verify_render" || verb == "render_pattern" ||
+           verb == "render_bounce" || verb == "bounce_in_place";
+}
+
+inline std::string renderWhileRecordingRefusal(const std::string& verb) {
+    return verb + " cannot run while a take is recording; stop the recording first";
 }
 
 inline bool isKnownVerb(const std::string& verb) {

@@ -1,17 +1,23 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #pragma once
 
+#include "OldText.h"
+
 #include <cassert>
+#include <cctype>
 #include <clocale>
 #include <cmath>
+#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <limits>
 #include <locale>
 #include <map>
 #include <memory>
 #include <sstream>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace Aestra {
@@ -88,7 +94,29 @@ public:
     // Value getters
     bool asBool() const { return boolValue_; }
     double asNumber() const { return numberValue_; }
-    int asInt() const { return static_cast<int>(numberValue_); }
+    // Checked integer reads: converting a non-finite or out-of-range double to an integer is undefined
+    // behaviour, and parseNumber hands back infinity for a literal the document cannot represent. These
+    // return 0 for anything that is not a finite, in-range integer value, so a hostile or damaged file
+    // defaults instead of invoking UB at every cast site.
+    int asInt() const {
+        if (!std::isfinite(numberValue_) || numberValue_ > static_cast<double>(std::numeric_limits<int>::max()) ||
+            numberValue_ < static_cast<double>(std::numeric_limits<int>::lowest())) {
+            return 0;
+        }
+        return static_cast<int>(numberValue_);
+    }
+    uint64_t asUint64() const {
+        if (!std::isfinite(numberValue_) || numberValue_ < 0.0 || numberValue_ >= 18446744073709551616.0) {
+            return 0;
+        }
+        return static_cast<uint64_t>(numberValue_);
+    }
+    uint32_t asUint32() const {
+        if (!std::isfinite(numberValue_) || numberValue_ < 0.0 || numberValue_ > 4294967295.0) {
+            return 0;
+        }
+        return static_cast<uint32_t>(numberValue_);
+    }
     const std::string& asString() const { return stringValue_; }
 
     // [SEC-RTM-014] Return by value to avoid exposing a mutable global static.
@@ -206,6 +234,10 @@ public:
         return ss.str();
     }
 
+    /// @p s as a quoted, escaped JSON string literal. For hand-built JSON text (logs) that must not let
+    /// a caller-controlled string break out of its string context.
+    static std::string quoted(const std::string& s) { return "\"" + escapeString(s) + "\""; }
+
     // Parsing
     static JSON parse(const std::string& jsonString) {
         if (exceedsMaxDepth(jsonString)) {
@@ -215,12 +247,12 @@ public:
         return parseValue(jsonString, pos, 0);
     }
 
-    // Parse exactly one JSON value and reject any non-whitespace suffix. Keep
-    // parse() for compatibility with non-file call sites that historically
-    // accepted a prefix value.
+    // Parse one complete JSON document, rejecting malformed syntax and any
+    // non-whitespace suffix. Keep parse() for compatibility with non-file call
+    // sites that historically accepted a prefix value.
     static JSON parseStrict(const std::string& jsonString, bool& consumedAllInput) {
         consumedAllInput = false;
-        if (exceedsMaxDepth(jsonString)) {
+        if (exceedsMaxDepth(jsonString) || !isStrictJsonDocument(jsonString)) {
             return JSON();
         }
         size_t pos = 0;
@@ -258,8 +290,25 @@ private:
             case '\t':
                 out += "\\t";
                 break;
+            case '\b':
+                out += "\\b";
+                break;
+            case '\f':
+                out += "\\f";
+                break;
             default:
-                out += ch;
+                // Every other C0 control character is unrepresentable raw: RFC 8259 allows no unescaped
+                // byte below 0x20, and parseStrictString rejects one. Writing it raw produced a project
+                // that this reader refuses to load — saved by the app, unreadable by the app.
+                if (static_cast<unsigned char>(ch) < 0x20) {
+                    static const char* kHex = "0123456789abcdef";
+                    const unsigned char byte = static_cast<unsigned char>(ch);
+                    out += "\\u00";
+                    out += kHex[(byte >> 4) & 0x0F];
+                    out += kHex[byte & 0x0F];
+                } else {
+                    out += ch;
+                }
                 break;
             }
         }
@@ -382,7 +431,7 @@ private:
     }
 
     static void skipWhitespace(const std::string& str, size_t& pos) {
-        while (pos < str.size() && std::isspace(str[pos])) {
+        while (pos < str.size() && std::isspace(static_cast<unsigned char>(str[pos]))) {
             pos++;
         }
     }
@@ -417,6 +466,214 @@ private:
             }
         }
         return false;
+    }
+
+    static bool isJsonWhitespace(char ch) { return ch == ' ' || ch == '\t' || ch == '\n' || ch == '\r'; }
+
+    static void skipJsonWhitespace(const std::string& str, size_t& pos) {
+        while (pos < str.size() && isJsonWhitespace(str[pos])) {
+            ++pos;
+        }
+    }
+
+    static bool isJsonDigit(char ch) { return ch >= '0' && ch <= '9'; }
+
+    static bool isJsonHexDigit(char ch) {
+        return (ch >= '0' && ch <= '9') || (ch >= 'a' && ch <= 'f') || (ch >= 'A' && ch <= 'F');
+    }
+
+    static bool parseStrictString(const std::string& str, size_t& pos) {
+        if (pos >= str.size() || str[pos] != '"') {
+            return false;
+        }
+        ++pos;
+
+        while (pos < str.size()) {
+            const unsigned char ch = static_cast<unsigned char>(str[pos++]);
+            if (ch == '"') {
+                return true;
+            }
+            if (ch < 0x20) {
+                return false;
+            }
+            if (ch != '\\') {
+                continue;
+            }
+            if (pos >= str.size()) {
+                return false;
+            }
+
+            const char escape = str[pos++];
+            switch (escape) {
+            case '"':
+            case '\\':
+            case '/':
+            case 'b':
+            case 'f':
+            case 'n':
+            case 'r':
+            case 't':
+                break;
+            case 'u':
+                if (str.size() - pos < 4) {
+                    return false;
+                }
+                for (size_t digit = 0; digit < 4; ++digit) {
+                    if (!isJsonHexDigit(str[pos + digit])) {
+                        return false;
+                    }
+                }
+                pos += 4;
+                break;
+            default:
+                return false;
+            }
+        }
+        return false;
+    }
+
+    static bool parseStrictNumber(const std::string& str, size_t& pos) {
+        if (pos < str.size() && str[pos] == '-') {
+            ++pos;
+        }
+        if (pos >= str.size()) {
+            return false;
+        }
+
+        if (str[pos] == '0') {
+            ++pos;
+            if (pos < str.size() && isJsonDigit(str[pos])) {
+                return false;
+            }
+        } else if (str[pos] >= '1' && str[pos] <= '9') {
+            do {
+                ++pos;
+            } while (pos < str.size() && isJsonDigit(str[pos]));
+        } else {
+            return false;
+        }
+
+        if (pos < str.size() && str[pos] == '.') {
+            ++pos;
+            if (pos >= str.size() || !isJsonDigit(str[pos])) {
+                return false;
+            }
+            do {
+                ++pos;
+            } while (pos < str.size() && isJsonDigit(str[pos]));
+        }
+
+        if (pos < str.size() && (str[pos] == 'e' || str[pos] == 'E')) {
+            ++pos;
+            if (pos < str.size() && (str[pos] == '+' || str[pos] == '-')) {
+                ++pos;
+            }
+            if (pos >= str.size() || !isJsonDigit(str[pos])) {
+                return false;
+            }
+            do {
+                ++pos;
+            } while (pos < str.size() && isJsonDigit(str[pos]));
+        }
+        return true;
+    }
+
+    static bool parseStrictValue(const std::string& str, size_t& pos, size_t depth) {
+        if (depth > kMaxJsonDepth) {
+            return false;
+        }
+        skipJsonWhitespace(str, pos);
+        if (pos >= str.size()) {
+            return false;
+        }
+
+        const char ch = str[pos];
+        if (ch == '"') {
+            return parseStrictString(str, pos);
+        }
+        if (ch == '-' || isJsonDigit(ch)) {
+            return parseStrictNumber(str, pos);
+        }
+        if (str.compare(pos, 4, "true") == 0) {
+            pos += 4;
+            return true;
+        }
+        if (str.compare(pos, 5, "false") == 0) {
+            pos += 5;
+            return true;
+        }
+        if (str.compare(pos, 4, "null") == 0) {
+            pos += 4;
+            return true;
+        }
+
+        if (ch == '[') {
+            ++pos;
+            skipJsonWhitespace(str, pos);
+            if (pos < str.size() && str[pos] == ']') {
+                ++pos;
+                return true;
+            }
+            while (true) {
+                if (!parseStrictValue(str, pos, depth + 1)) {
+                    return false;
+                }
+                skipJsonWhitespace(str, pos);
+                if (pos >= str.size()) {
+                    return false;
+                }
+                const char delimiter = str[pos++];
+                if (delimiter == ']') {
+                    return true;
+                }
+                if (delimiter != ',') {
+                    return false;
+                }
+            }
+        }
+
+        if (ch == '{') {
+            ++pos;
+            skipJsonWhitespace(str, pos);
+            if (pos < str.size() && str[pos] == '}') {
+                ++pos;
+                return true;
+            }
+            while (true) {
+                if (!parseStrictString(str, pos)) {
+                    return false;
+                }
+                skipJsonWhitespace(str, pos);
+                if (pos >= str.size() || str[pos++] != ':') {
+                    return false;
+                }
+                if (!parseStrictValue(str, pos, depth + 1)) {
+                    return false;
+                }
+                skipJsonWhitespace(str, pos);
+                if (pos >= str.size()) {
+                    return false;
+                }
+                const char delimiter = str[pos++];
+                if (delimiter == '}') {
+                    return true;
+                }
+                if (delimiter != ',') {
+                    return false;
+                }
+                skipJsonWhitespace(str, pos);
+            }
+        }
+        return false;
+    }
+
+    static bool isStrictJsonDocument(const std::string& str) {
+        size_t pos = 0;
+        if (!parseStrictValue(str, pos, 0)) {
+            return false;
+        }
+        skipJsonWhitespace(str, pos);
+        return pos == str.size();
     }
 
     static JSON parseValue(const std::string& str, size_t& pos, size_t depth) {
@@ -535,6 +792,77 @@ private:
                 case '\\':
                     value += '\\';
                     break;
+                case 'b':
+                    value += '\b';
+                    break;
+                case 'f':
+                    value += '\f';
+                    break;
+                case 'u': {
+                    // Decode \uXXXX to UTF-8 (#1424): our writer emits raw UTF-8 (and \u00XX for C0
+                    // controls), but foreign writers (Python json.dump by default) escape every non-ASCII
+                    // character, surrogate pairs included. A lone surrogate becomes U+FFFD; a malformed
+                    // escape keeps the historical literal passthrough.
+                    const auto hexVal = [](char c) -> int {
+                        if (c >= '0' && c <= '9') return c - '0';
+                        if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+                        if (c >= 'A' && c <= 'F') return c - 'A' + 10;
+                        return -1;
+                    };
+                    const auto parse4 = [&](size_t at, int& out) {
+                        if (at + 3 >= str.size()) return false;
+                        out = 0;
+                        for (size_t d = 0; d < 4; ++d) {
+                            const int h = hexVal(str[at + d]);
+                            if (h < 0) return false;
+                            out = out * 16 + h;
+                        }
+                        return true;
+                    };
+                    const auto appendUtf8 = [&value](uint32_t cp) {
+                        if (cp < 0x80) {
+                            value += static_cast<char>(cp);
+                        } else if (cp < 0x800) {
+                            value += static_cast<char>(0xC0 | (cp >> 6));
+                            value += static_cast<char>(0x80 | (cp & 0x3F));
+                        } else if (cp < 0x10000) {
+                            value += static_cast<char>(0xE0 | (cp >> 12));
+                            value += static_cast<char>(0x80 | ((cp >> 6) & 0x3F));
+                            value += static_cast<char>(0x80 | (cp & 0x3F));
+                        } else {
+                            value += static_cast<char>(0xF0 | (cp >> 18));
+                            value += static_cast<char>(0x80 | ((cp >> 12) & 0x3F));
+                            value += static_cast<char>(0x80 | ((cp >> 6) & 0x3F));
+                            value += static_cast<char>(0x80 | (cp & 0x3F));
+                        }
+                    };
+                    int cp = 0;
+                    if (parse4(pos + 1, cp)) {
+                        uint32_t codePoint = 0;
+                        size_t consumed = 4;
+                        if (cp >= 0xD800 && cp <= 0xDBFF) {
+                            int low = 0;
+                            if (pos + 10 < str.size() && str[pos + 5] == '\\' && str[pos + 6] == 'u' &&
+                                parse4(pos + 7, low) && low >= 0xDC00 && low <= 0xDFFF) {
+                                codePoint = 0x10000 + ((static_cast<uint32_t>(cp) - 0xD800) << 10) +
+                                            (static_cast<uint32_t>(low) - 0xDC00);
+                                consumed = 10;
+                            } else {
+                                codePoint = 0xFFFD;  // lone high surrogate
+                            }
+                        } else if (cp >= 0xDC00 && cp <= 0xDFFF) {
+                            codePoint = 0xFFFD;  // lone low surrogate
+                        } else {
+                            codePoint = static_cast<uint32_t>(cp);
+                        }
+                        appendUtf8(codePoint);
+                        pos += consumed;
+                        break;
+                    }
+                    value += '\\';
+                    value += 'u';
+                    break;
+                }
                 default:
                     value += '\\';
                     value += str[pos];
@@ -547,7 +875,7 @@ private:
         }
         if (pos < str.size())
             pos++; // Skip closing '"'
-        return JSON(value);
+        return JSON(asUtf8(std::move(value)));
     }
 
     static JSON parseNumber(const std::string& str, size_t& pos) {
@@ -590,7 +918,12 @@ private:
         double value = 0.0;
         stream >> value;
         if (stream.fail()) {
-            return JSON(0.0);
+            // "1e1000" is syntactically a number and numerically out of range. Substituting 0.0 made an
+            // unrepresentable literal indistinguishable from a real zero, so a reader that validates
+            // (Preferences) accepted it and clamped. Infinity is what "not a finite number" catches; the
+            // sign still says which way it went out of range.
+            return JSON(numStr.front() == '-' ? -std::numeric_limits<double>::infinity()
+                                              : std::numeric_limits<double>::infinity());
         }
         return JSON(value);
     }

@@ -272,8 +272,7 @@ public:
                     return false;
                 }
                 const auto b = row->getBounds();
-                out.y = b.y + (1.0f - static_cast<float>(automationHeightOfValue(target, at["value"].asNumber()))) *
-                                  b.height;
+                out.y = automationYOfValue(target, at["value"].asNumber(), b.y, b.height);
             }
             return true;
         }

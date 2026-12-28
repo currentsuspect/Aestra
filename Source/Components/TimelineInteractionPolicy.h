@@ -45,6 +45,10 @@ public:
     }
 
     void clear() { m_laneIds.clear(); }
+    template <typename Fn>
+    void forEachLane(Fn&& fn) const {
+        for (const auto& laneId : m_laneIds) fn(laneId);
+    }
     bool contains(const PlaylistLaneID& laneId) const { return m_laneIds.find(laneId) != m_laneIds.end(); }
     size_t size() const { return m_laneIds.size(); }
     bool empty() const { return m_laneIds.empty(); }
@@ -128,6 +132,21 @@ public:
             }
         }
         m_anchorClipId = m_clipIds.empty() ? ClipInstanceID{} : *m_clipIds.begin();
+    }
+
+    /** @brief Mirror the selection model: the selected clips plus the anchor the model names as primary. */
+    void syncFrom(const std::vector<ClipInstanceID>& clipIds, const ClipInstanceID& anchor) {
+        m_clipIds.clear();
+        for (const auto& clipId : clipIds) {
+            if (clipId.isValid()) {
+                m_clipIds.insert(clipId);
+            }
+        }
+        if (anchor.isValid() && m_clipIds.count(anchor) != 0) {
+            m_anchorClipId = anchor;
+        } else {
+            m_anchorClipId = m_clipIds.empty() ? ClipInstanceID{} : *m_clipIds.begin();
+        }
     }
 
 private:

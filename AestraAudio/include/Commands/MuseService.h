@@ -3,6 +3,7 @@
 
 #include "Commands/HostVerbRegistry.h"
 #include <functional>
+#include <map>
 #include <memory>
 #include <optional>
 #include <string>
@@ -42,6 +43,53 @@ public:
     /** @brief Process one JSON request line and return the JSON response. */
     std::string handleRequest(const std::string& requestJson);
 
+    /** @brief Delivers one response line; the offload owns calling it exactly once. */
+    using Reply = std::function<void(std::string)>;
+
+    /**
+     * @brief Hands a render request to somewhere that is not the caller's thread (FD-104).
+     *
+     * Called on the thread that called handleRequestDeferred() with the verb and the
+     * raw request line. Return true to take the request: the offload then calls
+     * @p reply exactly once, possibly from another thread, and handleRequestDeferred()
+     * does nothing more. Return false and the request runs in-process as usual.
+     */
+    using RenderOffload =
+        std::function<bool(const std::string& verb, const std::string& line, Reply reply)>;
+
+    /**
+     * @brief Verbs the host answers later, off the caller's thread (FD-105, FD-106: denoise_clip, bounce_in_place).
+     *
+     * Called by handleRequestDeferred() on the caller's thread with the raw request line. Return true to take it: the
+     * handler then calls @p reply exactly once, possibly from another thread. Return false to run it in-process
+     * (handleRequest), which is what a headless host like MuseRepl does for these verbs.
+     */
+    using DeferredVerbHandler = std::function<bool(const std::string& line, Reply reply)>;
+    void setDeferredVerbHandler(const std::string& verb, DeferredVerbHandler handler) {
+        if (handler)
+            m_deferredVerbs[verb] = std::move(handler);
+        else
+            m_deferredVerbs.erase(verb);
+    }
+
+    /**
+     * @brief Long renders report 0..1 progress here (MuseRepl prints {"progress": x} lines for the app to show).
+     * Called on the thread handling the request, at most about once per percent.
+     */
+    void setProgressSink(std::function<void(float)> sink) { m_progressSink = std::move(sink); }
+
+    /** @brief Install (or clear, with an empty function) the render offload. */
+    void setRenderOffload(RenderOffload offload) { m_renderOffload = std::move(offload); }
+
+    /**
+     * @brief handleRequest() for hosts that can take the answer later.
+     *
+     * render_song, verify_render, render_pattern and render_bounce go to the render offload when
+     * one is set and takes them; verbs with a deferred handler go there; everything else, and every request the offload
+     * declines, is answered at once through @p reply(handleRequest(line)).
+     */
+    void handleRequestDeferred(const std::string& requestJson, Reply reply);
+
     /**
      * @brief Attach an engine to a track manager the way the app does.
      *
@@ -53,6 +101,11 @@ public:
      */
     static void wireHeadlessEngine(const std::shared_ptr<TrackManager>& trackManager,
                                    AudioEngine& engine);
+
+    /// Helper-process only (MuseRepl --staging-file): the exact staging path the parent
+    /// offload owns for its render, so it can remove an unfinished WAV after killing the
+    /// helper. Empty (the default) stages under a random name beside each destination.
+    static void setHelperStagingFile(std::string path);
 
     /**
      * @brief The seam the application registers its capabilities into.
@@ -112,6 +165,12 @@ private:
     std::optional<JSON> m_projectLoadReport;
     std::function<bool()> m_pauseStreamForRender;
     std::function<void()> m_resumeStreamAfterRender;
+    RenderOffload m_renderOffload;
+    std::map<std::string, DeferredVerbHandler> m_deferredVerbs;
+    std::function<bool(const std::string&)> m_hasDeferredVerb = [this](const std::string& verb) {
+        return m_deferredVerbs.count(verb) > 0;
+    };
+    std::function<void(float)> m_progressSink;
 };
 
 } // namespace Audio

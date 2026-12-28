@@ -10,6 +10,7 @@
 #include <string>
 
 using Aestra::KeyRouting::appKeyGoesFirst;
+using Aestra::KeyRouting::isSaveChord;
 
 namespace {
 int g_failures = 0;
@@ -29,6 +30,14 @@ int main() {
     check(appKeyGoesFirst(false, true, false, false, true), "Ctrl chords go to the app even while typing (undo)");
     check(appKeyGoesFirst(true, false, false, false, true), "releases always reach the app (note latches)");
     check(!appKeyGoesFirst(false, false, false, false, false), "an ordinary key: the focused widget first");
+
+    // Ctrl+S saves. pressed, ctrl, shift, alt, isS.
+    check(isSaveChord(true, true, false, false, true), "Ctrl+S press: save");
+    check(!isSaveChord(false, true, false, false, true), "Ctrl+S release: no save");
+    check(!isSaveChord(true, false, false, false, true), "S alone: no save");
+    check(!isSaveChord(true, true, true, false, true), "Ctrl+Shift+S: not save (Save As stays free)");
+    check(!isSaveChord(true, true, false, true, true), "Ctrl+Alt+S: no save");
+    check(!isSaveChord(true, true, false, false, false), "Ctrl+D: no save");
     std::cout << (g_failures == 0 ? "ALL PASS\n" : "FAILURES\n");
     return g_failures == 0 ? 0 : 1;
 }

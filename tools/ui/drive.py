@@ -9,15 +9,18 @@ Commands run in order:
     dblclick X Y         a real double-click (30 ms press, 60 ms gap)
     move X Y             move the pointer
     drag X0 Y0 X1 Y1     press at X0 Y0, move there in small steps, release (what drag and drop needs)
+    rdrag X0 Y0 X1 Y1    drag with the right button (a selection on the ruler)
     hold X0 Y0 X1 Y1     like drag but keep the button down (finish with: release)
     release              let go of the left button
-    key NAME             a key by X keysym name: Return, Escape, Left, a, F7 ...
+    key NAME             a key by X keysym name: Return, Escape, Left, a, F7, ctrl+c ...
+    down/up MODIFIER     hold or let go of ctrl, shift or alt (down shift click X Y up shift)
     type TEXT            type plain text
     wait SECONDS         pause
     shot FILE.png        screenshot of the whole display
     raise TITLE          bring a window (a zenity dialog, say) to the front and focus it
     waitwindow SECONDS   wait until an Aestra window is mapped
     fit                  size the Aestra window to the whole display
+    size W H             size the Aestra window to W x H at the top left (to check a narrow layout: size 660 768)
 
 Needs python-xlib (and Pillow for shot).
 """
@@ -52,6 +55,16 @@ def main(argv):
             time.sleep(0.02)
 
     def key(name):
+        if len(name) > 1 and "+" in name:  # ctrl+c, ctrl+shift+z
+            *held, name = name.split("+")
+            codes = [d.keysym_to_keycode(XK.string_to_keysym(m.capitalize().replace("Ctrl", "Control") + "_L")) for m in held]
+            for code in codes:
+                xtest.fake_input(d, X.KeyPress, code)
+            key(name)
+            for code in codes:
+                xtest.fake_input(d, X.KeyRelease, code)
+            d.sync()
+            return
         sym = XK.string_to_keysym(name)
         if sym == 0 and len(name) == 1:
             sym = ord(name)
@@ -76,8 +89,10 @@ def main(argv):
                 continue
 
     def aestra_window():
+        # The app's window, not a tiny helper (a tooltip, an unmapped stub): big on at least one side, so a window an earlier
+        # "size 200 768" made narrow is still found.
         for w, name, geo, mapped in windows():
-            if mapped == X.IsViewable and geo.width > 200 and "Aestra" in name:
+            if mapped == X.IsViewable and max(geo.width, geo.height) > 200 and "Aestra" in name:
                 return w
         return None
 
@@ -87,6 +102,9 @@ def main(argv):
         a = argv[i + 1:]
         if cmd == "click":
             move(a[0], a[1]); time.sleep(0.1); button(True); time.sleep(0.05); button(False); i += 3
+        elif cmd in ("down", "up"):  # a modifier held across clicks: down shift click X Y up shift
+            code = d.keysym_to_keycode(XK.string_to_keysym({"ctrl": "Control_L", "shift": "Shift_L", "alt": "Alt_L"}[a[0]]))
+            xtest.fake_input(d, X.KeyPress if cmd == "down" else X.KeyRelease, code); d.sync(); time.sleep(0.05); i += 2
         elif cmd == "rclick":
             move(a[0], a[1]); time.sleep(0.1); button(True, 3); time.sleep(0.05); button(False, 3); i += 3
         elif cmd == "dblclick":
@@ -96,12 +114,13 @@ def main(argv):
             i += 3
         elif cmd == "move":
             move(a[0], a[1]); i += 3
-        elif cmd in ("drag", "hold"):
+        elif cmd in ("drag", "rdrag", "hold"):
             x0, y0, x1, y1 = map(int, a[:4])
-            move(x0, y0); time.sleep(0.15); button(True); time.sleep(0.1)
+            which = 3 if cmd == "rdrag" else 1
+            move(x0, y0); time.sleep(0.15); button(True, which); time.sleep(0.1)
             glide(x0, y0, x1, y1); time.sleep(0.3)
-            if cmd == "drag":
-                button(False); time.sleep(0.2)
+            if cmd != "hold":
+                button(False, which); time.sleep(0.2)
             i += 5
         elif cmd == "release":
             button(False); i += 1
@@ -135,13 +154,20 @@ def main(argv):
                 return 1
             time.sleep(1.0)
             i += 2
-        elif cmd == "fit":
+        elif cmd in ("fit", "size"):
             w = aestra_window()
-            if w is not None:
+            if w is None:  # fail like waitwindow, so a following shot never shows the old layout
+                print(f"drive.py: {cmd}: no Aestra window to resize", file=sys.stderr)
+                return 1
+            if cmd == "fit":
                 g = root.get_geometry()
                 w.configure(x=0, y=0, width=g.width, height=g.height)
-                d.sync()
-            i += 1
+                i += 1
+            else:
+                w.configure(x=0, y=0, width=int(a[0]), height=int(a[1]))
+                i += 3
+            d.sync()
+            time.sleep(0.8)  # the app lays out again on the resize
         else:
             print(f"drive.py: unknown command {cmd!r}", file=sys.stderr)
             return 2

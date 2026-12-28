@@ -4,6 +4,7 @@
 // Split out of FileBrowser.cpp so no one file has to hold the whole browser;
 // see Tests/Guards/file_size_ratchet.cmake.
 #include "FileBrowserInternal.h"
+#include "../../AestraUI/Core/NUIAppIcons.h"
 
 using namespace Aestra;
 
@@ -23,10 +24,27 @@ int FileBrowser::kindOf(BrowserNavAction action) {
     }
 }
 
+// The Places list's scrollbar fades the same way as the file list's once the pointer leaves it alone (owner,
+// 13 Dec 2026): shown on open, on scroll and on hover, then out after SCROLLBAR_FADE_DELAY.
+void FileBrowser::updateNavScrollbarFade(double deltaTime) {
+    if (!placesOpen_ || navScrollbarOpacity_ <= 0.0f) return;
+    navScrollbarFadeTimer_ += static_cast<float>(deltaTime);
+    if (navScrollbarFadeTimer_ <= SCROLLBAR_FADE_DELAY) return;
+    const float t = (navScrollbarFadeTimer_ - SCROLLBAR_FADE_DELAY) / SCROLLBAR_FADE_DURATION;
+    const float next = std::max(0.0f, 1.0f - std::min(1.0f, t));
+    if (std::abs(next - navScrollbarOpacity_) > 0.001f) {
+        navScrollbarOpacity_ = next;
+        invalidateCache();
+    }
+}
+
 void FileBrowser::setPlacesOpen(bool open) {
     if (placesOpen_ == open) return;
     placesOpen_ = open;
     hoveredNavIndex_ = -1;
+    hoveredIndex_ = -1;            // the rows go under Places: none stays lit
+    navScrollbarOpacity_ = 1.0f;   // shows it scrolls, then fades
+    navScrollbarFadeTimer_ = 0.0f;
     if (!open) NUIComponent::hideRemoteTooltip(this);
     invalidateCache();
 }
@@ -92,7 +110,7 @@ void FileBrowser::renderNavigationPane(NUIRenderer& renderer, const BrowserLayou
     renderer.drawText("Places", {navHeader.x + 12.0f, std::round(renderer.calculateTextY(navHeader, themeProps.fontSizeS))},
                       themeProps.fontSizeS, themeManager.getColor("textPrimary"));
     {
-        const std::string hint = "Esc to close";
+        const std::string hint = "Esc closes";
         const auto hintSize = renderer.measureText(hint, themeProps.fontSizeXS);
         renderer.drawText(hint, {navHeader.right() - hintSize.width - 12.0f,
                                  std::round(renderer.calculateTextY(navHeader, themeProps.fontSizeXS))},
@@ -128,7 +146,7 @@ void FileBrowser::renderNavigationPane(NUIRenderer& renderer, const BrowserLayou
             // No rule for label-less compact sections. The explicit drawDivider()
             // between groups already separates them; a section rule here doubled the
             // divider at group boundaries and drew a lone line that isolated the
-            // first icon (the star) from the header.
+            // first icon (the heart) from the header.
             return;
         }
         std::string upper = label;
@@ -160,62 +178,52 @@ void FileBrowser::renderNavigationPane(NUIRenderer& renderer, const BrowserLayou
 
         switch (action) {
             case BrowserNavAction::Favorites:
-                // The Aestra spark (the brand's five-point star with its cut), solid:
-                // a thin stroked outline aliased badly at 16px, and a stock star
-                // said nothing about whose favourites these are.
-                drawSvgIcon(R"(<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 1.9L14.65 9.46L22.65 9.64L15.79 13.8Q11.28 18.94 4.93 21.47L7.72 14.49L1.35 9.64L9.35 9.46Z"/><path d="M16.77 15.18L18.58 22.16L10.47 20.56Q13.97 18.37 16.77 15.18Z"/></svg>)");
+                drawSvgIcon(Glyphs::kHeart);
                 break;
             case BrowserNavAction::Collection:
                 renderer.fillRoundedRect({cx - 4.0f, cy - 4.0f, 8.0f, 8.0f}, 4.0f,
                                          collectionColor(label).withAlpha(selected ? 0.98f : 0.82f));
                 break;
             case BrowserNavAction::AddCollection:
-                // A plus in a dashed-feeling ring: one cross subpath (evenodd rule).
-                drawSvgIcon(R"(<svg viewBox="0 0 24 24"><path fill="currentColor" d="M11 6.5H13V11H17.5V13H13V17.5H11V13H6.5V11H11Z"/></svg>)");
+                drawSvgIcon(AestraUI::Icons::kPlus);
                 break;
-            // The rail rasterizes every glyph at exactly 16x16 (see setBounds
-            // above). These were all 1.8px stroked outlines, several of them
-            // stacking six to twelve subpaths, which is the size at which thin
-            // strokes stop resolving and a glyph turns into a smudge. They are
-            // solid silhouettes now, with internal contrast cut out via
-            // fill-rule="evenodd" so the background shows through instead of
-            // being drawn as more competing lines.
+            // The rail draws every glyph at exactly 16x16 (see setBounds above): keep each to a few square strokes and one
+            // solid accent, or it turns into a smudge.
             case BrowserNavAction::Sounds:
-                // Solid eighth note.
-                drawSvgIcon(R"(<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="8.4" cy="16.8" r="3.9"/><path d="M10.4 3.2h2.1v13.6h-2.1z"/><path d="M12.5 3.2c3.5 1.2 5.5 3.1 5.7 6.1-1.2-2.3-3.1-3.4-5.7-3.7z"/></svg>)");
+                drawSvgIcon(AestraUI::Icons::kSounds);
                 break;
             case BrowserNavAction::Drums:
                 // Four solid pads — a pad grid rather than four outlined boxes.
-                drawSvgIcon(R"(<svg viewBox="0 0 24 24" fill="currentColor"><rect x="3.4" y="3.8" width="7.6" height="7.6" rx="1.8"/><rect x="13" y="3.8" width="7.6" height="7.6" rx="1.8"/><rect x="3.4" y="13" width="7.6" height="7.6" rx="1.8"/><rect x="13" y="13" width="7.6" height="7.6" rx="1.8"/></svg>)");
+                drawSvgIcon(AestraUI::Icons::kDrums);
                 break;
             case BrowserNavAction::Instruments:
                 // Same keyboard treatment as the piano-roll glyph: black keys as
                 // negative space, because in one flat colour a bright "black key"
                 // is indistinguishable from a bright key divider.
-                drawSvgIcon(R"(<svg viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" d="M3 6H21V18H3Z M7.7 6H10.3V13H7.7Z M13.7 6H16.3V13H13.7Z M8.55 13H9.45V18H8.55Z M14.55 13H15.45V18H14.55Z"/></svg>)");
+                drawSvgIcon(AestraUI::Icons::kInstruments);
                 break;
             case BrowserNavAction::AudioEffects:
                 // Processor sliders: solid tracks with chunky handles.
-                drawSvgIcon(R"(<svg viewBox="0 0 24 24" fill="currentColor"><rect x="4.6" y="3.2" width="1.8" height="17.6" rx="0.9"/><rect x="11.1" y="3.2" width="1.8" height="17.6" rx="0.9"/><rect x="17.6" y="3.2" width="1.8" height="17.6" rx="0.9"/><rect x="2.4" y="6.4" width="6.2" height="3.6" rx="1.6"/><rect x="8.9" y="13" width="6.2" height="3.6" rx="1.6"/><rect x="15.4" y="8.6" width="6.2" height="3.6" rx="1.6"/></svg>)");
+                drawSvgIcon(AestraUI::Icons::kEffects);
                 break;
             case BrowserNavAction::Plugins:
                 // A jack plug with its cable — you plug a plugin in. The old
                 // glyph stacked eight pins and two nested outlines, twelve
                 // subpaths fighting inside a 16px box.
-                drawSvgIcon(R"(<svg viewBox="0 0 24 24"><rect x="9.6" y="2.4" width="4.8" height="6.2" rx="1.4" fill="currentColor"/><rect x="6.8" y="8" width="10.4" height="7" rx="2.2" fill="currentColor"/><path d="M12 15.4v2.1a3.3 3.3 0 0 0 3.3 3.3h4.5" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>)");
+                drawSvgIcon(AestraUI::Icons::kPlugins);
                 break;
             case BrowserNavAction::Patterns:
                 // A step grid with an actual pattern in it, not a uniform block.
-                drawSvgIcon(R"(<svg viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" d="M4 5H20A2 2 0 0 1 22 7V17A2 2 0 0 1 20 19H4A2 2 0 0 1 2 17V7A2 2 0 0 1 4 5Z M5 8.2H8.2V11H5Z M10.4 8.2H13.6V11H10.4Z M15.8 8.2H19V11H15.8Z M5 13H8.2V15.8H5Z M15.8 13H19V15.8H15.8Z"/></svg>)");
+                drawSvgIcon(AestraUI::Icons::kPatterns);
                 break;
             case BrowserNavAction::Clips:
                 // A clip block with the play triangle cut out of it.
-                drawSvgIcon(R"(<svg viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" d="M5.6 5H18.4A2 2 0 0 1 20.4 7V17A2 2 0 0 1 18.4 19H5.6A2 2 0 0 1 3.6 17V7A2 2 0 0 1 5.6 5Z M10.2 8.7L16 12L10.2 15.3Z"/></svg>)");
+                drawSvgIcon(AestraUI::Icons::kClips);
                 break;
             case BrowserNavAction::Samples:
                 // Same mirrored peak envelope as the .wav file glyph, so a
                 // sample reads the same wherever it appears.
-                drawSvgIcon(R"(<svg viewBox="0 0 24 24" fill="currentColor"><rect x="2.4" y="9" width="2.2" height="6" rx="1.1"/><rect x="6.8" y="5.4" width="2.2" height="13.2" rx="1.1"/><rect x="11.2" y="7.8" width="2.2" height="8.4" rx="1.1"/><rect x="15.6" y="4" width="2.2" height="16" rx="1.1"/><rect x="20" y="8.6" width="2.2" height="6.8" rx="1.1"/></svg>)");
+                drawSvgIcon(AestraUI::Icons::kSamples);
                 break;
             case BrowserNavAction::Packs:
                 // Stacked sample cards, the front one carrying a waveform: a
@@ -223,31 +231,24 @@ void FileBrowser::renderNavigationPane(NUIRenderer& renderer, const BrowserLayou
                 // "present", and before that an isometric cube that read as a
                 // scribble.) Every strip is at least 2.5 units tall so nothing
                 // drops below a pixel at 16 px.
-                drawSvgIcon(R"(<svg viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" d="M7.4 1.9H16.6A1.3 1.3 0 0 1 17.9 3.2V4.4H6.1V3.2A1.3 1.3 0 0 1 7.4 1.9Z M5.4 5.4H18.6A1.3 1.3 0 0 1 19.9 6.7V7.9H4.1V6.7A1.3 1.3 0 0 1 5.4 5.4Z M4.2 9.2H19.8A1.7 1.7 0 0 1 21.5 10.9V19.3A1.7 1.7 0 0 1 19.8 21H4.2A1.7 1.7 0 0 1 2.5 19.3V10.9A1.7 1.7 0 0 1 4.2 9.2Z M6.4 13.9H8V16.1H6.4Z M9.6 12.3H11.2V17.7H9.6Z M12.8 13.2H14.4V16.8H12.8Z M16 12.8H17.6V17.2H16Z"/></svg>)");
+                drawSvgIcon(AestraUI::Icons::kPacks);
                 break;
             case BrowserNavAction::UserLibrary:
                 // You, knocked out of the same tile the project file uses: the
                 // library that belongs to this person.
-                drawSvgIcon(R"(<svg viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" d="M5 2.5H19A2.5 2.5 0 0 1 21.5 5V19A2.5 2.5 0 0 1 19 21.5H5A2.5 2.5 0 0 1 2.5 19V5A2.5 2.5 0 0 1 5 2.5Z M12 5.6A3.3 3.3 0 1 0 12.01 5.6Z M5.6 19.4C6.3 15.9 8.8 13.9 12 13.9S17.7 15.9 18.4 19.4Z"/></svg>)");
+                drawSvgIcon(AestraUI::Icons::kUserLibrary);
                 break;
             case BrowserNavAction::CurrentProject:
             case BrowserNavAction::CustomPlace:
-                // Same folder the file list uses: the cut front lip is what keeps
-                // it from reading as the stock Material folder.
-                drawSvgIcon(R"(<svg viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" d="M2.5 6.3A1.8 1.8 0 0 1 4.3 4.5H9.2L11.2 6.5H19.7A1.8 1.8 0 0 1 21.5 8.3V17.7A1.8 1.8 0 0 1 19.7 19.5H4.3A1.8 1.8 0 0 1 2.5 17.7Z M4.5 9.3H19.5V10.8H4.5Z"/></svg>)");
+                // The folder the file list uses.
+                drawSvgIcon(AestraUI::Icons::kFolder);
                 break;
             case BrowserNavAction::SystemPlace: {
-                // Solid silhouettes, 16px house rules (evenodd cut-outs, no strokes).
-                static const char* kHomeSvg =
-                    R"(<svg viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" d="M12 2.6L22 11.2H19.2V20.6H4.8V11.2H2Z M10 14H14V20.6H10Z"/></svg>)";
-                static const char* kDownloadsSvg =
-                    R"(<svg viewBox="0 0 24 24" fill="currentColor"><path d="M10.6 2.8H13.4V10.4H17.2L12 15.8L6.8 10.4H10.6Z"/><path d="M3 15.6H5.8V18.4H18.2V15.6H21V21.2H3Z"/></svg>)";
-                static const char* kDesktopSvg =
-                    R"(<svg viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" d="M3.8 3.6H20.2A1.8 1.8 0 0 1 22 5.4V15.4A1.8 1.8 0 0 1 20.2 17.2H3.8A1.8 1.8 0 0 1 2 15.4V5.4A1.8 1.8 0 0 1 3.8 3.6Z M4.4 6H19.6V14.8H4.4Z M10.4 17.2H13.6V19H16.8V21H7.2V19H10.4Z"/></svg>)";
-                static const char* kMusicSvg =
-                    R"(<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="8.4" cy="16.8" r="3.9"/><path d="M10.4 3.2h2.1v13.6h-2.1z"/><path d="M12.5 3.2c3.5 1.2 5.5 3.1 5.7 6.1-1.2-2.3-3.1-3.4-5.7-3.7z"/></svg>)";
-                static const char* kFolderSvg =
-                    R"(<svg viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" d="M2.5 6.3A1.8 1.8 0 0 1 4.3 4.5H9.2L11.2 6.5H19.7A1.8 1.8 0 0 1 21.5 8.3V17.7A1.8 1.8 0 0 1 19.7 19.5H4.3A1.8 1.8 0 0 1 2.5 17.7Z M4.5 9.3H19.5V10.8H4.5Z"/></svg>)";
+                static const char* kHomeSvg = AestraUI::Icons::kHome;
+                static const char* kDownloadsSvg = AestraUI::Icons::kDownloads;
+                static const char* kDesktopSvg = AestraUI::Icons::kDesktop;
+                static const char* kMusicSvg = AestraUI::Icons::kSounds;
+                static const char* kFolderSvg = AestraUI::Icons::kFolder;
                 if (label == "Home") drawSvgIcon(kHomeSvg);
                 else if (label == "Downloads") drawSvgIcon(kDownloadsSvg);
                 else if (label == "Desktop") drawSvgIcon(kDesktopSvg);
@@ -259,11 +260,11 @@ void FileBrowser::renderNavigationPane(NUIRenderer& renderer, const BrowserLayou
                 // Folder with the plus cut out. The plus is one cross-shaped
                 // subpath, not two overlapping bars — under evenodd, overlapping
                 // holes cancel and would leave a filled square at the crossing.
-                drawSvgIcon(R"(<svg viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" d="M2.5 6.3A1.8 1.8 0 0 1 4.3 4.5H9.2L11.2 6.5H19.7A1.8 1.8 0 0 1 21.5 8.3V17.7A1.8 1.8 0 0 1 19.7 19.5H4.3A1.8 1.8 0 0 1 2.5 17.7Z M4.5 9.3H19.5V10.8H4.5Z M11.2 12.9H12.8V14.6H14.5V16.2H12.8V17.9H11.2V16.2H9.5V14.6H11.2Z"/></svg>)");
+                drawSvgIcon(AestraUI::Icons::kAddFolder);
                 break;
             default:
                 // Generic list card.
-                drawSvgIcon(R"(<svg viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" d="M5 5H19A2 2 0 0 1 21 7V17A2 2 0 0 1 19 19H5A2 2 0 0 1 3 17V7A2 2 0 0 1 5 5Z M7.5 9H16.5V10.6H7.5Z M7.5 13.4H16.5V15H7.5Z"/></svg>)");
+                drawSvgIcon(AestraUI::Icons::kList);
                 break;
         }
     };
@@ -306,7 +307,7 @@ void FileBrowser::renderNavigationPane(NUIRenderer& renderer, const BrowserLayou
     // FD-47 board 4: Favourites, This project, Library, This computer, Collections.
     // Patterns and Plugins are tabs now; Sounds is the tab this list belongs to.
     y += 4.0f;
-    drawSection("Favourites");
+    drawSection("Favorites");
     drawRow(BrowserNavAction::Favorites, "Favorites", static_cast<int>(favoritesPaths_.size()));
     drawSection("This project");
     drawRow(BrowserNavAction::CurrentProject, "Audio in this project");
@@ -383,8 +384,9 @@ void FileBrowser::renderNavigationPane(NUIRenderer& renderer, const BrowserLayou
         const float thumbH = std::max(AestraUI::kOverlayScrollbarMinThumb,
                                       navViewportHeight_ * (navViewportHeight_ / navContentHeight_));
         const float thumbY = navContentTop + (navScrollOffset_ / navOverflow) * (navViewportHeight_ - thumbH);
-        AestraUI::drawOverlayScrollbar(renderer, gutter, NUIRect(gutter.x, thumbY, sbW, thumbH),
-                                       AestraUI::ScrollbarPaintState{});
+        AestraUI::ScrollbarPaintState state;
+        state.opacity = std::clamp(navScrollbarOpacity_, 0.0f, 1.0f); // fades like the file list's
+        AestraUI::drawOverlayScrollbar(renderer, gutter, NUIRect(gutter.x, thumbY, sbW, thumbH), state);
     }
 
     renderer.clearClipRect();
@@ -429,7 +431,7 @@ void FileBrowser::showPlaceContextMenu(const BrowserNavHit& hit, const NUIPoint&
         popupMenu_->addItem("Remove from Places", [this, path]() { removePlace(path); });
     }
     popupMenu_->addSeparator();
-    popupMenu_->addItem("Copy Path", [path]() {
+    popupMenu_->addItem("Copy path", [path]() {
         if (auto* utils = Aestra::Platform::getUtils()) utils->setClipboardText(path);
     });
 

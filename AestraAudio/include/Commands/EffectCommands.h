@@ -170,14 +170,14 @@ public:
     void execute() override {
         if (m_executed) return;
         m_previous = m_channel.getEffectChain().isSlotBypassed(m_slotIndex);
-        m_channel.getEffectChain().setSlotBypassed(m_slotIndex, m_bypassed);
+        write(m_bypassed);
         m_trackManager.requestAudioGraphRebuild(GraphDirtyReason::EffectChainChanged);
         m_executed = true;
     }
 
     void undo() override {
         if (!m_executed) return;
-        m_channel.getEffectChain().setSlotBypassed(m_slotIndex, m_previous);
+        write(m_previous);
         m_trackManager.requestAudioGraphRebuild(GraphDirtyReason::EffectChainChanged);
         m_executed = false;
     }
@@ -192,12 +192,52 @@ public:
     bool changesProjectState() const override { return true; }
 
 private:
+    /// Switching an effect back on also gives one the watchdog had stopped another chance.
+    void write(bool bypassed) {
+        auto& chain = m_channel.getEffectChain();
+        chain.setSlotBypassed(m_slotIndex, bypassed);
+        if (bypassed) return;
+        if (auto plugin = chain.getPlugin(m_slotIndex)) {
+            plugin->resetWatchdog();
+            if (!plugin->isActive()) plugin->activate();
+        }
+    }
+
     TrackManager& m_trackManager;
     MixerChannel& m_channel;
     size_t m_slotIndex;
     bool m_bypassed;
     bool m_previous = false;
     bool m_executed = false;
+};
+
+/**
+ * @brief Command to set an effect slot's dry/wet (undoable). @p before is where a drag began.
+ */
+class SetEffectMixCommand : public ICommand {
+public:
+    SetEffectMixCommand(TrackManager& trackManager, MixerChannel& channel, size_t slotIndex, float before, float after)
+        : m_trackManager(trackManager), m_channel(channel), m_slotIndex(slotIndex), m_before(before), m_after(after) {}
+
+    void execute() override { write(m_after); }
+    void undo() override { write(m_before); }
+    void redo() override { write(m_after); }
+
+    std::string getName() const override { return "Effect Dry/Wet"; }
+    size_t getSizeInBytes() const override { return sizeof(*this); }
+    bool changesProjectState() const override { return true; }
+
+private:
+    void write(float mix) {
+        m_channel.getEffectChain().setSlotDryWetMix(m_slotIndex, mix);
+        m_trackManager.requestAudioGraphRebuild(GraphDirtyReason::EffectChainChanged);
+    }
+
+    TrackManager& m_trackManager;
+    MixerChannel& m_channel;
+    size_t m_slotIndex;
+    float m_before;
+    float m_after;
 };
 
 /**

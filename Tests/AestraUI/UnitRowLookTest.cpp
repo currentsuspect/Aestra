@@ -6,11 +6,14 @@
 
 #include "ContrastRatio.h"
 #include "NUIThemeSystem.h"
+#include "NoteStrip.h"
 #include "UnitRowLook.h"
 
 #include <cmath>
 #include <iostream>
 #include <string>
+#include <tuple>
+#include <utility>
 
 using namespace AestraUI;
 namespace Look = AestraUI::UnitRowLook;
@@ -32,9 +35,28 @@ void expectRatio(const NUIColor& fg, const NUIColor& bg, float floor, const std:
         ++g_failures;
     }
 }
+
+// Owner, 2026-12-22: a row's chords looked smeared. The owner's own first bar, in a strip the size it is on screen: two
+// notes that sound together always have clear space between them, on whole pixels, inside the strip.
+void testChordNotesStayApart() {
+    const std::vector<NoteStrip::Note> song = {{0, 2, 62}, {0, 2, 66}, {0, 2, 69}, {1, 1.333, 73}, {2, 2.667, 64}, {2, 2.667, 69},
+                                               {2, 2.667, 71}, {2.667, 4, 66}, {2.667, 4, 69}, {2.667, 4, 71}, {3, 3.333, 76}, {8, 10, 58}};
+    const auto l = NoteStrip::layout(song, 300.5f, 30.0f);
+    check(l.height >= 2.0f, "the notes stay thick enough to see: " + std::to_string(l.height));
+    for (const auto& a : song) {
+        const float y = l.y(a.pitch);
+        check(y == std::floor(y) && y >= 300.0f && y + l.height <= 331.0f, "on whole pixels, inside the strip");
+        for (const auto& b : song)
+            if (a.pitch > b.pitch && a.start < b.end && b.start < a.end)
+                check(l.y(b.pitch) - (y + l.height) >= 1.0f, std::to_string(a.pitch) + " and " + std::to_string(b.pitch) + " are apart");
+    }
+    const auto line = NoteStrip::layout({{0, 4, 62}, {4, 8, 66}}, 0.0f, 30.0f);
+    check(line.height == 4.0f && line.y(66) > 5.0f && line.y(62) < 25.0f, "a simple line stays slim and sits in the middle");
+}
 } // namespace
 
 int main() {
+    testChordNotesStayApart();
     constexpr float kText = 4.5f, kPart = 3.0f;
     const NUIColor identity = NUIColor::fromHex(0x06c49d); // a unit's own colour (teal)
     for (const auto& kit : NUIThemePresets::kitThemes()) {
@@ -57,6 +79,15 @@ int main() {
             expectRatio(r.kind, r.fill, labelFloor, at + "type line");
             expectRatio(r.kindGuess, r.fill, labelFloor, at + "guessed role");
             expectRatio(r.keyLabel, r.keyFill, labelFloor, at + "M/S letter on its key");
+            // Owner, 2026-12-27: on Ink light the keys looked washed out (off 1.29:1 on the card, on = brown under grey).
+            for (const auto& [name, on, letter] : {std::tuple{"M", r.muteFill, r.muteLabel}, std::tuple{"S", r.soloFill, r.soloLabel}}) {
+                check(on.a == 1.0f, at + name + " on is solid");
+                // On a lit card the off key takes the 3:1; a key that is on has to differ from both, and 2:1 each is what fits.
+                expectRatio(on, r.fill, r.lit ? 2.0f : kPart, at + name + " on, against the card");
+                if (r.lit) expectRatio(on, r.keyFill, 2.0f, at + name + " on, against the key when off");
+                expectRatio(letter, on, labelFloor, at + name + "'s letter when on");
+            }
+            if (kit.mode == 1 && !r.lit) expectRatio(r.keyFill, r.fill, 1.65f, at + "an off M/S key against a light card");
             if (st.s.selected && !st.s.dropTarget) {
                 check(r.lit, at + "selected is lit");
                 check(r.fill.r == t.primary.r && r.fill.g == t.primary.g && r.fill.b == t.primary.b, at + "a lit row is the primary");

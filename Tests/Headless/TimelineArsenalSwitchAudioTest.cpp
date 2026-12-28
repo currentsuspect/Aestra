@@ -18,6 +18,7 @@
 #include "Headless/HeadlessMusicGenerator.h"
 #include "Models/TrackManager.h"
 
+#include <chrono>
 #include <cmath>
 #include <cstdint>
 #include <cstdlib>
@@ -222,6 +223,73 @@ int main() {
     const double peakR3 = renderPeak(engine, 1.5);
     std::cout << "[probe R3] post-mid-stream-panic peak=" << peakR3 << "\n";
     require(peakR3 > 0.0, "R3: transport re-triggers keep rendering after a mid-stream panic");
+
+    // R4/R5 (owner, 25 Dec 2026: "it plays nothing until you pause and play"): play from beat 6, past the only
+    // clip (beats 0-4), then go back to it, by the loop wrapping or by a seek. The clip has to sound on that pass;
+    // it was left out of the schedule because it had already ended when play was pressed.
+    const auto startAt = [&](double beat) {
+        resetTransport(trackManager);
+        renderPeak(engine, 0.5);
+        trackManager.setPosition(beat * 0.5); // 120 BPM
+        trackManager.play();
+    };
+    engine.setLoopRegion(0.0, 8.0);
+    engine.setLoopEnabled(true);
+    startAt(6.0);
+    const double beforeWrap = renderPeak(engine, 0.9);
+    const double peakR4 = renderPeak(engine, 1.5);
+    engine.setLoopEnabled(false);
+    std::cout << "[probe R4] before the wrap=" << beforeWrap << " after=" << peakR4 << "\n";
+    require(beforeWrap < 1e-4, "R4: nothing plays past the clip (else the next check proves nothing)");
+    require(peakR4 > 1e-3, "R4: a clip behind the start plays when the loop comes round to it");
+
+    startAt(6.0);
+    const double beforeSeek = renderPeak(engine, 0.5);
+    Aestra::Audio::AudioQueueCommand back;
+    back.type = Aestra::Audio::AudioQueueCommandType::SetTransportState;
+    back.value1 = 1.0f;
+    back.samplePos = 0;
+    engine.commandQueue().pushReliable(back);
+    const double peakR5 = renderPeak(engine, 1.5);
+    std::cout << "[probe R5] before the seek=" << beforeSeek << " after=" << peakR5 << "\n";
+    require(beforeSeek < 1e-4, "R5: nothing plays past the clip");
+    require(peakR5 > 1e-3, "R5: a clip behind the start plays when the playhead is moved back to it");
+
+    // R6: a long song. 3000 clips of a pattern with no notes on the lanes above, then the Kick again at beat 40, on
+    // the last lane. The limit used to be 254 clips, so this Kick was silent, live and exported.
+    {
+        auto& playlist = trackManager.getPlaylistModel();
+        auto& patterns = trackManager.getPatternManager();
+        const auto kick = playlist.collectMidiClipInstances(patterns).front().patternId;
+        const auto quiet = patterns.createPattern();
+        auto* q = patterns.getPattern(quiet);
+        q->type = Aestra::Audio::PatternSource::Type::Midi;
+        q->lengthBeats = 4.0;
+        q->payload = Aestra::Audio::MidiPayload{};
+        const auto put = [&](Aestra::Audio::PlaylistLaneID lane, Aestra::Audio::PatternID pattern, double beat) {
+            Aestra::Audio::ClipInstance clip;
+            clip.patternId = pattern;
+            clip.sourceId = pattern.value;
+            clip.startBeat = beat;
+            clip.durationBeats = 4.0;
+            playlist.addClip(lane, clip);
+        };
+        for (int lane = 0; lane < 10; ++lane) {
+            const auto id = playlist.createLane("Quiet " + std::to_string(lane));
+            for (int i = 0; i < 300; ++i) put(id, quiet, i * 4.0);
+        }
+        put(playlist.createLane("Last"), kick, 40.0);
+
+        startAt(36.0);
+        const double before = renderPeak(engine, 1.5);
+        const auto t0 = std::chrono::steady_clock::now();
+        const double peakR6 = renderPeak(engine, 1.5);
+        const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+        std::cout << "[probe R6] clips=" << scheduledInstances(trackManager) << " before=" << before
+                  << " after=" << peakR6 << " render+refill of 1.5 s took " << ms << " ms\n";
+        require(before < 1e-4, "R6: nothing plays before the last clip");
+        require(peakR6 > 1e-3, "R6: the 3002nd clip of a song plays");
+    }
 
     if (g_failures == 0) {
         std::cout << "All Timeline/Arsenal switch audio checks passed.\n";

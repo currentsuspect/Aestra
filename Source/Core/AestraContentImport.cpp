@@ -38,6 +38,13 @@ void AestraContent::addSampleToArsenal(const std::string& filePath) {
     showToast("Added " + name + " to the Arsenal");
 }
 
+void AestraContent::addSoundWhereYouAre(const std::string& filePath) {
+    if (WorkspaceFocusModel::previewAddTarget(m_viewFocus) == WorkspaceFocusModel::PreviewAddTarget::Timeline)
+        loadSampleIntoSelectedTrack(filePath);
+    else
+        addSampleToArsenal(filePath);
+}
+
 void AestraContent::loadSampleIntoSelectedTrack(const std::string& filePath) {
     AESTRA_LOG_DEBUG("=== Loading sample into arrangement: " + filePath + " ===");
 
@@ -169,6 +176,11 @@ void AestraContent::placeSampleOnTimeline(ClipSourceID sourceId, const std::stri
     double playheadPositionSeconds = m_transportBar ? m_transportBar->getPosition() : 0.0;
     double startBeat = m_trackManager->getPlaylistModel().secondsToBeats(playheadPositionSeconds);
 
+    // Two imports in a row met at the same playhead, the second hiding the first (27 Dec 2026): when the spot is
+    // taken, the sound gets an untouched track, or a new one.
+    if (targetLaneId.isValid() && !Aestra::Audio::laneHasRoom(playlist, targetLaneId, startBeat, durationBeats))
+        targetLaneId = m_trackManagerUI ? m_trackManagerUI->firstFoldedEmptyLane() : PlaylistLaneID{};
+
     Aestra::Audio::ClipInstance clip;
     clip.id = Aestra::Audio::ClipInstanceID::generate();
     clip.patternId = patternId;
@@ -178,6 +190,8 @@ void AestraContent::placeSampleOnTimeline(ClipSourceID sourceId, const std::stri
     clip.durationSeconds = durationSeconds;
     clip.name = patternName;
     clip.edits = Aestra::Audio::ClipEdits::forNewAudioClip();
+    if (const auto loop = m_trackManagerUI ? m_trackManagerUI->followingLoop(filePath, durationSeconds) : std::nullopt)
+        Aestra::Audio::TempoFollow::makeFollow(clip, *loop);
     // V8-W6: one undo step through the command history, so it is undoable, dirty and autosaved.
     if (!Aestra::Audio::placeClipAsOneUndoStep(*m_trackManager, targetLaneId, clip, "Sample Lane",
                                                "Add Sample Clip")) {

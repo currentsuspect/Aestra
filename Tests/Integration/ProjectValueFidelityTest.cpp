@@ -159,6 +159,9 @@ void assertAllValues(Aestra::Audio::TrackManager& tm, const ProjectSerializer::L
     require(chanA->isArmed(), tag("channel A armed=true lost"));
     require(chanA->isSoloSafe(), tag("channel A soloSafe=true lost"));
     require(chanA->getTrackColorIndex() == 5, tag("channel A trackColorIndex"));
+    require(chanA->routingPosition() && chanA->routingPosition()->x == -312.0f && chanA->routingPosition()->y == 1096.0f,
+            tag("channel A routing graph position"));
+    require(!chanB->routingPosition(), tag("channel B stays with the automatic layout"));
     require(chanA->getMainOutputId() == chanB->getChannelId(), tag("main output id"));
 
     const auto sends = chanA->getSends();
@@ -256,6 +259,7 @@ void assertAllValues(Aestra::Audio::TrackManager& tm, const ProjectSerializer::L
         require(param.effectSlot == 3, tag("param curve effectSlot"));
         require(param.deviceInstanceId == 0x1000000000001ull, tag("param curve instanceId"));
         require(param.paramId == 17, tag("param curve paramId"));
+        require(param.name == "cutoff", tag("param curve name")); // its lane is called by it
         require(param.points.size() == 1, tag("param curve point count"));
         if (param.points.size() == 1) {
             requireExactD(param.points[0].beat, 1.0, tag("param curve point beat"));
@@ -310,6 +314,7 @@ int main() {
     chanA->setArmed(true);
     chanA->setSoloSafe(true);
     chanA->setTrackColorIndex(5);
+    chanA->setRoutingPosition(MixerChannel::RoutingPosition{-312.0f, 1096.0f}); // its box in the routing graph
 
     // MIDI pattern: extended note fields + >6-sig-digit positions.
     MidiPayload midi;

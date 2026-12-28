@@ -9,7 +9,8 @@
 //   6. the session behind the bar: pick and step, browse (Esc puts back, Enter is one undo), A/B, save to Yours or
 //      to the project, and undo puts the right name back on the bar;
 //   7. Keep My Mix While Browsing (FD-73): picking, stepping and auditioning leave Mix where it is; Esc and undo
-//      still put back the exact sound; off, a preset's Mix loads as before.
+//      still put back the exact sound; off, a preset's Mix loads as before;
+//   8. a playing control (Verb's Freeze) is never touched by a preset, even one saved while it was on.
 
 #include "Commands/ApplyPresetCommand.h"
 #include "Plugin/BuiltInPlugins.h"
@@ -459,6 +460,32 @@ void testKeepMixWhileBrowsing() {
 
 } // namespace
 
+// Owner, 22 Dec 2026: "that freeze dot is flicked every time I click a preset". One saved preset had Freeze on; hearing it
+// in the list switched Freeze on, and no other preset switched it back.
+void testPresetsLeaveFreezeAlone() {
+    auto verb = makeVerb();
+    if (!verb) return check(false, "Verb exists");
+    const uint32_t freeze = idOf(*verb, "Freeze"), size = idOf(*verb, "Size");
+    verb->setParameter(freeze, 1.0f);
+    verb->setParameter(size, 0.9f);
+    Preset saved = capture(*verb, "Saved while frozen");
+    for (const auto& p : saved.params) check(p.name != "Freeze", "a new preset does not store Freeze");
+    saved.params.push_back({freeze, "Freeze", 1.0f}); // as presets saved before this did
+
+    verb->setParameter(freeze, 0.0f);
+    verb->setParameter(size, 0.2f);
+    check(apply(*verb, saved), "it loads");
+    check(near(verb->getParameter(size), 0.9f), "its sound arrives");
+    check(near(verb->getParameter(freeze), 0.0f), "Freeze stays off");
+    check(countChanges(*verb, saved) == 0, "and it does not count as changed");
+
+    verb->setParameter(freeze, 1.0f);
+    for (const auto& factory : factoryPresets(verb->getInfo().id)) {
+        check(apply(*verb, factory), factory.name + " loads");
+        check(near(verb->getParameter(freeze), 1.0f), factory.name + " leaves a held room held");
+    }
+}
+
 int main() {
     testCaptureApplyRoundTrip();
     testFilesRefused();
@@ -468,6 +495,7 @@ int main() {
     testSession();
     testLegacyVerbImport();
     testKeepMixWhileBrowsing();
+    testPresetsLeaveFreezeAlone();
     std::cout << "PresetCoreTest: " << (g_checks - g_failures) << "/" << g_checks << " checks passed\n";
     return g_failures == 0 ? 0 : 1;
 }

@@ -2,14 +2,26 @@
 #include "Commands/ClipPlacement.h"
 
 #include "Commands/AddClipCommand.h"
+#include "Commands/ClipFollowsTrackCommand.h"
 #include "Commands/CommandTransaction.h"
 #include "Commands/CreateTrackWithLaneCommand.h"
 #include "Models/TrackManager.h"
 
+#include <algorithm>
 #include <memory>
 
 namespace Aestra {
 namespace Audio {
+
+bool laneHasRoom(PlaylistModel& playlist, const PlaylistLaneID& laneId, double startBeat, double durationBeats) {
+    const auto* lane = playlist.getLane(laneId);
+    if (!lane) return false;
+    constexpr double kTouching = 1e-6; // clips that only meet do not overlap
+    const double endBeat = startBeat + durationBeats;
+    return std::none_of(lane->clips.begin(), lane->clips.end(), [&](const ClipInstance& c) {
+        return c.startBeat < endBeat - kTouching && startBeat < c.startBeat + c.durationBeats - kTouching;
+    });
+}
 
 bool placeClipAsOneUndoStep(TrackManager& trackManager, const PlaylistLaneID& laneId, const ClipInstance& clip,
                             const std::string& newLaneName, const std::string& stepName) {
@@ -46,6 +58,10 @@ bool placeClipAsOneUndoStep(TrackManager& trackManager, const PlaylistLaneID& la
         transaction->add(laneCommand);
     }
     transaction->add(clipCommand);
+    auto follow = std::make_shared<ClipFollowsTrackCommand>(
+        trackManager, std::vector<ClipFollowsTrackCommand::Landed>{{placed.id, PlaylistLaneID{}}});
+    follow->execute();
+    transaction->add(follow);
     transaction->markExecuted();
     return trackManager.getCommandHistory().pushExecuted(transaction);
 }

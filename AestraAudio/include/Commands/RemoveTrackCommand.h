@@ -80,16 +80,7 @@ public:
         if (!m_done) return;
         if (m_channelCmd) m_channelCmd->undo();
         auto& pl = m_tm.getPlaylistModel();
-        for (const auto& saved : m_lanes) { // lowest index first, so each lands where it was
-            const PlaylistLaneID id = pl.createLaneWithId(saved.lane.id, saved.lane.name);
-            if (auto* lane = pl.getLane(id)) {
-                const int index = lane->index;
-                *lane = saved.lane;
-                lane->index = index;
-                lane->trackId = 0; // owned again by restoreTrack below
-            }
-            if (saved.index >= 0) pl.moveLaneToIndex(id, static_cast<size_t>(saved.index));
-        }
+        for (const auto& saved : m_lanes) pl.restoreLane(saved.lane, saved.index); // lowest index first, so each lands where it was
         if (m_hasTrack) m_tm.restoreTrack(m_track);
         m_tm.requestAudioGraphRebuild(GraphDirtyReason::TrackStructureChanged);
         m_done = false;

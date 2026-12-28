@@ -39,6 +39,7 @@ public:
     void redo() override;
     std::string getName() const override;
     std::string type() const override { return "play"; }
+    bool isUndoable() const override { return false; } // not an edit: it wiped what could be redone
 private:
     AudioEngine& m_engine;
     bool m_wasPlaying = false;
@@ -53,6 +54,7 @@ public:
     void redo() override;
     std::string getName() const override;
     std::string type() const override { return "stop"; }
+    bool isUndoable() const override { return false; } // not an edit: it wiped what could be redone
 private:
     AudioEngine& m_engine;
     bool m_wasPlaying = false;

@@ -9,6 +9,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <utility>
 
 namespace AestraUI {
 
@@ -80,7 +81,7 @@ void chevron(NUIRenderer& r, const NUIRect& box, bool left, const NUIColor& c) {
 // its fold is open. Hover lightens the part under the pointer.
 void pickerPill(NUIRenderer& r, const NUIRect& prev, const NUIRect& name, const NUIRect& next, bool open, int hover) {
     const NUIRect pill{prev.x, prev.y, next.right() - prev.x, prev.height};
-    const float rad = Depth::Radius::pill(pill.height);
+    const float rad = Depth::Radius::button(pill.height);
     if (open)
         Depth::bed(r, pill, rad, Depth::Cut::Deep);
     else
@@ -223,6 +224,10 @@ NUIRect PluginPresetBar::controlRect(int which) const {
 
 int PluginPresetBar::chipCount() const { return m_session->canSaveToProject() ? 4 : 3; }
 
+PluginPresetBar::~PluginPresetBar() {
+    NUIComponent::hideRemoteTooltip(this);
+}
+
 void PluginPresetBar::setFilter(int f) {
     m_filter = std::clamp(f, 0, chipCount() - 1);
     m_scroll = 0;
@@ -339,7 +344,7 @@ void PluginPresetBar::render(NUIRenderer& r, const NUIRect& titleBar) {
     // Save
     // Save: a soft pill that sinks while its card is open (Design Spec, Button); no outline.
     if (m_popover == Popover::Save)
-        Depth::bed(r, l.save, Depth::Radius::pill(l.save.height), Depth::Cut::Deep);
+        Depth::bed(r, l.save, Depth::Radius::button(l.save.height), Depth::Cut::Deep);
     else
         EditorKit::drawPushButton(r, l.save, std::string(), m_hoverControl == 3);
     r.drawTextCentered("Save", l.save, 11.5f, c.text);
@@ -360,7 +365,7 @@ void PluginPresetBar::renderTwoRow(NUIRenderer& r, const NUIRect&) {
     // Save and ··· are soft pills (Design Spec, Button); Save sinks while its card is open, like the picker.
     auto button = [&](const NUIRect& rc, bool hover, bool open) {
         if (open)
-            Depth::bed(r, rc, Depth::Radius::pill(rc.height), Depth::Cut::Deep);
+            Depth::bed(r, rc, Depth::Radius::button(rc.height), Depth::Cut::Deep);
         else
             EditorKit::drawPushButton(r, rc, std::string(), hover);
     };
@@ -440,7 +445,7 @@ void PluginPresetBar::renderOverlay(NUIRenderer& r, const NUIRect& window) {
 
         // search
         const NUIRect search{p.x + kPad, p.y + kPad, p.width - 2.0f * kPad, kSearchH};
-        Depth::bed(r, search, Depth::Radius::pill(search.height), Depth::Cut::Shallow);
+        Depth::bed(r, search, Depth::Radius::button(search.height), Depth::Cut::Shallow);
         const float sy = r.calculateTextY(search, 12.0f);
         const auto rows = visibleRows();
         if (m_search.empty())
@@ -455,7 +460,7 @@ void PluginPresetBar::renderOverlay(NUIRenderer& r, const NUIRect& window) {
         for (int i = 0; i < chipCount(); ++i) {
             const NUIRect chip = filterChipRect(p, i);
             const bool on = m_filter == i;
-            if (on) r.fillRoundedRect(chip, kChipH * 0.5f, NUIThemeManager::getInstance().getColor("selected"));
+            if (on) r.fillRoundedRect(chip, Depth::Radius::button(kChipH), NUIThemeManager::getInstance().getColor("selected"));
             r.drawTextCentered(kFilterNames[i], chip, 11.0f, on ? labelOnSelected(c.text) : c.text2);
         }
 
@@ -508,10 +513,10 @@ void PluginPresetBar::renderOverlay(NUIRenderer& r, const NUIRect& window) {
         const float fy = r.calculateTextY(foot, 11.0f);
         std::string left;
         if (heard && *heard < all.size()) left = "Hearing " + all[*heard].name;
-        else left = "Arrows or hover to hear";
+        else left = "Up / Down or hover to hear";
         r.drawText(fit(r, left, 11.0f, p.width * 0.45f), {foot.x + 12.0f, fy}, 11.0f, c.text);
         const auto& before = m_session->current();
-        const std::string right = "Enter keep   Esc back to " + (before ? before->name : std::string("before"));
+        const std::string right = "Enter keeps \xC2\xB7 Esc goes back to " + (before ? before->name : std::string("before"));
         r.drawText(fit(r, right, 11.0f, p.width * 0.5f),
                    {foot.right() - 12.0f - std::min(p.width * 0.5f, r.measureText(right, 11.0f).width), fy}, 11.0f,
                    c.text2);
@@ -524,7 +529,7 @@ void PluginPresetBar::renderOverlay(NUIRenderer& r, const NUIRect& window) {
     Depth::floatingCard(r, p, kCardRadius, NUIThemeManager::getInstance().getColor("surfaceTertiary"));
     r.drawText("NAME", {p.x + kPad, p.y + kPad + 4.0f}, 10.0f, c.text2);
     const NUIRect field{p.x + kPad, p.y + kPad + 20.0f, p.width - 2.0f * kPad, 30.0f};
-    Depth::bed(r, field, Depth::Radius::pill(field.height), Depth::Cut::Shallow); // a Field: sunk, no outline
+    Depth::bed(r, field, Depth::Radius::button(field.height), Depth::Cut::Shallow); // a Field: sunk, no outline
     const float fy = r.calculateTextY(field, 13.0f);
     if (m_saveNameFresh && !m_saveName.empty()) {
         const float w = r.measureText(m_saveName, 13.0f).width;
@@ -642,6 +647,7 @@ bool PluginPresetBar::onMouseEvent(const NUIMouseEvent& e) {
     const bool onPower = m_twoRow && m_actions.setBypassed && l.power.contains(e.position);
     if (!frame.contains(e.position) && !onPower) {
         if (m_hoverControl != -1) m_hoverControl = -1;
+        NUIComponent::hideRemoteTooltip(this);
         return false;
     }
     m_hoverControl = l.prev.contains(e.position)   ? 0
@@ -652,6 +658,17 @@ bool PluginPresetBar::onMouseEvent(const NUIMouseEvent& e) {
                      : (m_twoRow && l.more.contains(e.position)) ? 6
                      : onPower ? 7
                                                    : -1;
+    if (e.button == NUIMouseButton::None) {
+        const auto [area, text] = m_hoverControl == 0   ? std::pair{l.prev, "Previous preset"}
+                                  : m_hoverControl == 1 ? std::pair{l.name, "Presets\nClick to browse and hear them"}
+                                  : m_hoverControl == 2 ? std::pair{l.next, "Next preset"}
+                                  : m_hoverControl == 3 ? std::pair{l.save, "Save\nKeeps these settings as a preset"}
+                                  : m_hoverControl == 4 ? std::pair{l.ab, "Compare\nSwitches between two versions of the settings"}
+                                  : m_hoverControl == 6 ? std::pair{l.more, "More"}
+                                  : m_hoverControl == 7 ? std::pair{l.power, "On or off\nOff lets the sound through untouched"}
+                                                        : std::pair{NUIRect{}, ""};
+        NUIComponent::showRemoteTooltip(text, area, this); // no text takes it away
+    }
     if (e.wheelDelta != 0.0f && (m_hoverControl == 1)) {
         m_session->step(e.wheelDelta > 0 ? -1 : 1);
         return true;

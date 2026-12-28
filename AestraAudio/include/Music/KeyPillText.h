@@ -22,6 +22,14 @@ inline std::string keyName(const ProjectHarmony& h) {
     return std::string(tonicName(h.soundingTonic())) + (h.minor ? " min" : " maj");
 }
 
+/**
+ * What the pill reads: the song's key, or "F min?" while Aestra is only guessing (FD-98: a guess never looks like a
+ * fact), or "No key" when there is nothing to go on.
+ */
+inline std::string keyPillText(const ProjectHarmony& song, const ProjectHarmony& guess) {
+    return song.hasKey() || !guess.hasKey() ? keyName(song) : keyName(guess) + "?";
+}
+
 /** "+3", "-2", or "" at zero: how far the song is moved from how it was written. */
 inline std::string transposeText(const ProjectHarmony& h) {
     if (h.transposeSemitones == 0)

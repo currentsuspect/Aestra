@@ -82,12 +82,11 @@ void AestraApp::confirmLeaveProject(const std::string& what, std::function<void(
         root->removeChild(dialog);
         root->addChild(dialog);
     }
-    const std::string name = m_documentState.displayName();
-    dialog->show("Unsaved Changes", "Save \"" + name + "\" before " + what + "?",
+    showUnsavedPrompt(*dialog, what,
                  [this, proceed = std::move(proceed)](Aestra::DialogResponse response) {
                      if (response == Aestra::DialogResponse::Save) {
-                         saveCurrentProject([proceed](bool saved) {
-                             if (saved) proceed();
+                         saveCurrentProject([this, proceed](bool saved) {
+                             if (savedEverything(saved)) proceed();
                          });
                      } else if (response == Aestra::DialogResponse::DontSave) {
                          proceed();
@@ -133,6 +132,28 @@ void AestraApp::createNewProject() {
     Log::info("New project created");
 }
 
+void AestraApp::sayWhatStillLoads() {
+    if (!m_content) return;
+    std::string first;
+    size_t count = 0;
+    for (const auto& plugin : ProjectSerializer::collectPluginStateTargets(m_content->getTrackManager())) {
+        if (plugin->isStillLoading() && count++ == 0) first = plugin->getInfo().name;
+    }
+    if (count == 1) m_content->showToast(first + " is still loading its sounds. It plays as soon as it is ready.");
+    if (count > 1) m_content->showToast(std::to_string(count) + " plugins are still loading their sounds. They play as soon as they are ready.");
+}
+
+bool AestraApp::savedEverything(bool saved) const {
+    // Save leaves the song marked as changed when it missed something, and says so: stay, or nobody reads it.
+    return saved && !(m_content && m_content->getTrackManager() && m_content->getTrackManager()->isModified());
+}
+
+bool AestraApp::sayNotSaved() {
+    m_content->showToast("Not saved. The last saved version is untouched. Check that the disk has room and the folder "
+                         "can be written to, or use Save as.");
+    return false;
+}
+
 ProjectSerializer::LoadResult AestraApp::openProjectFromPath(const std::string& path) {
     // Old session's keeper path: captured BEFORE the load, so discarded-take
     // cleanup (which runs only on a successful switch) keeps exactly the previous
@@ -143,6 +164,7 @@ ProjectSerializer::LoadResult AestraApp::openProjectFromPath(const std::string& 
     if (result.ok) {
         cleanupUnreferencedRecordings(oldKeeperPath);
         rememberRecentProject(path);
+        sayWhatStillLoads();
     } else {
         Log::error("Failed to load project: " + path + " (" + result.errorMessage + ")");
     }
@@ -167,8 +189,8 @@ void AestraApp::addOpenRecentMenu(AestraUI::NUIContextMenu& menu) {
         if (path.empty() || !std::filesystem::exists(path, ec))
             continue; // moved or deleted since: leave it out rather than offer a dead entry
         const std::filesystem::path p(path);
-        recent->addItem(p.stem().string() + "  \xc2\xb7  " + p.parent_path().filename().string(), [this, path]() {
-            confirmLeaveProject("opening another project", [this, path]() { openProjectFromPath(path); });
+        recent->addItem(p.stem().string() + " \xc2\xb7 " + p.parent_path().filename().string(), [this, path]() {
+            confirmLeaveProject("opening another project", [this, path]() { openProjectWithProgress(path); });
         });
         ++shown;
     }
@@ -183,50 +205,55 @@ void AestraApp::addOpenRecentMenu(AestraUI::NUIContextMenu& menu) {
             Preferences::instance().save();
         });
     }
-    menu.addSubmenu("Open Recent", recent);
+    menu.addSubmenu("Open recent", recent);
+    addDemoSongItem(menu);
 }
 
 // --- Timeline confirmations --------------------------------------------------
 
+/// The app's one way to ask before something destructive. Fails closed: with no dialog to ask in, the answer is no.
+Aestra::ConfirmationDialog* AestraApp::askFirst(const std::string& title, const std::string& message,
+                                                const std::string& confirmLabel, std::function<void(bool)> onResult) {
+    if (!onResult) return nullptr;
+    if (m_windowManager) ensureSettingsAndDialogs(); // the confirmation dialog is built with the others
+    auto dialog = m_windowManager ? m_windowManager->getConfirmationDialog() : nullptr;
+    if (!dialog) {
+        onResult(false);
+        return nullptr;
+    }
+    if (auto* root = m_windowManager->getRootComponent()) { // over everything, as requestClose's dialog is
+        dialog->setBounds(root->getBounds());
+        root->removeChild(dialog);
+        root->addChild(dialog);
+    }
+    dialog->showConfirm(title, message, confirmLabel,
+                        [onResult](Aestra::DialogResponse response) { onResult(response == Aestra::DialogResponse::Confirm); });
+    return dialog.get();
+}
+
 void AestraApp::wireTimelineConfirmations() {
-    auto tmUI = m_content ? m_content->getTrackManagerUI() : nullptr;
-    if (!tmUI) return;
-    tmUI->setOnConfirmDialogRequest([this](const std::string& title, const std::string& message,
-                                           const std::string& confirmLabel, std::function<void(bool)> onResult) {
-        if (!onResult) return;
-        if (m_windowManager) ensureSettingsAndDialogs(); // the confirmation dialog is built with the others
-        auto dialog = m_windowManager ? m_windowManager->getConfirmationDialog() : nullptr;
-        if (!dialog) {
-            onResult(false); // fail closed: a destructive action must not run without its confirmation surface
-            return;
-        }
-        if (auto* root = m_windowManager->getRootComponent()) { // over everything, as requestClose's dialog is
-            dialog->setBounds(root->getBounds());
-            root->removeChild(dialog);
-            root->addChild(dialog);
-        }
-        dialog->showConfirm(title, message, confirmLabel,
-                            [onResult](Aestra::DialogResponse response) { onResult(response == Aestra::DialogResponse::Confirm); });
-    });
+    const auto ask = [this](const std::string& title, const std::string& message, const std::string& confirmLabel,
+                            std::function<void(bool)> onResult) { askFirst(title, message, confirmLabel, std::move(onResult)); };
+    if (auto tmUI = m_content ? m_content->getTrackManagerUI() : nullptr) tmUI->setOnConfirmDialogRequest(ask);
+    if (auto mixer = m_content ? m_content->getMixerPanel() : nullptr) mixer->setOnConfirmDelete(ask);
 }
 
 void AestraApp::wireArsenalConfirmations() {
     auto panelBase = m_content ? m_content->sequencerWindowFor() : nullptr;
     auto panel = std::dynamic_pointer_cast<Aestra::Audio::ArsenalPanel>(panelBase);
     if (!panel) return;
-    panel->setOnConfirmDelete([this](const std::string& title, const std::string& message,
-                                     const std::string& confirmLabel, std::function<void(bool)> onResult) {
+    panel->setOnConfirmDelete([this](const std::string& title, const std::string& message, const std::string& confirmLabel,
+                                     std::function<void(bool)> onResult) { askFirst(title, message, confirmLabel, std::move(onResult)); });
+    panel->setOnConfirmPaste([this](const std::string& title, const std::string& message,
+                                    const std::string& confirmLabel, std::function<void(bool)> onResult) {
         if (!onResult) return;
-        if (m_windowManager) ensureSettingsAndDialogs();
-        auto dialog = m_windowManager ? m_windowManager->getConfirmationDialog() : nullptr;
-        if (!dialog) { onResult(false); return; }
-        if (auto* root = m_windowManager->getRootComponent()) {
-            dialog->setBounds(root->getBounds());
-            root->removeChild(dialog);
-            root->addChild(dialog);
-        }
-        dialog->showConfirm(title, message, confirmLabel,
-            [onResult](Aestra::DialogResponse response) { onResult(response == Aestra::DialogResponse::Confirm); });
+        if (!Preferences::instance().confirmArsenalPaste) { onResult(true); return; }
+        auto* dialog = askFirst(title, message, confirmLabel, std::move(onResult));
+        if (!dialog) return;
+        dialog->offerDontAskAgain([]() {
+            Preferences::instance().confirmArsenalPaste = false;
+            Preferences::instance().save();
+        });
     });
 }
 
@@ -236,12 +263,14 @@ void AestraApp::captureTimelineView(ProjectSerializer::UIState& state) const {
     auto timeline = m_content ? m_content->getTrackManagerUI() : nullptr;
     if (!timeline) return;
     state.trackHeight = timeline->defaultTrackHeight();
+    state.loop = {timeline->getLoopPreset(), timeline->getLoopStartBeat(), timeline->getLoopEndBeat()};
     state.trackHeights.assign(timeline->rowHeightOverrides().begin(), timeline->rowHeightOverrides().end());
 }
 
 void AestraApp::applyTimelineView(const ProjectSerializer::UIState& state) {
     auto timeline = m_content ? m_content->getTrackManagerUI() : nullptr;
     if (!timeline) return;
+    timeline->restoreLoop(state.loop.preset, state.loop.startBeat, state.loop.endBeat);
     if (state.trackHeight <= 0.0f) { // a file saved without heights opens at the default, not the last project's
         timeline->restoreTrackHeights(Aestra::Audio::TrackManagerUI::kDefaultTrackHeight, {});
         return;
@@ -253,34 +282,7 @@ void AestraApp::applyTimelineView(const ProjectSerializer::UIState& state) {
 
 // Save a Copy: the file picked gets the project as it is now, and the document stays where it was (same file, same
 // saved or unsaved state, same autosave). Choosing the open file itself is an ordinary Save.
-void AestraApp::saveProjectCopy() {
-    Aestra::IPlatformUtils::SaveFileDialogOptions options;
-    options.title = "Save a Copy";
-    options.filter =
-        std::string("Aestra Project\0*.aes\0All Files\0*.*\0", sizeof("Aestra Project\0*.aes\0All Files\0*.*\0") - 1);
-    const std::string current = m_documentState.canonicalPath();
-    if (!current.empty()) {
-        const std::filesystem::path p(current);
-        options.defaultPath = (p.parent_path() / (p.stem().string() + " copy.aes")).string();
-    }
-    options.defaultExtension = "aes";
-
-    const bool started =
-        pickFileAsync([options](Aestra::IPlatformUtils& utils) { return utils.saveFileDialog(options); },
-                      [this](const std::string& pickedPath) {
-                          if (pickedPath.empty())
-                              return;
-                          const bool ok = pickedPath == m_documentState.canonicalPath()
-                                              ? saveProject()
-                                              : saveProjectToPath(pickedPath, false);
-                          if (ok)
-                              Log::info("Project copy saved: " + pickedPath);
-                          else
-                              Log::warning("Could not save a copy to " + pickedPath);
-                      });
-    if (!started)
-        Log::warning("Cannot save a copy: a file picker is already open or the platform layer is unavailable");
-}
+// saveProjectCopy lives in FilePickerWiring.cpp with the other pickers.
 
 void AestraApp::registerMuseProjectVerbs(Aestra::Audio::MuseService& service) {
     const auto registerOrLog = [&service](HostVerbSpec spec, HostVerbHandler handler) {

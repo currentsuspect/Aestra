@@ -1,6 +1,9 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #pragma once
 
+#include <algorithm>
+#include "ClipJobUi.h"
+
 #include "MixerChannel.h"
 #include "ClipInstance.h"
 #include "PlaylistModel.h"
@@ -9,6 +12,7 @@
 #include "WaveformCache.h"
 #include "AutomationClipLayer.h"
 
+#include "../../AestraUI/Graphics/ButtonShape.h"
 #include "NUIComponent.h"
 #include "NUIContextMenu.h"
 #include "MusicHelpers.h"
@@ -16,6 +20,7 @@
 #include "NUIButton.h"
 #include "NUISlider.h"
 #include "NUIDragDrop.h"
+#include "Core/AutomationRef.h"
 #include <memory>
 #include <map>
 #include <unordered_map>
@@ -50,14 +55,22 @@ public:
     TrackUIComponent(PlaylistLaneID laneId, std::shared_ptr<MixerChannel> channel, TrackManager* trackManager = nullptr);
     ~TrackUIComponent() override;
 
+    /// Rows alive right now, across every manager (#673: a rebuild must leave no orphaned generation behind).
+    /// Rows are built and freed on the UI thread only.
+    static int liveInstanceCount() { return s_liveRows; }
+
     PlaylistLaneID getLaneId() const { return m_laneId; }
     /// Where the header draws the track's name (the timeline lays its rename field there).
     AestraUI::NUIRect getNameBounds() const { return m_nameLabel ? m_nameLabel->getBounds() : AestraUI::NUIRect{}; }
-    /// Show @p name (a rename, or its undo). Empty shows "Track", as a new row does.
-    void syncName(const std::string& name) {
-        const std::string shown = name.empty() ? "Track" : name;
-        if (m_nameLabel && m_nameLabel->getText() != shown) { m_nameLabel->setText(shown); repaint(); }
+    /// Where the row's first header button (M, S or R) starts: a rename field stops before it (owner, 13 Dec 2026).
+    float getControlsLeftEdge() const {
+        float edge = getBounds().right();
+        for (const auto* b : {m_muteButton.get(), m_soloButton.get(), m_recordButton.get()})
+            if (b && b->isVisible() && b->getBounds().width > 0.0f) edge = std::min(edge, b->getBounds().x);
+        return edge;
     }
+    /// Show @p name (a rename, or its undo). Empty shows "Track", as a new row does.
+    void syncName(const std::string& name); ///< a lane under a track shows which take it is
     std::shared_ptr<MixerChannel> getMixerChannel() const { return m_channel; }
     
     // Legacy mapping (for easier refactoring transition)
@@ -79,11 +92,20 @@ public:
     // V82-T1 (FD-50 board 8): a row of its own under the track that shows one automation curve, instead of the
     // old view that drew every curve over every track's clips. Same lane as the track row above it; it draws no
     // clips, and its header names the parameter (▾ switches it), shows its value at the playhead, and × hides it.
-    void setAutomationRow(AutomationTarget target, std::function<void(AutomationTarget)> onSwitch,
+    void setAutomationRow(const AutomationRef& target, std::function<void(const AutomationRef&)> onSwitch,
                           std::function<void()> onHide);
     bool isAutomationRow() const { return m_isAutomationRow; }
+    // Prompt 1 B/H: the point selection and selected automation clip of this
+    // lane, for the Delete/Escape keys TrackManagerUI routes here. Implementations
+    // in TrackUIComponentAutomationRow.cpp.
+    bool hasSelectedAutomationPoints() const;
+    /// Deletes the selected points (one undo step), else the selected
+    /// automation clip (one step). Selected points win over a selected clip.
+    bool deleteSelectedAutomation();
+    /// Clears the lane's point selection; true when anything was selected.
+    bool clearSelectedAutomationPoints();
     /// Called when the curve this lane edits changes (picked in the header, or a press on another curve's point).
-    void setOnEditedAutomationTargetChanged(std::function<void(AutomationTarget)> callback) {
+    void setOnEditedAutomationTargetChanged(std::function<void(const AutomationRef&)> callback) {
         m_onEditedAutomationTargetChanged = std::move(callback);
     }
     /// The track row marks a lane whose automation lane is hidden but still holds points (board 8).
@@ -116,10 +138,18 @@ public:
     
     // Callback for clip selection
     void setOnClipSelected(std::function<void(TrackUIComponent*, ClipInstanceID)> callback) { m_onClipSelectedCallback = callback; }
-    void setOnPatternClipOpenRequested(std::function<void(PatternID)> callback) { m_onPatternClipOpenRequested = std::move(callback); }
+    // The second argument is this clip's song start beat: the editor's song-mode mapping
+    // lands a scrub in the clip it was opened from when the playhead is elsewhere.
+    void setOnPatternClipOpenRequested(std::function<void(PatternID, double)> callback) {
+        m_onPatternClipOpenRequested = std::move(callback);
+    }
     void setOnAudioClipOpenRequested(std::function<void(ClipInstanceID)> callback) {
         m_onAudioClipOpenRequested = std::move(callback);
     }
+
+    /// FD-106: what each clip's long job (Denoise, Bounce) is doing, drawn as a thin fill along the clip's bottom edge.
+    void setClipJobStatus(std::function<ClipJobStatus(ClipInstanceID)> status) { m_clipJobStatus = std::move(status); }
+    void drawClipJobFills(AestraUI::NUIRenderer& renderer);
 
     // Callback for track selection
     void setOnTrackSelected(std::function<void(TrackUIComponent*, TrackSelectionIntent)> callback) {
@@ -135,7 +165,22 @@ public:
     
     // Selection state
     void setSelected(bool selected) { m_selected = selected; }
+    /// Draws inside `rect`, never outside the visible rows, and gives the rows' own clip back afterwards. The renderer
+    /// keeps one clip, not a stack: just clearing it let the rest of a half-scrolled row paint over the ruler.
+    struct RowsClip {
+        RowsClip(const TrackUIComponent& row, AestraUI::NUIRenderer& renderer, const AestraUI::NUIRect& rect);
+        ~RowsClip();
+        RowsClip(const RowsClip&) = delete;
+        RowsClip& operator=(const RowsClip&) = delete;
+        AestraUI::NUIRenderer& renderer;
+        AestraUI::NUIRect rows{}; ///< empty when the row stands alone (no timeline around it)
+    };
     bool isSelected() const { return m_selected; }
+    /// The S and O keys: flip the header button and run what its click runs, so the undo step is the same one.
+    bool isSoloToggled() const { return m_soloButton && m_soloButton->isToggled(); }
+    bool isArmToggled() const { return m_recordButton && m_recordButton->isToggled(); }
+    void toggleSoloFromKey() { if (m_soloButton) { m_soloButton->setToggled(!m_soloButton->isToggled()); onSoloToggled(); } }
+    void toggleArmFromKey() { if (m_recordButton) { m_recordButton->setToggled(!m_recordButton->isToggled()); onRecordToggled(); } }
     void setSelectedClipId(ClipInstanceID clipId) {
         if (m_selectedClipId != clipId) {
             m_selectedClipId = clipId;
@@ -177,7 +222,7 @@ public:
 
     // V8-A2: the curve automation edits on this lane. A press on another curve's
     // point makes that curve the edited one; the target picker (V8-A3) sets it.
-    void setEditedAutomationTarget(AutomationTarget target) {
+    void setEditedAutomationTarget(const AutomationRef& target) {
         m_automationTargetChosen = true;
         if (m_editedAutomationTarget != target) {
             m_editedAutomationTarget = target;
@@ -185,7 +230,7 @@ public:
             if (m_onEditedAutomationTargetChanged) m_onEditedAutomationTargetChanged(target);
         }
     }
-    AutomationTarget getEditedAutomationTarget() const { return m_editedAutomationTarget; }
+    const AutomationRef& getEditedAutomationTarget() const { return m_editedAutomationTarget; }
     bool hasChosenAutomationTarget() const { return m_automationTargetChosen; }
     
     // Timeline zoom settings
@@ -202,6 +247,7 @@ public:
     void setLoopRegion(double startBeat, double endBeat) { m_loopStartBeat = startBeat; m_loopEndBeat = endBeat; }
     
     // Automation State Query for Parent (Global Drag Handling)
+    bool isDraggingFade() const { return m_fadeDragHandle != FadeHandle::None; }
     bool isDraggingAutomation() const { return m_isDraggingPoint || m_clipLayer.isDragging(); }
     
     // Trim Edge Hover Query (for cursor icon)
@@ -230,15 +276,6 @@ public:
     ClipInstanceID splitTargetAt(const AestraUI::NUIPoint& point) const;
     /** @brief The colour this row paints @p clip in (its routed channel's colour, or its own). */
     AestraUI::NUIColor resolveClipDisplayColor(const ClipInstance& clip) const;
-
-    // Loading state for visual feedback
-    void setLoading(bool loading, float progress = 0.0f) { 
-        if (m_isLoading != loading || std::abs(m_loadProgress - progress) > 0.01f) {
-            m_isLoading = loading; 
-            m_loadProgress = progress; 
-            setDirty(true); 
-        } 
-    }
 
     // UI state update (public so parent can refresh after clearing solos)
     void updateUI();
@@ -270,9 +307,9 @@ private:
     bool m_isNestedLane = false; // Owned non-primary lane row (FD-14 §10 nesting)
     bool m_isAutomationRow = false; // V82-T1: the automation lane under a track (setAutomationRow)
     bool m_hasHiddenAutomation = false;
-    std::function<void(AutomationTarget)> m_onAutomationRowSwitch;
+    std::function<void(const AutomationRef&)> m_onAutomationRowSwitch;
     std::function<void()> m_onAutomationRowHide;
-    std::function<void(AutomationTarget)> m_onEditedAutomationTargetChanged;
+    std::function<void(const AutomationRef&)> m_onEditedAutomationTargetChanged;
     std::function<void()> m_onShowAutomation;
     AestraUI::NUIRect m_automationTargetRect; // header hit areas, set when the header is drawn
     AestraUI::NUIRect m_automationHideRect;
@@ -282,8 +319,6 @@ private:
     Aestra::Audio::TrackHeader::HeaderRowLayout m_headerLayout; // last computed header geometry
     std::function<void()> m_onExpandToggled;
     bool m_anyPlaylistLaneSoloed = false;
-    bool m_isLoading = false;
-    float m_loadProgress = 0.0f;
 
     
     // Callbacks
@@ -295,10 +330,12 @@ private:
     std::function<void(TrackUIComponent*, double)> m_onSplitRequestedCallback;
     std::function<void(TrackUIComponent*, ClipInstanceID)> m_onClipSelectedCallback;
     std::function<void(TrackUIComponent*, ClipInstanceID)> m_onClipSelectionAddCallback;
-    std::function<void(PatternID)> m_onPatternClipOpenRequested;
+    std::function<void(PatternID, double)> m_onPatternClipOpenRequested;
     std::function<void(ClipInstanceID)> m_onAudioClipOpenRequested;
+    std::function<ClipJobStatus(ClipInstanceID)> m_clipJobStatus;
     std::function<void(TrackUIComponent*, TrackSelectionIntent)> m_onTrackSelectedCallback;
     std::function<void()> m_onSendToAuditionCallback;
+    static inline int s_liveRows = 0; // #673 counter, see liveInstanceCount()
 
     
     
@@ -438,6 +475,7 @@ private:
     // no other caller can inherit a stale fade.
     struct WaveformFade {
         bool active = false;
+        float gain = 1.0f; // the clip's own gain (edits.gainLinear): the waveform is drawn at the level it sounds at (#827)
         float clipLeft = 0.0f;
         float clipRight = 0.0f;
         float fadeInPx = 0.0f;
@@ -447,15 +485,25 @@ private:
     };
     WaveformFade m_waveformFade{};
 
-    AutomationTarget m_editedAutomationTarget = AutomationTarget::Volume;
+    AutomationRef m_editedAutomationTarget;
     bool m_automationTargetChosen = false; // until then, a lane edits the curve it already has
     bool m_isDraggingPoint = false;
+    bool m_pressAddedPoint = false; ///< the last single press added a point, so its pair is not a reset
     int m_draggedPointIndex = -1;
     int m_draggedCurveIndex = -1;
     // Point position at drag start; a release that never moved the point
     // (simple click-select) must not dirty the project or rebuild the graph.
     double m_dragStartBeat = -1.0;
     float m_dragStartValue = -1.0f;
+    // Prompt 1 C/D: last pointer position (snapped) of the current point drag,
+    // so a group drag applies each move as a delta from it; and the Ctrl+drag
+    // marquee state (piano-roll rules: Ctrl+Shift extends the selection).
+    double m_dragLastBeat = -1.0;
+    float m_dragLastValue = -1.0f;
+    bool m_isMarqueeSelecting = false;
+    bool m_marqueeExtend = false;
+    AestraUI::NUIPoint m_marqueeStart;
+    AestraUI::NUIRect m_marqueeRect;
     /** @brief Lane's curves as they were when the current gesture began (V8-A1). */
     std::vector<AutomationCurve> m_automationCurvesBefore;
     AestraUI::NUIPoint m_lastAutomationMousePos;
@@ -501,12 +549,16 @@ private:
     void drawWaveformForClip(AestraUI::NUIRenderer& renderer, const AestraUI::NUIRect& bounds,
                               const ClipInstance& clip, float offsetRatio = 0.0f, float visibleRatio = 1.0f);
 
+    /// CE-2: a sliced clip drawn piece by piece (TrackUIComponentPieces.cpp). False when it is not sliced.
+    bool drawPiecesForClip(AestraUI::NUIRenderer& renderer, const AestraUI::NUIRect& bounds, const ClipInstance& clip,
+                           const ClipSource& source, const AudioPieceList& pieces, const AestraUI::NUIColor& tint,
+                           float offsetRatio, float visibleRatio);
     void generateWaveformCache(int width, int height);
 
     // Zoom-aware waveform drawing helpers
     void drawChannelWaveform(AestraUI::NUIRenderer& renderer, float x, float y, float w, float h,
                              const std::vector<Aestra::Audio::WaveformPeak>& peaks,
-                             const AestraUI::NUIColor& tint,
+                             const AestraUI::NUIColor& tint, bool selected, ///< the ink goes with the body it is on
                              const std::vector<Aestra::Audio::WaveformPeak>* peaksR = nullptr);
 
     // Deep-zoom helper: render finer than the peak cache's base mip level using the
@@ -521,6 +573,8 @@ private:
                                 const AestraUI::NUIRect& fullClipBounds, const ClipInstance& clip,
                                 bool seamLeft, bool seamRight);
     // Header scrim + label, drawn AFTER the waveform so it stays readable over it.
+    /// Where a clip's name must end (window x): its own end, or where a clip that overlaps it begins.
+    float clipLabelRight(const ClipInstance& clip) const;
     void drawSampleClipHeader(AestraUI::NUIRenderer& renderer, const AestraUI::NUIRect& clipBounds,
                               const ClipInstance& clip, bool seamLeft, bool seamRight);
 
@@ -574,6 +628,24 @@ private:
     bool handleAutomationRowHeaderMouse(const AestraUI::NUIMouseEvent& event);
     void hideTrackControlsForAutomationRow();
     void showAutomationTargetMenu(const AestraUI::NUIPoint& anchor);
+    // Prompt 1 A: right-click on a point. Delete / Select All / Straight /
+    // Smooth over the lane's selection, each edit one undo step. No "Set
+    // Value…": the codebase has no reusable numeric-entry popup for a point
+    // (faders/knobs double-click to their default; text inputs live in
+    // dialogs), so the item is left out rather than growing a bespoke field.
+    void showAutomationPointMenu(const AestraUI::NUIPoint& at, int curveIndex);
+    // Prompt 1 C/D, in TrackUIComponentAutomationRow.cpp (this cpp is at its
+    // file-size pin): the Ctrl+drag marquee and the group point drag.
+    bool handleAutomationMarqueeMouse(const AestraUI::NUIMouseEvent& event, PlaylistLane& lane,
+                                      const AestraUI::NUIRect& bounds, float gridStartX, bool pointHit);
+    bool dragAutomationPoint(AutomationCurve& curve, double snappedBeat, float value);
+    /// Double-click on a point: back to its target's neutral level (0 dB, centre pan), one undo step. False when the
+    /// first press of the pair is what made the point.
+    bool resetAutomationPoint(PlaylistLane& lane, int curveIndex, int pointIndex);
+    /// Ends any in-flight point drag/marquee without committing it (CR round
+    /// 1: a Delete mid-drag must not let the next move edit a shifted index).
+    void cancelAutomationPointDrag();
+    std::shared_ptr<AestraUI::NUIContextMenu> m_automationPointMenu;
     // Automation clips (V8-A7): glue to AutomationClipLayer, in TrackUIComponentAutomationClips.cpp.
     void renderAutomationClips(AestraUI::NUIRenderer& renderer, const AestraUI::NUIRect& bounds, float gridStartX,
                                int editedIndex);
@@ -593,7 +665,13 @@ private:
     bool handleMuteTool(const AestraUI::NUIMouseEvent& event);
     // Comping (TrackUIComponentComp.cpp, SPEC-022 CT-3): swipe a take onto the comp; the unused part of a take dims.
     bool isCompTakeLane() const;
+    bool silencedByComp() const;
     bool handleCompSwipe(const AestraUI::NUIMouseEvent& event);
+    /// A held fade grip hears every event first, until the button comes up, wherever the pointer is.
+    bool handleFadeDrag(const AestraUI::NUIMouseEvent& event);
+    /// A press on a fade handle: takes the drag, or on a double-click clears a set fade. False when no handle is there.
+    bool pressFadeHandle(const ClipInstanceID& clipId, const AestraUI::NUIRect& clipBounds, const AestraUI::NUIMouseEvent& event);
+    AestraUI::NUIColor headerInk(float alpha) const; ///< text on a selected header (its fill is the primary)
     double beatAtX(float x) const;
     bool compSpanForClick(double beat, bool wholeTake, double& start, double& end) const;
     void commitCompSpan(double start, double end);

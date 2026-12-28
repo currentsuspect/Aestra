@@ -5,6 +5,7 @@
 #include "AudioRT.h"
 #include "AudioTelemetry.h"
 #include "MidiInputService.h"
+#include "Plugin/PluginManager.h"
 #include "PreviewEngine.h"
 #include "TrackManager.h"
 #include "AestraPlatform.h"
@@ -103,6 +104,13 @@ const AudioDeviceInfo* choosePreferredInputDevice(const std::vector<AudioDeviceI
 
     return nullptr;
 }
+
+/// A plugin added or loaded from now on is set up for the rate and block size the engine runs at.
+void setNewPluginsUpFor(const AudioEngine& engine) {
+    auto& plugins = PluginManager::getInstance();
+    plugins.setDefaultSampleRate(static_cast<double>(engine.getSampleRate()));
+    plugins.setDefaultBlockSize(engine.getMaxBufferFrames());
+}
 }
 
 AestraAudioController::AestraAudioController() {
@@ -142,7 +150,9 @@ AestraAudioController::AestraAudioController() {
             return false;
         }
         m_streamConfig = actualConfig;
+        m_liveRate.store(actualConfig.sampleRate, std::memory_order_release);
         rateRollback.commit();
+        setNewPluginsUpFor(*m_audioEngine);
         return true;
     });
 
@@ -338,6 +348,12 @@ bool AestraAudioController::prepareDefaultStream(void* userData) {
         if (!outputDevice || outputDevice->maxOutputChannels == 0) {
             AudioDeviceInfo defaultOutput = m_audioManager->getDefaultOutputDevice();
             outputDevice = findDeviceById(devices, static_cast<int>(defaultOutput.id));
+            if (!outputDevice || outputDevice->name != defaultOutput.name) { // a device came or went since the list was made
+                const auto same = std::find_if(devices.begin(), devices.end(), [&](const auto& d) {
+                    return d.maxOutputChannels > 0 && d.name == defaultOutput.name;
+                });
+                outputDevice = same != devices.end() ? &*same : nullptr;
+            }
         }
         if (!outputDevice) {
             for (const auto& device : devices) {
@@ -366,6 +382,7 @@ bool AestraAudioController::prepareDefaultStream(void* userData) {
         // Configure audio stream
         AudioStreamConfig config;
         config.deviceId = outputDevice->id;
+        config.outputName = outputDevice->name;
         config.inputDeviceId = inputDevice ? inputDevice->id : outputDevice->id;
         // Apply the persisted rate/buffer if present. Absent means "no stored
         // intent", NOT "apply the default" — the two are indistinguishable
@@ -405,6 +422,7 @@ bool AestraAudioController::prepareDefaultStream(void* userData) {
         if (m_audioEngine) {
             m_audioEngine->setSampleRate(config.sampleRate);
             m_audioEngine->setBufferConfig(config.bufferSize, config.numOutputChannels);
+            setNewPluginsUpFor(*m_audioEngine);
             config.telemetry = &m_audioEngine->telemetry();
         }
 
@@ -414,6 +432,48 @@ bool AestraAudioController::prepareDefaultStream(void* userData) {
         Log::error("Exception while initializing audio: " + std::string(e.what()));
         return false;
     }
+}
+
+void AestraAudioController::tellProjectTheRate() {
+    m_projectRate = m_streamConfig.sampleRate;
+    m_liveRate.store(m_projectRate, std::memory_order_release);
+    if (auto content = m_content.lock()) {
+        if (auto tm = content->getTrackManager()) {
+            tm->setOutputSampleRate(static_cast<double>(m_streamConfig.sampleRate));
+            tm->setInputSampleRate(static_cast<double>(m_streamConfig.sampleRate));
+            tm->setInputChannelCount(m_streamConfig.numInputChannels);
+            // T-6: take placement pulls device latency live at commit through
+            // this provider, so buffer/device/rate reconfigures from any path
+            // (including settings-page direct manager calls that bypass this
+            // function) are always reflected. Pushing values here instead went
+            // stale on exactly those paths.
+            tm->setRecordLatencyProvider([manager = m_audioManager.get()](double& inMs, double& outMs) {
+                if (manager) {
+                    manager->getLatencyCompensationValues(inMs, outMs);
+                }
+            });
+            tm->publishInputMonitoringSnapshot();
+            Log::info("AestraAudioController: Updated TrackManager Sample Rate to " + std::to_string(m_streamConfig.sampleRate));
+        }
+        if (auto pe = content->getPreviewEngine()) {
+            pe->setOutputSampleRate(static_cast<double>(m_streamConfig.sampleRate));
+        }
+    }
+}
+
+void AestraAudioController::followLiveRate() {
+    if (m_projectRate == 0 || m_liveRate.load(std::memory_order_acquire) == m_projectRate) return; // 0: startStream() is yet to
+    tellProjectTheRate();
+    auto content = m_content.lock();
+    auto tm = content ? content->getTrackManager() : nullptr;
+    if (!tm || !m_audioEngine) return;
+    // Here and not in the reopen hook: that one can run on the device monitor's thread, and the project's plugins belong
+    // to this one. No callback may be playing them while they are set up again.
+    const bool wasRunning = content->pauseStreamForRender();
+    m_audioEngine->preparePluginsOf(*tm);
+    content->resumeStreamAfterRender(wasRunning);
+    // Where every clip starts and ends was worked out in samples of the old rate.
+    tm->requestAudioGraphRebuild();
 }
 
 bool AestraAudioController::startStream() {
@@ -444,7 +504,11 @@ bool AestraAudioController::startStream() {
     if (m_audioEngine) {
         m_audioEngine->setSampleRate(m_streamConfig.sampleRate);
         m_audioEngine->setBufferConfig(m_streamConfig.bufferSize, m_streamConfig.numOutputChannels);
-        
+        setNewPluginsUpFor(*m_audioEngine);
+        // A song opened at launch loaded its plugins before the stream was there to ask.
+        if (auto content = m_content.lock())
+            if (auto tm = content->getTrackManager()) m_audioEngine->preparePluginsOf(*tm);
+
         // Live playback parks a play start until its notes are queued (sample-accurate starts).
         m_audioEngine->setHoldStartForSchedule(true);
         // Register input callback wrapper
@@ -485,29 +549,7 @@ bool AestraAudioController::startStream() {
         if (m_audioEngine->getBPM() <= 0.0f) m_audioEngine->setBPM(120.0f); // keep a loaded project's tempo (stream opens after a launch-time load)
     }
 
-    // [FIX] Update Content Managers to ensure AudioGraph is rebuilt with correct rate!
-    if (auto content = m_content.lock()) {
-        if (auto tm = content->getTrackManager()) {
-            tm->setOutputSampleRate(static_cast<double>(m_streamConfig.sampleRate));
-            tm->setInputSampleRate(static_cast<double>(m_streamConfig.sampleRate));
-            tm->setInputChannelCount(m_streamConfig.numInputChannels);
-            // T-6: take placement pulls device latency live at commit through
-            // this provider, so buffer/device/rate reconfigures from any path
-            // (including settings-page direct manager calls that bypass this
-            // function) are always reflected. Pushing values here instead went
-            // stale on exactly those paths.
-            tm->setRecordLatencyProvider([manager = m_audioManager.get()](double& inMs, double& outMs) {
-                if (manager) {
-                    manager->getLatencyCompensationValues(inMs, outMs);
-                }
-            });
-            tm->publishInputMonitoringSnapshot();
-            Log::info("AestraAudioController: Updated TrackManager Sample Rate to " + std::to_string(m_streamConfig.sampleRate));
-        }
-        if (auto pe = content->getPreviewEngine()) {
-            pe->setOutputSampleRate(static_cast<double>(m_streamConfig.sampleRate));
-        }
-    }
+    tellProjectTheRate();
 
     m_audioManager->setAutoBufferScaling(true, 5);
 
@@ -541,6 +583,7 @@ void AestraAudioController::stopStream() {
 void AestraAudioController::closeStream() {
     waitForDeferredOpen(); // never close under an open still in flight
     if (m_audioManager) m_audioManager->closeStream();
+    m_isAudioRunning = false; // or the next startStream() does nothing: "Test sound" ended in silence
     m_rtTrackManager.store(nullptr, std::memory_order_release);
     m_rtPreviewEngine.store(nullptr, std::memory_order_release);
     m_rtContent.store(nullptr, std::memory_order_release);

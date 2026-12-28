@@ -191,6 +191,11 @@ std::optional<std::string> handleHistoryVerbs(const RequestContext& ctx, const R
                 return failBatch("validation_error",
                                  prefix + "only mutation verbs are allowed in a batch");
             }
+            if (ctx.hasDeferredVerb && (*ctx.hasDeferredVerb)(subVerb)) {
+                return failBatch("validation_error",
+                                 prefix + subVerb +
+                                     " cannot run inside a batch here (it runs off the UI thread); send it separately");
+            }
 
             std::unordered_map<std::string, std::string> flags;
             if (item.has("args")) {

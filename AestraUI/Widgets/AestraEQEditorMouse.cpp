@@ -25,6 +25,43 @@ namespace {
 constexpr uint32_t kInspectorKnobBase = 0x4000u;
 } // namespace
 
+void AestraEQEditor::collectHints(std::vector<Hint>& hints) const {
+    if (m_lookMenu != LookMenu::None || m_typeMenuBand >= 0 || m_stereoMenuBand >= 0 || bandMenuOpen()) return;
+    const auto what = [](Knob knob) -> const char* {
+        switch (knob) {
+        case Knob::Freq: return "Frequency\nWhere this band works; double-click the number to type";
+        case Knob::Gain: return "Gain\nLouder or quieter here";
+        case Knob::Q: return "Width\nNarrow for one spot, wide for a gentle change";
+        case Knob::Type: return "Shape\nBell, shelf, cut and more";
+        case Knob::Stereo: return "Stereo\nBoth sides, only the middle, or only the sides";
+        case Knob::Enable: return "On or off\nThis band only";
+        case Knob::DynamicEnable: return "Dynamic\nThe band moves with the sound";
+        case Knob::Threshold: return "Threshold\nHow loud the sound must be before the band moves";
+        case Knob::Attack: return "Attack\nHow fast the band moves";
+        case Knob::Release: return "Release\nHow fast it moves back";
+        case Knob::Knee: return "Knee\nHow gently it starts";
+        case Knob::Range: return "Range\nHow far the band may move";
+        case Knob::Slope: return "Slope\nHow steep the cut is";
+        case Knob::SidechainLink: return "Link\nListens at the band's own frequency";
+        case Knob::None: break;
+        }
+        return nullptr;
+    };
+    if (m_selectedBand >= 0)
+        for (const auto& item : m_inspectorItems)
+            if (const char* text = what(item.knob)) hints.push_back({item.rect, text});
+    hints.push_back({m_analyzerSegRect, "Analyzer\nOff, or draw the sound before or after the EQ"});
+    hints.push_back({m_curveScaleRect, "Range\nHow many dB the graph shows"});
+    hints.push_back({m_polarityRect, "Polarity\nTurns the wave upside down"});
+    hints.push_back({m_outputSlider.rect, "Output\nThe level after the EQ"});
+    const auto eq = std::dynamic_pointer_cast<Aestra::Audio::Plugins::AestraEQ>(m_instance);
+    if (eq && eq->findNextAvailableDynamicBandSlot() >= 0) // full: the button is not drawn
+        hints.push_back({m_addBandRect, "Add a band\nOr click an empty spot on the graph"});
+    if (m_selectedBand >= 0) hints.push_back({m_viewSegRect, "Static or Dynamic\nShow the settings of this band, or how it reacts to the sound"});
+    for (size_t i = 0; i < m_tabRects.size() && i < m_bands.size(); ++i)
+        hints.push_back({m_tabRects[i], "Band\nClick to pick it, double-click to turn it on or off"});
+}
+
 bool AestraEQEditor::onMouseEvent(const NUIMouseEvent& event) {
     if (!isVisible())
         return false;
@@ -91,6 +128,7 @@ bool AestraEQEditor::handleRightClickActions(const NUIMouseEvent& event) {
     m_graphCursorVisible = false; // a menu is opening; the add preview would sit under it
     setDirty(true);
 
+    if (knobMenuAt(event, m_outputSlider.rect, EQ::kParamOutputGain)) return true;
     if (m_outputSlider.rect.contains(event.position)) {
         resetParameterToDefault(EQ::kParamOutputGain);
         return true;
@@ -108,6 +146,14 @@ bool AestraEQEditor::handleRightClickActions(const NUIMouseEvent& event) {
     }
     for (const auto& item : m_inspectorItems) {
         if (item.rect.contains(event.position) && m_selectedBand >= 0) {
+            // The first bands' knobs are parameters; an added band's live in the plugin's state, with nothing to automate.
+            const auto& band = m_bands[static_cast<size_t>(m_selectedBand)];
+            const int id = !band.legacySlot            ? -1
+                           : item.knob == Knob::Freq   ? static_cast<int>(band.freqId)
+                           : item.knob == Knob::Gain   ? static_cast<int>(band.gainId)
+                           : item.knob == Knob::Q      ? static_cast<int>(band.qId)
+                                                       : -1;
+            if (id >= 0 && knobMenuAt(event, item.rect, static_cast<uint32_t>(id))) return true;
             openBandContextMenu(m_selectedBand, event.position);
             return true;
         }
@@ -143,25 +189,6 @@ bool AestraEQEditor::handleOpenMenusClick(const NUIMouseEvent& event) {
         setDirty(true);
         return true; // a press outside an open list only closes it
     }
-    if (m_bandContextMenuBand >= 0 && event.pressed && event.button == NUIMouseButton::Left) {
-        static constexpr BandMenuAction kActions[] = {BandMenuAction::Reset,         BandMenuAction::InvertGain,
-                                                      BandMenuAction::ToggleDynamic, BandMenuAction::SplitLR,
-                                                      BandMenuAction::SplitMS,       BandMenuAction::Copy,
-                                                      BandMenuAction::Paste,         BandMenuAction::Duplicate,
-                                                      BandMenuAction::Delete,        BandMenuAction::ClearAll};
-        static_assert(std::size(kActions) == std::tuple_size_v<decltype(m_bandContextOptionRects)>,
-                      "Band context click actions must match rendered option rows");
-        for (size_t i = 0; i < m_bandContextOptionRects.size(); ++i) {
-            if (m_bandContextOptionRects[i].contains(event.position)) {
-                applyBandContextAction(kActions[i]);
-                return true;
-            }
-        }
-        if (!m_bandContextMenuRect.contains(event.position)) {
-            closeBandContextMenu();
-        }
-    }
-
     if (m_typeMenuBand >= 0 && event.pressed && event.button == NUIMouseButton::Left) {
         for (size_t i = 0; i < m_typeOptionRects.size(); ++i) {
             if (m_typeOptionRects[i].contains(event.position)) {
@@ -403,7 +430,7 @@ void AestraEQEditor::handleHoverUpdate(const NUIMouseEvent& event) {
     const int graphIdx = detectorIdx >= 0 ? -1 : hitTestGraphNode(event.position.x, event.position.y);
     const auto inner = graphInnerBounds(m_graphBounds);
     const bool menuOpen = m_lookMenu != LookMenu::None || m_typeMenuBand >= 0 || m_stereoMenuBand >= 0 ||
-                          m_bandContextMenuBand >= 0;
+                          bandMenuOpen();
     m_graphCursorVisible = !menuOpen && inner.contains(event.position) && graphIdx < 0 && detectorIdx < 0;
     m_graphCursorPoint = event.position;
     m_hoveredBand = graphIdx;
@@ -415,7 +442,6 @@ void AestraEQEditor::handleHoverUpdate(const NUIMouseEvent& event) {
     };
     m_hoveredTypeOption = m_typeMenuBand >= 0 ? rowUnder(m_typeOptionRects) : -1;
     m_hoveredStereoOption = m_stereoMenuBand >= 0 ? rowUnder(m_stereoOptionRects) : -1;
-    m_hoveredBandContextOption = m_bandContextMenuBand >= 0 ? rowUnder(m_bandContextOptionRects) : -1;
 }
 
 } // namespace AestraUI

@@ -32,6 +32,15 @@ class Target : public NUIComponent, public IDropTarget {
 public:
     explicit Target(std::string name) : name_(std::move(name)) { setId(name_); }
     int drops = 0;
+    int another = 0;
+    bool hasRoomForMore = false;
+    std::optional<DropResult> onDropAnother(const DragData&, const NUIPoint&, int) override {
+        if (!hasRoomForMore) return std::nullopt;
+        ++another;
+        DropResult r;
+        r.accepted = true;
+        return r;
+    }
     DropFeedback onDragEnter(const DragData&, const NUIPoint&) override { return DropFeedback::Copy; }
     DropFeedback onDragOver(const DragData&, const NUIPoint&) override { return DropFeedback::Copy; }
     void onDragLeave() override {}
@@ -263,8 +272,31 @@ void testTargetsOutsideTheTreeKeepRegistrationOrder() {
 
 } // namespace
 
+// Files let go over the window by the file manager land like a sound dragged from Aestra's own browser (owner, 27 Dec 2026).
+void testFilesFromOutside() {
+    std::cout << "Files from another program\n";
+    auto& dnd = NUIDragDropManager::getInstance();
+    {
+        Rig r;
+        r.arsenal->hasRoomForMore = true;
+        check(dnd.dropFiles({r.data}, {300, 150}) == 1 && r.row->drops == 1 && r.total() == 1, "one file lands on the row under the pointer");
+        check(dnd.dropFiles({r.data, r.data, r.data}, {300, 150}) == 3 && r.row->drops == 2 && r.arsenal->another == 2,
+              "of three, the row takes the first and the panel around it finds places for the others");
+        check(!dnd.isDragging(), "no drag is left behind");
+    }
+    {
+        Rig r;
+        r.timeline->hasRoomForMore = true;
+        check(dnd.dropFiles({r.data, r.data}, {1000, 300}) == 2 && r.timeline->drops == 1 && r.timeline->another == 1, "the timeline places each itself");
+        check(dnd.dropFiles({r.data, r.data}, {300, 150}) == 1 && r.row->drops == 1, "with no room for more, one lands and none is replaced");
+        check(dnd.dropFiles({r.data}, {5000, 5000}) == 0, "over nothing, nothing lands");
+        check(dnd.dropFiles({}, {300, 150}) == 0, "and an empty drop is no drop");
+    }
+}
+
 int main() {
     std::cout << "DropTargetZOrderTest\n";
+    testFilesFromOutside();
     testPanelOverTimeline();
     testRowInsidePanel();
     testUncoveredTimeline();

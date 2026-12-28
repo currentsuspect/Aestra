@@ -1,5 +1,8 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #include "PatternBrowserPanel.h"
+#include "../../AestraUI/Core/NUIAppIcons.h"
+#include "../../AestraUI/Graphics/ButtonShape.h"
+#include "../Components/TextFit.h"
 #include "../AestraUI/Core/NUIWheel.h"
 #include "TrackManager.h"
 #include "../AestraUI/Core/NUIThemeSystem.h"
@@ -81,34 +84,13 @@ int compareNaturalNames(const std::string& lhs, const std::string& rhs) {
 } // namespace
 
 namespace {
-AestraUI::NUIComponent* getRootComponent(AestraUI::NUIComponent* component) {
-    AestraUI::NUIComponent* root = component;
-    while (root && root->getParent()) {
-        root = root->getParent();
-    }
-    return root;
-}
-
 void detachContextMenu(const std::shared_ptr<AestraUI::NUIContextMenu>& menu) {
-    if (!menu) return;
-    if (auto* parent = menu->getParent()) {
-        parent->removeChild(menu);
-    }
+    AestraUI::NUIContextMenu::detach(menu);
 }
 
-void attachAndShowContextMenu(AestraUI::NUIComponent* owner,
-                              const std::shared_ptr<AestraUI::NUIContextMenu>& menu,
+void attachAndShowContextMenu(AestraUI::NUIComponent* owner, const std::shared_ptr<AestraUI::NUIContextMenu>& menu,
                               const AestraUI::NUIPoint& position) {
-    if (!owner || !menu) return;
-    AestraUI::NUIComponent* root = getRootComponent(owner);
-    if (!root) root = owner;
-    root->addChild(menu);
-    // The menu lives on the root, so it outlives `owner`; bind the owner so the
-    // menu drops its (owner-capturing) callbacks if the owner is destroyed
-    // while the menu is still up.
-    menu->setOwner(owner->weak_from_this());
-    menu->showAt(position);
-    root->repaint();
+    AestraUI::NUIContextMenu::attachAndShow(owner, menu, position); // the kit's one way to pop a menu
 }
 
 constexpr float kCardInsetX = 4.0f;
@@ -175,48 +157,51 @@ PatternBrowserPanel::PatternBrowserPanel(TrackManager* trackManager)
     m_trashIcon->setColor(themeManager.getColor("error").withAlpha(0.9f));
     
     m_midiIcon = std::make_shared<AestraUI::NUIIcon>();
-    const char* midiSvg = R"(<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>)";
+    const char* midiSvg = AestraUI::Icons::kSounds;
     m_midiIcon->loadSVG(midiSvg);
     m_midiIcon->setIconSize(16, 16);
     m_midiIcon->setColor(m_selectedColor);
     
     m_audioIcon = std::make_shared<AestraUI::NUIIcon>();
-    const char* audioSvg = R"(<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h3l3-6 4 12 4-8 3 4h3"/></svg>)";
+    const char* audioSvg = AestraUI::Icons::kSamples;
     m_audioIcon->loadSVG(audioSvg);
     m_audioIcon->setIconSize(16, 16);
     m_audioIcon->setColor(m_selectedColor);
 
     m_playIcon = std::make_shared<AestraUI::NUIIcon>();
-    const char* playSvg = R"(<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>)";
+    const char* playSvg = AestraUI::Icons::kPlay;
     m_playIcon->loadSVG(playSvg);
     m_playIcon->setIconSize(10, 10);
     m_playIcon->setColor(themeManager.getColor("textPrimary").withAlpha(0.92f));
     
     // Create icon-based buttons
     m_createButton = std::make_shared<AestraUI::NUIButton>("");
+    m_createButton->setTooltip("New pattern");
     m_createButton->setOnClick([this]() {
         if (m_trackManager) {
             MidiPayload payload;
             auto id = m_trackManager->getPatternManager().createMidiPattern("New Pattern", 8.0, payload);
             refreshPatterns();
-            m_selectedPatternId = id;
             if (m_onPatternSelected) m_onPatternSelected(id);
+            pickPattern(id, Aestra::Reason::Command);
         }
     });
     addChild(m_createButton);
     
     m_duplicateButton = std::make_shared<AestraUI::NUIButton>("");
+    m_duplicateButton->setTooltip("Duplicate pattern");
     m_duplicateButton->setOnClick([this]() {
         if (m_trackManager && m_selectedPatternId.isValid()) {
             auto id = m_trackManager->getPatternManager().clonePattern(m_selectedPatternId);
             refreshPatterns();
-            m_selectedPatternId = id;
             if (m_onPatternSelected) m_onPatternSelected(id);
+            pickPattern(id, Aestra::Reason::Command);
         }
     });
     addChild(m_duplicateButton);
     
     m_deleteButton = std::make_shared<AestraUI::NUIButton>("");
+    m_deleteButton->setTooltip("Delete pattern");
     m_deleteButton->setOnClick([this]() {
         if (m_trackManager && m_selectedPatternId.isValid()) {
              // Safety Check: Is it used?
@@ -227,6 +212,7 @@ PatternBrowserPanel::PatternBrowserPanel(TrackManager* trackManager)
 
             m_trackManager->getPatternManager().removePattern(m_selectedPatternId);
             m_selectedPatternId = PatternID();
+            pushSelection(Aestra::Reason::Command);  // no stale id survives the delete
             refreshPatterns();
         }
     });
@@ -312,11 +298,17 @@ void PatternBrowserPanel::refreshPatterns() {
 }
 
 void PatternBrowserPanel::setSelectedPatternId(Aestra::Audio::PatternID patternId, bool notify) {
-    m_selectedPatternId = patternId;
-    setDirty(true);
-    if (notify && m_onPatternSelected && patternId.isValid()) {
-        m_onPatternSelected(patternId);
+    if (notify) {  // a pick: other views follow, then this panel holds the one selection
+        if (m_onPatternSelected && patternId.isValid()) m_onPatternSelected(patternId);
+        pickPattern(patternId, Aestra::Reason::Command);
+        return;
     }
+    const bool hasModel = m_selectionModel && m_selectionModel->active();
+    const bool ours = hasModel && m_selectionModel->active()->surface == Aestra::SelectionSurface::PatternsPanel;
+    if (hasModel && !ours) return;  // a mirror never shows beside another surface's selection
+    m_selectedPatternId = patternId;
+    if (ours) pushSelection(Aestra::Reason::Programmatic);
+    setDirty(true);
 }
 
 bool PatternBrowserPanel::isClipBinEmpty() const {
@@ -732,8 +724,9 @@ void PatternBrowserPanel::renderPatternItem(AestraUI::NUIRenderer& renderer, con
     }
 
     // Name
-    renderer.drawText(entry.name, AestraUI::NUIPoint(cardRect.x + 34.0f, cardRect.y + 8.5f),
-                      themeProps.fontSizeXS, theme.getColor("textPrimary").withAlpha(0.90f));
+    const float nameRoom = cardRect.width - 34.0f - 56.0f - 8.0f; // up to the length, with a gap
+    renderer.drawText(AestraUI::ellipsizeEnd(renderer, entry.name, themeProps.fontSizeXS, nameRoom),
+                      AestraUI::NUIPoint(cardRect.x + 34.0f, cardRect.y + 8.5f), themeProps.fontSizeXS, theme.getColor("textPrimary").withAlpha(0.90f));
 
     std::stringstream ss;
     ss << std::fixed << std::setprecision(1) << entry.lengthBeats << "b";
@@ -748,8 +741,8 @@ void PatternBrowserPanel::renderPatternItem(AestraUI::NUIRenderer& renderer, con
 
     if (hovered && m_playIcon) {
         const AestraUI::NUIRect playButton = computePlayButtonRect(cardRect);
-        renderer.fillRoundedRect(playButton, themeProps.radiusM, theme.getColor("controlBackground").withAlpha(0.80f));
-        renderer.strokeRoundedRect(playButton, themeProps.radiusM, 1.0f, theme.getColor("borderSubtle").withAlpha(0.38f));
+        renderer.fillRoundedRect(playButton, AestraUI::buttonRadius(playButton.height), theme.getColor("controlBackground").withAlpha(0.80f));
+        renderer.strokeRoundedRect(playButton, AestraUI::buttonRadius(playButton.height), 1.0f, theme.getColor("borderSubtle").withAlpha(0.38f));
         m_playIcon->setBounds(AestraUI::NUIRect(playButton.x + 3.5f, playButton.y + 3.0f, 10.0f, 10.0f));
         m_playIcon->setColor(theme.getColor("textPrimary").withAlpha(0.92f));
         m_playIcon->onRender(renderer);
@@ -808,16 +801,17 @@ bool PatternBrowserPanel::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
                     bool isDoubleClick = (m_lastClickedPatternId == pattern.id) &&
                                          (currentTime - m_lastClickTime < 0.4);
 
-                    m_selectedPatternId = pattern.id;
-                    if (m_onPatternSelected) m_onPatternSelected(m_selectedPatternId);
+                    // The callback may move other views; the pick then takes the one selection (no linked selection).
+                    if (m_onPatternSelected) m_onPatternSelected(pattern.id);
+                    pickPattern(pattern.id, Aestra::Reason::Click);
 
                     if (isDoubleClick) {
-                        if (m_onPatternDoubleClick) m_onPatternDoubleClick(m_selectedPatternId);
+                        if (m_onPatternDoubleClick) m_onPatternDoubleClick(pattern.id);
                         m_dragPotential = false;
                     } else {
                         m_dragPotential = true;
                         m_dragStartPos = event.position;
-                        m_dragPatternId = m_selectedPatternId;
+                        m_dragPatternId = pattern.id;
                         m_dragClipId = ClipSourceID{};
                     }
 
@@ -829,7 +823,7 @@ bool PatternBrowserPanel::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
                 }
 
                 if (event.pressed && event.button == AestraUI::NUIMouseButton::Right) {
-                    m_selectedPatternId = pattern.id;
+                    pickPattern(pattern.id, Aestra::Reason::Click);
                     showPatternContextMenu(pattern, event.position);
                     repaint();
                     return true;
@@ -892,10 +886,10 @@ bool PatternBrowserPanel::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
                     bool isDoubleClick = (m_lastClickedClipId == clip.id) &&
                                          (currentTime - m_lastClickTime < 0.4);
 
-                    m_selectedClipId = clip.id;
+                    pickClip(clip.id, Aestra::Reason::Click);
                     m_dragPotential = !isDoubleClick;
                     m_dragStartPos = event.position;
-                    m_dragClipId = m_selectedClipId;
+                    m_dragClipId = clip.id;
                     m_dragPatternId = PatternID{};
                     m_lastClickTime = currentTime;
                     m_lastClickedClipId = clip.id;
@@ -904,7 +898,7 @@ bool PatternBrowserPanel::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
                 }
 
                 if (event.pressed && event.button == AestraUI::NUIMouseButton::Right) {
-                    m_selectedClipId = clip.id;
+                    pickClip(clip.id, Aestra::Reason::Click);
                     showClipContextMenu(clip, event.position);
                     repaint();
                     return true;
@@ -1039,8 +1033,8 @@ void PatternBrowserPanel::renderClipItem(AestraUI::NUIRenderer& renderer, const 
 
     if (hovered && m_playIcon) {
         const AestraUI::NUIRect playButton = computePlayButtonRect(cardRect);
-        renderer.fillRoundedRect(playButton, themeProps.radiusM, theme.getColor("controlBackground").withAlpha(0.80f));
-        renderer.strokeRoundedRect(playButton, themeProps.radiusM, 1.0f, theme.getColor("borderSubtle").withAlpha(0.38f));
+        renderer.fillRoundedRect(playButton, AestraUI::buttonRadius(playButton.height), theme.getColor("controlBackground").withAlpha(0.80f));
+        renderer.strokeRoundedRect(playButton, AestraUI::buttonRadius(playButton.height), 1.0f, theme.getColor("borderSubtle").withAlpha(0.38f));
         m_playIcon->setBounds(AestraUI::NUIRect(playButton.x + 3.5f, playButton.y + 3.0f, 10.0f, 10.0f));
         m_playIcon->setColor(theme.getColor("textPrimary").withAlpha(0.92f));
         m_playIcon->onRender(renderer);
@@ -1197,6 +1191,7 @@ void PatternBrowserPanel::showClipContextMenu(const ClipEntry& entry, const Aest
         m_removedClipSourceIds.insert(sourceId.value);
         if (m_selectedClipId == sourceId) {
             m_selectedClipId = ClipSourceID{};
+            pushSelection(Aestra::Reason::Command);
         }
         refreshClips();
         repaint();
@@ -1234,6 +1229,7 @@ void PatternBrowserPanel::showPatternContextMenu(const PatternEntry& entry, cons
         m_removedPatternIds.insert(patternId.value);
         if (m_selectedPatternId == patternId) {
             m_selectedPatternId = PatternID{};
+            pushSelection(Aestra::Reason::Command);
         }
         refreshPatterns();
         repaint();
@@ -1242,6 +1238,64 @@ void PatternBrowserPanel::showPatternContextMenu(const PatternEntry& entry, cons
         Aestra::Log::warning("Show in file browser is unavailable for pattern entries.");
     });
     attachAndShowContextMenu(this, m_patternContextMenu, position);
+}
+
+// Selection System Spec slice 3: a pattern or clip picked here is the one selection; selecting anywhere else clears
+// it. Patterns and clips share the surface, so a clip's key carries kClipKeyBit and a pick of one clears the other.
+void PatternBrowserPanel::setSelectionModel(Aestra::SelectionModel* model) {
+    if (model == m_selectionModel) return;
+    m_selectionSub.reset();
+    m_selectionModel = model;
+    if (!m_selectionModel) return;
+    m_selectionSub = m_selectionModel->subscribe([this](const Aestra::SelectionChange& c) { onSelectionModelChanged(&c); });
+    onSelectionModelChanged(nullptr);
+}
+
+void PatternBrowserPanel::pickPattern(PatternID id, Aestra::Reason reason) {
+    m_selectedPatternId = id;
+    m_selectedClipId = ClipSourceID{};
+    pushSelection(reason);
+    setDirty(true);
+}
+
+void PatternBrowserPanel::pickClip(ClipSourceID id, Aestra::Reason reason) {
+    m_selectedClipId = id;
+    m_selectedPatternId = PatternID{};
+    pushSelection(reason);
+    setDirty(true);
+}
+
+void PatternBrowserPanel::pushSelection(Aestra::Reason reason) {
+    if (!m_selectionModel) return;
+    const uint64_t id = m_selectedClipId.isValid() ? clipSelectionKey(m_selectedClipId)
+                                                   : patternSelectionKey(m_selectedPatternId);
+    const auto& active = m_selectionModel->active();
+    m_pushingSelection = true;
+    if (id != 0) {
+        m_selectionModel->select(Aestra::SelectionSurface::PatternsPanel, {id}, Aestra::SelectMode::Replace, reason);
+    } else if (active && active->surface == Aestra::SelectionSurface::PatternsPanel) {
+        m_selectionModel->clear(reason);
+    }
+    m_pushingSelection = false;
+}
+
+void PatternBrowserPanel::onSelectionModelChanged(const Aestra::SelectionChange* change) {
+    if (m_pushingSelection || !m_selectionModel) return;
+    const auto& active = m_selectionModel->active();
+    // Nothing selected anywhere: a mirror of the pattern being edited may show, unless this panel's own selection
+    // was the one just cleared.
+    const bool oursCleared = change && change->before && change->before->surface == Aestra::SelectionSurface::PatternsPanel;
+    if (!active && !oursCleared) return;
+    PatternID pattern;
+    ClipSourceID clip;
+    if (active && active->surface == Aestra::SelectionSurface::PatternsPanel) {
+        if (active->primary & kClipKeyBit) clip = ClipSourceID(active->primary & ~kClipKeyBit);
+        else pattern = PatternID(active->primary);
+    }
+    if (pattern == m_selectedPatternId && clip == m_selectedClipId) return;
+    m_selectedPatternId = pattern;
+    m_selectedClipId = clip;
+    setDirty(true);
 }
 
 } // namespace Audio

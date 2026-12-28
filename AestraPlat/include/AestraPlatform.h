@@ -1,9 +1,12 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #pragma once
 
+#include "WindowPlacement.h"
+
 #include <cstdint>
 
 #include "../../AestraCore/include/AestraConfig.h"
+#include "CursorPicture.h"
 
 #include <functional>
 #include <memory>
@@ -178,6 +181,11 @@ public:
     virtual void setPosition(int x, int y) = 0;
     /** @brief Query the current window position. */
     virtual void getPosition(int& x, int& y) const = 0;
+    /** @brief The part of the screen nearest @p window that windows may use (less a taskbar). Empty when not known. */
+    virtual WindowPlacement::Rect usableScreenArea(const WindowPlacement::Rect& window) const {
+        (void)window;
+        return {};
+    }
 
     /** @brief Show the window. */
     virtual void show() = 0;
@@ -229,6 +237,10 @@ public:
     virtual bool makeContextCurrent() = 0;
     /** @brief Enable or disable swap-interval synchronization. */
     virtual void setVSync(bool enabled) = 0;
+    /** @brief True when the desktop shows whole pictures only, so presenting without vsync cannot tear. */
+    virtual bool presentsWithoutTearing() const { return false; }
+    /** @brief How often the monitor the window is on shows a new picture, per second; 0 when it does not say. */
+    virtual int refreshRate() const { return 0; }
 
     /** @brief Retrieve the platform-specific window handle. */
     virtual void* getNativeHandle() const = 0;
@@ -267,6 +279,14 @@ public:
     // Expected behavior: Show/hide cursor immediately with no delay.
     // Thread requirements: MUST be called from the same thread that created the window (window thread).
     virtual void setCursorVisible(bool visible) = 0;
+
+    /** @brief True when the system draws the pictures given to setCursorPicture(): the pointer then moves without a frame. */
+    virtual bool drawsCursorPictures() const { return false; }
+    /**
+     * @brief The pointer's picture inside the window; nullptr: the system's own arrow. Cheap when it did not change.
+     * @param picture must live as long as the window: its address is what it is remembered by.
+     */
+    virtual void setCursorPicture(const CursorPicture* picture) { (void)picture; }
 
     /**
      * @brief Warp the cursor to a WINDOW-RELATIVE position (client-area coords).
@@ -307,6 +327,10 @@ public:
      */
     virtual void setCursorClipRect(int x, int y, int w, int h) {}
 
+    /** @brief True while this window is in native relative pointer mode (SDL relative lock on Linux):
+        motion arrives as deltas, there is no absolute position and no warp echo to filter. */
+    virtual bool isRelativePointerLocked() const { return false; }
+
     /** @brief Query current modifier-key state for wheel and gesture events. */
     virtual KeyModifiers getCurrentModifiers() const = 0;
 
@@ -344,12 +368,12 @@ public:
     /** @brief Take keyboard focus back when an embedded child window (a plugin editor) holds it. Default: nothing. */
     virtual void reclaimInputFocus() {}
     /**
-     * @brief Where the pointer is, in this window's client pixels, and whether any mouse button is down. Asked of the
+     * @brief Where the pointer is, in this window's client pixels, and whether any mouse button or key is held. Asked of the
      * window system, so it answers while the pointer is over a child window that takes the events itself.
      * @return false when the platform cannot say.
      */
-    virtual bool queryPointer(int& x, int& y, bool& anyButtonDown) const {
-        (void)x; (void)y; (void)anyButtonDown;
+    virtual bool queryPointer(int& x, int& y, bool& anythingHeld) const {
+        (void)x; (void)y; (void)anythingHeld;
         return false;
     }
     /** @brief True when @p child, an embedded window (a plugin editor), or a window inside it holds keyboard focus. */
@@ -357,6 +381,8 @@ public:
         (void)child;
         return false;
     }
+    /** @brief Files dropped on the window from another program: their UTF-8 paths, and where, in mouse coordinates. */
+    virtual void setFileDropCallback(std::function<void(const std::vector<std::string>& paths, int x, int y)> callback) { (void)callback; }
     /** @brief Set the DPI-change callback. */
     virtual void setDPIChangeCallback(std::function<void(float dpiScale)> callback) = 0;
 };
@@ -395,8 +421,8 @@ public:
     /** @brief Open a native folder-selection dialog. */
     virtual std::string selectFolderDialog(const std::string& title) const = 0;
 
-    /** @brief Replace clipboard contents with UTF-8 text. */
-    virtual void setClipboardText(const std::string& text) const = 0;
+    /** @brief Replace clipboard contents with UTF-8 text. False when it could not (what was there may still be there). */
+    virtual bool setClipboardText(const std::string& text) const = 0;
     /** @brief Read UTF-8 text from the clipboard. */
     virtual std::string getClipboardText() const = 0;
 

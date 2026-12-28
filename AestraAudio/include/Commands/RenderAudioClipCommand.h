@@ -47,12 +47,16 @@ protected:
 
     /** @brief Suffix appended to the new pattern/file name, e.g. "Reversed". */
     virtual std::string renderSuffix() const = 0;
+    /// True when rendering twice undoes the first render (Reverse): the suffix toggles instead of stacking.
+    virtual bool suffixToggles() const { return false; }
 
     /**
      * @brief Hook for edits that become redundant once baked into the audio.
      * Default keeps the clip's edits untouched.
      */
     virtual void adjustEditsAfterRender(ClipEdits& /*edits*/) const {}
+
+    std::string m_prerenderedPath; ///< already-written WAV to register instead of writing in execute()
 
     TrackManager& m_manager;
     ClipInstanceID m_clipId;
@@ -79,6 +83,36 @@ public:
 protected:
     std::shared_ptr<AudioBufferData> renderBuffer(const ClipInstance& clip) override;
     std::string renderSuffix() const override { return "Reversed"; }
+    bool suffixToggles() const override { return true; }
+};
+
+/**
+ * @brief Replace a clip's audio with a denoised copy (SPEC-030, FD-105).
+ *
+ * Constructed with the audio the helper already produced (off the UI thread), so executing it only writes the new
+ * source and repoints the clip, exactly as Reverse does. Undo puts the original back instantly; redo reinserts the same
+ * pattern and never runs the helper again. The original file is never touched.
+ */
+class DenoiseAudioClipCommand final : public RenderAudioClipCommand {
+public:
+    DenoiseAudioClipCommand(TrackManager& manager, ClipInstanceID clipId, std::shared_ptr<AudioBufferData> denoised)
+        : RenderAudioClipCommand(manager, clipId), m_denoised(std::move(denoised)) {}
+
+    /// @p prerenderedPath was written off the UI thread; execute() registers it instead of writing again.
+    DenoiseAudioClipCommand(TrackManager& manager, ClipInstanceID clipId, std::shared_ptr<AudioBufferData> denoised,
+                            std::string prerenderedPath)
+        : RenderAudioClipCommand(manager, clipId), m_denoised(std::move(denoised)) {
+        m_prerenderedPath = std::move(prerenderedPath);
+    }
+
+    std::string getName() const override { return "Denoise Audio Clip"; }
+
+protected:
+    std::shared_ptr<AudioBufferData> renderBuffer(const ClipInstance& clip) override;
+    std::string renderSuffix() const override { return "Denoised"; }
+
+private:
+    std::shared_ptr<AudioBufferData> m_denoised;
 };
 
 /**

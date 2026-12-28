@@ -5,12 +5,25 @@
 #include "AestraLog.h"
 
 #include <algorithm>
+#include <cmath>
 #include <filesystem>
 #include <fstream>
+#include <limits>
+#include <stdexcept>
 
 namespace Aestra {
 
 namespace {
+int checkedPreferenceInt(const JSON& value, const char* name) {
+    const double number = value.asNumber();
+    const double truncated = std::trunc(number);
+    if (!std::isfinite(number) || truncated < std::numeric_limits<int>::lowest() ||
+        truncated > std::numeric_limits<int>::max()) {
+        throw std::out_of_range(std::string("Preference ") + name + " is outside the supported integer range");
+    }
+    return static_cast<int>(number);
+}
+
 bool writeTextAtomically(const std::string& path, const std::string& contents, const std::string& label) {
     namespace fs = std::filesystem;
     std::error_code ec;
@@ -203,13 +216,20 @@ void Preferences::createDefaults() {
     gridSize = 0.25f;
     theme = "Aestra-dark";
     autoSaveEnabled = true;
-    autoSaveIntervalSeconds = 300;
+    autoSaveIntervalSeconds = 30;
+    journalLocation = "appdata";
+    confirmArsenalPaste = true;
+    firstRun = {};
     recentFiles.clear();
 }
 
 bool Preferences::loadFromJson(const std::string& jsonStr) {
     try {
-        JSON json = JSON::parse(jsonStr);
+        bool consumedAllInput = false;
+        JSON json = JSON::parseStrict(jsonStr, consumedAllInput);
+        if (!consumedAllInput || !json.isObject()) {
+            return false;
+        }
         fromJson(json);
         return true;
     } catch (const std::exception&) {
@@ -240,7 +260,22 @@ JSON Preferences::toJson() const {
     JSON autoSave = JSON::object();
     autoSave.set("enabled", JSON(autoSaveEnabled));
     autoSave.set("intervalSeconds", JSON(static_cast<double>(autoSaveIntervalSeconds)));
+    autoSave.set("journalLocation", JSON(journalLocation));
     root.set("autoSave", autoSave);
+
+    JSON questions = JSON::object();
+    questions.set("arsenalPaste", JSON(confirmArsenalPaste));
+    root.set("questions", questions);
+
+    if (firstRun.asked()) {
+        JSON first = JSON::object();
+        first.set("version", JSON(static_cast<double>(firstRun.version)));
+        first.set("completedAt", JSON(firstRun.completedAt));
+        first.set("skipped", JSON(firstRun.skipped));
+        first.set("experience", JSON(firstRun.experience));
+        first.set("makeFirst", JSON(firstRun.makeFirst));
+        root.set("firstRun", first);
+    }
     
     return root;
 }
@@ -253,10 +288,10 @@ void Preferences::fromJson(const JSON& json) {
             audioDeviceId = audio["deviceId"].asString();
         }
         if (audio.has("sampleRate") && audio["sampleRate"].isNumber()) {
-            sampleRate = static_cast<int>(audio["sampleRate"].asNumber());
+            sampleRate = checkedPreferenceInt(audio["sampleRate"], "audio.sampleRate");
         }
         if (audio.has("bufferSize") && audio["bufferSize"].isNumber()) {
-            bufferSize = static_cast<int>(audio["bufferSize"].asNumber());
+            bufferSize = checkedPreferenceInt(audio["bufferSize"], "audio.bufferSize");
         }
         if (audio.has("exclusiveMode") && audio["exclusiveMode"].isBool()) {
             exclusiveMode = audio["exclusiveMode"].asBool();
@@ -287,8 +322,29 @@ void Preferences::fromJson(const JSON& json) {
             autoSaveEnabled = autoSave["enabled"].asBool();
         }
         if (autoSave.has("intervalSeconds") && autoSave["intervalSeconds"].isNumber()) {
-            autoSaveIntervalSeconds = static_cast<int>(autoSave["intervalSeconds"].asNumber());
+            autoSaveIntervalSeconds = checkedPreferenceInt(autoSave["intervalSeconds"], "autoSave.intervalSeconds");
         }
+        if (autoSave.has("journalLocation") && autoSave["journalLocation"].isString()) {
+            const std::string& loc = autoSave["journalLocation"].asString();
+            journalLocation = (loc == "project") ? "project" : "appdata";
+        }
+    }
+    if (json.has("questions") && json["questions"].isObject()) {
+        const JSON& questions = json["questions"];
+        if (questions.has("arsenalPaste") && questions["arsenalPaste"].isBool())
+            confirmArsenalPaste = questions["arsenalPaste"].asBool();
+    }
+    if (json.has("firstRun") && json["firstRun"].isObject()) {
+        const JSON& first = json["firstRun"];
+        const auto text = [&first](const char* key, std::string& into) {
+            if (first.has(key) && first[key].isString()) into = first[key].asString();
+        };
+        if (first.has("version") && first["version"].isNumber())
+            firstRun.version = checkedPreferenceInt(first["version"], "firstRun.version");
+        if (first.has("skipped") && first["skipped"].isBool()) firstRun.skipped = first["skipped"].asBool();
+        text("completedAt", firstRun.completedAt);
+        text("experience", firstRun.experience);
+        text("makeFirst", firstRun.makeFirst);
     }
 }
 

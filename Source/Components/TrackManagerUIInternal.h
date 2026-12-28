@@ -20,39 +20,14 @@
 namespace Aestra {
 namespace Audio {
 
-/** @brief Walk up the parent chain to the root component. */
-inline AestraUI::NUIComponent* getRootComponent(AestraUI::NUIComponent* component) {
-    AestraUI::NUIComponent* root = component;
-    while (root && root->getParent()) {
-        root = root->getParent();
-    }
-    return root;
-}
-
 /** @brief Remove a context menu from its current parent, if any. */
 inline void detachContextMenu(const std::shared_ptr<AestraUI::NUIContextMenu>& menu) {
-    if (!menu)
-        return;
-    if (auto* parent = menu->getParent()) {
-        parent->removeChild(menu);
-    }
+    AestraUI::NUIContextMenu::detach(menu);
 }
 
-/** @brief Attach a context menu to the owner's root component and show it. */
 inline void attachAndShowContextMenu(AestraUI::NUIComponent* owner, const std::shared_ptr<AestraUI::NUIContextMenu>& menu,
                               const AestraUI::NUIPoint& position) {
-    if (!owner || !menu)
-        return;
-    AestraUI::NUIComponent* root = getRootComponent(owner);
-    if (!root)
-        root = owner;
-    root->addChild(menu);
-    // The menu lives on the root, so it outlives `owner`; bind the owner so the
-    // menu drops its (owner-capturing) callbacks if the owner is destroyed
-    // while the menu is still up.
-    menu->setOwner(owner->weak_from_this());
-    menu->showAt(position);
-    root->repaint();
+    AestraUI::NUIContextMenu::attachAndShow(owner, menu, position); // the kit's one way to pop a menu
 }
 
 } // namespace Audio

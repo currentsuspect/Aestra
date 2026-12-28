@@ -92,6 +92,7 @@ UIMixerPanel::UIMixerPanel(std::shared_ptr<Aestra::MixerViewModel> viewModel,
 
     m_navigator = std::make_shared<UIMixerNavigator>();
     m_navigator->setVisible(false);
+    m_navigator->setTooltip("All channels\nClick one to go to it, drag the box to scroll");
     m_navigator->onScrollRequested = [this](float scroll) {
         m_targetScrollX = std::clamp(scroll, 0.0f, getChannelMaxScroll());
     };
@@ -114,6 +115,10 @@ UIMixerPanel::UIMixerPanel(std::shared_ptr<Aestra::MixerViewModel> viewModel,
                                                    m_trackManager->getContinuousParams());
     m_masterStrip->onFXClicked = [this](uint32_t channelId) {
         showPluginDropdown(channelId);
+    };
+    m_masterStrip->onInsertOpened = [this](uint32_t channelId, int slot) {
+        if (m_viewModel) m_viewModel->setSelectedChannelId(static_cast<int32_t>(channelId));
+        if (onOpenInsertEditor) onOpenInsertEditor(channelId, slot);
     };
     addChild(m_masterStrip);
 
@@ -217,11 +222,9 @@ void UIMixerPanel::refreshChannels()
         strip->onFXClicked = [this](uint32_t channelId) {
             showPluginDropdown(channelId);
         };
-        // The output chip opens the channel's I/O tab, where the destination is chosen.
-        strip->onOutputClicked = [this](uint32_t channelId) {
-            if (!m_viewModel) return;
-            m_viewModel->setSelectedChannelId(static_cast<int32_t>(channelId));
-            if (m_inspector) m_inspector->setActiveTab(UIMixerInspector::Tab::IO);
+        strip->onInsertOpened = [this](uint32_t channelId, int slot) {
+            if (m_viewModel) m_viewModel->setSelectedChannelId(static_cast<int32_t>(channelId));
+            if (onOpenInsertEditor) onOpenInsertEditor(channelId, slot);
         };
 
         // Wire fader to CommandHistory for undo/redo
@@ -273,6 +276,7 @@ void UIMixerPanel::refreshChannels()
         };
 
         strip->onRenameRequested = [this](uint32_t channelId, const NUIRect& plate) { beginChannelRename(channelId, plate); };
+        strip->onDeleteRequested = [this](uint32_t channelId) { if (onDeleteChannelRequested) onDeleteChannelRequested(channelId); };
 
         // Wire input monitoring to CommandHistory for undo/redo + dirty parity
         strip->onMonitorToggled = [this, chId](bool monitored) {
@@ -382,7 +386,7 @@ void UIMixerPanel::updateNavigator()
     std::vector<UIMixerNavigator::Tick> ticks;
     std::vector<UIMixerNavigator::Group> groups;
     ticks.reserve(m_stripOrder.size());
-    const float step = stripWidth() + STRIP_SPACING;
+    const float step = stripWidth() + CHANNEL_SPACING;
     size_t groupIndex = 0;
     for (size_t slot = 0; slot < m_stripOrder.size(); ++slot) {
         while (m_grouping.grouped() && groupIndex + 1 < m_grouping.groups.size() &&
@@ -563,7 +567,7 @@ void UIMixerPanel::layoutMeters()
         trace->scope("strips");
     }
     const auto items =
-        Layout::arrangeScrollingRow(viewport, stripWidth(), STRIP_SPACING, m_strips.size(), m_scrollX, trace);
+        Layout::arrangeScrollingRow(viewport, stripWidth(), CHANNEL_SPACING, m_strips.size(), m_scrollX, trace);
     Layout::finishLayoutPass(trace);
     m_groupBands.clear();
     size_t groupIndex = 0;
@@ -618,10 +622,15 @@ NUIRect UIMixerPanel::getInspectorRailRect() const
 {
     const TrailingLayout trailing = trailingLayout();
 
-    // Collapsed: the thin strip that is left. Expanded: a 10px strip down the inspector's leading edge. Only the
-    // handle (InspectorHandle.h) on it is drawn and reacts; the rail is where the handle is centred.
-    const float railW = isInspectorCollapsed() ? INSPECTOR_COLLAPSED_WIDTH : 10.0f;
-    return NUIRect{trailing.inspectorRect.x, trailing.inspectorRect.y, railW, trailing.inspectorRect.height};
+    // Collapsed: the thin strip that is left. Expanded: a strip the tab's width that starts in the gap before the
+    // inspector and runs 4 px onto its card (which is inset 4 px), so the tab grows out of the card's edge as one
+    // shape (owner, 13 Dec 2026: "an extension of the bite", not a thing floating on the edge). Only the handle
+    // (InspectorHandle.h) on it is drawn and reacts; the rail is where the handle is centred.
+    if (isInspectorCollapsed())
+        return NUIRect{trailing.inspectorRect.x, trailing.inspectorRect.y, INSPECTOR_COLLAPSED_WIDTH,
+                       trailing.inspectorRect.height};
+    return NUIRect{trailing.inspectorRect.x - STRIP_SPACING, trailing.inspectorRect.y, InspectorHandle::kTabW,
+                   trailing.inspectorRect.height};
 }
 
 NUIRect UIMixerPanel::getInspectorTabRect() const
@@ -648,7 +657,7 @@ void UIMixerPanel::updateInspectorWidthConstraint()
     // The inspector only earns its width if the strips it sits beside are still
     // usable. Below that, collapse is imposed regardless of preference.
     const float needed = MASTER_STRIP_WIDTH + STRIP_SPACING + INSPECTOR_WIDTH + STRIP_SPACING
-                       + MIN_STRIPS_BESIDE_INSPECTOR * (stripWidth() + STRIP_SPACING);
+                       + MIN_STRIPS_BESIDE_INSPECTOR * (stripWidth() + CHANNEL_SPACING);
 
     const bool wasForced = m_inspectorCollapse.forcedCollapsed;
     m_inspectorCollapse.setForcedCollapsed(available < needed);
@@ -833,9 +842,11 @@ void UIMixerPanel::onRender(NUIRenderer& renderer)
         // records intent) but must not look like it will open the panel right now, or it feels broken.
         // Owner, 22 Nov: at rest only the chevron shows; near it a small round-cornered tab rises behind it, one
         // flat quiet step (no accent wash, no glow, no lift). Nothing else along the edge reacts.
-        const NUIColor lit = (forced ? theme.getColor("hover") : theme.getColor("surfaceRaised")).withAlpha(forced ? 0.6f : 0.95f);
-        if (m_inspectorToggleHovered)
-            renderer.fillRoundedRect(rail, 4.0f, lit);
+        // Owner, 13 Dec 2026: the tab is always there, in the inspector card's own colour, so it reads as part of
+        // the card; hover lays the hover overlay on it.
+        renderer.fillRoundedRect(rail, 4.0f, theme.getColor("mixerStripBg"));
+        if (m_inspectorToggleHovered && !forced)
+            renderer.fillRoundedRect(rail, 4.0f, theme.getColor("hover"));
 
         // Chevron points the way the panel will move: a 1.5px stroke, 4 wide by 8 tall.
         float glyphAlpha = m_inspectorToggleHovered ? 0.95f : 0.6f;
@@ -843,7 +854,8 @@ void UIMixerPanel::onRender(NUIRenderer& renderer)
             glyphAlpha *= 0.45f;
         }
         const NUIColor glyph = theme.getColor("textSecondary").withAlpha(glyphAlpha);
-        const float cx = rail.x + rail.width * 0.5f;
+        // Expanded, the chevron sits in the part of the tab outside the card (the card starts 4 px into the rail).
+        const float cx = collapsed ? rail.x + rail.width * 0.5f : rail.x + (rail.width - 4.0f) * 0.5f;
         const float cy = rail.y + rail.height * 0.5f;
         const float dir = collapsed ? -1.0f : 1.0f;
         const NUIPoint pts[3] = {{cx - dir * 2.0f, cy - 4.0f}, {cx + dir * 2.0f, cy}, {cx - dir * 2.0f, cy + 4.0f}};
@@ -918,7 +930,7 @@ bool UIMixerPanel::onMouseEvent(const NUIMouseEvent& event)
                 // Say why it will not open, so a recorded-but-not-applied click
                 // reads as "waiting for room" instead of "ignored".
                 NUIComponent::showRemoteTooltip(
-                    "Inspector hidden - window too narrow",
+                    "Inspector hidden: window too narrow",
                     NUIPoint{rail.x + rail.width + 8.0f, rail.y + rail.height * 0.5f},
                     this);
             } else if (!overRail) {
@@ -991,7 +1003,7 @@ float UIMixerPanel::getChannelViewportWidth() const
 
 float UIMixerPanel::getChannelContentWidth() const
 {
-    return m_strips.empty() ? 0.0f : (m_strips.size() * (stripWidth() + STRIP_SPACING) - STRIP_SPACING) + groupGapsWidth();
+    return m_strips.empty() ? 0.0f : (m_strips.size() * (stripWidth() + CHANNEL_SPACING) - CHANNEL_SPACING) + groupGapsWidth();
 }
 
 float UIMixerPanel::getChannelMaxScroll() const

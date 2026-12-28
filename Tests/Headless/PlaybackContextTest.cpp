@@ -145,6 +145,113 @@ void testDocumentedTable() {
     check(f.ctx.context() == PlaybackContext::Audition, "context is Audition");
 }
 
+// ------------------------------------------------- Arsenal while timeline plays --
+
+void testEnteringArsenalLeavesPlayingTimelineUntouched() {
+    auto owned = makeFixture();
+    Fixture& f = *owned;
+
+    f.tm.play();
+    check(f.tm.isPlaying(), "(a) timeline playing before entering Arsenal");
+    check(!f.tm.isPatternMode(), "(a) timeline is not in pattern mode");
+    f.settle();
+    check(!f.ctx.observe().enginePattern, "(a) engine starts in timeline mode");
+
+    f.ctx.enterArsenal(8.0);
+    f.settle();
+    const PlaybackMirrors m = f.ctx.observe();
+    check(!m.enginePattern, "(a) entering Arsenal does NOT ask for pattern context");
+    check(!m.trackManagerPattern, "(a) TrackManager stays in timeline mode");
+    check(!m.loopOverride, "(a) no pattern-loop override is armed");
+    check(m.uiPattern, "(a) Arsenal UI shown");
+    check(f.tm.isPlaying(), "(a) timeline still playing");
+    check(!f.tm.isPatternMode(), "(a) timeline still not in pattern mode");
+    check(f.ctx.arsenalArmDeferred(), "(a) pattern arm is deferred");
+}
+
+void testEnteringArsenalWhileStoppedArmsPattern() {
+    auto owned = makeFixture();
+    Fixture& f = *owned;
+
+    check(!f.tm.isPlaying(), "(b) stopped before entering Arsenal");
+    f.ctx.enterArsenal(8.0);
+    f.settle();
+    const PlaybackMirrors m = f.ctx.observe();
+    check(m.enginePattern, "(b) stopped: engine is armed (unchanged)");
+    check(!m.trackManagerPattern, "(b) stopped: TrackManager joins on play");
+    check(m.uiPattern, "(b) stopped: Arsenal UI shown");
+    check(!f.ctx.arsenalArmDeferred(), "(b) stopped: arm is not deferred");
+}
+
+void testTimelinePlayingEnterArsenalReturnTimelineKeepsPlayingPosition() {
+    auto owned = makeFixture();
+    Fixture& f = *owned;
+
+    f.tm.play();
+    f.settle();
+    const double beforeEnter = f.tm.getPosition();
+    f.ctx.enterArsenal(8.0);
+    f.settle();
+    check(f.tm.isPlaying(), "(c) still playing inside Arsenal");
+    check(!f.tm.isPatternMode(), "(c) still timeline mode inside Arsenal");
+    check(f.tm.getPosition() + 1e-9 >= beforeEnter, "(c) position not moved backwards entering Arsenal");
+    const double beforeReturn = f.tm.getPosition();
+
+    // Controller half; setViewFocus's stop/position restore half is guarded by arsenalArmDeferred().
+    check(f.ctx.arsenalArmDeferred() && !f.tm.isPatternMode(), "(c) case 1 leaving Arsenal");
+    if (f.ctx.arsenalArmDeferred() && !f.tm.isPatternMode()) {
+        // mimic setViewFocus case-1: no stop, no panic, no setPosition restore
+    }
+    f.ctx.enterTimeline();
+    f.settle();
+    check(f.tm.isPlaying(), "(c) return to Timeline: nothing stopped");
+    check(!f.tm.isPatternMode(), "(c) return to Timeline: still timeline mode");
+    check(f.tm.getPosition() + 1e-9 >= beforeReturn, "(c) return to Timeline: position not moved backwards");
+    check(!f.ctx.arsenalArmDeferred(), "(c) deferred-arm flag cleared on enterTimeline");
+}
+
+void testPatternContentEditDoesNotRearmDeferredArsenal() {
+    auto owned = makeFixture();
+    Fixture& f = *owned;
+
+    f.tm.play();
+    f.ctx.enterArsenal(8.0);
+    f.settle();
+    check(!f.ctx.observe().enginePattern, "deferred pattern edit test: engine still timeline");
+    check(!f.ctx.observe().loopOverride, "deferred pattern edit test: no loop override");
+
+    // Arsenal grid + Piano Roll call patternContentEdited(); updatePatternLoopLength then calls this.
+    f.tm.patternContentEdited();
+    f.ctx.applyArsenalLoopLength(8.0); // same or changed length; must not re-arm case 1
+    f.settle();
+    const PlaybackMirrors m = f.ctx.observe();
+    check(!m.enginePattern, "pattern content edit while timeline plays does not re-arm pattern");
+    check(!m.loopOverride, "pattern content edit while timeline plays does not set pattern loop override");
+    check(m.uiPattern, "Arsenal stays shown");
+    check(f.tm.isPlaying() && !f.tm.isPatternMode(), "timeline keeps playing in timeline mode");
+    check(f.ctx.arsenalArmDeferred(), "still deferred until Play or Stop");
+}
+
+void testStoppingInArsenalAfterDeferredArmArmsPattern() {
+    auto owned = makeFixture();
+    Fixture& f = *owned;
+
+    f.tm.play();
+    check(f.tm.isPlaying(), "stop test: timeline playing");
+    f.ctx.enterArsenal(8.0);
+    check(f.ctx.arsenalArmDeferred(), "stop test: deferred arm set");
+    check(!f.ctx.observe().enginePattern, "stop test: engine not armed yet");
+
+    // The app's Arsenal stop route stops transport first; controller receives the deferred-arm stop hook.
+    f.tm.stopArsenalPlayback(true);
+    f.ctx.onArsenalStop(8.0);
+    f.settle();
+    const PlaybackMirrors m = f.ctx.observe();
+    check(m.enginePattern, "timeline playing -> enterArsenal -> stop: engine armed");
+    check(!m.trackManagerPattern || !f.tm.isPlaying(), "stop test: stopped");
+    check(!f.ctx.arsenalArmDeferred(), "stop test: deferred flag cleared");
+}
+
 // ------------------------------------------------------------- the invariant --
 
 struct PriorState {
@@ -580,7 +687,50 @@ void testSwitchingPatternsWhilePlayingTakesOverAtOnce() {
     check(f.tm.scheduledArsenalPattern() == f.pattern, "and back again");
 }
 
+// Switching to a pattern of the same loop length while Arsenal plays (Duplicate makes the copy active)
+// must not seek the transport. The seek re-located the audio to the UI's copy of the playhead, which
+// lags the audio thread, so the hits in between played twice (the doubled hi-hat on Duplicate), and
+// the scheduler clear cut every sounding note. The slot's pattern is swapped in place instead.
+void testSameLengthSwitchDoesNotSeek() {
+    auto owned = makeFixture();
+    auto& f = *owned;
+    auto& patterns = f.tm.getPatternManager();
+    const PatternID copy = patterns.createPattern();
+    if (auto* source = patterns.getPattern(copy)) {
+        source->type = PatternSource::Type::Midi;
+        source->lengthBeats = 8.0;
+        source->payload = MidiPayload{};
+    }
+    f.ctx.enterArsenal(8.0);
+    f.ctx.startArsenalPlayback(f.pattern, 8.0, 1.0);
+    f.settle();
+    int seeks = 0;
+    f.tm.setCommandSink([&seeks](const AudioQueueCommand& cmd) {
+        if (cmd.type == AudioQueueCommandType::SetTransportState)
+            ++seeks;
+        return true;
+    });
+    // The Arsenal panel readies the scheduler before it reports the switch (ArsenalPanel::setActivePattern).
+    // Playing, that must not rewind: a rewind re-struck sounding notes and replayed the lag window.
+    const uint16_t ticket = f.tm.getPatternPlaybackEngine().refillTicket();
+    f.tm.preparePatternForArsenal(copy);
+    check(f.tm.getPatternPlaybackEngine().refillTicket() == ticket, "readying a switch while playing does not rewind");
+    f.ctx.switchArsenalPattern(copy, 8.0);
+    f.settle();
+    check(seeks == 0, "a same-length switch sends no transport seek, sent " + std::to_string(seeks));
+    check(f.tm.scheduledArsenalPattern() == copy, "the copy is the one scheduled");
+    auto insts = f.tm.getPatternPlaybackEngine().snapshotInstances();
+    check(insts.size() == 1 && insts[0].patternId == copy, "and it plays in the same slot, alone");
+    check(f.tm.isPlaying() && f.tm.isPatternMode(), "and the Arsenal keeps playing");
+    f.tm.setCommandSink([](const AudioQueueCommand&) { return true; });
+}
+
 int main() {
+    testEnteringArsenalLeavesPlayingTimelineUntouched();
+    testEnteringArsenalWhileStoppedArmsPattern();
+    testTimelinePlayingEnterArsenalReturnTimelineKeepsPlayingPosition();
+    testStoppingInArsenalAfterDeferredArmArmsPattern();
+    testPatternContentEditDoesNotRearmDeferredArsenal();
     testDocumentedTable();
     testEnteringTimelineOrAuditionClearsEveryPatternMirror();
     testLoopLengthOnlyActsInArsenal();
@@ -598,6 +748,7 @@ int main() {
     testAZoneShapesOnlyItsPatternInArsenal();
     testTheScheduledArsenalPatternIsKnownAndClearsOnStop();
     testSwitchingPatternsWhilePlayingTakesOverAtOnce();
+    testSameLengthSwitchDoesNotSeek();
 
     if (g_failures == 0) {
         std::cout << "Playback context tests passed\n";

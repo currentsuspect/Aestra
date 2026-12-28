@@ -1,19 +1,29 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 
+#include "../../Source/Core/AutosavePatience.h"
+#include "../../Source/Core/PluginSaveNotice.h"
 #include "../../Source/Core/ProjectSerializer.h"
 #include "../AestraCore/include/AestraLog.h"
 #include "../Support/TestTempDirectory.h"
 #include "Commands/TrimClipCommand.h"
+#include "Core/JournalCodec.h"
 #include "Models/ClipSource.h"
 #include "Models/PatternSource.h"
 #include "Models/TrackManager.h"
+#include "Plugin/PluginHost.h"
 
+#include <atomic>
 #include <cassert>
+#include <chrono>
+#include <condition_variable>
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <memory>
+#include <mutex>
 #include <string>
+#include <thread>
 
 namespace {
 
@@ -71,6 +81,100 @@ void require(bool cond, const char* msg) {
     }
 }
 
+using Aestra::Audio::IPluginInstance;
+using Aestra::Audio::MidiBuffer;
+using Aestra::Audio::PluginFormat;
+using Aestra::Audio::PluginInfo;
+using Aestra::Audio::PluginParameter;
+using Aestra::Audio::PluginType;
+
+class RoundTripOopPlugin final : public IPluginInstance {
+public:
+    RoundTripOopPlugin() {
+        m_info.id = "test.roundtrip-oop";
+        m_info.name = "test.roundtrip-oop";
+        m_info.vendor = "Aestra Tests";
+        m_info.version = "1.0";
+        m_info.category = "Test";
+        m_info.format = PluginFormat::Internal;
+        m_info.type = PluginType::Effect;
+        m_info.numAudioInputs = 2;
+        m_info.numAudioOutputs = 2;
+    }
+
+    bool initialize(double, uint32_t) override { return true; }
+    void shutdown() override {}
+    void activate() override {}
+    void deactivate() override {}
+    bool isActive() const override { return true; }
+
+    std::vector<PluginParameter> getParameters() const override { return {}; }
+    uint32_t getParameterCount() const override { return 0; }
+    float getParameter(uint32_t) const override { return 0.0f; }
+    void setParameter(uint32_t, float) override {}
+    std::string getParameterDisplay(uint32_t) const override { return {}; }
+
+    bool isOutOfProcess() const noexcept override { return true; }
+    void process(const float* const* inputs, float** outputs, uint32_t, uint32_t numOutputChannels, uint32_t numFrames,
+                 const MidiBuffer*, MidiBuffer*) override {
+        for (uint32_t ch = 0; ch < numOutputChannels; ++ch) {
+            for (uint32_t i = 0; i < numFrames; ++i)
+                outputs[ch][i] = inputs ? inputs[ch][i] : 0.0f;
+        }
+    }
+    bool saveStateWithResult(std::vector<uint8_t>& out) const override {
+        saveCalls.fetch_add(1, std::memory_order_relaxed);
+        entered.store(true, std::memory_order_release);
+        if (gate != nullptr) {
+            std::unique_lock<std::mutex> lock(mutex);
+            wakeCv.wait(lock, [&] { return gate->load(std::memory_order_acquire); });
+        }
+        if (crashesOverSave) crashed = true;
+        if (!succeeds || crashed)
+            return false;
+        out = blob;
+        return true;
+    }
+
+    void releaseGate() {
+        if (gate != nullptr) {
+            std::lock_guard<std::mutex> lock(mutex);
+            gate->store(true, std::memory_order_release);
+        }
+        wakeCv.notify_all();
+    }
+    std::vector<uint8_t> saveState() const override { return blob; }
+    bool loadState(const std::vector<uint8_t>&) override { return true; }
+
+    bool hasEditor() const override { return false; }
+    bool openEditor(void*) override { return false; }
+    void closeEditor() override {}
+    bool isEditorOpen() const override { return false; }
+    std::pair<int, int> getEditorSize() const override { return {0, 0}; }
+    bool resizeEditor(int, int) override { return false; }
+
+    const PluginInfo& getInfo() const override { return m_info; }
+    uint32_t getLatencySamples() const override { return 0; }
+    uint32_t getTailSamples() const override { return 0; }
+    WatchdogStats getWatchdogStats() const override { return {}; }
+    void resetWatchdog() override {}
+    bool isBypassedByWatchdog() const override { return false; }
+    bool isCrashed() const override { return crashed; }
+
+    std::vector<uint8_t> blob{0x01, 0x02, 0x03};
+    mutable std::atomic<int> saveCalls{0};
+    bool crashesOverSave{false}; ///< a plugin that does not answer is marked crashed by the save that asked it
+    mutable std::atomic<bool> crashed{false};
+    bool succeeds{true};
+    std::atomic<bool>* gate{nullptr};
+    mutable std::atomic<bool> entered{false};
+    mutable std::mutex mutex;
+    mutable std::condition_variable wakeCv;
+
+private:
+    PluginInfo m_info;
+};
+
 } // namespace
 
 int main() {
@@ -102,6 +206,7 @@ int main() {
 
     PatternID patId = tm1->getPatternManager().createAudioPattern("TestPattern", 4.0, payload);
     require(patId.value != 0, "PatternManager failed to create audio pattern");
+    tm1->getPatternManager().applyPatch(patId, [](PatternSource& p) { p.explicitLengthBeats = 12.0; });
 
     auto& playlist1 = tm1->getPlaylistModel();
     playlist1.setBPM(128.0);
@@ -194,6 +299,19 @@ int main() {
         require(ProjectSerializer::writeAtomically(autosavePath.string(), ser.contents),
                 "ProjectSerializer::writeAtomically failed");
         std::cout << "[INFO] Autosave written: " << autosavePath.string() << " (" << ser.contents.size() << " bytes)\n";
+
+        // SPEC-033 pin: the journal codec's canonical hash must equal the
+        // serializer's integrity hash for the same tree, or replay chains
+        // would never verify against serializer-stamped snapshots.
+        {
+            Aestra::JSON root = Aestra::JSON::parse(ser.contents);
+            require(root.isObject() && root.has("integrity"), "serialized output carries an integrity slot");
+            const std::string stamped = root["integrity"]["hash"].asString();
+            require(!stamped.empty(), "serializer stamped a non-empty integrity hash");
+            require(Aestra::Audio::JournalCodec::canonicalHashHex(root) == stamped,
+                    "JournalCodec canonical hash must match the serializer integrity hash");
+            std::cout << "[INFO] JournalCodec hash parity with serializer integrity verified\n";
+        }
     }
 
     // --- Canonical save path: pretty-printed save (indent=2) + atomic write internally
@@ -286,6 +404,9 @@ int main() {
     auto patterns2 = tm2->getPatternManager().getAllPatterns();
     require(patterns2.size() == 1, "Pattern count mismatch after load");
     require(patterns2[0] != nullptr && patterns2[0]->name == "TestPattern", "Pattern name mismatch after load");
+    require(std::abs(patterns2[0]->lengthBeats - 4.0) < 1e-9, "Pattern length mismatch after load");
+    require(std::abs(patterns2[0]->explicitLengthBeats - 12.0) < 1e-9,
+            "Pattern explicit length mismatch after load");
 
     auto srcIds2 = tm2->getSourceManager().getAllSourceIDs();
     require(srcIds2.size() == 1, "Source count mismatch after load");
@@ -323,6 +444,30 @@ int main() {
     require(std::abs(autosaveClip.sourceOffsetSeconds - expectedTrimSourceOffsetSeconds) < 1e-9,
             "Trimmed clip source offset mismatch after autosave load");
 
+    // Pre-explicitLength projects carry no key: the stored length migrates
+    // into the explicit floor (a present value, even 0, is kept as-is). Strip
+    // the key from a copy of the autosave and load that.
+    std::string legacyContents = autosaveContents;
+    const std::string explicitKey = "\"explicitLength\":";
+    const size_t explicitKeyAt = legacyContents.find(explicitKey);
+    require(explicitKeyAt != std::string::npos, "Serialized explicitLength missing for legacy strip");
+    const size_t explicitValueAt = explicitKeyAt + explicitKey.size();
+    const size_t explicitValueEnd = legacyContents.find_first_of(",}", explicitValueAt);
+    require(explicitValueEnd != std::string::npos, "Serialized explicitLength terminator missing");
+    legacyContents.erase(explicitKeyAt, explicitValueEnd - explicitKeyAt + 1); // key, value and comma
+    const auto legacyPath = tempDir / "legacy-no-explicit.aes";
+    require(ProjectSerializer::writeAtomically(legacyPath.string(), legacyContents),
+            "Failed to write legacy project");
+    auto tm5 = std::make_shared<TrackManager>();
+    tm5->getPlaylistModel().setPatternManager(&tm5->getPatternManager());
+    const auto legacyLoad = ProjectSerializer::load(legacyPath.string(), tm5);
+    require(legacyLoad.ok, "Legacy project without explicitLength failed to load");
+    const auto legacyPatterns = tm5->getPatternManager().getAllPatterns();
+    require(legacyPatterns.size() == 1 && legacyPatterns[0] != nullptr, "Legacy pattern missing after load");
+    require(std::abs(legacyPatterns[0]->lengthBeats - 4.0) < 1e-9 &&
+                std::abs(legacyPatterns[0]->explicitLengthBeats - 4.0) < 1e-9,
+            "missing explicitLength migrates the stored length as the explicit floor");
+
     // Historical builds could persist a negative sourceOffsetSeconds after a
     // left-edge extension. Such a file cannot reveal source material before
     // time zero: load must clamp, warn observably, and require a corrective save.
@@ -358,6 +503,273 @@ int main() {
         }
     }
     require(sawClipTimingWarning, "Legacy negative source offset correction was not reported structurally");
+
+    {
+        auto tmCapture = std::make_shared<TrackManager>();
+        tmCapture->getPlaylistModel().setPatternManager(&tmCapture->getPatternManager());
+        auto* captureChannel = tmCapture->addChannel("Capture");
+        require(captureChannel != nullptr, "Capturer test channel missing");
+        auto plugin = std::make_shared<RoundTripOopPlugin>();
+        require(captureChannel->getEffectChain().insertPlugin(0, plugin), "Capturer test plugin insert failed");
+
+        PluginStatePreCapture pre;
+        pre.targets = {plugin};
+        pre.captureAll();
+        auto capturer = pre.capturer();
+        const auto captured = ProjectSerializer::serialize(tmCapture, 120.0, 0.0, 0, nullptr, &capturer);
+        require(captured.ok, "Serialize with pre-captured plugin state failed");
+        require(!captured.pluginStateCaptureFailed, "Pre-captured plugin state must not report capture failure");
+        require(captured.contents.find("010203") != std::string::npos,
+                "Pre-captured plugin state missing from the serialized project");
+
+        PluginStatePreCapture empty;
+        auto missing = empty.capturer();
+        const int callsBeforeMiss = plugin->saveCalls.load(std::memory_order_relaxed);
+        const auto missed = ProjectSerializer::serialize(tmCapture, 120.0, 0.0, 0, nullptr, &missing);
+        require(missed.pluginStateCaptureFailed, "A capture miss must report plugin state capture failure");
+        require(plugin->saveCalls.load(std::memory_order_relaxed) == callsBeforeMiss,
+                "A capture miss must not call the out-of-process plugin inline");
+    }
+
+    // Async capture (#1562): the out-of-process wait happens off the main
+    // thread; collect and serialize run on the poster (main) thread.
+    {
+        auto tmAsync = std::make_shared<TrackManager>();
+        tmAsync->getPlaylistModel().setPatternManager(&tmAsync->getPatternManager());
+        auto* asyncChannel = tmAsync->addChannel("AsyncCapture");
+        require(asyncChannel != nullptr, "Async capture channel missing");
+        auto plugin = std::make_shared<RoundTripOopPlugin>();
+        std::atomic<bool> gate{false};
+        plugin->gate = &gate;
+        require(asyncChannel->getEffectChain().insertPlugin(0, plugin), "Async capture plugin insert failed");
+
+        struct Poster {
+            std::mutex mutex;
+            std::vector<std::function<void()>> queue;
+            bool post(std::function<void()> t) {
+                std::lock_guard<std::mutex> lock(mutex);
+                queue.push_back(std::move(t));
+                return true;
+            }
+            int pump() {
+                std::vector<std::function<void()>> tasks;
+                {
+                    std::lock_guard<std::mutex> lock(mutex);
+                    tasks.swap(queue);
+                }
+                for (auto& t : tasks)
+                    t();
+                return static_cast<int>(tasks.size());
+            }
+            bool empty() {
+                std::lock_guard<std::mutex> lock(mutex);
+                return queue.empty();
+            }
+        } poster;
+
+        ProjectSerializer::SerializeResult result;
+        std::atomic<bool> workerDone{false};
+        std::thread worker([&]() {
+            result = ProjectSerializer::serializeWithAsyncPluginCapture(
+                tmAsync, 120.0, 0.0, 0, nullptr,
+                [&poster](std::function<void()> t) { return poster.post(std::move(t)); });
+            workerDone.store(true, std::memory_order_release);
+        });
+
+        const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(10);
+        while (!plugin->entered.load(std::memory_order_acquire) && std::chrono::steady_clock::now() < deadline) {
+            poster.pump();
+            std::this_thread::sleep_for(std::chrono::milliseconds(5));
+        }
+        require(plugin->entered.load(std::memory_order_acquire),
+                "Async capture must reach the plugin on the worker thread");
+        poster.pump();
+        std::this_thread::sleep_for(std::chrono::milliseconds(150));
+        poster.pump();
+        require(poster.empty(), "Serialize must not be posted while capture waits on the plugin");
+
+        plugin->releaseGate();
+        const auto finishDeadline = std::chrono::steady_clock::now() + std::chrono::seconds(10);
+        while (!workerDone.load(std::memory_order_acquire) && std::chrono::steady_clock::now() < finishDeadline) {
+            poster.pump();
+            std::this_thread::sleep_for(std::chrono::milliseconds(5));
+        }
+        worker.join();
+        require(workerDone.load(std::memory_order_acquire), "Async capture must finish after the gate opens");
+        require(result.ok, "Async capture serialize must succeed");
+        require(!result.pluginStateCaptureFailed, "Async capture must not report capture failure");
+        require(result.contents.find("010203") != std::string::npos, "Async capture must carry the pre-captured blob");
+
+        auto tmFail = std::make_shared<TrackManager>();
+        tmFail->getPlaylistModel().setPatternManager(&tmFail->getPatternManager());
+        auto* failChannel = tmFail->addChannel("AsyncCaptureFail");
+        require(failChannel != nullptr, "Async capture fail channel missing");
+        auto failing = std::make_shared<RoundTripOopPlugin>();
+        failing->succeeds = false;
+        require(failChannel->getEffectChain().insertPlugin(0, failing), "Async capture fail plugin insert failed");
+        Poster failPoster;
+        std::atomic<bool> failDone{false};
+        std::thread failWorker([&]() {
+            result = ProjectSerializer::serializeWithAsyncPluginCapture(
+                tmFail, 120.0, 0.0, 0, nullptr,
+                [&failPoster](std::function<void()> t) { return failPoster.post(std::move(t)); });
+            failDone.store(true, std::memory_order_release);
+        });
+        const auto failDeadline = std::chrono::steady_clock::now() + std::chrono::seconds(10);
+        while (!failDone.load(std::memory_order_acquire) && std::chrono::steady_clock::now() < failDeadline) {
+            failPoster.pump();
+            std::this_thread::sleep_for(std::chrono::milliseconds(5));
+        }
+        failWorker.join();
+        require(result.pluginStateCaptureFailed, "A failed async capture must report pluginStateCaptureFailed");
+
+        // Save names the plugin whose settings it could not read, says it in the owner's words, and stays quiet once it can.
+        const Aestra::Tests::ScopedTempDirectory own("save-names-plugin"); // this binary runs as two tests at once
+        const auto file = (own.path() / "song.aes").string();
+        std::vector<std::string> notRead;
+        require(ProjectSerializer::save(file, tmFail, 120.0, 0.0, nullptr, &notRead), "A save must go on without one plugin");
+        require(notRead == std::vector<std::string>{"test.roundtrip-oop"}, "Save must name the plugin it could not read");
+        require(Aestra::pluginSaveNotice(notRead) ==
+                    "Saved, but test.roundtrip-oop's latest settings couldn't be read. Save again.", "Save notice wording");
+        require(Aestra::pluginSaveNotice({"Vital", "Vital"}) ==
+                    "Saved, but Vital's latest settings couldn't be read. Save again.", "Two copies are one name");
+        require(Aestra::pluginSaveNotice({"Vital", "Dexed"}) ==
+                    "Saved, but the latest settings of Vital and Dexed couldn't be read. Save again.", "Two names");
+        require(Aestra::pluginSaveNotice({"A", "B", "C"}) ==
+                    "Saved, but the latest settings of 3 plugins couldn't be read. Save again.", "Many plugins");
+        failing->succeeds = true;
+        notRead.clear();
+        require(ProjectSerializer::save(file, tmFail, 120.0, 0.0, nullptr, &notRead) && notRead.empty(),
+                "Saving again must clear the notice");
+        require(Aestra::pluginSaveNotice(notRead).empty(), "Nothing missed, nothing said");
+        failing->crashesOverSave = true;
+        require(ProjectSerializer::save(file, tmFail, 120.0, 0.0, nullptr, &notRead) && notRead.size() == 1,
+                "A plugin that stops answering during the save must be named");
+        notRead.clear();
+        require(ProjectSerializer::save(file, tmFail, 120.0, 0.0, nullptr, &notRead) && notRead.empty(),
+                "One that had crashed before is not: saving again would not read it");
+    }
+
+    {   // One plugin that never answers again must not end autosave for the session (26 Dec 2026).
+        Aestra::AutosavePatience patience;
+        require(patience.goAhead(false), "An autosave with everything in it goes ahead");
+        require(!patience.goAhead(true), "The first miss waits for one more try");
+        require(patience.goAhead(true) && patience.goAhead(true), "After that the song is saved, every time");
+        require(!patience.goAhead(true, true) && patience.goAhead(false, true), "While closing, only a whole one");
+        require(patience.goAhead(false) && !patience.goAhead(true), "A plugin that answered again gets its try back");
+    }
+
+    {   // A capture whose UI-thread hop never runs must stop waiting as soon as its owner
+        // is shutting down, not after the 10 s hop timeout (Dylan's log, 17 Dec 2026):
+        // the owner's shutdown runs on that same UI thread, so the hop can never run.
+        auto tmStuck = std::make_shared<TrackManager>();
+        tmStuck->getPlaylistModel().setPatternManager(&tmStuck->getPatternManager());
+        std::atomic<bool> abandon{false};
+        std::atomic<bool> stuckDone{false};
+        ProjectSerializer::SerializeResult stuck;
+        std::thread stuckWorker([&]() {
+            stuck = ProjectSerializer::serializeWithAsyncPluginCapture(
+                tmStuck, 120.0, 0.0, 0, nullptr, [](std::function<void()>) { return true; },
+                std::chrono::seconds(10), {}, [&abandon]() { return abandon.load(std::memory_order_acquire); });
+            stuckDone.store(true, std::memory_order_release);
+        });
+        std::this_thread::sleep_for(std::chrono::milliseconds(100));
+        const auto abandonedAt = std::chrono::steady_clock::now();
+        abandon.store(true, std::memory_order_release);
+        stuckWorker.join();
+        const auto tookMs = std::chrono::duration_cast<std::chrono::milliseconds>(
+                                std::chrono::steady_clock::now() - abandonedAt).count();
+        require(stuckDone.load(std::memory_order_acquire) && tookMs < 1000,
+                "An abandoned async capture must return promptly instead of waiting out its hop timeout");
+        require(!stuck.ok, "An abandoned async capture must not report a snapshot");
+    }
+
+#ifndef _WIN32  // Windows forbids control bytes in file names; the JSON-level round trip covers the writer there.
+    {   // A source path may hold any byte POSIX allows — a form feed, a vertical tab, 0x01 — and the app
+        // has to read back what it saved (CR review, 14 Dec 2026). escapeString used to write those bytes
+        // raw, and the strict reader rejects a raw byte below 0x20, so such a project failed to load whole.
+        const std::filesystem::path harshPath = tempDir / std::string("harsh\v\x01 take.wav");
+        require(writeMinimalWavMono16(harshPath, 48000, 4800), "Failed to write a WAV with control characters in its name");
+        const auto harshProjectPath = tempDir / "harsh-path.aes";
+
+        auto tmHarsh = std::make_shared<TrackManager>();
+        tmHarsh->getPlaylistModel().setPatternManager(&tmHarsh->getPatternManager());
+        auto& harshSources = tmHarsh->getSourceManager();
+        const ClipSourceID harshId = harshSources.getOrCreateSource(harshPath.string());
+        require(harshId.value != 0, "SourceManager refused a path with control characters");
+
+        AudioSlicePayload harshPayload;
+        harshPayload.audioSourceId = harshId;
+        harshPayload.slices.push_back({0.0, 2400.0});
+        require(tmHarsh->getPatternManager().createAudioPattern("Harsh path", 4.0, harshPayload).value != 0,
+                "PatternManager refused a pattern on a control-character source");
+
+        require(ProjectSerializer::save(harshProjectPath.string(), tmHarsh, 120.0, 0.0),
+                "Saving a project with a control-character source path failed");
+
+        {   // The saved document must not contain a raw control byte: that is what the strict reader rejects.
+            std::ifstream in(harshProjectPath, std::ios::binary);
+            require(static_cast<bool>(in), "Saved project could not be reopened");
+            const std::string saved((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+            for (const char c : saved) {
+                require(!(static_cast<unsigned char>(c) < 0x20 && c != '\n'),
+                        "The saved project wrote a raw control character instead of an escape");
+            }
+        }
+
+        auto tmHarshLoad = std::make_shared<TrackManager>();
+        tmHarshLoad->getPlaylistModel().setPatternManager(&tmHarshLoad->getPatternManager());
+        const auto harshLoad = ProjectSerializer::load(harshProjectPath.string(), tmHarshLoad);
+        require(harshLoad.ok, "A project the app saved with a control character in a source path failed to load");
+
+        bool pathSurvived = false;
+        auto& loadedSources = tmHarshLoad->getSourceManager();
+        for (const ClipSourceID id : loadedSources.getAllSourceIDs()) {
+            const auto* source = loadedSources.getSource(id);
+            if (source && std::filesystem::path(source->getFilePath()).generic_string() ==
+                              std::filesystem::path(harshPath.string()).generic_string()) {
+                pathSurvived = true;
+            }
+        }
+        require(pathSurvived, "The source path did not survive save -> load byte for byte");
+        std::cout << "[PASS] A control character in a source path round-trips\n";
+    }
+#endif
+
+    // Nothing a person can put in a project may stop it from saving. A mixer channel whose plugins hold more than 2 MB
+    // (a sampler, a wavetable synth) and a pasted wall of text for a name both failed the save's own check, so every
+    // save of that song failed (Muse fuzz, 22 Dec).
+    {
+        auto big = std::make_shared<TrackManager>();
+        big->getPlaylistModel().setPatternManager(&big->getPatternManager());
+        std::string longName; // two-byte letters, so a cut in the middle of one would show
+        for (int i = 0; i < 5000; ++i) longName += "\xC3\xA9";
+        big->getPlaylistModel().createLane(longName);
+        auto* channel = big->addChannel(longName);
+        auto plugin = std::make_shared<RoundTripOopPlugin>();
+        plugin->blob.assign(20u * 1024u * 1024u, 0x5A);
+        plugin->blob.back() = 0x11;
+        require(channel->getEffectChain().insertPlugin(0, plugin), "big-state plugin insert failed");
+        const auto path = tempDir / "big.aes";
+        require(ProjectSerializer::save(path.string(), big, 120.0, 0.0),
+                "A project with 20 MB of plugin state and a very long name does not save");
+        auto loaded = std::make_shared<TrackManager>();
+        loaded->getPlaylistModel().setPatternManager(&loaded->getPatternManager());
+        require(ProjectSerializer::load(path.string(), loaded).ok, "The big project does not open again");
+        bool stateBack = false, nameWhole = false;
+        for (const auto& c : loaded->getChannelsSnapshot()) {
+            if (!c) continue;
+            const auto state = c->getEffectChain().saveState();
+            stateBack = stateBack || (state.size() > plugin->blob.size() &&
+                                      std::search(state.begin(), state.end(), plugin->blob.end() - 64,
+                                                  plugin->blob.end()) != state.end());
+            nameWhole = nameWhole || (c->getName().size() > 1000 && c->getName().size() % 2 == 0 &&
+                                      static_cast<unsigned char>(c->getName().back()) == 0xA9);
+        }
+        require(stateBack, "The plugin state did not come back whole");
+        require(nameWhole, "A long name was cut in the middle of a letter");
+        std::cout << "[PASS] Large plugin state and long names save and come back\n";
+    }
 
     std::cout << "[PASS] ProjectRoundTripTest\n";
     return 0;

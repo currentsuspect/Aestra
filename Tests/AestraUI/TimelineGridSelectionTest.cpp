@@ -13,12 +13,14 @@
 // onMouseEvent. Clip hit-rects are only filled while rendering, so the band's clip hit-test
 // is not reachable here; its release rules are pinned headless in TimelineMarqueeTest.
 
+#include "Commands/CreateTrackWithLaneCommand.h"
 #include "PatternManager.h"
 #include "PlaylistModel.h"
 #include "TrackManager.h"
 #include "TrackManagerUI.h"
 #include "TrackManagerUIMath.h"
 
+#include "../Support/NullRenderer.h"
 #include "NUIThemeSystem.h"
 
 #include <iostream>
@@ -126,26 +128,366 @@ void testDrawIsTheDefaultAndFallsBackToTheBandWhenItHasNothingToStamp() {
     check(g.ui->beginGridMarquee(g.gridPress()), "and Select still does");
 }
 
+// The loop has its own lane, with a grip at each end. A loop that is drawn can be grabbed, also after a click on the grid
+// has cleared the zone; and only in the lane, so the bar numbers beside a loop end still move the playhead.
+void testLoopEndsAreGrabbedInTheirLane() {
+    using T = AestraUI::NUIMouseEventType;
+    const auto left = AestraUI::NUIMouseButton::Left;
+    const float lane = kTimelineRulerTop + kTimelineLoopLaneHeight * 0.5f;
+    const float numbers = kTimelineTimeBandHeight - 6.0f;
+    const auto drag = [&](Fixture& f, float y) {
+        const float endX = f.gridX + static_cast<float>(f.ui->getLoopEndBeat() * f.ui->getHorizontalZoom());
+        f.ui->onMouseEvent(mouse(T::Down, left, endX, y));
+        f.ui->onMouseEvent(mouse(T::Move, left, endX + 200.0f, y));
+        f.ui->onMouseEvent(mouse(T::Up, left, endX + 200.0f, y));
+    };
+    Fixture f;
+    f.makeRulerZone();
+    f.ui->beginGridMarquee(f.gridPress());
+    auto release = f.gridPress();
+    release.type = T::Up;
+    release.pressed = false;
+    release.released = true;
+    f.ui->onMouseEvent(release);
+    check(f.ui->isLoopEnabled() && !f.ui->hasRulerSelection(), "the loop outlives the zone it came from");
+    const double before = f.ui->getLoopEndBeat();
+    drag(f, lane);
+    check(f.ui->getLoopEndBeat() > before, "its end can still be dragged in the loop lane");
+
+    Fixture g;
+    g.makeRulerZone();
+    const double end = g.ui->getLoopEndBeat();
+    drag(g, numbers);
+    check(g.ui->getLoopEndBeat() == end, "a press on the bar numbers beside a loop end does not move the loop");
+}
+
 // Esc is the other exit. It used to require a clip or lane selection, so a lone zone survived it.
 void testEscClearsALoneRulerZone() {
     Fixture f;
     f.makeRulerZone();
-    check(f.ui->hasRulerSelection(), "zone made");
+    check(f.ui->hasRulerSelection() && f.ui->minimapShowsSelection(), "zone made, on the grid and the overview");
     AestraUI::NUIKeyEvent esc;
     esc.keyCode = AestraUI::NUIKeyCode::Escape;
     esc.pressed = true;
     check(f.ui->onKeyEvent(esc), "Esc with only a ruler zone is handled");
     check(!f.ui->hasRulerSelection(), "Esc clears the ruler zone");
+    check(!f.ui->minimapShowsSelection(), "and the overview's highlight with it");
+    check(f.ui->isLoopEnabled(), "one press is one step: its loop is still there");
+    esc.repeat = true;
+    f.ui->onKeyEvent(esc);
+    check(f.ui->isLoopEnabled(), "a held key does not run on into the loop");
+    esc.repeat = false;
+    check(f.ui->onKeyEvent(esc) && !f.ui->isLoopEnabled(), "the second press takes the loop");
+    check(!f.ui->onKeyEvent(esc), "and a third has nothing left to do");
+
+    // The report: a click on the grid took the highlight but left a loop Esc could not clear.
+    Fixture g;
+    g.makeRulerZone();
+    g.ui->clearRulerSelection();
+    check(g.ui->onKeyEvent(esc) && !g.ui->isLoopEnabled(), "Esc clears the loop a click left behind");
+}
+
+// Owner, 27 Dec 2026: the highlight stayed over the lanes whatever was selected next.
+void testTheHighlightGivesWayToWhatIsSelectedNext() {
+    Fixture f;
+    CreateTrackWithLaneCommand(*f.trackManager, "Drums").execute();
+    auto& playlist = f.trackManager->getPlaylistModel();
+    const auto pattern = f.trackManager->getPatternManager().createMidiPattern("Beat", 4.0, MidiPayload{});
+    playlist.addClipFromPattern(playlist.getLaneId(0), pattern, 0.0, 4.0);
+    f.ui->refreshTracks();
+    f.makeRulerZone();
+    AestraUI::NUIKeyEvent all;
+    all.keyCode = AestraUI::NUIKeyCode::A;
+    all.modifiers = AestraUI::NUIModifiers::Ctrl;
+    all.pressed = true;
+    f.ui->onKeyEvent(all);
+    check(!f.ui->hasRulerSelection() && !f.ui->minimapShowsSelection(), "selecting a clip drops the highlight");
+    check(f.ui->isLoopEnabled(), "its loop plays on");
+    AestraUI::NUIKeyEvent esc;
+    esc.keyCode = AestraUI::NUIKeyCode::Escape;
+    esc.pressed = true;
+    f.ui->onKeyEvent(esc);
+    check(f.ui->isLoopEnabled(), "Esc lets go of the clip first");
+    f.ui->onKeyEvent(esc);
+    check(!f.ui->isLoopEnabled(), "then of the loop");
+
+    f.makeRulerZone();
+    f.ui->selectAllTracks();
+    check(!f.ui->hasRulerSelection(), "selecting tracks drops it too");
+    f.makeRulerZone();
+    check(f.ui->hasRulerSelection(), "and a new highlight can be made with tracks selected");
+}
+
+// Several selected tracks go with one Delete and come back with one undo (owner, 22 Dec 2026).
+void testDeleteTakesEverySelectedTrack() {
+    Fixture f;
+    auto& tm = *f.trackManager;
+    for (const char* name : {"Drums", "Bass", "Keys"})
+        tm.getCommandHistory().pushAndExecute(std::make_shared<CreateTrackWithLaneCommand>(tm, name));
+    f.ui->refreshTracks();
+    const auto rows = [&] { return tm.getPlaylistModel().getLaneCount(); };
+    const size_t all = rows();
+    check(all >= 3, "three tracks made");
+    int asked = 0;
+    bool answer = false;
+    f.ui->setOnConfirmDialogRequest([&](const std::string&, const std::string&, const std::string&,
+                                        std::function<void(bool)> reply) { ++asked; reply(answer); });
+    AestraUI::NUIKeyEvent del;
+    del.keyCode = AestraUI::NUIKeyCode::Delete;
+    del.pressed = true;
+    f.ui->clearSelection();
+    f.ui->onKeyEvent(del);
+    check(rows() == all, "Delete with nothing selected leaves the tracks");
+
+    f.ui->selectAllTracks();
+    del.repeat = true;
+    f.ui->onKeyEvent(del);
+    check(rows() == all, "a held key does not run on into the tracks");
+    del.repeat = false;
+    f.ui->onKeyEvent(del);
+    check(rows() == 0 && tm.getChannelCount() == 0 && asked == 0, "empty tracks go together, with their channels, unasked");
+    tm.getCommandHistory().undo();
+    f.ui->refreshTracks();
+    check(rows() == all && tm.getChannelCount() == all, "one undo brings them all back");
+    check(tm.getPlaylistModel().getLane(tm.getPlaylistModel().getLaneId(0))->name == "Drums", "in their places");
+
+    const auto beat = tm.getPatternManager().createMidiPattern("Beat", 4.0, {});
+    tm.getPlaylistModel().addClipFromPattern(tm.getPlaylistModel().getLaneId(1), beat, 0.0, 4.0);
+    f.ui->selectAllTracks();
+    f.ui->onKeyEvent(del);
+    check(asked == 1 && rows() == all, "tracks holding a clip ask once, and Cancel keeps them all");
+    answer = true;
+    f.ui->onKeyEvent(del);
+    check(asked == 2 && rows() == 0, "and go once confirmed");
+}
+
+// Muse adds, renames and undoes tracks without telling the timeline; the next paint must show them.
+void testTimelineFollowsTracksMadeElsewhere() {
+    Fixture f;
+    auto& tm = *f.trackManager;
+    Aestra::Testing::NullRenderer renderer;
+    const auto shown = [&] {
+        static_cast<AestraUI::NUIComponent&>(*f.ui).onRender(renderer);
+        f.ui->selectAllTracks();
+        return f.ui->getSelectedTracks().size();
+    };
+    const size_t before = shown();
+    tm.getCommandHistory().pushAndExecute(std::make_shared<CreateTrackWithLaneCommand>(tm, "Keys"));
+    check(shown() == before + 1, "a track made outside the timeline shows on the next paint");
+    tm.getCommandHistory().undo();
+    check(shown() == before, "and its undo takes the row away");
+}
+
+// The loop's bar moves the loop and the selection; its length stays (owner, 22 Dec 2026).
+void testBarMovesTheLoop() {
+    using T = AestraUI::NUIMouseEventType;
+    const auto left = AestraUI::NUIMouseButton::Left;
+    const float lane = kTimelineRulerTop + kTimelineLoopLaneHeight * 0.5f;
+    Fixture f;
+    f.makeRulerZone();
+    const auto x = [&](double beat) { return f.gridX + static_cast<float>(beat * f.ui->getHorizontalZoom()); };
+    const double start = f.ui->getLoopStartBeat(), end = f.ui->getLoopEndBeat(), middle = (start + end) * 0.5;
+    f.ui->onMouseEvent(mouse(T::Down, left, x(middle), lane));
+    f.ui->onMouseEvent(mouse(T::Up, left, x(middle), lane));
+    check(f.ui->getLoopStartBeat() == start && f.ui->getLoopEndBeat() == end, "a click on the bar leaves the loop where it is");
+    f.ui->onMouseEvent(mouse(T::Down, left, x(middle), lane));
+    f.ui->onMouseEvent(mouse(T::Move, left, x(middle + 4.0), lane));
+    f.ui->onMouseEvent(mouse(T::Up, left, x(middle + 4.0), lane));
+    check(f.ui->getLoopStartBeat() == start + 4.0 && f.ui->getLoopEndBeat() == end + 4.0, "dragging the bar moves the whole loop");
+    check(f.ui->hasRulerSelection() && f.ui->getSelectionBeatRange().first == start + 4.0, "and the selection with it");
+    f.ui->onMouseEvent(mouse(T::Down, left, x(middle + 4.0), lane));
+    f.ui->onMouseEvent(mouse(T::Move, left, x(-40.0), lane));
+    f.ui->onMouseEvent(mouse(T::Up, left, x(-40.0), lane));
+    check(f.ui->getLoopStartBeat() == 0.0 && f.ui->getLoopEndBeat() == end - start, "it stops at the song's start at full length");
+}
+
+// A row scrolled half under the ruler: what it clips for itself stays inside the rows, and the rows' clip is back after.
+void testARowNeverUnclipsTheRuler() {
+    struct Recorder : Aestra::Testing::NullRenderer {
+        AestraUI::NUIRect rect{};
+        void setClipRect(const AestraUI::NUIRect& r) override { rect = r; }
+        void clearClipRect() override { rect = {}; }
+    } recorder;
+    Fixture f;
+    f.trackManager->getCommandHistory().pushAndExecute(std::make_shared<CreateTrackWithLaneCommand>(*f.trackManager, "Drums"));
+    f.ui->refreshTracks();
+    std::shared_ptr<TrackUIComponent> row;
+    for (const auto& child : f.ui->getChildren())
+        if (auto r = std::dynamic_pointer_cast<TrackUIComponent>(child)) row = r;
+    check(row != nullptr, "a row to draw");
+    if (!row) return;
+    const float top = kTimelineTimeBandHeight;
+    {
+        const TrackUIComponent::RowsClip clip(*row, recorder, {f.gridX, top - 20.0f, 100.0f, 46.0f});
+        check(recorder.rect.y == top && recorder.rect.height == 26.0f, "the part under the ruler is cut off");
+    }
+    check(recorder.rect.y == top && recorder.rect.width > 1000.0f, "and the rows' own clip is back afterwards");
+}
+
+// Shift+click on a header takes the rows from the last click to this one; Ctrl picks one (owner, 22 Dec 2026).
+void testShiftClickTakesARangeOfTracks() {
+    using T = AestraUI::NUIMouseEventType;
+    using M = AestraUI::NUIModifiers;
+    Fixture f;
+    auto& tm = *f.trackManager;
+    for (int i = 0; i < 6; ++i)
+        tm.getCommandHistory().pushAndExecute(std::make_shared<CreateTrackWithLaneCommand>(tm, "T" + std::to_string(i)));
+    f.ui->refreshTracks();
+    std::vector<TrackUIComponent*> rows;
+    for (const auto& child : f.ui->getChildren())
+        if (auto* row = dynamic_cast<TrackUIComponent*>(child.get())) rows.push_back(row);
+    std::sort(rows.begin(), rows.end(), [](auto* a, auto* b) { return a->getBounds().y < b->getBounds().y; });
+    check(rows.size() >= 6, "six rows");
+    if (rows.size() < 6) return;
+    const auto click = [&](size_t i, M modifiers) {
+        const auto b = rows[i]->getBounds();
+        for (const T type : {T::Down, T::Up})
+            f.ui->onMouseEvent(mouse(type, AestraUI::NUIMouseButton::Left, b.x + 60.0f, b.y + b.height * 0.5f, modifiers));
+    };
+    const auto picked = [&] {
+        std::string out;
+        for (size_t i = 0; i < 6; ++i) out += rows[i]->isSelected() ? '1' : '0';
+        return out;
+    };
+    click(1, M::None);
+    click(4, M::Shift);
+    check(picked() == "011110", "Shift takes the range: " + picked());
+    click(2, M::Shift);
+    check(picked() == "011000", "another Shift+click redraws it from the same start: " + picked());
+    click(0, M::Shift);
+    check(picked() == "110000", "and it runs upwards too: " + picked());
+    click(3, M::Ctrl);
+    check(picked() == "110100", "Ctrl adds one: " + picked());
+    click(5, M::Shift);
+    check(picked() == "000111", "and the next range starts there: " + picked());
+}
+
+// "Automate" on an effect's knob: the lane it opens is on screen, also for a track that was just out of it.
+void testAnOpenedAutomationLaneIsOnScreen() {
+    Fixture f;
+    for (int i = 0; i < 14; ++i) CreateTrackWithLaneCommand(*f.trackManager, "Track " + std::to_string(i)).execute();
+    f.ui->refreshTracks();
+    auto& playlist = f.trackManager->getPlaylistModel();
+    const auto last = playlist.getLaneId(playlist.getLaneCount() - 1);
+    const AutomationRef knob = AutomationRef::knob(7, 3, "EQ: Output", 0.5f);
+    check(f.ui->getVerticalScroll() == 0.0f, "starts at the top");
+    f.ui->revealAutomationLane(last, knob);
+    const float shown = f.ui->getVerticalScroll();
+    check(f.ui->isAutomationLaneShown(last) && shown > 0.0f, "it scrolls down to the lane");
+    f.ui->revealLane(last);
+    check(f.ui->getVerticalScroll() <= shown, "far enough for the lane under the track, not only the track");
+    f.ui->setVerticalScroll(0.0f);
+    f.ui->revealAutomationLane(last, knob);
+    check(f.ui->getVerticalScroll() == shown, "and again when it was open already");
+    f.ui->showAutomationLane(last, AutomationRef::knob(7, 3, "EQ: Output", 0.8f));
+    check(f.ui->automationLaneTarget(last).rest == 0.8f, "a knob that has moved starts its curve where it is now");
+}
+
+// A right-click in the selection asks about the time; it neither drops the selection nor deletes a clip.
+void testRightClickInTheSelectionKeepsIt() {
+    using T = AestraUI::NUIMouseEventType;
+    const auto right = AestraUI::NUIMouseButton::Right;
+    Fixture f;
+    f.makeRulerZone();
+    const auto range = f.ui->getSelectionBeatRange();
+    for (const float y : {kTimelineRulerTop + 6.0f, kTimelineTimeBandHeight + 30.0f}) {
+        f.ui->onMouseEvent(mouse(T::Down, right, f.gridX + 250.0f, y));
+        f.ui->onMouseEvent(mouse(T::Up, right, f.gridX + 250.0f, y));
+        check(f.ui->hasRulerSelection() && f.ui->getSelectionBeatRange() == range, "a right-click on the selection keeps it");
+        check(f.ui->isContextMenuOpen(), "and opens its menu");
+        f.ui->closeContextMenu();
+    }
+}
+
+// Owner, 27 Dec 2026: a left click on the ruler moves the playhead and never clears the loop; a right click or Esc clears it.
+void testOnlyARightClickClearsTheLoop() {
+    using T = AestraUI::NUIMouseEventType;
+    const auto left = AestraUI::NUIMouseButton::Left;
+    const float numbers = kTimelineTimeBandHeight - 6.0f;
+    const auto press = [&](Fixture& f, float from, float to) {
+        f.ui->onMouseEvent(mouse(T::Down, left, f.gridX + from, numbers));
+        if (to != from) f.ui->onMouseEvent(mouse(T::Move, left, f.gridX + to, numbers));
+        f.ui->onMouseEvent(mouse(T::Up, left, f.gridX + to, numbers));
+    };
+    const auto on = [](Fixture& f) { return f.ui->hasRulerSelection() && f.ui->isLoopEnabled(); };
+    Fixture f;
+    f.makeRulerZone(); // 100 to 400
+    check(on(f), "a zone and its loop");
+    press(f, 250.0f, 250.0f);
+    check(on(f), "a click inside only moves the playhead");
+    press(f, 600.0f, 700.0f);
+    check(on(f), "a scrub outside keeps them");
+    press(f, 600.0f, 600.0f);
+    check(on(f), "a click outside keeps them too");
+    check(f.trackManager->getPosition() > 0.0, "and the playhead goes there");
+    const auto had = f.ui->getSelectionBeatRange();
+    auto ctrl = mouse(T::Down, left, f.gridX + 600.0f, numbers);
+    ctrl.modifiers = AestraUI::NUIModifiers::Ctrl;
+    f.ui->onMouseEvent(ctrl);
+    ctrl = mouse(T::Up, left, f.gridX + 600.0f, numbers);
+    ctrl.modifiers = AestraUI::NUIModifiers::Ctrl;
+    f.ui->onMouseEvent(ctrl);
+    check(on(f) && f.ui->getSelectionBeatRange() == had, "a Ctrl+click without a drag leaves them as they were");
+    const auto right = AestraUI::NUIMouseButton::Right;
+    f.ui->onMouseEvent(mouse(T::Down, right, f.gridX + 600.0f, numbers));
+    f.ui->onMouseEvent(mouse(T::Up, right, f.gridX + 600.0f, numbers));
+    check(!f.ui->hasRulerSelection() && !f.ui->isLoopEnabled(), "a right click outside clears the zone and turns the loop off");
+}
+
+// Copy a stretch, take the bar somewhere else, paste.
+void testCutAndPasteAStretch() {
+    using T = AestraUI::NUIMouseEventType;
+    Fixture f;
+    CreateTrackWithLaneCommand(*f.trackManager, "Drums").execute();
+    auto& playlist = f.trackManager->getPlaylistModel();
+    const auto lane = playlist.getLaneId(0);
+    const auto pattern = f.trackManager->getPatternManager().createMidiPattern("Beat", 32.0, MidiPayload{});
+    playlist.addClipFromPattern(lane, pattern, 0.0, 32.0);
+    f.ui->refreshTracks();
+    f.makeRulerZone();
+    const auto [start, end] = f.ui->getSelectionBeatRange();
+    const auto key = [&](AestraUI::NUIKeyCode code) {
+        AestraUI::NUIKeyEvent e;
+        e.keyCode = code;
+        e.pressed = true;
+        e.modifiers = AestraUI::NUIModifiers::Ctrl;
+        return f.ui->onKeyEvent(e);
+    };
+    const auto covered = [&](double beat) {
+        int n = 0;
+        for (const auto& c : playlist.getLane(lane)->clips) n += c.containsBeat(beat);
+        return n;
+    };
+    const double inside = (start + end) * 0.5;
+    check(key(AestraUI::NUIKeyCode::X), "Ctrl+X on a stretch is taken");
+    check(covered(inside) == 0 && covered(end + 0.5) == 1, "it leaves a gap and moves nothing");
+    f.ui->selectLoopRange(40.0, 40.0 + (end - start)); // where the bar is dragged to
+    check(key(AestraUI::NUIKeyCode::V), "Ctrl+V is taken");
+    check(covered(40.0 + (end - start) * 0.5) == 1 && covered(40.0 + (end - start) + 0.1) == 0, "it lands at the new selection");
+    f.trackManager->getCommandHistory().undo();
+    f.trackManager->getCommandHistory().undo();
+    check(covered(inside) == 1 && covered(41.0) == 0, "a paste and a cut are one undo each");
 }
 
 } // namespace
 
 int main() {
+    testOnlyARightClickClearsTheLoop();
+    testCutAndPasteAStretch();
     testClickOnEmptyGridClearsTheRulerZone();
     testModifiedPressKeepsTheZone();
     testOtherToolsDoNotStartTheGridMarquee();
     testDrawIsTheDefaultAndFallsBackToTheBandWhenItHasNothingToStamp();
+    testLoopEndsAreGrabbedInTheirLane();
     testEscClearsALoneRulerZone();
+    testTheHighlightGivesWayToWhatIsSelectedNext();
+    testDeleteTakesEverySelectedTrack();
+    testTimelineFollowsTracksMadeElsewhere();
+    testBarMovesTheLoop();
+    testARowNeverUnclipsTheRuler();
+    testShiftClickTakesARangeOfTracks();
+    testAnOpenedAutomationLaneIsOnScreen();
+    testRightClickInTheSelectionKeepsIt();
     if (g_failures == 0) {
         std::cout << "Timeline grid selection tests passed\n";
         return 0;

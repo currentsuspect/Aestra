@@ -182,9 +182,7 @@ void MixerChannel::addSend(const AudioRoute& route) {
     if (reportRealtimeMisuse("MixerChannel::addSend")) return;
     std::lock_guard<std::mutex> lock(m_sendMutex);
     AudioRoute sanitized = sanitizeRoute(route);
-    if (sanitized.sendId == 0) {
-        sanitized.sendId = m_nextSendId++;
-    }
+    identifySendLocked(sanitized);
     m_sends.push_back(sanitized);
 }
 
@@ -192,9 +190,7 @@ void MixerChannel::insertSend(int index, const AudioRoute& route) {
     if (reportRealtimeMisuse("MixerChannel::insertSend")) return;
     std::lock_guard<std::mutex> lock(m_sendMutex);
     AudioRoute sanitized = sanitizeRoute(route);
-    if (sanitized.sendId == 0) {
-        sanitized.sendId = m_nextSendId++;
-    }
+    identifySendLocked(sanitized);
     const size_t clampedIndex = std::min(static_cast<size_t>(std::max(index, 0)), m_sends.size());
     m_sends.insert(m_sends.begin() + static_cast<ptrdiff_t>(clampedIndex), sanitized);
 }
@@ -221,9 +217,7 @@ void MixerChannel::replaceSends(const std::vector<AudioRoute>& routes) {
     m_sends.reserve(routes.size());
     for (const auto& route : routes) {
         AudioRoute sanitized = sanitizeRoute(route);
-        if (sanitized.sendId == 0) {
-            sanitized.sendId = m_nextSendId++;
-        }
+        identifySendLocked(sanitized);
         m_sends.push_back(sanitized);
     }
 }
@@ -241,6 +235,15 @@ void MixerChannel::removeSend(uint64_t sendId) {
 int MixerChannel::findSendIndex(uint64_t sendId) const {
     std::lock_guard<std::mutex> lock(m_sendMutex);
     return findSendIndexLocked(sendId);
+}
+
+void MixerChannel::identifySendLocked(AudioRoute& route) {
+    // A saved send, or one that undo puts back, keeps its id. A new one, or a repeat of an id already here, gets a fresh
+    // one, and fresh ids start past every id this channel has seen.
+    if (route.sendId == 0 || findSendIndexLocked(route.sendId) >= 0) {
+        route.sendId = m_nextSendId;
+    }
+    m_nextSendId = std::max(m_nextSendId, route.sendId + 1);
 }
 
 int MixerChannel::findSendIndexLocked(uint64_t sendId) const {

@@ -40,6 +40,13 @@ struct ClipRuntimeInfo {
     uint64_t fadeOutSamples{0};
     uint8_t fadeInShape{0};  ///< FadeShape of the fade-in ramp (0 linear, 1 equal power)
     uint8_t fadeOutShape{0}; ///< same for the fade-out ramp
+    // Clip-editor piece segments (AudioPiecesRuntime): the clip's own fades stay anchored to
+    // the original clip span across pieces, so a segment carries how much of each ramp lies
+    // outside it; sliceFade*Samples is the anti-click ramp at the piece's own ends.
+    uint64_t fadeInOffsetSamples{0};  ///< fade-in already elapsed at this segment's start
+    uint64_t fadeOutOffsetSamples{0}; ///< fade-out still to come after this segment's end
+    uint64_t sliceFadeInSamples{0};
+    uint64_t sliceFadeOutSamples{0};
     /** Stable source-level mixer destination (0 routes directly to Master). */
     uint32_t mixerChannelId{0};
 

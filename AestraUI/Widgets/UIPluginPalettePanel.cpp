@@ -1,11 +1,13 @@
 // © 2026 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #include "UIPluginPalettePanel.h"
+#include "../Graphics/ButtonShape.h"
 
 #include "Helpers/TextFit.h"
 #include "NUIRenderer.h"
 #include "NUIThemeSystem.h"
 #include "NUIWheel.h"
 #include "PaletteDraw.h"
+#include "../Core/NUIGlyphs.h"
 #include "PluginKindIcons.h"
 #include "SlotText.h"
 
@@ -84,7 +86,7 @@ void UIPluginPalettePanel::open(std::vector<Aestra::Components::MixerPluginEntry
     m_searchInput->setText(query); // emits the change callback, which refilters
     refilter(false);
     setVisible(true);
-    setPopupOpen(this, true);
+    setPopupOverlayOpen(this, true);
     bringToFront();
     m_searchInput->setFocused(true);
     repaint();
@@ -95,7 +97,7 @@ void UIPluginPalettePanel::close() {
         return;
     m_open = false;
     m_searchInput->setFocused(false);
-    setPopupOpen(this, false);
+    setPopupOverlayOpen(this, false);
     setVisible(false);
     auto closed = onClosed;
     if (closed)
@@ -356,6 +358,13 @@ void UIPluginPalettePanel::scrollSelectedIntoView() {
 // ---------------------------------------------------------------- render
 
 void UIPluginPalettePanel::onRender(NUIRenderer& renderer) {
+    // The open panel draws in the root overlay pass, above every panel.
+    // Renders that never start at a root keep the inline draw.
+    if (!popupOverlayPassActive())
+        renderPopupOverlay(renderer);
+}
+
+void UIPluginPalettePanel::renderPopupOverlay(NUIRenderer& renderer) {
     if (!m_open)
         return;
     const NUIRect host = getParent() ? getParent()->getBounds() : getBounds();
@@ -397,14 +406,18 @@ void UIPluginPalettePanel::onRender(NUIRenderer& renderer) {
     renderer.strokeRoundedRect(m_box, RADIUS, 1.0f, m_border);
 }
 
+NUIRect UIPluginPalettePanel::popupOverlayBounds() const {
+    return m_open ? getBounds() : NUIRect{};
+}
+
 void UIPluginPalettePanel::renderChips(NUIRenderer& renderer) {
     for (const auto& c : m_chips) {
         if (c.on) {
             PaletteDraw::chip(renderer, c.rect, c.label, 12.0f, m_accent, m_accentInk, CHIP_H * 0.5f);
             continue;
         }
-        renderer.fillRoundedRect(c.rect, CHIP_H * 0.5f, m_well);
-        renderer.strokeRoundedRect(c.rect, CHIP_H * 0.5f, 1.0f, m_divider);
+        renderer.fillRoundedRect(c.rect, buttonRadius(CHIP_H), m_well);
+        renderer.strokeRoundedRect(c.rect, buttonRadius(CHIP_H), 1.0f, m_divider);
         renderer.drawTextCentered(c.label, c.rect, 12.0f, m_text2);
     }
     if (!m_makersNote.empty()) {
@@ -441,7 +454,7 @@ void UIPluginPalettePanel::renderList(NUIRenderer& renderer) {
             right -= w + 8.0f;
         }
         if (Aestra::Components::isFavoriteFamily(f, m_picks)) {
-            PaletteDraw::icon(renderer, PaletteDraw::kStarSvg, {right - 12.0f, midY - 6.0f, 12.0f, 12.0f}, m_text2);
+            PaletteDraw::icon(renderer, Glyphs::kHeart, {right - 12.0f, midY - 6.0f, 12.0f, 12.0f}, m_text2);
             right -= 20.0f;
         }
         const float nameX = row.x + 36.0f;
@@ -472,7 +485,7 @@ void UIPluginPalettePanel::renderList(NUIRenderer& renderer) {
 void UIPluginPalettePanel::renderDetail(NUIRenderer& renderer) {
     m_variantButtons.clear();
     m_insertButton = {};
-    m_starButton = {};
+    m_favoriteButton = {};
     const auto* f = current();
     const float x = m_detail.x + 18.0f, w = m_detail.width - 36.0f;
     float y = m_detail.y + 18.0f;
@@ -493,7 +506,7 @@ void UIPluginPalettePanel::renderDetail(NUIRenderer& renderer) {
     renderer.drawText(fit(renderer, f->name, w, 17.0f), {x, y}, 17.0f, m_text);
     y += 26.0f;
     const std::string by =
-        (f->maker.empty() ? std::string() : f->maker + "  ·  ") + Aestra::Components::pluginKindLabel(f->kind);
+        (f->maker.empty() ? std::string() : f->maker + " · ") + Aestra::Components::pluginKindLabel(f->kind);
     renderer.drawText(fit(renderer, by, w, 12.5f), {x, y}, 12.5f, m_text2);
     y += 28.0f;
 
@@ -530,16 +543,16 @@ void UIPluginPalettePanel::renderDetail(NUIRenderer& renderer) {
 
     // The action, at the foot: insert where the finder was opened, and the star.
     const float by2 = m_detail.bottom() - 18.0f - 34.0f;
-    m_starButton = {x + w - 34.0f, by2, 34.0f, 34.0f};
+    m_favoriteButton = {x + w - 34.0f, by2, 34.0f, 34.0f};
     m_insertButton = {x, by2, w - 42.0f, 34.0f};
-    renderer.fillRoundedRect(m_insertButton, 8.0f, m_accent);
+    renderer.fillRoundedRect(m_insertButton, buttonRadius(m_insertButton.height), m_accent);
     const std::string label = m_target.label.empty() ? "Insert" : m_target.label;
     renderer.drawTextCentered(fit(renderer, label, m_insertButton.width - 16.0f, 13.0f), m_insertButton, 13.0f,
                               m_accentInk);
     const bool fav = Aestra::Components::isFavoriteFamily(*f, m_picks);
-    renderer.fillRoundedRect(m_starButton, 8.0f, m_raised);
-    PaletteDraw::icon(renderer, PaletteDraw::kStarSvg, {m_starButton.x + 10.0f, m_starButton.y + 10.0f, 14.0f, 14.0f},
-                      fav ? NUIColor::fromHex(0xd8b45a) : m_muted);
+    renderer.fillRoundedRect(m_favoriteButton, buttonRadius(m_favoriteButton.height), m_raised);
+    PaletteDraw::icon(renderer, fav ? Glyphs::kHeart : Glyphs::kHeartLine,
+                      {m_favoriteButton.x + 10.0f, m_favoriteButton.y + 10.0f, 14.0f, 14.0f}, fav ? m_text : m_muted);
 }
 
 // ---------------------------------------------------------------- input
@@ -611,7 +624,7 @@ bool UIPluginPalettePanel::onMouseEvent(const NUIMouseEvent& event) {
         insertSelected();
         return true;
     }
-    if (m_starButton.contains(p)) {
+    if (m_favoriteButton.contains(p)) {
         toggleFavoriteSelected();
         return true;
     }

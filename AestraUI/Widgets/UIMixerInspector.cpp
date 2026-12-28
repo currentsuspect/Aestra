@@ -11,7 +11,8 @@
 #include "../Graphics/NUIDepth.h"
 #include "../../AestraCore/include/AestraLog.h"
 #include "NUIRenderer.h"
-#include "NUIMixerWidgets.h"
+#include "RoutingDestinationMenu.h"
+#include "UISendCard.h"
 #include "PluginBrowserPanel.h"
 #include "MixerViewModel.h"
 #include "TrackColorPalette.h"
@@ -101,6 +102,15 @@ UIMixerInspector::UIMixerInspector(Aestra::MixerViewModel* viewModel)
         }
     });
 
+    m_effectRack->setOnSlotRestartRequested([this](int slot) {
+        auto* ch = m_viewModel ? m_viewModel->getSelectedChannel() : nullptr;
+        if (ch && ch->channel && m_viewModel->onRestartInsert) m_viewModel->onRestartInsert(*ch->channel, static_cast<size_t>(slot));
+    });
+
+    m_effectRack->setOnSlotMixFinished([this] {
+        if (m_viewModel) m_viewModel->finishInsertMix();
+    });
+
     m_effectRack->setOnSlotMoveRequested([this](int from, int to) {
         if (m_viewModel) {
              auto* ch = m_viewModel->getSelectedChannel();
@@ -164,6 +174,7 @@ UIMixerInspector::UIMixerInspector(Aestra::MixerViewModel* viewModel)
 
     // Channel block (trim, width)
     m_trimBar = std::make_shared<UIParamBar>(UIParamBar::Look::Row);
+    m_trimBar->setTooltip("Trim\nTurns the channel up or down before its fader");
     m_trimBar->setLabel("Trim");
     m_trimBar->setRange(-24.0f, 24.0f, 0.0f);
     m_trimBar->setFormatter([](float db) {
@@ -182,6 +193,7 @@ UIMixerInspector::UIMixerInspector(Aestra::MixerViewModel* viewModel)
     addChild(m_trimBar);
 
     m_widthBar = std::make_shared<UIParamBar>(UIParamBar::Look::Row);
+    m_widthBar->setTooltip("Width\nFrom mono to wider than recorded");
     m_widthBar->setLabel("Width");
     m_widthBar->setRange(0.0f, 3.0f, 1.0f);
     m_widthBar->setFormatter([](float w) {
@@ -234,7 +246,16 @@ void UIMixerInspector::onResize(int width, int height)
 
 bool UIMixerInspector::sendCardVisible(size_t i) const
 {
-    return i < m_sendWidgets.size() && m_sendWidgets[i]->isVisible();
+    return m_sendCard && m_sendCard->isVisible() && static_cast<int>(i) == expandedSend();
+}
+
+int UIMixerInspector::expandedSend() const
+{
+    const auto* channel = m_viewModel ? m_viewModel->getSelectedChannel() : nullptr;
+    if (channel && m_expandedSendId != 0)
+        for (size_t i = 0; i < channel->sends.size(); ++i)
+            if (channel->sends[i].sendId == m_expandedSendId) return static_cast<int>(i);
+    return -1;
 }
 
 void UIMixerInspector::computeColumn(const Aestra::ChannelViewModel* channel)
@@ -258,7 +279,7 @@ void UIMixerInspector::computeColumn(const Aestra::ChannelViewModel* channel)
     auto hide = [](const std::shared_ptr<NUIComponent>& c) { if (c) c->setVisible(false); };
     if (!channel) {
         hide(m_trimBar); hide(m_widthBar); hide(m_effectRack); hide(m_mainOutputDropdown); hide(m_ioInputDropdown);
-        for (auto& wdg : m_sendWidgets) wdg->setVisible(false);
+        hide(m_sendCard);
         m_maxScrollOffset = 0.0f;
         return;
     }
@@ -319,7 +340,9 @@ void UIMixerInspector::computeColumn(const Aestra::ChannelViewModel* channel)
     m_insertsHeadRect = NUIRect{x, y, w, kHeadH};
     y += kHeadH;
     if (m_effectRack) {
-        const int rows = std::clamp(m_effectRack->visibleRowCount(), 1, 8);
+        // Every insert gets its row and the column scrolls to reach them: one scroll, not a rack scroll inside the
+        // column's (the column takes the wheel, so a capped rack could never show its 9th insert; owner, 13 Dec 2026).
+        const int rows = std::max(1, m_effectRack->visibleRowCount());
         m_rackRect = NUIRect{x, y, w, EffectChainRack::heightForRows(rows)};
         m_effectRack->setBounds(m_rackRect);
         y += m_rackRect.height;
@@ -340,15 +363,21 @@ void UIMixerInspector::computeColumn(const Aestra::ChannelViewModel* channel)
         }
         // One 32 px row per send; the open one unfolds into its full card right below.
         constexpr float sendRowH = 32.0f;
-        constexpr float sendCardH = 124.0f;
         m_sendRowRects.clear();
-        if (m_expandedSend >= static_cast<int>(m_sendWidgets.size())) m_expandedSend = -1;
-        for (size_t i = 0; i < m_sendWidgets.size(); ++i) {
+        const int open = expandedSend();
+        for (size_t i = 0; i < channel->sends.size(); ++i) {
             m_sendRowRects.push_back(NUIRect{x, y, w, sendRowH});
             y += sendRowH;
-            if (static_cast<int>(i) == m_expandedSend) {
-                m_sendWidgets[i]->setBounds({x, y, w, sendCardH});
-                y += sendCardH + 4.0f;
+            if (static_cast<int>(i) == open && m_sendCard) {
+                const auto& send = channel->sends[i];
+                const float cardH = UISendCard::heightFor(send.sidechainOnly);
+                m_sendCard->setBounds({x, y, w, cardH});
+                if (m_levelHeld && !m_viewModel->dragsLevel(channel->id, m_expandedSendId)) {
+                    m_levelHeld = false;
+                    m_sendCard->dropLevelDrag(); // undone with the button still down: show the level put back
+                }
+                m_sendCard->setState({send.targetName, destinationColor(send.targetId), send.gain, send.postFader, send.sidechainOnly});
+                y += cardH + 4.0f;
             }
         }
         // Adding is a quiet row each, as "Add an effect" is.
@@ -385,9 +414,7 @@ void UIMixerInspector::computeColumn(const Aestra::ChannelViewModel* channel)
     if (m_effectRack) m_effectRack->setVisible(inView(m_rackRect));
     if (m_mainOutputDropdown) setDropdownVisible(m_mainOutputDropdown, !master && inView(m_outputRowRect));
     if (m_ioInputDropdown) setDropdownVisible(m_ioInputDropdown, !master && inView(m_inputRowRect));
-    for (size_t i = 0; i < m_sendWidgets.size(); ++i) {
-        m_sendWidgets[i]->setVisible(!master && static_cast<int>(i) == m_expandedSend && inView(m_sendWidgets[i]->getBounds()));
-    }
+    if (m_sendCard) m_sendCard->setVisible(!master && expandedSend() >= 0 && inView(m_sendCard->getBounds()));
 }
 
 void UIMixerInspector::updateHeaderCache(const Aestra::ChannelViewModel* channel)
@@ -455,7 +482,6 @@ void UIMixerInspector::updateHeaderCache(const Aestra::ChannelViewModel* channel
         }
     }
 
-    rebuildSendWidgets(channel);
     rebuildInsertRack(channel); // Sync inserts
 }
 
@@ -488,6 +514,7 @@ void UIMixerInspector::rebuildInsertRack(const Aestra::ChannelViewModel* channel
                 info.isEmpty = false;
                 info.name = vmInsert.name.empty() ? "Plugin" : vmInsert.name;
                 info.bypassed = vmInsert.bypassed;
+                info.stopped = vmInsert.stopped;
                 info.dryWet = vmInsert.mix;
             } else {
                 // Mark as empty if actually empty OR if pending removal
@@ -502,75 +529,109 @@ void UIMixerInspector::rebuildInsertRack(const Aestra::ChannelViewModel* channel
     }
 }
 
-void UIMixerInspector::rebuildSendWidgets(const Aestra::ChannelViewModel* channel)
+NUIColor UIMixerInspector::destinationColor(uint32_t channelId) const
 {
-    // Remove old widgets
-    for (auto& w : m_sendWidgets) {
-        removeChild(w);
-    }
-    m_sendWidgets.clear();
-    m_expandedSend = -1;
+    const auto* target = m_viewModel ? m_viewModel->getChannelById(channelId) : nullptr;
+    const uint32_t argb = target && target->trackColorIndex >= 0 ? paletteIndexToARGB(target->trackColorIndex) : 0xFF808080u;
+    return NUIColor(((argb >> 16) & 0xFF) / 255.0f, ((argb >> 8) & 0xFF) / 255.0f, (argb & 0xFF) / 255.0f, 1.0f);
+}
 
-    if (!channel) return;
-
-    // Create new widgets
-    for (size_t i = 0; i < channel->sends.size(); ++i) {
-        auto& sendData = channel->sends[i];
-        auto widget = std::make_shared<UIMixerSend>();
-        widget->setAccentColor(NUIThemeManager::getInstance().getColor("selected"));
-        
-        widget->setSendIndex(static_cast<int>(i));
-        widget->setLevel(sendData.gain);
-        widget->setPostFader(sendData.postFader);
-        widget->setSidechainOnly(sendData.sidechainOnly);
-        widget->setMuted(sendData.muted);
-
-        // Bind Callbacks
-        uint32_t cid = channel->id;
-        int sIdx = static_cast<int>(i);
-
-        widget->setOnLevelChanged([this, cid, sIdx](float val) {
-            if (m_viewModel) m_viewModel->setSendLevel(cid, sIdx, val);
-        });
-
-        widget->setOnDestinationChanged([this, cid, sIdx](uint32_t dest) {
-            if (m_viewModel) m_viewModel->setSendDestination(cid, sIdx, dest);
-        });
-
-        widget->setOnPostFaderChanged([this, cid, sIdx](bool post) {
-            if (m_viewModel) m_viewModel->setSendPostFader(cid, sIdx, post);
-        });
-
-        widget->setOnSidechainModeChanged([this, cid, sIdx](bool sidechainOnly) {
-            if (m_viewModel) m_viewModel->setSendSidechainOnly(cid, sIdx, sidechainOnly);
-        });
-
-        // Set available destinations FIRST explicitly
-        if (m_viewModel) {
-            auto dests = m_viewModel->getAvailableDestinations(channel->id);
-            std::vector<std::pair<uint32_t, std::string>> uiDests;
-            for (const auto& d : dests) uiDests.push_back({d.id, d.name});
-            widget->setAvailableDestinations(uiDests);
+void UIMixerInspector::openSend(uint64_t sendId)
+{
+    m_expandedSendId = sendId;
+    m_levelHeld = false;
+    if (m_sendCard) removeChild(m_sendCard);
+    m_sendCard.reset();
+    const auto* channel = m_viewModel ? m_viewModel->getSelectedChannel() : nullptr;
+    if (sendId == 0 || !channel) return;
+    // A fresh card per send: a level drag still held when its send went away can never move the next one.
+    m_sendCard = std::make_shared<UISendCard>();
+    const uint32_t cid = channel->id;
+    m_sendCard->onPickDestination = [this, cid, sendId](const NUIRect& field) {
+        const auto* ch = m_viewModel ? m_viewModel->getChannelById(cid) : nullptr;
+        if (!ch) return;
+        RoutingDestinationMenu list;
+        list.source = cid;
+        for (const auto& send : ch->sends)
+            if (send.sendId == sendId) list.current = send.targetId;
+        list.onPick = [this, cid, sendId](uint32_t target) {
+            if (m_viewModel) m_viewModel->setSendDestination(cid, sendId, target);
+            repaint();
+        };
+        showMenu(list.build(*m_viewModel), field);
+    };
+    m_sendCard->onLevel = [this, cid, sendId](float gain, bool commit) {
+        if (!m_viewModel) return;
+        const bool dragging = m_viewModel->dragsLevel(cid, sendId);
+        if (commit) {
+            m_levelHeld = false;
+            if (dragging) m_viewModel->setSendLevel(cid, sendId, gain); // else undone meanwhile
+        } else if (m_levelHeld && !dragging) {
+            m_levelHeld = false;
+            m_sendCard->dropLevelDrag(); // undone with the button still down: a further move must not bring it back
+        } else {
+            m_viewModel->previewSendLevel(cid, sendId, gain);
+            m_levelHeld = m_viewModel->dragsLevel(cid, sendId);
         }
+    };
+    m_sendCard->onTap = [this, cid, sendId](bool post) {
+        if (m_viewModel) m_viewModel->setSendPostFader(cid, sendId, post);
+    };
+    m_sendCard->onKind = [this, cid, sendId](bool sidechain) {
+        if (m_viewModel) m_viewModel->setSendSidechainOnly(cid, sendId, sidechain);
+    };
+    m_sendCard->onRemove = [this, cid, sendId]() {
+        // The card stays until the next one opens: this runs inside its own mouse handler.
+        m_expandedSendId = 0;
+        if (m_viewModel) m_viewModel->removeSend(cid, sendId);
+        layoutHitRects();
+        repaint();
+    };
+    addChild(m_sendCard);
+}
 
-        widget->setOnDelete([this, cid, sIdx]() {
-            m_deferredActions.push_back([this, cid, sIdx]() {
-                if (m_viewModel) {
-                    m_viewModel->removeSend(cid, sIdx);
-                    // Refresh UI immediately
-                    Aestra::ChannelViewModel* ch = m_viewModel->getChannelById(cid);
-                    rebuildSendWidgets(ch);
-                    repaint();
-                }
-            });
-        });
-        
-        // NOW set current destination (requires items to be present)
-        widget->setDestination(sendData.targetId, sendData.targetName);
+void UIMixerInspector::showMenu(const std::shared_ptr<NUIContextMenu>& menu, const NUIRect& from)
+{
+    if (m_menu) m_menu->hide();
+    NUIContextMenu::detach(m_menu);
+    m_menu = menu;
+    NUIContextMenu::attachAndShow(this, m_menu, {from.x, from.bottom() + 4.0f}, from);
+}
 
-        addChild(widget);
-        m_sendWidgets.push_back(widget);
+void UIMixerInspector::openAddSendMenu(const NUIRect& from, bool sidechain)
+{
+    const auto* channel = m_viewModel ? m_viewModel->getSelectedChannel() : nullptr;
+    if (!channel) return;
+    const uint32_t cid = channel->id;
+    const auto opened = [this, cid]() { // the new send opens, ready to set
+        const auto* ch = m_viewModel ? m_viewModel->getChannelById(cid) : nullptr;
+        if (ch && ch == m_viewModel->getSelectedChannel() && !ch->sends.empty()) openSend(ch->sends.back().sendId);
+        layoutHitRects();
+        repaint();
+    };
+    RoutingDestinationMenu list;
+    list.source = cid;
+    list.onPick = [this, cid, sidechain, opened](uint32_t target) {
+        if (!m_viewModel) return;
+        const auto* ch = m_viewModel->getChannelById(cid);
+        const size_t before = ch ? ch->sends.size() : 0;
+        m_viewModel->addSend(cid, target, sidechain, sidechain ? 1.0f : 0.25f); // -12 dB: headroom for a parallel path
+        ch = m_viewModel->getChannelById(cid);
+        if (ch && ch->sends.size() > before) opened();
+    };
+    if (!sidechain && onSendToNewReturn) {
+        list.newLabel = "New return";
+        list.onNew = [this, cid, opened]() {
+            if (onSendToNewReturn && onSendToNewReturn(cid)) opened();
+        };
     }
+    auto menu = list.build(*m_viewModel);
+    if (menu->getItemCount() == 0) {
+        auto none = std::make_shared<NUIContextMenuItem>("No other channel to listen to it");
+        none->setEnabled(false);
+        menu->addItem(none);
+    }
+    showMenu(menu, from);
 }
 
 void UIMixerInspector::onRender(NUIRenderer& renderer)
@@ -631,7 +692,7 @@ void UIMixerInspector::onRender(NUIRenderer& renderer)
         const std::string name = fitText(renderer, m_cachedHeaderTitle, kFs, maxName);
         const float plateW = renderer.measureText(name, kFs).width + 24.0f;
         const NUIRect pr{m_headerRect.x, m_headerRect.y + (m_headerRect.height - kPlateH) * 0.5f, plateW, kPlateH};
-        renderer.fillRoundedRect(pr, kPlateH * 0.5f, plate);
+        renderer.fillRoundedRect(pr, Depth::Radius::button(kPlateH), plate);
         renderer.drawTextCentered(name, pr, kFs, ink);
         const float ty = pr.y + kPlateH * 0.5f - 11.0f * 0.62f;
         const float tx = pr.right() + 8.0f;
@@ -673,7 +734,7 @@ void UIMixerInspector::onRender(NUIRenderer& renderer)
     {
         // "Routing →": a quiet button, lit on hover.
         const bool hot = m_linkHovered;
-        if (hot) renderer.fillRoundedRect(m_linkRect, m_linkRect.height * 0.5f, th.surfaceTertiary);
+        if (hot) renderer.fillRoundedRect(m_linkRect, Depth::Radius::button(m_linkRect.height), th.surfaceTertiary);
         const NUIColor ink = hot ? th.textPrimary : m_textSecondary;
         const float lw = renderer.measureText("Routing", 10.5f).width;
         const float lx = m_linkRect.right() - 10.0f - 12.0f - 4.0f - lw;
@@ -689,7 +750,7 @@ void UIMixerInspector::onRender(NUIRenderer& renderer)
     if (!m_fedChips.empty()) {
         heading(m_fedHeadRect, "Fed by", static_cast<int>(m_fedChips.size()), true);
         for (const auto& chip : m_fedChips) {
-            renderer.fillRoundedRect(chip.rect, chip.rect.height * 0.5f, th.surfaceTertiary);
+            renderer.fillRoundedRect(chip.rect, Depth::Radius::button(chip.rect.height), th.surfaceTertiary);
             renderer.fillRoundedRect(NUIRect{chip.rect.x + 7.0f, chip.rect.y + 6.5f, 7.0f, 7.0f}, 3.5f, chip.color);
             renderer.drawText(fitText(renderer, chip.name, 10.0f, chip.rect.width - 24.0f),
                               {chip.rect.x + 18.0f, chip.rect.y + 4.5f}, 10.0f, m_text);
@@ -709,10 +770,11 @@ void UIMixerInspector::onRender(NUIRenderer& renderer)
                               {m_warningRect.x, m_warningRect.y + 2.0f}, 10.0f, themeManager.getColor("warning"));
         }
         // The sends, one line each: destination, level, and how it is tapped.
+        const int openSendRow = expandedSend();
         for (size_t i = 0; i < m_sendRowRects.size() && i < channel->sends.size(); ++i) {
             const auto& send = channel->sends[i];
             const auto& r = m_sendRowRects[i];
-            const bool open = static_cast<int>(i) == m_expandedSend;
+            const bool open = static_cast<int>(i) == openSendRow;
             if (open || static_cast<int>(i) == m_hoveredSendRow) {
                 renderer.fillRoundedRect(r, 6.0f, open ? th.surfaceRaised : th.surfaceTertiary);
             }
@@ -725,13 +787,7 @@ void UIMixerInspector::onRender(NUIRenderer& renderer)
                 renderer.drawLine({r.x + 12.0f, cy + 4.0f}, {r.x + 8.0f, cy}, 1.4f, amber.withAlpha(alpha));
                 renderer.drawLine({r.x + 8.0f, cy}, {r.x + 12.0f, cy - 4.0f}, 1.4f, amber.withAlpha(alpha));
             } else {
-                const auto* target = m_viewModel ? m_viewModel->getChannelById(send.targetId) : nullptr;
-                NUIColor swatch = accent;
-                if (target && target->trackColorIndex >= 0) {
-                    const uint32_t argb = paletteIndexToARGB(target->trackColorIndex);
-                    swatch = NUIColor(((argb >> 16) & 0xFF) / 255.0f, ((argb >> 8) & 0xFF) / 255.0f, (argb & 0xFF) / 255.0f, 1.0f);
-                }
-                renderer.fillRoundedRect(NUIRect{r.x + 8.0f, cy - 4.0f, 8.0f, 8.0f}, 4.0f, m_text.withAlpha(alpha)); // neutral: the name is beside it
+                renderer.fillRoundedRect(NUIRect{r.x + 8.0f, cy - 4.0f, 8.0f, 8.0f}, 2.0f, destinationColor(send.targetId).withAlpha(alpha));
             }
             renderer.drawText(fitText(renderer, send.targetName, 11.0f, 64.0f), {r.x + 22.0f, SlotText::slotTextY(renderer, r, 11.0f)}, 11.0f,
                               m_text.withAlpha(alpha));
@@ -763,10 +819,10 @@ void UIMixerInspector::onRender(NUIRenderer& renderer)
             renderer.drawText("Monitor", {m_inputMetaRect.x, cy - 10.5f * 0.62f}, 10.5f, m_textSecondary);
             const NUIRect track{m_monitorAutoRect.x - 2.0f, m_monitorAutoRect.y - 2.0f,
                                 m_monitorArmedRect.right() - m_monitorAutoRect.x + 4.0f, m_monitorAutoRect.height + 4.0f};
-            Depth::bed(renderer, track, Depth::Radius::pill(track.height), Depth::Cut::Shallow);
+            Depth::bed(renderer, track, Depth::Radius::button(track.height), Depth::Cut::Shallow);
             const bool autoOn = channel->monitored;
             const NUIRect& thumb = autoOn ? m_monitorAutoRect : m_monitorArmedRect;
-            Depth::object(renderer, thumb, Depth::Radius::pill(thumb.height));
+            Depth::object(renderer, thumb, Depth::Radius::button(thumb.height));
             const char* labels[2] = {"On", "Off"};
             const NUIRect* rects[2] = {&m_monitorAutoRect, &m_monitorArmedRect};
             for (int i = 0; i < 2; ++i) {
@@ -788,10 +844,11 @@ void UIMixerInspector::onRender(NUIRenderer& renderer)
     // Children inside the clip: the bars, the rack and the send cards.
     if (m_trimBar && m_trimBar->isVisible()) m_trimBar->onRender(renderer);
     if (m_widthBar && m_widthBar->isVisible()) m_widthBar->onRender(renderer);
-    if (m_effectRack && m_effectRack->isVisible()) m_effectRack->onRender(renderer);
-    for (auto& wdg : m_sendWidgets) {
-        if (wdg->isVisible()) wdg->onRender(renderer);
+    if (m_effectRack && m_effectRack->isVisible()) {
+        m_effectRack->setOuterClip(m_viewportRect); // the rack nests its clip inside the column's
+        m_effectRack->onRender(renderer);
     }
+    if (m_sendCard && m_sendCard->isVisible()) m_sendCard->onRender(renderer);
     renderer.clearClipRect();
 
     // Dropdowns draw their open list outside their own rect, so they render after the clip is gone.
@@ -801,15 +858,6 @@ void UIMixerInspector::onRender(NUIRenderer& renderer)
 
 void UIMixerInspector::onUpdate(double deltaTime)
 {
-    // Process deferred actions (like deletions)
-    if (!m_deferredActions.empty()) {
-        auto actions = std::move(m_deferredActions);
-        m_deferredActions.clear();
-        for (auto& action : actions) {
-            action();
-        }
-    }
-
     if (std::abs(m_targetScrollOffset - m_scrollOffset) > 0.1f) {
         const float ease = 1.0f - std::exp(-static_cast<float>(deltaTime) * 18.0f);
         m_scrollOffset += (m_targetScrollOffset - m_scrollOffset) * ease;
@@ -858,7 +906,8 @@ void UIMixerInspector::onUpdate(double deltaTime)
             }
 
             const int currentChannelIndex = ch->inputChannelIndex;
-            int targetIndex = 0; // Default to "None".
+            // A value the list does not contain shows as nothing selected; the sync never writes a fallback back.
+            int targetIndex = -1;
             for (size_t i = 0; i < deviceIds.size(); ++i) {
                 if (deviceIds[i] == currentChannelIndex) {
                     targetIndex = static_cast<int>(i);
@@ -866,10 +915,8 @@ void UIMixerInspector::onUpdate(double deltaTime)
                 }
             }
 
-            if (targetIndex >= 0 && static_cast<size_t>(targetIndex) < itemCount) {
-                if (m_ioInputDropdown->getSelectedIndex() != targetIndex) {
-                    m_ioInputDropdown->setSelectedIndex(targetIndex);
-                }
+            if (m_ioInputDropdown->getSelectedIndex() != targetIndex) {
+                m_ioInputDropdown->syncSelectedIndex(targetIndex);
             }
         } else {
             setDropdownVisible(m_ioInputDropdown, false);
@@ -909,17 +956,15 @@ void UIMixerInspector::onUpdate(double deltaTime)
             }
 
             const uint32_t currentOutputId = ch->mainOutputId;
-            int targetIndex = 0;
+            int targetIndex = -1;
             for (size_t i = 0; i < outputIds.size(); ++i) {
                 if (static_cast<uint32_t>(outputIds[i]) == currentOutputId) {
                     targetIndex = static_cast<int>(i);
                     break;
                 }
             }
-            if (targetIndex >= 0 && static_cast<size_t>(targetIndex) < outputItemCount) {
-                if (m_mainOutputDropdown->getSelectedIndex() != targetIndex) {
-                    m_mainOutputDropdown->setSelectedIndex(targetIndex);
-                }
+            if (m_mainOutputDropdown->getSelectedIndex() != targetIndex) {
+                m_mainOutputDropdown->syncSelectedIndex(targetIndex);
             }
         } else {
             setDropdownVisible(m_mainOutputDropdown, false);
@@ -947,13 +992,19 @@ bool UIMixerInspector::onMouseEvent(const NUIMouseEvent& event)
         return true;
     }
 
-    // 1. Allow children (UIMixerSend widgets, EffectChainRack) to handle events
+    // 1. Allow children (the send card, EffectChainRack) to handle events
     // We manually iterate children to ensure the EffectRack gets events even if slightly out of bounds
     // (Standard NUIComponent::onMouseEvent transforms coordinates and enforces strict bounds, which was failing here)
     const auto& kids = getChildren();
     for (auto it = kids.rbegin(); it != kids.rend(); ++it) {
         auto& child = *it;
         if (child->isVisible()) {
+             // A NEW press only reaches the scrolling column's widgets inside its viewport: a rack row scrolled under
+             // the header is clipped from view (InsertRackClipTest) and must not take a press there either. Moves and
+             // releases still reach them, so a gesture that started inside finishes (CodeRabbit, #1570).
+             if (event.pressed && !m_viewportRect.contains(event.position) && child.get() != m_mainOutputDropdown.get() &&
+                 child.get() != m_ioInputDropdown.get())
+                 continue;
              // Try to handle event without transforming coordinates (Raw dispatch)
              if (child->onMouseEvent(event)) return true;
         }
@@ -972,6 +1023,16 @@ bool UIMixerInspector::onMouseEvent(const NUIMouseEvent& event)
         const bool inView = m_viewportRect.contains(event.position);
         const int monHover = !inView ? -1 : m_monitorAutoRect.contains(event.position) ? 0
                            : m_monitorArmedRect.contains(event.position) ? 1 : -1;
+        const auto seen = [this](const NUIRect& r) { return m_viewportRect.intersects(r) ? r : NUIRect{}; };
+        if (inView && m_viewModel && m_viewModel->getSelectedChannel())
+            showHints(event, {{seen(m_monitorAutoRect), "Hear the input all the time"},
+                              {seen(m_monitorArmedRect), "Hear the input only while the track is armed"},
+                              {seen(m_addFxRect), "Send a copy of this channel to another one"},
+                              {seen(m_addSidechainRect), "Sidechain\nLets this channel duck or trigger another one"}});
+        else hideRemoteTooltip(this);
+        if (!inView) // a control scrolled under the header has no hint there
+            for (const auto& child : kids)
+                if (child != m_mainOutputDropdown && child != m_ioInputDropdown) child->hideHintsWithin();
         if (monHover != m_hoveredMonitor) { m_hoveredMonitor = monHover; repaint(); }
         const bool addHover = (m_viewModel && m_viewModel->getSelectedChannel()) && m_addFxRect.contains(event.position);
         const bool sidechainHover =
@@ -991,7 +1052,10 @@ bool UIMixerInspector::onMouseEvent(const NUIMouseEvent& event)
     if (event.pressed && event.button == NUIMouseButton::Left) {
         for (size_t i = 0; i < m_sendRowRects.size(); ++i) {
             if (m_sendRowRects[i].contains(event.position) && m_viewportRect.contains(event.position)) {
-                m_expandedSend = (m_expandedSend == static_cast<int>(i)) ? -1 : static_cast<int>(i);
+                const auto* ch = m_viewModel ? m_viewModel->getSelectedChannel() : nullptr;
+                if (!ch || i >= ch->sends.size()) return true;
+                openSend(m_expandedSendId == ch->sends[i].sendId ? 0 : ch->sends[i].sendId);
+                layoutHitRects();
                 repaint();
                 return true;
             }
@@ -1030,23 +1094,13 @@ bool UIMixerInspector::onMouseEvent(const NUIMouseEvent& event)
         if (m_addPressed) {
             m_addPressed = false;
             repaint();
-            
-            if (m_viewModel && m_viewModel->getSelectedChannel()) {
-                m_viewModel->addSend(m_viewModel->getSelectedChannel()->id);
-                // Rebuild UI immediately (optimistic)
-                rebuildSendWidgets(m_viewModel->getSelectedChannel());
-                repaint();
-            }
+            if (m_addFxRect.contains(event.position)) openAddSendMenu(m_addFxRect, false);
             return true;
         }
         if (m_addSidechainPressed) {
             m_addSidechainPressed = false;
             repaint();
-            if (m_viewModel && m_viewModel->getSelectedChannel()) {
-                m_viewModel->addSidechain(m_viewModel->getSelectedChannel()->id);
-                rebuildSendWidgets(m_viewModel->getSelectedChannel());
-                repaint();
-            }
+            if (m_addSidechainRect.contains(event.position)) openAddSendMenu(m_addSidechainRect, true);
             return true;
         }
     }

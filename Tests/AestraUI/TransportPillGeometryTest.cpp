@@ -27,7 +27,7 @@ void check(bool ok, const std::string& what) {
 int main() {
     // A glyph is centred in its cell within half a pixel, for every cell width and glyph size the transport uses, at
     // fractional positions too.
-    for (const float size : {13.0f, 15.0f, 18.0f}) {
+    for (const float size : {13.0f, 15.0f, 16.0f, 18.0f}) {
         for (float w = 24.0f; w <= 120.0f; w += 1.0f) {
             for (const float x : {0.0f, 0.25f, 0.5f, 0.75f, 301.0f, 301.5f}) {
                 const NUIRect cell(x, 10.5f, w, TP::kHeight);
@@ -40,13 +40,21 @@ int main() {
             }
         }
     }
+    // The panel switches (owner, 27 Dec 2026: "not vertically aligned"): no nudge, so a 16 px drawing has equal space above
+    // and below its thumb.
+    {
+        const NUIRect cell(773.0f, 60.0f, 29.0f, TP::kHeight);
+        const NUIRect g = TP::centredIcon(cell, 16.0f), t = TP::thumb(cell);
+        check(g.y - t.y == t.bottom() - g.bottom(), "a panel icon has the same space above and below it");
+    }
+
     // The thumb has the same space to the bed on every side, for a chip and for a panel cell.
     for (const NUIRect pill : {NUIRect(10, 20, 28, TP::kHeight), NUIRect(50, 20, 84, TP::kHeight), NUIRect(0, 0, 110, TP::kHeight)}) {
         const NUIRect t = TP::thumb(pill);
         check(std::fabs((t.x - pill.x) - TP::kInset) < 1e-4f && std::fabs((pill.right() - t.right()) - TP::kInset) < 1e-4f &&
                   std::fabs((t.y - pill.y) - TP::kInset) < 1e-4f && std::fabs((pill.bottom() - t.bottom()) - TP::kInset) < 1e-4f,
               "the thumb is inset equally on all four sides");
-        check(std::fabs(TP::radius(t) - t.height * 0.5f) < 1e-4f && std::fabs(TP::radius(pill) - pill.height * 0.5f) < 1e-4f,
+        check(std::fabs(TP::radius(t) - AestraUI::buttonRadius(t.height)) < 1e-4f && std::fabs(TP::radius(pill) - AestraUI::buttonRadius(pill.height)) < 1e-4f,
               "pill and thumb are capsules");
     }
     // A chip's content is centred: the same space to the left and right of the lamp + word, whatever the chip's width.

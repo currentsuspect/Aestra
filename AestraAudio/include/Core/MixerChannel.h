@@ -1,6 +1,7 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #pragma once
 
+#include "InputSelection.h"
 #include "../AestraUUID.h"
 #include "../DSP/AudioProcessor.h"
 #include "../Drivers/AudioDriverTypes.h"
@@ -14,6 +15,7 @@
 #include <functional>
 #include <memory>
 #include <mutex>
+#include <optional>
 #include "AestraAtomicSharedPtr.h"
 #include <string>
 #include <vector>
@@ -182,17 +184,25 @@ public:
     }
     /** @brief Check whether input monitoring is enabled. */
     bool isMonitoringEnabled() const { return m_monitorInput.load(); }
-    /** @brief Select the monitored input channel index (-2 = Auto, -1 = None, >=0 = explicit input). */
+    /** @brief Choose what the track listens to: one input, a stereo pair, Auto or None (see InputSelection). */
     void setInputChannelIndex(int index) {
         m_inputChannelIndex.store(index);
         notifyInputMonitoringStateChanged();
     }
-    /** @brief Get the monitored input channel index (-2 = Auto, -1 = None, >=0 = explicit input). */
+    /** @brief What the track listens to (see InputSelection). */
     int getInputChannelIndex() const { return m_inputChannelIndex.load(); }
 
     /** @brief What freeze did to this track, saved with the project so thaw works after a reopen (V83-E11). Control thread only. */
     FrozenTrackState& frozenTrack() { return m_frozenTrack; }
     const FrozenTrackState& frozenTrack() const { return m_frozenTrack; }
+
+    /// Where the user put this channel's box in the routing graph (graph units). Empty: the graph places it. Saved with
+    /// the project, never read by the audio thread.
+    struct RoutingPosition {
+        float x{0.0f}, y{0.0f};
+    };
+    const std::optional<RoutingPosition>& routingPosition() const { return m_routingPosition; }
+    void setRoutingPosition(std::optional<RoutingPosition> position) { m_routingPosition = position; }
 
     // processAudio() and its prepareProcessingBuffers() companion were removed
     // in the v0.7.1 dead-code pass. A channel does not render itself: the graph
@@ -309,6 +319,7 @@ private:
     std::atomic<bool> m_monitorInput{false};
     std::atomic<int> m_inputChannelIndex{-2}; // -2 = Auto mono, -1 = None, 0 = Input 1, 1 = Input 2, ...
     FrozenTrackState m_frozenTrack;
+    std::optional<RoutingPosition> m_routingPosition;
 
     // Mixer integration
     std::unique_ptr<MixerBus> m_mixerBus;
@@ -332,6 +343,7 @@ private:
     uint64_t m_nextSendId{1}; // Monotonic sendId mint (never reused within a channel)
     /** @brief Positional lookup for a stable sendId; -1 when absent. Caller must hold m_sendMutex. */
     int findSendIndexLocked(uint64_t sendId) const;
+    void identifySendLocked(AudioRoute& route); ///< Gives the route an id no other send here has.
 
     void notifyInputMonitoringStateChanged() {
         std::function<void()> cb;

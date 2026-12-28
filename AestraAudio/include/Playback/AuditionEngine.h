@@ -296,12 +296,17 @@ private:
         std::string title;
         bool startPlayback{false};
         uint64_t generation{0};
+        uint64_t intentGeneration{0}; ///< play intent at queue time; pause/stop invalidate it (see below)
     };
 
     void cancelPendingDecodes();
 
     /// Generation counter: incremented on each load request so stale decode results are discarded
     std::atomic<uint64_t> m_loadGeneration{0};
+    /// Play-intent counter: pause()/stop() increment it, cancelling the pending start of any decode queued
+    /// before them. The decoded source and position are kept; only the auto-start on completion is dropped, so
+    /// a takeover's pause cannot be undone by a decode landing afterwards.
+    std::atomic<uint64_t> m_playIntentGeneration{0};
     std::thread m_decodeWorkerThread;
     std::mutex m_decodeWorkerMutex;
     std::condition_variable m_decodeWorkerCV;

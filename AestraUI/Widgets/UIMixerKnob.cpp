@@ -302,7 +302,7 @@ bool UIMixerKnob::onMouseEvent(const NUIMouseEvent& event)
         if (m_platformBridge) {
             m_lastDragY = event.position.y;
             m_platformBridge->beginCursorCapture(
-                this, NUICursorRestorePolicy::KnobCenter,
+                this, NUICursorRestorePolicy::GrabOrigin, // the pointer comes back exactly where it was pressed (owner, 13 Dec 2026)
                 static_cast<int>(event.position.x), static_cast<int>(event.position.y));
         }
 

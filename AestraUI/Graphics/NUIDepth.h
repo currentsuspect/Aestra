@@ -1,6 +1,7 @@
 // © 2026 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #pragma once
 
+#include "ButtonShape.h"
 #include "NUITypes.h"
 
 namespace AestraUI {
@@ -41,6 +42,12 @@ void object(NUIRenderer& renderer, const NUIRect& rect, float radius, const Obje
 /// The default object: surfaceRaised, not held.
 void object(NUIRenderer& renderer, const NUIRect& rect, float radius, bool held = false);
 
+/// A hover or pressed fill that follows the shape of the thing hovered (owner, 21 Nov: the hovers were plain rectangles that
+/// ignored the rounded pills, chips and panels under them, so their corners poked out). @p radius is the hovered component's own
+/// corner radius (clamped to half its shorter side, so a capsule stays a capsule). Every hover and pressed fill goes through
+/// this, or fillRoundedRect with the component's radius; none uses fillRect over a rounded component (HoverShapeGuardTest).
+void hoverFill(NUIRenderer& renderer, const NUIRect& rect, float radius, const NUIColor& color);
+
 /// A surface resting on a bed (Design Spec, Mixer: a strip on the mixer bed): a flat fill of @p fill, set apart by
 /// a soft shadow under it, never by a line.
 void restingPanel(NUIRenderer& renderer, const NUIRect& rect, float radius, const NUIColor& fill);
@@ -56,9 +63,12 @@ void floatingCard(NUIRenderer& renderer, const NUIRect& rect, float radius, cons
 /// The one outline everywhere: 2px of focusRing, 2px off the control, on keyboard focus only.
 void focusRing(NUIRenderer& renderer, const NUIRect& rect, float radius, float gap = 2.0f);
 
-/// The fixed pane of glass over a read-only display (graphs, VU faces, scopes). Draw it after the display.
+/// The fixed pane of glass over a read-only display (graphs, VU faces, scopes).
 /// Never over a control, the timeline, clips or the mixer's bar meters.
-void glass(NUIRenderer& renderer, const NUIRect& rect, float radius);
+/// Two halves: draw the reflection before what is behind the glass and the rim after it. On light themes the reflection
+/// is nearly opaque white, and drawn over text it hides it.
+void glassReflection(NUIRenderer& renderer, const NUIRect& rect, float radius);
+void glassRim(NUIRenderer& renderer, const NUIRect& rect, float radius);
 
 /// Design Spec, Slider (locked): a fader on its side. A 6px sunk slot across @p track (centred vertically), the
 /// travelled part in primary from the left, or from @p origin for a bipolar value (pan, width), with a 1px centre tick.
@@ -87,10 +97,12 @@ void knobCap(NUIRenderer& renderer, const NUIPoint& centre, float radius, float 
 /// The radius scale (Design Spec rule 4). Clips, the timeline and plugin windows are sharp.
 namespace Radius {
 inline constexpr float sharp = 0.0f;
-inline constexpr float small = 3.0f;   ///< fader caps, key tags, M / S / R
+inline constexpr float small = 3.0f;   ///< fader caps, key tags
 inline constexpr float medium = 8.0f;  ///< transport keys, strips, rows inside a card
 inline constexpr float large = 12.0f;  ///< floating cards
-/// A pill on a rect of height @p h.
+/// Every control you press: see ButtonShape.h.
+inline constexpr float button(float h) { return buttonRadius(h); }
+/// A pill on a rect of height @p h: slider grooves, toggles, lamps. Not buttons.
 inline float pill(float h) { return h * 0.5f; }
 } // namespace Radius
 

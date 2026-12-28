@@ -13,6 +13,8 @@
 // closed when the controller goes away.
 
 #include "PluginUIController.h"
+#include "NUIContextMenu.h"
+#include "PanelMode.h"
 #include "Plugin/PluginHost.h"
 
 #include <iostream>
@@ -63,7 +65,7 @@ public:
     bool loadState(const std::vector<uint8_t>&) override { return true; }
 
     bool hasEditor() const override { return true; }
-    bool ownsEditorWindow() const override { return true; }
+    bool ownsEditorWindow() const override { return ownsWindow; }
     bool openEditor(void*) override {
         ++openCalls;
         editorOpen = true;
@@ -97,6 +99,7 @@ public:
     int closeCalls = 0;
     bool editorOpen = false;
     bool raiseSucceeds = true;
+    bool ownsWindow = true; // false: a built-in plugin, whose editor is Aestra's own panel
 
 private:
     PluginInfo m_info{};
@@ -130,6 +133,81 @@ int main() {
 
     expect(plugin->closeCalls == 2, "each opened editor is closed when the controller goes away");
     expect(!plugin->isEditorOpen(), "no window outlives the controller");
+
+    // A built-in plugin's editor is Aestra's own panel. Owner, 13 Dec 2026: with Keep Open, the editor went behind
+    // the mixer, and opening the plugin again (from somewhere else, so under another surface key) built a SECOND
+    // editor on the same instance; both drove the same parameters. The same instance gets the same panel, raised.
+    {
+        auto builtin = std::make_shared<SandboxedTestPlugin>("com.aestra.test.builtin");
+        builtin->ownsWindow = false;
+        NUIComponent layer;
+        layer.setBounds({0.0f, 0.0f, 1366.0f, 768.0f});
+        {
+            PluginUIController controller;
+            controller.setPopupLayer(&layer);
+            controller.openPluginEditor(builtin, nullptr, "7.0.com.aestra.test.builtin"); // from the mixer strip
+            const size_t once = layer.getChildren().size();
+            expect(once >= 1, "a built-in plugin's editor is added to the popup layer");
+            auto first = once ? layer.getChildren().back() : nullptr;
+            if (first) first->setVisible(false); // e.g. covered and hidden behind the mixer
+            controller.openPluginEditor(builtin, nullptr, ""); // again, from another place (another key)
+            expect(layer.getChildren().size() == once, "opening the same plugin again does not add a second editor");
+            expect(first && first->isVisible(), "the existing editor is shown again instead");
+            expect(first && layer.getChildren().back() == first, "and raised to the top");
+
+            // Layers (owner, 13 Dec 2026): panels (the mixer, the piano roll) are one tier and plugin windows sit
+            // above all of them. Clicking the mixer raises it among the panels, never over an open plugin.
+            auto mixer = std::make_shared<NUIComponent>();
+            mixer->setBounds({100.0f, 100.0f, 800.0f, 500.0f});
+            layer.addChild(mixer);
+            mixer->bringToFront();
+            expect(first && layer.getChildren().back() == first, "raising the mixer leaves the plugin window above it");
+        }
+    }
+
+    // The editor's own title-bar menu must open ABOVE the editor (owner, 13 Dec 2026: after plugin windows moved to
+    // the top tier the menu opened behind its editor, invisible, and a second right-click stacked a second menu).
+    {
+        auto builtin = std::make_shared<SandboxedTestPlugin>("com.aestra.test.menu");
+        builtin->ownsWindow = false;
+        NUIComponent layer;
+        layer.setBounds({0.0f, 0.0f, 1366.0f, 768.0f});
+        {
+            PluginUIController controller;
+            controller.setPopupLayer(&layer);
+            controller.setEditorModeProvider([] { return PanelMode{false, true}; }, [](PanelMode) {});
+            controller.openPluginEditor(builtin, nullptr, "menu");
+            auto editor = layer.getChildren().empty() ? nullptr : layer.getChildren().back();
+            expect(editor != nullptr, "the editor opened");
+            auto countMenus = [&] {
+                int n = 0;
+                for (const auto& c : layer.getChildren())
+                    if (std::dynamic_pointer_cast<NUIContextMenu>(c) && c->isVisible()) ++n;
+                return n;
+            };
+            auto rightClickTitle = [&] {
+                const auto b = editor->getBounds();
+                NUIMouseEvent e;
+                e.position = {b.x + 40.0f, b.y + 10.0f};
+                e.button = NUIMouseButton::Right;
+                e.type = NUIMouseEventType::Down;
+                e.pressed = true;
+                editor->onMouseEvent(e);
+                e.type = NUIMouseEventType::Up;
+                e.pressed = false;
+                e.released = true;
+                editor->onMouseEvent(e);
+            };
+            if (editor) {
+                rightClickTitle();
+                expect(countMenus() == 1, "a right-click on the title bar opens the menu");
+                expect(std::dynamic_pointer_cast<NUIContextMenu>(layer.getChildren().back()) != nullptr,
+                       "the menu is the top-most thing in the layer, above its editor");
+                rightClickTitle();
+                expect(countMenus() == 1, "a second right-click does not stack a second menu");
+            }
+        }
+    }
 
     if (g_failures > 0) {
         std::cerr << g_failures << " check(s) failed\n";

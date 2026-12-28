@@ -168,6 +168,36 @@ void testSelectionKeysFollowTheSurfaceLastPressed() {
             "RoutingMap does not route selection keys to the Arsenal");
 }
 
+// Ctrl+A (and Delete) follow the key surface, not widget focus. Owner report: the piano
+// roll opened by a double-click on a timeline clip never took Ctrl+A — the timeline (focused
+// before the double-click) selected all its clips instead. Opening the piano roll hands it
+// the keys at once (PianoRollOpened), so it owns Ctrl+A even though the timeline widget is
+// still the focused component; a later press in the timeline hands Ctrl+A back.
+void testPianoRollOwnsCtrlAWhenOpenedFromTheTimeline() {
+    using namespace WorkspaceFocusModel;
+    KeySurface surface = nextKeySurface(KeySurface::Workspace, KeySurfaceEvent::PianoRollOpened);
+    require(pianoRollOwnsSelectionKeys(true, surface),
+            "opened from a timeline double-click, the piano roll owns Ctrl+A/Delete");
+    require(keyOwner(ViewFocus::Timeline, true, surface) == KeyOwner::PianoRoll,
+            "over the Timeline focus the piano roll is still the key owner once opened");
+    require(!arsenalOwnsSelectionKeys(ViewFocus::Timeline, true, surface), "and the Arsenal does not take them either");
+
+    surface = nextKeySurface(surface, KeySurfaceEvent::PressElsewhere);
+    require(!pianoRollOwnsSelectionKeys(true, surface), "a press back in the timeline returns Ctrl+A to the timeline");
+    require(keyOwner(ViewFocus::Timeline, true, surface) == KeyOwner::None,
+            "the timeline keeps its keys with no tick on either panel");
+
+    require(!pianoRollOwnsSelectionKeys(false, KeySurface::PianoRoll), "a hidden piano roll cannot own Ctrl+A");
+
+    // The predicate agrees with keyOwner everywhere: PianoRoll owner iff it owns these keys.
+    const ViewFocus foci[] = {ViewFocus::Arsenal, ViewFocus::Timeline, ViewFocus::Audition, ViewFocus::RoutingMap};
+    for (const ViewFocus f : foci)
+        for (const bool shown : {false, true})
+            for (const KeySurface s : {KeySurface::Workspace, KeySurface::PianoRoll})
+                require(pianoRollOwnsSelectionKeys(shown, s) == (keyOwner(f, shown, s) == KeyOwner::PianoRoll),
+                        "pianoRollOwnsSelectionKeys matches the published key owner");
+}
+
 void testKeySurfaceTransitions() {
     using namespace WorkspaceFocusModel;
     const KeySurface all[] = {KeySurface::Workspace, KeySurface::PianoRoll};
@@ -201,6 +231,12 @@ void testKeyOwnerForTheTick() {
     require(keyOwner(ViewFocus::Timeline, true, KeySurface::PianoRoll) == KeyOwner::PianoRoll, "the piano roll can own them over the Timeline");
     require(keyOwner(ViewFocus::Timeline, false, KeySurface::Workspace) == KeyOwner::None, "the Timeline alone shows no tick");
     require(keyOwner(ViewFocus::Audition, false, KeySurface::Workspace) == KeyOwner::None, "Audition shows no tick");
+    require(keyOwner(ViewFocus::Timeline, false, KeySurface::Workspace, true) == KeyOwner::Browser,
+            "a focused browser owns the keys (its tick shows)");
+    require(keyOwner(ViewFocus::Timeline, true, KeySurface::PianoRoll, true) == KeyOwner::PianoRoll,
+            "the piano roll still wins over a focused browser (it takes Ctrl+A wherever focus sits)");
+    require(keyOwner(ViewFocus::Timeline, false, KeySurface::Workspace, false) == KeyOwner::None,
+            "no browser focus, no browser tick");
     require(keyOwner(ViewFocus::RoutingMap, false, KeySurface::Workspace) == KeyOwner::None, "the routing map shows no tick");
     // It agrees with the routing rule: the Arsenal tick shows exactly when the Arsenal interprets the keys.
     const ViewFocus foci[] = {ViewFocus::Arsenal, ViewFocus::Timeline, ViewFocus::Audition, ViewFocus::RoutingMap};
@@ -250,6 +286,18 @@ void testTabClickPanelRequest() {
             "Audition tab asks nothing of the rack (Audition hides overlays itself)");
     require(panelRequestForTabClick(ViewFocus::RoutingMap, true, true) == TabPanelRequest::None,
             "RoutingMap has no tab and asks nothing");
+
+    // Audition hides the panels but remembers them. Arsenal, Audition, Timeline must end on the timeline.
+    using WorkspaceFocusModel::panelOpenForTabClick;
+    require(panelRequestForTabClick(ViewFocus::Timeline, false,
+                                    panelOpenForTabClick(ViewFocus::Timeline, false, true)) ==
+                TabPanelRequest::HideArsenalPanels,
+            "Timeline tab from Audition clears a remembered rack");
+    require(panelRequestForTabClick(ViewFocus::Arsenal, panelOpenForTabClick(ViewFocus::Arsenal, false, true),
+                                    false) == TabPanelRequest::ShowArsenal,
+            "Arsenal tab from Audition shows the rack even with a remembered piano roll");
+    require(panelOpenForTabClick(ViewFocus::Timeline, true, false) && panelOpenForTabClick(ViewFocus::Arsenal, true, false),
+            "a panel on screen always counts");
 }
 
 void testPanelPresence() {
@@ -262,10 +310,35 @@ void testPanelPresence() {
     require(panelPresence(true, false) == PanelPresence::Front, "open panel nothing overlaps is Front");
 }
 
+// The Arsenal is a loop sketchpad: Stop means stop and back to the top, so the next Play starts the
+// idea from beat 1. A soft stop used to return to the last play start, and switching patterns while
+// playing moved that start to the switch point, so Stop then Play resumed mid-loop on the old spot.
+void testStopReturnsToLoopTop() {
+    using WorkspaceFocusModel::stopReturnsToTop;
+    require(stopReturnsToTop(ViewFocus::Arsenal, false), "an Arsenal stop goes back to the loop top");
+    require(stopReturnsToTop(ViewFocus::Arsenal, true), "and so does an Arsenal hard stop");
+    require(!stopReturnsToTop(ViewFocus::Timeline, false), "a timeline stop returns to its cue");
+    require(stopReturnsToTop(ViewFocus::Timeline, true), "a timeline hard stop goes to zero");
+}
+
+// View > Panels. Audition remembers the panels it hides, so a toggle there closed one nobody could see.
+void testPanelsPickedFromTheMenu() {
+    using namespace WorkspaceFocusModel;
+    require(hidesPanels(ViewFocus::Audition) && hidesPanels(ViewFocus::RoutingMap), "Audition and routing hide the panels");
+    require(!hidesPanels(ViewFocus::Arsenal) && !hidesPanels(ViewFocus::Timeline), "Arsenal and Timeline show them");
+    for (const ViewFocus from : {ViewFocus::Audition, ViewFocus::RoutingMap, ViewFocus::Timeline, ViewFocus::Arsenal})
+        for (const bool arsenal : {false, true})
+            require(!hidesPanels(from) || !hidesPanels(homeOfPanel(arsenal)), "a picked panel always lands where it can be seen");
+    require(homeOfPanel(true) == ViewFocus::Arsenal && homeOfPanel(false) == ViewFocus::Timeline, "each to its own workspace");
+}
+
 int main() {
+    testPanelsPickedFromTheMenu();
+    testStopReturnsToLoopTop();
     testTabClickPanelRequest();
     testPanelPresence();
     testKeySurfaceTransitions();
+    testPianoRollOwnsCtrlAWhenOpenedFromTheTimeline();
     testKeyOwnerForTheTick();
     testKeyOwnerIsPublishedToThePanels();
     testSelectionKeysFollowTheSurfaceLastPressed();

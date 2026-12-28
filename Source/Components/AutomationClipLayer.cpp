@@ -49,8 +49,7 @@ bool pointNear(const PlaylistLane& lane, const AestraUI::NUIPoint& p, const Auto
     for (const auto& curve : lane.automationCurves)
         for (const auto& pt : curve.points) {
             const float x = screenX(pt.beat, g);
-            const float y = g.bounds.y + (1.0f - static_cast<float>(automationHeightOfValue(
-                                                     curve.getAutomationTarget(), pt.value))) * g.bounds.height;
+            const float y = automationYOfValue(curve.getAutomationTarget(), pt.value, g.bounds.y, g.bounds.height);
             if (std::hypot(x - p.x, y - p.y) <= 12.0f)
                 return true;
         }
@@ -74,11 +73,7 @@ void AutomationClipLayer::closeMenu() {
 void AutomationClipLayer::render(AestraUI::NUIRenderer& renderer, const PlaylistLane& lane, int editedCurve,
                                  const Geometry& g) const {
     auto& theme = AestraUI::NUIThemeManager::getInstance();
-    // V82-T1: regions take the track's colour, like its curve; an unset (white/grey) lane colour keeps the accent.
-    const uint32_t argb = lane.colorRGBA;
-    const auto r8 = static_cast<uint8_t>(argb >> 16), g8 = static_cast<uint8_t>(argb >> 8), b8 = static_cast<uint8_t>(argb);
-    const auto accent = (r8 == g8 && g8 == b8) ? theme.getColor("accentCyan")
-                                               : AestraUI::NUIColor(r8 / 255.0f, g8 / 255.0f, b8 / 255.0f, 1.0f);
+    const auto& accent = g.identity; // V82-T1: regions take the track's colour, like its curve
     // Everything is kept inside the lane (right of the row's header): a clip that starts off-screen to the left, or
     // at beat 0, used to draw its box across the track header.
     const AestraUI::NUIRect laneArea{g.gridStartX, g.bounds.y, std::max(0.0f, g.bounds.right() - g.gridStartX), g.bounds.height};
@@ -89,17 +84,18 @@ void AutomationClipLayer::render(AestraUI::NUIRenderer& renderer, const Playlist
             const AestraUI::NUIRect head = AestraUI::intersectRects(headerRect(region, g), laneArea);
             if (head.isEmpty()) continue; // scrolled out of view
             const AestraUI::NUIRect body(head.x, g.bounds.y, head.width, g.bounds.height);
-            renderer.fillRect(body, accent.withAlpha(edited ? 0.07f : 0.03f));
-            renderer.fillRect(head, accent.withAlpha(selected ? 0.40f : (edited ? 0.20f : 0.10f)));
+            // No outline: a soft field with a slightly stronger strip where it is dragged. Selected is a fuller field.
+            constexpr float kRadius = 4.0f;
+            renderer.fillRoundedRect(body, kRadius, accent.withAlpha(selected ? 0.16f : (edited ? 0.06f : 0.03f)));
+            renderer.fillRoundedRect(head, kRadius, accent.withAlpha(selected ? 0.22f : (edited ? 0.08f : 0.04f)));
             const AestraUI::NUIRect grip = gripRect(region, g);
             if (laneArea.contains({grip.x, grip.y}) && laneArea.contains({grip.right(), grip.y})) {
-                renderer.fillRect(grip, accent.withAlpha(selected ? 0.90f : (edited ? 0.60f : 0.35f)));
+                const AestraUI::NUIRect tab(grip.x, grip.y + 2.0f, grip.width, grip.height - 4.0f);
+                renderer.fillRoundedRect(tab, tab.height * 0.5f, accent.withAlpha(selected ? 1.0f : (edited ? 0.60f : 0.35f)));
                 for (int dot = 0; dot < 3; ++dot) // three dots: a grip
-                    renderer.fillRect({grip.x + 4.0f + 4.0f * static_cast<float>(dot), grip.y + 5.0f, 2.0f, 2.0f},
-                                      theme.getColor("background").withAlpha(0.7f));
+                    renderer.fillCircle({tab.x + 4.0f + 4.0f * static_cast<float>(dot), tab.y + tab.height * 0.5f}, 1.0f,
+                                        theme.getColor("timelineBed").withAlpha(0.8f));
             }
-            renderer.strokeRect(body, selected ? 1.5f : 1.0f,
-                                selected ? theme.getColor("primary") : accent.withAlpha(edited ? 0.55f : 0.25f));
         }
     }
 }
@@ -115,6 +111,38 @@ AutomationClipLayer::Hit AutomationClipLayer::headerAt(const PlaylistLane& lane,
                 return {c, region.id};
     }
     return {};
+}
+
+AutomationClipLayer::Hit AutomationClipLayer::bodyAt(const PlaylistLane& lane, const AestraUI::NUIPoint& p,
+                                                     const Geometry& g) const {
+    if (pointNear(lane, p, g))
+        return {};
+    // The body as drawn: the header's span over the full lane height (render()).
+    // Regions of different curves may share a span; the one drawn last is on top.
+    for (int c = static_cast<int>(lane.automationCurves.size()) - 1; c >= 0; --c) {
+        for (const auto& region : visibleRegions(lane.automationCurves[static_cast<size_t>(c)])) {
+            const AestraUI::NUIRect head = headerRect(region, g);
+            const AestraUI::NUIRect body(head.x, g.bounds.y, head.width, g.bounds.height);
+            if (body.contains(p))
+                return {c, region.id};
+        }
+    }
+    return {};
+}
+
+bool AutomationClipLayer::deleteSelectedClip(PlaylistLane& lane) {
+    if (!hasSelectedClip())
+        return false;
+    if (m_selectedCurve >= static_cast<int>(lane.automationCurves.size())) {
+        m_selectedCurve = -1;
+        m_selectedRegion = 0;
+        return false;
+    }
+    if (!R::remove(lane.automationCurves[static_cast<size_t>(m_selectedCurve)], m_selectedRegion))
+        return false;
+    m_selectedCurve = -1;
+    m_selectedRegion = 0;
+    return true;
 }
 
 void AutomationClipLayer::commit(TrackManager& tm, PlaylistLaneID laneId, std::vector<AutomationCurve> before,
@@ -180,6 +208,18 @@ bool AutomationClipLayer::onMouse(const AestraUI::NUIMouseEvent& event, TrackMan
     const bool right = event.button == AestraUI::NUIMouseButton::Right;
     const Hit hit = headerAt(*lane, event.position, g, /*gripOnly=*/!right);
     if (hit.curve < 0) {
+        // Prompt 1 E: a right-click anywhere on a clip's body (no point under
+        // the pointer) opens the clip menu, not only on its header strip. A
+        // right-click on a point falls through bodyAt (pointNear) and below.
+        if (right && g.bounds.contains(event.position)) {
+            if (const Hit body = bodyAt(*lane, event.position, g); body.curve >= 0) {
+                m_selectedCurve = body.curve;
+                m_selectedRegion = body.region;
+                editedCurve = body.curve;
+                showMenu(tm, laneId, body, beatAt(event.position.x, g), event.position, hooks);
+                return true;
+            }
+        }
         // A right-click on empty lane space (no point under it, no clip header) offers to create a clip there.
         if (right && g.bounds.contains(event.position) && !pointNear(*lane, event.position, g)) {
             showCreateMenu(tm, laneId, beatAt(event.position.x, g), event.position, g, hooks);
@@ -220,7 +260,7 @@ void AutomationClipLayer::showCreateMenu(TrackManager& tm, PlaylistLaneID laneId
     closeMenu();
     m_menu = std::make_shared<AestraUI::NUIContextMenu>();
     TrackManager* manager = &tm;
-    const AutomationTarget target = g.editedTarget;
+    const AutomationRef target = g.editedTarget;
     const double start = hooks.snapBeat ? hooks.snapBeat(std::max(0.0, beat)) : std::max(0.0, beat);
 
     const uint32_t channelId = [&]() {
@@ -228,13 +268,14 @@ void AutomationClipLayer::showCreateMenu(TrackManager& tm, PlaylistLaneID laneId
         return resolved != 0 ? resolved : static_cast<uint32_t>(MASTER_MIXER_CHANNEL_ID);
     }();
     const auto* channel = tm.getChannelById(channelId);
-    const float level = target == AutomationTarget::Pan ? (channel ? channel->getPan() : 0.0f)
+    const float level = target.isKnob() ? target.rest
+                        : target == AutomationTarget::Pan ? (channel ? channel->getPan() : 0.0f)
                                                          : (channel ? channel->getVolume() : 1.0f);
     const auto build = [target, channelId, level, start](std::vector<AutomationCurve>& curves) -> bool {
         int index = automationCurveIndexFor(curves, target);
         if (index < 0) {
             AutomationCurve curve = makeAutomationCurve(target);
-            curve.mixerChannelId = channelId;
+            if (curve.mixerChannelId == 0) curve.mixerChannelId = channelId; // a knob's is its effect's
             curves.push_back(std::move(curve));
             index = static_cast<int>(curves.size()) - 1;
         }
@@ -247,7 +288,7 @@ void AutomationClipLayer::showCreateMenu(TrackManager& tm, PlaylistLaneID laneId
         auto trial = lane->automationCurves;
         allowed = build(trial);
     }
-    auto item = std::make_shared<AestraUI::NUIContextMenuItem>("Create Automation Clip");
+    auto item = std::make_shared<AestraUI::NUIContextMenuItem>("Create automation clip");
     item->setEnabled(allowed);
     item->setOnClick([manager, laneId, hooks, this, build]() {
         auto* lane = manager->getPlaylistModel().getLane(laneId);
@@ -287,7 +328,7 @@ void AutomationClipLayer::showMenu(TrackManager& tm, PlaylistLaneID laneId, Hit 
         commit(*manager, laneId, std::move(before), name, hooks);
     };
 
-    m_menu->addItem("Duplicate Clip", [edit, hit]() {
+    m_menu->addItem("Duplicate clip", [edit, hit]() {
         edit("Duplicate Automation Clip", [&](AutomationCurve& curve) {
             R::materialize(curve);
             const auto* region = R::find(curve, hit.region);
@@ -300,11 +341,11 @@ void AutomationClipLayer::showMenu(TrackManager& tm, PlaylistLaneID laneId, Hit 
                     return;
         });
     });
-    m_menu->addItem("Split Here", [edit, hit, beat]() {
+    m_menu->addItem("Split here", [edit, hit, beat]() {
         edit("Split Automation Clip", [&](AutomationCurve& curve) { R::split(curve, hit.region, beat); });
     });
     m_menu->addSeparator();
-    m_menu->addItem("Delete Clip", [edit, hit, this]() {
+    m_menu->addItem("Delete clip", [edit, hit, this]() {
         edit("Delete Automation Clip", [&](AutomationCurve& curve) { R::remove(curve, hit.region); });
         m_selectedCurve = -1;
         m_selectedRegion = 0;

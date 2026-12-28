@@ -10,6 +10,7 @@
 
 #include "Plugin/EditorLoopPump.h"
 #include "Plugin/EditorWindowIdentity.h"
+#include "TypedNoteGuard.h"
 
 #include <cstdint>
 #include <functional>
@@ -49,6 +50,7 @@ struct EditorBackend {
 #include <poll.h>
 
 #include <atomic>
+#include <chrono>
 #include <cstdio>
 #include <functional>
 #include <memory>
@@ -131,7 +133,7 @@ public:
             m_resizable = resizable;
             if (parent) {
                 XSelectInput(m_display, m_window, StructureNotifyMask | KeyPressMask | KeyReleaseMask | FocusChangeMask);
-                XFlush(m_display);
+                if (!windowMade()) return 0;
                 m_width = w;
                 m_height = h;
                 return static_cast<std::uintptr_t>(m_window);
@@ -148,6 +150,8 @@ public:
                 XChangeProperty(m_display, m_window, typeProperty, XA_ATOM, 32, PropModeReplace,
                                 reinterpret_cast<const unsigned char*>(&typeValue), 1);
             }
+            // Transient for the app's window: kept above it, minimised and closed with it (see HelperEditorProtocol.h).
+            if (m_transientFor) XSetTransientForHint(m_display, m_window, static_cast<::Window>(m_transientFor));
             XSetWMProtocols(m_display, m_window, &m_wmDelete, 1);
             XSelectInput(m_display, m_window, StructureNotifyMask | KeyPressMask | KeyReleaseMask | FocusChangeMask);
             if (Aestra::Audio::editorSizeIsPinned(resizable)) {
@@ -158,7 +162,7 @@ public:
                 XSetWMNormalHints(m_display, m_window, &hints);
             }
             XMapWindow(m_display, m_window);
-            XFlush(m_display);
+            if (!windowMade()) return 0;
             m_width = w;
             m_height = h;
             return static_cast<std::uintptr_t>(m_window);
@@ -180,6 +184,8 @@ public:
     /// Whether the plugin lets its view be resized (the app then offers a resize grip).
     bool resizable() const { return m_resizable; }
     bool embedded() const { return m_embedded; }
+    /// The app's X11 window to make the next non-embedded window transient for; 0 = none. Set before open().
+    void setTransientParent(std::uintptr_t xid) { m_transientFor = xid; }
     /// Embedding is X11 only for now.
     static constexpr bool windowIdUnsupported() { return false; }
     int width() const { return m_width; }
@@ -246,7 +252,53 @@ public:
         if (m_backend.sync) m_backend.sync(); // what the processor reported, to the window
     }
 
+    /// Tells @p guard which keys and buttons are down and whether this window has the keyboard. Every loop turn while open;
+    /// the focus is only asked for while a key is down.
+    void watchKeys(TypedNoteGuard& guard) {
+        if (!isOpen() || !m_window) return;
+        char keys[32] = {};
+        XQueryKeymap(m_display, keys);
+        bool keyDown = false;
+        for (const char byte : keys) keyDown = keyDown || byte != 0;
+        ::Window root = 0, child = 0;
+        int x = 0, y = 0, windowX = 0, windowY = 0;
+        unsigned mask = 0;
+        XQueryPointer(m_display, m_window, &root, &child, &x, &y, &windowX, &windowY, &mask);
+        const bool buttonDown = (mask & (Button1Mask | Button2Mask | Button3Mask)) != 0;
+        const std::chrono::duration<double> now = std::chrono::steady_clock::now().time_since_epoch();
+        guard.watch(now.count(), keyDown, buttonDown, keyDown && hasKeyboard());
+    }
+
 private:
+    /// Whether the keyboard focus is this window or one inside it.
+    bool hasKeyboard() {
+        ::Window at = 0;
+        int revert = 0;
+        XGetInputFocus(m_display, &at, &revert);
+        for (int depth = 0; depth < 16 && at > PointerRoot; ++depth) {
+            if (at == m_window) return true;
+            ::Window root = 0, parent = 0, *children = nullptr;
+            unsigned count = 0;
+            if (!XQueryTree(m_display, at, &root, &parent, &children, &count)) return false;
+            if (children) XFree(children);
+            at = parent;
+        }
+        return false;
+    }
+
+    /// Waits until the server has made the window. The plugin draws from a connection of its own, and the server does not
+    /// take two connections' requests in the order they were sent: given a window still on its way, the plugin's own inner
+    /// window failed (BadWindow) and Vital ended the process. False if the server refused it (the parent is gone).
+    bool windowMade() {
+        XSync(m_display, False);
+        ::Window root = 0;
+        int x = 0, y = 0;
+        unsigned w = 0, h = 0, border = 0, depth = 0;
+        if (XGetGeometry(m_display, m_window, &root, &x, &y, &w, &h, &border, &depth)) return true;
+        m_window = 0;
+        return false;
+    }
+
     /// The window was force-closed: the connection is dead, so no X call may touch it again. Detach the plugin's view
     /// (the plugin talks to the server on its own connection) and forget the display. Leaking the dead Display is
     /// deliberate: XCloseDisplay on it would write to a closed socket. The plugin, its state and its sound stay; the
@@ -276,6 +328,7 @@ private:
     Window m_window = 0;
     bool m_resizable = false;
     bool m_embedded = false;
+    std::uintptr_t m_transientFor = 0;
     Atom m_wmDelete = 0;
     int m_screen = 0;
     int m_width = 0;
@@ -304,6 +357,8 @@ namespace AestraHelper {
 class EditorHost {
 public:
     ~EditorHost() { close(); }
+
+    void setTransientParent(std::uintptr_t) {} // X11 only: Windows owner windows are not used here
 
     bool open(EditorBackend backend, const std::string& title, int& width, int& height, std::uintptr_t parent = 0) {
         close();

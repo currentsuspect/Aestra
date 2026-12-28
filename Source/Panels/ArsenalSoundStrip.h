@@ -92,10 +92,11 @@ public:
         m_list = path.empty() ? std::vector<std::string>{} : siblings(path);
         m_index = indexOf(m_list, path);
     }
-    /// Walk @p files (a sound set) instead of the sound's own folder, until useFolder().
-    void useList(const std::string& setName, std::vector<std::string> files) { m_setName = setName; m_list = std::move(files); m_custom = true; m_index = indexOf(m_list, m_path); }
+    /// Walk @p files (a sound set, or with @p kit a folder of sounds loaded into the unit) instead of the sound's own folder, until useFolder().
+    void useList(const std::string& setName, std::vector<std::string> files, bool kit = false) { m_setName = setName; m_list = std::move(files); m_custom = true; m_kit = kit; m_index = indexOf(m_list, m_path); }
     /// Back to the sound's own folder.
-    void useFolder() { m_custom = false; m_setName.clear(); m_path.clear(); m_list.clear(); m_index = -1; }
+    void useFolder() { m_custom = false; m_kit = false; m_setName.clear(); m_path.clear(); m_list.clear(); m_index = -1; }
+    bool isKit() const { return m_kit; }
     const std::string& setName() const { return m_setName; }
     bool isSet() const { return m_custom; }
     const std::vector<std::string>& list() const { return m_list; }
@@ -106,7 +107,7 @@ public:
         auto& theme = AestraUI::NUIThemeManager::getInstance();
         const auto& tp = theme.getCurrentTheme();
         renderer.fillRoundedRect(r, tp.radiusS, theme.getColor("backgroundPrimary").withAlpha(0.9f));
-        renderer.drawText(m_custom ? "SET" : "SOUND", {r.x + 12.0f, r.y + r.height * 0.5f - 5.0f}, tp.fontSizeMicro, theme.getColor("textSecondary").withAlpha(0.8f));
+        renderer.drawText(m_custom ? (m_kit ? "KIT" : "SET") : "SOUND", {r.x + 12.0f, r.y + r.height * 0.5f - 5.0f}, tp.fontSizeMicro, theme.getColor("textSecondary").withAlpha(0.8f));
         const bool canStep = m_list.size() > 1 || (m_custom && !m_list.empty() && m_index < 0);
         const auto btnFill = theme.getColor("surfaceTertiary").withAlpha(canStep ? 0.9f : 0.4f);
         const auto txt = theme.getColor("textPrimary").withAlpha(canStep ? 0.95f : 0.35f);
@@ -132,6 +133,7 @@ private:
     std::vector<std::string> m_list;
     int m_index{-1};
     bool m_custom{false};
+    bool m_kit{false};
     std::string m_setName;
 };
 

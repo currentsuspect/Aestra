@@ -1,7 +1,6 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #include "NUIDragDrop.h"
 #include "NUIComponent.h"
-#include "NUIRenderer.h"
 #include "../../AestraCore/include/AestraLog.h"
 #include <cmath>
 #include <algorithm>
@@ -36,7 +35,7 @@ NUIComponent* topmostDrawnAt(const NUIComponent* node, const NUIPoint& position)
         NUIComponent* child = it->get();
         if (!child || !isDrawnForDrop(child) || !child->getBounds().contains(position)) continue;
         if (NUIComponent* hit = topmostDrawnAt(child, position)) return hit;
-        if (!child->isDropPassThrough()) return child;
+        if (!child->letsDropThroughAt(position)) return child;
     }
     return nullptr;
 }
@@ -128,6 +127,7 @@ void NUIDragDropManager::endDrag(const NUIPoint& position) {
         if (m_dragStarted) Aestra::Log::info("[DragDrop] Drop landed nowhere " + describeDropPoint(position));
     }
     
+    m_lastDropAccepted = result.accepted;
     if (m_onDragEnd) {
         m_onDragEnd(m_dragData, result);
     }
@@ -139,6 +139,42 @@ void NUIDragDropManager::endDrag(const NUIPoint& position) {
     m_currentFeedback = DropFeedback::None;
     m_sourceComponent = std::weak_ptr<NUIComponent>{};
     m_dragData = DragData{};
+}
+
+int NUIDragDropManager::dropFiles(const std::vector<DragData>& files, const NUIPoint& position, std::string* refusal) {
+    if (files.empty()) return 0;
+    if (m_isDragging) cancelDrag();
+    const auto target = findTargetAt(position);
+    // Held now: taking the first file can rebuild the row it landed on.
+    std::vector<std::shared_ptr<NUIComponent>> around;
+    if (auto* component = dynamic_cast<NUIComponent*>(target.get()))
+        for (; component; component = component->getParent())
+            if (dynamic_cast<IDropTarget*>(component)) around.push_back(component->shared_from_this());
+
+    const auto wanted = [&](const DragData& file) {
+        const auto feedback = target ? target->onDragEnter(file, position) : DropFeedback::None;
+        return feedback == DropFeedback::Copy || feedback == DropFeedback::Move;
+    };
+    int landed = 0;
+    for (const auto& file : files) {
+        DropResult result;
+        if (landed == 0) {
+            if (wanted(file)) result = target->onDrop(file, position);
+        } else {
+            for (const auto& component : around) {
+                if (auto answer = dynamic_cast<IDropTarget*>(component.get())->onDropAnother(file, position, landed)) {
+                    result = *answer;
+                    break;
+                }
+            }
+        }
+        if (result.accepted) ++landed;
+        else if (refusal) *refusal = result.message;
+        Aestra::Log::info("[DragDrop] File from outside " + std::string(result.accepted ? "taken: " : "not taken: ") + file.displayName +
+                          (result.message.empty() ? "" : " (" + result.message + ")"));
+    }
+    if (target) target->onDragLeave();
+    return landed;
 }
 
 void NUIDragDropManager::cancelDrag() {
@@ -156,6 +192,7 @@ void NUIDragDropManager::cancelDrag() {
     result.accepted = false;
     result.message = "Cancelled";
     
+    m_lastDropAccepted = result.accepted;
     if (m_onDragEnd) {
         m_onDragEnd(m_dragData, result);
     }
@@ -358,74 +395,11 @@ void NUIDragDropManager::updateCurrentTarget(const NUIPoint& position) {
     }
 }
 
-void NUIDragDropManager::renderDragGhost(NUIRenderer& renderer) {
-    if (!m_isDragging || !m_dragStarted) return;
-    
-    // Only show small ghost when NOT over a valid drop target
-    // When over a target, the target renders its own preview (skeleton)
-    if (m_currentFeedback == DropFeedback::Copy || m_currentFeedback == DropFeedback::Move) {
-        return;  // Target is showing its own preview
-    }
-    
-    // Small ghost for when dragging outside drop targets
-    float ghostWidth = std::max(120.0f, std::min(200.0f, m_dragData.previewWidth));
-    float ghostHeight = 24.0f;
-    float ghostX = m_currentPosition.x + 12;
-    float ghostY = m_currentPosition.y + 3;
-    
-    // Background (semi-transparent)
-    NUIColor bgColor = m_dragData.accentColor;
-    bgColor.a = 0.7f;
-    renderer.fillRoundedRect(
-        NUIRect{ghostX, ghostY, ghostWidth, ghostHeight},
-        4.0f,
-        bgColor
-    );
-    
-    // Border
-    NUIColor borderColor = m_dragData.accentColor;
-    renderer.strokeRoundedRect(
-        NUIRect{ghostX, ghostY, ghostWidth, ghostHeight},
-        4.0f,
-        1.5f,
-        borderColor
-    );
-    
-    // Text
-    NUIColor textColor{1.0f, 1.0f, 1.0f, 0.95f};
-    
-    // Truncate display name if too long
-    std::string displayText = m_dragData.displayName;
-    if (displayText.length() > 20) {
-        displayText = displayText.substr(0, 17) + "...";
-    }
-    
-    renderer.drawTextCentered(
-        displayText,
-        NUIRect{ghostX, ghostY, ghostWidth, ghostHeight},
-        12.0f,
-        textColor
-    );
-    
-    // Show invalid indicator if over invalid area
-    if (m_currentFeedback == DropFeedback::Invalid) {
-        float indicatorSize = 16.0f;
-        float indicatorX = ghostX + ghostWidth - indicatorSize - 4;
-        float indicatorY = ghostY + 4;
-        
-        renderer.fillCircle(
-            NUIPoint{indicatorX + indicatorSize / 2, indicatorY + indicatorSize / 2},
-            indicatorSize / 2,
-            NUIColor{1.0f, 0.3f, 0.3f, 1.0f}  // Red
-        );
-        
-        renderer.drawTextCentered(
-            "x",
-            NUIRect{indicatorX, indicatorY, indicatorSize, indicatorSize},
-            12.0f,
-            NUIColor{1.0f, 1.0f, 1.0f, 1.0f}
-        );
-    }
+bool NUIDragDropManager::targetShowsLanding() const {
+    const auto target = m_currentTarget.lock();
+    // A project opens rather than lands: there is no preview of it, so its card stays by the pointer.
+    return target && target->drawsLandingPreview() && m_dragData.type != DragDataType::Project &&
+           (m_currentFeedback == DropFeedback::Copy || m_currentFeedback == DropFeedback::Move);
 }
 
 } // namespace AestraUI

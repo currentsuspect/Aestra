@@ -66479,10 +66479,9 @@ MA_API ma_result ma_decoder_init_memory(const void* pData, size_t dataSize, cons
             The backend was initialized successfully, but for some reason post-initialization failed. This is most likely
             due to an out of memory error. We're going to abort with an error here and not try to recover.
             */
-            if (pDecoder->pBackendVTable != NULL && pDecoder->pBackendVTable->onUninit != NULL) {
-                pDecoder->pBackendVTable->onUninit(pDecoder->pBackendUserData, &pDecoder->pBackend, &pDecoder->allocationCallbacks);
-            }
-
+            /* AESTRA PATCH: ma_decoder__postinit() has already uninitialized the decoder. Doing it here again, on the
+               address of the pointer rather than the pointer, freed memory that was never allocated: a WAV claiming
+               65281 channels crashed the app. */
             return result;
         }
     } else {
@@ -66580,8 +66579,7 @@ static const char* ma_path_extension(const char* path)
     /* Just find the last '.' and return. */
     while (extension[0] != '\0') {
         if (extension[0] == '.') {
-            extension += 1;
-            lastOccurance = extension;
+            lastOccurance = extension + 1; /* AESTRA PATCH: stepping twice here ran past the end of "kick." */
         }
 
         extension += 1;
@@ -66605,8 +66603,7 @@ static const wchar_t* ma_path_extension_w(const wchar_t* path)
     /* Just find the last '.' and return. */
     while (extension[0] != '\0') {
         if (extension[0] == '.') {
-            extension += 1;
-            lastOccurance = extension;
+            lastOccurance = extension + 1; /* AESTRA PATCH: stepping twice here ran past the end of "kick." */
         }
 
         extension += 1;
@@ -66965,7 +66962,9 @@ MA_API ma_result ma_decoder_init_vfs_w(ma_vfs* pVFS, const wchar_t* pFilePath, c
     }
 
     if (result != MA_SUCCESS) {
-        ma_vfs_or_default_close(pVFS, pDecoder->data.vfs.file);
+        if (pDecoder->data.vfs.file != NULL) { /* AESTRA PATCH: as ma_decoder_init_vfs() does, against a double close */
+            ma_vfs_or_default_close(pVFS, pDecoder->data.vfs.file);
+        }
         return result;
     }
 
@@ -67106,10 +67105,9 @@ MA_API ma_result ma_decoder_init_file(const char* pFilePath, const ma_decoder_co
             The backend was initialized successfully, but for some reason post-initialization failed. This is most likely
             due to an out of memory error. We're going to abort with an error here and not try to recover.
             */
-            if (pDecoder->pBackendVTable != NULL && pDecoder->pBackendVTable->onUninit != NULL) {
-                pDecoder->pBackendVTable->onUninit(pDecoder->pBackendUserData, &pDecoder->pBackend, &pDecoder->allocationCallbacks);
-            }
-
+            /* AESTRA PATCH: ma_decoder__postinit() has already uninitialized the decoder. Doing it here again, on the
+               address of the pointer rather than the pointer, freed memory that was never allocated: a WAV claiming
+               65281 channels crashed the app. */
             return result;
         }
     } else {
@@ -67256,10 +67254,9 @@ MA_API ma_result ma_decoder_init_file_w(const wchar_t* pFilePath, const ma_decod
             The backend was initialized successfully, but for some reason post-initialization failed. This is most likely
             due to an out of memory error. We're going to abort with an error here and not try to recover.
             */
-            if (pDecoder->pBackendVTable != NULL && pDecoder->pBackendVTable->onUninit != NULL) {
-                pDecoder->pBackendVTable->onUninit(pDecoder->pBackendUserData, &pDecoder->pBackend, &pDecoder->allocationCallbacks);
-            }
-
+            /* AESTRA PATCH: ma_decoder__postinit() has already uninitialized the decoder. Doing it here again, on the
+               address of the pointer rather than the pointer, freed memory that was never allocated: a WAV claiming
+               65281 channels crashed the app. */
             return result;
         }
     } else {

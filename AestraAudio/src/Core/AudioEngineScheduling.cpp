@@ -13,6 +13,7 @@
 //     reading the playhead and stamping events cannot revive stale notes.
 #include "AudioEngine.h"
 #include "Playback/PatternPlaybackEngine.h"
+#include "RealtimeThreadGuard.h"
 
 #include <algorithm>
 #include <cmath>
@@ -22,6 +23,9 @@ namespace Aestra {
 namespace Audio {
 
 void AudioEngine::refillNoteSchedule() {
+    if (reportRealtimeMisuse("AudioEngine::refillNoteSchedule")) {
+        return;
+    }
     auto* scheduler = m_patternEngine.load(std::memory_order_acquire);
     if (!scheduler || !m_transportPlaying.load(std::memory_order_relaxed)) {
         return;
@@ -47,14 +51,38 @@ void AudioEngine::refillNoteSchedule() {
     if (snapshot.epoch == m_lastRefillEpoch && snapshot.loop != m_lastRefillLoop) {
         // Same queue, new domain: tempo, sample rate, pattern length or the loop braces
         // changed, or a loop engaged or let go. Everything queued is timed in the old
-        // domain, so rewind; the audio thread republishes under the new epoch next block.
-        scheduler->rewindScheduledInstances();
+        // domain, so re-queue; the audio thread republishes under the new epoch next block.
+        scheduler->retimeScheduledInstances();
         m_lastRefillLoop = snapshot.loop;
         return;
     }
     m_lastRefillLoop = snapshot.loop;
     m_lastRefillEpoch = snapshot.epoch;
     scheduler->refillWindow(snapshot.epoch, snapshot.frame, static_cast<int>(sampleRate), lookahead, snapshot.loop);
+}
+
+// Starting the transport rewinds the scheduler inside the block that applies the start, which throws away
+// anything queued before it. Live playback parks that block until the notes are planned (holdStartForScheduleRt);
+// an offline render owns the engine and has no clock to wait on, so it applies the start in a block that plays
+// nothing, says where playback begins, and plans from there. The first rendered block then has its notes, and a
+// note on beat one lands on its own frame (#1442). The position is published because the last one may be left over
+// from earlier playback, and a refill planned from a rewound queue is refused.
+void AudioEngine::primeOfflineStart() {
+    if (reportRealtimeMisuse("AudioEngine::primeOfflineStart")) {
+        return;
+    }
+    float silent[2] = {0.0f, 0.0f};
+    setCommandsOnlyBlocks(true);
+    processBlock(silent, nullptr, 1, 0.0);
+    setCommandsOnlyBlocks(false);
+
+    if (auto* scheduler = m_patternEngine.load(std::memory_order_acquire)) {
+        ScheduleSnapshot start;
+        start.epoch = scheduler->refillTicket();
+        start.frame = m_globalSamplePos.load(std::memory_order_relaxed);
+        m_schedulePublication.publish(start);
+    }
+    refillNoteSchedule();
 }
 
 ScheduleLoop AudioEngine::resolveScheduleLoopRt(bool patternMode, uint64_t loopStart, uint64_t loopEnd,
@@ -92,7 +120,7 @@ ScheduleLoop AudioEngine::resolveScheduleLoopRt(bool patternMode, uint64_t loopS
         pass = 0;
         m_patternLoopIteration.store(0, std::memory_order_relaxed);
         if (auto* scheduler = m_patternEngine.load(std::memory_order_relaxed)) {
-            scheduler->rewindScheduledInstances();
+            scheduler->retimeScheduledInstances();
         }
     }
     if (!engagedIn(pass)) {
@@ -145,7 +173,7 @@ double AudioEngine::setTempoKeepingBeat(float bpm) {
                             std::memory_order_relaxed);
     setBPM(bpm);
     if (auto* scheduler = m_patternEngine.load(std::memory_order_acquire)) {
-        scheduler->rewindScheduledInstances();
+        scheduler->retimeScheduledInstances();
     }
     return factor;
 }
@@ -160,7 +188,7 @@ uint64_t AudioEngine::applyTempoKeepingBeatRt(float bpm, float previousBpm, uint
     m_metronomeEngine.setBPM(bpm);
     m_metronomeEngine.reset(rescaled, m_sampleRate.load(std::memory_order_relaxed));
     if (auto* scheduler = m_patternEngine.load(std::memory_order_relaxed)) {
-        scheduler->rewindScheduledInstances(); // queued notes are timed at the old tempo
+        scheduler->retimeScheduledInstances(); // queued notes are timed at the old tempo
     }
     return rescaled;
 }
@@ -175,6 +203,16 @@ uint64_t AudioEngine::applyTempoKeepingBeatRt(float bpm, float previousBpm, uint
 bool AudioEngine::holdStartForScheduleRt(bool transportRestart, float* output, uint32_t numFrames,
                                          uint32_t channels) {
     TransportStartState& start = m_transportStart;
+    // A render taking the user's queued transport before it starts (MuseServiceRender.cpp): the
+    // commands and their edges are applied; nothing plays, and the playhead stays where they put it.
+    if (start.commandsOnly.load(std::memory_order_relaxed)) {
+        if (transportRestart)
+            start.commandsOnlyRestarted.store(true, std::memory_order_relaxed);
+        if (output && numFrames > 0) {
+            std::memset(output, 0, static_cast<size_t>(numFrames) * std::max<uint32_t>(1, channels) * sizeof(float));
+        }
+        return true;
+    }
     auto* scheduler = m_patternEngine.load(std::memory_order_relaxed);
     const uint32_t sampleRate = m_sampleRate.load(std::memory_order_relaxed);
     const bool patternMode = m_patternPlaybackMode.load(std::memory_order_relaxed);

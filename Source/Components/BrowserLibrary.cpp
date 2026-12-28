@@ -11,6 +11,7 @@
 #include <cstring>
 #include <fstream>
 #include <sstream>
+#include <system_error>
 
 namespace AestraUI::BrowserLibrary {
 
@@ -192,6 +193,16 @@ std::vector<SystemPlace> discoverSystemPlaces() {
 #endif
 }
 
+bool readName(const std::filesystem::path& entry, std::string& name, std::string& path) {
+    try {
+        name = entry.filename().string();
+        path = entry.string();
+        return true;
+    } catch (const std::system_error&) {
+        return false;
+    }
+}
+
 // ---------------------------------------------------------------------------
 // Audio headers
 // ---------------------------------------------------------------------------
@@ -362,6 +373,12 @@ bool readAudioInfo(const std::string& path, AudioInfo& out) {
         return readFlac(in, out);
     }
     return false;
+}
+
+double statedTempo(const std::string& path) {
+    if (const int named = parseBpmFromFilename(std::filesystem::path(path).filename().string()); named > 0) return named;
+    AudioInfo info;
+    return readAudioInfo(path, info) ? static_cast<double>(info.tempo) : 0.0;
 }
 
 int parseBpmFromFilename(const std::string& name) {

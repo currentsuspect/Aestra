@@ -391,53 +391,57 @@ void TrackManagerUI::updateTimelineMinimap(double deltaTime) {
 
     // Each lane's clip colour, exactly as the lane row paints it, indexed like the spans'
     // trackIndex (the lane order). A lane with no clips gets a transparent entry (palette fallback).
-    m_minimapLaneColors.clear();
-    m_minimapLaneFlags.clear();
-    uint64_t laneColorsHash = 1469598103934665603ull; // FNV-1a over the colour bits
-    uint64_t laneFlagsHash = 1469598103934665603ull;
-    const auto& minimapLaneIds = playlist.getLaneIDs();
-    // Rows are matched by lane id, not position: a lane can own secondary rows. The first row
-    // for a lane wins, so emplace (which never overwrites) keeps that rule.
-    m_minimapRowByLane.clear();
-    for (const auto& row : m_trackUIComponents) {
-        if (row) {
-            m_minimapRowByLane.emplace(row->getLaneId(), row.get());
-        }
-    }
-    // The renderer only draws the first kTrackLaneCount lanes; resolving more is wasted work.
-    const size_t minimapLaneCount =
-        std::min(minimapLaneIds.size(), static_cast<size_t>(AestraUI::TimelineSummaryBucket::kTrackLaneCount));
-    for (size_t i = 0; i < minimapLaneCount; ++i) {
-        AestraUI::NUIColor colour(0.0f, 0.0f, 0.0f, 0.0f);
-        uint8_t flags = 0;
-        const auto* lane = playlist.getLane(minimapLaneIds[i]);
-        if (lane && !lane->clips.empty()) {
-            const auto rowIt = m_minimapRowByLane.find(minimapLaneIds[i]);
-            if (rowIt != m_minimapRowByLane.end()) {
-                colour = rowIt->second->resolveClipDisplayColor(lane->clips.front());
-            } else {
-                // Holds clips, has no row: a collapsed track's take lanes. Present on the map (it
-                // sounds), but ghost ink — otherwise the map advertises material the timeline hides.
-                flags |= AestraUI::TimelineMinimapModel::kLaneHidden;
+    // While the summary is catching up with an edit it still shows the old lanes, so the old lanes' colours stay with it.
+    // (Publishing none made the renderer fall back to stand-in colours, a flash of wrong ones on every edit.)
+    if (!m_minimapLaneColorsPending) {
+        m_minimapLaneColors.clear();
+        m_minimapLaneFlags.clear();
+        uint64_t laneColorsHash = 1469598103934665603ull; // FNV-1a over the colour bits
+        uint64_t laneFlagsHash = 1469598103934665603ull;
+        const auto& minimapLaneIds = playlist.getLaneIDs();
+        // Rows are matched by lane id, not position: a lane can own secondary rows. The first row
+        // for a lane wins, so emplace (which never overwrites) keeps that rule.
+        m_minimapRowByLane.clear();
+        for (const auto& row : m_trackUIComponents) {
+            if (row) {
+                m_minimapRowByLane.emplace(row->getLaneId(), row.get());
             }
         }
-        m_minimapLaneColors.push_back(colour);
-        m_minimapLaneFlags.push_back(flags);
-        for (const float channel : {colour.r, colour.g, colour.b, colour.a}) {
-            uint32_t bits = 0;
-            std::memcpy(&bits, &channel, sizeof(bits));
-            laneColorsHash = (laneColorsHash ^ bits) * 1099511628211ull;
+        // The renderer only draws the first kTrackLaneCount lanes; resolving more is wasted work.
+        const size_t minimapLaneCount =
+            std::min(minimapLaneIds.size(), static_cast<size_t>(AestraUI::TimelineSummaryBucket::kTrackLaneCount));
+        for (size_t i = 0; i < minimapLaneCount; ++i) {
+            AestraUI::NUIColor colour(0.0f, 0.0f, 0.0f, 0.0f);
+            uint8_t flags = 0;
+            const auto* lane = playlist.getLane(minimapLaneIds[i]);
+            if (lane && !lane->clips.empty()) {
+                const auto rowIt = m_minimapRowByLane.find(minimapLaneIds[i]);
+                if (rowIt != m_minimapRowByLane.end()) {
+                    colour = rowIt->second->resolveClipDisplayColor(lane->clips.front());
+                } else {
+                    // Holds clips, has no row: a collapsed track's take lanes. Present on the map (it
+                    // sounds), but ghost ink — otherwise the map advertises material the timeline hides.
+                    flags |= AestraUI::TimelineMinimapModel::kLaneHidden;
+                }
+            }
+            m_minimapLaneColors.push_back(colour);
+            m_minimapLaneFlags.push_back(flags);
+            for (const float channel : {colour.r, colour.g, colour.b, colour.a}) {
+                uint32_t bits = 0;
+                std::memcpy(&bits, &channel, sizeof(bits));
+                laneColorsHash = (laneColorsHash ^ bits) * 1099511628211ull;
+            }
+            laneFlagsHash = (laneFlagsHash ^ flags) * 1099511628211ull;
         }
-        laneFlagsHash = (laneFlagsHash ^ flags) * 1099511628211ull;
+        m_minimapLaneColorsHash = laneColorsHash;
+        m_minimapLaneFlagsHash = laneFlagsHash;
     }
-    // While pending, publish no colours: the renderer falls back to its palette for that short window.
-    const bool laneColorsMatchSummary = !m_minimapLaneColorsPending;
-    model.laneColors = laneColorsMatchSummary ? m_minimapLaneColors.data() : nullptr;
-    model.laneColorCount = laneColorsMatchSummary ? m_minimapLaneColors.size() : 0;
-    model.laneColorsHash = laneColorsMatchSummary ? laneColorsHash : 0;
-    model.laneFlags = laneColorsMatchSummary ? m_minimapLaneFlags.data() : nullptr;
-    model.laneFlagCount = laneColorsMatchSummary ? m_minimapLaneFlags.size() : 0;
-    model.laneFlagsHash = laneColorsMatchSummary ? laneFlagsHash : 0;
+    model.laneColors = m_minimapLaneColors.data();
+    model.laneColorCount = m_minimapLaneColors.size();
+    model.laneColorsHash = m_minimapLaneColorsHash;
+    model.laneFlags = m_minimapLaneFlags.data();
+    model.laneFlagCount = m_minimapLaneFlags.size();
+    model.laneFlagsHash = m_minimapLaneFlagsHash;
 
     m_timelineMinimap->setModel(model);
 }
@@ -498,6 +502,141 @@ void TrackManagerUI::clearLoopRange() {
     if (m_onLoopPresetChanged) {
         m_onLoopPresetChanged(timelineLoopPresetId(TimelineLoopPreset::Off));
     }
+}
+
+void TrackManagerUI::restoreLoop(int preset, double startBeat, double endBeat) {
+    m_loopMove.reset();
+    clearLoopRange(); // also the highlighted range, which belonged to the last project
+    m_loopPreset = timelineLoopPresetFromId(preset);
+    m_lastProjectLoopExtentBeats = -1.0;
+    if (m_loopPreset == TimelineLoopPreset::Off) return;
+    if (m_loopPreset == TimelineLoopPreset::Project) return followSongWithLoop();
+    setLoopRegion(startBeat, endBeat, true);
+    if (m_onLoopRegionUpdate) m_onLoopRegionUpdate(startBeat, endBeat);
+}
+
+void TrackManagerUI::followSongWithLoop() {
+    if (m_loopPreset != TimelineLoopPreset::Project || !m_trackManager) {
+        m_lastProjectLoopExtentBeats = -1.0;
+        return;
+    }
+    const double end = resolveProjectLoopEndBeat(m_trackManager->getPlaylistModel().getTotalDurationBeats(), m_beatsPerBar);
+    if (std::abs(end - m_lastProjectLoopExtentBeats) <= 1e-3) return;
+    m_lastProjectLoopExtentBeats = end;
+    setLoopRegion(0.0, end, true);
+    if (m_onLoopRegionUpdate) m_onLoopRegionUpdate(0.0, end);
+}
+
+void TrackManagerUI::scrollTracksUnderDrag(double deltaTime) {
+    if (!m_isDraggingClipInstant) return;
+    const AestraUI::NUIRect bounds = getBounds();
+    const float top = timelineTrackAreaTopY(bounds.y), bottom = bounds.bottom();
+    constexpr float kZone = 32.0f, kSlow = 160.0f, kFast = 1100.0f; // px, px/s
+    const float y = m_lastMousePos.y;
+    const float into = y < top + kZone ? (y - top) / kZone - 1.0f : y > bottom - kZone ? 1.0f - (bottom - y) / kZone : 0.0f;
+    if (into == 0.0f) return;
+    const float depth = std::min(1.0f, std::abs(into));
+    const float step = (kSlow + (kFast - kSlow) * depth * depth) * static_cast<float>(std::min(deltaTime, 0.05));
+    const float maxScroll = timelineMaxVerticalScroll(currentTimelineLayout(), rowHeights(), static_cast<float>(m_trackSpacing),
+                                                      m_trackUIComponents.size());
+    const float next = std::clamp(m_scrollOffset + (into < 0.0f ? -step : step), 0.0f, maxScroll);
+    if (next == m_scrollOffset) return;
+    m_scrollOffset = m_targetScrollOffset = next;
+    layoutTracks();
+    updateInstantClipDrag(m_lastMousePos); // the clip goes to the row now under the pointer
+    invalidateCache();
+    setDirty(true);
+}
+
+bool TrackManagerUI::openTimeMenu(const AestraUI::NUIPoint& windowPos) {
+    if (!m_hasRulerSelection || !m_playlistVisible || !m_trackManager) return false;
+    const auto [start, end] = getSelectionBeatRange();
+    const float gridStartX = timelineGridStartX(getBounds().x, AestraUI::NUIThemeManager::getInstance().getLayoutDimensions().trackControlsWidth);
+    if (windowPos.x < gridStartX) return false;
+    const double beat = gridOffsetToBeat(windowPos.x - gridStartX);
+    if (beat < start || beat > end) return false;
+    if (m_activeContextMenu) detachContextMenu(m_activeContextMenu);
+    m_activeContextMenu = std::make_shared<AestraUI::NUIContextMenu>();
+    auto menu = m_activeContextMenu;
+    const bool idle = !m_trackManager->isRecording(); // a take is being written at the old time
+    const double bars = (end - start) / std::max(1, m_beatsPerBar);
+    const std::string much = std::abs(bars - std::round(bars)) > 1e-6 ? ""
+                             : bars < 1.5                            ? " (1 bar)"
+                                                                     : " (" + std::to_string(std::lround(bars)) + " bars)";
+    const auto add = [&](const std::string& label, TimeEdit edit) {
+        auto item = std::make_shared<AestraUI::NUIContextMenuItem>(label);
+        item->setEnabled(idle);
+        item->setOnClick([this, edit]() { editSelectedTime(edit); });
+        menu->addItem(item);
+        return item;
+    };
+    const auto act = [&](const char* label, const char* keys, bool enabled, void (TrackManagerUI::*action)()) {
+        auto item = std::make_shared<AestraUI::NUIContextMenuItem>(label);
+        item->setShortcut(keys);
+        item->setEnabled(enabled);
+        item->setOnClick([this, action]() {
+            clearClipSelection(); // it was asked of the stretch, whatever clip is selected too
+            selectClip(ClipInstanceID{});
+            (this->*action)();
+        });
+        menu->addItem(item);
+    };
+    act("Cut", "Ctrl+X", idle, &TrackManagerUI::cutSelectedClip);
+    act("Copy", "Ctrl+C", true, &TrackManagerUI::copySelectedClip);
+    act("Paste", "Ctrl+V", idle && hasCopiedTime(), &TrackManagerUI::pasteClipboardAtCursor);
+    menu->addSeparator();
+    add("Add time" + much, TimeEdit::Add);
+    add("Clear clips here", TimeEdit::Clear);
+    menu->addSeparator();
+    add("Delete time" + much, TimeEdit::Delete)->setDestructive(true);
+    attachAndShowContextMenu(this, menu, windowPos);
+    return true;
+}
+
+void TrackManagerUI::editSelectedTime(TimeEdit edit) {
+    if (!m_hasRulerSelection || !m_trackManager || m_trackManager->isRecording()) return;
+    const auto [start, end] = getSelectionBeatRange();
+    m_trackManager->getCommandHistory().pushAndExecute(std::make_shared<TimeRangeCommand>(*m_trackManager, edit, start, end));
+    refreshTracks();
+    invalidateCache();
+    scheduleTimelineMinimapRebuild();
+}
+
+bool TrackManagerUI::copySelectedTime() {
+    if (!m_hasRulerSelection || !m_trackManager || m_selectedClipId.isValid() || !m_clipSelection.empty()) return false;
+    const auto [start, end] = getSelectionBeatRange();
+    auto copy = copyTime(*m_trackManager, start, end);
+    if (!copy.empty()) m_timeCopy = std::move(copy); // nothing there to copy: the last copy stays
+    return true;
+}
+
+bool TrackManagerUI::cutSelectedTime() {
+    if (m_trackManager && m_trackManager->isRecording() && m_hasRulerSelection) return true;
+    if (!copySelectedTime()) return false;
+    editSelectedTime(TimeEdit::Clear);
+    return true;
+}
+
+void TrackManagerUI::pasteTime() {
+    if (!m_trackManager || m_trackManager->isRecording() || m_timeCopy.empty()) return;
+    const double at = m_hasRulerSelection ? getSelectionBeatRange().first : snapBeatToGrid(secondsToBeats(m_trackManager->getPosition()));
+    m_trackManager->getCommandHistory().pushAndExecute(std::make_shared<PasteTimeCommand>(*m_trackManager, m_timeCopy, at));
+    m_trackManager->refreshTimelinePatternInstances();
+    refreshTracks();
+    invalidateCache();
+    scheduleTimelineMinimapRebuild();
+}
+
+void TrackManagerUI::moveLoopTo(float gridX) {
+    // Its length stays; its start lands on the grid, never before the song.
+    const double pointerBeat = (gridX + m_timelineScrollOffset) / m_pixelsPerBeat;
+    const double length = m_loopMove->endBeat - m_loopMove->startBeat;
+    const double travelled = pointerBeat - m_loopMove->pressBeat;
+    if (std::abs(travelled) * m_pixelsPerBeat < 3.0 && m_loopStartBeat == m_loopMove->startBeat) return; // still a click
+    const double start = std::max(0.0, snapBeatToGrid(m_loopMove->startBeat + travelled));
+    if (start == m_loopStartBeat) return;
+    updateSelectionLoopRegion(start, start + length);
+    invalidateCache();
 }
 
 void TrackManagerUI::updateSelectionLoopRegion(double startBeat, double endBeat) {

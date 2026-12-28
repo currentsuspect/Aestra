@@ -197,6 +197,18 @@ int main() {
               "only an available update is announced");
     }
 
+    // AppImage (or a read-only app folder): the update is announced but installed by hand from the website.
+    {
+        check(chooseInstallMode("/home/me/Aestra-0.9.0-linux-x64.AppImage", true) == UpdateInstallMode::ManualDownload,
+              "APPIMAGE set: manual download");
+        check(chooseInstallMode("/home/me/Aestra.AppImage", false) == UpdateInstallMode::ManualDownload,
+              "APPIMAGE set and nothing writable: manual download");
+        check(chooseInstallMode(nullptr, false) == UpdateInstallMode::ManualDownload, "a read-only app folder: manual download");
+        check(chooseInstallMode(nullptr, true) == UpdateInstallMode::Swap, "no APPIMAGE and a writable folder: the normal swap");
+        check(chooseInstallMode("", true) == UpdateInstallMode::Swap, "an empty APPIMAGE is not an AppImage");
+        check(std::string(manualDownloadUrl()) == "https://aestra.studio", "manual download opens the website");
+    }
+
     // What the Settings page says.
     {
         using Tone = UpdateStatusText::Tone;

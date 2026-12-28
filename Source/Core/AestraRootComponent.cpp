@@ -8,6 +8,7 @@
 #include "../AestraCore/include/AestraLog.h"
 
 bool AestraRootComponent::onKeyEvent(const NUIKeyEvent& event) {
+    // Real key events arrive through AestraWindowManager's key callback; Ctrl+S is handled there.
     // 0. Ctrl+S — save project (highest priority, before any panel)
     if (event.pressed && (event.modifiers & NUIModifiers::Ctrl) &&
         event.keyCode == NUIKeyCode::S && m_rootSaveCallback) {

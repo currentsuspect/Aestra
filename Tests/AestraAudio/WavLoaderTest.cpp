@@ -260,6 +260,45 @@ bool runPreviewDecodeLimitTest() {
 
 } // namespace
 
+// Long takes load, absurd lengths are refused before anything is decoded. Written as 8-bit mono under a name that is not
+// .wav, so it goes through miniaudio like an MP3 or FLAC does (the .wav reader has its own, larger limit).
+bool runLongFileTest() {
+    const auto write = [](const std::string& path, uint32_t rate, uint32_t seconds) {
+        const uint32_t bytes = rate * seconds;
+        {
+            std::ofstream out(path, std::ios::binary);
+            out.write("RIFF", 4);
+            writeUint32(out, 36 + bytes);
+            out.write("WAVEfmt ", 8);
+            writeUint32(out, 16);
+            writeUint16(out, 1);
+            writeUint16(out, 1);
+            writeUint32(out, rate);
+            writeUint32(out, rate);
+            writeUint16(out, 1);
+            writeUint16(out, 8);
+            out.write("data", 4);
+            writeUint32(out, bytes);
+        }
+        fs::resize_file(path, 44 + static_cast<std::uintmax_t>(bytes)); // sparse: no real disk is used
+    };
+    const std::string path = (fs::temp_directory_path() / "aestra_long_take.audio").string();
+    std::vector<float> data;
+    uint32_t rate = 0, channels = 0;
+
+    write(path, 44100, 10 * 60);
+    const bool tenMinutes = Aestra::Audio::decodeAudioFile(path, data, rate, channels, nullptr) && channels == 2 &&
+                            data.size() == static_cast<size_t>(44100) * 10 * 60 * 2;
+    std::vector<float>().swap(data); // assigning {} keeps the memory, and the check below is that none was taken
+    write(path, 48000, 45 * 60);
+    const bool refused = !Aestra::Audio::decodeAudioFile(path, data, rate, channels, nullptr) && data.capacity() == 0;
+    std::error_code ignored;
+    fs::remove(path, ignored);
+    if (!tenMinutes) std::cerr << "a ten-minute file did not load whole\n";
+    if (!refused) std::cerr << "a 45-minute file was not refused up front\n";
+    return tenMinutes && refused;
+}
+
 int main() {
     bool success = true;
     success &= runBasic16BitTest();
@@ -268,6 +307,7 @@ int main() {
     success &= run32BitPcmTest();
     success &= runInvalidMetadataTest();
     success &= runPreviewDecodeLimitTest();
+    success &= runLongFileTest();
 
     if (success) {
         std::cout << "All WAV loader tests passed.\n";

@@ -5,7 +5,7 @@
 //   -> Hann-windowed frames, each measured with a Goertzel filter at three points per semitone from C2 to B6
 //   -> the three points per semitone give the tuning offset from A = 440 Hz
 //   -> fold the magnitudes into twelve pitch classes (the chroma)
-//   -> the same Krumhansl-Schmuckler scorer the MIDI path uses (keyFromPitchClassWeights).
+//   -> keyFromAudioChroma, which looks for the scale and its home chord.
 // Goertzel instead of an FFT because only 180 frequencies are needed and they are not on an FFT's grid.
 // Not real-time code: it allocates and is meant for a worker thread.
 #include "Harmony/AudioKeyDetect.h"
@@ -173,7 +173,7 @@ AudioKeyResult detectAudioKey(const float* interleaved, uint64_t frames, uint32_
         v /= chromaTotal;
 
     result.chroma = chroma;
-    result.key = keyFromPitchClassWeights(chroma);
+    result.key = keyFromAudioChroma(chroma);
     return result;
 }
 

@@ -2,6 +2,7 @@
 // TrackManagerUI — toolbar, tools, and tool cursors.
 // Split out of the former monolithic TrackManagerUI.cpp — bodies moved verbatim.
 #include "../AestraUI/Graphics/NUIDepth.h"
+#include "../../AestraUI/Core/NUIAppIcons.h"
 #include "TrackManagerUI.h"
 
 #include "../AestraCore/include/AestraLog.h"
@@ -33,6 +34,7 @@
 #include <memory>
 
 #include "TrackManagerUIInternal.h"
+#include "../AestraUI/Core/NUICursorInk.h"
 
 namespace Aestra {
 namespace Audio {
@@ -40,20 +42,8 @@ namespace Audio {
 // The tools that draw their own glyph beside the pointer while it is over the grid.
 // Draw only shows its pencil when it has a clip to stamp; with nothing to stamp it behaves like Select and keeps the arrow.
 inline bool toolOwnsCursor(PlaylistTool t, bool canPaint) {
-    return t == PlaylistTool::Split || t == PlaylistTool::Mute || (t == PlaylistTool::Paint && canPaint);
-}
-
-// A cursor glyph with a soft dark edge, so a white glyph stays readable over bright clips as well as the dark grid.
-static void drawToolCursorGlyph(AestraUI::NUIRenderer& renderer, const std::shared_ptr<AestraUI::NUIIcon>& icon,
-                                AestraUI::NUIRect rect) {
-    if (!icon) return;
-    const AestraUI::NUIRect shadow(rect.x + 1.0f, rect.y + 1.0f, rect.width, rect.height);
-    icon->setColor(AestraUI::NUIColor(0, 0, 0, 150));
-    icon->setBounds(shadow);
-    icon->onRender(renderer);
-    icon->setColor(AestraUI::NUIColor(255, 255, 255, 255));
-    icon->setBounds(rect);
-    icon->onRender(renderer);
+    return t == PlaylistTool::Split || t == PlaylistTool::Mute || (t == PlaylistTool::Paint && canPaint) ||
+           t == PlaylistTool::Stretch || t == PlaylistTool::Brush || t == PlaylistTool::Slip || t == PlaylistTool::Erase;
 }
 
 // =============================================================================
@@ -70,7 +60,7 @@ void TrackManagerUI::createToolIcons() {
     // Solid arrow. The old one filled grey and outlined it in a 0.5px darker
     // grey that could never resolve at toolbar size.
     const char* selectSvg =
-        R"(<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 2.8 L6 19.4 L10.3 15.2 L13.2 21.5 L16 20.2 L13.1 14 L18.9 14 Z"/></svg>)";
+        AestraUI::Icons::kSelect;
     m_selectToolIcon = std::make_shared<AestraUI::NUIIcon>(selectSvg);
 
     // === SPLIT TOOL ICON ===
@@ -78,62 +68,39 @@ void TrackManagerUI::createToolIcons() {
     // glyph was two rings and a grey X that read as scissors at best and as
     // nothing at 16px.
     const char* splitSvg =
-        R"(<svg viewBox="0 0 24 24" fill="currentColor"><rect x="2.4" y="5.6" width="8" height="12.8" rx="1.6"/><rect x="13.6" y="5.6" width="8" height="12.8" rx="1.6"/><rect x="11.3" y="2.6" width="1.4" height="18.8" rx="0.7"/></svg>)";
+        AestraUI::Icons::kSplit;
     m_splitToolIcon = std::make_shared<AestraUI::NUIIcon>(splitSvg);
 
     // === MULTI-SELECT TOOL ICON ===
     // Corner brackets rather than a dashed outline: a 3,2 dash pattern turns to
     // mush once the icon is scaled down to toolbar size.
     const char* multiSelectSvg =
-        R"(<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 3h7v2.1H5.1V10H3V3zm11 0h7v7h-2.1V5.1H14V3zM3 14h2.1v4.9H10V21H3v-7zm15.9 0H21v7h-7v-2.1h4.9V14z"/></svg>)";
+        AestraUI::Icons::kSelectBox;
     m_multiSelectToolIcon = std::make_shared<AestraUI::NUIIcon>(multiSelectSvg);
 
     // === PAINT/DRAW TOOL ICON ===
     // A pencil: you draw clips in with it. The Material paintbrush it replaces
     // was the stock glyph every web app ships, and read as "styling", not "draw".
     const char* paintSvg =
-        R"(<svg viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" d="M15.9 3.1A1.9 1.9 0 0 1 18.6 3.1L20.9 5.4A1.9 1.9 0 0 1 20.9 8.1L9.1 19.9 3.4 20.6 4.1 14.9Z M14.5 6.7L17.3 9.5 18.2 8.6 15.4 5.8Z"/></svg>)";
+        AestraUI::Icons::kDraw;
     m_paintToolIcon = std::make_shared<AestraUI::NUIIcon>(paintSvg);
 
     // === MUTE TOOL ICON ===
     // A speaker with a cross: the clip goes quiet. Solid, like the other tool glyphs.
     const char* muteSvg =
-        R"(<svg viewBox="0 0 24 24" fill="currentColor"><path d="M2.6 9.4v5.2h3.7l4.6 4V5.4l-4.6 4z"/><path d="M14.3 9.2l1.4-1.4 2.4 2.4 2.4-2.4 1.4 1.4-2.4 2.4 2.4 2.4-1.4 1.4-2.4-2.4-2.4 2.4-1.4-1.4 2.4-2.4z"/></svg>)";
+        AestraUI::Icons::kMute;
     m_muteToolIcon = std::make_shared<AestraUI::NUIIcon>(muteSvg);
 
     // === MENU ICON (Hamburger) ===
     const char* menuSvg =
-        R"(<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z"/></svg>)";
+        AestraUI::Icons::kList;
     m_menuIcon = std::make_shared<AestraUI::NUIIcon>(menuSvg);
-
-    // === VISUAL MOVE CURSOR (4-way arrow) ===
-    // Solid arrowheads on a slim cross. The old version drew four chevrons plus
-    // a full-width crosshair in 2px strokes — six subpaths competing in a 16px
-    // box. It also carried a path-level stroke="#FFFFFF" that silently beat the
-    // svg-level currentColor, so it never followed the theme.
-    const char* moveSvg =
-        R"(<svg viewBox="0 0 24 24" fill="currentColor"><path d="M11.05 2.2h1.9v19.6h-1.9z"/><path d="M2.2 11.05h19.6v1.9H2.2z"/><path d="M12 1 15.1 5.2H8.9L12 1zm0 22-3.1-4.2h6.2L12 23zM1 12l4.2-3.1v6.2L1 12zm22 0-4.2 3.1V8.9L23 12z"/></svg>)";
-    m_moveCursorIcon = std::make_shared<AestraUI::NUIIcon>(moveSvg);
-
-    // Trim-edge stretch cursor: the same white, outlined ResizeEW glyph every
-    // other resize uses. It is drawn untinted — a grey tint read as a disabled,
-    // second-class cursor next to the white overlay cursors.
-    m_trimCursorIcon =
-        std::make_shared<AestraUI::NUIIcon>(AestraUI::nuiCursorSvg(AestraUI::NUICursorStyle::ResizeEW));
-    // Minimap window-resize cursor: the canonical high-contrast ResizeEW glyph.
-    m_resizeCursorIcon = std::make_shared<AestraUI::NUIIcon>(AestraUI::nuiCursorSvg(AestraUI::NUICursorStyle::ResizeEW));
-    m_resizeNSCursorIcon = std::make_shared<AestraUI::NUIIcon>(AestraUI::nuiCursorSvg(AestraUI::NUICursorStyle::ResizeNS));
-    // Ruler / minimap-pan hand cursor: the canonical grab glyph.
-    m_grabCursorIcon = std::make_shared<AestraUI::NUIIcon>(AestraUI::nuiCursorSvg(AestraUI::NUICursorStyle::Grab));
-    // The same hand closed, shown only while the drag is actually happening.
-    m_grabbingCursorIcon =
-        std::make_shared<AestraUI::NUIIcon>(AestraUI::nuiCursorSvg(AestraUI::NUICursorStyle::Grabbing));
 
     if (!m_addTrackBtn) {
         m_addTrackBtn = std::make_shared<AestraUI::NUIButton>("");
         m_addTrackBtn->setBackgroundColor(AestraUI::NUIColor::transparent());
         m_addTrackBtn->setBorderEnabled(false);
-        m_addTrackBtn->setTooltip("Add Track");
+        m_addTrackBtn->setTooltip("Add track");
         m_addTrackBtn->setOnClick([this]() {
             addTrack();
         });
@@ -145,6 +112,7 @@ void TrackManagerUI::createToolIcons() {
 
 void TrackManagerUI::setCurrentTool(PlaylistTool tool) {
     if (m_currentTool != tool) {
+        if (m_stroke.active) endClipToolStroke(false); // a tool key mid-drag: the drag was the old tool's
         m_currentTool = tool;
         // Split AND Paint tools manage their own cursor visibility
         m_showSplitCursor = toolOwnsCursor(tool, true);
@@ -158,7 +126,7 @@ void TrackManagerUI::setCurrentTool(PlaylistTool tool) {
 
         // Note: System cursor is now always hidden by Main.cpp custom cursor system
 
-        const char* toolNames[] = {"Select", "Split", "MultiSelect", "Paint", "Loop", "Draw", "Erase", "Mute", "Slip"};
+        const char* toolNames[] = {"Select", "Split", "MultiSelect", "Paint", "Loop", "Draw", "Erase", "Mute", "Slip", "Stretch", "Brush"};
         Log::info("Active tool changed to: " + std::string(toolNames[static_cast<int>(tool)]));
     }
 }
@@ -173,7 +141,8 @@ bool TrackManagerUI::isTrimCursorShown() const {
     // move or leave, and the transport bar or a panel over the timeline takes those moves: the hover goes stale
     // and the arrow rode the pointer along the whole transport (28 Nov 2026). The window reports every move, so
     // a hover is only honoured from a current pointer position. An active trim owns the pointer wherever it goes.
-    const bool hoverCurrent = isHoverPointerCurrent();
+    // With Stretch, Brush, Slip or Erase a press on an edge is the tool's, not a trim.
+    const bool hoverCurrent = isHoverPointerCurrent() && clipToolIndexOf(m_currentTool) < 0;
     for (const auto& trackUI : m_trackUIComponents) {
         if (trackUI && (trackUI->isTrimming() || (hoverCurrent && trackUI->isHoveringTrimEdge()))) {
             return true;
@@ -191,7 +160,7 @@ bool TrackManagerUI::isRulerPointerActive() const {
     }
     // While scrubbing/loop/selection-dragging the grab stays even if the
     // pointer leaves the ruler row (selection drags extend below the ruler).
-    if (m_isDraggingPlayhead || m_isDraggingLoopStart || m_isDraggingLoopEnd || m_isDraggingRulerSelection) {
+    if (m_isDraggingPlayhead || m_isDraggingLoopStart || m_isDraggingLoopEnd || m_isDraggingRulerSelection || m_loopMove) {
         return true;
     }
     const AestraUI::NUIRect bounds = getBounds();
@@ -306,6 +275,7 @@ bool TrackManagerUI::minimapClaimsGrab() const {
 }
 
 void TrackManagerUI::onWindowMouseReleased(float x, float y) {
+    if (m_stroke.active) endClipToolStroke(true); // released over a panel: the timeline is never sent it
     // A minimap drag released over the transport bar never hears the release: on Linux and macOS nothing else
     // ends it (the minimap's own button poll is Windows-only), so the drag, its claim and a closed hand stuck.
     if (m_timelineMinimap && m_timelineMinimap->isViewportDragActive()) {
@@ -356,7 +326,9 @@ void TrackManagerUI::setSnapSetting(AestraUI::SnapGrid snap) {
 // Tools are words, not bare icons; the snap value is always visible and opens the snap menu.
 namespace {
 constexpr float kToolbarControlHeight = 22.0f;
-constexpr float kToolButtonWidth = 30.0f; // Select, Draw, Split, Mute: a 14 px white glyph each; the active one is named beside the group
+constexpr float kToolButtonWidth = 30.0f; // a 16 px glyph each; the active one is named beside the group
+constexpr float kToolGroupGap = 9.0f; // between Mute and Stretch, with a hairline in it
+constexpr float kKeepPitchWidth = 104.0f;
 constexpr float kToolNameSlot = 52.0f;
 } // namespace
 
@@ -368,33 +340,71 @@ void TrackManagerUI::updateToolbarBounds() {
 
     float x = bounds.x + 10.0f;
     const float groupLeft = x;
-    AestraUI::NUIRect* tools[] = {&m_selectToolBounds, &m_paintToolBounds, &m_splitToolBounds, &m_muteToolBounds};
-    for (int i = 0; i < 4; ++i) {
+    AestraUI::NUIRect* tools[] = {&m_selectToolBounds,   &m_paintToolBounds,    &m_splitToolBounds,    &m_muteToolBounds,
+                                  &m_clipToolBounds[0], &m_clipToolBounds[1], &m_clipToolBounds[2], &m_clipToolBounds[3]};
+    for (int i = 0; i < 8; ++i) {
+        if (i == 4) x += kToolGroupGap;
         *tools[i] = AestraUI::NUIRect(x + 2.0f, y + 2.0f, kToolButtonWidth, h - 4.0f);
         x += kToolButtonWidth;
     }
     m_toolbarBounds = AestraUI::NUIRect(groupLeft, y, x + 4.0f - groupLeft, h);
-    x += 4.0f + 8.0f + kToolNameSlot; // the active tool's name sits here, so nothing shifts when the tool changes
+    x += 4.0f + 8.0f;
     m_multiSelectToolBounds = AestraUI::NUIRect(); // not on the board; empty-grid drag marquees (ruling 2026-09-23)
 
-    x += 10.0f;
-    m_snapBounds = AestraUI::NUIRect(x, y, 78.0f, h);
-    x += 78.0f + 10.0f;
+    // Wide enough for the widest snap name (measured at first paint, m_snapValueMaxW), so a long value like
+    // "1/16 Beat" never runs into the follow arrow and the button never changes width as the value changes.
+    float snapW = m_snapValueMaxW > 0.0f ? 40.0f + m_snapValueMaxW + 7.0f + 5.0f + 8.0f : 78.0f;
+    // A narrow timeline gives things up one at a time instead of stacking them (the row must fit 420 px): the tool's
+    // name first (its button is lit), then Fit song and + Track, which the menu then offers, and last the snap's width.
+    float right = bounds.right() - kTimelineScrollbarWidth - 10.0f;
+    float spare = right - (64.0f + 8.0f + 66.0f + 8.0f + h) - 8.0f - (x + kToolNameSlot + 10.0f + snapW + 10.0f + h);
+    const auto keep = [&spare](float width) {
+        const bool fits = spare >= 0.0f;
+        if (!fits) spare += width;
+        return fits;
+    };
+    m_toolNameShown = keep(kToolNameSlot);
+    const bool fitSongShown = keep(66.0f + 8.0f);
+    const bool addTrackShown = keep(64.0f + 8.0f);
+    snapW = std::max(32.0f, snapW + std::min(0.0f, spare));
+    x += (m_toolNameShown ? kToolNameSlot : 0.0f) + 10.0f; // the name's slot is always there, so nothing shifts when the tool changes
+    m_snapBounds = AestraUI::NUIRect(x, y, snapW, h);
+    x += snapW + 10.0f;
     m_followPlayheadBounds = AestraUI::NUIRect(x, y, h, h);
 
-    float right = bounds.right() - kTimelineScrollbarWidth - 10.0f;
-    m_addTrackBounds = AestraUI::NUIRect(right - 64.0f, y, 64.0f, h);
-    right -= 64.0f + 8.0f;
-    m_fitSongBounds = AestraUI::NUIRect(right - 66.0f, y, 66.0f, h);
-    right -= 66.0f + 8.0f;
+    m_addTrackBounds = addTrackShown ? AestraUI::NUIRect(right - 64.0f, y, 64.0f, h) : AestraUI::NUIRect();
+    if (addTrackShown) right -= 64.0f + 8.0f;
+    m_fitSongBounds = fitSongShown ? AestraUI::NUIRect(right - 66.0f, y, 66.0f, h) : AestraUI::NUIRect();
+    if (fitSongShown) right -= 66.0f + 8.0f;
     m_menuIconBounds = AestraUI::NUIRect(right - h, y, h, h);
+
+    m_keepPitchBounds = AestraUI::NUIRect(m_followPlayheadBounds.right() + 18.0f, y, kKeepPitchWidth, h);
+    if (m_currentTool != PlaylistTool::Stretch || m_keepPitchBounds.right() + 8.0f > m_menuIconBounds.x)
+        m_keepPitchBounds = AestraUI::NUIRect();
 
     // Hit testing for "is this press on the toolbar" covers the whole row.
     m_toolbarCornerBounds = AestraUI::NUIRect(bounds.x, rowY, bounds.width - kTimelineScrollbarWidth,
                                               kTimelineToolbarHeight);
     if (m_addTrackBtn) {
         m_addTrackBtn->setBounds(m_addTrackBounds);
+        m_addTrackBtn->setVisible(addTrackShown);
     }
+}
+
+std::array<AestraUI::NUIRect, 14> TrackManagerUI::toolbarControls() const {
+    return {m_selectToolBounds,  m_paintToolBounds,   m_splitToolBounds, m_muteToolBounds,       m_clipToolBounds[0],
+            m_clipToolBounds[1], m_clipToolBounds[2], m_clipToolBounds[3], m_keepPitchBounds,    m_snapBounds,
+            m_followPlayheadBounds, m_menuIconBounds, m_fitSongBounds,   m_addTrackBounds};
+}
+
+/// What the row had no room for, first in the timeline menu.
+void TrackManagerUI::addToolbarOverflow(AestraUI::NUIContextMenu& menu) {
+    const bool keepPitch = m_currentTool == PlaylistTool::Stretch && m_keepPitchBounds.width <= 0.0f;
+    const bool fit = m_fitSongBounds.width <= 0.0f, add = m_addTrackBounds.width <= 0.0f;
+    if (keepPitch) menu.addCheckbox("Keep pitch", m_stretchKeepsPitch, [this](bool on) { m_stretchKeepsPitch = on; });
+    if (fit) menu.addItem("Fit song", [this]() { fitSong(); });
+    if (add) menu.addItem("Add track", [this]() { addTrack(); });
+    if (keepPitch || fit || add) menu.addSeparator();
 }
 
 void TrackManagerUI::fitSong() {
@@ -404,6 +414,26 @@ void TrackManagerUI::fitSong() {
     if (!(endBeat > 0.001)) endBeat = 4.0 * m_beatsPerBar; // an empty song fits four bars
     setHorizontalZoom(static_cast<float>(gridWidth / (endBeat * 1.04))); // a little air after the last clip
     setHorizontalScroll(0.0f);
+    setDirty(true);
+}
+
+void TrackManagerUI::showStartOfNewProject() {
+    // Not the last project's zoom and scroll: a new song starts at bar 1 with the empty project's 16 bars in view.
+    // A request, applied when the timeline is visible at its real width: at launch the layout is not done yet, and
+    // from Audition the hidden timeline is laid out wider than it will be (CodeRabbit, #1571).
+    m_pendingStartView = true;
+    applyPendingStartView();
+    restoreLoop(timelineLoopPresetId(TimelineLoopPreset::Project), 0.0, 0.0); // nor its loop
+}
+
+void TrackManagerUI::applyPendingStartView() {
+    if (!m_pendingStartView || !isVisible()) return;
+    const float gridWidth = getTimelineGridWidthPixels();
+    if (gridWidth <= 0.0f) return;
+    m_pendingStartView = false;
+    setHorizontalZoom(static_cast<float>(gridWidth / (16.0 * std::max(1, m_beatsPerBar))));
+    setHorizontalScroll(0.0f);
+    setVerticalScroll(0.0f);
     setDirty(true);
 }
 
@@ -439,18 +469,18 @@ void TrackManagerUI::renderToolbar(AestraUI::NUIRenderer& renderer) {
     renderer.fillRect(row, theme.getColor("backgroundPrimary"));
     renderer.fillRect({row.x, row.bottom() - 1.0f, row.width, 1.0f}, border.withAlpha(0.35f));
 
-    // Design Spec: buttons in a toolbar are soft pills with the quiet hover (one step lighter, no outline).
+    // Design Spec: buttons in a toolbar are soft squircles with the quiet hover (one step lighter, no outline).
     const auto outlined = [&](const AestraUI::NUIRect& r, bool hovered) {
-        renderer.fillRoundedRect(r, r.height * 0.5f, theme.getColor(hovered ? "surfaceRaised" : "surfaceTertiary"));
+        renderer.fillRoundedRect(r, AestraUI::buttonRadius(r.height), theme.getColor(hovered ? "surfaceRaised" : "surfaceTertiary"));
     };
     // Icon buttons (Design Spec): no fill at rest, one step lighter on hover, sunk with an accent glyph when latched.
     const auto iconKey = [&](const AestraUI::NUIRect& r, bool latched, bool hovered) {
-        if (latched) AestraUI::Depth::bed(renderer, r, 8.0f, AestraUI::Depth::Cut::Shallow);
-        else if (hovered) renderer.fillRoundedRect(r, 8.0f, theme.getColor("surfaceTertiary"));
+        if (latched) AestraUI::Depth::bed(renderer, r, AestraUI::buttonRadius(r.height), AestraUI::Depth::Cut::Shallow);
+        else if (hovered) renderer.fillRoundedRect(r, AestraUI::buttonRadius(r.height), theme.getColor("surfaceTertiary"));
     };
 
     // Tools: a segment switch of glyphs (Design Spec): a sunk track, the active tool on a lit thumb, named beside it.
-    AestraUI::Depth::bed(renderer, m_toolbarBounds, m_toolbarBounds.height * 0.5f, AestraUI::Depth::Cut::Shallow);
+    AestraUI::Depth::bed(renderer, m_toolbarBounds, AestraUI::buttonRadius(m_toolbarBounds.height), AestraUI::Depth::Cut::Shallow);
     struct Tool { const AestraUI::NUIRect* r; PlaylistTool tool; const char* label; bool hovered; };
     const Tool tools[] = {
         {&m_selectToolBounds, PlaylistTool::Select, "Select", m_selectToolHovered},
@@ -458,12 +488,16 @@ void TrackManagerUI::renderToolbar(AestraUI::NUIRenderer& renderer) {
         {&m_splitToolBounds, PlaylistTool::Split, "Split", m_splitToolHovered},
         {&m_muteToolBounds, PlaylistTool::Mute, "Mute", m_muteToolHovered},
     };
-    constexpr float kGlyph = 14.0f;
+    constexpr float kGlyph = 16.0f; // the size the tools are drawn for
     {
-        const float thumbX = m_toolbarBounds.x + 3.0f + m_toolIndicator.position() * kToolButtonWidth;
+        const float at = m_toolIndicator.position();
+        const float thumbX = m_toolbarBounds.x + 3.0f + at * kToolButtonWidth + std::clamp(at - 3.0f, 0.0f, 1.0f) * kToolGroupGap;
         const AestraUI::NUIRect thumb(thumbX, m_toolbarBounds.y + 3.0f, kToolButtonWidth - 2.0f, m_toolbarBounds.height - 6.0f);
-        AestraUI::Depth::object(renderer, thumb, thumb.height * 0.5f);
+        AestraUI::Depth::object(renderer, thumb, AestraUI::buttonRadius(thumb.height));
+        renderer.fillRect({std::round(m_muteToolBounds.right() + kToolGroupGap * 0.5f), m_toolbarBounds.y + 5.0f, 1.0f,
+                           m_toolbarBounds.height - 10.0f}, border.withAlpha(0.6f));
     }
+    const char* name = clipToolName(m_currentTool);
     for (const auto& t : tools) {
         const bool active = m_currentTool == t.tool;
         const auto& glyph = t.tool == PlaylistTool::Select ? m_selectToolIcon
@@ -476,25 +510,35 @@ void TrackManagerUI::renderToolbar(AestraUI::NUIRenderer& renderer) {
             glyph->setColor(theme.getColor(active || t.hovered ? "textPrimary" : "textMuted"));
             glyph->onRender(renderer);
         }
-        if (active) {
-            const AestraUI::NUIRect slot(m_toolbarBounds.right() + 8.0f, m_toolbarBounds.y, kToolNameSlot, m_toolbarBounds.height);
-            renderer.drawText(t.label, {slot.x, renderer.calculateTextY(slot, fontSize)}, fontSize, text.withAlpha(0.8f));
-        }
+        if (active) name = t.label;
     }
+    renderClipToolButtons(renderer);
+    const AestraUI::NUIRect slot(m_toolbarBounds.right() + 8.0f, m_toolbarBounds.y, kToolNameSlot, m_toolbarBounds.height);
+    if (m_toolNameShown) renderer.drawText(name, {slot.x, renderer.calculateTextY(slot, fontSize)}, fontSize, text.withAlpha(0.8f));
 
     // SNAP value: small caps label, then the current value and a caret.
+    if (m_snapValueMaxW <= 0.0f) {
+        // Measure every name once; the button is laid out for the widest (owner, 13 Dec 2026: "1/16 Beat" overran).
+        float widest = renderer.measureText("Off", fontSize).width;
+        for (const auto snap : AestraUI::MusicTheory::getSnapOptions())
+            widest = std::max(widest, renderer.measureText(AestraUI::MusicTheory::getSnapName(snap), fontSize).width);
+        m_snapValueMaxW = std::ceil(widest);
+        updateToolbarBounds();
+    }
     {
         const AestraUI::NUIRect& r = m_snapBounds;
-        if (m_snapHovered) renderer.fillRoundedRect(r, 8.0f, theme.getColor("surfaceTertiary"));
+        if (m_snapHovered) renderer.fillRoundedRect(r, AestraUI::buttonRadius(r.height), theme.getColor("surfaceTertiary"));
         const float ty = renderer.calculateTextY(r, smallSize);
-        renderer.drawText("SNAP", {r.x + 6.0f, ty}, smallSize, text.withAlpha(0.45f));
+        const bool labelled = r.width >= 40.0f + m_snapValueMaxW; // squeezed: the value alone, not the value over its neighbour
+        const float valueX = r.x + (labelled ? 40.0f : 6.0f);
+        if (labelled) renderer.drawText("SNAP", {r.x + 6.0f, ty}, smallSize, text.withAlpha(0.45f));
         const std::string value = (m_snapEnabled && m_snapSetting != AestraUI::SnapGrid::None)
                                       ? AestraUI::MusicTheory::getSnapName(m_snapSetting)
                                       : std::string("Off");
-        renderer.drawText(value, {r.x + 40.0f, renderer.calculateTextY(r, fontSize)}, fontSize,
+        renderer.drawText(value, {valueX, renderer.calculateTextY(r, fontSize)}, fontSize,
                           text.withAlpha(m_snapHovered ? 1.0f : 0.85f));
         // Caret drawn, not typed: the UI font has no down-triangle glyph.
-        const float cx = r.x + 40.0f + renderer.measureText(value, fontSize).width + 7.0f;
+        const float cx = valueX + renderer.measureText(value, fontSize).width + 7.0f;
         const float cy = std::round(r.y + r.height * 0.5f);
         for (int i = 0; i < 3; ++i) {
             renderer.fillRect({cx - 2.0f + static_cast<float>(i), cy - 1.0f + static_cast<float>(i),
@@ -519,7 +563,7 @@ void TrackManagerUI::renderToolbar(AestraUI::NUIRenderer& renderer) {
         if (m_foldedEmptyTracks > 0)
             count += " \xc2\xb7 " + std::to_string(m_foldedEmptyTracks) + " EMPTY";
         renderer.drawText(count, {corner.x, renderer.calculateTextY(corner, smallSize)}, smallSize,
-                          text.withAlpha(0.4f));
+                          AestraUI::NUIThemeManager::getInstance().getColor("textMuted")); // 6:1; the ink at 40% was 3.5:1
     }
 
     // Follow playhead: the existing icon toggle, filled while on.
@@ -547,8 +591,11 @@ void TrackManagerUI::renderToolbar(AestraUI::NUIRenderer& renderer) {
             m_menuIcon->onRender(renderer);
         }
     }
-    outlined(m_fitSongBounds, m_fitSongHovered);
-    renderer.drawTextCentered("Fit song", m_fitSongBounds, fontSize, text.withAlpha(m_fitSongHovered ? 1.0f : 0.8f));
+    if (m_fitSongBounds.width > 0.0f) {
+        outlined(m_fitSongBounds, m_fitSongHovered);
+        renderer.drawTextCentered("Fit song", m_fitSongBounds, fontSize, text.withAlpha(m_fitSongHovered ? 1.0f : 0.8f));
+    }
+    if (m_addTrackBounds.width <= 0.0f) return;
     const bool addHovered = m_addTrackBtn && m_addTrackBtn->isHovered();
     outlined(m_addTrackBounds, addHovered);
     renderer.drawTextCentered("+ Track", m_addTrackBounds, fontSize, text.withAlpha(addHovered ? 1.0f : 0.85f));
@@ -585,6 +632,7 @@ bool TrackManagerUI::handleToolbarClick(const AestraUI::NUIPoint& position) {
         Log::info("TrackManagerUI: Creating new context menu");
         m_activeContextMenu = std::make_shared<AestraUI::NUIContextMenu>();
         auto menu = m_activeContextMenu;
+        addToolbarOverflow(*menu);
 
         // === SNAP SUBMENU ===
         auto snapMenu = std::make_shared<AestraUI::NUIContextMenu>();
@@ -656,6 +704,7 @@ bool TrackManagerUI::handleToolbarClick(const AestraUI::NUIPoint& position) {
 
                 if (m_loopPreset != TimelineLoopPreset::Selection) {
                     m_hasRulerSelection = false;
+                    m_minimapSelectionBeatRange = {}; // the overview must not keep showing the dropped range
                     m_hoveringLoopStart = false;
                     m_hoveringLoopEnd = false;
                 }
@@ -696,7 +745,7 @@ bool TrackManagerUI::handleToolbarClick(const AestraUI::NUIPoint& position) {
 
         // === AUDITION MODE ===
         menu->addSeparator();
-        menu->addItem("Send Track to Audition", [this]() {
+        menu->addItem("Send track to Audition", [this]() {
             // Get selected track or first track
             if (m_onSendToAudition && m_trackManager) {
                 auto& playlist = m_trackManager->getPlaylistModel();
@@ -789,15 +838,8 @@ bool TrackManagerUI::handleToolbarClick(const AestraUI::NUIPoint& position) {
 void TrackManagerUI::renderToolCursor(AestraUI::NUIRenderer& renderer, const AestraUI::NUIPoint& position) {
     // Check if any track is hovering a trim edge - render horizontal resize cursor
     if (isTrimCursorShown()) {
-        // Render horizontal resize cursor — the canonical white ResizeEW glyph,
-        // drawn untinted so it matches every other resize cursor. Hover and an
-        // active trim share it; the clip edge itself shows the trim in progress.
-        if (m_trimCursorIcon) {
-            AestraUI::NUIRect iconRect(position.x - 9, position.y - 9, 18, 18);
-            m_trimCursorIcon->setBounds(iconRect);
-            m_trimCursorIcon->onRender(renderer);
-        }
-
+        // Hover and an active trim share it; the clip edge itself shows the trim in progress.
+        AestraUI::drawNuiCursor(renderer, AestraUI::NUICursorStyle::ResizeEW, position);
         return; // Skip other tool cursors when resize cursor is active
     }
 
@@ -808,11 +850,7 @@ void TrackManagerUI::renderToolCursor(AestraUI::NUIRenderer& renderer, const Aes
         const bool moving = trackUI->isDraggingClip();
         if (moving || (isHoverPointerCurrent() && trackUI->isHoveringMoveZone())) {
             // Drawn like the ruler's hand, so every grab in the timeline is the same glyph.
-            const auto& handIcon = (moving && m_grabbingCursorIcon) ? m_grabbingCursorIcon : m_grabCursorIcon;
-            if (handIcon) {
-                handIcon->setBounds(AestraUI::NUIRect(position.x - 9, position.y - 9, 18, 18));
-                handIcon->onRender(renderer);
-            }
+            AestraUI::drawNuiCursor(renderer, moving ? AestraUI::NUICursorStyle::Grabbing : AestraUI::NUICursorStyle::Grab, position);
             return;
         }
     }
@@ -824,13 +862,9 @@ void TrackManagerUI::renderToolCursor(AestraUI::NUIRenderer& renderer, const Aes
         // Open hand while hovering a draggable surface, closed hand while the
         // drag is live: the cursor should say what the pointer is doing.
         const bool dragging = m_isDraggingPlayhead || m_isDraggingLoopStart || m_isDraggingLoopEnd ||
-                              m_isDraggingRulerSelection ||
+                              m_isDraggingRulerSelection || m_loopMove ||
                               (m_timelineMinimap && m_timelineMinimap->isViewportDragActive());
-        const auto& handIcon = (dragging && m_grabbingCursorIcon) ? m_grabbingCursorIcon : m_grabCursorIcon;
-        if (handIcon) {
-            handIcon->setBounds(AestraUI::NUIRect(position.x - 9, position.y - 9, 18, 18));
-            handIcon->onRender(renderer);
-        }
+        AestraUI::drawNuiCursor(renderer, dragging ? AestraUI::NUICursorStyle::Grabbing : AestraUI::NUICursorStyle::Grab, position);
         return;
     }
 
@@ -863,7 +897,7 @@ void TrackManagerUI::renderToolCursor(AestraUI::NUIRenderer& renderer, const Aes
     if (m_currentTool == PlaylistTool::Split) {
         // The blade follows the pointer exactly; only the dashed line is snapped, because that line is where the cut will
         // land. (The glyph used to sit ON the snapped line, so the cursor itself jumped from grid line to grid line.)
-        drawToolCursorGlyph(renderer, m_splitToolIcon, AestraUI::NUIRect(position.x - 10, position.y - 10, 20, 20));
+        AestraUI::drawNuiCursorSvg(renderer, AestraUI::kNuiSplitCursorSvg, position);
         return;
     }
 
@@ -887,18 +921,31 @@ void TrackManagerUI::renderToolCursor(AestraUI::NUIRenderer& renderer, const Aes
 
         if (hoveringClip) {
             // Render MOVE cursor
-            drawToolCursorGlyph(renderer, m_moveCursorIcon, AestraUI::NUIRect(position.x - 10, position.y - 10, 20, 20));
+            AestraUI::drawNuiCursorSvg(renderer, AestraUI::kNuiMoveCursorSvg, position);
         } else {
             // Render PAINT cursor
-            // The pencil's tip is the bottom-left of its glyph box: put that on the pointer.
-            drawToolCursorGlyph(renderer, m_paintToolIcon, AestraUI::NUIRect(position.x, position.y - 20, 20, 20));
+            AestraUI::drawNuiCursor(renderer, AestraUI::NUICursorStyle::Pencil, position); // its tip is on the pointer
         }
+        return;
+    }
+
+    if (m_currentTool == PlaylistTool::Stretch || m_currentTool == PlaylistTool::Slip || m_currentTool == PlaylistTool::Brush) {
+        AestraUI::drawNuiCursor(renderer,
+                                m_currentTool == PlaylistTool::Stretch ? AestraUI::NUICursorStyle::ResizeEW
+                                : m_currentTool == PlaylistTool::Brush ? AestraUI::NUICursorStyle::Pencil
+                                : m_stroke.active                      ? AestraUI::NUICursorStyle::Grabbing
+                                                                       : AestraUI::NUICursorStyle::Grab,
+                                position);
+        return;
+    }
+    if (m_currentTool == PlaylistTool::Erase) {
+        AestraUI::drawNuiCursorSvg(renderer, AestraUI::kNuiEraseCursorSvg, position);
         return;
     }
 
     // === MUTE TOOL LOGIC ===
     // The speaker-with-a-cross, centred on the pointer: the click lands on the clip under it.
-    drawToolCursorGlyph(renderer, m_muteToolIcon, AestraUI::NUIRect(position.x - 10, position.y - 10, 20, 20));
+    AestraUI::drawNuiCursorSvg(renderer, AestraUI::kNuiMuteCursorSvg, position);
 }
 
 void TrackManagerUI::renderSplitGuide(AestraUI::NUIRenderer& renderer, const AestraUI::NUIPoint& position) {
@@ -961,9 +1008,8 @@ void TrackManagerUI::renderCursorOverlay(AestraUI::NUIRenderer& renderer) {
     // Drawn where the pointer really is. m_lastMousePos is only what the timeline last heard (the title bar takes
     // moves over it, so the hand froze at its edge) and a clip drag clamps it to the grid.
     const AestraUI::NUIPoint at = m_hasWindowPointerPos ? m_windowPointerPos : m_lastMousePos;
-    if ((m_resizingRow >= 0 || trackResizeEdgeAt(at) >= 0) && m_resizeNSCursorIcon) {
-        m_resizeNSCursorIcon->setBounds(AestraUI::NUIRect(at.x - 9, at.y - 9, 18, 18));
-        m_resizeNSCursorIcon->onRender(renderer);
+    if (m_resizingRow >= 0 || trackResizeEdgeAt(at) >= 0) {
+        AestraUI::drawNuiCursor(renderer, AestraUI::NUICursorStyle::ResizeNS, at);
         return;
     }
     renderToolCursor(renderer, at);
@@ -1016,10 +1062,7 @@ void TrackManagerUI::renderMinimapResizeCursor(AestraUI::NUIRenderer& renderer, 
     // Render custom resize cursor — the canonical ResizeEW registry glyph
     // (system cursor always hidden by Main.cpp). Same asset the custom-cursor
     // overlay uses for horizontal resize everywhere.
-    if (m_resizeCursorIcon) {
-        m_resizeCursorIcon->setBounds(AestraUI::NUIRect(position.x - 9, position.y - 9, 18, 18));
-        m_resizeCursorIcon->onRender(renderer);
-    }
+    AestraUI::drawNuiCursor(renderer, AestraUI::NUICursorStyle::ResizeEW, position);
 }
 
 void TrackManagerUI::performSplitAtPosition(int laneIndex, double timeSeconds) {

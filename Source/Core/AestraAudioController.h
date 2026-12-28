@@ -37,9 +37,14 @@ public:
     void beginDeferredOpen(void* userData);
     /// True exactly once, when the deferred open has finished; @p opened says whether it succeeded.
     bool pollDeferredOpen(bool& opened);
+    /// The device is being opened on another thread, and the manager's getters would wait for it.
+    bool isOpening() const { return m_deferredOpen.valid(); }
     bool startStream();
     void stopStream();
     void closeStream();
+    /// UI thread, every frame: another device, or another rate chosen in Settings, reaches the timeline, the recorder and
+    /// the browser's preview player too, not just the engine.
+    void followLiveRate();
 
     // Status
     bool isInitialized() const { return m_initialized.load(std::memory_order_acquire); }
@@ -63,6 +68,8 @@ public:
     void setContent(std::shared_ptr<AestraContent> content);
 
 private:
+    void tellProjectTheRate();
+
     std::unique_ptr<Aestra::Audio::AudioDeviceManager> m_audioManager;
     std::unique_ptr<Aestra::Audio::AudioEngine> m_audioEngine;
     // Hardware MIDI input. Its RtMidi callback thread posts into the engine's
@@ -71,6 +78,8 @@ private:
     std::unique_ptr<Aestra::Audio::MidiInputService> m_midiInput;
 
     Aestra::Audio::AudioStreamConfig m_streamConfig;
+    std::atomic<uint32_t> m_liveRate{0}; ///< what the open stream runs at; a device that comes back is opened off the UI thread
+    uint32_t m_projectRate{0};           ///< what the project was last told
     std::atomic<bool> m_initialized{false}; ///< set by the deferred open's worker, read by the UI thread
     /// openDefaultStream() in two halves: everything but the device open, then the open of what was prepared.
     bool prepareDefaultStream(void* userData);

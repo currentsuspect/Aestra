@@ -181,6 +181,15 @@ target_include_directories(MuseServiceTest PRIVATE
 add_test(NAME MuseServiceTest COMMAND MuseServiceTest)
 set_tests_properties(MuseServiceTest PROPERTIES LABELS "commands;muse;contract:application")
 
+add_executable(MuseValidationHardeningTest Commands/MuseValidationHardeningTest.cpp)
+target_link_libraries(MuseValidationHardeningTest PRIVATE AestraAudioCore)
+target_include_directories(MuseValidationHardeningTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include
+    ${CMAKE_SOURCE_DIR}/AestraCore/include
+)
+add_test(NAME MuseValidationHardeningTest COMMAND MuseValidationHardeningTest)
+set_tests_properties(MuseValidationHardeningTest PROPERTIES LABELS "commands;muse;contract:application")
+
 add_executable(MuseCliRequestTest Commands/MuseCliRequestTest.cpp)
 target_include_directories(MuseCliRequestTest PRIVATE
     ${CMAKE_SOURCE_DIR}/Source/MuseAgent
@@ -261,6 +270,16 @@ target_include_directories(MuseRenderScopeTest PRIVATE
 add_test(NAME MuseRenderScopeTest COMMAND MuseRenderScopeTest)
 set_tests_properties(MuseRenderScopeTest PROPERTIES LABELS "commands;muse;contract:application")
 
+# #1273: Muse renders are offline; they leave the live transport alone and are refused while recording.
+add_executable(MuseRenderTransportTest Commands/MuseRenderTransportTest.cpp)
+target_link_libraries(MuseRenderTransportTest PRIVATE AestraAudioCore)
+target_include_directories(MuseRenderTransportTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include
+    ${CMAKE_SOURCE_DIR}/AestraCore/include
+)
+add_test(NAME MuseRenderTransportTest COMMAND MuseRenderTransportTest)
+set_tests_properties(MuseRenderTransportTest PROPERTIES LABELS "commands;muse;contract:application")
+
 add_executable(MuseCreatedIdsTest Commands/MuseCreatedIdsTest.cpp)
 target_link_libraries(MuseCreatedIdsTest PRIVATE AestraAudioCore)
 target_include_directories(MuseCreatedIdsTest PRIVATE
@@ -310,6 +329,43 @@ target_include_directories(MuseSocketServerTest PRIVATE
 )
 add_test(NAME MuseSocketServerTest COMMAND MuseSocketServerTest)
 set_tests_properties(MuseSocketServerTest PROPERTIES LABELS "commands;muse;contract:application")
+
+add_executable(MuseDeferredReplyTest Commands/MuseDeferredReplyTest.cpp)
+target_link_libraries(MuseDeferredReplyTest PRIVATE AestraAudioCore)
+target_include_directories(MuseDeferredReplyTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Models
+    ${CMAKE_SOURCE_DIR}/AestraCore/include
+)
+add_test(NAME MuseDeferredReplyTest COMMAND MuseDeferredReplyTest)
+set_tests_properties(MuseDeferredReplyTest PROPERTIES LABELS "commands;muse;contract:application")
+
+# FD-105: the shared child-process helper extracted from the snapshot runner.
+add_executable(ChildProcessTest ${CMAKE_SOURCE_DIR}/Tests/AestraCore/ChildProcessTest.cpp)
+target_link_libraries(ChildProcessTest PRIVATE AestraCore)
+add_test(NAME ChildProcessTest COMMAND ChildProcessTest)
+set_tests_properties(ChildProcessTest PROPERTIES LABELS "core;contract:core" TIMEOUT 60)
+
+# Where long jobs keep their audio: disk, private, swept (never the system temp folder).
+add_executable(JobScratchTest ${CMAKE_SOURCE_DIR}/Tests/AestraCore/JobScratchTest.cpp)
+target_link_libraries(JobScratchTest PRIVATE AestraCore)
+add_test(NAME JobScratchTest COMMAND JobScratchTest)
+set_tests_properties(JobScratchTest PROPERTIES LABELS "core;contract:core" TIMEOUT 60)
+
+# FD-104: the app's snapshot runner, against fake helper scripts (POSIX).
+add_executable(MuseRenderOffloadTest
+    Commands/MuseRenderOffloadTest.cpp
+    ${CMAKE_SOURCE_DIR}/Source/App/MuseRenderOffload.cpp
+)
+target_link_libraries(MuseRenderOffloadTest PRIVATE AestraAudioCore AestraCore)
+target_include_directories(MuseRenderOffloadTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/Source/App
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Models
+    ${CMAKE_SOURCE_DIR}/AestraCore/include
+)
+add_test(NAME MuseRenderOffloadTest COMMAND MuseRenderOffloadTest)
+set_tests_properties(MuseRenderOffloadTest PROPERTIES LABELS "commands;muse;contract:application" TIMEOUT 120)
 
 if(TARGET MuseAgentCore)
     add_executable(MuseAgentLoopTest Commands/MuseAgentLoopTest.cpp)
@@ -415,8 +471,55 @@ if(TARGET AestraAudioCore AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/Commands/Rende
     set_tests_properties(RenderAudioClipCommandTest PROPERTIES LABELS "commands;audio;clip-render;undo;contract:audio")
 endif()
 
+# SPEC-030 Denoise (FD-105): the command and the processor (fake helper everywhere, real deep-filter when
+# $AESTRA_DEEPFILTER_PATH names one).
+if(TARGET AestraAudioCore)
+    add_executable(DenoiseTest Commands/DenoiseTest.cpp)
+    target_link_libraries(DenoiseTest PRIVATE AestraAudioCore)
+    target_include_directories(DenoiseTest PRIVATE
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include
+        ${CMAKE_SOURCE_DIR}/AestraCore/include
+    )
+    add_test(NAME DenoiseTest COMMAND DenoiseTest)
+    set_tests_properties(DenoiseTest PROPERTIES LABELS "commands;audio;denoise;undo;contract:audio" TIMEOUT 180)
+endif()
+
+# FD-105 / FD-106: the app's Denoise and Bounce in Place services against fake helpers (POSIX).
+if(NOT WIN32 AND TARGET AestraAudioCore AND TARGET AestraLicense)
+    add_executable(ClipJobServicesTest
+        Commands/ClipJobServicesTest.cpp
+        ${CMAKE_SOURCE_DIR}/Source/App/DenoiseHelperInstaller.cpp
+        ${CMAKE_SOURCE_DIR}/Source/App/DenoiseService.cpp
+        ${CMAKE_SOURCE_DIR}/Source/App/BounceService.cpp
+        ${CMAKE_SOURCE_DIR}/Source/App/MuseRenderOffload.cpp
+    )
+    target_link_libraries(ClipJobServicesTest PRIVATE AestraAudioCore AestraCore AestraLicense)
+    target_include_directories(ClipJobServicesTest PRIVATE
+        ${CMAKE_SOURCE_DIR}/Source/App
+        ${CMAKE_SOURCE_DIR}/AestraLicense/include
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Models
+        ${CMAKE_SOURCE_DIR}/AestraCore/include
+    )
+    add_test(NAME ClipJobServicesTest COMMAND ClipJobServicesTest)
+    set_tests_properties(ClipJobServicesTest PROPERTIES LABELS "commands;audio;denoise;bounce;contract:application" TIMEOUT 180)
+endif()
+
+# The demo song is fetched on request, never shipped (owner, 22 Dec 2026)
+if(TARGET AestraLicense AND TARGET AestraCore)
+    add_executable(ContentPackTest Commands/ContentPackTest.cpp ${CMAKE_SOURCE_DIR}/Source/App/ContentPack.cpp)
+    target_link_libraries(ContentPackTest PRIVATE AestraCore AestraLicense)
+    target_include_directories(ContentPackTest PRIVATE
+        ${CMAKE_SOURCE_DIR}/Source/App
+        ${CMAKE_SOURCE_DIR}/AestraLicense/include
+        ${CMAKE_SOURCE_DIR}/AestraCore/include
+    )
+    add_test(NAME ContentPackTest COMMAND ContentPackTest)
+    set_tests_properties(ContentPackTest PROPERTIES LABELS "commands;packs;contract:application" TIMEOUT 60)
+endif()
+
 # Delete Silence (founder request 2026-11-07): detector on synthetic speech, then the one-undo-step command
-foreach(_ds_test SilenceDetectorTest DeleteSilenceCommandTest)
+foreach(_ds_test SilenceDetectorTest DeleteSilenceCommandTest TimeRangeCommandTest)
     if(TARGET AestraAudioCore AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/Commands/${_ds_test}.cpp")
         add_executable(${_ds_test} Commands/${_ds_test}.cpp)
         target_link_libraries(${_ds_test} PRIVATE AestraAudioCore)
@@ -526,6 +629,26 @@ target_include_directories(HarmonyAnalysisTest PRIVATE
 add_test(NAME HarmonyAnalysisTest COMMAND HarmonyAnalysisTest)
 set_tests_properties(HarmonyAnalysisTest PROPERTIES TIMEOUT 120 LABELS "commands;muse;contract:application")
 
+# The chord namer: power chords, ninths to thirteenths, minor-major sevenths, and plain chords staying plain.
+add_executable(HarmonyChordNamesTest Commands/HarmonyChordNamesTest.cpp)
+target_link_libraries(HarmonyChordNamesTest PRIVATE AestraAudioCore)
+target_include_directories(HarmonyChordNamesTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include
+    ${CMAKE_SOURCE_DIR}/AestraCore/include
+)
+add_test(NAME HarmonyChordNamesTest COMMAND HarmonyChordNamesTest)
+set_tests_properties(HarmonyChordNamesTest PROPERTIES TIMEOUT 60 LABELS "commands;contract:application")
+
+# The key offered in the transport bar: notes first, audio when they do not say, drums never.
+add_executable(SongKeyTest Commands/SongKeyTest.cpp)
+target_link_libraries(SongKeyTest PRIVATE AestraAudioCore)
+target_include_directories(SongKeyTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include
+    ${CMAKE_SOURCE_DIR}/AestraCore/include
+)
+add_test(NAME SongKeyTest COMMAND SongKeyTest)
+set_tests_properties(SongKeyTest PROPERTIES TIMEOUT 60 LABELS "commands;harmony;contract:application")
+
 # V83-KEY1 (FD-76): the harmony service guesses the key of audio (a sample, a loop, a recording).
 add_executable(AudioKeyDetectTest Commands/AudioKeyDetectTest.cpp)
 target_link_libraries(AudioKeyDetectTest PRIVATE AestraAudioCore)
@@ -628,3 +751,41 @@ target_include_directories(MuseParamUnitsTest PRIVATE
 )
 add_test(NAME MuseParamUnitsTest COMMAND MuseParamUnitsTest)
 set_tests_properties(MuseParamUnitsTest PROPERTIES TIMEOUT 120 LABELS "commands;muse;effects;contract:application")
+
+# QaGhostPatternRegressionTest (QA-001): an undo or redo that patches a pattern deleted outside
+# the history must not mint a payload-less pattern, which made every save throw and Save abort.
+add_executable(QaGhostPatternRegressionTest
+    Commands/QaGhostPatternRegressionTest.cpp
+    ${CMAKE_SOURCE_DIR}/Source/Core/ProjectSerializer.cpp
+)
+target_link_libraries(QaGhostPatternRegressionTest PRIVATE AestraAudio)
+target_include_directories(QaGhostPatternRegressionTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Core
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/DSP
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Models
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Playback
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/IO
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Drivers
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Plugin
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Commands
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Headless
+    ${CMAKE_SOURCE_DIR}/AestraCore/include
+    ${CMAKE_SOURCE_DIR}/Source
+)
+add_test(NAME QaGhostPatternRegressionTest COMMAND QaGhostPatternRegressionTest)
+set_tests_properties(QaGhostPatternRegressionTest PROPERTIES
+    TIMEOUT 120 ENVIRONMENT "AESTRA_HEADLESS=1"
+    LABELS "commands;regression;serialization;contract:durability")
+
+# An audio clip plays through the track it is on, unless it was routed elsewhere; linked clips, undo and redo.
+if(TARGET AestraAudioCore)
+    add_executable(ClipFollowsTrackTest AestraAudio/ClipFollowsTrackTest.cpp)
+    target_link_libraries(ClipFollowsTrackTest PRIVATE AestraAudioCore)
+    target_include_directories(ClipFollowsTrackTest PRIVATE
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include
+        ${CMAKE_SOURCE_DIR}/AestraCore/include
+    )
+    add_test(NAME ClipFollowsTrackTest COMMAND ClipFollowsTrackTest)
+    set_tests_properties(ClipFollowsTrackTest PROPERTIES LABELS "commands;routing;regression;contract:audio")
+endif()

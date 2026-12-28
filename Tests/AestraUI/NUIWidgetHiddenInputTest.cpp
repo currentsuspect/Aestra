@@ -26,6 +26,7 @@
 // property explicit so it cannot regress silently.
 
 #include "NUIButton.h"
+#include "NUISlider.h"
 
 #include <iostream>
 #include <memory>
@@ -209,9 +210,30 @@ void testDisablingMidPressCancelsTheGesture() {
     check(fixture.clicks == 0, "an unmatched release after re-enabling must not fire a click");
 }
 
+// A slider in a panel left open behind another one took every double-click in the window: the browser's folders no
+// longer opened, and the slider silently went back to its default (a sampler's Voices, 8 to 4).
+void testSliderLeavesOtherDoubleClicksAlone() {
+    NUISlider slider;
+    slider.setBounds({100.0f, 200.0f, 120.0f, 20.0f});
+    slider.setRange(1.0, 8.0);
+    slider.setDoubleClickReturnValue(true, 4.0);
+    slider.setValue(8.0);
+
+    NUIMouseEvent elsewhere = makePress(20.0f, 40.0f);
+    elsewhere.doubleClick = true;
+    check(!slider.onMouseEvent(elsewhere), "a double-click outside a slider must reach whatever is under it");
+    check(slider.getValue() == 8.0, "a double-click outside a slider must not reset it");
+
+    NUIMouseEvent onIt = makePress(160.0f, 210.0f);
+    onIt.doubleClick = true;
+    check(slider.onMouseEvent(onIt), "a double-click on a slider is the slider's");
+    check(slider.getValue() == 4.0, "a double-click on a slider still resets it");
+}
+
 }  // namespace
 
 int main() {
+    testSliderLeavesOtherDoubleClicksAlone();
     testVisibleButtonStillClicks();
     testHiddenButtonDoesNotClick();
     testHiddenButtonReportsEventUnhandled();

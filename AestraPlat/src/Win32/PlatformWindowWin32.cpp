@@ -1,6 +1,8 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #include "PlatformWindowWin32.h"
 
+#include <algorithm>
+#include <climits>
 #include <vector>
 #include "../../../AestraCore/include/AestraAssert.h"
 #include "../../../AestraCore/include/AestraLog.h"
@@ -10,6 +12,7 @@
 #include "PlatformDPIWin32.h"
 
 #include <windowsx.h>
+#include <shellapi.h>
 
 namespace Aestra {
 
@@ -33,6 +36,8 @@ PlatformWindowWin32::PlatformWindowWin32()
 
 PlatformWindowWin32::~PlatformWindowWin32() {
     destroy();
+    for (const auto& [picture, cursor] : m_pictureCursors)
+        if (cursor) DestroyCursor(cursor);
 }
 
 // =============================================================================
@@ -112,6 +117,7 @@ bool PlatformWindowWin32::create(const WindowDesc& desc) {
         AESTRA_LOG_ERROR("Failed to create window");
         return false;
     }
+    DragAcceptFiles(m_hwnd, TRUE); // sounds dragged in from Explorer arrive as WM_DROPFILES
 
     // Enable DWM Shadows and disable NC rendering using explicit linking
     HMODULE hDwmapi = LoadLibraryA("dwmapi.dll");
@@ -464,6 +470,80 @@ void PlatformWindowWin32::setVSync(bool enabled) {
     if (wglSwapIntervalEXT) {
         wglSwapIntervalEXT(enabled ? 1 : 0);
     }
+}
+
+int PlatformWindowWin32::refreshRate() const {
+    const HMONITOR monitor = MonitorFromWindow(m_hwnd, MONITOR_DEFAULTTONEAREST);
+    if (!monitor || monitor == m_refreshMonitor) return m_refreshRate; // asked every frame; the answer is slow to get
+    MONITORINFOEXW info{};
+    info.cbSize = sizeof(info);
+    DEVMODEW mode{};
+    mode.dmSize = sizeof(mode);
+    const bool known = GetMonitorInfoW(monitor, reinterpret_cast<MONITORINFO*>(&info)) &&
+                       EnumDisplaySettingsW(info.szDevice, ENUM_CURRENT_SETTINGS, &mode);
+    m_refreshRate = known && mode.dmDisplayFrequency > 1 ? static_cast<int>(mode.dmDisplayFrequency) : 0; // 0, 1: "default"
+    m_refreshMonitor = monitor;
+    return m_refreshRate;
+}
+
+namespace {
+HCURSOR makeCursor(const CursorPicture& picture) {
+    BITMAPV5HEADER header{};
+    header.bV5Size = sizeof(header);
+    header.bV5Width = picture.width;
+    header.bV5Height = -picture.height; // top row first
+    header.bV5Planes = 1;
+    header.bV5BitCount = 32;
+    header.bV5Compression = BI_BITFIELDS;
+    header.bV5RedMask = 0x00ff0000;
+    header.bV5GreenMask = 0x0000ff00;
+    header.bV5BlueMask = 0x000000ff;
+    header.bV5AlphaMask = 0xff000000;
+
+    unsigned char* pixels = nullptr;
+    const HDC dc = GetDC(nullptr);
+    const HBITMAP colour = CreateDIBSection(dc, reinterpret_cast<BITMAPINFO*>(&header), DIB_RGB_COLORS,
+                                            reinterpret_cast<void**>(&pixels), nullptr, 0);
+    ReleaseDC(nullptr, dc);
+    const HBITMAP mask = CreateBitmap(picture.width, picture.height, 1, 1, nullptr);
+    HCURSOR cursor = nullptr;
+    if (colour && mask && pixels) {
+        for (size_t i = 0; i + 3 < picture.rgba.size(); i += 4) {
+            pixels[i] = picture.rgba[i + 2]; // not multiplied by alpha: Windows does that for cursors and icons
+            pixels[i + 1] = picture.rgba[i + 1];
+            pixels[i + 2] = picture.rgba[i];
+            pixels[i + 3] = picture.rgba[i + 3];
+        }
+        ICONINFO info{};
+        info.fIcon = FALSE;
+        info.xHotspot = static_cast<DWORD>(picture.hotX);
+        info.yHotspot = static_cast<DWORD>(picture.hotY);
+        info.hbmMask = mask;
+        info.hbmColor = colour;
+        cursor = reinterpret_cast<HCURSOR>(CreateIconIndirect(&info));
+    }
+    if (colour) DeleteObject(colour);
+    if (mask) DeleteObject(mask);
+    return cursor;
+}
+} // namespace
+
+void PlatformWindowWin32::setCursorPicture(const CursorPicture* picture) {
+    assertWindowThread();
+    HCURSOR cursor = nullptr;
+    if (picture && picture->rgba.size() == static_cast<size_t>(picture->width) * picture->height * 4) {
+        HCURSOR& known = m_pictureCursors[picture];
+        if (!known) known = makeCursor(*picture);
+        cursor = known;
+    }
+    if (cursor == m_pictureCursor) return;
+    m_pictureCursor = cursor;
+    // Windows asks again (WM_SETCURSOR) only when the mouse moves: a tool picked from the keyboard shows at once.
+    POINT at{};
+    RECT client{};
+    if (m_cursorVisible && GetCursorPos(&at) && WindowFromPoint(at) == m_hwnd && ScreenToClient(m_hwnd, &at) &&
+        GetClientRect(m_hwnd, &client) && PtInRect(&client, at))
+        SetCursor(cursor ? cursor : LoadCursor(nullptr, IDC_ARROW));
 }
 
 void PlatformWindowWin32::setCursorVisible(bool visible) {
@@ -822,6 +902,25 @@ LRESULT PlatformWindowWin32::handleMessage(UINT msg, WPARAM wParam, LPARAM lPara
         return 0;
     }
 
+    case WM_DROPFILES: {
+        const HDROP drop = reinterpret_cast<HDROP>(wParam);
+        POINT at{};
+        const bool inside = DragQueryPoint(drop, &at) != FALSE; // client pixels, like every mouse message
+        std::vector<std::string> files;
+        for (UINT i = 0, count = DragQueryFileW(drop, 0xFFFFFFFF, nullptr, 0); i < count; ++i) {
+            std::wstring wide(DragQueryFileW(drop, i, nullptr, 0) + 1u, L'\0');
+            const UINT length = DragQueryFileW(drop, i, wide.data(), static_cast<UINT>(wide.size()));
+            const int bytes = WideCharToMultiByte(CP_UTF8, 0, wide.data(), static_cast<int>(length), nullptr, 0, nullptr, nullptr);
+            if (bytes <= 0) continue;
+            std::string path(static_cast<size_t>(bytes), '\0');
+            WideCharToMultiByte(CP_UTF8, 0, wide.data(), static_cast<int>(length), path.data(), bytes, nullptr, nullptr);
+            files.push_back(std::move(path));
+        }
+        DragFinish(drop);
+        if (inside && m_fileDropCallback && !files.empty()) m_fileDropCallback(files, at.x, at.y);
+        return 0;
+    }
+
     case WM_MOUSEWHEEL: {
         float delta = GET_WHEEL_DELTA_WPARAM(wParam) / (float)WHEEL_DELTA;
         if (m_mouseWheelCallback) {
@@ -874,6 +973,10 @@ LRESULT PlatformWindowWin32::handleMessage(UINT msg, WPARAM wParam, LPARAM lPara
                 SetCursor(NULL);
                 return TRUE;
             }
+            if (m_pictureCursor) {
+                SetCursor(m_pictureCursor);
+                return TRUE;
+            }
         }
 
         // Force System Resize Cursors (Fixes invisible cursor issue)
@@ -912,6 +1015,10 @@ LRESULT PlatformWindowWin32::handleMessage(UINT msg, WPARAM wParam, LPARAM lPara
             m_focusCallback(false);
         }
         return 0;
+
+    case WM_DISPLAYCHANGE:
+        m_refreshMonitor = nullptr;
+        break;
 
     case WM_DPICHANGED: {
         float oldScale = m_dpiScale;
@@ -961,6 +1068,19 @@ void PlatformWindowWin32::setSize(int width, int height) {
 void PlatformWindowWin32::getSize(int& width, int& height) const {
     width = m_width;
     height = m_height;
+}
+
+WindowPlacement::Rect PlatformWindowWin32::usableScreenArea(const WindowPlacement::Rect& window) const {
+    const auto edge = [](int from, int length) { // a damaged settings file can hold any number
+        return static_cast<LONG>(std::clamp<long long>(static_cast<long long>(from) + length, LONG_MIN, LONG_MAX));
+    };
+    const RECT wanted{window.x, window.y, edge(window.x, window.width), edge(window.y, window.height)};
+    MONITORINFO info{};
+    info.cbSize = sizeof(info);
+    if (!GetMonitorInfo(MonitorFromRect(&wanted, MONITOR_DEFAULTTONEAREST), &info)) return {};
+    const RECT& work = info.rcWork;
+    return {static_cast<int>(work.left), static_cast<int>(work.top), static_cast<int>(work.right - work.left),
+            static_cast<int>(work.bottom - work.top)};
 }
 
 void PlatformWindowWin32::setPosition(int x, int y) {

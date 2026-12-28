@@ -22,6 +22,18 @@ namespace Aestra {
 namespace Audio {
 
 static constexpr uint32_t RENDER_BLOCK_FRAMES = 4096;
+/// The engine reads automation once per block. At 4096 frames that is every 85 ms, so an export moved in slow steps behind
+/// what playback did; a song with automation is rendered in blocks as short as playback's.
+static constexpr uint32_t AUTOMATED_BLOCK_FRAMES = 256;
+
+static bool hasAutomation(TrackManager& trackManager) {
+    auto& playlist = trackManager.getPlaylistModel();
+    for (const auto& id : playlist.getLaneIDs())
+        if (const auto* lane = playlist.getLane(id))
+            for (const auto& curve : lane->automationCurves)
+                if (!curve.muted && !curve.getPoints().empty()) return true;
+    return false;
+}
 
 AudioExporter::AudioExporter(AudioEngine& engine, TrackManager& trackManager)
     : m_engine(engine)
@@ -182,6 +194,9 @@ AudioExporter::Result AudioExporter::render(const Config& config) {
         return result;
     }
 
+    // The same for clips that follow the tempo: until its stretched copy is made, one plays with its pitch moved.
+    m_trackManager.waitForClipStretches();
+
     const bool captureChannel = config.captureMixerChannelId != TrackOutputTap::kNoChannel;
     if (captureChannel && config.numChannels != 2) {
         result.errorMessage = "A track-output render needs stereo output";
@@ -330,7 +345,9 @@ AudioExporter::Result AudioExporter::render(const Config& config) {
                 // Take the timeline out again so the next Play starts clean (#1397).
                 self.m_trackManager.getPatternPlaybackEngine().clearScheduledInstances();
             }
+            const bool rateChanged = self.m_engine.getSampleRate() != savedSampleRate;
             self.m_engine.setSampleRate(savedSampleRate);
+            if (rateChanged) self.m_engine.preparePluginsOf(self.m_trackManager);
             self.m_trackManager.setOutputSampleRate(static_cast<double>(savedSampleRate));
             self.m_engine.setGraph(AudioGraphBuilder::buildFromTrackManager(self.m_trackManager));
             self.m_engine.setMetronomeEnabled(savedMetronomeEnabled);
@@ -357,6 +374,8 @@ AudioExporter::Result AudioExporter::render(const Config& config) {
     }
 
     m_engine.setSampleRate(config.sampleRate);
+    // The plugins too: one still set up for the live rate plays the file at the wrong pitch.
+    if (config.sampleRate != originalSampleRate) m_engine.preparePluginsOf(m_trackManager);
     m_trackManager.setOutputSampleRate(sampleRate);
     // Clip start/end samples in AudioGraph are derived from timeline beats at
     // graph-build time. Rebuild after changing the project/output rate or a
@@ -382,12 +401,19 @@ AudioExporter::Result AudioExporter::render(const Config& config) {
         m_trackManager.scheduleTimelineForOfflineRender(startBeat * 60.0 / bpm);
         engineStateGuard.clearPatternSchedule = true;
     }
+    if (config.beforeFirstBlock)
+        config.beforeFirstBlock();
     m_engine.setTransportPlaying(true);
 
     // Offline render: track/send gains render snapped to target from frame 0
     // (parity with a warmed live engine and isolated bounces, #745). Restored
     // by engineStateGuard on every exit path.
     m_engine.setOfflineRenderActive(true);
+    // The same for inserts: one switched or mixed while stopped must not fade in over the start of the file.
+    for (size_t i = 0; i < m_trackManager.getChannelCount(); ++i) {
+        if (auto* channel = m_trackManager.getChannel(i)) channel->getEffectChain().restartBlends();
+    }
+    if (auto* master = m_trackManager.getMasterChannel()) master->getEffectChain().restartBlends();
     // A sandboxed plugin must wait for its helper on every block while rendering: the real-time hand-off drops late blocks and
     // plays them dry, which a render bakes into the audio (OfflineRenderMode.h). Cleared with the engine's flag, on every exit path.
     OfflineRenderMode::setActive(true);
@@ -417,28 +443,22 @@ AudioExporter::Result AudioExporter::render(const Config& config) {
         (durationBeats - tailBeats) * samplesPerBeat) : totalFrames);
     bool sourcesSilenced = false;
 
+    // Beat-one notes are queued before the first block, so they land on their own frame (#1442).
+    m_engine.primeOfflineStart();
+
+    const uint32_t longestBlock = hasAutomation(m_trackManager) ? AUTOMATED_BLOCK_FRAMES : RENDER_BLOCK_FRAMES;
     while (framesRemaining > 0 && !shouldCancel()) {
         const uint64_t position = m_engine.getGlobalSamplePos();
         // Clamp the block so it stops exactly at the range end. Without this the
         // swap happens a whole block late and a clip starting at the boundary
         // bleeds up to RENDER_BLOCK_FRAMES of audio into the tail.
-        uint64_t blockLimit = std::min<uint64_t>(RENDER_BLOCK_FRAMES, framesRemaining);
+        uint64_t blockLimit = std::min<uint64_t>(longestBlock, framesRemaining);
         if (!sourcesSilenced && position < rangeEndSample) {
             blockLimit = std::min<uint64_t>(blockLimit, rangeEndSample - position);
         } else if (!sourcesSilenced) {
             m_engine.setGraph(AudioGraphBuilder::buildFromTrackManager(m_trackManager, /*includeClips=*/false));
             sourcesSilenced = true;
         }
-        // The first block is short: about 3 ms. Starting the transport makes the engine's first block rewind the note
-        // scheduler, which throws away every note queued before it, so nothing could be queued for that block: a
-        // note on the first beat sounded only when the next refill came round, a whole block (4096 frames, about
-        // 90 ms) later. Live playback holds its first block until the notes are queued; an offline render has no
-        // clock to wait on, so it takes a short step, lets the scheduler plan from the new start, and goes on. The
-        // step is longer than the master limiter's 2 ms lookahead, so the limiter has warmed up before the first
-        // transient reaches it (a single-frame step let a first-beat hit through it, 1.7 dB over the ceiling).
-        // The beat-one note comes in about 3 ms late, not 90 (owner, 16 Nov 2026: Audition "cuts the intro off").
-        if (result.framesRendered == 0)
-            blockLimit = std::min<uint64_t>(blockLimit, std::max<uint64_t>(64, config.sampleRate * 3ull / 1000ull));
         uint32_t framesThisBlock = static_cast<uint32_t>(blockLimit);
 
         // Master bounce: use full live engine path with master stage

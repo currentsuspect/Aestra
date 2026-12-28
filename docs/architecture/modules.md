@@ -71,7 +71,7 @@ graph TB
 
 **Purpose:** Provides unified API for platform-specific operations.
 
-**Status:** ✅ Complete (Windows), 🚧 Pre-beta (Linux), 📅 Post-Beta (macOS)
+**Status:** ✅ Complete (Windows), ✅ Beta (Linux), 📅 Post-Beta (macOS)
 
 **Dependencies:** AestraCore
 
@@ -86,7 +86,7 @@ graph TB
 | Platform | Status | Implementation |
 |----------|--------|----------------|
 | Windows 10/11 | ✅ Complete | Win32 API |
-| Linux | 🚧 Pre-beta | Window, input and portal file dialogs |
+| Linux | ✅ Beta | Window, input and portal file dialogs |
 | macOS | 📅 Post-Beta | Cocoa | Deferred until after v1 Beta |
 
 **Public API:**

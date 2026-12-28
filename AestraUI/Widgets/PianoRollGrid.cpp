@@ -29,14 +29,6 @@ void PianoRollGrid::onRender(NUIRenderer& renderer) {
     // The timeline's canvas (owner, 5 Dec 2026): warm charcoal in dark, the light bed in light. FD-63's true black read harsh.
     renderer.fillRect(bounds, canvasBed());
 
-    // The ruler loop zone: pattern playback loops only this range (SPEC 3 §5.2).
-    if (loopZoneActive_ && loopZoneEnd_ > loopZoneStart_) {
-        const float x1 = bounds.x + static_cast<float>(loopZoneStart_ * pixelsPerBeat_) - scrollX_;
-        const float x2 = bounds.x + static_cast<float>(loopZoneEnd_ * pixelsPerBeat_) - scrollX_;
-        renderer.fillRect(NUIRect(x1, bounds.y, x2 - x1, bounds.height),
-                          theme.getColor("selectionTint"));
-    }
-
     const auto gridInk = theme.getCurrentTheme().textPrimary;
 
     int startPitch = 127 - static_cast<int>(scrollY_ / keyHeight_);
@@ -47,15 +39,15 @@ void PianoRollGrid::onRender(NUIRenderer& renderer) {
     for (int pitch = startPitch; pitch >= endPitch; --pitch) {
         const float y = bounds.y + (127 - pitch) * keyHeight_ - scrollY_;
         const NUIRect row(bounds.x, y, bounds.width, keyHeight_);
-        // FD-63, board "A + C": the root's row warm, the scale's rows a step off black, a line under each.
+        // FD-63, board "A + C": the root's row violet, the scale's rows a step off black, a line under each.
         renderer.fillRect(row, PianoRollLook::rowFill(pitch, rootKey_, scaleType_));
         renderer.drawLine(NUIPoint(bounds.x, row.bottom() - 0.5f), NUIPoint(bounds.right(), row.bottom() - 0.5f), 1.0f,
                           PianoRollLook::rowLine(pitch));
     }
 
-    // FD-63 chord-tone rows: over each chord's span, the rows of its tones are banded in the warm accent (board A + C).
+    // FD-63 chord-tone rows: over each chord's span, the rows of its tones carry a quiet violet (PianoRollLook::hintRow).
     if (chords_) {
-        const auto band = NUIColor::fromHex(0xf2a35e).withAlpha(0.075f);
+        const auto band = PianoRollLook::hintRow(PianoRollLook::rowFill(rootKey_ + 2, rootKey_, ScaleType::Major), false);
         for (const auto& c : *chords_) {
             if (c.root < 0 || c.toneMask == 0) continue;
             const float x1 = std::max(bounds.x, bounds.x + static_cast<float>(c.startBeat * pixelsPerBeat_) - scrollX_);
@@ -64,6 +56,7 @@ void PianoRollGrid::onRender(NUIRenderer& renderer) {
             for (int pitch = startPitch; pitch >= endPitch; --pitch) {
                 if (!(c.toneMask & (1u << (pitch % 12)))) continue;
                 const float y = bounds.y + (127 - pitch) * keyHeight_ - scrollY_;
+                if (((pitch - rootKey_) % 12 + 12) % 12 == 0 && scaleType_ != ScaleType::Chromatic) continue; // the root's row already says so
                 renderer.fillRect(NUIRect(x1, y, x2 - x1, keyHeight_ - 1.0f), band);
             }
         }
@@ -80,16 +73,22 @@ void PianoRollGrid::onRender(NUIRenderer& renderer) {
     // Gamma-space alphas (F3): converted from linear-era tuning, which inflated
     // low-alpha light-on-dark roughly 6x before compositing was unified. Same
     // rendered result, different number to express it.
-    // FD-63 board lines on black, in the text ink: bars #57514a, beats #25221f, steps #100f0d.
-    gridStyle.barLineAlpha = 0.34f;
-    gridStyle.beatLineAlpha = 0.135f;
-    gridStyle.subdivisionLineAlpha = 0.055f;
+    // Three clear tiers in the text ink: bars, beats, steps (raised with the stronger rows, 22 Dec 2026).
+    gridStyle.barLineAlpha = 0.46f;
+    gridStyle.beatLineAlpha = 0.20f;
+    gridStyle.subdivisionLineAlpha = 0.07f;
     // No bar zebra (SPEC 3 §5.1, owner): at 0.066 every other bar read as a band of near
     // black (bed RGB 0-4 against 15-19) in which the beat lines vanished. The timeline gets
     // by with lines alone, and at matching line alphas so does this.
     gridStyle.zebraAlpha = 0.0f;
     renderTimelineGrid(renderer, bounds, bounds.x, bounds.right(), scrollX_, pixelsPerBeat_, beatsPerBar_, gridInk,
                        gridStyle, getSnapSubdivisionBeats());
+
+    // The loop zone, over the rows and lines and under the notes: pattern playback loops only this range (SPEC 3 §5.2).
+    // It was drawn before the rows, which are opaque, so it never showed.
+    if (loopZoneActive_)
+        SpanTool::drawSpan(renderer, bounds, bounds.x + static_cast<float>(loopZoneStart_ * pixelsPerBeat_) - scrollX_,
+                           bounds.x + static_cast<float>(loopZoneEnd_ * pixelsPerBeat_) - scrollX_, true);
 
     const float patternEndX =
         beatToScreenX(totalDurationBeats_, pixelsPerBeat_, scrollX_, bounds.x);

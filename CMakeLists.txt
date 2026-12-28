@@ -16,7 +16,7 @@ if(EXISTS "${CMAKE_SOURCE_DIR}/aestra-core/cmake/AestraCoreMode.cmake")
 	include(${CMAKE_SOURCE_DIR}/aestra-core/cmake/AestraCoreMode.cmake)
 endif()
 
-project(AESTRA VERSION 0.8.3 LANGUAGES C CXX)
+project(AESTRA VERSION 0.9.0 LANGUAGES C CXX)
 
 # The version, once, where the build can see it.
 #
@@ -28,9 +28,12 @@ project(AESTRA VERSION 0.8.3 LANGUAGES C CXX)
 # is the one place the answer has to be.
 add_compile_definitions(AESTRA_VERSION_STRING="${PROJECT_VERSION}")
 # What this build tells the updater it is. A release is its PROJECT_VERSION; an early-access build is "0.8.2-preview.16"
-# (CI passes -DAESTRA_UPDATE_VERSION=...), so a build is never offered itself as an update. Defined for one source
-# file only (Source/CMakeLists.txt), so changing it does not rebuild the world.
-set(AESTRA_UPDATE_VERSION "${PROJECT_VERSION}" CACHE STRING "Version this build reports to the update service")
+# (CI passes -DAESTRA_UPDATE_VERSION=...), so a build is never offered itself as an update. Defined for two source
+# files only (Source/CMakeLists.txt), so changing it does not rebuild the world.
+set(AESTRA_UPDATE_VERSION "" CACHE STRING "Version this build reports to the update service (empty = PROJECT_VERSION)")
+if(AESTRA_UPDATE_VERSION STREQUAL "")
+    set(AESTRA_UPDATE_VERSION "${PROJECT_VERSION}")
+endif()
 
 # Ensure CTest discovery/registration works from the build root.
 include(CTest)
@@ -142,6 +145,14 @@ if(WIN32)
     add_compile_definitions(NOMINMAX)
 endif()
 
+# File names are UTF-8 text in Aestra. Windows hands a program its old regional code page unless it asks for UTF-8, and there a
+# name with an emoji or a foreign letter cannot be written: std::filesystem::path::string() throws. (Windows 10 1903 and later.)
+function(aestra_utf8_file_names target)
+    if(MSVC)
+        target_sources(${target} PRIVATE ${CMAKE_SOURCE_DIR}/cmake/aestra-utf8.manifest)
+    endif()
+endfunction()
+
 add_subdirectory(AestraCore)
 
 if(AESTRA_PLATFORM_LINUX)
@@ -208,6 +219,7 @@ if(EXISTS "${CMAKE_SOURCE_DIR}/Source/App/HeadlessMain.cpp")
     Source/Core/AudioSettingsStore.cpp
     Source/Core/ProjectSerializer.cpp
   )
+  aestra_utf8_file_names(AestraHeadless)
 
   if(MSVC)
     target_compile_options(AestraHeadless PRIVATE /utf-8)
@@ -250,6 +262,7 @@ if(EXISTS "${CMAKE_SOURCE_DIR}/Source/App/MuseReplMain.cpp")
   add_executable(MuseRepl
     Source/App/MuseReplMain.cpp
   )
+  aestra_utf8_file_names(MuseRepl)
 
   if(MSVC)
     target_compile_options(MuseRepl PRIVATE /utf-8)
@@ -261,12 +274,19 @@ if(EXISTS "${CMAKE_SOURCE_DIR}/Source/App/MuseReplMain.cpp")
     RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin
   )
 
+  # FD-104: --project opens a snapshot with the same loader the app uses.
+  target_sources(MuseRepl PRIVATE
+    Source/Core/AudioSettingsStore.cpp
+    Source/Core/ProjectSerializer.cpp
+  )
+
   target_link_libraries(MuseRepl PRIVATE
     AestraAudioCore
     AestraCore
   )
 
   target_include_directories(MuseRepl PRIVATE
+    ${CMAKE_SOURCE_DIR}/Source
     ${CMAKE_SOURCE_DIR}/AestraAudio/include
     ${CMAKE_SOURCE_DIR}/AestraAudio/include/Core
     ${CMAKE_SOURCE_DIR}/AestraAudio/include/Models
@@ -294,6 +314,7 @@ if(EXISTS "${CMAKE_SOURCE_DIR}/Source/MuseAgent/MuseCliMain.cpp")
     Source/MuseAgent/MuseCliMain.cpp
     Source/MuseAgent/MuseSocketClient.cpp
   )
+  aestra_utf8_file_names(muse)
   if(MSVC)
     target_compile_options(muse PRIVATE /utf-8)
     target_compile_definitions(muse PRIVATE _CRT_SECURE_NO_WARNINGS NOMINMAX)
@@ -362,6 +383,7 @@ if(EXISTS "${CMAKE_SOURCE_DIR}/Source/App/HeadlessExportMain.cpp")
   add_executable(AestraHeadlessExport
     Source/App/HeadlessExportMain.cpp
   )
+  aestra_utf8_file_names(AestraHeadlessExport)
 
   if(MSVC)
     target_compile_options(AestraHeadlessExport PRIVATE /utf-8)

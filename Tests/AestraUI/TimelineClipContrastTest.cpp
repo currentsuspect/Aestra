@@ -1,28 +1,11 @@
 // © 2026 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 //
-// Guards the timeline clip contrast contract: a clip is a flat surface in its
-// identity hue with content drawn on it, so the waveform/note ink and the label
-// must stay meaningfully LIGHTER than the clip body they sit on, for every lane
-// identity and in both selection states.
+// Guards the clip colour contract (owner, 27 Dec 2026, "quiet"): the header band and the notes or waveform carry the
+// track's colour, the body between them is only a faint tint of it, and the content reads on the body: lighter than it on
+// dark themes, deeper than it on light ones. For every colour a track can have, selected or not.
 //
-// The direction of that gap is the part that changed (spec 2 §1, 2026-09-19).
-// It used to point the other way — ink deepened toward black, label colour
-// chosen per hue by luminance — which meant the same clip's foreground flipped
-// between near-black and near-white depending on which channel it routed to,
-// and on the dark hues the near-black ink sat on a near-black body. The tests
-// below are deliberately asymmetric about that direction now: an accidental
-// return to "deepen the ink" fails them rather than merely re-tuning them.
-//
-// Deliberately does NOT assert the brightness constants themselves. Those are
-// taste values the owner is expected to retune; a test that restates 0.185f only
-// duplicates the literal and turns every future tweak into a test edit. What
-// must not regress is the *ordering and margin* between the two tones — that is
-// what makes a waveform readable, and it is what silently breaks if someone
-// brightens the body or dims the ink without looking at the other half.
-//
-// The pairing is only checkable because clipBodyTone() and waveformInkTone() are
-// derived side by side in TrackColorPalette.h. If a later change moves one of
-// them somewhere else, this test stops being able to see the contract.
+// The tones themselves are taste and are not restated here. What must not come back is the ordering turning round, the
+// gap closing, or the fill growing loud again.
 
 #include "Widgets/TrackColorPalette.h"
 
@@ -33,7 +16,6 @@
 
 namespace {
 using AestraUI::clipBodyTone;
-using AestraUI::clipForegroundInk;
 using AestraUI::NUIColor;
 using AestraUI::paletteIndexToARGB;
 using AestraUI::PALETTE_SIZE;
@@ -70,11 +52,7 @@ float contrastRatio(const NUIColor& a, const NUIColor& b) {
 // Below this the waveform stops reading as a distinct shape over its fill. Set
 // under the current measured minimum so ordinary retuning does not trip it, but
 // far enough above 1.0 that a collapse is caught.
-constexpr float kMinInkBodyContrast = 3.0f;
-
-// WCAG AA for normal text. Clip labels are small, so this is the floor, not the
-// target; the header's black wash pushes the real figure well past it.
-constexpr float kMinLabelContrast = 4.5f;
+constexpr float kMinInkBodyContrast = 4.5f;
 
 float saturation(const NUIColor& c) {
     const float mx = std::max(c.r, std::max(c.g, c.b));
@@ -117,7 +95,7 @@ void testInkStaysLighterThanBodyForEveryIdentity() {
     }
 }
 
-// The whole point of spec 2 §1: routing a clip to a different channel changes
+// Routing a clip to a different channel changes
 // its hue and nothing else about how readable its foreground is. A per-channel
 // special case, or a rule that flips polarity on light hues, shows up here as a
 // spread between the best and worst identity.
@@ -137,51 +115,18 @@ void testForegroundLegibilityDoesNotDependOnRouting() {
               ":1, best " + std::to_string(bestInk) + ":1");
 }
 
-// Clip bodies carry the same hue the mixer strips paint. Desaturating them is
-// what made clips read dull and out of place, so guard against it returning —
-// the luminance cap is allowed to darken, never to drain colour.
-void testBodyKeepsPaletteSaturation() {
-    for (int i = 0; i < PALETTE_SIZE; ++i) {
-        const NUIColor raw = identityAt(i);
-        const float bodySat = saturation(clipBodyTone(raw, false));
-        check(bodySat >= saturation(raw) * 0.95f,
-              "lane " + std::to_string(i) + ": clip body saturation " + std::to_string(bodySat) +
-                  " drifted below the palette hue's " + std::to_string(saturation(raw)));
-    }
-}
-
-// The label rule has no branch any more: one light ink, on every clip, over any
-// header wash the clip grammar cares to apply. Sweeping the wash instead of
-// restating the production constant keeps this a property, not a copy of a
-// literal — and proves the ink never comes out as the near-black it used to be
-// on the light hues.
-void testLabelInkIsAlwaysTheLightOne() {
-    const NUIColor nearBlack(0.04f, 0.04f, 0.05f, 1.0f);
-    for (int i = 0; i < identityCount(); ++i) {
-        for (const bool selected : {false, true}) {
-            const NUIColor body = clipBodyTone(identityAt(i), selected);
-            for (int washStep = 0; washStep <= 8; ++washStep) {
-                const float wash = static_cast<float>(washStep) * 0.05f; // 0% .. 40% black
-                const NUIColor surface =
-                    NUIColor::lerp(body, NUIColor(0.0f, 0.0f, 0.0f, 1.0f), wash);
-                const NUIColor ink = clipForegroundInk(surface, 1.0f);
-                const std::string where = "lane " + std::to_string(i) +
-                                          (selected ? " (selected)" : " (unselected)") + " wash " +
-                                          std::to_string(wash);
-
-                check(relativeLuminance(ink) > relativeLuminance(surface),
-                      where + ": label ink " + describe(ink) + " must be lighter than its surface " +
-                          describe(surface));
-
-                const float ratio = contrastRatio(ink, surface);
-                check(ratio >= kMinLabelContrast,
-                      where + ": label contrast " + std::to_string(ratio) + ":1 fell below " +
-                          std::to_string(kMinLabelContrast) + ":1");
-
-                check(ratio >= contrastRatio(nearBlack, surface),
-                      where + ": near-black text would read better than the light ink — the "
-                              "luminance cap has stopped capping");
-            }
+// The fill is quiet and the content is not: that is the whole design. The tint is still the track's own hue.
+void testColourIsInTheContentNotTheFill() {
+    for (const bool light : {false, true}) {
+        for (int i = 0; i < PALETTE_SIZE; ++i) {
+            const auto raw = AestraUI::toOklch(identityAt(i));
+            const auto body = AestraUI::toOklch(clipBodyTone(identityAt(i), false, light));
+            const auto ink = AestraUI::toOklch(waveformInkTone(identityAt(i), false, light));
+            const std::string where = "lane " + std::to_string(i) + (light ? " (light)" : " (dark)");
+            check(body.c > 0.01f && body.c < 0.06f, where + ": the body is a faint tint, chroma " + std::to_string(body.c));
+            check(ink.c > body.c * 1.5f, where + ": the notes carry more colour than the fill");
+            const float turned = std::remainder(body.h - raw.h, 6.2831853f);
+            check(std::abs(turned) < 0.25f, where + ": the tint is the track's own hue (gold may lean to orange)");
         }
     }
 }
@@ -215,37 +160,6 @@ void testClipStaysVisibleAgainstCanvas() {
     }
 }
 
-// The cap is the mechanism the light-foreground rule rests on. Prove it engages
-// on a hue that needs it (a raw palette hue is brighter than the ceiling), and
-// that engaging it is a pure brightness move.
-void testLuminanceCapDarkensWithoutShiftingHue() {
-    bool sawACappedHue = false;
-    for (int i = 0; i < PALETTE_SIZE; ++i) {
-        const NUIColor raw = identityAt(i);
-        const NUIColor body = clipBodyTone(raw, false);
-        if (relativeLuminance(raw) > relativeLuminance(body) + 1e-4f) {
-            sawACappedHue = true;
-        }
-        check(relativeLuminance(body) <= AestraUI::kClipBodyLuminanceCeiling + 1e-3f,
-              "lane " + std::to_string(i) + ": body luminance " +
-                  std::to_string(relativeLuminance(body)) + " exceeded the ceiling");
-
-        // Channel ratios are what carry hue. One scalar scaling all three leaves
-        // them identical; anything else has moved the colour, not just its level.
-        const float rawMax = std::max(raw.r, std::max(raw.g, raw.b));
-        const float bodyMax = std::max(body.r, std::max(body.g, body.b));
-        if (rawMax > 0.0f && bodyMax > 0.0f) {
-            const float scale = bodyMax / rawMax;
-            check(std::abs(body.r - raw.r * scale) < 0.01f && std::abs(body.g - raw.g * scale) < 0.01f &&
-                      std::abs(body.b - raw.b * scale) < 0.01f,
-                  "lane " + std::to_string(i) + ": capping shifted the hue — " + describe(raw) +
-                      " became " + describe(body));
-        }
-    }
-    check(sawACappedHue, "no palette hue was actually capped — the ceiling is inert and the test "
-                         "above proves nothing");
-}
-
 // Restraint has to actually restrain: a no-op would silently reintroduce the raw
 // palette everywhere the helper is used.
 void testLaneIdentityRestraintIsNotAnIdentityFunction() {
@@ -272,16 +186,50 @@ void testUnsetChannelColourResolvesLikeTheMixer() {
     check(AestraUI::resolveTrackColorIndex(AestraUI::PALETTE_SIZE, 0, 4) == AestraUI::assignablePaletteIndex(4), "a stale out-of-range index is not used");
 }
 
+// A new track's lane is white until someone colours it. It takes its mixer channel's colour; it used to take the theme's
+// selection violet, so the track looked selected and its clip names (dark ink) could not be read on it.
+void testUncolouredLaneTakesItsChannelsColour() {
+    constexpr uint32_t kWhite = 0xFFFFFFFFu, kTeal = 0xFF06C49Du;
+    check(AestraUI::laneIdentityARGB(kTeal, 5, 0, 5) == kTeal, "a lane with its own colour keeps it");
+    check(AestraUI::laneIdentityARGB(kWhite, 4, 0, 0) == AestraUI::paletteIndexToARGB(4), "a white lane takes its channel's saved colour");
+    check(AestraUI::laneIdentityARGB(kWhite, -1, 0, 2) ==
+              AestraUI::paletteIndexToARGB(AestraUI::resolveTrackColorIndex(-1, 0, 2)),
+          "before the mixer has opened, it takes the colour the strip will pick");
+    // The clip header writes near-black (#12100e) on the raw hue: every colour an uncoloured lane can get must carry it.
+    const NUIColor ink(18.0f / 255.0f, 16.0f / 255.0f, 14.0f / 255.0f, 1.0f);
+    for (size_t slot = 0; slot < static_cast<size_t>(AestraUI::ASSIGNABLE_COUNT); ++slot) {
+        const NUIColor band = NUIColor::fromARGB(AestraUI::laneIdentityARGB(kWhite, -1, 0, slot));
+        check(contrastRatio(ink, band) >= 4.5f, "slot " + std::to_string(slot) + ": the clip name reads on its header band");
+    }
+}
+
+// On a light theme the ink is deeper than the body, and selecting a clip deepens the body.
+void testLightBodiesStayLegible() {
+    for (int i = 0; i < identityCount(); ++i) {
+        const NUIColor identity = identityAt(i);
+        for (const bool selected : {false, true}) {
+            const NUIColor body = clipBodyTone(identity, selected, true);
+            const NUIColor ink = waveformInkTone(identity, selected, true);
+            const std::string where = "lane " + std::to_string(i) + (selected ? " (selected, light)" : " (unselected, light)");
+            check(relativeLuminance(ink) < relativeLuminance(body), where + ": the ink must be deeper than the pale body");
+            check(contrastRatio(ink, body) >= kMinInkBodyContrast,
+                  where + ": ink-vs-body contrast " + std::to_string(contrastRatio(ink, body)) + ":1 fell below the floor");
+        }
+        check(relativeLuminance(clipBodyTone(identity, true, true)) < relativeLuminance(clipBodyTone(identity, false, true)),
+              "lane " + std::to_string(i) + ": selecting a clip on light deepens it");
+    }
+}
+
 int main() {
     testInkStaysLighterThanBodyForEveryIdentity();
     testForegroundLegibilityDoesNotDependOnRouting();
-    testBodyKeepsPaletteSaturation();
-    testLabelInkIsAlwaysTheLightOne();
+    testColourIsInTheContentNotTheFill();
     testSelectionLiftsRatherThanDarkens();
     testClipStaysVisibleAgainstCanvas();
-    testLuminanceCapDarkensWithoutShiftingHue();
     testLaneIdentityRestraintIsNotAnIdentityFunction();
     testUnsetChannelColourResolvesLikeTheMixer();
+    testUncolouredLaneTakesItsChannelsColour();
+    testLightBodiesStayLegible();
 
     if (failures > 0) {
         std::cerr << "[FAIL] TimelineClipContrastTest: " << failures << " check(s) failed\n";

@@ -19,6 +19,12 @@ void CommandHistory::addOnStateChanged(StateChangedCallback cb) {
     m_onStateChangedCallbacks.push_back(std::move(cb));
 }
 
+void CommandHistory::beforeChange(bool stepping) {
+    if (!m_onBeforeChange || m_inBeforeChange.exchange(true)) return;
+    m_onBeforeChange(stepping);
+    m_inBeforeChange.store(false);
+}
+
 void CommandHistory::notifyStateChanged() {
     // Snapshot under the lock, invoke with it released.
     //
@@ -53,6 +59,8 @@ void CommandHistory::pushAndExecute(std::shared_ptr<ICommand> cmd) {
             return;
         }
     }
+
+    beforeChange(false);
 
     // Execute BEFORE acquiring lock to prevent deadlock if command
     // triggers callbacks that re-enter CommandHistory
@@ -92,6 +100,7 @@ void CommandHistory::pushAndExecute(std::shared_ptr<ICommand> cmd) {
 bool CommandHistory::pushExecuted(std::shared_ptr<ICommand> cmd) {
     if (!cmd || !cmd->isUndoable())
         return false;
+    beforeChange(false);
 
     bool recorded = false;
     {
@@ -182,6 +191,7 @@ bool CommandHistory::isTransactionActive() const {
 }
 
 PickedUndo CommandHistory::undoJust(size_t index, bool withDependants) {
+    beforeChange(true);
     PickedUndo out;
     std::lock_guard<std::mutex> opLock(m_operationMutex);
 
@@ -273,6 +283,7 @@ PickedUndo CommandHistory::undoJust(size_t index, bool withDependants) {
 }
 
 bool CommandHistory::undo() {
+    beforeChange(true);
     std::shared_ptr<ICommand> cmd;
 
     std::lock_guard<std::mutex> opLock(m_operationMutex);
@@ -316,6 +327,7 @@ bool CommandHistory::undo() {
 }
 
 bool CommandHistory::redo() {
+    beforeChange(true);
     std::shared_ptr<ICommand> cmd;
 
     std::lock_guard<std::mutex> opLock(m_operationMutex);
@@ -462,6 +474,7 @@ size_t CommandHistory::calculateMemoryUsage() const {
 }
 
 void CommandHistory::undoTo(int targetIndex) {
+    beforeChange(true);
     std::vector<std::shared_ptr<ICommand>> cmds;
 
     std::lock_guard<std::mutex> opLock(m_operationMutex);
@@ -507,6 +520,7 @@ void CommandHistory::undoTo(int targetIndex) {
 }
 
 void CommandHistory::redoTo(int targetIndex) {
+    beforeChange(true);
     std::vector<std::shared_ptr<ICommand>> cmds;
 
     std::lock_guard<std::mutex> opLock(m_operationMutex);

@@ -10,9 +10,11 @@ namespace Audio {
 
 BounceInPlaceCommand::BounceInPlaceCommand(TrackManager& manager, std::vector<ClipInstanceID> clipIds,
                                            uint32_t mixerChannelId, std::shared_ptr<AudioBufferData> rendered,
-                                           double startBeat, double lengthBeats, bool freeze)
+                                           double startBeat, double lengthBeats, bool freeze,
+                                           std::string prerenderedPath)
     : m_manager(manager), m_clipIds(std::move(clipIds)), m_mixerChannelId(mixerChannelId),
-      m_rendered(std::move(rendered)), m_startBeat(startBeat), m_lengthBeats(lengthBeats), m_freeze(freeze) {}
+      m_rendered(std::move(rendered)), m_startBeat(startBeat), m_lengthBeats(lengthBeats), m_freeze(freeze),
+      m_prerenderedPath(std::move(prerenderedPath)) {}
 
 size_t BounceInPlaceCommand::getSizeInBytes() const {
     // The rendered buffer is held only until the first execute() has written it.
@@ -37,11 +39,14 @@ void BounceInPlaceCommand::execute() {
             return;
         }
         ClipRenderService service(m_manager.getSourceManager(), m_manager.getPatternManager());
-        const auto result = service.commit(*m_rendered, m_manager.renderRootDirectory(),
-                                           (m_removed.front().clip.name.empty() ? std::string("Clip")
-                                                                                : m_removed.front().clip.name) +
-                                               " Bounced",
-                                           m_lengthBeats, m_mixerChannelId);
+        const std::string baseName = (m_removed.front().clip.name.empty() ? std::string("Clip")
+                                                                          : m_removed.front().clip.name) +
+                                     " Bounced";
+        const auto result =
+            !m_prerenderedPath.empty()
+                ? service.commitWrittenFile(m_prerenderedPath, *m_rendered, baseName, m_lengthBeats, m_mixerChannelId)
+                : service.commit(*m_rendered, m_manager.renderRootDirectory(), baseName, m_lengthBeats,
+                                 m_mixerChannelId);
         if (!result.isValid()) {
             m_removed.clear();
             Log::warning("[BounceInPlaceCommand] Could not write the bounced audio.");

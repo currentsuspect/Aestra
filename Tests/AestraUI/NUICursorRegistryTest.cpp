@@ -76,8 +76,8 @@ void testHotspotsSitInsideTheirGlyphs() {
 // On dark surfaces the glyph inverts so its outline, the part that contrasts with the surface,
 // stays the silhouette.
 void testGlyphsInvertOnDarkSurfaces() {
-    const std::string light = nuiCursorSvgForSurface(NUICursorStyle::Arrow, false);
-    const std::string dark = nuiCursorSvgForSurface(NUICursorStyle::Arrow, true);
+    const std::string light = nuiCursorSvgInked(NUICursorStyle::Arrow, "#fff", "#141416");
+    const std::string dark = nuiCursorSvgInked(NUICursorStyle::Arrow, "#141416", "#fff");
     check(light == nuiCursorSvg(NUICursorStyle::Arrow), "on light surfaces the glyph is unchanged");
     check(light.find("fill=\"#fff\" stroke=\"#141416\"") != std::string::npos,
           "light: white fill, near-black outline (so the check below is not vacuous)");
@@ -85,9 +85,26 @@ void testGlyphsInvertOnDarkSurfaces() {
           "dark: near-black fill, white outline, so the outline stays the visible edge");
     check(dark.find("fill=\"#fff\" stroke=\"#141416\"") == std::string::npos, "and nothing is left un-swapped");
     check(dark.find("M2 2 L2 17.6") != std::string::npos, "the shape (and so the hotspot) is untouched");
-    const std::string eraser = nuiCursorSvgForSurface(NUICursorStyle::Eraser, true);
+    const std::string eraser = nuiCursorSvgInked(NUICursorStyle::Eraser, "#141416", "#fff");
     check(eraser.find("fill=\"#fff\" fill-opacity=\"0.55\"") != std::string::npos,
           "the eraser's working-end band inverts too");
+}
+
+// Owner, 22 Dec 2026: the ruler's hand and the Draw pencil were plain white. Every glyph takes the theme's two colours.
+void testEveryGlyphTakesTheThemesColours() {
+    for (int i = 0; i < kNUICursorStyleCount; ++i) {
+        const auto style = static_cast<NUICursorStyle>(i);
+        if (nuiCursorSvg(style) == nullptr) continue;
+        const std::string svg = nuiCursorSvgInked(style, "#1a1816", "#f4f0ea");
+        const std::string name = "cursor style " + std::to_string(i);
+        check(svg.find("#fff") == std::string::npos && svg.find("#141416") == std::string::npos, name + " keeps no colour of its own");
+        check(svg.find("#1a1816") != std::string::npos && svg.find("#f4f0ea") != std::string::npos, name + " has the fill and the outline");
+    }
+    for (const char* tool : {kNuiSplitCursorSvg, kNuiMuteCursorSvg, kNuiMoveCursorSvg}) {
+        const std::string svg = nuiCursorSvgInked(tool, "#1a1816", "#f4f0ea");
+        check(svg.find("#fff") == std::string::npos && svg.find("#1a1816") != std::string::npos && svg.find("#f4f0ea") != std::string::npos,
+              "a timeline tool's cursor takes the theme's colours");
+    }
 }
 
 } // namespace
@@ -97,6 +114,7 @@ int main() {
     testToolCursorsExist();
     testHotspotsSitInsideTheirGlyphs();
     testGlyphsInvertOnDarkSurfaces();
+    testEveryGlyphTakesTheThemesColours();
     if (g_failures == 0) {
         std::cout << "Cursor registry tests passed\n";
         return 0;

@@ -50,6 +50,16 @@ int main() {
     // Never off the left of the view.
     expect(hangX(100.0f, 150.0f, w, viewL, viewR) >= viewL, "never left of the view");
 
+    // Beside its trigger (the inspector's "Add an effect" opens the finder to its left; owner, 13 Dec 2026: "goes
+    // till the title bar when there is plenty space"). A 380px finder beside a button at y=431 on a 768px window
+    // flipped above the button and its top landed at 47, under the title bar. Beside, it lines its top up with the
+    // button and slides up only as far as the bottom needs.
+    expect(near(besideY(200.0f, 380.0f, 0.0f, 768.0f), 200.0f), "beside, with room: top lines up with the button");
+    const float slid = besideY(431.0f, 380.0f, 0.0f, 768.0f);
+    expect(near(slid + 380.0f, 764.0f), "beside, near the bottom: slides up just enough to end 4px above the bottom");
+    expect(slid > 300.0f, "and stays well clear of the title bar (it used to sit at 47)");
+    expect(near(besideY(40.0f, 900.0f, 0.0f, 768.0f), 4.0f), "taller than the view: pinned 4px under the top");
+
     if (g_failures) {
         std::cout << g_failures << " placement check(s) failed\n";
         return 1;

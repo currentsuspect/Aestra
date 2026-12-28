@@ -4,7 +4,10 @@
 #include "Plugin/OfflineRenderMode.h"
 
 #include "AestraLog.h"
+#include "ChildProcess.h"
 #include "Plugin/PluginHostStatus.h"
+#include "HelperEditorProtocol.h"
+#include "PluginHostProcess.h"
 #include "SharedAudioBlock.h"
 
 #include <cstdio>
@@ -21,6 +24,7 @@
 #ifdef _WIN32
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
+#include "WindowsShortNap.h"
 #endif
 
 #ifndef _WIN32
@@ -196,15 +200,16 @@ bool hexDecodeRaw(const std::string& input, std::vector<uint8_t>& output) {
     if ((input.size() % 2) != 0) {
         return false;
     }
-    output.resize(input.size() / 2);
-    for (size_t i = 0; i < output.size(); ++i) {
+    std::vector<uint8_t> decoded(input.size() / 2);
+    for (size_t i = 0; i < decoded.size(); ++i) {
         const int hi = hexValue(input[i * 2]);
         const int lo = hexValue(input[i * 2 + 1]);
         if (hi < 0 || lo < 0) {
             return false;
         }
-        output[i] = static_cast<uint8_t>((hi << 4) | lo);
+        decoded[i] = static_cast<uint8_t>((hi << 4) | lo);
     }
+    output = std::move(decoded);
     return true;
 }
 
@@ -259,96 +264,8 @@ std::string defaultHostPath() {
     return defaultExternalPluginHostPath();
 }
 
-#ifdef _WIN32
-// Owns one Win32 HANDLE. start() juggles five of them across four exit paths, and
-// every future early return would otherwise have to remember the right subset of
-// CloseHandle calls by hand.
-class ScopedHandle {
-public:
-    ScopedHandle() = default;
-    explicit ScopedHandle(HANDLE handle) : m_handle(handle) {}
-    ~ScopedHandle() { reset(); }
-
-    ScopedHandle(const ScopedHandle&) = delete;
-    ScopedHandle& operator=(const ScopedHandle&) = delete;
-
-    void reset(HANDLE handle = nullptr) {
-        if (m_handle && m_handle != INVALID_HANDLE_VALUE) {
-            CloseHandle(m_handle);
-        }
-        m_handle = handle;
-    }
-
-    HANDLE get() const { return m_handle; }
-    HANDLE* put() { return &m_handle; }
-
-    // Hand ownership to a long-lived member once the call has fully succeeded.
-    HANDLE release() {
-        HANDLE handle = m_handle;
-        m_handle = nullptr;
-        return handle;
-    }
-
-    explicit operator bool() const { return m_handle && m_handle != INVALID_HANDLE_VALUE; }
-
-private:
-    HANDLE m_handle = nullptr;
-};
-#endif
-
+constexpr std::chrono::milliseconds kLongestRestore = std::chrono::minutes(3); ///< a big sample library on a slow disk
 } // namespace
-
-class PluginHostProcess {
-public:
-    explicit PluginHostProcess(std::string executablePath) : m_executablePath(std::move(executablePath)) {}
-    ~PluginHostProcess() { stop(); }
-
-    bool start();
-    void stop();
-    bool isRunning();
-    bool sendLine(const std::string& line);
-    bool readLine(std::string& line, std::chrono::milliseconds timeout);
-
-    // True once a command or a response was truncated part-way through a line.
-    // The newline framing cannot be recovered from that: the next read returns the
-    // tail of the abandoned response, so every later request/response pair is
-    // mismatched. Callers must fail the instance instead of continuing to talk.
-    //
-    // KNOWN GAP: this catches a reply cut off mid-line, not one that arrives
-    // complete but late. A command that times out with nothing read leaves the
-    // channel usable, and if the child answers afterwards that reply is returned to
-    // whichever command asks next — the same mismatch, undetectable from the byte
-    // stream alone. Closing it needs a sequence tag per command so a stale reply can
-    // be recognised and discarded instead of the channel being thrown away; that is
-    // a protocol change, deliberately not bundled with this fix.
-    bool framingLost() const { return m_framingLost; }
-
-    /// How many times the reply pipe was read. A reply costs a read or two however long it is; the test that
-    /// pins this is ClapSandboxParamsTest (one read per byte made a hex block reply cost about 4,100).
-    uint64_t readCalls() const { return m_readCalls.load(std::memory_order_relaxed); }
-
-private:
-    // Matches the POSIX and Windows runaway-line caps; a line this long means the
-    // child is malfunctioning, not that a reply is merely large.
-    static constexpr size_t kMaxLineBytes = 16ull * 1024ull * 1024ull;
-
-    std::string m_executablePath;
-    bool m_framingLost = false;
-    // Bytes read past the current line. A bulk read can cross a response boundary,
-    // so the remainder is kept here rather than thrown away. Both platforms read in bulk.
-    std::string m_readCarry;
-    std::atomic<uint64_t> m_readCalls{0};
-#ifdef _WIN32
-    ScopedHandle m_process;     // child process
-    ScopedHandle m_stdinWrite;  // our end of the child's stdin
-    ScopedHandle m_stdoutRead;  // our end of the child's stdout
-#else
-    // Written when the helper is reaped, read from the worker and the UI without a lock (isRunning): atomic.
-    std::atomic<pid_t> m_pid{-1};
-    int m_stdinFd = -1;
-    int m_stdoutFd = -1;
-#endif
-};
 
 bool PluginHostProcess::start() {
     m_readCarry.clear(); // a new child: nothing an earlier one left unread is its reply
@@ -531,6 +448,7 @@ bool PluginHostProcess::start() {
     close(inPipe[0]);
     close(outPipe[1]);
     m_stdinFd = inPipe[1];
+    ChildProcess::noSigpipeOnWrite(m_stdinFd); // a helper that crashes must fail sendLine, not SIGPIPE the app
     m_stdoutFd = outPipe[0];
     fcntl(m_stdoutFd, F_SETFL, fcntl(m_stdoutFd, F_GETFL, 0) | O_NONBLOCK);
     return true;
@@ -542,14 +460,15 @@ void PluginHostProcess::stop() {
     // Ask first, then insist. Closing stdin is itself a shutdown signal: the child
     // sees EOF on its read loop even if it ignored EXIT.
     if (m_stdinWrite) {
+        DWORD noWait = PIPE_NOWAIT; // a stuck helper's pipe can be full: the write then fails at once
+        SetNamedPipeHandleState(m_stdinWrite.get(), &noWait, nullptr, nullptr);
         sendLine("EXIT");
         m_stdinWrite.reset(); // closing stdin is itself the second signal
     }
     m_stdoutRead.reset();
     if (m_process) {
-        // Same 100ms grace as POSIX before escalating. A wedged plugin must not be
-        // able to hold shutdown open indefinitely, which is the whole point of
-        // hosting it out of process.
+        // Same 100ms grace as POSIX before escalating. A wedged plugin must not be able to hold shutdown open
+        // indefinitely, which is the whole point of hosting it out of process.
         if (WaitForSingleObject(m_process.get(), 100) != WAIT_OBJECT_0) {
             TerminateProcess(m_process.get(), 1);
             // TerminateProcess only *requests* termination; it returns before the
@@ -572,6 +491,7 @@ void PluginHostProcess::stop() {
     }
 #else
     if (m_stdinFd >= 0) {
+        fcntl(m_stdinFd, F_SETFL, fcntl(m_stdinFd, F_GETFL, 0) | O_NONBLOCK); // a stuck helper's pipe can be full: do not wait
         sendLine("EXIT");
         close(m_stdinFd);
         m_stdinFd = -1;
@@ -589,8 +509,19 @@ void PluginHostProcess::stop() {
             }
             std::this_thread::sleep_for(std::chrono::milliseconds(10));
         }
+        // A plugin can make its process deaf to SIGTERM, and one stuck in the kernel does not even die at once of SIGKILL.
+        // Closing a song must not wait for either: as on Windows above, it is given up on after two seconds.
         kill(m_pid, SIGTERM);
-        waitpid(m_pid, &status, 0);
+        for (int i = 0; i < 250; ++i) {
+            if (i == 50) kill(m_pid, SIGKILL);
+            const pid_t gone = waitpid(m_pid, &status, WNOHANG);
+            if (gone == m_pid || (gone < 0 && errno != EINTR)) {
+                m_pid = -1;
+                return;
+            }
+            std::this_thread::sleep_for(std::chrono::milliseconds(10));
+        }
+        Log::warning("[PluginHost] helper process did not terminate; abandoning it to keep shutdown bounded");
         m_pid = -1;
     }
 #endif
@@ -656,6 +587,8 @@ bool PluginHostProcess::sendLine(const std::string& line) {
     if (m_stdinFd < 0 || m_framingLost || !isRunning()) {
         return false;
     }
+    // It ran a moment ago; it may be gone by the write. noSigpipeOnWrite() covers macOS, this covers Linux.
+    const ChildProcess::ScopedSigpipeBlock noSigpipe;
     std::string framed = line;
     framed.push_back('\n');
     const char* data = framed.data();
@@ -677,18 +610,19 @@ bool PluginHostProcess::sendLine(const std::string& line) {
 #endif
 }
 
-bool PluginHostProcess::readLine(std::string& line, std::chrono::milliseconds timeout) {
+bool PluginHostProcess::readLine(std::string& line, std::chrono::milliseconds timeout, bool comingBack) {
 #ifdef _WIN32
     if (!m_stdoutRead || m_framingLost) {
         return false;
     }
     line.clear();
+    size_t scanned = 0; // a long line is searched once, not again with every read
     const auto waitStart = std::chrono::steady_clock::now();
     const auto deadline = waitStart + timeout;
     for (;;) {
-        // Drained before touching the pipe: a bulk read can cross a response
-        // boundary, so the newline this call needs may already be in hand.
-        const size_t newline = m_readCarry.find('\n');
+        // Drained before touching the pipe: a bulk read can cross a response boundary.
+        const size_t newline = m_readCarry.find('\n', scanned);
+        scanned = m_readCarry.size();
         if (newline != std::string::npos) {
             line.assign(m_readCarry, 0, newline);
             m_readCarry.erase(0, newline + 1);
@@ -718,10 +652,10 @@ bool PluginHostProcess::readLine(std::string& line, std::chrono::milliseconds ti
                 break;
             }
             // A block's "OK" usually lands within a couple of milliseconds, and a Windows sleep can last a whole
-            // 15.6 ms tick, longer than the block. So yield for the first 3 ms, then nap (V82-H7 follow-up).
+            // 15.6 ms tick, longer than the block. So yield for the first 3 ms, then nap 200 us at a time (#1597).
             if (std::chrono::steady_clock::now() < waitStart + std::chrono::milliseconds(3)) {
                 std::this_thread::yield();
-            } else {
+            } else if (!napBriefly(std::chrono::microseconds(200))) {
                 std::this_thread::sleep_for(std::chrono::milliseconds(1));
             }
             continue;
@@ -743,7 +677,7 @@ bool PluginHostProcess::readLine(std::string& line, std::chrono::milliseconds ti
     // without a newline mean this response was abandoned part-way through: the
     // caller gives up and issues its next command, and the tail still sitting here
     // would come back as that command's reply. Framing is unrecoverable then.
-    if (!m_readCarry.empty()) {
+    if (!m_readCarry.empty() && !comingBack) {
         m_framingLost = true;
     }
     return false;
@@ -752,11 +686,12 @@ bool PluginHostProcess::readLine(std::string& line, std::chrono::milliseconds ti
         return false;
     }
     line.clear();
+    size_t scanned = 0; // a long line is searched once, not again with every read
     const auto deadline = std::chrono::steady_clock::now() + timeout;
     for (;;) {
-        // Drained before touching the pipe: a bulk read can cross a response boundary, so the newline this call
-        // needs may already be in hand.
-        const size_t newline = m_readCarry.find('\n');
+        // Drained before touching the pipe: a bulk read can cross a response boundary.
+        const size_t newline = m_readCarry.find('\n', scanned);
+        scanned = m_readCarry.size();
         if (newline != std::string::npos) {
             line.assign(m_readCarry, 0, newline);
             m_readCarry.erase(0, newline + 1);
@@ -795,7 +730,7 @@ bool PluginHostProcess::readLine(std::string& line, std::chrono::milliseconds ti
     }
     // A clean timeout consumed nothing, so the channel stays usable. Bytes taken without a newline mean this
     // response was abandoned part-way: see the Windows branch for why that cannot be recovered from.
-    if (!m_readCarry.empty()) {
+    if (!m_readCarry.empty() && !comingBack) {
         m_framingLost = true;
     }
     return false;
@@ -830,6 +765,7 @@ bool OutOfProcessPluginInstance::load() {
     }
 
     m_process = std::make_unique<PluginHostProcess>(m_hostExecutablePath);
+    m_owedReplies = 0;
     if (!m_process->start()) {
         return fail(PluginHostLoadFailure::StartFailed);
     }
@@ -852,6 +788,9 @@ bool OutOfProcessPluginInstance::load() {
 }
 
 bool OutOfProcessPluginInstance::initialize(double sampleRate, uint32_t maxBlockSize) {
+    if (prepareAfterRestore(sampleRate, maxBlockSize)) {
+        return true;
+    }
     if (!load()) {
         return false;
     }
@@ -863,11 +802,11 @@ bool OutOfProcessPluginInstance::initialize(double sampleRate, uint32_t maxBlock
     std::ostringstream command;
     command << "INIT " << sampleRate << " " << maxBlockSize;
     std::string response;
-    if (!sendCommand(command.str(), &response) || response.find("OK") != 0) {
+    if (!sendCommand(command.str(), &response, std::chrono::seconds(5)) || response.find("OK") != 0) {
         markCrashed();
         return false;
     }
-    refreshPluginLatency(); // VST3 and CLAP both know it once set up; activation can change it, so activate() asks again
+    readInitReply(response); // latency too: VST3 and CLAP both know it once set up; activation can change it, so activate() asks again
     setupSharedBlock();
     startWorker();
     return true;
@@ -909,6 +848,7 @@ void OutOfProcessPluginInstance::setupSharedBlock() {
 }
 
 void OutOfProcessPluginInstance::shutdown() {
+    cancelRestore();
     m_active.store(false, std::memory_order_release);
     m_editorOpen.store(false, std::memory_order_release); // the helper closes its window with it
     stopWorker();
@@ -918,24 +858,6 @@ void OutOfProcessPluginInstance::shutdown() {
     }
     m_shm.reset();
     m_loaded.store(false, std::memory_order_release);
-}
-
-void OutOfProcessPluginInstance::activate() {
-    std::string response;
-    if (sendCommand("ACTIVATE", &response) && response.find("OK") == 0) {
-        m_active.store(true, std::memory_order_release);
-        refreshPluginLatency();
-    } else {
-        markCrashed();
-    }
-}
-
-void OutOfProcessPluginInstance::deactivate() {
-    // The flag goes down under the IPC mutex, before DEACTIVATE is sent, so the worker's "active, then send" transaction
-    // (workerLoop) cannot interleave with it.
-    std::lock_guard<std::mutex> lock(m_ipcMutex);
-    m_active.store(false, std::memory_order_release);
-    sendCommandLocked("DEACTIVATE", nullptr);
 }
 
 // process() — the audio-thread side of the hand-over — lives in OutOfProcessPluginInstanceRt.cpp.
@@ -966,12 +888,16 @@ bool hexToText(const std::string& hex, std::string& out) {
 
 std::vector<PluginParameter> OutOfProcessPluginInstance::getParameters() const {
     std::lock_guard<std::mutex> lock(m_paramListMutex);
-    if (m_paramListValid) return m_paramList;
-    if (!m_loaded.load(std::memory_order_acquire) || m_crashed.load(std::memory_order_acquire)) return {};
+    if (m_paramListValid && !m_paramListStale.load(std::memory_order_acquire)) return m_paramList;
+    if (!m_loaded.load(std::memory_order_acquire) || m_crashed.load(std::memory_order_acquire)) return {}; // still stale
+    m_paramListStale.store(false, std::memory_order_release); // before asking: a change while the answer is on its way counts
 
     std::string response;
     auto* self = const_cast<OutOfProcessPluginInstance*>(this);
-    if (!self->sendCommand("PARAMS", &response, std::chrono::seconds(10)) || response.rfind("OK ", 0) != 0) return {};
+    if (!self->sendBesideAudio("PARAMS", &response, std::chrono::seconds(10)) || response.rfind("OK ", 0) != 0) {
+        m_paramListStale.store(true, std::memory_order_release); // still to be read: the next call asks again
+        return {};
+    }
     std::istringstream in(response.substr(3));
     size_t count = 0;
     in >> count;
@@ -1003,16 +929,45 @@ std::vector<PluginParameter> OutOfProcessPluginInstance::getParameters() const {
     }
     m_paramList = std::move(list);
     m_paramListValid = true;
+    {
+        std::lock_guard<std::mutex> cacheLock(m_paramCacheMutex);
+        for (const auto& p : m_paramList)
+            m_paramCache.emplace(p.id, p.defaultValue);
+    }
     return m_paramList;
 }
 
 float OutOfProcessPluginInstance::getParameter(uint32_t id) const {
-    if (!m_loaded.load(std::memory_order_acquire) || m_crashed.load(std::memory_order_acquire)) return 0.0f;
+    if (!m_loaded.load(std::memory_order_acquire) || m_crashed.load(std::memory_order_acquire))
+        return 0.0f;
     std::string response;
     auto* self = const_cast<OutOfProcessPluginInstance*>(this);
-    if (!self->sendCommand("GETPARAM " + std::to_string(id), &response) || response.rfind("OK GETPARAM ", 0) != 0)
+    if (!self->sendBesideAudio("GETPARAM " + std::to_string(id), &response) || response.rfind("OK GETPARAM ", 0) != 0)
         return 0.0f;
-    return std::strtof(response.c_str() + 12, nullptr);
+    const float value = std::strtof(response.c_str() + 12, nullptr);
+    std::lock_guard<std::mutex> cacheLock(m_paramCacheMutex);
+    m_paramCache[id] = value;
+    return value;
+}
+
+float OutOfProcessPluginInstance::getParameterApproximate(uint32_t id) const {
+    if (!m_loaded.load(std::memory_order_acquire) || m_crashed.load(std::memory_order_acquire)) return 0.0f;
+    const auto cachedValue = [this, id]() {
+        std::lock_guard<std::mutex> lock(m_paramCacheMutex);
+        const auto it = m_paramCache.find(id);
+        return it != m_paramCache.end() ? it->second : 0.0f;
+    };
+    const std::unique_lock<std::recursive_mutex> mainThread(m_mainThreadMutex, std::try_to_lock);
+    if (!mainThread.owns_lock()) return cachedValue();
+    auto* self = const_cast<OutOfProcessPluginInstance*>(this);
+    std::string response;
+    if (!self->sendBesideAudio("GETPARAM " + std::to_string(id), &response, std::chrono::milliseconds(20)) ||
+        response.rfind("OK GETPARAM ", 0) != 0)
+        return cachedValue();
+    const float value = std::strtof(response.c_str() + 12, nullptr);
+    std::lock_guard<std::mutex> cacheLock(m_paramCacheMutex);
+    m_paramCache[id] = value;
+    return value;
 }
 
 bool OutOfProcessPluginInstance::supportsRealtimeAutomation() const noexcept {
@@ -1025,12 +980,14 @@ void OutOfProcessPluginInstance::applyAutomation(uint32_t id, float normalizedVa
         if (r.valid && r.id == id) {
             if (r.value == normalizedValue) return;
             r.value = normalizedValue;
-            m_autoQueue.push(ParamChange{id, normalizedValue}); // a full ring loses a step the next block repeats
+            if (m_autoQueue.push(ParamChange{id, normalizedValue}))
+                m_autoQueued.fetch_add(1, std::memory_order_relaxed);
             return;
         }
     RecentAutomation& slot = m_recentAutomation[m_recentAutomationNext++ % m_recentAutomation.size()];
     slot = {id, normalizedValue, true};
-    m_autoQueue.push(ParamChange{id, normalizedValue});
+    if (m_autoQueue.push(ParamChange{id, normalizedValue}))
+        m_autoQueued.fetch_add(1, std::memory_order_relaxed);
 }
 
 void OutOfProcessPluginInstance::setParameter(uint32_t id, float value) {
@@ -1045,30 +1002,8 @@ void OutOfProcessPluginInstance::setParameter(uint32_t id, float value) {
             Log::warning("[PluginHost] parameter queue full for " + m_info.name +
                          "; dropping changes (raise kParamQueueCapacity if this recurs)");
         }
-    }
-}
-
-void OutOfProcessPluginInstance::drainParamQueueToChild() {
-    // Worker-thread only. Each change is a single SETPARAM round-trip on the IPC
-    // channel this thread owns. Bounded per pass (kMaxParamDrainPerPass) so a big
-    // burst against a slow child cannot starve PROCESS; the remainder drains on
-    // the next worker iteration, in order.
-    ParamChange change;
-    for (size_t drained = 0;
-         drained < kMaxParamDrainPerPass && (m_autoQueue.pop(change) || m_paramQueue.pop(change)); ++drained) {
-        std::ostringstream command;
-        command << "SETPARAM " << change.id << " " << change.value;
-        std::string response;
-        if (!sendCommand(command.str(), &response) || response.find("OK") != 0) {
-            // A dead/unresponsive child fails the whole instance safely; a plugin
-            // that rejects one parameter (ERR) is logged but does not crash us.
-            if (!m_process || !m_process->isRunning()) {
-                markCrashed();
-                return;
-            }
-            Log::warning("[PluginHost] SETPARAM rejected for " + m_info.name + " (id=" +
-                         std::to_string(change.id) + ")");
-        }
+    } else {
+        m_manualQueued.fetch_add(1, std::memory_order_relaxed);
     }
 }
 
@@ -1076,7 +1011,7 @@ std::string OutOfProcessPluginInstance::getParameterDisplay(uint32_t id) const {
     if (!m_loaded.load(std::memory_order_acquire) || m_crashed.load(std::memory_order_acquire)) return {};
     std::string response;
     auto* self = const_cast<OutOfProcessPluginInstance*>(this);
-    if (!self->sendCommand("GETPARAM " + std::to_string(id), &response) || response.rfind("OK GETPARAM ", 0) != 0)
+    if (!self->sendBesideAudio("GETPARAM " + std::to_string(id), &response) || response.rfind("OK GETPARAM ", 0) != 0)
         return {};
     const size_t space = response.find(' ', 12);
     std::string text;
@@ -1084,37 +1019,51 @@ std::string OutOfProcessPluginInstance::getParameterDisplay(uint32_t id) const {
     return text;
 }
 
-std::vector<uint8_t> OutOfProcessPluginInstance::saveState() const {
-    if (!m_process || !m_process->isRunning()) {
-        return {};
-    }
-    std::string response;
-    auto* self = const_cast<OutOfProcessPluginInstance*>(this);
-    if (!self->sendCommand("SAVESTATE", &response, std::chrono::seconds(5))) {
-        return {};
-    }
-    constexpr const char* kPrefix = "OK ";
-    if (response.compare(0, 3, kPrefix) != 0) {
-        return {};
-    }
-    std::vector<uint8_t> state;
-    if (!hexDecodeRaw(response.substr(3), state)) {
-        return {};
-    }
-    return state;
-}
-
-bool OutOfProcessPluginInstance::loadState(const std::vector<uint8_t>& state) {
-    if (state.empty()) {
-        return true;
+bool OutOfProcessPluginInstance::saveStateWithResult(std::vector<uint8_t>& outState) const {
+    outState.clear();
+    if (songStateInstead(outState)) {
+        return true; // still restoring, or it failed to: the plugin's own state would overwrite the song's
     }
     if (!m_process || !m_process->isRunning()) {
         return false;
     }
-    std::ostringstream command;
-    command << "LOADSTATE " << hexEncodeBytes(state.data(), state.size());
+    // The child must hold every accepted edit before it serializes: the worker is the only
+    // consumer of the queues, so capture waits on the drained counter (bounded) instead of
+    // popping anything itself. A queue that cannot drain in time fails the capture.
+    const uint64_t manualTarget = m_manualQueued.load(std::memory_order_acquire);
+    const uint64_t autoTarget = m_autoQueued.load(std::memory_order_acquire);
+    const uint64_t unconfirmedAtStart = m_unconfirmedDeliveries.load(std::memory_order_acquire);
+    const auto drainDeadline = std::chrono::steady_clock::now() + std::chrono::seconds(2);
+    while ((m_manualDrained.load(std::memory_order_acquire) < manualTarget ||
+            m_autoDrained.load(std::memory_order_acquire) < autoTarget) &&
+           std::chrono::steady_clock::now() < drainDeadline)
+        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+    if (m_manualDrained.load(std::memory_order_acquire) < manualTarget ||
+        m_autoDrained.load(std::memory_order_acquire) < autoTarget) {
+        Log::warning("[PluginHost] state capture for " + m_info.name +
+                     " timed out waiting for queued parameter changes to drain");
+        return false;
+    }
+    if (m_unconfirmedDeliveries.load(std::memory_order_acquire) != unconfirmedAtStart) {
+        Log::warning("[PluginHost] state capture for " + m_info.name +
+                     " aborted: a queued parameter change was never confirmed applied");
+        return false;
+    }
     std::string response;
-    return sendCommand(command.str(), &response, std::chrono::seconds(5)) && response.find("OK") == 0;
+    auto* self = const_cast<OutOfProcessPluginInstance*>(this);
+    // An autosave while the song plays: both formats allow reading the state beside process().
+    if (!self->sendBesideAudio("SAVESTATE", &response, std::chrono::seconds(5))) return false;
+    constexpr const char* kPrefix = "OK ";
+    if (response.compare(0, 3, kPrefix) != 0) {
+        return false;
+    }
+    return hexDecodeRaw(response.substr(3), outState);
+}
+
+std::vector<uint8_t> OutOfProcessPluginInstance::saveState() const {
+    std::vector<uint8_t> state;
+    saveStateWithResult(state);
+    return state;
 }
 
 bool OutOfProcessPluginInstance::hasEditor() const {
@@ -1127,13 +1076,22 @@ bool OutOfProcessPluginInstance::hasEditor() const {
 }
 
 bool OutOfProcessPluginInstance::openEditor(void* parentWindow) {
-    (void)parentWindow; // the helper makes the window; there is nothing of the app's to embed into
+    // The helper makes the window; there is nothing of the app's to embed into. On Linux a non-null parentWindow is
+    // the app's own X11 window id, which the helper uses as WM_TRANSIENT_FOR (HelperEditorProtocol.h). Elsewhere it
+    // is not an X11 id, so it is not sent.
+#if defined(_WIN32) || defined(__APPLE__)
+    (void)parentWindow;
+    const std::uintptr_t transientParent = 0;
+#else
+    const auto transientParent = reinterpret_cast<std::uintptr_t>(parentWindow);
+#endif
     if (!hasEditor()) {
         Log::warning("[PluginHost] " + m_info.name + ": no editor to open: " + editorUnavailableReason());
         return false;
     }
     std::string response;
-    if (!sendCommand("EDITOR OPEN " + hexEncode(m_info.name), &response, std::chrono::seconds(15))) {
+    if (!sendBesideAudio(AestraHelper::formatEditorOpenCommand(hexEncode(m_info.name), transientParent), &response,
+                     std::chrono::seconds(15))) {
         Log::warning("[PluginHost] " + m_info.name + ": EDITOR OPEN got no answer from the helper (" +
                      editorUnavailableReason() + ")");
         return false;
@@ -1151,7 +1109,7 @@ bool OutOfProcessPluginInstance::openEditor(void* parentWindow) {
 
 void OutOfProcessPluginInstance::closeEditor() {
     if (!m_editorOpen.exchange(false, std::memory_order_acq_rel)) return;
-    sendCommand("EDITOR CLOSE", nullptr, std::chrono::seconds(5));
+    sendBesideAudio("EDITOR CLOSE", nullptr, std::chrono::seconds(5));
 }
 
 std::uintptr_t OutOfProcessPluginInstance::openEditorEmbedded(std::uintptr_t parentWindow) {
@@ -1161,7 +1119,7 @@ std::uintptr_t OutOfProcessPluginInstance::openEditorEmbedded(std::uintptr_t par
         return 0;
     }
     std::string response;
-    if (!sendCommand("EDITOR EMBED " + hexEncode(m_info.name) + " " +
+    if (!sendBesideAudio("EDITOR EMBED " + hexEncode(m_info.name) + " " +
                          std::to_string(static_cast<unsigned long long>(parentWindow)),
                      &response, std::chrono::seconds(15))) {
         Log::warning("[PluginHost] " + m_info.name + ": EDITOR EMBED got no answer from the helper (" +
@@ -1226,19 +1184,31 @@ void OutOfProcessPluginInstance::resetWatchdog() {
     // next sendCommand() would re-crash it, so this is a narrow window rather than a
     // lasting wrong state — but the invariant is "once framing is lost, stop
     // talking", and this function is a caller like any other.
-    if (m_process && m_process->isRunning() && !m_process->framingLost()) {
+    if (!busyRestoring() && m_process && m_process->isRunning() && !m_process->framingLost()) {
         m_crashed.store(false, std::memory_order_release);
     }
 }
 
 bool OutOfProcessPluginInstance::sendCommand(const std::string& command, std::string* response,
                                              std::chrono::milliseconds timeout) {
+    if (busyRestoring()) {
+        return false; // the helper is reading samples: nobody waits for that
+    }
+    std::lock_guard<std::recursive_mutex> mainThread(m_mainThreadMutex);
     std::lock_guard<std::mutex> lock(m_ipcMutex);
     return sendCommandLocked(command, response, timeout);
 }
 
+bool OutOfProcessPluginInstance::sendRestoreCommand(const std::vector<uint8_t>& state) {
+    std::lock_guard<std::mutex> lock(m_ipcMutex);
+    std::string response;
+    const auto cancelled = [this] { return m_restoreCancel.load(std::memory_order_acquire); };
+    return sendCommandLocked("LOADSTATE " + hexEncodeBytes(state.data(), state.size()), &response, kLongestRestore, cancelled) &&
+           response.find("OK") == 0;
+}
+
 bool OutOfProcessPluginInstance::sendCommandLocked(const std::string& command, std::string* response,
-                                                   std::chrono::milliseconds timeout) {
+                                                   std::chrono::milliseconds timeout, const std::function<bool()>& cancelled) {
     if (!m_process || !m_process->isRunning()) {
         return false;
     }
@@ -1256,12 +1226,29 @@ bool OutOfProcessPluginInstance::sendCommandLocked(const std::string& command, s
         }
         return false;
     }
+    // Replies to commands that timed out come first; they are nobody's answer any more.
+    ++m_owedReplies;
     std::string localResponse;
-    if (!m_process->readLine(localResponse, timeout)) {
+    const auto deadline = std::chrono::steady_clock::now() + timeout;
+    while (m_owedReplies > 0) {
+        const auto left = std::chrono::duration_cast<std::chrono::milliseconds>(deadline - std::chrono::steady_clock::now());
+        const auto slice = cancelled ? std::min(left, std::chrono::milliseconds(100)) : left;
+        // Half a reply at a short deadline is kept: it is owed like a whole one, and the next command reads the rest and drops
+        // it. A helper stuck half-way through a line for longer is broken, and its channel is not used again.
+        if (m_process->readLine(localResponse, std::max(slice, std::chrono::milliseconds(0)), true)) {
+            --m_owedReplies;
+            continue;
+        }
         if (m_process->framingLost()) {
             markCrashed();
+            return false;
         }
-        return false;
+        // Without a hook to ask, that wait was all the time there was (rounded down, so the clock can be just short of it).
+        const bool expired = !cancelled || std::chrono::steady_clock::now() >= deadline;
+        if (expired && timeout >= std::chrono::seconds(1) && m_process->abandonHalfReply()) markCrashed();
+        if (expired || cancelled() || !m_process->isRunning()) {
+            return false;
+        }
     }
     if (response) {
         *response = std::move(localResponse);
@@ -1298,7 +1285,7 @@ void OutOfProcessPluginInstance::stopWorker() {
 void OutOfProcessPluginInstance::workerLoop() {
     while (!m_workerStop.load(std::memory_order_acquire)) {
         reportLostBlocks();
-        if (m_crashed.load(std::memory_order_acquire)) {
+        if (m_crashed.load(std::memory_order_acquire) || m_restoring.load(std::memory_order_acquire)) {
             std::this_thread::sleep_for(std::chrono::milliseconds(5));
             continue;
         }
@@ -1316,6 +1303,7 @@ void OutOfProcessPluginInstance::workerLoop() {
         if (!m_pendingState.compare_exchange_strong(pendingReady, 3, std::memory_order_acq_rel)) {
             // process() posts the moment it hands a block over; the timeout keeps knob moves flowing while stopped.
             m_wake->wait(std::chrono::milliseconds(2));
+            noticeDeadHelper();
             continue;
         }
 
@@ -1341,13 +1329,15 @@ void OutOfProcessPluginInstance::workerLoop() {
         const bool oversize = sampleCount > m_workerInput.size() || midiBytes > m_workerMidiData.size();
         bool dropped = false;
         bool answered = false;
-        {
+        // BUSY: the plugin is restarting. Sent again rather than dropped, for the note-offs in it; the lock is free in between.
+        for (bool busy = true; busy && !dropped;) {
+            busy = false;
             std::lock_guard<std::mutex> lock(m_ipcMutex);
-            if (!m_active.load(std::memory_order_acquire)) {
+            if (!m_active.load(std::memory_order_acquire) || m_workerStop.load(std::memory_order_acquire)) {
                 dropped = true;
             } else if (!oversize) {
                 answered = processBlockInHelper(m_workerInput, m_transportChannels, frames, m_workerMidiData, midiBytes,
-                                                m_workerTransport, m_workerOutput);
+                                                m_workerTransport, m_workerOutput, busy);
             }
         }
         if (dropped) {
@@ -1390,9 +1380,7 @@ void OutOfProcessPluginInstance::workerLoop() {
             const uint64_t blocks = m_processedBlocks.fetch_add(1, std::memory_order_acq_rel) + 1;
             // A plugin may only know its own latency once it has processed a block (LSP's limiters report theirs
             // then), and it can change later: ask after the first block and every kLatencyCheckEveryBlocks after.
-            if (blocks == 1 || blocks % kLatencyCheckEveryBlocks == 0) {
-                refreshPluginLatency();
-            }
+            if (m_latencyPending || blocks == 1 || blocks % kLatencyCheckEveryBlocks == 0) pollPluginLatency();
         }
     }
 }
@@ -1412,7 +1400,7 @@ void OutOfProcessPluginInstance::raiseWorkerPriority() {
 bool OutOfProcessPluginInstance::processBlockInHelper(const std::vector<float>& input, uint32_t channels,
                                                       uint32_t frames, const std::vector<uint8_t>& midiData,
                                                       size_t midiBytes, const HostTransport& transport,
-                                                      std::vector<float>& output) {
+                                                      std::vector<float>& output, bool& busy) {
     const size_t sampleCount = static_cast<size_t>(channels) * frames;
     // A render waits up to 5 s for each block (OutOfProcessPluginInstanceRt.cpp); the request must allow as long, or a heavy plugin
     // is marked crashed half-way through a bounce. Live keeps the short deadline.
@@ -1430,6 +1418,7 @@ bool OutOfProcessPluginInstance::processBlockInHelper(const std::vector<float>& 
                                     std::to_string(midiBytes) + transport.toWire();
         std::string response;
         if (!sendCommandLocked(command, &response, blockTimeout) || response != "OK") {
+            busy = response == "BUSY";
             return false;
         }
         if (output.size() < sampleCount) {
@@ -1454,6 +1443,7 @@ bool OutOfProcessPluginInstance::processBlockInHelper(const std::vector<float>& 
     }
     constexpr const char* kPrefix = "OK ";
     if (response.compare(0, 3, kPrefix) != 0) {
+        busy = response == "BUSY";
         return false;
     }
     return hexDecodeBytes(response.substr(3), output) && output.size() >= sampleCount;

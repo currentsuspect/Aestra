@@ -17,6 +17,9 @@ class NUIFont;
 class NUILabel : public NUIComponent
 {
 public:
+    /// Where left-aligned text starts inside the label's bounds. Anything lined up under a label adds this.
+    static constexpr float kTextInset = 4.0f;
+
     // Text alignment options
     enum class Alignment
     {

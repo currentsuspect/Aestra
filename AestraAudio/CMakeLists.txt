@@ -194,12 +194,15 @@ set(AESTRA_AUDIO_CORE_SOURCES
     # Core
     src/Core/AudioEngine.cpp
     src/Core/AudioEngineBlockSplit.cpp
+    src/Core/AudioEnginePlugins.cpp
     src/Core/AudioEngineScheduling.cpp
     src/Core/AudioEngineAudition.cpp
     src/Core/ProjectTempo.cpp
     src/Core/ClipRenderKernel.cpp
     src/Core/AudioDeviceManager.cpp
     src/Core/AutosaveManager.cpp
+    src/Core/JournalCodec.cpp
+    src/Core/JournalManager.cpp
     src/Core/ArsenalProcessingContext.cpp
     src/Core/LatencyTopology.cpp
     src/Core/MixerBus.cpp
@@ -212,6 +215,7 @@ set(AESTRA_AUDIO_CORE_SOURCES
     src/Playback/AuditionEngine.cpp
     src/Playback/PreviewEngine.cpp
     src/Playback/PatternPlaybackEngine.cpp
+    src/Playback/NoteScheduleKeeper.cpp
     src/Playback/MetronomeEngine.cpp
     src/Playback/TimelineClock.cpp
     
@@ -220,6 +224,7 @@ set(AESTRA_AUDIO_CORE_SOURCES
     src/Models/FrozenTrackState.cpp
     src/Models/RecordingTakeStream.cpp
     src/Models/ClipPrefilterService.cpp
+    src/Models/ClipStretchService.cpp
     src/Models/PlaylistModel.cpp
     src/Models/UnitManager.cpp
     src/Models/PatternManager.cpp
@@ -233,6 +238,7 @@ set(AESTRA_AUDIO_CORE_SOURCES
     src/DSP/AudioProcessor.cpp
     src/DSP/Oscillator.cpp
     src/DSP/ReverbSIMD.cpp
+    src/DSP/TimeStretch.cpp
     src/DSP/SincAVX512.cpp
     src/DSP/SampleRateConverter.cpp
     src/DSP/ClipPrefilter.cpp
@@ -241,9 +247,11 @@ set(AESTRA_AUDIO_CORE_SOURCES
     # IO
     src/IO/AudioExporter.cpp
     src/IO/BounceInPlace.cpp
+    src/Denoise/DenoiseProcessor.cpp
     src/IO/StemExport.cpp
     src/IO/EncodedAudioWriter.cpp
     src/IO/MiniAudioDecoder.cpp
+    src/IO/ProjectAssetDecode.cpp
     src/IO/StreamingDecoder.cpp
     src/IO/WaveformCache.cpp
     src/IO/PathUtils.cpp
@@ -265,6 +273,7 @@ set(AESTRA_AUDIO_CORE_SOURCES
     src/Commands/SplitClipCommand.cpp
     src/Commands/RenderAudioClipCommand.cpp
     src/Commands/DeleteSilenceCommand.cpp
+    src/Commands/TimeRangeCommand.cpp
     src/Commands/BounceInPlaceCommand.cpp
     src/Commands/ThawTrackCommand.cpp
     src/Commands/ImportAudioClipCommand.cpp
@@ -291,6 +300,7 @@ set(AESTRA_AUDIO_CORE_SOURCES
     src/Harmony/HarmonyAnalysis.cpp
     src/Harmony/AudioKeyDetect.cpp
     src/Harmony/HarmonyGather.cpp
+    src/Harmony/SongKey.cpp
     src/Muse/MuseIdeas.cpp
     src/Presets/Preset.cpp
     src/Presets/PresetLibrary.cpp
@@ -324,6 +334,7 @@ set(AESTRA_AUDIO_CORE_SOURCES
     src/Plugin/PluginHostStatus.cpp
     src/Plugin/OutOfProcessPluginInstance.cpp
     src/Plugin/OutOfProcessPluginInstanceRt.cpp
+    src/Plugin/OutOfProcessPluginRestore.cpp
     src/Plugin/OutOfProcessPluginInstanceQueries.cpp
     src/Plugin/OutOfProcessPluginInstanceDiagnostics.cpp
     src/Plugin/InternalPluginRegistry.cpp
@@ -331,6 +342,7 @@ set(AESTRA_AUDIO_CORE_SOURCES
     src/Plugin/SamplerPlugin.cpp
     src/Plugin/KeepLengthCache.cpp
     src/Plugin/EffectChain.cpp
+    src/Plugin/PluginRestart.cpp
     src/CommandManager.cpp
 )
 
@@ -417,6 +429,7 @@ set(AESTRA_AUDIO_CORE_HEADERS
     include/Models/ClipInstance.h
     include/Models/PatternManager.h
     include/IO/MiniAudioDecoder.h
+    include/IO/ProjectAssetDecode.h
     # Multi-clip playlist system
     include/Models/TimeTypes.h
     include/Models/ClipSource.h
@@ -574,7 +587,7 @@ endif()
 
 # Signalsmith Stretch + Linear (MIT, header-only; see External/signalsmith/VERSION.md).
 # Include paths only: their own CMake is not used, so no per-arch flags (-mavx*) enter
-# the build. Private: only KeepLengthCache.cpp includes them.
+# the build. Private: only src/DSP/TimeStretch.cpp includes them.
 target_include_directories(AestraAudioCore PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/External/signalsmith/stretch/include
     ${CMAKE_CURRENT_SOURCE_DIR}/External/signalsmith/linear/include
@@ -653,7 +666,7 @@ add_executable(AestraPluginHost
 # The helper is otherwise self-contained (hand-mirrored plugin ABIs), but it now
 # includes the shared Plugin/ClapNoteConversion.h header, so it needs AestraAudio's
 # include root on every config — not only when VST3 links AestraAudioCore (#244).
-target_include_directories(AestraPluginHost PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
+target_include_directories(AestraPluginHost PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include ${CMAKE_SOURCE_DIR}/AestraCore/include)
 
 set_target_properties(AestraPluginHost PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin

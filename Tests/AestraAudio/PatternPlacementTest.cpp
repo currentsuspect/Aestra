@@ -12,51 +12,95 @@ namespace {
 int g_failures = 0;
 void check(bool ok, const std::string& what) {
     std::cout << "  " << (ok ? "PASS " : "FAIL ") << what << "\n";
-    if (!ok) ++g_failures;
+    if (!ok)
+        ++g_failures;
 }
 } // namespace
 
 int main() {
     constexpr uint64_t A = 1, B = 2;
     std::cout << "[1] the first copy goes to the bar the cursor is in\n";
-    auto t = planPlacement({}, 0, A, 8.0, 5.5, 4.0);
+    auto t = planPlacement({}, 0, {}, A, 8.0, 5.5, 4.0);
     check(t.startBeat == 4.0, "cursor at beat 5.5 starts at bar 2 (beat 4)");
     check(t.lane == -1, "no lanes at all: make one");
-    t = planPlacement({}, 3, A, 8.0, 0.0, 4.0);
-    check(t.startBeat == 0.0 && t.lane == 0, "an empty arrangement: first lane, from the start");
-    t = planPlacement({}, 2, A, 8.0, -3.0, 4.0);
+    t = planPlacement({}, 3, {true, true, true}, A, 8.0, 0.0, 4.0);
+    check(t.startBeat == 0.0 && t.lane == 0, "an empty arrangement: first eligible lane, from the start");
+    t = planPlacement({}, 2, {true, true}, A, 8.0, -3.0, 4.0);
     check(t.startBeat == 0.0, "a negative cursor is treated as the start");
 
     std::cout << "[2] a repeat press stacks after the last copy\n";
     std::vector<PlacedClip> clips{{0, 0.0, 8.0, A}};
-    t = planPlacement(clips, 1, A, 8.0, 0.0, 4.0);
+    t = planPlacement(clips, 1, {true}, A, 8.0, 0.0, 4.0);
     check(t.startBeat == 8.0 && t.lane == 0, "the next copy follows the last on the same lane");
+    // Same pattern on lane 0 (eligible) -> stacks after it on lane 0.
+    check(t.lane == 0, "same pattern on lane 0, eligible: stacks after it on lane 0");
     clips.push_back({0, 8.0, 16.0, A});
-    t = planPlacement(clips, 1, A, 8.0, 0.0, 4.0);
+    t = planPlacement(clips, 1, {true}, A, 8.0, 0.0, 4.0);
     check(t.startBeat == 16.0, "and again after that");
-    t = planPlacement(clips, 1, A, 8.0, 100.0, 4.0);
+    t = planPlacement(clips, 1, {true}, A, 8.0, 100.0, 4.0);
     check(t.startBeat == 16.0, "the cursor is ignored once a copy exists");
 
-    std::cout << "[3] a clip is never placed over another\n";
-    std::vector<PlacedClip> mixed{{0, 0.0, 8.0, A}, {0, 8.0, 12.0, B}};
-    t = planPlacement(mixed, 2, A, 8.0, 0.0, 4.0);
-    check(t.startBeat == 8.0 && t.lane == 1, "another pattern in the way: the first free lane instead");
-    t = planPlacement(mixed, 1, A, 8.0, 0.0, 4.0);
-    check(t.lane == -1 && t.startBeat == 8.0, "no free lane: a new one, at the same beat");
-    std::vector<PlacedClip> touching{{0, 0.0, 4.0, B}};
-    t = planPlacement(touching, 1, A, 4.0, 4.0, 4.0);
+    std::cout << "[3] a clip is never placed over another; no gaps on lanes that hold other content\n";
+    // Lane 0 holds a DIFFERENT pattern with a free gap; lane 1 empty and eligible -> lane 1.
+    std::vector<PlacedClip> gap{{0, 4.0, 8.0, B}};
+    t = planPlacement(gap, 2, {true, true}, A, 4.0, 0.0, 4.0);
+    check(t.lane == 1, "a free gap on a busy lane is not used; an empty lane is");
+    // Lane 0 holds a different pattern, no other lanes -> new track (-1), never the gap on lane 0.
+    t = planPlacement(gap, 1, {true}, A, 4.0, 0.0, 4.0);
+    check(t.lane == -1, "a lane holding other patterns is never a target, gaps included; a new track instead");
+    // Never placed over another clip.
+    std::vector<PlacedClip> busy{{0, 0.0, 8.0, A}, {0, 8.0, 12.0, B}};
+    t = planPlacement(busy, 1, {true}, A, 8.0, 0.0, 4.0);
+    check(t.lane == -1, "same pattern in the way of its own stack: no room, a new track");
+    // A clip that only touches the edge does not overlap (same-pattern stacking case).
+    std::vector<PlacedClip> touching{{0, 0.0, 4.0, A}, {0, 8.0, 12.0, B}};
+    t = planPlacement(touching, 1, {true}, A, 4.0, 0.0, 4.0);
     check(t.lane == 0 && t.startBeat == 4.0, "a clip that only touches the edge does not overlap");
 
-    std::cout << "[4] a new pattern follows the song so far (build, place, try a variation, place)\n";
+    std::cout << "[4] only COMPLETELY EMPTY eligible lanes take a new pattern\n";
+    // Lane 0 empty but NOT eligible (take/comp/audio); lane 1 empty eligible -> lane 1.
+    t = planPlacement({}, 2, {false, true}, A, 8.0, 0.0, 4.0);
+    check(t.lane == 1, "an empty lane that is not eligible is skipped; first empty eligible lane wins");
+    t = planPlacement({}, 3, {true, false, true}, A, 8.0, 0.0, 4.0);
+    check(t.lane == 0, "the first eligible empty lane in order wins");
+    // Only non-eligible empty lanes -> new track (-1).
+    t = planPlacement({}, 3, {false, false, false}, A, 8.0, 0.0, 4.0);
+    check(t.lane == -1, "only non-eligible empty lanes: a new track");
+    // A lane holding other patterns is not empty, even when it is eligible.
+    std::vector<PlacedClip> other{{0, 0.0, 4.0, B}};
+    t = planPlacement(other, 2, {true, true}, A, 8.0, 0.0, 4.0);
+    check(t.lane == 1, "an eligible lane that holds other patterns is not empty");
+    // A lane index outside the vector is not eligible.
+    t = planPlacement({}, 2, {true}, A, 8.0, 0.0, 4.0);
+    check(t.lane == 0, "a lane index outside laneEligible... first eligible still wins");
+    t = planPlacement({}, 2, {}, A, 8.0, 0.0, 4.0);
+    check(t.lane == -1, "a lane index outside the laneEligible vector is not eligible");
+
+    std::cout << "[5] copies on non-eligible lanes\n";
+    // Same pattern's last copy sits on a non-eligible lane -> it is ignored for stacking.
+    std::vector<PlacedClip> off{{0, 0.0, 4.0, A}}; // lane 0 not eligible
+    t = planPlacement(off, 2, {false, true}, A, 4.0, 0.0, 4.0);
+    check(t.lane == 1 && t.startBeat == 4.0, "a copy on a non-eligible lane does not stack; lane1 takes it");
+    check(t.lane != 0, "a copy on a non-eligible lane is not extended");
+    // But it still counts for end-of-song.
+    std::vector<PlacedClip> later{{0, 0.0, 12.0, A}}; // non-eligible lane holds it longest
+    t = planPlacement(later, 2, {false, true}, A, 4.0, 0.0, 4.0);
+    check(t.startBeat == 12.0, "a copy on a non-eligible lane still counts for end of song");
+    // An eligible copy stacks on itself; a later copy on a non-eligible lane does not hijack.
+    std::vector<PlacedClip> mixed{{1, 0.0, 4.0, A}, {0, 0.0, 8.0, A}}; // lane0 non-eligible, lane1 eligible
+    t = planPlacement(mixed, 2, {false, true}, A, 4.0, 0.0, 4.0);
+    check(t.lane == 1 && t.startBeat == 4.0, "stacking uses the last copy on an ELIGIBLE lane");
+
+    std::cout << "[6] a new pattern follows the song so far (build, place, try a variation, place)\n";
     std::vector<PlacedClip> song{{0, 0.0, 8.0, B}};
-    t = planPlacement(song, 1, A, 8.0, 0.0, 4.0);
-    check(t.startBeat == 8.0 && t.lane == 0, "the variation goes after the first idea, on the same lane");
+    t = planPlacement(song, 2, {true, true}, A, 8.0, 0.0, 4.0);
+    check(t.startBeat == 8.0 && t.lane == 1, "the variation goes after the first idea, on an empty lane");
     std::vector<PlacedClip> ragged{{0, 0.0, 6.0, B}, {1, 0.0, 9.0, B}};
-    t = planPlacement(ragged, 2, A, 4.0, 0.0, 4.0);
-    check(t.startBeat == 12.0 && t.lane == 0, "the song's end is rounded up to the next bar (9 -> 12)");
-    t = planPlacement(song, 1, A, 8.0, 21.0, 4.0);
+    t = planPlacement(ragged, 3, {true, true, true}, A, 4.0, 0.0, 4.0);
+    check(t.startBeat == 12.0 && t.lane == 2, "the song's end is rounded up to the next bar (9 -> 12)");
+    t = planPlacement(song, 1, {true}, A, 8.0, 21.0, 4.0);
     check(t.startBeat == 20.0, "a cursor parked past the end wins: its bar (beat 20)");
-    t = planPlacement(song, 1, A, 8.0, 2.0, 4.0);
+    t = planPlacement(song, 1, {true}, A, 8.0, 2.0, 4.0);
     check(t.startBeat == 8.0, "a cursor inside the song does not pull the new pattern under the old one");
 
     std::cout << (g_failures == 0 ? "ALL PASSED\n" : "FAILURES\n");

@@ -4,6 +4,8 @@
 #include "AestraLog.h"
 #include "DSP/PanLaw.h"
 #include "FastMath.h"
+#include "Models/ClipStretchService.h"
+#include "Plugin/HostTransport.h"
 #include "MiniAudioDecoder.h"
 #include "PathUtils.h"
 
@@ -26,6 +28,8 @@ namespace Audio {
 
 static constexpr double kPreviewDecodeDefaultSeconds = 30.0;
 static constexpr double kPreviewDecodeHardMaxSeconds = 60.0;
+/// playWhole()'s ceiling, so a wrong length cannot ask for hours of audio in memory (a bounce stops at ten minutes).
+static constexpr double kWholeDecodeHardMaxSeconds = 1200.0;
 
 namespace {
 double previewDecodeSecondsLimit(double maxSeconds) {
@@ -62,6 +66,10 @@ PreviewEngine::~PreviewEngine() {
 
 void PreviewEngine::publishActiveVoice(std::shared_ptr<PreviewVoice> voice) {
     m_audibleLastBlock.store(false, std::memory_order_release);
+    // A completion queued for the voice being replaced belongs to that voice alone: clearing it here means a
+    // stale raw pointer can never be matched against a later voice that happens to reuse the address.
+    m_completedVoice.exchange(nullptr, std::memory_order_acq_rel);
+    m_completionPending.exchange(false, std::memory_order_acq_rel);
     m_activeVoice.publish(std::move(voice));
 }
 
@@ -75,11 +83,11 @@ float PreviewEngine::dbToLinear(float db) const {
 }
 
 std::shared_ptr<AudioBuffer> PreviewEngine::loadBuffer(const std::string& path, uint32_t& sampleRate,
-                                                       uint32_t& channels, double maxSeconds) {
+                                                       uint32_t& channels, double decodeSeconds) {
     std::vector<float> decoded;
     uint32_t sr = 0;
     uint32_t ch = 0;
-    if (!decodeAudioPreview(path, decoded, sr, ch, previewDecodeSecondsLimit(maxSeconds))) {
+    if (!decodeAudioPreview(path, decoded, sr, ch, decodeSeconds)) {
         return nullptr;
     }
 
@@ -95,7 +103,7 @@ std::shared_ptr<AudioBuffer> PreviewEngine::loadBuffer(const std::string& path, 
 }
 
 PreviewResult PreviewEngine::startVoiceWithBuffer(std::shared_ptr<AudioBuffer> buffer, const std::string& path,
-                                                  float gainDb, double maxSeconds) {
+                                                  float gainDb, double maxSeconds, double startSeconds, bool loop) {
     uint32_t sampleRate = buffer->sampleRate;
     uint32_t channels = buffer->channels;
 
@@ -109,14 +117,17 @@ PreviewResult PreviewEngine::startVoiceWithBuffer(std::shared_ptr<AudioBuffer> b
     voice->maxPlaySeconds = maxSeconds;
     const float totalGain = dbToLinear(gainDb + m_globalGainDb.load(std::memory_order_relaxed));
     voice->gain = totalGain;
-    voice->phaseFrames = 0.0;
+    voice->loop = loop;
+    voice->phaseFrames = std::clamp(startSeconds, 0.0, voice->durationSeconds) * voice->sampleRate;
     voice->elapsedSeconds = 0.0;
     voice->fadeInPos = 0.0;
     voice->fadeOutPos = 0.0;
     voice->stopRequested.store(false, std::memory_order_release);
     voice->seekRequestSeconds.store(-1.0, std::memory_order_release);
     voice->fadeOutActive = false;
-    voice->bufferReady.store(true, std::memory_order_release);
+    voice->publishedSeconds.store(0.0, std::memory_order_relaxed);
+    voice->publishedPhaseFrames.store(voice->phaseFrames, std::memory_order_relaxed);
+    voice->loadState.store(PreviewVoice::LoadPublished, std::memory_order_release);
     voice->playing.store(true, std::memory_order_release);
 
     publishActiveVoice(voice);
@@ -125,22 +136,58 @@ PreviewResult PreviewEngine::startVoiceWithBuffer(std::shared_ptr<AudioBuffer> b
     return PreviewResult::Success;
 }
 
-void PreviewEngine::decodeAsync(const std::string& path, std::shared_ptr<PreviewVoice> voice, double maxSeconds) {
+void PreviewEngine::decodeAsync(const std::string& path, std::shared_ptr<PreviewVoice> voice, double decodeSeconds) {
     // Increment generation - any in-flight decodes with older generation will be discarded
     uint64_t thisGeneration = m_decodeGeneration.fetch_add(1, std::memory_order_acq_rel) + 1;
 
     // Queue job for worker thread
     {
         std::lock_guard<std::mutex> lock(m_workerMutex);
-        m_pendingJob = DecodeJob{path, voice, thisGeneration, maxSeconds};
+        m_pendingJob = DecodeJob{path, voice, thisGeneration, decodeSeconds};
         // Always overwrite pending job - we only care about the latest UI interaction
     }
     m_workerCV.notify_one();
 }
 
+namespace {
+// Too short to stretch: the sound as it is.
+std::shared_ptr<AudioBuffer> stretchedBuffer(const std::shared_ptr<AudioBuffer>& from, double stretch) {
+    AudioBufferData in;
+    in.interleavedData = from->data;
+    in.sampleRate = from->sampleRate;
+    in.numChannels = from->channels;
+    in.numFrames = from->numFrames;
+    const auto made = stretchedInTime(in, stretch);
+    if (!made)
+        return from;
+    auto out = std::make_shared<AudioBuffer>();
+    out->data = std::move(made->interleavedData);
+    out->channels = made->numChannels;
+    out->sampleRate = made->sampleRate;
+    out->numFrames = made->numFrames;
+    out->sourcePath = from->sourcePath;
+    out->ready.store(true, std::memory_order_release);
+    return out;
+}
+
+// How far into this block the song's next bar starts: 0 when the song is stopped (nothing to wait for), at least
+// @p numFrames when it is in a later block. Audio thread, after the engine has published the block's position.
+uint32_t framesToNextBar(uint32_t numFrames) noexcept {
+    const HostTransport song = HostTransportClock::current();
+    if (!song.valid || !song.playing)
+        return 0;
+    const double beatsIn = song.ppqPosition - song.barStartPpq;
+    const double framesPerBeat = song.sampleRate * 60.0 / song.tempo;
+    const double frames = beatsIn * framesPerBeat < 1.0 ? 0.0 : (song.timeSigNumerator - beatsIn) * framesPerBeat;
+    return frames < static_cast<double>(numFrames) ? static_cast<uint32_t>(std::lround(frames)) : numFrames;
+}
+} // namespace
+
 void PreviewEngine::workerLoop() {
     while (true) {
         DecodeJob job;
+        std::function<void()> beforePublish;
+        std::function<void(bool)> afterPublishAttempt;
         {
             std::unique_lock<std::mutex> lock(m_workerMutex);
             m_workerCV.wait(lock, [this] { return m_pendingJob.has_value() || !m_workerRunning; });
@@ -150,6 +197,8 @@ void PreviewEngine::workerLoop() {
 
             job = *m_pendingJob;
             m_pendingJob.reset();
+            beforePublish = m_beforePublishHook;
+            afterPublishAttempt = m_afterPublishAttemptHook;
         }
 
         // 1. Early Generation Check (Optimization)
@@ -161,7 +210,9 @@ void PreviewEngine::workerLoop() {
 
         // 2. Decode
         uint32_t sr = 0, ch = 0;
-        auto buffer = loadBuffer(job.path, sr, ch, job.maxSeconds);
+        auto buffer = loadBuffer(job.path, sr, ch, job.decodeSeconds);
+        if (buffer && job.voice && job.voice->stretch != 1.0)
+            buffer = stretchedBuffer(buffer, job.voice->stretch);
 
         // 3. Late Generation Check (Correctness)
         if (m_decodeGeneration.load(std::memory_order_acquire) != job.generation) {
@@ -180,13 +231,29 @@ void PreviewEngine::workerLoop() {
         }
 
         if (voice && buffer && buffer->numFrames > 0) {
+            if (beforePublish)
+                beforePublish();
             voice->buffer = buffer;
             voice->sampleRate = sr > 0 ? static_cast<double>(sr) : 48000.0;
             voice->channels = ch > 0 ? ch : 2;
             voice->durationSeconds =
                 sr > 0 && buffer->numFrames > 0 ? static_cast<double>(buffer->numFrames) / sr : 0.0;
 
-            voice->bufferReady.store(true, std::memory_order_release);
+            // This compare-exchange is the one moment the sound becomes playable: the audio callback and
+            // isBufferReady() read loadState, so no later store can let a stop slip in between. A stop that
+            // landed after the generation checks wins it and the buffer is never heard; a stop after it fades a
+            // voice that was already playable.
+            uint8_t pending = PreviewVoice::LoadPending;
+            if (!voice->loadState.compare_exchange_strong(pending, PreviewVoice::LoadPublished,
+                                                          std::memory_order_acq_rel, std::memory_order_acquire)) {
+                voice->playing.store(false, std::memory_order_release);
+                voice->buffer.reset();  // the stop won: nothing will play this decode, so don't keep it in memory
+                if (afterPublishAttempt)
+                    afterPublishAttempt(false);
+                continue;
+            }
+            if (afterPublishAttempt)
+                afterPublishAttempt(true);
 
             Log::info("PreviewEngine: Async decode complete for '" + job.path + "' (" + std::to_string(sr) + " Hz, " +
                       std::to_string(voice->durationSeconds) + " sec)");
@@ -198,6 +265,23 @@ void PreviewEngine::workerLoop() {
 }
 
 PreviewResult PreviewEngine::play(const std::string& path, float gainDb, double maxSeconds, float playbackRate) {
+    return startPendingVoice(path, gainDb, maxSeconds, previewDecodeSecondsLimit(maxSeconds), playbackRate);
+}
+
+PreviewResult PreviewEngine::playInTime(const std::string& path, float gainDb, double maxSeconds, double stretch) {
+    return startPendingVoice(path, gainDb, maxSeconds, previewDecodeSecondsLimit(maxSeconds), 1.0f, stretch, true);
+}
+
+PreviewResult PreviewEngine::playWhole(const std::string& path, float gainDb, double maxSeconds) {
+    if (path.empty() || !std::isfinite(maxSeconds) || maxSeconds <= 0.0)
+        return PreviewResult::Failed;
+    const double seconds = std::min(maxSeconds, kWholeDecodeHardMaxSeconds);
+    return startPendingVoice(path, gainDb, seconds, seconds, 1.0f);
+}
+
+PreviewResult PreviewEngine::startPendingVoice(const std::string& path, float gainDb, double maxPlaySeconds,
+                                               double decodeSeconds, float playbackRate, double stretch,
+                                               bool onNextBar) {
     // Stop any currently playing preview
     stop();
 
@@ -208,7 +292,9 @@ PreviewResult PreviewEngine::play(const std::string& path, float gainDb, double 
     auto voice = std::make_shared<PreviewVoice>();
     voice->path = path;
     voice->gain = dbToLinear(gainDb + m_globalGainDb.load(std::memory_order_relaxed));
-    voice->maxPlaySeconds = maxSeconds;
+    voice->maxPlaySeconds = maxPlaySeconds;
+    voice->stretch = stretch;
+    voice->waitForBar = onNextBar;
     voice->phaseFrames = 0.0;
     voice->elapsedSeconds = 0.0;
     voice->fadeInPos = 0.0;
@@ -216,26 +302,55 @@ PreviewResult PreviewEngine::play(const std::string& path, float gainDb, double 
     voice->stopRequested.store(false, std::memory_order_release);
     voice->seekRequestSeconds.store(-1.0, std::memory_order_release);
     voice->fadeOutActive = false;
-    voice->bufferReady.store(false, std::memory_order_release); // Not ready yet
-    voice->playing.store(true, std::memory_order_release);      // Voice is active
+    voice->loadState.store(PreviewVoice::LoadPending, std::memory_order_release); // Not ready yet
+    voice->playing.store(true, std::memory_order_release);                        // Voice is active
 
     // Set as active voice immediately (will output silence until buffer ready)
     publishActiveVoice(voice);
 
     // Start async decode (non-blocking)
-    decodeAsync(path, voice, maxSeconds);
+    decodeAsync(path, voice, decodeSeconds);
 
     Log::info("PreviewEngine: Async decode started for '" + path + "'");
     return PreviewResult::Pending;
+}
+
+PreviewResult PreviewEngine::playBuffer(std::shared_ptr<AudioBuffer> buffer, const std::string& label, float gainDb,
+                                        double startSeconds, bool loop) {
+    if (!buffer || buffer->numFrames < 2 || buffer->channels == 0)
+        return PreviewResult::Failed;
+    stop();
+    m_decodeGeneration.fetch_add(1, std::memory_order_acq_rel); // an older decode still in flight must not replace this
+    m_playbackRate.store(1.0f, std::memory_order_relaxed);
+    buffer->ready.store(true, std::memory_order_release);
+    return startVoiceWithBuffer(std::move(buffer), label, gainDb, 0.0, startSeconds, loop);
 }
 
 void PreviewEngine::stop() {
     m_audibleLastBlock.store(false, std::memory_order_release);
     auto voice = m_activeVoice.owner();
     if (voice) {
+        // One attempt, not a loop: if a NEWER seek landed after we read the slot, it is a play request the user
+        // made after stopping, and it must survive. Only the seek that was already queued is cancelled, so a
+        // waveform click followed by closing the card cannot start the take after the card is gone.
+        double queued = voice->seekRequestSeconds.load(std::memory_order_acquire);
+        if (queued >= 0.0)
+            (void)voice->seekRequestSeconds.compare_exchange_strong(queued, -1.0, std::memory_order_acq_rel,
+                                                                    std::memory_order_relaxed);
+        // The fade is the audio thread's to run (it owns fadeOutActive/fadeOutPos). Writing them from here raced
+        // with the callback reading and advancing them. The generation bump comes first: a seek the callback
+        // is applying right now must be able to tell this stop from one that predates it.
+        voice->stopGeneration.fetch_add(1, std::memory_order_acq_rel);
         voice->stopRequested.store(true, std::memory_order_release);
-        voice->fadeOutActive = true;
-        voice->fadeOutPos = 0.0;
+        // A sound still decoding has made no sound yet: cancel it, so its buffer is never published and its first
+        // 50 ms cannot play under the fade after the stop. The worker either sees the new generation or loses the
+        // compare-exchange; a voice it already published fades out as usual.
+        uint8_t pending = PreviewVoice::LoadPending;
+        if (voice->loadState.compare_exchange_strong(pending, PreviewVoice::LoadCancelled, std::memory_order_acq_rel,
+                                                     std::memory_order_acquire)) {
+            m_decodeGeneration.fetch_add(1, std::memory_order_acq_rel);
+            voice->playing.store(false, std::memory_order_release);
+        }
     }
 }
 
@@ -269,7 +384,7 @@ void PreviewEngine::processRealtime(float* interleavedOutput, uint32_t numFrames
     }
 
     // Check if buffer is ready (async decode may still be in progress)
-    if (!voice->bufferReady.load(std::memory_order_acquire)) {
+    if (voice->loadState.load(std::memory_order_acquire) != PreviewVoice::LoadPublished) {
         // Buffer not ready yet - output silence
         m_lastOutputPeak.store(0.0f, std::memory_order_release);
         m_audibleLastBlock.store(false, std::memory_order_release);
@@ -288,7 +403,15 @@ void PreviewEngine::processRealtime(float* interleavedOutput, uint32_t numFrames
     const double fadeInSamples = streamRate * 0.02;  // 20ms fade-in
     const double fadeOutSamples = streamRate * 0.05; // 50ms fade-out
 
+    // A stop asked for from another thread starts its fade HERE: the callback owns fadeOutActive/fadeOutPos, and
+    // the request is a plain atomic flag (the same shape the seek slot already uses).
+    if (voice->stopRequested.load(std::memory_order_acquire) && !voice->fadeOutActive.load(std::memory_order_relaxed)) {
+        voice->fadeOutActive.store(true, std::memory_order_relaxed);
+        voice->fadeOutPos = 0.0;
+    }
+
     // Check Seek Request
+    const uint64_t stopGenerationBeforeSeek = voice->stopGeneration.load(std::memory_order_acquire);
     double seekReq = voice->seekRequestSeconds.exchange(-1.0, std::memory_order_acq_rel);
     if (seekReq >= 0.0) {
         // Clamp to duration
@@ -296,12 +419,30 @@ void PreviewEngine::processRealtime(float* interleavedOutput, uint32_t numFrames
             seekReq = voice->durationSeconds;
         voice->phaseFrames = seekReq * voice->sampleRate;
         voice->elapsedSeconds = seekReq;
+        voice->publishedSeconds.store(seekReq, std::memory_order_relaxed);
+        voice->publishedPhaseFrames.store(voice->phaseFrames, std::memory_order_relaxed);
 
-        // Reset stop/fade state so seeking back from the end works
+        // Reset stop/fade state so seeking back from the end works — unless a stop landed while this seek
+        // was being consumed (closing the card mid-block): that stop is newer than the seek and must survive.
         voice->stopRequested.store(false, std::memory_order_release);
+        if (voice->stopGeneration.load(std::memory_order_acquire) != stopGenerationBeforeSeek)
+            voice->stopRequested.store(true, std::memory_order_release);
         voice->fadeOutActive = false;
         voice->fadeOutPos = 0.0;
         voice->fadeInPos = 0.0; // Smooth transition
+        voice->waitForBar = false; // moved by hand: heard at once
+    }
+
+    uint32_t i = 0;
+    if (voice->waitForBar) {
+        i = framesToNextBar(numFrames);
+        if (i >= numFrames) {
+            m_lastOutputPeak.store(0.0f, std::memory_order_release);
+            m_audibleLastBlock.store(false, std::memory_order_release);
+            return;
+        }
+        voice->waitForBar = false;
+        voice->fadeInPos = fadeInSamples * 0.95; // 1 ms: the usual 20 ms would take the punch off the first hit
     }
 
     const double ratio = (voice->sampleRate / streamRate) * m_playbackRate.load(std::memory_order_relaxed);
@@ -316,8 +457,6 @@ void PreviewEngine::processRealtime(float* interleavedOutput, uint32_t numFrames
     // equal-power centre factor — preview and project playback now agree.
     const float effectiveGain = gain;
     float blockPreviewPeak = 0.0f;
-
-    uint32_t i = 0;
 
 #if defined(__x86_64__) || defined(__i386__) || defined(_M_X64) || defined(_M_IX86)
     // SIMD Helper: 4-wide Cubic Hermite Spline
@@ -500,9 +639,17 @@ void PreviewEngine::processRealtime(float* interleavedOutput, uint32_t numFrames
 
     // Scalar Loop (Cleanup & Fades)
     for (; i < numFrames; ++i) {
+        if (static_cast<uint64_t>(phase) >= totalFrames - 1 && voice->loop && totalFrames > 1 &&
+            !voice->fadeOutActive)
+            phase = std::fmod(phase, static_cast<double>(totalFrames - 1)); // the clip editor's loop: round again
         if (static_cast<uint64_t>(phase) >= totalFrames - 1) {
+            // The take ran out. There is nothing left to fade FROM, so the fade is already complete: setting the
+            // flag and leaving the position at zero used to hang here forever — the loop had broken out, so the
+            // position never advanced, `finished` never became true, and `playing` stayed set (the row kept
+            // showing Stop and the take would not restart).
             voice->stopRequested.store(true, std::memory_order_release);
-            voice->fadeOutActive = true;
+            voice->fadeOutActive.store(true, std::memory_order_relaxed);
+            voice->fadeOutPos = fadeOutSamples;
             break;
         }
 
@@ -591,6 +738,8 @@ void PreviewEngine::processRealtime(float* interleavedOutput, uint32_t numFrames
 
     voice->phaseFrames = phase;
     voice->elapsedSeconds += static_cast<double>(numFrames) / streamRate;
+    voice->publishedSeconds.store(voice->elapsedSeconds, std::memory_order_relaxed);
+    voice->publishedPhaseFrames.store(voice->phaseFrames, std::memory_order_relaxed);
     if (voice->maxPlaySeconds > 0.0 && voice->elapsedSeconds >= voice->maxPlaySeconds) {
         voice->stopRequested.store(true, std::memory_order_release);
         voice->fadeOutActive = true;
@@ -628,9 +777,24 @@ bool PreviewEngine::isAudiblyPlaying() const noexcept AESTRA_RT_NONBLOCKING {
     return m_audibleLastBlock.load(std::memory_order_acquire);
 }
 
+void PreviewEngine::setBeforePublishHookForTesting(std::function<void()> hook) {
+    std::lock_guard<std::mutex> lock(m_workerMutex);
+    m_beforePublishHook = std::move(hook);
+}
+
+bool PreviewEngine::activeVoiceHoldsBufferForTesting() const {
+    auto voice = m_activeVoice.owner();
+    return voice && voice->buffer != nullptr;
+}
+
+void PreviewEngine::setAfterPublishAttemptHookForTesting(std::function<void(bool published)> hook) {
+    std::lock_guard<std::mutex> lock(m_workerMutex);
+    m_afterPublishAttemptHook = std::move(hook);
+}
+
 bool PreviewEngine::isBufferReady() const {
     auto voice = m_activeVoice.owner();
-    return voice && voice->bufferReady.load(std::memory_order_acquire);
+    return voice && voice->loadState.load(std::memory_order_acquire) == PreviewVoice::LoadPublished;
 }
 
 void PreviewEngine::setOnComplete(std::function<void(const std::string& path)> callback) {
@@ -654,7 +818,13 @@ void PreviewEngine::seek(double seconds) {
 
 double PreviewEngine::getPlaybackPosition() const {
     auto voice = m_activeVoice.owner();
-    return voice ? voice->elapsedSeconds : 0.0;
+    return voice ? voice->publishedSeconds.load(std::memory_order_relaxed) : 0.0;
+}
+
+double PreviewEngine::getBufferPosition() const {
+    auto voice = m_activeVoice.owner();
+    return voice && voice->sampleRate > 0.0 ? voice->publishedPhaseFrames.load(std::memory_order_relaxed) / voice->sampleRate
+                                            : 0.0;
 }
 
 double PreviewEngine::getDuration() const {
@@ -670,6 +840,10 @@ void PreviewEngine::handleDeferredCompletion() {
         if (!completed || !voice || voice.get() != completed) {
             return;
         }
+
+        // Belt and braces with the clear-on-publish above: a voice still playing is not the completed one,
+        // whatever address it happens to sit at.
+        if (voice->playing.load(std::memory_order_acquire)) return;
 
         std::string path;
         {

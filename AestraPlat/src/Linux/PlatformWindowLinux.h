@@ -1,5 +1,7 @@
 #pragma once
+#include <unordered_map>
 #include <cstdint>
+#include <memory>
 #include <set>
 #include "../../include/AestraPlatform.h"
 
@@ -28,6 +30,7 @@ public:
     void getSize(int& width, int& height) const override;
     void setPosition(int x, int y) override;
     void getPosition(int& x, int& y) const override;
+    WindowPlacement::Rect usableScreenArea(const WindowPlacement::Rect& window) const override;
 
     // Window state
     void show() override;
@@ -50,6 +53,8 @@ public:
     bool createGLContext() override;
     bool makeContextCurrent() override;
     void setVSync(bool enabled) override;
+    int refreshRate() const override;
+    bool presentsWithoutTearing() const override; // a Wayland desktop, XWayland included
 
     // Native handles
     void* getNativeHandle() const override;
@@ -63,6 +68,8 @@ public:
 
     // Cursor control
     void setCursorVisible(bool visible) override;
+    bool drawsCursorPictures() const override; ///< only with AESTRA_SYSTEM_CURSOR set: to try here what Windows does
+    void setCursorPicture(const CursorPicture* picture) override;
     void setCursorPosition(int x, int y) override;
     void getCursorPosition(int& x, int& y) const override;
 
@@ -72,6 +79,7 @@ public:
     // Cursor Clip
     void setCursorClip(bool clipped) override;
     void setCursorClipRect(int x, int y, int w, int h) override;
+    bool isRelativePointerLocked() const override { return m_pointerLocked; }
 
     // Modifier key state query
     KeyModifiers getCurrentModifiers() const override;
@@ -97,14 +105,21 @@ public:
     void setFocusCallback(std::function<void(bool focused)> callback) override { m_focusCallback = callback; }
     void requestFocus() override;
     void reclaimInputFocus() override;
-    bool queryPointer(int& x, int& y, bool& anyButtonDown) const override;
+    bool queryPointer(int& x, int& y, bool& anythingHeld) const override;
     bool inputFocusInsideChild(std::uintptr_t child) const override;
+    void setFileDropCallback(std::function<void(const std::vector<std::string>&, int, int)> callback) override { m_fileDropCallback = std::move(callback); }
     void setDPIChangeCallback(std::function<void(float dpiScale)> callback) override { m_dpiChangeCallback = callback; }
 
 private:
+    bool m_pointerLocked = false; // relative mode for a knob drag (setCursorClipRect .. setCursorClip(false))
+    int m_lockedX = 0, m_lockedY = 0; // the virtual position reported while locked
+    /// Ends a drag's pointer lock (relative mode, grab, clip). Also on focus loss and on a press while "locked".
+    void releasePointerLock();
     SDL_Window* m_window = nullptr;
+    const CursorPicture* m_cursorPicture = nullptr;
+    struct FreeCursor { void operator()(SDL_Cursor* cursor) const; };
+    std::unordered_map<const CursorPicture*, std::unique_ptr<SDL_Cursor, FreeCursor>> m_pictureCursors;
     SDL_GLContext m_glContext = nullptr;
-    bool m_isFullscreen = false;
 
     // Restore (non-maximized) geometry, tracked from window events (#655).
     // SDL_GetWindowSize reports the maximized rect while maximized, so the
@@ -120,6 +135,7 @@ private:
     int m_restoreH = 0;
     bool m_hasRestoreBounds = false;
     bool m_maximized = false;
+    bool m_maximizeHeldBack = false; ///< saved maximised, but not requested at create (XWayland): the window floats
 
     void rememberRestoreBoundsIfNormal();
 
@@ -127,6 +143,9 @@ private:
     std::string describeInputFocus() const;
     void traceInputEvent(const SDL_Event& e);
     void traceFocusOwnerChange();
+    /// A key held when a plugin's window took the keyboard comes up unheard there: says so to the app once nothing is down.
+    void releaseKeysHeardElsewhere();
+    std::vector<KeyCode> m_keysDown; ///< pressed here and not yet released here
     bool pressUnderChild(int x, int y) const;
     void reclaimFocusForPress(int x, int y);
     unsigned long m_lastTracedFocusWindow = ~0ul;
@@ -148,6 +167,11 @@ private:
     std::function<void()> m_closeCallback;
     std::function<void(bool)> m_focusCallback;
     std::function<void(float)> m_dpiChangeCallback;
+    std::function<void(const std::vector<std::string>&, int, int)> m_fileDropCallback;
+    std::vector<std::string> m_droppedFiles; ///< collected between SDL's drop begin and complete
+    bool m_dropWaitsForPointer = false;      ///< Wayland: where it was let go is only known from the next motion
+    void collectDrop(const SDL_Event& e);
+    void deliverDrop(int x, int y);
 
     // Helpers
     KeyCode translateKey(SDL_Keycode key);

@@ -22,7 +22,7 @@ struct UIState {
     float browserWidth = 250.0f;
     float mixerHeight = 200.0f;
     bool browserVisible = true;
-    bool mixerVisible = true;
+    bool mixerVisible = false; // first run: the workspace, not a panel over it
     
     // File browser state
     std::set<std::string> expandedFolders;

@@ -73,6 +73,7 @@ int main() {
     tm.getCommandHistory().redo();
     check(tm.getTrack(copyId) && pl.getLane(head) && pl.getLane(head)->clips.size() == 1 && tm.getChannelById(copyCh),
           "back with the same track, lane and channel ids");
+    check(pl.getClip(pl.getLane(head)->clips.at(0).id) != nullptr, "and its clip can be found by its id");
 
     if (g_failures) {
         std::cerr << g_failures << " failure(s)\n";

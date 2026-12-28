@@ -4,6 +4,7 @@
 #include "Commands/EffectCommands.h"
 #include "../AestraCore/include/AestraLog.h"
 #include "Commands/RoutingCommands.h"
+#include "Commands/SetVolumeCommand.h"
 #include "AudioDeviceManager.h"
 #include "../App/ServiceLocator.h"
 #include "../Core/AestraAudioController.h"
@@ -11,6 +12,7 @@
 #include "../../AestraUI/Widgets/TrackColorPalette.h"
 #include "Models/AutomationPresence.h"
 #include <algorithm>
+#include <utility>
 #include <cstdio>
 #include <unordered_set>
 #include <unordered_map>
@@ -26,6 +28,15 @@ MixerViewModel::MixerViewModel() {
     m_master->routeName = "Output";
     m_master->trackColorIndex = 1; // Soft Purple (matches Aestra brand)
 }
+
+namespace {
+/// Says so when a side is not connected: the track then hears the left one on both sides.
+std::string stereoPairName(int left, int available) {
+    if (left + 1 >= available && left < available)
+        return "Input " + std::to_string(left + 1) + " (" + std::to_string(left + 2) + " not connected)";
+    return "Inputs " + std::to_string(left + 1) + "+" + std::to_string(left + 2) + " (stereo)";
+}
+} // namespace
 
 void MixerViewModel::refreshInputs(const Aestra::Audio::AudioDeviceManager& deviceManager) {
     inputNames.clear();
@@ -45,6 +56,10 @@ void MixerViewModel::refreshInputs(const Aestra::Audio::AudioDeviceManager& devi
     for (int i = 0; i < numInputs; ++i) {
         inputNames.push_back("Input " + std::to_string(i + 1));
         inputDeviceIds.push_back(i); // Channel index
+    }
+    for (int left = 0; left + 1 < numInputs; left += 2) {
+        inputNames.push_back(stereoPairName(left, numInputs));
+        inputDeviceIds.push_back(Audio::InputSelection::stereoPair(left));
     }
 }
 
@@ -86,6 +101,10 @@ void MixerViewModel::updateInputDiagnostics(const Audio::TrackManager& trackMana
             }
         } else if (channel->inputChannelIndex == -1) {
             channel->inputSourceName = "None";
+        } else if (Audio::InputSelection::isStereoPair(channel->inputChannelIndex)) {
+            const int left = Audio::InputSelection::pairLeft(channel->inputChannelIndex);
+            channel->inputSourceName = stereoPairName(left, availableInputs);
+            targetPeak = std::max(trackManager.getInputPeak(left), trackManager.getInputPeak(left + 1));
         } else {
             channel->inputSourceName = "Input " + std::to_string(channel->inputChannelIndex + 1);
             targetPeak = trackManager.getInputPeak(channel->inputChannelIndex);
@@ -157,6 +176,7 @@ void MixerViewModel::syncFromEngine(const Audio::TrackManager& trackManager,
                 const auto* slot = chain.getSlot(i);
                 auto& vm = m_master->inserts[i];
                 const bool hasPlugin = (slot && !slot->isEmpty() && slot->plugin);
+                vm.stopped = hasPlugin && slot->plugin->isCrashed();
                 // The chain is authoritative either way: the engine either
                 // confirmed the removal (no plugin) or a plugin occupies the
                 // slot again (re-add before confirmation, or a failed
@@ -338,6 +358,7 @@ void MixerViewModel::syncFromEngine(const Audio::TrackManager& trackManager,
         // Sync Sends from Engine (Persistence Fix)
         if (auto* ch = newChannels.back().get()) {
             if (auto* mc = ch->channel) {
+               ch->routingPosition = mc->routingPosition();
                auto engineSends = mc->getSends();
                ch->sends.clear();
                for (const auto& route : engineSends) {
@@ -401,6 +422,7 @@ void MixerViewModel::syncFromEngine(const Audio::TrackManager& trackManager,
                     const auto* slotptr = slot; // alias for clarity if needed
 
                     bool hasPlugin = (slot && !slot->isEmpty() && slot->plugin);
+                    vm.stopped = hasPlugin && slot->plugin->isCrashed();
                     
                      if (vm.pendingRemoval) {
                           if (!hasPlugin) {
@@ -455,20 +477,9 @@ void MixerViewModel::syncFromEngine(const Audio::TrackManager& trackManager,
     m_channels = std::move(newChannels);
     rebuildIdMap();
 
-    // Validate or establish startup selection.
+    // Drop a selection whose channel is gone. Nothing is ever selected for the user (owner, 22 Dec 2026).
     if (m_selectedChannelId >= 0 && !getChannelById(static_cast<uint32_t>(m_selectedChannelId))) {
         m_selectedChannelId = -1;
-    }
-
-    if (m_selectedChannelId < 0 && !m_channels.empty()) {
-        uint32_t fallbackId = m_channels.front()->id;
-        for (const auto& channel : m_channels) {
-            if (channel && channel->fxCount > 0) {
-                fallbackId = channel->id;
-                break;
-            }
-        }
-        m_selectedChannelId = static_cast<int32_t>(fallbackId);
     }
 
     // Roles follow the routing: who feeds whom decides what a channel is.
@@ -486,6 +497,14 @@ void MixerViewModel::syncFromEngine(const Audio::TrackManager& trackManager,
         channel->role = busIds.count(channel->id) ? ChannelViewModel::Role::Bus
                        : returnIds.count(channel->id) ? ChannelViewModel::Role::Return
                                                       : ChannelViewModel::Role::Track;
+    }
+
+    // A pair chosen on another interface stays chosen, so the menu has to show it too.
+    for (const auto& channel : m_channels) {
+        if (!channel || !Audio::InputSelection::isStereoPair(channel->inputChannelIndex)) continue;
+        if (std::find(inputDeviceIds.begin(), inputDeviceIds.end(), channel->inputChannelIndex) != inputDeviceIds.end()) continue;
+        inputNames.push_back(stereoPairName(Audio::InputSelection::pairLeft(channel->inputChannelIndex), trackManager.getInputChannelCount()));
+        inputDeviceIds.push_back(channel->inputChannelIndex);
     }
 }
 
@@ -509,7 +528,10 @@ ChannelViewModel* MixerViewModel::getChannelById(uint32_t id) {
     if (it == m_idToIndex.end() || it->second >= m_channels.size()) {
         return nullptr;
     }
-    return m_channels[it->second].get();
+    ChannelViewModel* ch = m_channels[it->second].get();
+    // This list is the last frame's. A track deleted since (undo, Muse) must not be reached through the old pointer.
+    if (ch && m_trackManager) ch->channel = m_trackManager->getChannelById(id);
+    return ch;
 }
 
 const ChannelViewModel* MixerViewModel::getChannelById(uint32_t id) const {
@@ -698,104 +720,7 @@ std::vector<MixerViewModel::Destination> MixerViewModel::getAvailableDestination
     return dests;
 }
 
-void MixerViewModel::addSend(uint32_t channelId) {
-    auto* ch = getChannelById(channelId);
-    if (!ch) return;
-    
-    // Auto-select a meaningful destination (Avoid Master if it's already the main Output)
-    uint32_t defaultTarget = 0; // Fallback to Master
-    std::string defaultName = "Master";
-    
-    auto available = getAvailableDestinations(channelId);
-    for (const auto& dest : available) {
-        // Pick the first available Send that isn't Master (0).
-        // e.g., a Reverb Bus or Group Channel
-        if (dest.id != 0) {
-            defaultTarget = dest.id;
-            defaultName = dest.name;
-            break;
-        }
-    }
-    // Contract D4: sends to master are illegal. No non-master destination
-    // means no send — do not fall back to a master edge.
-    if (defaultTarget == 0) {
-        m_blockedRoutingWarnings[channelId] = "No send destinations available";
-        return;
-    }
-
-    Audio::AudioRoute route{};
-    route.targetChannelId = defaultTarget;
-    route.gain = 0.25f; // -12 dB leaves headroom when adding a parallel path
-    route.sidechainOnly = false;
-
-    // Update Local Model
-    ChannelViewModel::SendViewModel send{};
-    send.targetId = defaultTarget;
-    send.targetName = defaultName;
-    send.gain = 0.25f;
-    send.sidechainOnly = false;
-    ch->sends.push_back(send);
-
-    // Update Engine through the command seam (undoable, validated)
-    if (auto mc = ch->channel) {
-        if (m_commandHistory && m_trackManager) {
-            m_commandHistory->pushAndExecute(std::make_shared<Audio::AddSendCommand>(*m_trackManager, channelId, route));
-        } else {
-            mc->addSend(route);
-        }
-        refreshLocalSendId(ch, mc);
-
-        graphDirty.emit();
-        projectModified.emit();
-    }
-}
-
-void MixerViewModel::addSidechain(uint32_t channelId) {
-    auto* ch = getChannelById(channelId);
-    if (!ch) return;
-
-    uint32_t defaultTarget = 0;
-    std::string defaultName = "Master";
-    auto available = getAvailableDestinations(channelId);
-    for (const auto& dest : available) {
-        if (dest.id != 0) {
-            defaultTarget = dest.id;
-            defaultName = dest.name;
-            break;
-        }
-    }
-    // Contract D4: sends (incl. sidechain) to master are illegal.
-    if (defaultTarget == 0) {
-        m_blockedRoutingWarnings[channelId] = "No send destinations available";
-        return;
-    }
-
-    Audio::AudioRoute route{};
-    route.targetChannelId = defaultTarget;
-    route.gain = 1.0f;
-    route.sidechainOnly = true;
-
-    ChannelViewModel::SendViewModel send{};
-    send.targetId = defaultTarget;
-    send.targetName = defaultName;
-    send.gain = 1.0f;
-    send.sidechainOnly = true;
-    ch->sends.push_back(send);
-
-    if (auto mc = ch->channel) {
-        if (m_commandHistory && m_trackManager) {
-            m_commandHistory->pushAndExecute(std::make_shared<Audio::AddSendCommand>(*m_trackManager, channelId, route));
-        } else {
-            mc->addSend(route);
-        }
-        refreshLocalSendId(ch, mc);
-
-        graphDirty.emit();
-        projectModified.emit();
-    }
-}
-
-void MixerViewModel::addSend(uint32_t channelId, uint32_t targetId, bool sidechainOnly) {
+void MixerViewModel::addSend(uint32_t channelId, uint32_t targetId, bool sidechainOnly, float gain) {
     auto* ch = getChannelById(channelId);
     if (!ch) return;
     if (targetId == 0) {
@@ -816,14 +741,14 @@ void MixerViewModel::addSend(uint32_t channelId, uint32_t targetId, bool sidecha
     } else {
         send.targetName = "Unknown";
     }
-    send.gain = 1.0f;
+    send.gain = gain;
     send.sidechainOnly = sidechainOnly;
     ch->sends.push_back(send);
 
     if (auto mc = ch->channel) {
         Audio::AudioRoute route{};
         route.targetChannelId = (targetId == 0) ? 0xFFFFFFFFu : targetId;
-        route.gain = 1.0f;
+        route.gain = gain;
         route.sidechainOnly = sidechainOnly;
         if (m_commandHistory && m_trackManager) {
             m_commandHistory->pushAndExecute(std::make_shared<Audio::AddSendCommand>(*m_trackManager, channelId, route));
@@ -880,8 +805,40 @@ void MixerViewModel::removeSend(uint32_t channelId, uint64_t sendId) {
     }
 }
 
+namespace {
+float faderVolume(float db) { return db <= -90.0f ? 0.0f : std::pow(10.0f, db / 20.0f); }
+/// The same level, give or take what a trip through decibels costs. Silence is only the same as silence.
+bool sameLevel(float a, float b) { return a == b || (a > 0.0f && b > 0.0f && std::abs(a - b) <= 1e-4f * std::max(a, b)); }
+} // namespace
+
+void MixerViewModel::previewSendLevel(uint32_t channelId, uint64_t sendId, float linearGain) {
+    auto* ch = getChannelById(channelId);
+    if (!ch || !ch->channel) return;
+    const int localIndex = findLocalSendIndex(*ch, sendId);
+    Audio::AudioRoute route;
+    if (localIndex < 0 || !tryGetEngineRoute(ch->channel, sendId, route)) return;
+    if (!m_sendDrag || m_sendDrag->channelId != channelId || m_sendDrag->sendId != sendId)
+        m_sendDrag = SendDrag{channelId, sendId, route.gain};
+    route.gain = std::isfinite(linearGain) ? std::clamp(linearGain, 0.0f, 4.0f) : 0.0f;
+    ch->sends[static_cast<size_t>(localIndex)].gain = route.gain;
+    ch->channel->setSend(sendId, route);
+    graphDirty.emit();
+}
+
+void MixerViewModel::arrangeRouting(const std::vector<RoutingPlacement>& boxes) {
+    for (const auto& [id, at] : boxes) {
+        auto* ch = getChannelById(id);
+        if (!ch || !ch->channel) continue;
+        ch->channel->setRoutingPosition(at);
+        ch->routingPosition = at;
+    }
+    if (!boxes.empty()) projectModified.emit();
+}
+
 void MixerViewModel::setSendLevel(uint32_t channelId, uint64_t sendId, float linearGain) {
     auto* ch = getChannelById(channelId);
+    // The end of a drag: the undo step goes back to where the drag began, not to its last preview.
+    const auto drag = std::exchange(m_sendDrag, std::nullopt);
     if (!ch) return;
     const int localIndex = findLocalSendIndex(*ch, sendId);
     if (localIndex < 0) return;
@@ -895,6 +852,16 @@ void MixerViewModel::setSendLevel(uint32_t channelId, uint64_t sendId, float lin
         if (!tryGetEngineRoute(mc, sendId, route)) {
             return;
         }
+        if (drag && drag->channelId == channelId && drag->sendId == sendId) {
+            route.gain = drag->startGain;
+            mc->setSend(sendId, route);
+        }
+        if (sameLevel(route.gain, linearGain)) { // put back where it was (Escape): not an edit, so redo stays
+            ch->sends[static_cast<size_t>(localIndex)].gain = route.gain;
+            graphDirty.emit();
+            if (drag) copyAgain();
+            return;
+        }
         route.gain = linearGain;
         if (m_commandHistory && m_trackManager) {
             m_commandHistory->pushAndExecute(
@@ -905,6 +872,80 @@ void MixerViewModel::setSendLevel(uint32_t channelId, uint64_t sendId, float lin
         graphDirty.emit();
         projectModified.emit();
     }
+}
+
+void MixerViewModel::dropDrags() {
+    if (m_commandHistory && !m_commandHistory->canRedo()) return;
+    cancelSendLevel();
+    cancelFader();
+}
+
+void MixerViewModel::copyAgain() {
+    if (m_trackManager && m_trackManager->isModified()) projectModified.emit();
+}
+
+void MixerViewModel::settleDrags(bool goOn) {
+    if (const auto drag = m_sendDrag) {
+        float level = drag->startGain;
+        if (const auto* ch = getChannelById(drag->channelId))
+            for (const auto& send : ch->sends)
+                if (send.sendId == drag->sendId) level = send.gain;
+        setSendLevel(drag->channelId, drag->sendId, level);
+        if (goOn) previewSendLevel(drag->channelId, drag->sendId, level);
+    }
+    if (const auto drag = m_faderDrag) {
+        const auto* ch = getChannelById(drag->channelId);
+        const float db = ch ? ch->faderGainDb : 0.0f;
+        setFader(drag->channelId, db); // a strip that has gone only drops the drag
+        if (goOn) previewFader(drag->channelId, db);
+    }
+}
+
+void MixerViewModel::showFader(ChannelViewModel& ch, float db) {
+    ch.faderGainDb = db;
+    if (!m_trackManager) return;
+    if (const auto live = m_trackManager->getContinuousParams()) live->setFaderDb(ch.slotIndex, db); // the strips read this
+}
+
+void MixerViewModel::previewFader(uint32_t channelId, float db) {
+    auto* ch = getChannelById(channelId);
+    if (!ch || !ch->channel || !std::isfinite(db)) return;
+    if (!m_faderDrag || m_faderDrag->channelId != channelId) m_faderDrag = FaderDrag{channelId, ch->channel->getVolume()};
+    db = std::clamp(db, -90.0f, 6.0f);
+    ch->channel->setVolume(faderVolume(db));
+    showFader(*ch, db);
+    graphDirty.emit();
+}
+
+void MixerViewModel::cancelFader() {
+    const auto drag = std::exchange(m_faderDrag, std::nullopt);
+    auto* ch = drag ? getChannelById(drag->channelId) : nullptr;
+    if (!ch || !ch->channel) return;
+    ch->channel->setVolume(drag->startVolume); // exactly: a project may hold a level below the fader's own range
+    showFader(*ch, drag->startVolume > 0.0f ? std::clamp(20.0f * std::log10(drag->startVolume), -90.0f, 6.0f) : -90.0f);
+    graphDirty.emit();
+    copyAgain();
+}
+
+void MixerViewModel::setFader(uint32_t channelId, float db) {
+    const auto drag = std::exchange(m_faderDrag, std::nullopt);
+    auto* ch = getChannelById(channelId);
+    if (!ch || !ch->channel || !std::isfinite(db)) return;
+    auto* mc = ch->channel;
+    db = std::clamp(db, -90.0f, 6.0f);
+    if (drag && drag->channelId == channelId) mc->setVolume(drag->startVolume);
+    showFader(*ch, db);
+    const float volume = faderVolume(db);
+    if (!sameLevel(volume, mc->getVolume())) {
+        if (m_commandHistory && m_trackManager)
+            m_commandHistory->pushAndExecute(std::make_shared<Audio::SetVolumeCommand>(*m_trackManager, *mc, volume));
+        else
+            mc->setVolume(volume);
+        projectModified.emit();
+    } else if (drag) {
+        copyAgain();
+    }
+    graphDirty.emit();
 }
 
 void MixerViewModel::setSendDestination(uint32_t channelId, uint64_t sendId, uint32_t targetId) {
@@ -1008,6 +1049,14 @@ void MixerViewModel::setMainOutputDestination(uint32_t channelId, uint32_t targe
     if (!ch || ch->id == 0) return;
     if (!canRouteTo(channelId, targetId)) {
         m_blockedRoutingWarnings[channelId] = "Routing loop blocked";
+        return;
+    }
+    // The inspector's refresh re-selects the current route in its Output menu, which calls this.
+    // Re-selecting what is already set is not an edit: recording it as "Reroute Track" cleared the
+    // redo history (undo a new track, then nothing to redo) and marked a fresh project unsaved
+    // (QA-013, QA-015).
+    if (ch->mainOutputId == targetId && ch->masterSendEnabled == (targetId == 0)) {
+        m_blockedRoutingWarnings.erase(channelId);
         return;
     }
 
@@ -1185,14 +1234,11 @@ void MixerViewModel::setInsertBypass(uint32_t channelId, int slotIndex, bool byp
 
     // Update Engine
     if (auto mc = ch->channel) {
-        mc->getEffectChain().setSlotBypassed(slotIndex, bypassed);
-        if (!bypassed) {
-            if (auto plugin = mc->getEffectChain().getPlugin(static_cast<size_t>(slotIndex))) {
-                plugin->resetWatchdog();
-                if (!plugin->isActive()) {
-                    plugin->activate();
-                }
-            }
+        if (m_trackManager && m_commandHistory) {
+            m_commandHistory->pushAndExecute(std::make_shared<Audio::SetEffectBypassCommand>(
+                *m_trackManager, *mc, static_cast<size_t>(slotIndex), bypassed));
+        } else {
+            mc->getEffectChain().setSlotBypassed(slotIndex, bypassed);
         }
         graphDirty.emit();
         projectModified.emit();
@@ -1208,11 +1254,27 @@ void MixerViewModel::setInsertMix(uint32_t channelId, int slotIndex, float mix) 
 
     // Update Engine
     if (auto mc = ch->channel) {
-        mc->getEffectChain().setSlotDryWetMix(slotIndex, mix);
+        auto& chain = mc->getEffectChain();
+        if (!m_mixDrag || m_mixDrag->channelId != channelId || m_mixDrag->slot != slotIndex) {
+            finishInsertMix();
+            m_mixDrag = MixDrag{channelId, slotIndex, chain.getSlotDryWetMix(static_cast<size_t>(slotIndex))};
+        }
+        chain.setSlotDryWetMix(slotIndex, mix);
         graphDirty.emit();
          // Often mix changes don't need project dirty flag every frame, 
          // but for now we can trigger it or handle throttling elsewhere.
     }
+}
+
+void MixerViewModel::finishInsertMix() {
+    const auto drag = std::exchange(m_mixDrag, std::nullopt);
+    auto* ch = drag ? getChannelById(drag->channelId) : nullptr;
+    if (!ch || !ch->channel || !m_commandHistory || !m_trackManager) return;
+    const auto slot = static_cast<size_t>(drag->slot);
+    const float now = ch->channel->getEffectChain().getSlotDryWetMix(slot);
+    if (now == drag->startMix) return;
+    m_commandHistory->pushExecuted(
+        std::make_shared<Audio::SetEffectMixCommand>(*m_trackManager, *ch->channel, slot, drag->startMix, now));
 }
 
 void MixerViewModel::moveInsert(uint32_t channelId, int fromSlot, int toSlot) {
@@ -1295,6 +1357,57 @@ void MixerViewModel::removeInsert(uint32_t channelId, int slot) {
             projectModified.emit();
         }
     }
+}
+
+} // namespace Aestra
+
+namespace Aestra {
+
+// =============================================================================
+// Selection System Spec slice 3: a mixer channel is one selection with its timeline track
+// =============================================================================
+
+void MixerViewModel::setSelectionModel(Aestra::SelectionModel* model) {
+    m_selectionSub.reset();
+    m_selectionModel = model;
+    if (!m_selectionModel) return;
+    m_selectionSub = m_selectionModel->subscribe([this](const Aestra::SelectionChange&) { onSelectionModelChanged(); });
+    onSelectionModelChanged();
+}
+
+void MixerViewModel::setSelectedChannelId(int32_t id, bool fromUser) {
+    m_selectedChannelId = id;
+    if (!fromUser || !m_selectionModel) return;
+    m_pushingSelection = true;
+    if (id < 0) {
+        const auto& active = m_selectionModel->active();
+        if (active && active->surface == Aestra::SelectionSurface::TracksAndChannels)
+            m_selectionModel->clear(Aestra::Reason::Click);
+    } else {
+        m_selectionModel->select(Aestra::SelectionSurface::TracksAndChannels, {channelSelectionKey(id)},
+                                 Aestra::SelectMode::Replace, Aestra::Reason::Click);
+    }
+    m_pushingSelection = false;
+}
+
+void MixerViewModel::onSelectionModelChanged() {
+    if (m_pushingSelection || !m_selectionModel) return;
+    const auto& active = m_selectionModel->active();
+    if (!active || active->surface != Aestra::SelectionSurface::TracksAndChannels) {
+        // Another surface owns the selection: the mixer shows none (founder decisions 1 and 2).
+        m_selectedChannelId = -1;
+        return;
+    }
+    // The track or channel the model names: the primary if it is a channel here, else any channel in the set.
+    const auto channelFor = [this](uint64_t key) -> int32_t {
+        if (key == kMasterSelectionKey) return m_master ? static_cast<int32_t>(m_master->id) : 0;
+        for (const auto& ch : m_channels)
+            if (ch && channelSelectionKey(static_cast<int32_t>(ch->id)) == key) return static_cast<int32_t>(ch->id);
+        return -1;
+    };
+    int32_t pick = channelFor(active->primary);
+    for (size_t i = 0; pick < 0 && i < active->ids.size(); ++i) pick = channelFor(active->ids[i]);
+    m_selectedChannelId = pick;
 }
 
 } // namespace Aestra

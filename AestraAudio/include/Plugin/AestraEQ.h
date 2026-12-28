@@ -5,8 +5,10 @@
 #pragma once
 
 #include "RealtimeThreadGuard.h"
+#include "Plugin/AnalyzerDemand.h"
 #include "Plugin/InternalPluginBase.h"
 #include "Plugin/PluginHost.h"
+#include "Plugin/EQBandValues.h"
 #include "Plugin/EQFilters.h"
 #include "Plugin/ParamTextBuiltins.h"
 #include <algorithm>
@@ -16,6 +18,7 @@
 #include <cstring>
 #include <memory>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace Aestra {
@@ -97,7 +100,7 @@ static_assert(sizeof(EQStateBlob) == sizeof(uint32_t) * 3 + sizeof(EQKeyedParam)
 // Aestra EQ V1 — 6-band fixed-type parametric equalizer
 // ============================================================================
 
-class AestraEQ : public InternalPluginBase {
+class AestraEQ : public InternalPluginBase, public IValuesBesideParameters {
 public:
     static constexpr uint32_t kNumBands = 8;         // Legacy state/editor compatibility count
     static constexpr uint32_t kV1BandCount = 6;      // V1 public band count
@@ -350,6 +353,7 @@ public:
         snapDynamicBandSmoothing();
         snapBandTypes();
         m_fadesPrimed = false;
+        m_outputGainFrom.fill(-1000.0f); // start at the gain it is set to, not the one it last played
         for (auto& fade : m_bandFades) fade.remaining = 0;
         rebuildAllCoefficients();
         return true;
@@ -372,21 +376,17 @@ public:
             return;
         }
 
-        if (!m_active.load(std::memory_order_relaxed)) {
+        const bool analyze = m_analyzerDemand.take(numFrames); // only while an editor is reading it
+        if (m_analyzerDemand.resumed()) discardOpenAnalyzerWindows();
+
+        if (!m_active.load(std::memory_order_relaxed) || isBypassed()) {
             copyOrSilence(inputs, outputs, numInputChannels, numOutputChannels, numFrames);
-            publishAnalyzerFrame(AnalyzerSource::Pre, inputs, numInputChannels, numFrames);
-            publishAnalyzerFrame(AnalyzerSource::Post, outputs, std::min(numInputChannels, numOutputChannels), numFrames);
+            if (analyze) publishAnalyzerFrame(AnalyzerSource::Pre, inputs, numInputChannels, numFrames);
+            if (analyze) publishAnalyzerFrame(AnalyzerSource::Post, outputs, std::min(numInputChannels, numOutputChannels), numFrames);
             return;
         }
 
-        if (isBypassed()) {
-            copyOrSilence(inputs, outputs, numInputChannels, numOutputChannels, numFrames);
-            publishAnalyzerFrame(AnalyzerSource::Pre, inputs, numInputChannels, numFrames);
-            publishAnalyzerFrame(AnalyzerSource::Post, outputs, std::min(numInputChannels, numOutputChannels), numFrames);
-            return;
-        }
-
-        publishAnalyzerFrame(AnalyzerSource::Pre, inputs, numInputChannels, numFrames);
+        if (analyze) publishAnalyzerFrame(AnalyzerSource::Pre, inputs, numInputChannels, numFrames);
 
         constexpr uint32_t kSupportedProcessChannels = 2;
         const uint32_t channels = std::min(numOutputChannels, kSupportedProcessChannels);
@@ -421,13 +421,13 @@ public:
             const uint32_t blockFrames = blockEnd - sampleOffset;
 
             const int32_t soloBand = activeSoloBand();
-            if (soloBand != m_runtimeSoloBand) {
-                m_runtimeSoloBand = soloBand;
-            }
+            m_runtimeSoloBand = soloBand;
 
             const bool dynamicPending =
                 updateDynamicEnvelopes(outputs, channelHasInput, channels, sampleOffset, blockFrames, soloBand);
-            const bool smoothingPending = smoothParametersAndCheckPending(smoothCoeff);
+            // A piece shorter than a block moves only its share, or it would run ahead at loop ends and automation points.
+            const bool smoothingPending = smoothParametersAndCheckPending(
+                blockFrames == kBlockSize ? smoothCoeff : 1.0f - std::pow(1.0f - smoothCoeff, static_cast<float>(blockFrames) / kBlockSize));
             if (m_filtersDirty.exchange(false, std::memory_order_acq_rel) || smoothingPending || dynamicPending) {
                 rebuildAllCoefficients();
             }
@@ -454,13 +454,13 @@ public:
 
             for (uint32_t ch = 0; ch < channels; ++ch) {
                 if (!channelHasInput[ch] || !outputs[ch]) continue;
-                applyOutputStage(outputs[ch] + sampleOffset, blockFrames);
+                applyOutputStage(outputs[ch] + sampleOffset, blockFrames, m_outputGainFrom[ch]);
             }
 
             sampleOffset = blockEnd;
         }
 
-        publishAnalyzerFrame(AnalyzerSource::Post, outputs, channels, numFrames);
+        if (analyze) publishAnalyzerFrame(AnalyzerSource::Post, outputs, channels, numFrames);
     }
 
     // ---- Parameters (normalized 0-1) ----
@@ -713,11 +713,10 @@ bool loadState(const std::vector<uint8_t>& state) {
         return true;
     }
 
+    std::vector<float> valuesBesideParameters() const override { return EQBandValues::read(*this); }
+    void setValuesBesideParameters(const std::vector<float>& values) override { EQBandValues::write(*this, values); }
 
-    bool hasEditor() const { return true; }
-    bool openEditor(void*) { return false; }
-    void closeEditor() {}
-    bool isEditorOpen() const { return false; }
+    bool hasEditor() const { return true; } bool openEditor(void*) { return false; } void closeEditor() {} bool isEditorOpen() const { return false; }
     std::pair<int, int> getEditorSize() const { return {800, 600}; }
     bool resizeEditor(int, int) { return false; }
 
@@ -784,6 +783,7 @@ bool loadState(const std::vector<uint8_t>& state) {
                            uint64_t* outSerial = nullptr,
                            AnalyzerSource source = AnalyzerSource::Post,
                            StereoMode mode = StereoMode::Stereo) const {
+        m_analyzerDemand.ask();
         const uint32_t sourceIdx = analyzerSourceIndex(source);
         const uint32_t modeIdx = analyzerStereoModeIndex(mode);
         const uint64_t serial = m_publishedAnalyzerSerial[sourceIdx][modeIdx].load(std::memory_order_acquire);
@@ -806,39 +806,6 @@ bool loadState(const std::vector<uint8_t>& state) {
     bool isCrashed() const { return false; }
 
     void setInfo(const PluginInfo& info) { m_info = info; }
-
-    // Legacy accessors for editor compatibility
-    uint32_t getLegacyParameterCount() const { return kLegacyParamCount; }
-
-    float getLegacyParameter(uint32_t id) const {
-        if (id >= kLegacyParamCount) return 0.0f;
-        const uint32_t band = id / kLegacyBandStride;
-        const uint32_t sub = id % kLegacyBandStride;
-        if (band < kV1BandCount) {
-            switch (sub) {
-            case 0: return getParameter(bandV1EnableId(band));
-            case 1: return 0.0f;
-            case 2: return getParameter(bandV1FreqId(band));
-            case 3: return getParameter(bandV1GainId(band));
-            case 4: return getParameter(bandV1QId(band));
-            }
-        }
-        return 0.5f;
-    }
-
-    void setLegacyParameter(uint32_t id, float value) {
-        const uint32_t band = id / kLegacyBandStride;
-        const uint32_t sub = id % kLegacyBandStride;
-        if (band < kV1BandCount) {
-            switch (sub) {
-            case 0: setParameter(bandV1EnableId(band), value); break;
-            case 2: setParameter(bandV1FreqId(band), value); break;
-            case 3: setParameter(bandV1GainId(band), value); break;
-            case 4: setParameter(bandV1QId(band), value); break;
-            default: break;
-            }
-        }
-    }
 
     uint32_t getDynamicBandSlotCount() const { return kMaxDynamicBands; }
 
@@ -1141,7 +1108,7 @@ private:
     }
 
     void computeSmoothingCoeff() {
-        const float coeff = 1.0f - std::exp(-1.0f / std::max(1.0f, static_cast<float>(m_sampleRate) * 0.005f));
+        const float coeff = 1.0f - std::exp(-static_cast<float>(kBlockSize) / std::max(1.0f, static_cast<float>(m_sampleRate) * 0.005f)); // one step per kBlockSize samples
         m_smoothingCoeff.store(coeff, std::memory_order_relaxed);
     }
 
@@ -1849,6 +1816,10 @@ private:
             }
 
             const float current = m_dynamicEnvelopeAmounts[band];
+            if (targetAmount == 0.0f && current == 0.0f) { // at rest, as most slots are: the maths below gives 0
+                m_dynamicEnvelopeMeters[band].store(0.0f, std::memory_order_relaxed);
+                continue;
+            }
             const float norm = targetAmount > current
                                    ? m_dynamicBandAttacks[band].load(std::memory_order_relaxed)
                                    : m_dynamicBandReleases[band].load(std::memory_order_relaxed);
@@ -1879,7 +1850,8 @@ private:
                 continue;
             }
             float current = m_smoothed[i].load(std::memory_order_relaxed);
-            current += (target - current) * coeff;
+            const bool slope = i == kParamHPFSlope || i == kParamLPFSlope; // a list: each step crossfades, so take them slowly
+            current += (target - current) * (slope ? coeff / static_cast<float>(kBlockSize) : coeff);
             m_smoothed[i].store(current, std::memory_order_relaxed);
             changed = changed || (parameterAffectsFilters(i) && std::abs(target - current) > 1.0e-4f);
         }
@@ -1888,11 +1860,10 @@ private:
                 snapDynamicBandSmoothing(slot);
                 continue;
             }
-            changed = smoothDynamicBandValue(m_dynamicBandFreqs[slot], m_smoothedDynamicBandFreqs[slot], coeff) ||
-                      changed;
-            changed = smoothDynamicBandValue(m_dynamicBandGains[slot], m_smoothedDynamicBandGains[slot], coeff) ||
-                      changed;
-            changed = smoothDynamicBandValue(m_dynamicBandQs[slot], m_smoothedDynamicBandQs[slot], coeff) || changed;
+            const float qCoeff = slotUsesSlope(slot) ? coeff / static_cast<float>(kBlockSize) : coeff; // slowly, as above
+            changed |= smoothDynamicBandValue(m_dynamicBandFreqs[slot], m_smoothedDynamicBandFreqs[slot], coeff);
+            changed |= smoothDynamicBandValue(m_dynamicBandGains[slot], m_smoothedDynamicBandGains[slot], coeff);
+            changed |= smoothDynamicBandValue(m_dynamicBandQs[slot], m_smoothedDynamicBandQs[slot], qCoeff);
         }
         return changed;
     }
@@ -1907,15 +1878,20 @@ private:
         return std::abs(target - current) > 1.0e-4f;
     }
 
-    void applyOutputStage(float* buffer, uint32_t numFrames) const {
+    // Glides from @p from, the gain this channel ended its last block on: a step per block was heard as stairs.
+    void applyOutputStage(float* buffer, uint32_t numFrames, float& from) {
         if (!buffer || numFrames == 0) return;
-        float gain = outputGainToLinear(m_smoothed[kParamOutputGain].load(std::memory_order_relaxed));
-        if (m_smoothed[kParamPolarityInvert].load(std::memory_order_relaxed) > 0.5f) {
-            gain = -gain;
+        const float gainNorm = m_smoothed[kParamOutputGain].load(std::memory_order_relaxed);
+        if (gainNorm != m_outputGainNorm) {
+            m_outputGainNorm = gainNorm;
+            m_outputGainLinear = outputGainToLinear(gainNorm);
         }
-        for (uint32_t i = 0; i < numFrames; ++i) {
-            buffer[i] = sanitizeSample(buffer[i] * gain);
-        }
+        float gain = m_outputGainLinear;
+        if (m_smoothed[kParamPolarityInvert].load(std::memory_order_relaxed) > 0.5f) gain = -gain;
+        if (from < -999.0f) from = gain;
+        const float step = (gain - from) / static_cast<float>(numFrames);
+        for (uint32_t i = 0; i < numFrames; ++i) buffer[i] = sanitizeSample(buffer[i] * (gain - step * static_cast<float>(numFrames - 1 - i)));
+        from = gain;
     }
 
     // One band's filter chain over one buffer. `filters` points at that channel slot's kMaxFilterStages stages.
@@ -2123,18 +2099,16 @@ private:
             setDynamicDetectorCoefficients(band, detectorType, detectorFreqNorm, detectorQNorm,
                                            dynamicDetectorEnabled && !soloAudition);
 
-            if (!m_runtimeBandEnabled[band] ||
-                m_runtimeBandTypes[band] != type ||
-                m_runtimeBandStages[band] != stages ||
-                m_runtimeBandModes[band] != slotStereoMode(band) ||
-                m_runtimeBandSoloAudition[band] != soloAudition) {
+            // 6 and 12 dB/oct are one stage each but not the same filter: without telling them apart the change clicked.
+            const bool firstOrderCut = !soloAudition && slotUsesSlope(band) && slopeUsesFirstOrderStage(slopeNorm);
+            const uint32_t structure = firstOrderCut ? kMaxFilterStages + 1u : stages;
+            if (!m_runtimeBandEnabled[band] || m_runtimeBandTypes[band] != type || m_runtimeBandStages[band] != structure ||
+                m_runtimeBandModes[band] != slotStereoMode(band) || m_runtimeBandSoloAudition[band] != soloAudition) {
                 beginBandFade(band);
                 resetBandFilterStates(band);
             }
             m_bandStages[band].store(stages, std::memory_order_relaxed);
             const StereoMode mode = slotStereoMode(band);
-
-            const bool firstOrderCut = !soloAudition && slotUsesSlope(band) && slopeUsesFirstOrderStage(slopeNorm);
 
             for (uint32_t ch = 0; ch < 2; ++ch) {
                 const uint32_t stageBase = filterStageBase(ch, band);
@@ -2159,7 +2133,7 @@ private:
             }
             m_runtimeBandEnabled[band] = true;
             m_runtimeBandTypes[band] = type;
-            m_runtimeBandStages[band] = stages;
+            m_runtimeBandStages[band] = structure;
             m_runtimeBandModes[band] = mode;
             m_runtimeBandSoloAudition[band] = soloAudition;
         }
@@ -2226,6 +2200,11 @@ private:
         }
     }
 
+    void discardOpenAnalyzerWindows() {
+        for (uint32_t s = 0; s < kAnalyzerSourceCount; ++s)
+            for (uint32_t m = 0; m < kAnalyzerStereoModeCount; ++m) m_analyzerDiscard[s][m] = m_analyzerWritePos[s][m] != 0;
+    }
+
     void publishAnalyzerFrame(AnalyzerSource source, const float* const* buffers, uint32_t numChannels, uint32_t numFrames) {
         if (numChannels == 0 || !buffers) return;
 
@@ -2252,11 +2231,12 @@ private:
                 if (m_analyzerWritePos[sourceIdx][mode] >= kAnalyzerWindowSize) {
                     m_analyzerPageSerial[sourceIdx][mode][m_analyzerWritePage[sourceIdx][mode]].fetch_add(
                         1, std::memory_order_release);
+                    m_analyzerWritePos[sourceIdx][mode] = 0;
+                    if (std::exchange(m_analyzerDiscard[sourceIdx][mode], false)) continue;
                     m_publishedAnalyzerPage[sourceIdx][mode].store(m_analyzerWritePage[sourceIdx][mode],
                                                                    std::memory_order_release);
                     m_publishedAnalyzerSerial[sourceIdx][mode].fetch_add(1, std::memory_order_release);
                     m_analyzerWritePage[sourceIdx][mode] = 1u - m_analyzerWritePage[sourceIdx][mode];
-                    m_analyzerWritePos[sourceIdx][mode] = 0;
                 }
             }
         }
@@ -2335,6 +2315,10 @@ private:
         m_analyzerPageSerial{};
     std::array<std::array<uint32_t, kAnalyzerStereoModeCount>, kAnalyzerSourceCount> m_analyzerWritePage{};
     std::array<std::array<uint32_t, kAnalyzerStereoModeCount>, kAnalyzerSourceCount> m_analyzerWritePos{};
+    std::array<std::array<bool, kAnalyzerStereoModeCount>, kAnalyzerSourceCount> m_analyzerDiscard{};
+    AnalyzerDemand m_analyzerDemand;
+    float m_outputGainNorm = -1.0f, m_outputGainLinear = 1.0f; ///< applyOutputStage: the last gain, already worked out
+    std::array<float, 2> m_outputGainFrom{-1000.0f, -1000.0f}; ///< per channel; -1000: nothing played yet
 };
 
 } // namespace Plugins

@@ -3,7 +3,10 @@
 
 #include "ArsenalRackLayout.h"
 #include "ArsenalKit.h"
+#include "ArsenalArrivals.h"
 #include "AestraFileDialog.h"
+#include "../Core/SelectionModel.h"
+#include "../Settings/InAppFilePicker.h"
 #include "../AestraUI/Widgets/NUIPianoRollWidgets.h"
 #include "ArsenalRowLanes.h"
 #include "ArsenalSceneStrip.h"
@@ -36,10 +39,13 @@ public:
     ~ArsenalPanel() override;
 
     /** @brief Render the Arsenal panel and unit rows. */
-    void onRender(AestraUI::NUIRenderer& renderer) override;
+    void renderContent(AestraUI::NUIRenderer& renderer) override; // inside the panel motion (WindowPanel::onRender)
     /** @brief Drag-hover ghost: dashed "new unit" outline while dragging a
      *  sample over empty Arsenal space. */
     void renderDragPreview(AestraUI::NUIRenderer& renderer);
+    /// A sound is on its way into @p unitId, and how that ended (the row shows it while it loads and as it lands).
+    void noteUnitLoading(UnitID unitId) { m_arrivals.loading(unitId); repaint(); }
+    void noteUnitLoaded(UnitID unitId, bool ok) { m_arrivals.loaded(unitId, ok); repaint(); }
     /** @brief Relayout the panel after a resize. */
     void onResize(int width, int height) override;
     /** @brief Advance Arsenal playback state and UI sync. */
@@ -58,6 +64,8 @@ public:
     void onDragLeave() override;
     /** @brief Commit a drop operation onto the Arsenal panel. */
     AestraUI::DropResult onDrop(const AestraUI::DragData& data, const AestraUI::NUIPoint& position) override;
+    /// Over no row: every further sound gets a row of its own, never the place of the one before it.
+    std::optional<AestraUI::DropResult> onDropAnother(const AestraUI::DragData& data, const AestraUI::NUIPoint&, int) override { return onDrop(data, {-1.0f, -1.0f}); }
     /** @brief Get the drop target bounds for the Arsenal panel. */
     AestraUI::NUIRect getDropBounds() const override;
     /** @brief Register the panel and current rows for lifecycle-scoped drag/drop. */
@@ -68,13 +76,9 @@ public:
     /** @brief Rebuild the UI rows from the current UnitManager state. */
     void refreshUnits();
     /// File > New Project: the project was emptied; recreate Pattern 1 and Sampler 1 and drop selections.
-    void resetToDefault() {
-        m_selectedUnitId = m_selectionUnitId = 0;
-        m_selectedSteps.clear();
-        ensureDefaultPattern();
-        if (m_trackManager) ensureDefaultUnit();
-        refreshUnits();
-    }
+    void resetToDefault();
+    /// The one selection model (Selection System Spec 2.1). Null restores the panel's own model.
+    void setSelectionModel(SelectionModel* model);
     
     /** @brief Bind the pattern browser used for bidirectional pattern sync. */
     void setPatternBrowser(class PatternBrowserPanel* browser) { m_patternBrowser = browser; }
@@ -92,10 +96,16 @@ public:
     /** @brief Get the visible step count for Arsenal rows. */
     int getStepCount() const { return m_stepCount; }
     
-    /** @brief Copy notes from the selected unit into the local clipboard. */
+    /** @brief Copy the selected unit's pads in the open pattern. */
     void copySelectedPattern();
-    /** @brief Paste clipboard notes into the selected unit. */
+    /** @brief Give the selected unit the copied pads. Pads it already has are replaced, and asked about first. */
     void pastePattern();
+    void setOnConfirmPaste(ConfirmDialogRequest callback) { m_onConfirmPaste = std::move(callback); }
+    /// The Ctrl keys the panel answers when no text field is being typed in.
+    static bool takesCtrlKey(::AestraUI::NUIKeyCode key) {
+        return key == ::AestraUI::NUIKeyCode::A || key == ::AestraUI::NUIKeyCode::C || key == ::AestraUI::NUIKeyCode::V ||
+               key == ::AestraUI::NUIKeyCode::D;
+    }
     
     /** @brief Set the callback used to open a unit editor. */
     void setOnRequestEditor(std::function<void(UnitID)> cb) { m_onRequestEditor = cb; }
@@ -105,6 +115,8 @@ public:
     void setOnRequestLoadSample(std::function<void(UnitID)> cb) { m_onRequestLoadSample = cb; }
     /// A pad on this row was pressed and released (the "no sound yet" notice asks whether the unit is silent).
     void setOnStepGestureEnd(std::function<void(UnitID)> cb) { m_onStepGestureEnd = std::move(cb); }
+    /// "Restart" was pressed on a unit whose plugin crashed.
+    void setOnRestartPlugin(std::function<void(UnitID)> cb) { m_onRestartPlugin = std::move(cb); }
     /// A unit was just added with "+ Add a sound" (the app hands the keys to the Arsenal so F2 and Delete act on it).
     void setOnUnitAdded(std::function<void(UnitID)> cb) { m_onUnitAdded = std::move(cb); }
     /// True when the unit makes no sound yet (ArsenalEmptyNotice.h defines "empty" per unit type).
@@ -118,6 +130,9 @@ public:
     /// A window-space rectangle (a toast) the list must not run under: the list's bottom edge rises above it and the
     /// list scrolls to stay clear. An empty rectangle releases it.
     void setKeepClear(const AestraUI::NUIRect& rect);
+    /// Every frame: redraws the panel while the playhead moves, and once more when it stops. Redrawing always kept the
+    /// whole window drawing at full speed for as long as the Arsenal was open.
+    void followTransport();
     float bottomInset() const { return m_bottomInset; }
     /** @brief Set the callback used to open the sample editor. */
     void setOnRequestSampleEditor(std::function<void(UnitID)> cb) { m_onRequestSampleEditor = cb; }
@@ -132,9 +147,11 @@ public:
     /// Sound sets (V81-AR2): the collections a row's drawer can walk, a collection's members, and a unit's choice.
     void setSoundSetProviders(std::function<std::vector<std::string>()> names, std::function<std::vector<std::string>(const std::string&)> members,
                               std::function<void(UnitID, const std::string&)> chosen) { m_lanes.setSoundSetProviders(std::move(names), std::move(members), std::move(chosen)); }
+    /// Also handed a MIDI file: its notes go to that unit, or with unit 0 (dropped on the floor) to the one being edited.
     void setOnSampleDroppedToUnit(std::function<void(UnitID, const std::string&)> cb) { m_onSampleDroppedToUnit = cb; }
     /** @brief Open a selected kit folder in the File Browser without creating Arsenal state. */
-    void setOnKitFolderSelected(std::function<void(const std::string&)> cb) { m_onKitFolderSelected = std::move(cb); }
+    /// Browse a folder chose a folder of sounds (@p folder true) or one sound to load into @p unit (ArsenalPanelKit.cpp).
+    void setOnLoadIntoUnit(std::function<void(UnitID, const std::string&, bool folder)> cb) { m_onLoadIntoUnit = std::move(cb); }
     /// A short line for the user after an action (a bus created): the app shows it as a toast.
     void setOnNotify(std::function<void(const std::string&)> cb) { m_onNotify = std::move(cb); }
     /** @brief Set the callback fired when unit selection changes. */
@@ -153,7 +170,7 @@ public:
     void setOnPlaceInTimeline(std::function<void(PatternID)> cb) { m_onPlaceInTimeline = std::move(cb); }
     void setOnActivePatternChanged(std::function<void(PatternID)> cb) { m_onActivePatternChanged = std::move(cb); }
     /** @brief Get the currently selected unit identifier. */
-    UnitID getSelectedUnitId() const { return m_selectedUnitId; }
+    UnitID getSelectedUnitId() const;
 
     void setOnPreferredHeightChanged(std::function<void(float)> callback) {
         m_onPreferredHeightChanged = std::move(callback);
@@ -189,15 +206,19 @@ private:
     bool m_isDragging = false;
     UnitID m_draggedUnitId = 0;
     int m_dropTargetIndex = -1;
+    float m_dropLineY = 0.0f; ///< the insert line under a dragged row, from the rack's top
+    Aestra::ArsenalArrivals m_arrivals; ///< rows loading a sound or just given one
     
+    double m_drawnPosition = -1.0; ///< followTransport: where the playhead was, and whether it was playing
+    bool m_drawnPlaying = false;
+
     // Layout & Scrolling
     float m_scrollY = 0.0f;
     float m_targetScrollY = 0.0f;
     float m_gridScrollX = 0.0f; // Shared horizontal step-grid scroll (header + all rows)
     bool m_gridFollowSuspended = false; // User scrolled away while playing; stop chasing them
-    // Drag-hover ghost state (sample over empty Arsenal space → new-unit outline)
+    // A sample held over open Arsenal floor: the row it would make
     bool m_dragPreviewActive = false;
-    AestraUI::NUIPoint m_dragPreviewPos;
     std::string m_dragPreviewName;
     bool m_fitToWidth = true; // Fit whole loop to width vs readable-min + scroll
     int m_stepCount = 16; // Default step count
@@ -212,7 +233,7 @@ private:
     void followGridPlayhead(); // Keep the playing bar in view unless the user scrolled away
     
     // Pattern Progress Visualization
-    static constexpr float COMMAND_HEADER_HEIGHT = 64.0f;
+    static constexpr float COMMAND_HEADER_HEIGHT = 52.0f;
     static constexpr float PROGRESS_HEADER_HEIGHT = 34.0f;
     void drawProgressHeader(AestraUI::NUIRenderer& renderer, const AestraUI::NUIRect& bounds);
     void drawCommandHeader(AestraUI::NUIRenderer& renderer);
@@ -221,15 +242,16 @@ private:
     // Progress-header scrubbing helpers (#831).
     double headerLengthBeats() const;
     std::pair<float, float> gridSpan() const; ///< the pads' left edge and width, from the rows
-    double calculatePlayheadBeat(); ///< the playhead in grid beats (steps at 0.25), looping over the pattern; -1 outside pattern mode
+    double calculatePlayheadBeat(); ///< pattern-local playhead beat; -1 when none applies (see ArsenalPlayhead.h)
     int computeLoopStepCount() const; // Steps spanning the full active-pattern loop (4/beat)
     int beatsPerBar() const; // Time-signature numerator from the timeline clock
     void adjustPatternBars(int deltaBars);
     void adjustPatternSteps(int deltaBars);
     void createUnitOfType(UnitType type, const std::string& nameOverride = {});
-    void loadKitFromFolder(const std::string& folder); ///< selecting a kit opens it in the File Browser; it creates no units
+    void openKitPicker();                              ///< Browse a folder: Aestra's picker, saying which sampler it loads into
+    void loadKitFromFolder(const std::string& picked); ///< the picker's answer: a folder or one sound, into a sampler (asks before replacing)
+    Aestra::KitFolderLoad::Target kitTarget() const;   ///< which sampler Browse a folder loads into now
     Aestra::PendingFileDialog m_kitPicker; ///< "Choose a folder" runs off the UI thread, so the app never stops responding
-    void drawUnitTypePicker(AestraUI::NUIRenderer& renderer);
 
     // Pattern Management (driven by Pattern Browser)
     PatternID m_activePatternID{}; // The pattern being edited
@@ -243,18 +265,41 @@ private:
         UnitID sourceUnitId;
     };
     std::optional<PatternClipboard> m_clipboard;
-    UnitID m_selectedUnitId = 0; // Primary selected unit for editing/copy/paste
-    std::vector<UnitID> m_selectedUnitIds; // Desktop-style multi-selection
     UnitID m_unitSelectionAnchor = 0;
-    std::vector<uint64_t> m_selectedPatternIds; // Desktop-style pattern multi-selection
     uint64_t m_patternSelectionAnchor = 0;
     enum class SelectionKind { None, Units, Patterns };
-    SelectionKind m_selectionKind{SelectionKind::None};
-    UnitID m_selectionUnitId = 0; // Unit owning the current step selection (survives row rebuilds)
-    std::vector<int> m_selectedSteps; // Selected step indices for m_selectionUnitId
     ConfirmDialogRequest m_onConfirmDelete;
+    ConfirmDialogRequest m_onConfirmPaste;
+    void replaceUnitNotes(PatternID patternId, UnitID unitId, const std::vector<MidiNote>& notes);
 
-    void onAddUnit();
+    // Selection System: the model owns what is selected; rows and scenes only mirror it.
+    SelectionModel m_localSelection;
+    SelectionModel* m_selectionModel{&m_localSelection};
+    Subscription m_selectionSub;
+    UnitID m_notifiedUnit{0};
+    void onSelectionChanged(const SelectionChange& change);
+    bool ownsSelectionSurface(SelectionSurface surface) const;
+    const std::vector<uint64_t>& selectedUnitIds() const;
+    const std::vector<uint64_t>& selectedPatternIds() const;
+    UnitID primaryUnit() const;
+    UnitID stepOwner() const;
+    UnitID editingUnitId() const;
+    std::vector<int> selectedSteps(UnitID unitId) const;
+    SelectionKind selectionKind() const;
+    void selectUnits(const std::vector<uint64_t>& ids, Reason reason);
+    void selectPatterns(const std::vector<uint64_t>& ids, Reason reason);
+    void recordStepSelection(UnitID unitId, const std::vector<int>& steps);
+    void pruneSelection();
+    void syncFromSelection();
+    std::vector<UnitID> selectionContextUnits() const;
+    static uint64_t stepSelectionId(UnitID unitId, int step);
+    static bool decodeStepSelectionId(uint64_t id, UnitID& unitId, int& step);
+
+    /// Copy the selected units, or only @p clicked when it is not one of them. One undo step; the copies are selected.
+    void duplicateUnits(UnitID clicked, bool withNotes = false);
+    void showControlHints(const ::AestraUI::NUIMouseEvent& event); ///< ArsenalPanelScenes.cpp
+    /// Ctrl+D: the selected steps when a row has some, else the selected units.
+    bool duplicateSelection(const ::AestraUI::NUIKeyEvent& event);
     bool removeSelectedUnit();
     bool removeSelectedUnits();
     bool removeSelectedPatterns();
@@ -276,6 +321,7 @@ private:
     std::function<void(PatternID, UnitID)> m_onRequestPatternEditor;
     std::function<void(UnitID)> m_onRequestLoadSample;
     std::function<void(UnitID)> m_onStepGestureEnd;
+    std::function<void(UnitID)> m_onRestartPlugin;
     std::function<void(UnitID)> m_onUnitAdded;
     float m_bottomInset = 0.0f;
     AestraUI::NUIRect m_keepClear{};
@@ -286,7 +332,13 @@ private:
     std::function<AestraUI::PluginLoadResult(UnitID, const std::string&)> m_onPluginDroppedToUnit;
     std::function<void(const std::string&)> m_onNotify;
     std::function<void(UnitID, const std::string&)> m_onSampleDroppedToUnit;
-    std::function<void(const std::string&)> m_onKitFolderSelected;
+    AestraUI::DropResult dropMidiFile(const AestraUI::DragData& data) {
+        AestraUI::DropResult result;
+        result.accepted = m_onSampleDroppedToUnit && !data.filePath.empty();
+        if (result.accepted) m_onSampleDroppedToUnit(0, data.filePath);
+        return result;
+    }
+    std::function<void(UnitID, const std::string&, bool)> m_onLoadIntoUnit;
     std::function<void(UnitID)> m_onSelectedUnitChanged;
     std::function<void(double beat, bool active)> m_onPositionScrubbed;
     std::shared_ptr<AestraUI::PianoRollRuler> m_ruler; ///< the bar ruler the piano roll uses (numbers, ticks, playhead marker, scrub)
@@ -296,7 +348,6 @@ private:
     std::function<void(PatternID)> m_onActivePatternChanged;
     std::function<void(PatternID)> m_onPlaceInTimeline;
     bool m_dropTargetRegistered = false;
-    bool m_showUnitTypePicker = false;
     AestraUI::NUIRect m_addUnitButtonRect{};
     AestraUI::NUIRect m_fitToggleRect{};
     AestraUI::NUIRect m_fitModeRect{};
@@ -308,7 +359,7 @@ private:
     AestraUI::NUIRect m_commandHeaderRect{};
     AestraUI::NUIRect m_progressHeaderRect{};
     AestraUI::NUIRect m_listViewportRect{}; // Visible area for unit rows (scroll clip + hit-test)
-    AestraUI::NUIRect m_unitTypePickerRect{};
+    std::shared_ptr<AestraUI::NUIContextMenu> m_addSoundMenu; ///< "+ Add a sound": what kind
     AestraUI::NUIRect m_barsDecrementRect{};
     AestraUI::NUIRect m_barsValueRect{};
     AestraUI::NUIRect m_barsIncrementRect{};

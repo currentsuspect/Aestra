@@ -12,6 +12,7 @@
 #include "Plugin/SamplerPlugin.h"
 
 #include <cassert>
+#include <chrono>
 #include <cmath>
 #include <cstdint>
 #include <filesystem>
@@ -328,7 +329,7 @@ void testArsenalDefaultPatternRebindsAfterLoad() {
 }
 
 void testSoundSetNameRoundTrips() {
-    std::cout << "[TEST] A unit's sound set name survives save and load, and an old project has none..." << std::endl;
+    std::cout << "[TEST] A unit's sound set name and kit folder survive save and load, and an old project has neither..." << std::endl;
 
     const Aestra::Tests::ScopedTempDirectory testDirScope{"ProjectRoundTripIntegrity"};
     const auto project = testDirScope.path() / "project.aes";
@@ -337,7 +338,7 @@ void testSoundSetNameRoundTrips() {
         "version": 1, "tempo": 120.0, "playhead": 0.0, "sources": [], "patterns": [], "lanes": [],
         "arsenal": {"units": [
           {"id": 3, "name": "Hat", "enabled": true, "targetMixerRoute": -1, "color": "4286611584", "soundSet": "Trap hats",
-           "audioClipPath": "", "defaultPatternId": 0, "group": {"id": 2, "name": "Drums"}, "type": {"id": 1, "name": "Sampler"}},
+           "soundFolder": "/kits/808 Pack", "audioClipPath": "", "defaultPatternId": 0, "group": {"id": 2, "name": "Drums"}, "type": {"id": 1, "name": "Sampler"}},
           {"id": 4, "name": "Kick", "enabled": true, "targetMixerRoute": -1, "color": "4286611584",
            "audioClipPath": "", "defaultPatternId": 0, "group": {"id": 2, "name": "Drums"}, "type": {"id": 1, "name": "Sampler"}}]}
     })";
@@ -345,12 +346,16 @@ void testSoundSetNameRoundTrips() {
     assert(ProjectSerializer::load(project.string(), tm).ok);
     assert(tm->getUnitManager().getUnit(3) && tm->getUnitManager().getUnit(3)->soundSet == "Trap hats");
     assert(tm->getUnitManager().getUnit(4) && tm->getUnitManager().getUnit(4)->soundSet.empty()); // a project without the field has no set
+    assert(tm->getUnitManager().getUnit(3)->soundFolder == "/kits/808 Pack"); // the kit folder loaded with Browse a folder
+    assert(tm->getUnitManager().getUnit(4)->soundFolder.empty());              // an old project has none
 
     assert(ProjectSerializer::save(resaved.string(), tm, 120.0, 0.0));
     auto tm2 = std::make_shared<Aestra::Audio::TrackManager>();
     assert(ProjectSerializer::load(resaved.string(), tm2).ok);
     assert(tm2->getUnitManager().getUnit(3) && tm2->getUnitManager().getUnit(3)->soundSet == "Trap hats");
     assert(tm2->getUnitManager().getUnit(4) && tm2->getUnitManager().getUnit(4)->soundSet.empty());
+    assert(tm2->getUnitManager().getUnit(3)->soundFolder == "/kits/808 Pack");
+    assert(tm2->getUnitManager().getUnit(4)->soundFolder.empty());
 }
 
 void testNoteExpressionRoundTrips() {
@@ -1029,6 +1034,107 @@ void testSamplerSettingsSurviveAbsoluteSamplePath() {
     std::cout << "[PASS] Sampler settings survive the absolute sample path every save writes (#998)" << std::endl;
 }
 
+void testWrittenProjectVerifiesAndCorruptionIsRejected() {
+    const Aestra::Tests::ScopedTempDirectory dir{"SaveVerify"};
+    auto tm = std::make_shared<Aestra::Audio::TrackManager>();
+    const std::filesystem::path project = dir.path() / "verify.aes";
+    assert(ProjectSerializer::save(project.string(), tm, 120.0, 0.0));
+    assert(ProjectSerializer::verifyWrittenProject(project.string()));
+
+    std::ifstream in(project, std::ios::binary);
+    std::string contents((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    in.close();
+    const std::string goodContents = contents;
+    const size_t hashAt = contents.find("\"hash\": \"");
+    assert(hashAt != std::string::npos);
+    char& hashChar = contents[hashAt + 9];
+    hashChar = hashChar == '0' ? '1' : '0';
+
+    const std::filesystem::path corrupted = dir.path() / "corrupted.aes";
+    {
+        std::ofstream out(corrupted, std::ios::binary);
+        out << contents;
+    }
+    assert(!ProjectSerializer::verifyWrittenProject(corrupted.string()));
+
+    const std::filesystem::path truncated = dir.path() / "truncated.aes";
+    {
+        std::ofstream out(truncated, std::ios::binary);
+        out << contents.substr(0, contents.size() / 2);
+    }
+    assert(!ProjectSerializer::verifyWrittenProject(truncated.string()));
+    assert(!ProjectSerializer::verifyWrittenProject((dir.path() / "missing.aes").string()));
+
+    const std::filesystem::path trailing = dir.path() / "trailing.aes";
+    {
+        std::ofstream out(trailing, std::ios::binary);
+        out << goodContents << "\n{}";
+    }
+    assert(!ProjectSerializer::verifyWrittenProject(trailing.string()));
+
+    const std::filesystem::path padded = dir.path() / "padded.aes";
+    {
+        std::ofstream out(padded, std::ios::binary);
+        out << goodContents << "\n  ";
+    }
+    assert(ProjectSerializer::verifyWrittenProject(padded.string()));
+    std::cout << "[PASS] written project verifies and corruption is rejected (#1350)" << std::endl;
+}
+
+void testSaveRejectsStructurallyInvalidProject() {
+    const Aestra::Tests::ScopedTempDirectory dir{"SaveVerifyStructure"};
+    auto tm = std::make_shared<Aestra::Audio::TrackManager>();
+    // A very long name is stored shortened, so it never costs anyone their save.
+    const auto lane = tm->getPlaylistModel().createLane(std::string(4097, 'x'));
+    const std::filesystem::path named = dir.path() / "longname.aes";
+    assert(ProjectSerializer::save(named.string(), tm, 120.0, 0.0));
+    assert(ProjectSerializer::verifyWrittenProject(named.string()));
+
+    // More automation points than the loader reads: the file would not open again, so it must not replace the old one.
+    Aestra::Audio::AutomationCurve curve("Volume", Aestra::Audio::AutomationTarget::Volume);
+    curve.points.resize(100001);
+    for (size_t i = 0; i < curve.points.size(); ++i) curve.points[i].beat = static_cast<double>(i) / 16.0;
+    tm->getPlaylistModel().getLane(lane)->automationCurves.push_back(std::move(curve));
+    const std::filesystem::path project = dir.path() / "toolong.aes";
+    assert(!ProjectSerializer::save(project.string(), tm, 120.0, 0.0));
+    assert(!std::filesystem::exists(project));
+    std::cout << "[PASS] save rejects a structurally invalid project before replacing the file (#1350)" << std::endl;
+}
+
+void testOrphanedRollbacksAreListedNewestFirst() {
+    const Aestra::Tests::ScopedTempDirectory dir{"RollbackSweep"};
+    const std::filesystem::path project = dir.path() / "song.aes";
+    auto tm = std::make_shared<Aestra::Audio::TrackManager>();
+    assert(ProjectSerializer::save(project.string(), tm, 120.0, 0.0));
+
+    const std::filesystem::path historyDir = dir.path() / "song.history";
+    const auto older = historyDir / "rollback-100-0.aes.rollback";
+    const auto newer = historyDir / "rollback-200-1.aes.rollback";
+    std::filesystem::copy_file(project, older);
+    std::filesystem::copy_file(project, newer);
+
+    const auto now = std::filesystem::file_time_type::clock::now();
+    std::error_code ec;
+    std::filesystem::last_write_time(older, now - std::chrono::hours(2), ec);
+    assert(!ec);
+    std::filesystem::last_write_time(newer, now - std::chrono::hours(1), ec);
+    assert(!ec);
+
+    const auto listed = ProjectSerializer::listOrphanedRollbacks(project.string());
+    assert(listed.size() == 2);
+    assert(listed[0] == newer.string() && listed[1] == older.string());
+    assert(ProjectSerializer::listOrphanedRollbacks((dir.path() / "never-saved.aes").string()).empty());
+
+    const std::filesystem::path corrupt = dir.path() / "corrupt.aes";
+    { std::ofstream(corrupt) << "{\"version\":4,"; }
+    auto tm2 = std::make_shared<Aestra::Audio::TrackManager>();
+    const auto selected =
+        ProjectSerializer::loadFirstValid({corrupt.string(), newer.string()}, tm2, dir.path().string());
+    assert(selected.result.ok);
+    std::cout << "[PASS] orphaned rollbacks are listed newest-first and load as recovery candidates (#1350)"
+              << std::endl;
+}
+
 int main() {
     std::cout << "=== Project Round-Trip Integrity Tests ===" << std::endl;
 
@@ -1047,6 +1153,9 @@ int main() {
     testLegacyProjectWithoutAutomation();
     testAudioClipDurationSecondsMigrationAndTempoRecompute();
     testAudioClipPlacementHelperPersistsClipAndDurationSeconds();
+    testWrittenProjectVerifiesAndCorruptionIsRejected();
+    testSaveRejectsStructurallyInvalidProject();
+    testOrphanedRollbacksAreListedNewestFirst();
 
     std::cout << "=== All tests passed ===" << std::endl;
     return 0;

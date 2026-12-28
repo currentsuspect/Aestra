@@ -58,7 +58,6 @@ private:
     NUIWindowWin32* windowHandle_;
     
     // Window state
-    bool isFullScreen_;
     NUIRect contentArea_;
     
     // Helper methods

@@ -2,6 +2,8 @@
 #include "MixerPanel.h"
 
 #include "Commands/AddChannelCommand.h"
+#include "Commands/DeleteChannelCommand.h"
+#include "Commands/SendToNewReturnCommand.h"
 
 #include "MixerViewModel.h"
 #include "Events/Connection.h"
@@ -56,8 +58,41 @@ MixerPanel::MixerPanel(std::shared_ptr<TrackManager> trackManager)
             std::make_shared<Aestra::Audio::AddChannelCommand>(*m_trackManager, name));
         refreshChannels();
     };
+    m_newMixer->onDeleteChannelRequested = [this](uint32_t channelId) { deleteChannel(channelId); };
+    if (auto* inspector = m_newMixer->getInspector())
+        inspector->onSendToNewReturn = [this](uint32_t channelId) {
+            if (!m_trackManager) return false;
+            // "Return 1", or the first number no channel has yet.
+            int number = 1;
+            const auto taken = [this](const std::string& name) {
+                for (const auto& channel : m_trackManager->getChannelsSnapshot())
+                    if (channel && channel->getName() == name) return true;
+                return false;
+            };
+            while (taken("Return " + std::to_string(number))) ++number;
+            const auto command = std::make_shared<Aestra::Audio::SendToNewReturnCommand>(
+                *m_trackManager, channelId, "Return " + std::to_string(number), 0.25f);
+            m_trackManager->getCommandHistory().pushAndExecute(command);
+            refreshChannels();
+            return command->getCreatedChannelId() != 0;
+        };
 
     refreshChannels();
+}
+
+void MixerPanel::deleteChannel(uint32_t channelId)
+{
+    const auto* channel = m_trackManager ? m_trackManager->getChannelById(channelId) : nullptr;
+    if (!channel) return;
+    const auto remove = [this, channelId]() {
+        m_trackManager->getCommandHistory().pushAndExecute(
+            std::make_shared<Aestra::Audio::DeleteChannelCommand>(*m_trackManager, channelId));
+        refreshChannels();
+    };
+    const auto uses = Aestra::Audio::DeleteChannelCommand::usesOf(*m_trackManager, channelId);
+    if (!uses.any() || !m_onConfirmDelete) return remove(); // nothing on it: it just goes, and undo brings it back
+    m_onConfirmDelete("Delete " + channel->getName() + "?", Aestra::Audio::DeleteChannelCommand::describe(uses),
+                      "Delete channel", [remove](bool confirmed) { if (confirmed) remove(); });
 }
 
 void MixerPanel::loadUIPreferences()

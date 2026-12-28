@@ -1,6 +1,8 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #include "FileBrowserInternal.h"
+#include "../../AestraUI/Core/NUIAppIcons.h"
 #include "FileBrowserLayout.h"
+#include "../Core/WorkspaceFocus.h"
 #include "../AestraUI/Graphics/NUIDepth.h"
 
 
@@ -147,46 +149,33 @@ FileBrowser::FileBrowser()
     searchInput_->setBorderWidth(1.0f);
 
     m_searchIcon = std::make_shared<NUIIcon>();
-    // Search icon (magnifier), split across literals to respect the column limit
-    const char* searchSvg =
-        R"(<svg viewBox="0 0 24 24" fill="currentColor"><path d="M10.4 3.2a7.2 7.2 0 1 0 4.55 12.78l4.03 )"
-        R"(4.03 1.7-1.7-4.03-4.03A7.2 7.2 0 0 0 10.4 3.2Zm0 2.4a4.8 4.8 0 1 1 0 9.6 4.8 4.8 )"
-        R"(0 0 1 0-9.6Z"/></svg>)";
-    m_searchIcon->loadSVG(searchSvg);
+    m_searchIcon->loadSVG(Icons::kSearch);
     m_searchIcon->setIconSize(15.0f, 15.0f);
     m_searchIcon->setColor(themeManager.getColor("textSecondary").withAlpha(0.72f));
 
-    // Design Spec, browser rows (locked): 14px line glyphs on a 14-unit grid, square joins, one stroke weight;
-    // the row colours them (renderFileList). The glyph says what the file is, in the fewest strokes:
-    // a page with a waveform = uncompressed audio (wav, aiff), a disc = lossless (flac), a page with a note =
-    // compressed audio (mp3, ogg, m4a), a bare page = anything else.
-    const auto lineIcon = [](const char* paths) {
-        auto icon = std::make_shared<NUIIcon>();
-        icon->loadSVG(std::string(R"(<svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.15" )"
-                                  R"(stroke-linejoin="miter">)") + paths + "</svg>");
-        icon->setIconSize(14, 14);
+    // 16px glyphs from the app's one family (NUIAppIcons.h); the row colours them (renderFileList). A page with a hit =
+    // uncompressed audio (wav, aiff), a disc = lossless (flac), a page with a note = compressed audio (mp3, ogg, m4a),
+    // a page with bars = MIDI, a bare page = anything else. Project: the Aestra mark.
+    const auto fileIcon = [](const char* svg) {
+        auto icon = std::make_shared<NUIIcon>(svg);
+        icon->setIconSize(16, 16);
         return icon;
     };
-    folderIcon_ = lineIcon(R"(<path d="M1.5 3h4L7 4.5h5.5v7h-11z"/>)");
-    folderOpenIcon_ = lineIcon(R"(<path d="M1.5 11.5V3h4L7 4.5h4.5V6"/><path d="M1.5 11.5L3.3 6h9.2l-1.8 5.5z"/>)");
-    const char* page = R"(<path d="M3 1.5h5.5L11 4v8.5H3z"/><path d="M8.5 1.5V4H11"/>)";
-    const std::string waveformPage = std::string(page) + R"(<path d="M4.4 8.6c.6-2 1.2-2 1.7 0s1.1 2 1.7 0 1.1-2 1.7 0"/>)";
-    const std::string notePage = std::string(page) + R"(<circle cx="6" cy="10" r="1.2"/><path d="M7.2 10V6"/>)";
-    const std::string disc = R"(<circle cx="7" cy="7" r="5.5"/><circle cx="7" cy="7" r="1.5"/>)";
-    audioFileIcon_ = lineIcon(waveformPage.c_str());
-    wavFileIcon_ = lineIcon(waveformPage.c_str());
-    flacFileIcon_ = lineIcon(disc.c_str());
-    mp3FileIcon_ = lineIcon(notePage.c_str());
-    oggFileIcon_ = lineIcon(notePage.c_str());
-    musicFileIcon_ = lineIcon(notePage.c_str());
-    unknownFileIcon_ = lineIcon(page);
-    // MIDI: note bars on the page (no waveform: MIDI carries no audio). Project: an arrangement of lanes.
-    midiFileIcon_ = lineIcon(R"(<path d="M3 1.5h5.5L11 4v8.5H3z"/><path d="M4.5 7h2.5M6 9h3M4.5 11h2"/>)");
-    projectFileIcon_ = lineIcon(R"(<path d="M1.5 2.5h11v9h-11z"/><path d="M3.5 5h4M5.5 7h5M3.5 9h3"/>)");
+    folderIcon_ = fileIcon(Icons::kFolder);
+    folderOpenIcon_ = fileIcon(Icons::kFolderOpen);
+    audioFileIcon_ = fileIcon(Icons::kFileAudio);
+    wavFileIcon_ = fileIcon(Icons::kFileAudio);
+    flacFileIcon_ = fileIcon(Icons::kDisc);
+    mp3FileIcon_ = fileIcon(Icons::kFileNote);
+    oggFileIcon_ = fileIcon(Icons::kFileNote);
+    musicFileIcon_ = fileIcon(Icons::kFileNote);
+    unknownFileIcon_ = fileIcon(Icons::kFileBare);
+    midiFileIcon_ = fileIcon(Icons::kFileMidi);
+    projectFileIcon_ = std::make_shared<NUIIcon>(Glyphs::kAestraMark); projectFileIcon_->setIconSize(14, 14);
 
     // Chevron Right (Collapsed)
     chevronIcon_ = std::make_shared<NUIIcon>();
-    const char* chevronSvg = R"(<svg viewBox="0 0 24 24" fill="currentColor"><path d="M9.3 5.4 16 12l-6.7 6.6-1.7-1.7 4.9-4.9-4.9-4.9z"/></svg>)";
+    const char* chevronSvg = Icons::kChevronRight;
     chevronIcon_->loadSVG(chevronSvg);
     chevronIcon_->setIconSize(16, 16);
     chevronIcon_->setColor(themeManager.getColor("textSecondary"));
@@ -332,7 +321,7 @@ FileBrowser::BrowserLayout FileBrowser::computeBrowserLayout() const {
     bands.locationRow = embedded ? 0.0f : 30.0f;
     bands.listHeader = embedded ? 0.0f : 26.0f;
     bands.chipsRow = (!embedded && !collections_.empty()) ? 30.0f : 0.0f;
-    bands.preview = previewPanelVisible_ ? kPreviewPanelHeight : 0.0f;
+    bands.preview = previewPanelVisible_ ? kPreviewPanelHeight + (previewHasLoop_ ? kPreviewLoopRow : 0.0f) : 0.0f;
     // The scope chip (Here / Everywhere) sits at the end of the field; the clear
     // button joins it once there is a query.
     const float trailing = (embedded ? 10.0f : 92.0f) + (searchQueryIsEmpty() ? 0.0f : 26.0f);
@@ -467,10 +456,8 @@ void FileBrowser::renderStaticContent(NUIRenderer& renderer, const NUIRect& boun
         renderScrollbar(renderer);
     }
     renderNavigationPane(renderer, browserLayout);
-    if (isFocused() && (!searchInput_ || !searchInput_->isFocused())) {
-        renderer.strokeRoundedRect(browserLayout.list, 2.0f, 1.0f,
-                                   themeManager.getColor("focusRing"));
-    }
+    // No focus box around the list (owner, 13 Dec 2026: "it doesn't have a purpose now"). Which surface has the
+    // keys is shown once, app-wide, by the key-owner cue, not by a ring on each panel.
 }
 
 void FileBrowser::renderHoverOverlays(NUIRenderer& renderer) {
@@ -480,7 +467,7 @@ void FileBrowser::renderHoverOverlays(NUIRenderer& renderer) {
     // File-list hover wash (parity with the old in-cache visual: skipped when
     // the row is selected; translucent, so drawing it over the cached text is
     // visually equivalent to the old under-text fill at this alpha).
-    if (hoveredIndex_ >= 0 && hoveredIndex_ != selectedIndex_) {
+    if (hoveredIndex_ >= 0 && hoveredIndex_ != selectedIndex_ && !placesOpen_) { // rows under open Places stay dark
         const auto& view = getActiveView();
         if (hoveredIndex_ < static_cast<int>(view.size())) {
             const BrowserLayout browserLayout = computeBrowserLayout();
@@ -510,7 +497,7 @@ void FileBrowser::renderHoverOverlays(NUIRenderer& renderer) {
 
     if (hoveredChromeHit_ >= 0 && hoveredChromeHit_ < static_cast<int>(chromeHits_.size())) {
         const auto& h = chromeHits_[static_cast<size_t>(hoveredChromeHit_)];
-        if (!h.ownHover) renderer.fillRoundedRect(h.bounds, h.hoverRadius, themeProps.hover); // theme hover, its shape
+        if (!h.ownHover) Depth::hoverFill(renderer, h.bounds, h.hoverRadius, themeProps.hover); // theme hover, its shape
     }
 
     const BrowserLayout layout = computeBrowserLayout();
@@ -621,7 +608,7 @@ void FileBrowser::onRender(NUIRenderer& renderer) {
         const NUIRect search = layout.searchBar;
         if (m_searchIcon) {
             const NUIRect field = layout.search;
-            m_searchIcon->setBounds({field.x - 19.0f, field.y + (field.height - 13.0f) * 0.5f, 13.0f, 13.0f});
+            m_searchIcon->setBounds({std::round(field.x - 20.0f), std::round(field.y + (field.height - 16.0f) * 0.5f), 16.0f, 16.0f});
             m_searchIcon->setColor(themeManager.getColor("textSecondary").withAlpha(0.72f));
             m_searchIcon->onRender(renderer);
         }
@@ -637,9 +624,18 @@ void FileBrowser::onRender(NUIRenderer& renderer) {
     }
 
     // Loading spinner removed - now handled by FilePreviewPanel
+
+    // The key-owner tick (same mark WindowPanel draws in its title bar): navigation keys act here while
+    // the browser is focused, and the cue says so. Drawn live (not in the cache) like the search icon.
+    if (WorkspaceFocusModel::currentKeyOwner() == WorkspaceFocusModel::KeyOwner::Browser) {
+        auto& themeManager = NUIThemeManager::getInstance();
+        renderer.fillRoundedRect({bounds.x + 5.0f, bounds.y + 5.0f, 3.0f, 10.0f}, 1.5f,
+                                 themeManager.getColor("selected"));
+    }
 }
 
 void FileBrowser::onUpdate(double deltaTime) {
+    reconcileSelectionWithModel();  // a folder load or rescan may have picked rows by itself (spec slice 3)
     if (libraryIndex_ && libraryIndex_->revision() != seenIndexRevision_) {
         indexRefreshCooldown_ -= deltaTime;
         if (indexRefreshCooldown_ <= 0.0) {
@@ -724,6 +720,7 @@ void FileBrowser::onUpdate(double deltaTime) {
 	        }
 	    }
 
+    updateNavScrollbarFade(deltaTime); // the Places list's scrollbar fades like the list's (FileBrowserNavigation.cpp)
     // Search caret blink handled by NUITextInput now
 }
 }
@@ -987,11 +984,6 @@ void FileBrowser::selectFile(const std::string& path) {
             lastShiftSelectIndex_ = i;
             selectedFile_ = view[i];
             updateScrollPosition();
-
-            if (selectedFile_ && !selectedFile_->isDirectory) {
-                // Waveform generation moved to FilePreviewPanel
-            }
-
             if (onFileSelected_) {
                 onFileSelected_(*selectedFile_);
             }
@@ -1055,7 +1047,7 @@ void FileBrowser::addTaggingSubmenus(const std::string& path) {
         collectionsMenu->addCheckbox(name, hasTag(path, name), [this, path, name](bool) { toggleTag(path, name); });
     }
     if (!collections_.empty()) collectionsMenu->addSeparator();
-    collectionsMenu->addItem("New Collection...", [this, path]() {
+    collectionsMenu->addItem("New collection...", [this, path]() {
         const std::string name = createUntitledCollection();
         toggleTag(path, name);
         beginCollectionRename(name);
@@ -1512,7 +1504,7 @@ void FileBrowser::renderFileList(NUIRenderer& renderer) {
         } else if (isFilterActive()) {
             drawListEmptyState(renderer, listClip, unknownFileIcon_, "No matches",
                                isLibraryIndexing() && searchWholeLibrary_
-                                   ? "Still indexing your library \xe2\x80\x94 results appear as it finds them"
+                                   ? "Still indexing your library. Results appear as it finds them"
                                    : "Press Esc to clear the search and filters");
         } else if (listingKind_ == ListingKind::Favorites) {
             drawListEmptyState(renderer, listClip, folderIcon_, "No favorites yet",
@@ -1622,14 +1614,14 @@ void FileBrowser::renderFileList(NUIRenderer& renderer) {
             // Centred in the row, like the chevron and the name beside it. A fixed "+5" only
             // centred a 24 px row; at the current row height the icon sat 3 px above its label,
             // so the label read as low (SPEC 3 §3.2, measured on screen).
-            constexpr float ROW_ICON_SIZE = 14.0f;
-            NUIRect iconRect(contentX, std::round(itemRect.y + (itemRect.height - ROW_ICON_SIZE) * 0.5f), ROW_ICON_SIZE,
+            constexpr float ROW_ICON_SIZE = 16.0f;
+            NUIRect iconRect(std::round(contentX), std::round(itemRect.y + (itemRect.height - ROW_ICON_SIZE) * 0.5f), ROW_ICON_SIZE,
                              ROW_ICON_SIZE);
             // renderAt: the shared per-file-type icon was re-tinted per row, invalidating it per frame.
             icon->renderAt(renderer, iconRect, lit ? onLit : selected ? themeProps.textPrimary
                                                : (item->isDirectory && item->isExpanded ? themeProps.textSecondary : themeProps.textMuted));
         }
-        contentX += 20.0f;
+        contentX += 22.0f;
 
         // Key and length sit in two right-hand columns on audio rows (FD-47).
         std::string keyText, lengthText;
@@ -1729,7 +1721,7 @@ void FileBrowser::renderFileList(NUIRenderer& renderer) {
     if (!scanError_.empty()) {
         NUIRect warnRect(listClip.x, listClip.y, listClip.width, 20.0f);
         renderer.fillRect(warnRect, themeManager.getColor("warning").withAlpha(0.16f));
-        renderer.drawTextCentered("Some items couldn't be read \xe2\x80\x94 press F5 to retry", warnRect,
+        renderer.drawTextCentered("Some items couldn't be read. Press F5 to retry", warnRect,
                                   themeManager.getFontSize("s"), themeManager.getColor("warning").withAlpha(0.90f));
     }
 
@@ -1846,7 +1838,7 @@ void FileBrowser::renderSearchBox(NUIRenderer& renderer) {
 		        }
 
 		        popupMenu_->addSeparator();
-		        popupMenu_->addItem("Clear Favorites", [this]() {
+		        popupMenu_->addItem("Clear favorites", [this]() {
 		            favoritesPaths_.clear();
 		            persistState();
 		            if (listingKind_ == ListingKind::Favorites) reissueListing();
@@ -1869,7 +1861,7 @@ void FileBrowser::showAddFolderMenu() {
 
     if (!folderPicker_.isPending()) {
         popupMenu_->addItem("Choose a Folder...", [this]() {
-            folderPicker_.start(
+            Aestra::InAppFilePicker::pickInto(folderPicker_, {"Add a folder to Places", Aestra::FilePicking::Kind::Folder, "Add to Places", {}, {}, {}, {}},
                 [](Aestra::IPlatformUtils& utils) { return utils.selectFolderDialog("Add a Folder to Places"); });
         });
     }
@@ -1922,7 +1914,7 @@ void FileBrowser::showQuickFilterMenu() {
 			    popupMenuTargetIsDirectory_ = false;
 
                 if (isFilterActive()) {
-                    popupMenu_->addItem("Clear Search and Filters", [this]() { clearActiveFilters(); });
+                    popupMenu_->addItem("Clear search and filters", [this]() { clearActiveFilters(); });
                     popupMenu_->addSeparator();
                 }
 
@@ -2035,7 +2027,7 @@ void FileBrowser::showItemContextMenu(const FileItem& item, const NUIPoint& posi
 		                            });
         addTaggingSubmenus(item.path);
         popupMenu_->addSeparator();
-        popupMenu_->addItem("Copy Path", [path = item.path, copyToClipboard]() { copyToClipboard(path); });
+        popupMenu_->addItem("Copy path", [path = item.path, copyToClipboard]() { copyToClipboard(path); });
     } else {
 	        // Navigate to containing folder
 	        popupMenu_->addItem("Show in Enclosing Folder", [this, path = item.path]() {
@@ -2069,7 +2061,7 @@ void FileBrowser::showItemContextMenu(const FileItem& item, const NUIPoint& posi
         addTaggingSubmenus(item.path);
 
 		        popupMenu_->addSeparator();
-		        popupMenu_->addItem("Copy Path", [path = item.path, copyToClipboard]() { copyToClipboard(path); });
+		        popupMenu_->addItem("Copy path", [path = item.path, copyToClipboard]() { copyToClipboard(path); });
 		    }
 
 	    attachAndShowPopupMenu(this, popupMenu_, position);
@@ -2860,7 +2852,7 @@ bool FileBrowser::saveState(const std::string& filePath) const {
     if (filePath.empty()) return false;
 
     Aestra::JSON j = Aestra::JSON::object();
-    j.set("version", Aestra::JSON(3.0));
+    j.set("version", Aestra::JSON(4.0));
     j.set("rootPath", Aestra::JSON(rootPath_));
     j.set("sortMode", Aestra::JSON(static_cast<double>(sortMode_)));
     j.set("sortAscending", Aestra::JSON(sortAscending_));
@@ -2967,9 +2959,9 @@ bool FileBrowser::loadState(const std::string& filePath) {
             if (!tags.empty()) tagsByPath_[mapKeyForPath(pathKey)] = std::move(tags);
         }
     }
-
+    if (!j.has("version") || !j["version"].isNumber() || j["version"].asNumber() < 4.0) dropRetiredDefaultCollection();
     if (j.has("sortMode") && j["sortMode"].isNumber()) {
-        const int mode = static_cast<int>(j["sortMode"].asNumber());
+        const int mode = j["sortMode"].asInt();
         if (mode >= static_cast<int>(SortMode::Name) && mode <= static_cast<int>(SortMode::Bpm)) {
             sortMode_ = static_cast<SortMode>(mode);
         }
@@ -3001,8 +2993,8 @@ bool FileBrowser::loadState(const std::string& filePath) {
 void FileBrowser::migrateLegacySettings(const std::string& filePath) {
     std::ifstream f(filePath);
     if (!f.is_open()) return;
-    std::string line;
-    while (std::getline(f, line)) {
+    for (std::string line; std::getline(f, line);) {
+        line = Aestra::asUtf8(std::move(line));
         if (line.rfind("customPlaces=", 0) == 0) {
             std::string val = line.substr(13);
             std::stringstream ss(val);

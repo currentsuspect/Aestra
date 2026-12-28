@@ -17,10 +17,14 @@
 #include "../RealtimeThreadGuard.h"
 #include "AestraLog.h"
 #include "ClipPrefilterService.h"
+#include "ClipStretchService.h"
+#include "LoopRecordPasses.h"
 #include "MarkerModel.h"
 #include "MeterSnapshot.h"
 #include "PatternManager.h"
 #include "PlaylistModel.h"
+#include "PunchWindow.h"
+#include "RecordingCapture.h"
 #include "RecordingTakeStream.h"
 #include "SourceManager.h"
 #include "Track.h"
@@ -49,6 +53,7 @@
 #include <thread>
 #include <unordered_map>
 #include <unordered_set>
+#include <utility>
 #include <vector>
 
 namespace Aestra {
@@ -62,19 +67,7 @@ struct MeterSnapshots;
  */
 class TrackManager {
 public:
-    struct RecordingCapture {
-        std::unique_ptr<std::atomic<float>[]> samples;
-        size_t capacity{0};
-        std::atomic<size_t> headIndex{0};
-        std::atomic<size_t> size{0};
-        std::atomic<double> startBeat{0.0};
-        std::atomic<uint64_t> totalCapturedFrames{0};
-        std::atomic<bool> hasStarted{false};
-        int inputIndex{-1};
-        uint64_t trackId{0};
-        /** Off the audio thread: carries the take to memory and a .partial file as it records. */
-        std::unique_ptr<RecordingTakeStream> stream;
-    };
+    using RecordingCapture = Audio::RecordingCapture;
 
     struct RtInputMonitorRoute {
         int inputIndex{-1};
@@ -186,7 +179,7 @@ public:
         auto* raw = channel.get();
         m_channels.push_back(std::move(channel));
         requestAudioGraphRebuild(GraphDirtyReason::TrackStructureChanged);
-        m_modified.store(true, std::memory_order_relaxed);
+        markModified();
 
         // Rebuild channel slot map
         if (!m_channelSlotMap) {
@@ -216,7 +209,7 @@ public:
         m_channels.pop_back();
         resetMixerRoutingDestination(removedChannelId);
         requestAudioGraphRebuild(GraphDirtyReason::TrackStructureChanged);
-        m_modified.store(true, std::memory_order_relaxed);
+        markModified();
         if (m_channelSlotMap) {
             m_channelSlotMap->rebuild(m_channels);
         }
@@ -237,7 +230,7 @@ public:
         m_channels.erase(it);
         resetMixerRoutingDestination(channelId);
         requestAudioGraphRebuild(GraphDirtyReason::TrackStructureChanged);
-        m_modified.store(true, std::memory_order_relaxed);
+        markModified();
         if (m_channelSlotMap) {
             m_channelSlotMap->rebuild(m_channels);
         }
@@ -303,7 +296,7 @@ public:
         std::unique_ptr<MixerChannel> detached = std::move(*it);
         m_channels.erase(it);
         requestAudioGraphRebuild(GraphDirtyReason::TrackStructureChanged);
-        m_modified.store(true, std::memory_order_relaxed);
+        markModified();
         if (m_channelSlotMap) {
             m_channelSlotMap->rebuild(m_channels);
         }
@@ -335,7 +328,7 @@ public:
         const size_t clamped = std::min(index, m_channels.size());
         m_channels.insert(m_channels.begin() + static_cast<std::ptrdiff_t>(clamped), std::move(channel));
         requestAudioGraphRebuild(GraphDirtyReason::TrackStructureChanged);
-        m_modified.store(true, std::memory_order_relaxed);
+        markModified();
         if (!m_channelSlotMap) {
             m_channelSlotMap = std::make_shared<ChannelSlotMap>();
         }
@@ -639,7 +632,7 @@ public:
             return false;
         }
         requestAudioGraphRebuild(GraphDirtyReason::RoutingChanged);
-        m_modified.store(true, std::memory_order_relaxed);
+        markModified();
         return true;
     }
 
@@ -728,6 +721,12 @@ public:
     void setRecordLatencyProvider(std::function<void(double& inputMs, double& outputMs)> provider) {
         m_recordLatencyProvider = std::move(provider);
     }
+    /// How late the player hears the song, in seconds: a note played in time with it lands this much late.
+    double heardLatencySeconds() const {
+        double inMs = 0.0, outMs = 0.0;
+        if (m_recordLatencyProvider) m_recordLatencyProvider(inMs, outMs);
+        return std::max(0.0, outMs) / 1000.0;
+    }
 
     /**
      * @brief Set input channel count
@@ -738,6 +737,7 @@ public:
         publishInputMonitoringSnapshot();
     }
     void setRecordingProjectPath(const std::string& projectPath) { m_recordingProjectPath = projectPath; }
+    const std::string& recordingProjectPath() const { return m_recordingProjectPath; }
 
     /**
      * @brief Directory for audio committed by destructive clip operations.
@@ -751,6 +751,8 @@ public:
 
     /// Presets kept in this project only (FD-72 "This project only"): saved in the project file, never in Yours.
     std::vector<Presets::Preset>& projectPresets() { return m_projectPresets; }
+    /// This project's lasting id (Source/Core/ProjectIdentity.h), "" until its first save. UI thread only.
+    std::string& projectId() { return m_projectId; }
 
     MarkerModel& markers() { return m_markers; } // song sections and cues; UI thread only, mutate through MarkerCommands
     const MarkerModel& markers() const { return m_markers; }
@@ -764,7 +766,7 @@ public:
     /**
      * @brief Get a copy of the currently captured waveform for one armed track.
      * @param trackId Target track identifier.
-     * @param recordingData Output buffer for captured samples.
+     * @param recordingData Output buffer for captured samples (left, right, left… for a stereo take).
      * @param startBeat Output start beat for the returned capture.
      * @return True when captured waveform data exists for the target track.
      */
@@ -775,7 +777,7 @@ public:
             return false;
         }
 
-        recordingData = copyCaptureSamples(*it->second);
+        recordingData = it->second->copy();
         if (recordingData.empty()) {
             return false;
         }
@@ -832,9 +834,10 @@ public:
             bool seeded = false;
             float lo = 0.0f;
             float hi = 0.0f;
-            for (size_t k = 0; k < span; ++k) {
-                const float v =
-                    capture->samples[(head + offset + k) % capture->capacity].load(std::memory_order_relaxed);
+            for (size_t k = 0; k < span * capture->channels; ++k) {
+                const size_t frame = (head + offset + k / capture->channels) % capture->capacity;
+                const float v = capture->samples[frame * capture->channels + k % capture->channels].load(
+                    std::memory_order_relaxed);
                 if (!std::isfinite(v)) {
                     continue;
                 }
@@ -1045,18 +1048,10 @@ public:
             if (!capture) {
                 continue;
             }
-            const int requestedInput = routes[r].inputIndex;
-            if (requestedInput < 0 && requestedInput != -2) {
+            if (capture->capacity == 0 || !capture->samples ||
+                !InputSelection::isHeard(capture->inputIndex, m_inputChannelCount)) {
                 continue;
             }
-
-            const size_t capacity = capture->capacity;
-            if (capacity == 0 || !capture->samples) {
-                continue;
-            }
-
-            size_t head = capture->headIndex.load(std::memory_order_relaxed);
-            size_t size = capture->size.load(std::memory_order_relaxed);
             uint32_t startFrame = 0;
             double effectiveCaptureBeat = captureBeat;
 
@@ -1075,43 +1070,7 @@ public:
                 }
             }
 
-            auto appendSample = [&](float sample) {
-                if (!std::isfinite(sample)) {
-                    sample = 0.0f;
-                }
-                size_t writeIndex = (head + size) % capacity;
-                capture->samples[writeIndex].store(sample, std::memory_order_relaxed);
-                if (size < capacity) {
-                    ++size;
-                } else {
-                    // Wrapping is normal: the take stream has already drained
-                    // these frames to memory and disk (RecordingTakeStream).
-                    head = (head + 1) % capacity;
-                }
-            };
-
-            if (requestedInput == -2) {
-                const float channelScale = 1.0f / static_cast<float>(m_inputChannelCount);
-                for (uint32_t frame = startFrame; frame < frames; ++frame) {
-                    const size_t baseIndex = static_cast<size_t>(frame) * static_cast<size_t>(m_inputChannelCount);
-                    float mixedSample = 0.0f;
-                    for (int ch = 0; ch < m_inputChannelCount; ++ch) {
-                        mixedSample += input[baseIndex + static_cast<size_t>(ch)];
-                    }
-                    appendSample(mixedSample * channelScale);
-                }
-            } else {
-                const int inputIndex = requestedInput;
-                if (inputIndex < 0 || inputIndex >= m_inputChannelCount) {
-                    continue;
-                }
-
-                for (uint32_t frame = startFrame; frame < frames; ++frame) {
-                    const size_t sampleIndex = static_cast<size_t>(frame) * static_cast<size_t>(m_inputChannelCount) +
-                                               static_cast<size_t>(inputIndex);
-                    appendSample(input[sampleIndex]);
-                }
-            }
+            capture->append(input, startFrame, frames, m_inputChannelCount);
             bool expectedStart = false;
             if (capture->hasStarted.compare_exchange_strong(expectedStart, true, std::memory_order_acq_rel)) {
                 capture->startBeat.store(effectiveCaptureBeat, std::memory_order_release);
@@ -1119,8 +1078,6 @@ public:
                     startedDeferredCapture = true;
                 }
             }
-            capture->headIndex.store(head, std::memory_order_release);
-            capture->size.store(size, std::memory_order_release);
             // Release: the take stream reads the samples after acquiring this count.
             capture->totalCapturedFrames.fetch_add(frames - startFrame, std::memory_order_release);
             capturedAnyChannel = true;
@@ -1229,34 +1186,26 @@ public:
         const float monitorMixScale = 1.0f / static_cast<float>(monitoredCount);
         for (uint32_t frame = 0; frame < frames; ++frame) {
             const size_t inputBaseIndex = static_cast<size_t>(frame) * static_cast<size_t>(m_inputChannelCount);
-            float monitoredSample = 0.0f;
+            InputSelection::Frame monitored;
 
             const auto& routes = m_inputMonitorSnapshots[snapshotIndex];
             for (uint32_t routeIndex = 0; routeIndex < monitoredCount && routeIndex < routes.size(); ++routeIndex) {
-                const int requestedInput = routes[routeIndex].inputIndex;
-                float sample = 0.0f;
-
-                if (requestedInput == -2) {
-                    const float channelScale = 1.0f / static_cast<float>(m_inputChannelCount);
-                    for (int ch = 0; ch < m_inputChannelCount; ++ch) {
-                        sample += input[inputBaseIndex + static_cast<size_t>(ch)];
-                    }
-                    sample *= channelScale;
-                } else if (requestedInput >= 0 && requestedInput < m_inputChannelCount) {
-                    sample = input[inputBaseIndex + static_cast<size_t>(requestedInput)];
-                }
-
-                monitoredSample += sample * routes[routeIndex].volume;
+                const auto heard =
+                    InputSelection::read(input + inputBaseIndex, routes[routeIndex].inputIndex, m_inputChannelCount);
+                monitored.left += heard.left * routes[routeIndex].volume;
+                monitored.right += heard.right * routes[routeIndex].volume;
             }
 
-            monitoredSample *= monitorMixScale;
+            monitored.left *= monitorMixScale;
+            monitored.right *= monitorMixScale;
+            const float middle = 0.5f * (monitored.left + monitored.right);
             const size_t outputBaseIndex = static_cast<size_t>(frame) * static_cast<size_t>(outputChannels);
-            output[outputBaseIndex] += monitoredSample;
+            output[outputBaseIndex] += outputChannels > 1 ? monitored.left : middle;
             if (outputChannels > 1) {
-                output[outputBaseIndex + 1] += monitoredSample;
+                output[outputBaseIndex + 1] += monitored.right;
             }
             for (uint32_t ch = 2; ch < outputChannels; ++ch) {
-                output[outputBaseIndex + static_cast<size_t>(ch)] += monitoredSample;
+                output[outputBaseIndex + static_cast<size_t>(ch)] += middle;
             }
         }
     }
@@ -1281,10 +1230,10 @@ public:
         // frontier, and the content-edit refill re-queues from the engine's real playhead.
         const auto instances = m_playlistModel.collectMidiClipInstances(m_patternManager);
         std::unordered_map<ClipInstanceID, uint32_t> nextSlots;
-        std::array<bool, 256> used{};
-        used[0] = used[1] = true; // 0 unused; 1 is Arsenal's single-pattern slot
+        std::vector<bool> used(2, true); // 0 unused; 1 is Arsenal's single-pattern slot
         for (const auto& [clip, slot] : m_timelineSlots) {
             (void)clip;
+            if (slot >= used.size()) used.resize(slot + 1, false);
             used[slot] = true; // survivors keep theirs; removed ones are free from the NEXT refresh
         }
         std::vector<const MidiClipPlaybackInstance*> fresh;
@@ -1314,13 +1263,9 @@ public:
             while (cursor < used.size() && used[cursor]) {
                 ++cursor;
             }
-            if (cursor >= used.size()) {
-                Log::warning("[TrackManager] Too many timeline MIDI clip instances to schedule; truncating at 254");
-                break;
-            }
-            used[cursor] = true;
-            nextSlots[instance->clipId] = cursor;
-            m_patternPlaybackEngine.updatePatternInstance(instance->patternId, instance->patternStartBeat(), cursor,
+            const uint32_t slot = cursor++;
+            nextSlots[instance->clipId] = slot;
+            m_patternPlaybackEngine.updatePatternInstance(instance->patternId, instance->patternStartBeat(), slot,
                                                           instance->sourceOffsetBeats, instance->durationBeats, true);
         }
         m_timelineSlots = std::move(nextSlots);
@@ -1427,7 +1372,7 @@ public:
      * scheduler, never read back from the playlist: a live clip drag moves the model on every
      * motion but reschedules only on release, and until then the scheduler still plays the old
      * timing. The piano-roll playhead follows a clip from this set, so it shows what is audible:
-     * never a clip past the scheduler's cap, never a clip's in-drag position (review, #961).
+     * never a clip's in-drag position (review, #961).
      * Main thread, like the scheduler.
      */
     const std::vector<MidiClipPlaybackInstance>& getScheduledTimelineInstances() const {
@@ -1501,12 +1446,25 @@ public:
      */
     /// Loop record: a recording across timeline loop wraps becomes one take per pass (LoopRecordPasses.h).
     void setLoopRecordEnabled(bool on) { m_loopRecordEnabled.store(on, std::memory_order_relaxed); }
+    /// Punch: keep only what was played inside the timeline's loop region, whether or not the song is looping.
+    void setPunchEnabled(bool on) { m_punchEnabled.store(on, std::memory_order_relaxed); }
+    bool isPunchEnabled() const { return m_punchEnabled.load(std::memory_order_relaxed); }
+    /// Called when a take ends without having reached the punch, so nothing was kept.
+    void setOnPunchMissed(std::function<void()> callback) { m_onPunchMissed = std::move(callback); }
+    /// Moves the engine's loop now, or when the take going round it ends.
+    void changeLoopAfterTake(std::function<void()> apply);
+    void setNotesTakeRunning(bool running); ///< a take of notes keeps its loop too, with no audio track armed
     void setTransportLoopRegion(double startBeats, double endBeats, bool enabled) {
         m_timelineLoopStart.store(startBeats, std::memory_order_relaxed);
         m_timelineLoopEnd.store(endBeats, std::memory_order_relaxed);
         m_timelineLoopEnabled.store(enabled, std::memory_order_relaxed);
         recomputeEffectiveLoop();
     }
+
+    /** @brief The timeline loop region as last set (see setTransportLoopRegion); read back to save/restore it. */
+    double getTimelineLoopStartBeat() const { return m_timelineLoopStart.load(std::memory_order_relaxed); }
+    double getTimelineLoopEndBeat() const { return m_timelineLoopEnd.load(std::memory_order_relaxed); }
+    bool isTimelineLoopEnabled() const { return m_timelineLoopEnabled.load(std::memory_order_relaxed); }
 
     /**
      * @brief Pattern-mode loop override (#845).
@@ -1771,6 +1729,7 @@ public:
      */
     void markModified() {
         m_modified.store(true, std::memory_order_relaxed);
+        m_editRevision.fetch_add(1, std::memory_order_relaxed);
         if (m_onModified)
             m_onModified();
     }
@@ -1784,6 +1743,7 @@ public:
      * @return True when the project has been modified.
      */
     bool isModified() const { return m_modified.load(std::memory_order_relaxed); }
+    uint64_t editRevision() const { return m_editRevision.load(std::memory_order_relaxed); }
     /**
      * @brief Register a callback invoked every time markModified() is called.
      * Used by the application layer to forward dirty state to AutosaveManager.
@@ -1947,6 +1907,7 @@ public:
     void clearAllTracks() {
         m_tracks.clear();
         m_projectPresets.clear(); // a new or reloaded project starts with none of the last one's
+        m_projectId.clear();      // nor with its id
         m_nextTrackId = 1;
         requestAudioGraphRebuild(GraphDirtyReason::TrackStructureChanged);
     }
@@ -2083,13 +2044,38 @@ public:
         }
     }
 
-    /**
-     * @brief Rewind the Arsenal scheduler before arming a pattern for playback.
-     * @param pid Pattern identifier prepared for playback.
-     */
-    void preparePatternForArsenal(PatternID pid) {
-        (void)pid;
-        m_patternPlaybackEngine.rewindScheduledInstances();
+    /// What live playback has scheduled, saved before a hand-driven offline render (Muse renders,
+    /// bounces) borrows the scheduler and handed back as it was (#1273): not rebuilt from the
+    /// playlist, which a clip drag moves before the drag's timing is scheduled.
+    struct LivePatternSchedule {
+        std::vector<PatternPlaybackEngine::InstanceSnapshot> instances;
+        std::unordered_map<ClipInstanceID, uint32_t> timelineSlots;
+        std::vector<MidiClipPlaybackInstance> timelineInstances;
+    };
+    LivePatternSchedule saveLivePatternSchedule() const {
+        return {m_patternPlaybackEngine.snapshotInstances(), m_timelineSlots, m_scheduledTimelineInstances};
+    }
+    void restoreLivePatternSchedule(const LivePatternSchedule& saved) {
+        m_patternPlaybackEngine.clearScheduledInstances();
+        m_patternPlaybackEngine.scheduleSnapshot(saved.instances);
+        m_timelineSlots = saved.timelineSlots;
+        m_scheduledTimelineInstances = saved.timelineInstances;
+    }
+
+    /// Swap the playing Arsenal slot's pattern in place: no seek to the lagging UI playhead, no clear (no replays).
+    void swapArsenalPattern(PatternID pid) {
+        m_scheduledArsenalPattern = pid;
+        m_scheduledArsenalLoopZone = std::nullopt;
+        m_patternPlaybackEngine.updatePatternInstance(pid, 0.0, 1, 0.0, 0.0, false);
+        m_patternPlaybackEngine.patternContentEdited();
+    }
+
+    /// Ready an Arsenal pattern change: stopped, rewind; playing, replan in place (a rewind re-struck notes).
+    void preparePatternForArsenal(PatternID /*pid*/) {
+        if (m_isPlaying.load(std::memory_order_relaxed))
+            m_patternPlaybackEngine.patternContentEdited();
+        else
+            m_patternPlaybackEngine.rewindScheduledInstances();
     }
 
     /**
@@ -2163,58 +2149,24 @@ private:
     void scheduleTimelinePatternInstances(double playStartPositionSeconds) {
         const double bpm = std::max(1.0, m_playlistModel.getBPM());
         const double playStartBeat = playStartPositionSeconds * bpm / 60.0;
-        const auto instances = m_playlistModel.collectMidiClipInstances(m_patternManager);
+        Log::info("[TimelinePattern] scheduling the timeline's MIDI clips from beat " + std::to_string(playStartBeat));
 
-        Log::info("[TimelinePattern] scheduling " + std::to_string(instances.size()) +
-                  " MIDI clip instances from beat " + std::to_string(playStartBeat));
-
-        bool truncated = false;
-        const auto scheduled = selectScheduledTimelineInstances(instances, playStartBeat, &truncated);
-        if (truncated) {
-            Log::warning("[TrackManager] Too many timeline MIDI clip instances to schedule; truncating at " +
-                         std::to_string(kMaxScheduledTimelineMidiInstances));
-        }
-
+        // Every clip, the ones already behind the play start too: a loop or a seek can go back to them during the
+        // same play, and nothing schedules again until the next one.
         uint32_t instanceId = 2; // Reserve 1 for Arsenal-focused single-pattern playback.
         m_timelineSlots.clear(); // a full schedule starts from an empty scheduler
-        m_scheduledTimelineInstances = scheduled;
-        for (const auto& instance : scheduled) {
-
-            std::string routeSummary = "no-pattern";
-            if (auto* pattern = m_patternManager.getPattern(instance.patternId); pattern && pattern->isMidi()) {
-                const auto& midi = std::get<MidiPayload>(pattern->payload);
-                size_t noteCount = midi.notes.size();
-                UnitID firstUnitId = noteCount > 0 ? midi.notes.front().unitId : 0;
-                uint32_t firstMixerChannelId = MASTER_MIXER_CHANNEL_ID;
-                if (firstUnitId != 0) {
-                    if (auto* unit = m_unitManager.getUnit(firstUnitId)) {
-                        firstMixerChannelId = unit->targetMixerChannelId;
-                    }
-                }
-                routeSummary = "notes=" + std::to_string(noteCount) + " firstUnit=" + std::to_string(firstUnitId) +
-                               " firstMixerChannelId=" + std::to_string(firstMixerChannelId);
-            }
-
-            Log::info("[TimelinePattern] pattern=" + std::to_string(instance.patternId.value) +
-                      " clipStart=" + std::to_string(instance.startBeat) +
-                      " sourceOffset=" + std::to_string(instance.sourceOffsetBeats) +
-                      " schedStart=" + std::to_string(instance.patternStartBeat()) + " " + routeSummary);
+        m_scheduledTimelineInstances.clear();
+        for (const auto& instance : m_playlistModel.collectMidiClipInstances(m_patternManager)) {
+            if (!instance.isValid()) continue;
+            m_scheduledTimelineInstances.push_back(instance);
             m_timelineSlots[instance.clipId] = instanceId;
             m_patternPlaybackEngine.schedulePatternInstance(instance.patternId, instance.patternStartBeat(), instanceId++,
                                                             instance.sourceOffsetBeats, instance.durationBeats, true);
         }
     }
 
-    double getCurrentTransportBeat() const {
-        const double bpm = std::max(1.0, m_playlistModel.getBPM());
-        return m_position.load(std::memory_order_relaxed) * bpm / 60.0;
-    }
-
-    double framesToBeats(double frames) const {
-        const double sampleRate = std::max(1.0, m_inputSampleRate > 0.0 ? m_inputSampleRate : m_outputSampleRate);
-        const double bpm = std::max(1.0, m_playlistModel.getBPM());
-        return (frames / sampleRate) * (bpm / 60.0);
-    }
+    double getCurrentTransportBeat() const; // TrackManager.cpp
+    double framesToBeats(double frames) const;
 
     void beginCaptureSession() {
         std::lock_guard<std::mutex> lock(m_recordingMutex);
@@ -2234,18 +2186,17 @@ private:
                 continue;
             }
             auto capture = std::make_unique<RecordingCapture>();
-            capture->samples = std::make_unique<std::atomic<float>[]>(maxSamplesPerCapture);
-            capture->capacity = maxSamplesPerCapture;
+            capture->allocate(requestedInput, maxSamplesPerCapture);
             capture->headIndex.store(0, std::memory_order_relaxed);
             capture->size.store(0, std::memory_order_relaxed);
             capture->startBeat.store(0.0, std::memory_order_relaxed);
             capture->totalCapturedFrames.store(0, std::memory_order_relaxed);
             capture->hasStarted.store(false, std::memory_order_relaxed);
-            capture->inputIndex = requestedInput;
             capture->trackId = trackId;
             capture->stream = std::make_unique<RecordingTakeStream>(
                 buildRecordingTakePath(track.channelId) + RecordingTakeStream::kPartialExtension,
-                static_cast<uint32_t>(std::max(1.0, m_inputSampleRate > 0.0 ? m_inputSampleRate : m_outputSampleRate)));
+                static_cast<uint32_t>(std::max(1.0, m_inputSampleRate > 0.0 ? m_inputSampleRate : m_outputSampleRate)),
+                capture->channels);
             m_recordingCaptures[trackId] = std::move(capture);
         }
         m_recordingSessionStartBeat = getCurrentTransportBeat();
@@ -2264,13 +2215,14 @@ private:
         }
         m_recordingCaptureAccepting.store(true, std::memory_order_release);
         m_isCapturing.store(true, std::memory_order_relaxed);
-        pushRecordingState(true); // a take isn't itself looping: don't wrap the playhead at the loop end
+        pushRecordingState(!beginLoopRecordSession()); // only Loop record wraps the playhead at the loop end during a take
         publishRecordingCaptureSnapshot();
         startTakeDrainThread();
-        Log::info("[TrackManager] Recording session started. Armed tracks: " + std::to_string(getTrackArmedCount()) +
-  ", input channels: " + std::to_string(m_inputChannelCount));
+        Log::info("[TrackManager] Recording session started. Armed tracks: " + std::to_string(getTrackArmedCount()) + ", input channels: " + std::to_string(m_inputChannelCount));
     }
 
+    bool beginLoopRecordSession(); // TrackManager.cpp; also fixes the punch window
+    LoopTake endLoopTake();
     void finalizeCaptureSession() {
         m_recordingCaptureAccepting.store(false, std::memory_order_release);
         const auto waitDeadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(250);
@@ -2288,6 +2240,7 @@ private:
             return;
         }
 
+        const LoopTake loop = endLoopTake(); // before another take can start and decide its own
         m_isCapturing.store(false, std::memory_order_relaxed);
         pushRecordingState(false); // recording ended: looping resumes
         stopTakeDrainThread();
@@ -2321,13 +2274,20 @@ private:
                 capture->stream->drain(capture->samples.get(), capture->capacity, capture->totalCapturedFrames);
             }
             if (capture) {
-                commitRecordingTake(capture->trackId, *capture, sessionStartBeat, sessionUsesPlacementOverride);
+                commitRecordingTake(capture->trackId, *capture, sessionStartBeat, sessionUsesPlacementOverride, loop);
             }
+        }
+        if (std::exchange(m_punchMissed, false) && m_onPunchMissed) {
+            m_onPunchMissed();
         }
     }
 
     void commitRecordingTake(uint64_t trackId, const RecordingCapture& capture, double fallbackStartBeat,
-                             bool forcePlacementStartBeat); // TrackManager.cpp
+                             bool forcePlacementStartBeat, const LoopTake& loop); // TrackManager.cpp
+
+    bool commitRecordedTake(std::vector<float> samples, uint32_t channels, Track& track, uint32_t channelId, double placeBeat,
+                            const std::string& takePath, double sampleRateOverride,
+                            const PunchWindow& punch); // TrackManager.cpp
 
     /**
      * @brief Remove recording files that no session can reference anymore.
@@ -2423,6 +2383,20 @@ public:
         }
         return removed;
     }
+
+    struct UnfinishedRecording {
+        std::string partialPath;
+        std::string finalPath;
+        int64_t frames{0};
+        double sampleRate{0.0};
+        uint32_t channels{1};
+        uint32_t channelId{0};
+        bool hasChannelId{false};
+    };
+
+    std::vector<UnfinishedRecording> listUnfinishedRecordings() const;
+    bool recoverUnfinishedRecording(const std::string& partialPath);
+    bool discardUnfinishedRecording(const std::string& partialPath);
 
 private:
     std::string buildRecordingTakePath(uint32_t channelId) const {
@@ -2525,26 +2499,6 @@ private:
         return static_cast<size_t>(std::max(1.0, m_outputSampleRate * std::max(1.0, m_maxRecordingSeconds)));
     }
 
-    std::vector<float> copyCaptureSamples(const RecordingCapture& capture) const {
-        const size_t capacity = capture.capacity;
-        if (capacity == 0 || !capture.samples) {
-            return {};
-        }
-
-        const size_t head = capture.headIndex.load(std::memory_order_acquire);
-        const size_t size = capture.size.load(std::memory_order_acquire);
-        if (size == 0) {
-            return {};
-        }
-
-        std::vector<float> result(size);
-        for (size_t i = 0; i < size; ++i) {
-            const size_t index = (head + i) % capacity;
-            result[i] = capture.samples[index].load(std::memory_order_relaxed);
-        }
-        return result;
-    }
-
     bool pushTransportCommand(float playing, double positionSeconds) {
         return pushTransportCommandSamples(playing, static_cast<uint64_t>(positionSeconds * m_outputSampleRate));
     }
@@ -2598,6 +2552,7 @@ private:
     std::shared_ptr<ChannelSlotMap> m_channelSlotMap;
     UnitManager m_unitManager;
     std::vector<Presets::Preset> m_projectPresets; // UI thread only; see projectPresets()
+    std::string m_projectId;                       // UI thread only; see projectId()
     MarkerModel m_markers;                         // UI thread only; see markers()
     std::function<bool(const AudioQueueCommand&)> m_commandSink;
     std::atomic<bool> m_metronomeDirty{false};
@@ -2620,13 +2575,21 @@ private:
     std::atomic<double> m_timelineLoopEnd{0.0};
     std::atomic<bool> m_timelineLoopEnabled{false};
     std::atomic<bool> m_patternOverrideActive{false};
-    std::atomic<bool> m_loopRecordEnabled{false};
+    std::atomic<bool> m_punchEnabled{false};
+    PunchWindow m_sessionPunch; // this take's, set when it starts (control thread)
+    bool m_punchMissed{false};
+    std::function<void()> m_onPunchMissed;
+    std::atomic<bool> m_loopRecordEnabled{false}; // the switch
+    LoopTake m_loopTake;                          // this take (m_recordingMutex)
+    bool m_notesTake{false};                      // notes are being recorded (m_recordingMutex)
+    std::function<void()> m_loopChange;           // the engine's new loop, waiting for it to end (m_recordingMutex)
     std::atomic<double> m_patternLoopStart{0.0};
     std::atomic<double> m_patternLoopEnd{0.0};
     std::atomic<bool> m_metronomeEnabled{false};
     std::atomic<bool> m_patternMode{false};
     std::atomic<bool> m_userScrubbing{false};
     std::atomic<bool> m_modified{false};
+    std::atomic<uint64_t> m_editRevision{0};
     std::function<void()> m_onModified;
     std::function<void(PlaylistLaneID)> m_onTakeCommitted;
     std::atomic<bool> m_graphDirty{true}; // Owned by TrackManager, consumed by PlaybackGraphController only
@@ -2638,7 +2601,7 @@ private:
     std::atomic<bool> m_recordingCaptureAccepting{false};
     bool m_recordingState{false}; // last pushed SetRecording value
     std::atomic<bool> m_recordingStateDirty{false}; // a rejected SetRecording is resent on resync
-    std::array<std::atomic<float>, 8> m_inputPeaks{};
+    std::array<std::atomic<float>, 128> m_inputPeaks{};
     std::array<RtInputMonitorRoute, 32> m_inputMonitorSnapshots[2]{};
     std::array<std::atomic<uint32_t>, 2> m_inputMonitorRouteCounts{};
     std::atomic<uint32_t> m_activeInputMonitorSnapshot{0};
@@ -2664,6 +2627,7 @@ private:
     // Declared LAST so it is destroyed FIRST: the worker joins while every member its
     // completion callback touches (the graph-dirty atomics above) is still alive.
     std::unique_ptr<ClipPrefilterService> m_clipPrefilterService;
+    std::unique_ptr<ClipStretchService> m_clipStretchService; // Follow tempo; destroyed first for the same reason
 
 public:
     /**
@@ -2673,12 +2637,10 @@ public:
      */
     void ensureClipPrefilters();
 
-    /**
-     * @brief Block the calling NON-AUDIO thread until all queued prefilter jobs are
-     * done, then apply them. Deterministic completion for offline render and tests.
-     * A graph rebuild is still required for the engine to pick the copies up.
-     */
+    /// Block the calling NON-AUDIO thread until the queued copies are made, then apply them (offline render, tests). A
+    /// graph rebuild is still required for the engine to pick the copies up.
     void waitForClipPrefilters();
+    void waitForClipStretches(); ///< the same for clips that follow the tempo
 };
 
 } // namespace Audio

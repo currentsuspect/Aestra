@@ -11,6 +11,7 @@
 
 #include "../AestraCore/include/AestraJSON.h"
 
+#include <cmath>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
@@ -138,7 +139,13 @@ bool readExpectation(const std::string& path, RenderExpectation& out, std::strin
         error = path + ": hash must be 16 lower-case hex digits";
         return false;
     }
-    out.frames = static_cast<uint64_t>(root["frames"].asNumber());
+    // A golden that claims an unrepresentable frame count is malformed, not a zero-frame render:
+    // reject it like the other damaged-golden cases above instead of casting infinity (UB).
+    if (!root["frames"].isNumber() || !std::isfinite(root["frames"].asNumber()) || root["frames"].asNumber() < 0.0) {
+        error = path + ": frames must be a non-negative finite number";
+        return false;
+    }
+    out.frames = root["frames"].asUint64();
     out.peakDbfs = root["peakDbfs"].asNumber();
     out.rmsDbfs = root["rmsDbfs"].asNumber();
     // Loudness pins (V8-S8) are optional: a golden from before them still checks.

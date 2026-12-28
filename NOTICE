@@ -21,6 +21,8 @@ Third-Party Components:
 - RtAudio (MIT License)
 - Signalsmith Stretch and Signalsmith Linear (MIT License; AestraAudio/External/signalsmith)
 - VST3 SDK (Proprietary License from Steinberg)
+- DeepFilterNet by Hendrik Schröder (MIT OR Apache-2.0; AestraAssets/third-party/DeepFilterNet-LICENSE-MIT.txt). NOT bundled: Aestra downloads the
+  `deep-filter` 0.5.6 program the first time you press Denoise, checks it against a pinned SHA-256, and runs it as a separate process.
 - Various SIMD optimizations and mathematical libraries
 
 Portions of this software may utilize the following third-party components:

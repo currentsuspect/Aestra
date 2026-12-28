@@ -1,5 +1,7 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #include "AestraWindowManager.h"
+#include "ExternalFileDrop.h"
+#include "CharacterRoute.h"
 #include "CursorOwnership.h"
 #include "../AestraUI/Base/NUITextInput.h"
 #include "KeyRouting.h"
@@ -9,8 +11,10 @@
 #include "SettingsDialog.h"
 #include "ConfirmationDialog.h"
 #include "../Settings/AboutPanel.h"
+#include "../Components/ProjectLoadingOverlay.h"
 #include "RecoveryDialog.h"
 #include "../Settings/MissingAssetsDialog.h"
+#include "../Settings/ProjectBrowserDialog.h"
 #include "../Settings/ExportDialog.h"
 #include "ViewTypes.h"
 #include "TrackManagerUI.h"
@@ -20,10 +24,12 @@
 
 #include "../AestraUI/Graphics/OpenGL/NUIRendererGL.h"
 #include "../AestraUI/Core/NUIDragDrop.h"
-#include "../AestraUI/Core/NUICursorRegistry.h"
+#include "../AestraUI/Core/NUICursorInk.h"
 #include "../AestraUI/Core/NUIPerfProbe.h"
 #include "../AestraCore/include/AestraLog.h"
+#include "../../AestraPlat/include/WindowMaximizePolicy.h"
 
+#include <optional>
 #include <chrono>
 #include <cmath>
 #include <cstdlib>
@@ -87,7 +93,7 @@ AestraWindowManager::AestraWindowManager() {
     fpsConfig.fps30 = 30.0;
     fpsConfig.fps60 = 60.0;
     fpsConfig.idleTimeout = 2.0;                // 2 seconds idle before lowering FPS
-    fpsConfig.performanceThreshold = 0.018;     // 18ms max frame time for 60 FPS
+    fpsConfig.performanceThreshold = 0.033;     // only a frame that is already at 30 stops aiming for 60
     fpsConfig.performanceSampleCount = 10;      // Average over 10 frames
     fpsConfig.transitionSpeed = 0.05;           // Smooth transition
     fpsConfig.enableLogging = false;            // Disable by default (can be toggled)
@@ -148,6 +154,7 @@ bool AestraWindowManager::initialize(const WindowConfig& config) {
             Log::error("Failed to initialize UI renderer");
             return false;
         }
+        Log::info("[Computer] Graphics: " + glRenderer->deviceDescription()); // early: a start that fails later still says it
 
         // The GL widget cache is enabled on every platform. The Linux
         // divergence that used to sit here was V8-C2, and its blocker was
@@ -234,21 +241,8 @@ bool AestraWindowManager::initialize(const WindowConfig& config) {
 
     // Wire up precise Hit Test callback logic
     m_window->setHitTestCallback([this](int x, int y) {
-        if (m_customWindow && m_customWindow->getTitleBar()) {
-            // Convert physical pixels (OS) to logical pixels (NUI)
-            float dpi = m_window->getDPIScale();
-            if (dpi <= 0.0f) dpi = 1.0f;
-
-            float lx = static_cast<float>(x) / dpi;
-            float ly = static_cast<float>(y) / dpi;
-            AestraUI::NUIPoint logicPt(lx, ly);
-
-            auto titleBar = m_customWindow->getTitleBar();
-            if (titleBar->isVisible() && titleBar->getBounds().contains(logicPt)) {
-                return titleBar->hitTest(logicPt);
-            }
-        }
-        return Aestra::HitTestResult::Default;
+        auto titleBar = m_customWindow ? m_customWindow->getTitleBar() : nullptr;
+        return titleBar ? titleBar->hitTestWindow(x, y) : Aestra::HitTestResult::Default;
     });
 
     // Connect window and renderer to bridge
@@ -260,11 +254,22 @@ bool AestraWindowManager::initialize(const WindowConfig& config) {
     // below. Stop the bridge from subsequently forwarding the same
     // pointer/text event into the root tree; the release that closes a modal
     // must remain consumed too.
-    m_window->setRootInputBlockedCallback([this]() {
-        return (m_recoveryDialog && m_recoveryDialog->isDialogVisible()) ||
-               (m_missingAssetsDialog && m_missingAssetsDialog->isDialogVisible()) ||
-               (m_confirmationDialog && m_confirmationDialog->isDialogVisible()) ||
-               (m_aboutPanel && m_aboutPanel->isDialogVisible());
+    m_window->setRootInputBlockedCallback([this]() { return visibleSheet() != nullptr || textlessModalVisible(); });
+
+    m_window->setMouseWheelCallback([this](float) { // scrolling with the pointer still counts as hands on
+        if (m_adaptiveFPS)
+            m_adaptiveFPS->signalActivity(AestraUI::NUIAdaptiveFPS::ActivityType::Scroll);
+    });
+    m_window->setModalWheelCallback([this](float wheelDelta) {
+        Aestra::ModalSheet* sheet = visibleSheet();
+        if (!sheet)
+            return;
+        AestraUI::NUIMouseEvent event;
+        event.type = AestraUI::NUIMouseEventType::Scroll;
+        event.position = AestraUI::NUIPoint(static_cast<float>(m_lastMouseX), static_cast<float>(m_lastMouseY));
+        event.button = AestraUI::NUIMouseButton::None;
+        event.wheelDelta = wheelDelta;
+        AestraUI::NUIComponent::dispatchMouseEvent(sheet, event);
     });
 
     // Input Callbacks
@@ -309,6 +314,18 @@ bool AestraWindowManager::initialize(const WindowConfig& config) {
             m_panelCursorStyle = AestraUI::NUICursorStyle::Arrow;
         }
         
+        // A sheet (Open a project, the file picker) is modal - consume mouse move when visible. First: the file
+        // picker opens over the missing-assets dialog when you relink.
+        if (Aestra::ModalSheet* sheet = visibleSheet()) {
+            AestraUI::NUIMouseEvent event;
+            event.type = AestraUI::NUIMouseEventType::Move;
+            event.position = AestraUI::NUIPoint(static_cast<float>(x), static_cast<float>(y));
+            event.button = AestraUI::NUIMouseButton::None;
+            event.pressed = false;
+            AestraUI::NUIComponent::dispatchMouseEvent(sheet, event);
+            return;
+        }
+
         // RecoveryDialog is modal - consume mouse move when visible
         if (m_recoveryDialog && m_recoveryDialog->isDialogVisible()) {
             AestraUI::NUIMouseEvent event;
@@ -368,6 +385,7 @@ bool AestraWindowManager::initialize(const WindowConfig& config) {
         if (!m_window) {
             return;
         }
+        if (m_content) m_content->notePointerLeftWindow();  // a held toast must not freeze when the pointer leaves
         if (m_window->isCursorCaptured()) {
             m_window->cancelCursorCapture();
         }
@@ -377,6 +395,20 @@ bool AestraWindowManager::initialize(const WindowConfig& config) {
     m_window->setMouseButtonCallback([this](int button, bool pressed) { // Fixed signature
         if (m_adaptiveFPS)
             m_adaptiveFPS->signalActivity(AestraUI::NUIAdaptiveFPS::ActivityType::MouseClick);
+        // A sheet is modal - consume all mouse events when visible (first: the picker can sit over missing assets)
+        if (Aestra::ModalSheet* sheet = visibleSheet()) {
+            AestraUI::NUIMouseEvent event;
+            event.type = pressed ? AestraUI::NUIMouseEventType::Down : AestraUI::NUIMouseEventType::Up;
+            event.position = AestraUI::NUIPoint(static_cast<float>(m_lastMouseX), static_cast<float>(m_lastMouseY));
+            event.button = (button == 0)   ? AestraUI::NUIMouseButton::Left
+                           : (button == 1) ? AestraUI::NUIMouseButton::Right
+                                           : AestraUI::NUIMouseButton::Middle;
+            event.pressed = pressed;
+            event.released = !pressed;
+            AestraUI::NUIComponent::dispatchMouseEvent(sheet, event);
+            return; // Block all other mouse handling while a sheet is shown
+        }
+
         // RecoveryDialog is modal - consume all mouse events when visible
         if (m_recoveryDialog && m_recoveryDialog->isDialogVisible()) {
             AestraUI::NUIMouseEvent event;
@@ -443,11 +475,13 @@ bool AestraWindowManager::initialize(const WindowConfig& config) {
             }
         }
         if (pressed && button == 0) { // Left click
+            m_menuClosedByPressXOffset = -1.0f; // only this press's own release may use it
             // Only hide the menu if clicking OUTSIDE of it
             if (m_activeMenu && m_activeMenu->isVisible()) {
                 AestraUI::NUIPoint clickPos(static_cast<float>(m_lastMouseX), static_cast<float>(m_lastMouseY));
                 // The menu or a submenu open under it: a submenu lies outside its parent's rect.
                 if (!m_activeMenu->containsPointInMenuTree(clickPos)) {
+                    m_menuClosedByPressXOffset = m_activeMenuXOffset; // a press on its own title (File again): closed
                     hideActiveMenu();
                 }
                 // If clicking inside the menu, let the event propagate to the menu component
@@ -456,6 +490,12 @@ bool AestraWindowManager::initialize(const WindowConfig& config) {
     });
 
     m_window->setKeyCallback([this](int key, bool pressed) {
+        // The platforms send a held key as press after press with no release between: tell those repeats apart.
+        bool repeat = false;
+        if (pressed)
+            repeat = m_heldKeys.press(key);
+        else
+            m_heldKeys.release(key);
         if (m_adaptiveFPS)
             m_adaptiveFPS->signalActivity(AestraUI::NUIAdaptiveFPS::ActivityType::KeyPress);
         // Track Modifiers
@@ -486,6 +526,26 @@ bool AestraWindowManager::initialize(const WindowConfig& config) {
         
         m_keyModifiers = static_cast<NM>(currentMods);
         if (pressed && m_inputHold && m_inputHold()) return; // a bounce holds input; releases still reach latches
+
+        // A sheet is modal - block presses; releases still reach existing content
+        // (notes started before opening must not stay latched). Press events go only to the sheet.
+        if (Aestra::ModalSheet* sheet = visibleSheet()) {
+            AestraUI::NUIKeyEvent event;
+            event.keyCode = convertToNUIKeyCode(key);
+            event.pressed = pressed;
+            event.released = !pressed;
+            event.repeat = repeat;
+            event.modifiers = m_keyModifiers;
+            if (pressed) {
+                m_heldKeys.claimForSheet(key);
+                sheet->onKeyEvent(event);
+            } else if (m_content) {
+                m_content->onKeyEvent(event);
+            }
+            return; // Block all other key handling while a sheet is shown
+        }
+        // A key still held from a sheet that has closed (Escape on the picker) acts on nothing under it.
+        if (pressed && m_heldKeys.repeatOfSheetKey(key, repeat)) return;
 
         // RecoveryDialog is modal - consume all key events when visible
         if (m_recoveryDialog && m_recoveryDialog->isDialogVisible()) {
@@ -528,6 +588,17 @@ bool AestraWindowManager::initialize(const WindowConfig& config) {
             return;
         }
 
+        // Ctrl+S saves. Placed after every modal block: a dialog cannot be saved behind,
+        // and a focused text field cannot swallow it. Ctrl+Shift+S stays free for Save As.
+        const bool ctrl = (m_keyModifiers & AestraUI::NUIModifiers::Ctrl);
+        const bool shift = (m_keyModifiers & AestraUI::NUIModifiers::Shift);
+        const bool alt = (m_keyModifiers & AestraUI::NUIModifiers::Alt);
+        const bool isS = convertToNUIKeyCode(key) == AestraUI::NUIKeyCode::S;
+        if (Aestra::KeyRouting::isSaveChord(pressed, ctrl, shift, alt, isS) && m_saveCallback) {
+            m_saveCallback();
+            return;
+        }
+
         // Dispatch to Content / Focused widgets for both press and release so
         // key latches and controls can observe the full key lifecycle.
         if (m_content) {
@@ -535,6 +606,7 @@ bool AestraWindowManager::initialize(const WindowConfig& config) {
             event.keyCode = convertToNUIKeyCode(key);
             event.pressed = pressed;
             event.released = !pressed;
+            event.repeat = repeat;
             event.modifiers = m_keyModifiers;
 
             // Global-first bucket mirrors AestraRootComponent: releases (note
@@ -580,13 +652,14 @@ bool AestraWindowManager::initialize(const WindowConfig& config) {
                 if (m_unifiedHUD && m_unifiedHUD->isVisible())
                     m_unifiedHUD->setVisible(false);
                 this->hideActiveMenu();
+                if (m_content) m_content->clearMixerSelection(); // nothing else wanted it
             }
 
             // Shortcuts (Undo/Redo) — fallback only: AestraContent consumes these
             // chords (and refreshes) when the history actually changed.
             bool ctrl = (currentMods & static_cast<int>(NM::Ctrl));
             if (ctrl) {
-                if (key == static_cast<int>(Aestra::KeyCode::Z) && m_content && m_content->getTrackManager()) { // Z
+                if (key == static_cast<int>(Aestra::KeyCode::Z) && !(currentMods & static_cast<int>(NM::Shift)) && m_content && m_content->getTrackManager()) { // Z
                     if (m_content->getTrackManager()->getCommandHistory().undo())
                         m_content->refreshAfterHistoryChange();
                 }
@@ -599,9 +672,16 @@ bool AestraWindowManager::initialize(const WindowConfig& config) {
     });
 
     m_window->setCharCallback([this](unsigned int codepoint) {
-        if (codepoint < 32 || codepoint > 126 || (m_inputHold && m_inputHold())) {
-            return;
+        // An explicit character route keeps a sheet's fields usable while root-component input is blocked.
+        Aestra::ModalSheet* sheet = visibleSheet();
+        const auto to = Aestra::CharacterRoute::route(codepoint, sheet != nullptr, textlessModalVisible(),
+                                                      m_inputHold && m_inputHold());
+        if (to == Aestra::CharacterRoute::To::Sheet) {
+            sheet->onCharacter(codepoint, m_keyModifiers);
+            return; // nothing reaches components underneath this modal
         }
+        if (to != Aestra::CharacterRoute::To::Focused)
+            return;
         if (auto* focused = AestraUI::NUIComponent::getFocusedComponent()) {
             AestraUI::NUIKeyEvent event;
             event.keyCode = AestraUI::NUIKeyCode::Unknown;
@@ -612,14 +692,22 @@ bool AestraWindowManager::initialize(const WindowConfig& config) {
         }
     });
 
+    m_window->setFileDropCallback([this](const std::vector<std::string>& paths, int x, int y) {
+        if (!m_content || (m_recoveryDialog && m_recoveryDialog->isDialogVisible())) return;
+        const auto note = Aestra::ExternalFileDrop::land(paths, {static_cast<float>(x), static_cast<float>(y)}, m_content->getTrackManagerUI().get());
+        if (!note.empty()) m_content->showToast(note);
+    });
+
     m_window->setFocusCallback([this](bool focused) {
          m_windowFocused = focused;
          Log::info(std::string("[Cursor] window focus ") + (focused ? "gained" : "lost")); // read with the native flips
+         if (!focused)
+             m_heldKeys.clear(); // releases made while away never arrive
          if (!focused && m_content) {
              m_content->releaseMusicalTypingNotes();
          }
          if (m_useCustomCursor && m_window) {
-             m_window->setCursorVisible(!focused); // Hide if focused (drawn manually)
+             m_window->setCursorVisible(!focused || m_window->drawsCursorPictures()); // hidden where Aestra draws it
          }
     });
 
@@ -645,6 +733,8 @@ void AestraWindowManager::shutdown() {
     m_confirmationDialog.reset();
     m_recoveryDialog.reset();
     m_missingAssetsDialog.reset();
+    m_projectBrowserDialog.reset();
+    m_sheets.clear();
     m_unifiedHUD.reset();
 }
 
@@ -776,6 +866,31 @@ void AestraWindowManager::setMissingAssetsDialog(std::shared_ptr<Aestra::Missing
     // on top of everything while visible.
 }
 
+void AestraWindowManager::setProjectBrowserDialog(std::shared_ptr<Aestra::ProjectBrowserDialog> dialog) {
+    m_projectBrowserDialog = dialog;
+    addSheet(std::move(dialog));
+}
+
+void AestraWindowManager::addSheet(std::shared_ptr<Aestra::ModalSheet> sheet) {
+    // Same manual render treatment as MissingAssetsDialog: drawn last so it sits
+    // on top of everything while visible. Bounds follow the window each frame.
+    if (sheet) m_sheets.push_back(std::move(sheet));
+}
+
+bool AestraWindowManager::textlessModalVisible() const {
+    return (m_recoveryDialog && m_recoveryDialog->isDialogVisible()) ||
+           (m_missingAssetsDialog && m_missingAssetsDialog->isDialogVisible()) ||
+           (m_confirmationDialog && m_confirmationDialog->isDialogVisible()) ||
+           (m_aboutPanel && m_aboutPanel->isDialogVisible());
+}
+
+Aestra::ModalSheet* AestraWindowManager::visibleSheet() const {
+    // The newest sheet wins: the file picker opened from the missing-assets dialog sits over it.
+    for (auto it = m_sheets.rbegin(); it != m_sheets.rend(); ++it)
+        if (*it && (*it)->isDialogVisible()) return it->get();
+    return nullptr;
+}
+
 void AestraWindowManager::setExportDialog(std::shared_ptr<ExportDialog> dialog) {
     m_exportDialog = std::move(dialog);
     if (m_rootComponent && m_exportDialog) {
@@ -796,6 +911,8 @@ bool AestraWindowManager::requiresContinuousRender() const {
     if (m_recoveryDialog && m_recoveryDialog->isDialogVisible())
         return true;
     if (m_missingAssetsDialog && m_missingAssetsDialog->isDialogVisible())
+        return true;
+    if (visibleSheet())
         return true;
     if (m_confirmationDialog && m_confirmationDialog->isDialogVisible())
         return true;
@@ -831,6 +948,12 @@ void AestraWindowManager::showDropdownMenu(std::shared_ptr<AestraUI::NUIContextM
     // Toggle behavior: if clicking the same menu button, just close it
     if (m_activeMenu && m_activeMenu->isVisible() && m_activeMenuXOffset == xOffset) {
         hideActiveMenu();
+        return;
+    }
+    // The same toggle when the press already closed it (a press outside the menu closes it before this release
+    // reaches the bar): the second click on File closes File, it does not reopen it.
+    if (m_menuClosedByPressXOffset >= 0.0f && m_menuClosedByPressXOffset == xOffset) {
+        m_menuClosedByPressXOffset = -1.0f;
         return;
     }
 
@@ -923,13 +1046,17 @@ bool AestraWindowManager::isFullScreen() const {
     return m_customWindow && m_customWindow->isFullScreen();
 }
 
-void AestraWindowManager::swapBuffers() {
+double AestraWindowManager::swapBuffers() {
     const auto swapStart = std::chrono::steady_clock::now();
-    if (m_window) m_window->swapBuffers();
-    if (AestraUI::PerfProbe::enabled()) {
-        AestraUI::PerfProbe::recordPhase(AestraUI::PerfProbe::Phase::Swap,
-            std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - swapStart).count());
+    if (m_window) {
+        // Under the hands, show the picture when it is ready: waiting for the next refresh turns a 19 ms frame into 33.
+        m_window->waitForRefresh(!(m_adaptiveFPS && m_adaptiveFPS->handsOn()));
+        m_window->swapBuffers();
     }
+    const double seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - swapStart).count();
+    if (AestraUI::PerfProbe::enabled())
+        AestraUI::PerfProbe::recordPhase(AestraUI::PerfProbe::Phase::Swap, seconds * 1000.0);
+    return seconds;
 }
 
 void AestraWindowManager::beginFrame() {
@@ -940,6 +1067,11 @@ void AestraWindowManager::beginFrame() {
 
     // Start FPS tracking
     if (m_adaptiveFPS) {
+        if (const int rate = m_window ? m_window->refreshRate() : 0; rate != m_displayRate) {
+            m_displayRate = rate;
+            m_adaptiveFPS->setDisplayRate(rate);
+            Log::info("Screen: " + std::to_string(rate) + " Hz");
+        }
         m_frameStart = m_adaptiveFPS->beginFrame();
     }
 
@@ -988,11 +1120,16 @@ void AestraWindowManager::render() {
     } else {
         m_confirmationDialogRaised = false;
     }
+    // While the confirmation is up, open popup lists stay painted underneath
+    // it: the root overlay pass runs after the whole tree, confirmation
+    // included. (Input needs no suspension: presses route to the dialog.)
+    AestraUI::NUIComponent::setPopupOverlayPaintSuspended(m_confirmationDialog &&
+                                                           m_confirmationDialog->isDialogVisible());
     // AESTRA_FRAME_STATS=2: widget tree / submit / swap per frame ([Phase]).
     const bool probe = AestraUI::PerfProbe::enabled();
     const auto treeStart = std::chrono::steady_clock::now();
     m_rootComponent->onRender(*m_renderer);
-    NUIDragDropManager::getInstance().renderDragGhost(*m_renderer);
+    m_dragChip.render(*m_renderer, m_rootComponent->getBounds());
 
     // Render RecoveryDialog on top of everything if visible
     // This ensures the modal dialog blocks interaction with main UI
@@ -1020,7 +1157,31 @@ void AestraWindowManager::render() {
         m_missingAssetsDialog->onRender(*m_renderer);
     }
 
+    // Same treatment for the sheets: File > Open Project (#19, slice 1) and Aestra's file picker.
+    for (const auto& sheet : m_sheets) {
+        if (!sheet || !sheet->isDialogVisible()) continue;
+        if (m_rootComponent) sheet->setBounds(m_rootComponent->getBounds());
+        sheet->onRender(*m_renderer);
+    }
+
+    // A project opening: the dimmed screen and the animated mark cover everything, dialogs included.
+    if (m_projectLoadingOverlay && m_projectLoadingOverlay->isDialogVisible()) {
+        if (m_rootComponent) {
+            m_projectLoadingOverlay->setBounds(m_rootComponent->getBounds());
+        }
+        m_projectLoadingOverlay->onRender(*m_renderer);
+        if (m_rootComponent) {
+            m_rootComponent->setDirty(true); // the mark animates: keep presenting frames until the load ends
+        }
+    }
+
+    const Aestra::CursorPicture* picture = nullptr;
     if (m_useCustomCursor && m_windowFocused) {
+        // Windows moves the pointer itself, given the picture: drawn here it could only move with a frame (beta report,
+        // 28 Dec 2026).
+        std::optional<AestraUI::NUICursorHandover> handover;
+        if (m_window && m_window->drawsCursorPictures())
+            handover.emplace([&picture](const Aestra::CursorPicture& chosen) { picture = &chosen; });
         // Ensure cursor is not clipped by previous UI elements
         m_renderer->clearClipRect();
 
@@ -1038,6 +1199,7 @@ void AestraWindowManager::render() {
             renderCustomCursor();
         }
     }
+    if (m_window) m_window->setCursorPicture(picture);
 
     if (probe) { // the tree, the drag ghost, modal dialogs and the cursor: all UI drawing
         AestraUI::PerfProbe::recordPhase(AestraUI::PerfProbe::Phase::Tree,
@@ -1106,7 +1268,9 @@ void AestraWindowManager::resolveCursorState() {
     // drawn (custom overlay or the TrackManager tool cursor) or intentionally
     // hidden by an active drag capture. Any other state shows the native
     // cursor — the guaranteed fallback.
-    const bool hideNative =
+    // Where the system draws Aestra's pictures only a drag that hides the pointer hides it.
+    const bool systemDraws = m_window->drawsCursorPictures();
+    const bool hideNative = systemDraws ? m_window->isCursorCaptured() || style == AestraUI::NUICursorStyle::Hidden :
         m_window->isCursorCaptured() ||
         (m_windowFocused && (trackManagerHasCustomCursor || style != AestraUI::NUICursorStyle::Hidden));
     if (hideNative != m_cachedNativeCursorHidden) {
@@ -1134,7 +1298,8 @@ bool AestraWindowManager::isModalDialogOpen() const {
            (m_confirmationDialog && m_confirmationDialog->isDialogVisible()) ||
            (m_aboutPanel && m_aboutPanel->isDialogVisible()) ||
            (m_recoveryDialog && m_recoveryDialog->isDialogVisible()) ||
-           (m_missingAssetsDialog && m_missingAssetsDialog->isDialogVisible());
+           (m_missingAssetsDialog && m_missingAssetsDialog->isDialogVisible()) ||
+           visibleSheet() != nullptr || (m_projectLoadingOverlay && m_projectLoadingOverlay->isDialogVisible());
 }
 
 void AestraWindowManager::resolveActiveCursorStyle() {
@@ -1178,28 +1343,9 @@ void AestraWindowManager::resolveActiveCursorStyle() {
 }
 
 void AestraWindowManager::initializeCustomCursors() {
-    // Glyphs are built for the current surface polarity (inverted on dark themes, see
-    // nuiCursorSvgForSurface); renderCustomCursor rebuilds them if the theme flips.
-    m_cursorsBuiltForDark = !AestraUI::editorLightUi();
-    const bool dark = m_cursorsBuiltForDark;
-    const auto mk = [dark](AestraUI::NUICursorStyle style) {
-        return std::make_shared<AestraUI::NUIIcon>(AestraUI::nuiCursorSvgForSurface(style, dark));
-    };
-
-    // Canonical cursor artwork comes from NUICursorRegistry — the single
-    // source for every interaction cursor, so resize in one editor uses the
-    // same asset as resize anywhere else. Every style with a glyph gets one;
-    // a hand-kept list here once left Crosshair out, so the pencil drew the arrow.
-    for (int i = 0; i < AestraUI::kNUICursorStyleCount; ++i) {
-        const auto style = static_cast<AestraUI::NUICursorStyle>(i);
-        if (AestraUI::nuiCursorSvg(style) != nullptr) {
-            m_cursorIcons[static_cast<size_t>(i)] = mk(style);
-        }
-    }
-
-    Log::info("Custom cursor icons initialized");
+    Log::info("Custom cursors on");
     m_useCustomCursor = true;
-    if (m_window) m_window->setCursorVisible(false);
+    if (m_window) m_window->setCursorVisible(m_window->drawsCursorPictures());
 }
 
 void AestraWindowManager::renderCustomCursor() {
@@ -1210,42 +1356,11 @@ void AestraWindowManager::renderCustomCursor() {
         return;
     }
 
-    // The theme can flip polarity at runtime (Settings > Appearance): rebuild the glyphs then.
-    if (m_cursorsBuiltForDark == AestraUI::editorLightUi()) {
-        initializeCustomCursors();
-    }
-
-    // Each glyph is offset so its hotspot (NUICursorRegistry) sits on the pointer.
-    constexpr float size = 24.0f;
-    auto style = m_activeCursorStyle;
-    const int index = static_cast<int>(style);
-    std::shared_ptr<AestraUI::NUIIcon> cursorIcon;
-    if (index >= 0 && index < AestraUI::kNUICursorStyleCount) {
-        cursorIcon = m_cursorIcons[static_cast<size_t>(index)];
-    }
-    if (!cursorIcon) {
-        style = AestraUI::NUICursorStyle::Arrow;
-        cursorIcon = m_cursorIcons[static_cast<size_t>(AestraUI::NUICursorStyle::Arrow)];
-    }
-    const auto hotspot = AestraUI::nuiCursorHotspot(style);
-    const float offsetX = -hotspot.x;
-    const float offsetY = -hotspot.y;
-
-    if (cursorIcon) {
-        // Use authoritative platform cursor position rather than cached event coords.
-        // This prevents stale-position renders after programmatic warps (e.g. slider drag-end).
-        float cursorX = static_cast<float>(m_lastMouseX);
-        float cursorY = static_cast<float>(m_lastMouseY);
-        if (m_window) {
-            auto pos = m_window->getCursorPosition();
-            cursorX = pos.x;
-            cursorY = pos.y;
-        }
-        float x = cursorX + offsetX;
-        float y = cursorY + offsetY;
-        cursorIcon->setBounds(AestraUI::NUIRect(x, y, size, size));
-        cursorIcon->onRender(*m_renderer);
-    }
+    // The authoritative platform position rather than cached event coordinates: this prevents a stale draw after a
+    // programmatic warp (e.g. slider drag-end).
+    AestraUI::NUIPoint at(static_cast<float>(m_lastMouseX), static_cast<float>(m_lastMouseY));
+    if (m_window) at = m_window->getCursorPosition();
+    AestraUI::drawNuiCursor(*m_renderer, m_activeCursorStyle, at);
 }
 
 // updateCursorState removed — was dead code, never called.
@@ -1285,15 +1400,21 @@ void AestraWindowManager::applyWindowState(const WindowState& state) {
     // maximized had no restore geometry to un-maximize back to, and a window
     // restored as non-maximized could not escape the maximized state it was born
     // in (see startMaximized in initialize()).
-    if (state.width >= 640 && state.height >= 480) {
-        m_window->setSize(state.width, state.height);
+    if (state.width >= 320 && state.height >= 240) { // smaller than 640 x 480 is what a small screen leaves us
+        // All of it on the screen: a first run on a small laptop, or a size saved on a bigger one, went past the edges.
+        const WindowPlacement::Rect saved{state.x, state.y, state.width, state.height};
+        const auto place = WindowPlacement::inside(saved, m_window->usableScreenArea(saved));
+        m_window->setSize(place.width, place.height);
         if (state.x > -1000 && state.y > -1000) {
-            m_window->setPosition(state.x, state.y);
+            m_window->setPosition(place.x, place.y);
         }
     }
 
     if (state.maximized) {
-        m_window->maximize();
+        // A window born maximised (SDL_WINDOW_MAXIMIZED from initialize()) needs no second request.
+        if (Aestra::WindowMaximize::shouldCallMaximize(state.maximized, m_window->isMaximized())) {
+            m_window->maximize();
+        }
     } else {
         // Explicitly leave the maximized state. The window is created with
         // SDL_WINDOW_MAXIMIZED (see initialize()), so without this a persisted

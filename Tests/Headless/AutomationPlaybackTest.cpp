@@ -13,6 +13,9 @@
 // Drives the real RT path (AudioEngine::processBlock) with a deterministic
 // generator plugin — no clips, no devices, no file I/O.
 
+#include "Commands/ImportAudioClipCommand.h"
+#include "Commands/ClipPlacement.h"
+#include "Commands/CreateTrackWithLaneCommand.h"
 #include "Core/AudioEngine.h"
 #include "Core/AudioGraph.h"
 #include "Core/AudioGraphBuilder.h"
@@ -292,11 +295,87 @@ AutomationCurve volumeCurve(std::initializer_list<std::pair<double, float>> pts,
     return curve;
 }
 
+// An audio file brought onto a track, then a volume curve drawn on that track: what a producer does. Everything above
+// puts its sound inside the mixer channel by hand, so it could not see that imported audio never went through one.
+std::vector<float> renderImportedClip(bool withCurve, bool ontoNewTrack) {
+    auto tm = std::make_shared<TrackManager>();
+    tm->setOutputSampleRate(static_cast<double>(kSampleRate));
+    auto& playlist = tm->getPlaylistModel();
+    playlist.setProjectSampleRate(static_cast<double>(kSampleRate));
+    playlist.setBPM(120.0);
+    CreateTrackWithLaneCommand track(*tm, "Track 1");
+    track.execute();
+    PlaylistLaneID laneId = track.getLaneId();
+    require(tm->resolveLaneChannelId(laneId) != 0, "the new track has no mixer channel");
+
+    constexpr double kSeconds = 3.0;
+    auto buffer = std::make_shared<AudioBufferData>();
+    buffer->sampleRate = kSampleRate;
+    buffer->numChannels = 2;
+    buffer->numFrames = static_cast<uint64_t>(kSeconds * kSampleRate);
+    buffer->interleavedData.resize(buffer->numFrames * 2);
+    for (uint64_t i = 0; i < buffer->numFrames; ++i) {
+        const float v = 0.25f * static_cast<float>(std::sin(2.0 * 3.14159265358979 * 220.0 * i / kSampleRate));
+        buffer->interleavedData[i * 2] = buffer->interleavedData[i * 2 + 1] = v;
+    }
+    ImportAudioClipCommand import(*tm, laneId, "imported.wav", "imported", buffer, 0.0, kSeconds, kSeconds * 2.0);
+    import.execute();
+    const PatternID patternId = tm->getPatternManager().getAllPatterns().front()->id;
+    if (ontoNewTrack) { // the browser's way in: the clip makes its own track
+        ClipInstance clip = *playlist.getClip(playlist.getLane(laneId)->clips.front().id);
+        playlist.removeClip(clip.id);
+        clip.id = ClipInstanceID::generate();
+        tm->getPatternManager().setPatternMixerChannel(patternId, 0);
+        require(placeClipAsOneUndoStep(*tm, PlaylistLaneID{}, clip, "New", "Add"), "the clip was not placed");
+        laneId = playlist.findClipLane(clip.id);
+    }
+
+    if (withCurve) {
+        AutomationCurve curve = volumeCurve({{0.0, 1.0f}, {2.0, 1.0f}, {4.0, 0.0f}}, 24000.0);
+        curve.mixerChannelId = tm->resolveLaneChannelId(laneId); // as the timeline binds a drawn curve
+        playlist.getLane(laneId)->automationCurves.push_back(curve);
+    }
+
+    AudioEngine engine;
+    engine.setTrackManager(tm);
+    engine.setSampleRate(kSampleRate);
+    engine.setBufferConfig(kBlockFrames, kChannels);
+    tm->buildAndShareSlotMap();
+    if (auto slotMap = tm->getChannelSlotMapShared()) engine.setChannelSlotMap(slotMap);
+    engine.setGraph(AudioGraphBuilder::buildFromTrackManager(*tm));
+    engine.setSafetyLimiterEnabled(false);
+    engine.setTransportPlaying(true);
+    std::vector<float> left, block(static_cast<size_t>(kBlockFrames) * kChannels);
+    while (left.size() < static_cast<size_t>(kSeconds * kSampleRate)) {
+        std::fill(block.begin(), block.end(), 0.0f);
+        engine.processBlock(block.data(), nullptr, kBlockFrames, static_cast<double>(left.size()) / kSampleRate);
+        for (uint32_t k = 0; k < kBlockFrames; ++k) left.push_back(block[static_cast<size_t>(k) * 2]);
+    }
+    return left;
+}
+
 constexpr double kSpbAt120 = (static_cast<double>(kSampleRate) * 60.0) / 120.0; // 24000
 
 } // namespace
 
 int main() {
+    // ---------------- 0. Imported audio follows the volume curve of the track it was dropped on, and without a curve
+    // it plays at its own level (going through the track must not change it).
+    for (const bool ontoNewTrack : {false, true}) {
+        const std::string where = ontoNewTrack ? "imported onto a new track: " : "imported onto a track: ";
+        const auto plain = renderImportedClip(false, ontoNewTrack);
+        const auto shaped = renderImportedClip(true, ontoNewTrack);
+        const double level = rmsWindow(plain, 0.5, 1.5, 120.0);
+        const double loud = rmsWindow(shaped, 0.5, 1.5, 120.0);
+        const double silent = rmsWindow(shaped, 4.5, 5.5, 120.0);
+        const double plainTail = rmsWindow(plain, 4.5, 5.5, 120.0); // the clip still plays here, so silence is the curve
+        std::cout << where << "plain=" << level << "/" << plainTail << " loud=" << loud << " tail=" << silent << "\n";
+        require(std::abs(plainTail - level) < 0.002, where + "the clip has ended before the curve is measured");
+        require(std::abs(level - 0.25 / std::sqrt(2.0)) < 0.002, where + "the clip does not play at its own level");
+        require(std::abs(loud - level) < 0.002, where + "a curve at full changes the level");
+        require(silent < 0.02 * loud, where + "the volume curve does nothing to the sound");
+    }
+
     // ---------------- 1. Primary regression: a drawn volume curve is audible
     // end-to-end. Full gain until beat 2, linear fade to silence at beat 4.
     {

@@ -170,6 +170,12 @@ int main() {
     JSON units = call(service, "{\"id\": 2, \"verb\": \"list_units\"}");
     check(units["result"]["units"][0]["id"].asNumber() == unitId, "the created unit id is the one list_units shows");
 
+    // Without a name it gets one, as in the Arsenal, so no message about it has a hole.
+    call(service, req(20, "add_unit", obj()).toString());
+    units = call(service, "{\"id\": 21, \"verb\": \"list_units\"}");
+    check(units["result"]["units"][1]["name"].asString() == "Sampler 1", "a unit added without a name is named");
+    call(service, "{\"id\": 22, \"verb\": \"undo\"}");
+
     // --- add_track --------------------------------------------------------------
     a = obj();
     a.set("name", JSON("Bus"));
@@ -191,7 +197,8 @@ int main() {
           "add_lane reports the lane id as a UUID string");
     const std::string laneId = r["result"]["createdId"].asString();
     JSON lanes = call(service, "{\"id\": 42, \"verb\": \"list_clips\"}");
-    check(lanes["result"]["lanes"].size() >= 1 && lanes["result"]["lanes"][0]["id"].asString() == laneId,
+    // Row 0 is the track added above: adding a track makes its row too.
+    check(lanes["result"]["lanes"].size() == 2 && lanes["result"]["lanes"][1]["id"].asString() == laneId,
           "the created lane id is the one list_clips shows");
 
     // --- add_clip, duplicate_clip ------------------------------------------------

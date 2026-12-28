@@ -56,6 +56,18 @@ public:
         return true;
     }
 
+    /// Consumer side: whether what is waiting needs a silent engine to wake up: a note to play, or so many wheel and
+    /// pedal moves that the next note might not fit. A lone note-off does not. Bounded by kCapacity.
+    bool wantsWaking() const noexcept {
+        const uint32_t head = m_head.load(std::memory_order_acquire);
+        uint32_t waiting = 0;
+        for (uint32_t i = m_tail.load(std::memory_order_relaxed); i != head; i = (i + 1) & kMask) {
+            if (((m_events[i].status & 0xF0) == 0x90 && m_events[i].data2 > 0) || ++waiting >= kCapacity / 2)
+                return true;
+        }
+        return false;
+    }
+
     // Public so consumers can bound their drain loops: a producer pushing
     // concurrently can keep pop() succeeding past the queue's snapshot size,
     // so "drain until empty" is not inherently bounded work.

@@ -10,6 +10,8 @@
 #include "FileBrowser.h"
 #include "IO/AudioExporter.h"
 #include "IO/BounceInPlace.h"
+#include "PreviewEngine.h"
+#include "VersionBouncePreview.h"
 
 bool AestraContent::bounceRangeWithStreamPaused(double startBeat, double endBeat, const std::string& path,
                                                 int32_t trackId) {
@@ -32,8 +34,18 @@ bool AestraContent::bounceRangeWithStreamPaused(double startBeat, double endBeat
 }
 
 void AestraContent::bounceClipsInPlace(const std::vector<Aestra::Audio::ClipInstanceID>& clipIds) {
-    if (!m_audioEngine || !m_trackManager) {
+    // FD-106: off the UI thread when the app can; otherwise (and as that path's own fallback) the blocking bounce.
+    if (m_clipJobHooks.bounce) {
+        m_clipJobHooks.bounce(clipIds);
         return;
+    }
+    bounceClipsInPlaceBlocking(clipIds);
+}
+
+Aestra::Audio::BounceInPlaceResult
+AestraContent::bounceClipsInPlaceBlocking(const std::vector<Aestra::Audio::ClipInstanceID>& clipIds) {
+    if (!m_audioEngine || !m_trackManager) {
+        return {};
     }
     // The render drives the engine by hand, as Export does: the live callback must not be
     // running it at the same time.
@@ -47,6 +59,7 @@ void AestraContent::bounceClipsInPlace(const std::vector<Aestra::Audio::ClipInst
         deviceManager->startStream();
     }
     showToast(result.ok ? "Bounced in place. Undo puts the clips and effects back." : result.error);
+    return result;
 }
 
 bool AestraContent::pauseStreamForRender() {
@@ -104,28 +117,41 @@ bool AestraContent::renderMixCore(std::vector<float>& interleaved, uint32_t& cha
 }
 
 bool AestraContent::isPreviewFilePlaying(const std::string& path) const {
-    if (!m_auditionEngine || !m_auditionEngine->isPlaying()) return false;
-    const auto item = m_auditionEngine->getCurrentItem();
-    return item && item->filePath == path;
+    return !path.empty() && path == m_versionPreviewPath && m_previewOwnership.current() == PreviewOwner::Versions &&
+           m_previewEngine && m_previewEngine->isPlaying();
+}
+
+void AestraContent::stopVersionPreview() {
+    // Only while the bounce still holds the voice: once the browser or the clip editor took it, it is theirs.
+    if (m_previewOwnership.current() != PreviewOwner::Versions)
+        return;
+    m_previewOwnership.release(PreviewOwner::Versions);
+    m_versionPreviewPath.clear();
+    if (m_previewEngine)
+        m_previewEngine->stop();
 }
 
 bool AestraContent::togglePreviewFile(const std::string& path) {
-    if (path.empty()) return false;
+    if (path.empty() || !m_previewEngine) return false;
     if (isPreviewFilePlaying(path)) {
-        m_auditionEngine->stop();
+        stopVersionPreview();
         return false;
     }
-    if (!m_auditionEngine) {
-        m_auditionEngine = std::make_shared<Aestra::Audio::AuditionEngine>();
-        if (m_audioEngine) {
-            m_audioEngine->setAuditionEngine(m_auditionEngine.get());
-            m_auditionEngine->setSampleRate(static_cast<double>(m_audioEngine->getSampleRate()));
-        }
+    // The shared preview voice, which the audio callback mixes in every view. The Audition engine this used before
+    // is only heard in the Audition view, so on the Timeline the button showed pause and nothing came out. The bounce
+    // decodes on the engine's worker, so a long one never holds up the screen.
+    // Take the voice: the browser and clip editor reset their UI (the new voice replaces theirs), Audition pauses,
+    // and the Sample Editor's sounding unit stops.
+    m_previewOwnership.claim(PreviewOwner::Versions);
+    m_versionPreviewPath = path;
+    const bool started =
+        Aestra::VersionBounce::playForPreview(*m_previewEngine, path) != Aestra::Audio::PreviewResult::Failed;
+    if (!started) {
+        AESTRA_LOG_WARNING("[Versions] Could not play the bounce: " + path);
+        m_previewOwnership.release(PreviewOwner::Versions);
+        m_versionPreviewPath.clear();
     }
-    m_auditionEngine->addToQueue(path);
-    m_auditionEngine->jumpToTrack(m_auditionEngine->getQueue().size() - 1);
-    m_auditionEngine->play();
-    return true;
+    return started;
 }
 
 void AestraContent::applyAuditionHooks() {
@@ -150,6 +176,10 @@ void AestraContent::setAuditionActive(bool active) {
     m_auditionPanel->setVisible(active);
     // Audition has its own way of showing files; the browser steps aside while it is shown and comes back as it was.
     if (!m_fileBrowser) return;
-    if (active && !m_browserHiddenByAudition) { m_browserWasVisible = m_fileBrowser->isVisible(); m_browserHiddenByAudition = true; m_fileBrowser->setVisible(false); }
-    else if (!active && m_browserHiddenByAudition) { m_browserHiddenByAudition = false; m_fileBrowser->setVisible(m_browserWasVisible); }
+    if (active) {
+        m_browserAside.enter(isBrowserVisible());
+        m_fileBrowser->setVisible(false);
+    } else {
+        m_fileBrowser->setVisible(m_browserAside.leave(m_fileBrowser->isVisible()));
+    }
 }

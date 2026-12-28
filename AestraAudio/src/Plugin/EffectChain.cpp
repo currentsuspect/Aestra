@@ -1,6 +1,7 @@
 #include "EffectChain.h"
 
 #include "PluginManager.h"
+#include "PluginPictureFeed.h"
 #include "RealtimeThreadGuard.h"
 #include "AestraLog.h"
 
@@ -59,8 +60,11 @@ void reserveMintedPluginInstanceId(uint64_t seenId) {
 namespace {
 bool processPluginNoexcept(IPluginInstance& plugin, const float* const* inputs, float** outputs,
                            uint32_t numInputChannels, uint32_t numOutputChannels, uint32_t numFrames) noexcept {
+    PluginPictureFeed* feed = plugin.pictureFeed(); // read by the open editor; idle when there is none
+    const bool watched = feed && feed->captureInput(inputs, numInputChannels, numFrames);
     try {
         plugin.process(inputs, outputs, numInputChannels, numOutputChannels, numFrames);
+        if (watched) feed->captureOutput(outputs, numOutputChannels, numFrames);
         return true;
     } catch (...) {
         return false;
@@ -110,6 +114,54 @@ void markNonFiniteOutputFault(const std::shared_ptr<EffectSlotFaultState>& fault
     faultState->bypassedByNonFiniteOutput.store(true, std::memory_order_release);
 }
 
+// One slot of a chain: the effect, its dry/wet and its on/off fade. Both process() paths run this.
+void processSlot(IPluginInstance& plugin, const std::shared_ptr<EffectSlotFaultState>& state, bool on, float dryWet,
+                 float** buffer, uint32_t numChannels, uint32_t numFrames, const float* const* sidechainInputs,
+                 uint32_t numSidechainChannels) noexcept {
+    // The plugin's own power button glides to the dry sound. The plugin keeps listening, so it does not come back with
+    // old sound in its memory; the slot's own switch is the one that saves its work.
+    const bool switchedOff = plugin.isSwitchedOff();
+    if (switchedOff) {
+        dryWet = 0.0f;
+    }
+    if (state && !state->blend.begin(buffer, numChannels, numFrames, dryWet, on)) {
+        return; // off, and faded out
+    }
+    plugin.playOnWhileOff(state != nullptr);
+
+    const PluginInfo& pluginInfo = plugin.getInfo();
+    const bool isBuiltInComp = (pluginInfo.id == "com.Aestrastudios.comp");
+    const uint32_t requestedInputChannels = numChannels + numSidechainChannels;
+    const bool canUseSidechain = sidechainInputs && numSidechainChannels > 0 &&
+                                 (pluginInfo.numAudioInputs >= requestedInputChannels || isBuiltInComp);
+    std::array<const float*, 4> inputChannels{};
+    const float* const* processInputs = reinterpret_cast<const float* const*>(buffer);
+    uint32_t processInputChannels = numChannels;
+    if (canUseSidechain) {
+        for (uint32_t ch = 0; ch < numChannels && ch < inputChannels.size(); ++ch) {
+            inputChannels[ch] = buffer[ch];
+        }
+        for (uint32_t ch = 0; ch < numSidechainChannels && (numChannels + ch) < inputChannels.size(); ++ch) {
+            inputChannels[numChannels + ch] = sidechainInputs[ch];
+        }
+        processInputs = inputChannels.data();
+        processInputChannels = isBuiltInComp ? requestedInputChannels
+                                             : std::min<uint32_t>(pluginInfo.numAudioInputs, requestedInputChannels);
+    }
+
+    bool failed = !processPluginNoexcept(plugin, processInputs, buffer, processInputChannels, numChannels, numFrames);
+    if (!failed && !buffersAreFinite(buffer, numChannels, numFrames)) {
+        markNonFiniteOutputFault(state);
+        failed = true;
+    }
+    if (failed) {
+        clearFloatBuffers(buffer, numChannels, numFrames);
+    }
+    if (state) {
+        state->blend.finish(buffer, numChannels, numFrames, dryWet, on, failed);
+    }
+}
+
 // Appends one occupied-slot record in the v2 layout shared by the live,
 // missing-placeholder (#647) and crashed-occupant (#931) cases, so the three
 // can never drift apart byte-wise.
@@ -131,17 +183,6 @@ void appendOccupiedSlotRecord(std::vector<uint8_t>& out, uint64_t instanceId, co
     out.insert(out.end(), pluginState.begin(), pluginState.end());
 }
 
-void restoreDryChannels(float** buffer, const float* dryBuffer, uint32_t numChannels, uint32_t blendChannels,
-                        uint32_t numFrames) noexcept {
-    for (uint32_t ch = 0; ch < blendChannels; ++ch) {
-        std::memcpy(buffer[ch], dryBuffer + ch * numFrames, numFrames * sizeof(float));
-    }
-    for (uint32_t ch = blendChannels; ch < numChannels; ++ch) {
-        if (buffer[ch]) {
-            std::fill(buffer[ch], buffer[ch] + numFrames, 0.0f);
-        }
-    }
-}
 } // namespace
 
 EffectChain::EffectChain() {
@@ -172,7 +213,17 @@ bool EffectChain::growTo(size_t count) {
 // Snapshot Publication (Pass 2)
 // ==============================
 
+void EffectChain::prepareBlends() {
+    for (size_t i = 0, n = slotCount(); i < n; ++i) {
+        auto& slot = at(i);
+        if (slot.plugin && slot.faultState) {
+            slot.faultState->blend.prepare(slot.plugin->getLatencySamples(), m_maxBlockSize, m_sampleRate);
+        }
+    }
+}
+
 void EffectChain::publishSnapshot() {
+    prepareBlends();
     auto snapshot = std::make_shared<EffectChainSnapshot>(*this);
     snapshot->isChainBypassed = m_chainBypassed.load(std::memory_order_acquire);
     m_currentSnapshot = snapshot;
@@ -457,7 +508,17 @@ void EffectChain::clear() {
 
 void EffectChain::setSlotBypassed(size_t slotIndex, bool bypassed) {
     if (slotIndex < slotCount()) {
+        auto& slot = at(slotIndex);
         if (!bypassed) {
+            // An effect that is off stops with its memory as it was. Clear it, or old echoes play on. Only while the
+            // audio thread has let go of it, and never from the audio thread itself.
+            if (slot.plugin && slot.bypassed.load(std::memory_order_acquire) && slot.faultState &&
+                slot.plugin->isActive() && !isRealtimeAudioThread()) {
+                slot.faultState->blend.whileResting([&] {
+                    slot.plugin->deactivate();
+                    slot.plugin->activate();
+                });
+            }
             clearFaultState(at(slotIndex).faultState);
         }
         at(slotIndex).bypassed.store(bypassed, std::memory_order_release);
@@ -481,6 +542,15 @@ bool EffectChain::isSlotBypassedByNonFiniteOutput(size_t slotIndex) const {
         return false;
     }
     return isFaultBypassed(at(slotIndex).faultState);
+}
+
+bool EffectChain::hasFaultBypassedOccupant() const {
+    for (size_t i = 0; i < slotCount(); ++i) {
+        const auto& slot = at(i);
+        if (slot.plugin && isFaultBypassed(slot.faultState))
+            return true;
+    }
+    return false;
 }
 
 void EffectChain::setChainBypassed(bool bypassed) {
@@ -525,13 +595,8 @@ void EffectChain::prepare(double sampleRate, uint32_t maxBlockSize) {
     m_sampleRate = sampleRate;
     m_maxBlockSize = maxBlockSize;
 
-    // Pre-allocate dry buffer for dry/wet mixing (stereo)
     if (maxBlockSize == 0)
         return;
-    const size_t required = static_cast<size_t>(maxBlockSize) * 2;
-    if (m_dryBuffer.size() < required) {
-        m_dryBuffer.resize(required);
-    }
 
     for (size_t i_ = 0, n_ = slotCount(); i_ < n_; ++i_) {
         auto& slot = at(i_);
@@ -558,103 +623,12 @@ void EffectChain::process(float** buffer, uint32_t numChannels, uint32_t numFram
     // Process each slot in sequence
     for (size_t i_ = 0, n_ = slotCount(); i_ < n_; ++i_) {
         const auto& slot = at(i_);
-        // Skip empty or bypassed slots
-        if (slot.isEmpty() || slot.bypassed.load(std::memory_order_acquire) || isFaultBypassed(slot.faultState)) {
+        if (slot.isEmpty() || isFaultBypassed(slot.faultState) || !slot.plugin->isActive()) {
             continue;
         }
-
-        auto& plugin = slot.plugin;
-        if (!plugin) {
-            continue;
-        }
-
-        if (!plugin->isActive()) {
-            // printf("[EffectChain] Plugin exists but inactive!\n");
-            continue;
-        }
-
-        float dryWet = slot.dryWetMix.load(std::memory_order_acquire);
-
-        const PluginInfo& pluginInfo = plugin->getInfo();
-        const bool isBuiltInComp = (pluginInfo.id == "com.Aestrastudios.comp");
-        const uint32_t requestedInputChannels = numChannels + numSidechainChannels;
-        const bool canUseSidechain = sidechainInputs && numSidechainChannels > 0 &&
-                                     (pluginInfo.numAudioInputs >= requestedInputChannels || isBuiltInComp);
-        std::array<const float*, 4> inputChannels{};
-        const float* const* processInputs = reinterpret_cast<const float* const*>(buffer);
-        uint32_t processInputChannels = numChannels;
-        if (canUseSidechain) {
-            for (uint32_t ch = 0; ch < numChannels && ch < inputChannels.size(); ++ch) {
-                inputChannels[ch] = buffer[ch];
-            }
-            for (uint32_t ch = 0; ch < numSidechainChannels && (numChannels + ch) < inputChannels.size(); ++ch) {
-                inputChannels[numChannels + ch] = sidechainInputs[ch];
-            }
-            processInputs = inputChannels.data();
-            processInputChannels = isBuiltInComp
-                                       ? requestedInputChannels
-                                       : std::min<uint32_t>(pluginInfo.numAudioInputs, requestedInputChannels);
-        }
-
-        // If fully wet, process directly
-        if (dryWet >= 0.999f) {
-            const bool processed =
-                processPluginNoexcept(*plugin, processInputs, buffer, processInputChannels, numChannels, numFrames);
-            if (!processed) {
-                clearFloatBuffers(buffer, numChannels, numFrames);
-            } else if (!buffersAreFinite(buffer, numChannels, numFrames)) {
-                markNonFiniteOutputFault(slot.faultState);
-                clearFloatBuffers(buffer, numChannels, numFrames);
-            }
-        }
-        // If not fully wet, need to blend
-        else if (dryWet > 0.001f) {
-            const uint32_t blendChannels = (numChannels < 2) ? numChannels : 2;
-            const size_t requiredDry = static_cast<size_t>(numFrames) * static_cast<size_t>(blendChannels);
-            if (m_dryBuffer.size() < requiredDry) {
-                // Not prepared (or prepared for a smaller block). Stay RT-safe: no allocation.
-                const bool processed =
-                    processPluginNoexcept(*plugin, processInputs, buffer, processInputChannels, numChannels, numFrames);
-                if (!processed) {
-                    clearFloatBuffers(buffer, numChannels, numFrames);
-                } else if (!buffersAreFinite(buffer, numChannels, numFrames)) {
-                    markNonFiniteOutputFault(slot.faultState);
-                    clearFloatBuffers(buffer, numChannels, numFrames);
-                }
-                continue;
-            }
-
-            // Save dry signal
-            for (uint32_t ch = 0; ch < blendChannels; ++ch) {
-                std::memcpy(m_dryBuffer.data() + ch * numFrames, buffer[ch], numFrames * sizeof(float));
-            }
-
-            const bool processed =
-                processPluginNoexcept(*plugin, processInputs, buffer, processInputChannels, numChannels, numFrames);
-            if (!processed) {
-                restoreDryChannels(buffer, m_dryBuffer.data(), numChannels, blendChannels, numFrames);
-                continue;
-            }
-            if (!buffersAreFinite(buffer, numChannels, numFrames)) {
-                markNonFiniteOutputFault(slot.faultState);
-                restoreDryChannels(buffer, m_dryBuffer.data(), numChannels, blendChannels, numFrames);
-                continue;
-            }
-
-            // Blend dry/wet
-            float wetGain = dryWet;
-            float dryGain = 1.0f - dryWet;
-
-            for (uint32_t ch = 0; ch < blendChannels; ++ch) {
-                const float* dry = m_dryBuffer.data() + ch * numFrames;
-                float* wet = buffer[ch];
-
-                for (uint32_t i = 0; i < numFrames; ++i) {
-                    wet[i] = dry[i] * dryGain + wet[i] * wetGain;
-                }
-            }
-        }
-        // dryWet <= 0.001f means fully dry, skip processing
+        processSlot(*slot.plugin, slot.faultState, !slot.bypassed.load(std::memory_order_acquire),
+                    slot.dryWetMix.load(std::memory_order_acquire), buffer, numChannels, numFrames, sidechainInputs,
+                    numSidechainChannels);
     }
 }
 
@@ -664,7 +638,7 @@ void EffectChain::process(float** buffer, uint32_t numChannels, uint32_t numFram
 
 void EffectChainSnapshot::process(float** buffer, uint32_t numChannels, uint32_t numFrames,
                                   const float* const* sidechainInputs, uint32_t numSidechainChannels,
-                                  float* dryBuffer) const {
+                                  float* /*dryBuffer*/) const {
     // Skip if entire chain is bypassed
     if (isChainBypassed) {
         return;
@@ -673,91 +647,11 @@ void EffectChainSnapshot::process(float** buffer, uint32_t numChannels, uint32_t
     // Process each slot in sequence
     for (size_t slotIdx = 0; slotIdx < m_slots.size(); ++slotIdx) {
         const auto& slot = m_slots[slotIdx];
-
-        // Skip empty or bypassed slots
-        if (slot.isEmpty() || slot.bypassed || isFaultBypassed(slot.faultState)) {
+        if (slot.isEmpty() || isFaultBypassed(slot.faultState) || !slot.plugin->isActive()) {
             continue;
         }
-
-        auto& plugin = slot.plugin;
-        if (!plugin) {
-            continue;
-        }
-
-        if (!plugin->isActive()) {
-            continue;
-        }
-
-
-        float dryWet = slot.dryWetMix;
-
-        const PluginInfo& pluginInfo = plugin->getInfo();
-        const bool isBuiltInComp = (pluginInfo.id == "com.Aestrastudios.comp");
-        const uint32_t requestedInputChannels = numChannels + numSidechainChannels;
-        const bool canUseSidechain = sidechainInputs && numSidechainChannels > 0 &&
-                                     (pluginInfo.numAudioInputs >= requestedInputChannels || isBuiltInComp);
-        std::array<const float*, 4> inputChannels{};
-        const float* const* processInputs = reinterpret_cast<const float* const*>(buffer);
-        uint32_t processInputChannels = numChannels;
-        if (canUseSidechain) {
-            for (uint32_t ch = 0; ch < numChannels && ch < inputChannels.size(); ++ch) {
-                inputChannels[ch] = buffer[ch];
-            }
-            for (uint32_t ch = 0; ch < numSidechainChannels && (numChannels + ch) < inputChannels.size(); ++ch) {
-                inputChannels[numChannels + ch] = sidechainInputs[ch];
-            }
-            processInputs = inputChannels.data();
-            processInputChannels = isBuiltInComp
-                                       ? requestedInputChannels
-                                       : std::min<uint32_t>(pluginInfo.numAudioInputs, requestedInputChannels);
-        }
-
-        // If fully wet, process directly
-        if (dryWet >= 0.999f) {
-            const bool processed =
-                processPluginNoexcept(*plugin, processInputs, buffer, processInputChannels, numChannels, numFrames);
-            if (!processed) {
-                clearFloatBuffers(buffer, numChannels, numFrames);
-            } else if (!buffersAreFinite(buffer, numChannels, numFrames)) {
-                markNonFiniteOutputFault(slot.faultState);
-                clearFloatBuffers(buffer, numChannels, numFrames);
-            }
-        }
-        // If not fully wet, need to blend
-        else if (dryWet > 0.001f) {
-            const uint32_t blendChannels = (numChannels < 2) ? numChannels : 2;
-
-            // Save dry signal into caller-provided buffer
-            for (uint32_t ch = 0; ch < blendChannels; ++ch) {
-                std::memcpy(dryBuffer + ch * numFrames, buffer[ch], numFrames * sizeof(float));
-            }
-
-            const bool processed =
-                processPluginNoexcept(*plugin, processInputs, buffer, processInputChannels, numChannels, numFrames);
-            if (!processed) {
-                restoreDryChannels(buffer, dryBuffer, numChannels, blendChannels, numFrames);
-                continue;
-            }
-            if (!buffersAreFinite(buffer, numChannels, numFrames)) {
-                markNonFiniteOutputFault(slot.faultState);
-                restoreDryChannels(buffer, dryBuffer, numChannels, blendChannels, numFrames);
-                continue;
-            }
-
-            // Blend dry/wet
-            float wetGain = dryWet;
-            float dryGain = 1.0f - dryWet;
-
-            for (uint32_t ch = 0; ch < blendChannels; ++ch) {
-                const float* dry = dryBuffer + ch * numFrames;
-                float* wet = buffer[ch];
-
-                for (uint32_t i = 0; i < numFrames; ++i) {
-                    wet[i] = dry[i] * dryGain + wet[i] * wetGain;
-                }
-            }
-        }
-        // dryWet <= 0.001f means fully dry, skip processing
+        processSlot(*slot.plugin, slot.faultState, !slot.bypassed, slot.dryWetMix, buffer, numChannels, numFrames,
+                    sidechainInputs, numSidechainChannels);
     }
 }
 
@@ -765,7 +659,9 @@ void EffectChainSnapshot::process(float** buffer, uint32_t numChannels, uint32_t
 // State Management
 // ==============================
 
-std::vector<uint8_t> EffectChain::saveState() const {
+std::vector<uint8_t> EffectChain::saveState(const PluginStateCaptureFn* capturer) const {
+    m_lastCaptureFailed = false;
+    m_pluginsNotRead.clear();
     std::vector<uint8_t> state;
 
     // Write header
@@ -817,6 +713,7 @@ std::vector<uint8_t> EffectChain::saveState() const {
         // record layout with the last good blob instead, so a reload restores
         // the plugin (when available) with its pre-crash state.
         if (slot.plugin->isCrashed()) {
+            m_lastCaptureFailed = true;
             const auto& crashedInfo = slot.plugin->getInfo();
             static const std::vector<uint8_t> kEmptyFallback;
             const std::vector<uint8_t>& preserved =
@@ -833,10 +730,22 @@ std::vector<uint8_t> EffectChain::saveState() const {
         // A successful non-empty capture refreshes the last-good cache (#931),
         // keyed by instance id so a replaced occupant can never inherit it.
         const auto& info = slot.plugin->getInfo();
-        auto pluginState = slot.plugin->saveState();
-        if (!pluginState.empty()) {
-            slot.lastGoodPluginState = pluginState;
-            slot.lastGoodInstanceId = slot.instanceId;
+        std::vector<uint8_t> pluginState;
+        if (!(capturer != nullptr ? (*capturer)(*slot.plugin, pluginState)
+                                  : slot.plugin->saveStateWithResult(pluginState))) {
+            m_lastCaptureFailed = true;
+            m_pluginsNotRead.push_back(info.name); // also when this very save is what marked it crashed
+            if (slot.lastGoodInstanceId == slot.instanceId)
+                pluginState = slot.lastGoodPluginState;
+        } else if (!pluginState.empty()) {
+            // Settings read ahead may be older than the cached ones: the newer reading is kept.
+            const bool readAhead = capturer != nullptr && slot.plugin->isOutOfProcess();
+            const uint64_t reading = readAhead ? capturer->reading : nextPluginReading();
+            if (slot.lastGoodInstanceId != slot.instanceId || reading > slot.lastGoodReading) {
+                slot.lastGoodPluginState = pluginState;
+                slot.lastGoodInstanceId = slot.instanceId;
+                slot.lastGoodReading = reading;
+            }
         }
         const bool bypassed = slot.bypassed.load();
         const float dryWet = slot.dryWetMix.load();
@@ -844,6 +753,16 @@ std::vector<uint8_t> EffectChain::saveState() const {
     }
 
     return state;
+}
+
+std::vector<PluginInstancePtr> EffectChain::livePluginInstances() const {
+    std::vector<PluginInstancePtr> plugins;
+    for (size_t i = 0; i < slotCount(); ++i) {
+        const auto& slot = at(i);
+        if (slot.plugin != nullptr)
+            plugins.push_back(slot.plugin);
+    }
+    return plugins;
 }
 
 bool EffectChain::loadState(const std::vector<uint8_t>& state, PluginManager& manager, LoadReport* outReport) {
@@ -1033,11 +952,13 @@ bool EffectChain::loadState(const std::vector<uint8_t>& state, PluginManager& ma
             }
         }
 
+        std::vector<uint8_t> loaded; // the settings a running plugin took
         if (instance) {
             instance->activate();
 
             at(i).plugin = std::move(instance);
             at(i).clearMissingPlugin();
+            loaded = std::move(pluginState);
         } else {
             // The plugin is unavailable, or its state was unreadable. Retain
             // the record instead of dropping it (#647) — dropping it here is
@@ -1075,6 +996,11 @@ bool EffectChain::loadState(const std::vector<uint8_t>& state, PluginManager& ma
         // Automation addressed to a plugin that failed to load has to survive
         // the round trip exactly as the placeholder does (Contract I6).
         at(i).instanceId = resolveSlotIdentity(wireInstanceId, i);
+        // What it was opened with is its last good state: without this, a plugin that crashed before the first save
+        // was saved with no settings at all.
+        at(i).lastGoodInstanceId = loaded.empty() ? 0 : at(i).instanceId;
+        at(i).lastGoodPluginState = std::move(loaded);
+        at(i).lastGoodReading = nextPluginReading();
         at(i).bypassed.store(bypassed);
         at(i).dryWetMix.store(dryWet);
         at(i).faultState = std::make_shared<EffectSlotFaultState>();
@@ -1109,8 +1035,17 @@ void EffectChain::announceLatency() {
 }
 
 void EffectChain::refreshLatency() {
+    prepareBlends();
     if (getTotalLatency() != m_announcedLatency) {
         announceLatency();
+    }
+}
+
+void EffectChain::restartBlends() {
+    for (size_t i = 0, n = slotCount(); i < n; ++i) {
+        if (const auto& state = at(i).faultState) {
+            state->blend.restart();
+        }
     }
 }
 
@@ -1121,9 +1056,14 @@ void EffectChain::reset() {
     // 1. Temporarily bypass the chain to silence audio input
     bool wasBypassed = m_chainBypassed.exchange(true);
 
+    restartBlends();
+
     // 2. Reboot each plugin to clear internal buffers (delay lines, etc.)
     for (size_t i_ = 0, n_ = slotCount(); i_ < n_; ++i_) {
         auto& slot = at(i_);
+        if (slot.faultState) {
+            slot.faultState->blend.restart();
+        }
         if (slot.plugin) {
             // Check if active before resetting?
             if (slot.plugin->isActive()) {

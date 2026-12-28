@@ -27,6 +27,7 @@ public:
     void getSize(int& width, int& height) const override;
     void setPosition(int x, int y) override;
     void getPosition(int& x, int& y) const override;
+    WindowPlacement::Rect usableScreenArea(const WindowPlacement::Rect& window) const override;
 
     void show() override;
     void hide() override;
@@ -45,6 +46,7 @@ public:
     bool createGLContext() override;
     bool makeContextCurrent() override;
     void setVSync(bool enabled) override;
+    int refreshRate() const override;
 
     void* getNativeHandle() const override { return m_hwnd; }
     void* getNativeDisplayHandle() const override { return m_hdc; }
@@ -52,6 +54,8 @@ public:
     float getDPIScale() const override { return m_dpiScale; }
 
     void setCursorVisible(bool visible) override;
+    bool drawsCursorPictures() const override { return true; }
+    void setCursorPicture(const CursorPicture* picture) override;
 
     // Set cursor position (screen coordinates)
     void setCursorPosition(int x, int y) override;
@@ -80,6 +84,7 @@ public:
     void setResizeCallback(std::function<void(int, int)> callback) override { m_resizeCallback = callback; }
     void setCloseCallback(std::function<void()> callback) override { m_closeCallback = callback; }
     void setFocusCallback(std::function<void(bool)> callback) override { m_focusCallback = callback; }
+    void setFileDropCallback(std::function<void(const std::vector<std::string>&, int, int)> callback) override { m_fileDropCallback = std::move(callback); }
     void setDPIChangeCallback(std::function<void(float)> callback) override { m_dpiChangeCallback = callback; }
 
     void requestClose() override;
@@ -103,6 +108,8 @@ private:
     HWND m_hwnd;
     HDC m_hdc;
     HGLRC m_hglrc;
+    mutable HMONITOR m_refreshMonitor = nullptr; ///< the monitor m_refreshRate is of; null: ask again
+    mutable int m_refreshRate = 0;
 
     // Window state
     std::string m_title;
@@ -122,6 +129,8 @@ private:
 
     // Cursor state
     bool m_cursorVisible = true;
+    HCURSOR m_pictureCursor = nullptr; ///< what setCursorPicture() asked for
+    std::unordered_map<const CursorPicture*, HCURSOR> m_pictureCursors;
     bool m_mouseTrackingLeave = false;
 
     // Event callbacks
@@ -137,6 +146,7 @@ private:
     std::function<void()> m_closeCallback;
     std::function<void(bool)> m_focusCallback;
     std::function<void(float)> m_dpiChangeCallback;
+    std::function<void(const std::vector<std::string>&, int, int)> m_fileDropCallback;
 
     // Static members
     static const wchar_t* WINDOW_CLASS_NAME;

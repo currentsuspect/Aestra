@@ -3,6 +3,7 @@
 
 #include "AestraJSON.h"
 
+#include <chrono>
 #include <cstdint>
 #include <map>
 #include <optional>
@@ -153,6 +154,7 @@ inline constexpr char kPanelSequencer[] = "panel.sequencer";
 inline constexpr char kPanelHistory[] = "panel.history";
 inline constexpr char kPanelTakes[] = "panel.takes";
 // Timeline follow-playhead (SPEC 3 §3.1): how this user arranges the app, so FD-23's store.
+inline constexpr char kLoopsFollowTempo[] = "browser.loopsFollowTempo"; ///< on until switched off
 inline constexpr char kTimelineFollowPlayhead[] = "panel.timeline.followPlayhead";
 inline constexpr char kTimelineFollowContinuous[] = "panel.timeline.followContinuous";
 // Arsenal grid: fit the whole loop to the width (true) or scroll it at a readable step size (false).
@@ -171,13 +173,15 @@ inline constexpr char kPluginBrowserRecents[] = "pluginBrowser.recents";
  * surfaces each loaded, modified and saved the whole file on their own, the second
  * save would overwrite the first with a stale copy. Not copyable for the same reason.
  *
- * Saves on every change, never at shutdown — one save path with one meaning.
+ * Saves on every change, with one exception: a panel under the mouse changes with every move, and a save waits for
+ * the disk, so those changes are kept in memory (setSurfaceGeometryLater) until savePending() writes them once.
  */
 class UISurfaceStoreFile {
 public:
     /// Loads @p path (defaults for a missing or unusable file). Never saves: constructing
     /// the store must not write anything. An empty path means in-memory only.
     explicit UISurfaceStoreFile(std::string path);
+    ~UISurfaceStoreFile() { if (m_pending) save(); }
 
     UISurfaceStoreFile(const UISurfaceStoreFile&) = delete;
     UISurfaceStoreFile& operator=(const UISurfaceStoreFile&) = delete;
@@ -203,6 +207,12 @@ public:
     /// Same save/ownership contract as setBoolPreference.
     bool setSurfaceGeometry(const std::string& key, const UISurfaceGeometry& value);
 
+    /// Sets without saving: for a gesture still going on. Any later save, or savePending(), writes it.
+    void setSurfaceGeometryLater(const std::string& key, const UISurfaceGeometry& value);
+    /// Writes what setSurfaceGeometryLater() left, once; nothing left is a no-op. False when the write failed:
+    /// what is left stays, and is tried again some seconds later and when the app closes.
+    bool savePending(std::chrono::steady_clock::time_point now = std::chrono::steady_clock::now());
+
     /// The stored `dialog.export` record, or nullopt when the user has never
     /// completed an export. Single-record accessor rather than keyed, because
     /// FD-23's table gives this namespace exactly one key. Since step 5d.
@@ -222,8 +232,13 @@ public:
     bool setListPreference(const std::string& key, const std::vector<std::string>& value);
 
 private:
+    bool holdGeometry(const std::string& key, const UISurfaceGeometry& value); ///< true when it changed something
+    bool save();
+
     UISurfaceStore m_store;
     std::string m_path;
+    bool m_pending = false; ///< m_store holds something the file does not
+    std::chrono::steady_clock::time_point m_retryAt{}; ///< after a failed write: not before this
 };
 
 } // namespace Aestra

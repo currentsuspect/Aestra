@@ -23,27 +23,23 @@ inline double quantizeBeatToGrid(double beat, double snapDur) {
 /**
  * Compute the elongated end for a note being "connected" (legato) to the next
  * note in time. The note's end extends forward to the nearest start greater than
- * its own; when nothing follows, it extends to the next @p snapDur boundary. The
- * result never precedes the current end — the operation only ever lengthens.
+ * its own, or to where the music loops when that comes first. The result never
+ * precedes the current end — the operation only ever lengthens.
  *
  * @param start      Note start in beats.
  * @param end        Note end in beats (start + duration).
  * @param otherStarts Start beats of the other candidate notes.
- * @param snapDur    Grid used for the no-follower fallback (<=0 falls back to 1 beat).
+ * @param loopEnd    Where the loop the note plays in ends. A note past it would make the pattern longer.
  * @return The new end beat (>= end).
  */
 inline double computeConnectedNoteEnd(double start, double end,
                                       const std::vector<double>& otherStarts,
-                                      double snapDur) {
-    double nextStart = std::numeric_limits<double>::max();
+                                      double loopEnd) {
+    double next = loopEnd;
     for (double s : otherStarts) {
-        if (s > start + 0.0001 && s < nextStart) nextStart = s;
+        if (s > start + 0.0001 && s < next) next = s;
     }
-    if (nextStart < std::numeric_limits<double>::max()) {
-        return nextStart > end ? nextStart : end; // fill the gap, but never shorten
-    }
-    if (snapDur <= 0.0001) snapDur = 1.0;
-    return std::ceil((end + 0.0001) / snapDur) * snapDur; // out to the next grid line
+    return std::max(next, end); // fill the gap, but never shorten
 }
 
 /**
@@ -124,6 +120,42 @@ inline std::array<bool, 128> pitchesUnderBeat(const std::vector<MidiNote>& notes
         }
     }
     return under;
+}
+
+/// Moves the selected notes in time as one: they stop together when the first reaches the start, so none lands on another.
+/// False when nothing moved.
+inline bool nudgeSelectedNotes(std::vector<MidiNote>& notes, double beats) {
+    double first = std::numeric_limits<double>::max();
+    for (const auto& n : notes)
+        if (n.selected && !n.isDeleted) first = std::min(first, n.startBeat);
+    if (first == std::numeric_limits<double>::max()) return false;
+    beats = std::max(beats, -std::max(0.0, first));
+    if (beats == 0.0) return false;
+    for (auto& n : notes)
+        if (n.selected && !n.isDeleted) n.startBeat = std::max(0.0, n.startBeat + beats);
+    return true;
+}
+
+/// The next note of the key above (@p way 1) or below (-1) @p pitch, or @p pitch itself when the key has none left.
+inline int stepInKey(int pitch, int way, int rootKey, ScaleType scale) {
+    const int next = way > 0 ? MusicTheory::nextPitchInScale(pitch, rootKey, scale)
+                             : MusicTheory::previousPitchInScale(pitch, rootKey, scale);
+    return MusicTheory::isNoteInScale(next, rootKey, scale) ? next : pitch;
+}
+
+/// Moves the selected notes in pitch as one: @p next gives a note's new pitch. When one of them has nowhere to go, all stay.
+template <typename Next>
+bool transposeSelectedNotes(std::vector<MidiNote>& notes, Next next) {
+    bool any = false;
+    for (const auto& n : notes) {
+        if (!n.selected || n.isDeleted) continue;
+        const int pitch = next(n.pitch);
+        if (pitch == n.pitch || pitch < 0 || pitch > 127) return false;
+        any = true;
+    }
+    for (auto& n : notes)
+        if (n.selected && !n.isDeleted) n.pitch = next(n.pitch);
+    return any;
 }
 
 inline bool isNoteActive(const MidiNote& note) {
