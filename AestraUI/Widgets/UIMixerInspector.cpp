@@ -372,6 +372,10 @@ void UIMixerInspector::computeColumn(const Aestra::ChannelViewModel* channel)
                 const auto& send = channel->sends[i];
                 const float cardH = UISendCard::heightFor(send.sidechainOnly);
                 m_sendCard->setBounds({x, y, w, cardH});
+                if (m_levelHeld && !m_viewModel->dragsLevel(channel->id, m_expandedSendId)) {
+                    m_levelHeld = false;
+                    m_sendCard->dropLevelDrag(); // undone with the button still down: show the level put back
+                }
                 m_sendCard->setState({send.targetName, destinationColor(send.targetId), send.gain, send.postFader, send.sidechainOnly});
                 y += cardH + 4.0f;
             }
@@ -535,6 +539,7 @@ NUIColor UIMixerInspector::destinationColor(uint32_t channelId) const
 void UIMixerInspector::openSend(uint64_t sendId)
 {
     m_expandedSendId = sendId;
+    m_levelHeld = false;
     if (m_sendCard) removeChild(m_sendCard);
     m_sendCard.reset();
     const auto* channel = m_viewModel ? m_viewModel->getSelectedChannel() : nullptr;
@@ -555,18 +560,18 @@ void UIMixerInspector::openSend(uint64_t sendId)
         };
         showMenu(list.build(*m_viewModel), field);
     };
-    m_sendCard->onLevel = [this, cid, sendId, held = false](float gain, bool commit) mutable {
+    m_sendCard->onLevel = [this, cid, sendId](float gain, bool commit) {
         if (!m_viewModel) return;
         const bool dragging = m_viewModel->dragsLevel(cid, sendId);
         if (commit) {
-            held = false;
+            m_levelHeld = false;
             if (dragging) m_viewModel->setSendLevel(cid, sendId, gain); // else undone meanwhile
-        } else if (held && !dragging) {
-            held = false;
+        } else if (m_levelHeld && !dragging) {
+            m_levelHeld = false;
             m_sendCard->dropLevelDrag(); // undone with the button still down: a further move must not bring it back
         } else {
             m_viewModel->previewSendLevel(cid, sendId, gain);
-            held = m_viewModel->dragsLevel(cid, sendId);
+            m_levelHeld = m_viewModel->dragsLevel(cid, sendId);
         }
     };
     m_sendCard->onTap = [this, cid, sendId](bool post) {
