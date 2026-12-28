@@ -587,6 +587,11 @@ std::chrono::seconds AestraApp::resolveAutosaveInterval() {
     return std::chrono::seconds(seconds);
 }
 
+double AestraApp::projectTempo() const {
+    if (m_audioController && m_audioController->getEngine()) return m_audioController->getEngine()->getBPM();
+    return m_content && m_content->getTransportBar() ? m_content->getTransportBar()->getTempo() : 120.0;
+}
+
 Aestra::Audio::AutosaveManager::SerializerFunc AestraApp::makeAutosaveSerializer(std::function<bool()> stopping) {
     return [this, stopping, patience = std::make_shared<AutosavePatience>()](std::string& outData) -> bool {
         if (!m_content || !m_content->getTrackManager())
@@ -595,11 +600,8 @@ Aestra::Audio::AutosaveManager::SerializerFunc AestraApp::makeAutosaveSerializer
         // hop (sampler below), not here on the autosave worker: edits that
         // land during capture would otherwise serialize mixed-time.
         auto sampler = [this]() -> std::pair<double, double> {
-            const double tempo = (m_audioController && m_audioController->getEngine())
-                                     ? static_cast<double>(m_audioController->getEngine()->getBPM())
-                                     : (m_content && m_content->getTransportBar()
-                                            ? static_cast<double>(m_content->getTransportBar()->getTempo())
-                                            : 120.0);
+            // A level still being dragged is in the copy as it is heard. It is not an edit yet: that would end the redo list.
+            const double tempo = projectTempo();
             const double playhead =
                 (m_content && m_content->getTrackManager()) ? m_content->getTrackManager()->getPosition() : 0.0;
             return {tempo, playhead};
@@ -621,11 +623,7 @@ Aestra::Audio::AutosaveManager::SerializerFunc AestraApp::makeSyncAutosaveSerial
     return [this](std::string& outData) -> bool {
         if (!m_content || !m_content->getTrackManager())
             return false;
-        const double tempo =
-            (m_audioController && m_audioController->getEngine())
-                ? static_cast<double>(m_audioController->getEngine()->getBPM())
-                : (m_content->getTransportBar() ? static_cast<double>(m_content->getTransportBar()->getTempo())
-                                                : 120.0);
+        const double tempo = projectTempo();
         const double playhead = m_content->getTrackManager()->getPosition();
         auto ser = ProjectSerializer::serialize(m_content->getTrackManager(), tempo, playhead, 0, nullptr);
         if (!ser.ok) // there may be no second try: with a plugin's last good settings is better than not at all
@@ -873,9 +871,7 @@ void AestraApp::buildSettingsAndDialogs() {
          // for the new stream (the audio thread re-verifies on first callback).
          m_rtStateLogged = false;
          m_audioConfigSynced = false;
-         if (m_audioController->openDefaultStream(nullptr)) {
-             m_audioController->startStream();
-         }
+         if (m_audioController->openDefaultStream(nullptr) && m_audioController->startStream()) soundStarted();
     });
     settingsDialog->addPage(audioPage);
     auto membershipPage = std::make_shared<MembershipSettingsPage>();
@@ -1548,12 +1544,12 @@ void AestraApp::finalizeAudioSetup() {
         // it against a live stream races the audio thread that is using that pool.
         applyPersistedEngineSettings();
 
-        m_audioController->startStream();
+        streamOpened = m_audioController->startStream(); // open but not running is no sound either: it is said below
         if (m_content) {
-            m_content->setAudioStatus(true);
+            m_content->setAudioStatus(streamOpened);
         }
         connectAudioToUI(); // Sync configs now that stream is open
-        m_audioStreamReady = true;
+        m_audioStreamReady = streamOpened;
 
         // Re-wire the performance HUD in case the engine wasn't constructed
         // yet when the HUD was created in initializeContent() (e.g. audio init
@@ -2443,9 +2439,7 @@ AestraApp::serializeCurrentProject(int indentSpaces, const ProjectSerializer::UI
         return result;
     }
 
-    const double tempo = (m_audioController && m_audioController->getEngine())
-        ? static_cast<double>(m_audioController->getEngine()->getBPM())
-        : (m_content->getTransportBar() ? static_cast<double>(m_content->getTransportBar()->getTempo()) : 120.0);
+    const double tempo = projectTempo();
     const double playhead = m_content->getTrackManager()->getPosition();
 
     return ProjectSerializer::serialize(m_content->getTrackManager(), tempo, playhead, indentSpaces, uiState, capturer);
@@ -2462,9 +2456,8 @@ bool AestraApp::saveProjectToPath(const std::string& path, bool establishCanonic
         return false;
     }
 
-    const double tempo = (m_audioController && m_audioController->getEngine())
-        ? static_cast<double>(m_audioController->getEngine()->getBPM())
-        : (m_content->getTransportBar() ? static_cast<double>(m_content->getTransportBar()->getTempo()) : 120.0);
+    m_content->settleDrags(true, true);
+    const double tempo = projectTempo();
     const double playhead = m_content->getTrackManager()->getPosition();
     const auto uiState = captureUIState();
 

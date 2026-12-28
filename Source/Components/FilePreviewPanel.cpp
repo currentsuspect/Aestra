@@ -1,5 +1,6 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #include "FilePreviewPanel.h"
+#include "../../AestraUI/Core/NUIAppIcons.h"
 #include "../../AestraUI/Graphics/ButtonShape.h"
 #include "../AestraUI/Core/NUIThemeSystem.h"
 #include "../AestraUI/Graphics/NUIRenderer.h"
@@ -54,18 +55,19 @@ std::string truncateToWidth(NUIRenderer& renderer, const std::string& text, floa
 FilePreviewPanel::FilePreviewPanel() {
     setId("FilePreviewPanel");
 
-    folderIcon_ = std::make_shared<NUIIcon>(R"(<svg viewBox="0 0 24 24" fill="currentColor"><path d="M20 6h-8l-2-2H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm-2.06 11L15 10l.94-2H21v9h-3.06z" opacity="0.8"/><path d="M20,6H12L10,4H4A2,2,0,0,0,2,6V18A2,2,0,0,0,4,20H20A2,2,0,0,0,22,18V8A2,2,0,0,0,20,6Z"/></svg>)");
+    folderIcon_ = std::make_shared<NUIIcon>(AestraUI::Icons::kFolder);
 
-    fileIcon_ = std::make_shared<NUIIcon>("<svg viewBox='0 0 24 24' fill='currentColor'><path d='M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z'/></svg>");
+    fileIcon_ = std::make_shared<NUIIcon>(AestraUI::Icons::kFileBare);
 
-    audioFileIcon_ = std::make_shared<NUIIcon>("<svg viewBox='0 0 24 24' fill='currentColor'><path d='M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z'/></svg>");
+    audioFileIcon_ = std::make_shared<NUIIcon>(AestraUI::Icons::kFileAudio);
 
-    playIcon_ = std::make_shared<NUIIcon>("<svg viewBox='0 0 24 24' fill='currentColor'><path d='M8 5v14l11-7z'/></svg>");
+    playIcon_ = std::make_shared<NUIIcon>(AestraUI::Icons::kPlay);
 
-    stopIcon_ = std::make_shared<NUIIcon>("<svg viewBox='0 0 24 24' fill='currentColor'><path d='M6 6h12v12H6z'/></svg>");
+    stopIcon_ = std::make_shared<NUIIcon>(AestraUI::Icons::kStop);
 }
 
 void FilePreviewPanel::setFile(const FileItem* file) {
+    hideRemoteTooltip(this); // a hint about the last file: the arrow keys change files with the pointer still on it
     hasCurrentFile_ = file != nullptr;
     m_currentFilePath.clear();
     m_currentFileBpm = 0;
@@ -446,11 +448,18 @@ bool FilePreviewPanel::onMouseEvent(const NUIMouseEvent& event) {
     if (!bounds.contains(event.position)) return false;
 
     if (!hasCurrentFile_ || currentFile_.isDirectory) {
+        hideRemoteTooltip(this);
         if (event.pressed && event.button == NUIMouseButton::Right) {
             return true;
         }
         return false;
     }
+
+    showHints(event, {{playButtonBounds_, "Play or stop"},
+                      {autoPlayBounds_, "Auto play\nPlays a sound as soon as you pick it"},
+                      {followBounds_, "Follow tempo\nPlays loops at the song's speed"},
+                      {addBounds_, "Add\nPuts this sound in the song"},
+                      {duration_ > 0.0 ? scrubberBounds_ : NUIRect{}, "Click to play from there"}});
 
     auto seekFromPosition = [&](const NUIPoint& pos) {
         if (duration_ <= 0.0 || scrubberBounds_.width <= 0.0f) return;

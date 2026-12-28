@@ -571,11 +571,74 @@ static void test_grid_tiers_follow_snap() {
 // Scrollable-domain parity with the Track Manager timeline
 // ---------------------------------------------------------------------------
 
+// The panel hands over the unit's colour on every frame. The same colour again is no change: it kept the whole window
+// drawing at full speed for as long as the piano roll was open (28 Dec 2026).
+static void test_the_same_note_colour_is_no_redraw() {
+    PianoRollView view;
+    view.setBounds(NUIRect(0, 0, 900, 600));
+    view.setNoteColor(NUIColor(0.2f, 0.4f, 0.6f, 1.0f));
+    view.setDirty(false);
+    view.setNoteColor(NUIColor(0.2f, 0.4f, 0.6f, 1.0f));
+    ASSERT(!view.isDirty(), "the same colour again asks for no redraw");
+    view.setNoteColor(NUIColor(0.8f, 0.4f, 0.6f, 1.0f));
+    ASSERT(view.isDirty(), "another colour does");
+    PASS("the note colour redraws only when it changes");
+}
+
 // SPEC 3 §2.4 (owner: "the minimap scrollbar on piano roll ... when I come back, it
 // 'remembers' that it was still clicked"). PianoRollView dropped every event outside its
 // bounds, releases included, so a minimap drag released above the editor never ended: back
 // over the editor, plain mouse moves kept scrolling the view. A release now always reaches
 // the children, wherever the button comes up.
+// Owner, 27 Dec 2026: "the bottom scroll bar should not be there ... the minimap is the scroll bar. Also, the right scroll
+// bar is just off looking." One horizontal bar (the minimap); the vertical one lies on the grid's edge and rests unseen.
+static void test_scroll_bars_stay_out_of_the_way() {
+    PianoRollView view;
+    view.setBounds({200.0f, 120.0f, 1200.0f, 700.0f});
+    view.onResize(1200, 700);
+    view.setBeatsPerBar(4);
+    view.setTotalDurationBeats(16.0);
+    view.setNotes({});
+    std::shared_ptr<NUIScrollbar> across, down;
+    for (const auto& child : view.getChildren())
+        if (auto bar = std::dynamic_pointer_cast<NUIScrollbar>(child))
+            (bar->getOrientation() == NUIScrollbar::Orientation::Horizontal ? across : down) = bar;
+    ASSERT(across && down, "both bars exist");
+    ASSERT(!across->isVisible(), "the minimap is the horizontal scroll bar");
+    const NUIRect grid = view.getGridBounds();
+    ASSERT(std::abs(down->getBounds().right() - grid.right()) < 0.5f, "the grid runs to the edge, under the vertical bar");
+    view.setLocalMinimapVisible(false);
+    ASSERT(across->isVisible(), "without the minimap the horizontal bar comes back");
+    view.setLocalMinimapVisible(true);
+
+    for (int i = 0; i < 180; ++i) view.onUpdate(1.0 / 60.0);
+    ASSERT(down->getOpacity() < 0.01f, "at rest the vertical bar is not drawn");
+    const double before = down->getCurrentRangeStart();
+    NUIMouseEvent wheel;
+    wheel.type = NUIMouseEventType::Scroll;
+    wheel.position = {grid.right() - 3.0f, grid.y + grid.height * 0.5f};
+    wheel.wheelDelta = 1.0f;
+    view.onMouseEvent(wheel);
+    for (int i = 0; i < 20; ++i) view.onUpdate(1.0 / 60.0);
+    ASSERT(std::abs(down->getCurrentRangeStart() - before) > 10.0, "the wheel over the bar scrolls the notes");
+    ASSERT(down->getOpacity() > 0.99f, "scrolling shows the bar");
+    NUIMouseEvent away;
+    away.type = NUIMouseEventType::Move;
+    away.position = {grid.x + 50.0f, grid.y + 50.0f};
+    view.onMouseEvent(away);
+    for (int i = 0; i < 180; ++i) view.onUpdate(1.0 / 60.0);
+    ASSERT(down->getOpacity() < 0.01f, "and it fades again");
+    away.position = {grid.right() - 3.0f, grid.y + grid.height * 0.5f};
+    view.onMouseEvent(away);
+    for (int i = 0; i < 20; ++i) view.onUpdate(1.0 / 60.0);
+    ASSERT(down->getOpacity() > 0.99f, "the pointer on the bar shows it");
+    away.position.x = view.getBounds().right() + 40.0f;
+    view.onMouseEvent(away);
+    for (int i = 0; i < 180; ++i) view.onUpdate(1.0 / 60.0);
+    ASSERT(down->getOpacity() < 0.01f, "straight out of the editor it fades too");
+    PASS("scroll bars stay out of the way");
+}
+
 static void test_minimap_drag_released_outside_the_editor_ends() {
     PianoRollView view;
     view.setBounds({200.0f, 120.0f, 900.0f, 600.0f}); // away from the window origin
@@ -660,8 +723,8 @@ static void test_ruler_draws_and_clears_a_loop_zone() {
            "the zone snaps to the editor's grid: [4, 8)");
     ASSERT(view.getLoopZone().has_value(), "the view keeps the zone");
 
-    // A scrub, or a click inside the zone, only moves the playhead. A click outside is the way out of the zone (owner,
-    // 26 Dec 2026), as on the timeline.
+    // A scrub or a left click, inside the zone or outside, only moves the playhead (owner, 27 Dec 2026), as on the
+    // timeline.
     const float numbers = ruler.bottom() - 6.0f; // below the zone's own lane
     const auto click = [&](double from, double to) {
         view.onMouseEvent(mouse(NUIMouseEventType::Down, NUIMouseButton::Left, xAt(from), numbers));
@@ -672,28 +735,33 @@ static void test_ruler_draws_and_clears_a_loop_zone() {
     click(6.0, 6.0);
     ASSERT(notifications == 1 && view.getLoopZone().has_value(), "a scrub outside and a click inside keep the zone");
     click(2.0, 2.0);
-    ASSERT(notifications == 2 && !view.getLoopZone(), "a click outside clears it");
-    view.setLoopZone(std::make_pair(4.0, 8.0));
-    notifications = 1;
-    last = std::make_pair(4.0, 8.0);
+    ASSERT(notifications == 1 && view.getLoopZone().has_value() && std::abs(view.getPlayheadBeat() - 2.0) < 0.05,
+           "a click outside goes there and keeps it");
 
     // Esc clears it.
     NUIKeyEvent esc;
     esc.keyCode = NUIKeyCode::Escape;
     esc.pressed = true;
     view.onKeyEvent(esc);
-    ASSERT(notifications == 2 && !last.has_value() && !view.getLoopZone(), "Esc clears the zone");
+    ASSERT(notifications == 1 && view.getLoopZone() && !view.isLoopZoneHighlighted(), "Esc takes the stripes, not the loop");
+    const float bar = view.getRulerBounds().y + 8.0f;
+    view.onMouseEvent(mouse(NUIMouseEventType::Down, NUIMouseButton::Left, xAt(8.0), bar));
+    view.onMouseEvent(mouse(NUIMouseEventType::Up, NUIMouseButton::Left, xAt(10.0), bar));
+    ASSERT(notifications == 2 && std::abs(view.getLoopZone()->second - 10.0) < 1e-6 && !view.isLoopZoneHighlighted(),
+           "resizing the loop by its bar does not bring the stripes back");
+    view.onKeyEvent(esc);
+    ASSERT(notifications == 3 && !last.has_value() && !view.getLoopZone(), "the next Esc clears the loop");
 
-    // Ctrl+left-drag makes one too; a Select-tool press on empty grid clears it.
+    // Ctrl+left-drag makes one too; a right press on the grid clears it.
     view.onMouseEvent(mouse(NUIMouseEventType::Down, NUIMouseButton::Left, xAt(1.0), y, NUIModifiers::Ctrl));
     view.onMouseEvent(mouse(NUIMouseEventType::Up, NUIMouseButton::Left, xAt(3.0), y, NUIModifiers::Ctrl));
     ASSERT(view.getLoopZone().has_value(), "Ctrl+left-drag on the ruler makes a zone");
     view.setTool(PianoRollTool::Pointer);
     const NUIRect grid = view.getGridBounds();
     // At beat 0.25: outside the [1, 3) highlight whatever the grid's width (the FD-63 inspector narrows it).
-    view.onMouseEvent(mouse(NUIMouseEventType::Down, NUIMouseButton::Left, xAt(0.25), grid.y + 40.0f));
-    view.onMouseEvent(mouse(NUIMouseEventType::Up, NUIMouseButton::Left, xAt(0.25), grid.y + 40.0f));
-    ASSERT(!view.getLoopZone(), "a Select-tool press on empty grid clears the zone");
+    view.onMouseEvent(mouse(NUIMouseEventType::Down, NUIMouseButton::Right, xAt(0.25), grid.y + 40.0f));
+    view.onMouseEvent(mouse(NUIMouseEventType::Up, NUIMouseButton::Right, xAt(0.25), grid.y + 40.0f));
+    ASSERT(!view.getLoopZone(), "a right press on the grid clears the zone");
 
     // A drag past the pattern end is clamped to it: past the end there is only silence to loop
     // (review, #970). The pattern here is 16 beats.
@@ -736,7 +804,7 @@ static void test_ruler_draws_and_clears_a_loop_zone() {
     view.onMouseEvent(mouse(NUIMouseEventType::Up, NUIMouseButton::Left, xAt(10.0), lane));
     ASSERT(view.getLoopZone() && std::abs(view.getLoopZone()->first - 10.0) < 1e-6 &&
                std::abs(view.getLoopZone()->second - 16.0) < 1e-6, "its end resizes it");
-    PASS("the ruler makes a loop zone; Esc and an empty-grid click clear it");
+    PASS("the ruler makes a loop zone; Esc and a right click clear it");
 }
 
 
@@ -1268,11 +1336,8 @@ static void test_a_new_note_takes_the_selected_notes_expressions() {
     PASS("a new note takes the selected note's expressions");
 }
 
-// SPEC 3 §5.2: a plain Select-tool press on empty grid is the selection exit and clears the
-// ruler loop zone — including a press INSIDE the zone (the view-level rule only clears outside
-// presses). The note layer fires onEmptyGridPress; PianoRollView must wire it to the same
-// clear path as the ruler's onLoopZoneCleared.
-static void test_pointer_press_inside_the_zone_on_empty_grid_clears_it() {
+// Owner, 27 Dec 2026: a left press never clears the highlight, with the Select tool either; a right press does.
+static void test_only_a_right_press_clears_the_zone() {
     PianoRollView view;
     view.setBounds({0.0f, 0.0f, 900.0f, 600.0f});
     view.onResize(900, 600);
@@ -1311,15 +1376,14 @@ static void test_pointer_press_inside_the_zone_on_empty_grid_clears_it() {
         mouse(NUIMouseEventType::Up, NUIMouseButton::Left, NUIModifiers::Shift, xAt(1.5), grid.y + 40.0f));
     ASSERT(view.getLoopZone().has_value(), "a Shift press inside the zone does not clear it");
 
-    // A plain press on empty grid inside the zone clears it. (A different spot than the
-    // Shift press: the same spot within 400 ms would read as a double-click, which places
-    // a note instead — the layer's own rule, not this one's.)
     view.onMouseEvent(
         mouse(NUIMouseEventType::Down, NUIMouseButton::Left, NUIModifiers::None, xAt(2.0), grid.y + 40.0f));
-    ASSERT(!view.getLoopZone() && notifications == 1 && !last.has_value(),
-           "a plain Select-tool press inside the zone on empty grid clears it");
     view.onMouseEvent(mouse(NUIMouseEventType::Up, NUIMouseButton::Left, NUIModifiers::None, xAt(2.0), grid.y + 40.0f));
-    PASS("a plain press on empty grid clears the loop zone");
+    ASSERT(view.getLoopZone().has_value() && notifications == 0, "a plain Select-tool press on empty grid keeps it");
+    view.onMouseEvent(
+        mouse(NUIMouseEventType::Down, NUIMouseButton::Right, NUIModifiers::None, xAt(2.5), grid.y + 40.0f));
+    ASSERT(!view.getLoopZone() && notifications == 1 && !last.has_value(), "a right press clears it");
+    PASS("only a right press clears the loop zone");
 }
 
 // Drag-selection is findable (D): in the Pointer tool a plain drag on empty space marquees.
@@ -1438,7 +1502,20 @@ static void test_inspector_summarizes_and_edits_the_selection() {
     ASSERT(s.ratchet == 3, "the selection is x3");
     ASSERT(layer->getNotes()[3].ratchet == 1, "the unselected note is untouched");
 
+    for (int hits = 1; hits < 4; ++hits)
+        ASSERT(std::abs(inspector.ratchetButton(hits).right() - inspector.ratchetButton(hits + 1).x) < 0.01f, "no dead gap between the ratchet cells");
+    const std::vector<PianoRollIdea> ideas(3);
+    inspector.setMuse(&ideas, -1, MuseMode::Quiet, "");
+    ASSERT(inspector.ideaButton(2).height == 48.0f, "with room, an idea card has its full height");
+    inspector.setBounds(NUIRect(668.0f, 0.0f, PianoRollInspector::kWidth, 476.0f));
+    ASSERT(inspector.ideaButton(2).bottom() + 26.0f <= 476.0f && inspector.ideaButton(0).height >= 28.0f, "in a low window three ideas and their key fit");
+    inspector.setBounds(NUIRect(1000.0f, 40.0f, PianoRollInspector::kWidth, 700.0f));
+
     const NUIRect bar = inspector.velocityBar();
+    press(bar.right() + 8.0f, bar.y + 3.0f, true); // the cap's right half, past the end of the slot
+    press(bar.right() + 8.0f, bar.y + 3.0f, false);
+    ASSERT(inspector.summarize().velocity == 1.0f && commits == 2, "the whole cap can be grabbed at the end of the bar");
+    commits = 1;
     press(bar.x + bar.width * 0.25f, bar.y + 3.0f, true);
     NUIMouseEvent move;
     move.type = NUIMouseEventType::Move;
@@ -1572,7 +1649,7 @@ int main() {
     test_alt_drag_copy_is_one_gesture_and_moves_only_the_clone();
     test_draw_press_places_and_drag_moves_the_new_note();
     test_a_new_note_takes_the_selected_notes_expressions();
-    test_pointer_press_inside_the_zone_on_empty_grid_clears_it();
+    test_only_a_right_press_clears_the_zone();
     test_pointer_plain_drag_on_empty_space_selects_inside();
 
     test_deleted_notes_ignored();
@@ -1601,7 +1678,9 @@ int main() {
     test_grid_tiers_follow_snap();
     test_snap_tiers_are_visible_not_just_present();
     test_scroll_domain_floor_and_growth();
+    test_the_same_note_colour_is_no_redraw();
     test_minimap_drag_released_outside_the_editor_ends();
+    test_scroll_bars_stay_out_of_the_way();
     test_ruler_draws_and_clears_a_loop_zone();
     test_pressed_notes_press_their_keys();
     test_velocity_lane_lines_up_with_the_grid();

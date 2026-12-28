@@ -103,7 +103,7 @@ public:
     std::function<void(Aestra::Audio::UnitID)> m_onDeleteUnit;
     std::function<void(const std::string&)> m_onNotify;
     /** @brief Callback fired when the unit is duplicated via context menu. */
-    std::function<void(Aestra::Audio::UnitID)> m_onDuplicateUnit;
+    std::function<void(Aestra::Audio::UnitID, bool withNotes)> m_onDuplicateUnit;
     std::function<bool()> m_hasMultipleSelection;
     std::function<std::vector<Aestra::Audio::UnitID>()> m_getSelectedUnitIds;
     std::function<void(Aestra::Audio::UnitID, Aestra::Audio::UnitGroup)> m_onMoveSelectedToGroup;
@@ -129,7 +129,7 @@ public:
     void setOnDeleteUnit(std::function<void(Aestra::Audio::UnitID)> cb) { m_onDeleteUnit = cb; }
     /// A short line to tell the user what an action just did ("Created Drum Bus with 3 sounds"): the app shows it as a toast.
     void setOnNotify(std::function<void(const std::string&)> cb) { m_onNotify = std::move(cb); }
-    void setOnDuplicateUnit(std::function<void(Aestra::Audio::UnitID)> cb) { m_onDuplicateUnit = cb; }
+    void setOnDuplicateUnit(std::function<void(Aestra::Audio::UnitID, bool withNotes)> cb) { m_onDuplicateUnit = cb; }
     void setHasMultipleSelection(std::function<bool()> cb) { m_hasMultipleSelection = std::move(cb); }
     void setGetSelectedUnitIds(std::function<std::vector<Aestra::Audio::UnitID>()> cb) {
         m_getSelectedUnitIds = std::move(cb);

@@ -380,6 +380,35 @@ bool AestraCompEditor::isBypassed() const {
     return m_instance && m_instance->getParameter(Comp::kBypass) > 0.5f;
 }
 
+void AestraCompEditor::collectHints(std::vector<Hint>& hints) const {
+    const auto what = [](uint32_t id) -> const char* {
+        switch (id) {
+        case Comp::kThreshold: return "Threshold\nSounds louder than this get turned down";
+        case Comp::kRatio: return "Ratio\nHow hard they get turned down";
+        case Comp::kAttack: return "Attack\nHow fast it reacts; slower lets the hit through";
+        case Comp::kRelease: return "Release\nHow fast it lets go";
+        case Comp::kKnee: return "Knee\nHow gently it starts working";
+        case Comp::kInputGain: return "Input\nThe level going in";
+        case Comp::kMakeup: return "Makeup\nBrings back the level it took away";
+        case Comp::kOutputGain: return "Output\nThe level after the effect";
+        case Comp::kMix: return "Mix\nHow much of the effect you hear against the dry sound";
+        case Comp::kDetectorHPF: return "Detector low cut\nStops the bass from setting it off";
+        case Comp::kCompMode: return "Clean, Classic or Optical\nHow it behaves";
+        case Comp::kOversampling: return "Oversampling\nCleaner highs, more work for the computer";
+        case Comp::kSidechain: return "Sidechain\nAnother channel sets it off";
+        default: return nullptr;
+        }
+    };
+    const auto add = [&](const NUIRect& area, uint32_t id) {
+        if (const char* text = what(id)) hints.push_back({area, text});
+    };
+    for (const auto& control : m_controls) add(control.cell, control.paramId);
+    add(m_modeRect, Comp::kCompMode);
+    add(m_osRect, Comp::kOversampling);
+    add(m_sidechainRect, Comp::kSidechain);
+    add(m_hpfRect, Comp::kDetectorHPF);
+}
+
 bool AestraCompEditor::onMouseEvent(const NUIMouseEvent& event) {
     if (!isVisible()) return false;
 

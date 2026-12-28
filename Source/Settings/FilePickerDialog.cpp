@@ -1,5 +1,6 @@
 // © 2026 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #include "FilePickerDialog.h"
+#include "../../AestraUI/Core/NUIAppIcons.h"
 
 #include "../AestraUI/Base/NUIIcon.h"
 #include "../AestraUI/Base/NUITextInput.h"
@@ -33,7 +34,7 @@ constexpr float ROW_H = 40.0f;
 constexpr float PLACE_H = 34.0f;
 constexpr float GLYPH_W = 28.0f;  ///< the play/stop mark at the left of a sound
 /// The play mark: one filled triangle, nothing else (owner, 17 Dec 2026: a minimal SVG with fill, not lines drawn by hand).
-constexpr const char* kPlaySvg = R"(<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>)";
+constexpr const char* kPlaySvg = AestraUI::Icons::kPlay;
 
 std::string mainLabel(const FilePickerRequest& r) {
     if (!r.actionLabel.empty()) return r.actionLabel;

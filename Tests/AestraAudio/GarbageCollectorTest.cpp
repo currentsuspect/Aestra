@@ -5,6 +5,7 @@
 #include "RealtimeThreadGuard.h"
 
 #include <atomic>
+#include <chrono>
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
@@ -527,9 +528,51 @@ void effectChainNonRtInsertRemoveStillWorks() {
     setRealtimeMisuseHandler(previousHandler);
 }
 
+// An object whose destructor hands something else back to the collector.
+struct RetiresOnDestroy {
+    RetiresOnDestroy(BasicGarbageCollector<8>& collector, std::atomic<int>& counter)
+        : gc(collector), inner(std::make_shared<TrackedObject>(counter)) {}
+    ~RetiresOnDestroy() { gc.release(std::move(inner), "inner"); }
+
+    BasicGarbageCollector<8>& gc;
+    std::shared_ptr<TrackedObject> inner;
+};
+
+void destructorMayReleaseBackIntoTheCollector() {
+    std::atomic<int> destroyed{0};
+    BasicGarbageCollector<8> gc;
+    gc.release(std::make_shared<RetiresOnDestroy>(gc, destroyed), "outer");
+    gc.collect(); // hung here: the collector destroyed the object while holding its own lock
+    gc.drainUntilStable();
+    assert(destroyed.load() == 1);
+    assert(gc.zombieCount() == 0);
+    assert(gc.stats().totalReleased == 2);
+    assert(gc.stats().totalCollected == 2);
+}
+
+// The way it happened in the app (27 Dec 2026): opening another song retired a sampler that had
+// rendered a keep-length note, and its cache releases that render from its destructor.
+void renderedKeepLengthCacheCanBeCollected() {
+    auto cache = std::make_shared<Plugins::KeepLengthCache>();
+    cache->setSource(std::make_shared<const std::vector<float>>(48000, 0.1f), 48000);
+    cache->prewarm({5});
+    assert(cache->waitUntilSettled({5}, std::chrono::seconds(20)));
+    assert(cache->tryGet(5) != nullptr);
+
+    std::weak_ptr<Plugins::KeepLengthCache> watch = cache;
+    auto& gc = GarbageCollector::instance();
+    gc.release(std::move(cache), "cache");
+    for (int i = 0; i < 500 && !watch.expired(); ++i) {
+        gc.collect();
+        std::this_thread::sleep_for(std::chrono::milliseconds(5));
+    }
+    assert(watch.expired());
+    gc.drainUntilStable();
+}
+
 } // namespace
 
-int main() {
+int main(int argc, char**) {
     std::cout << "Starting GarbageCollector tests...\n";
 
     deferredDestructionWaitsForExternalReference();
@@ -551,6 +594,8 @@ int main() {
     multipleCollectPassesAreStable();
     nullReleaseIsHarmless();
     samplerSampleReplacementAndShutdownDoNotCrash();
+    if (argc < 2) destructorMayReleaseBackIntoTheCollector();
+    renderedKeepLengthCacheCanBeCollected();
 
     std::cout << "GarbageCollector tests passed.\n";
     return 0;

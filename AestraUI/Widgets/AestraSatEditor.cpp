@@ -162,6 +162,25 @@ void AestraSatEditor::drawContent(NUIRenderer& renderer, const NUIRect& contentR
     m_mix.draw(renderer, *m_instance, hoverPoint(), bypassed);
 }
 
+void AestraSatEditor::collectHints(std::vector<Hint>& hints) const {
+    const auto what = [](uint32_t id) -> const char* {
+        switch (id) {
+        case AestraSat::kDrive: return "Drive\nMore push, more warmth and grit";
+        case AestraSat::kTone: return "Tone\nTurn it down to soften the top end";
+        case AestraSat::kOutput: return "Output\nThe level after the effect";
+        case AestraSat::kMix: return "Mix\nHow much of the effect you hear against the dry sound";
+        case AestraSat::kMode: return "Tape, Tube or Hard\nThe kind of distortion";
+        default: return nullptr;
+        }
+    };
+    const auto add = [&](const NUIRect& area, uint32_t id) {
+        if (const char* text = what(id)) hints.push_back({area, text});
+    };
+    for (const auto& cell : m_board.cells()) add(cell.rect, cell.spec.param);
+    add(m_mode.rect, m_mode.param);
+    add(m_mix.rect, m_mix.param);
+}
+
 bool AestraSatEditor::onMouseEvent(const NUIMouseEvent& event) {
     if (!isVisible())
         return false;

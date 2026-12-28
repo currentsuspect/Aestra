@@ -1,5 +1,7 @@
 #pragma once
+#include <unordered_map>
 #include <cstdint>
+#include <memory>
 #include <set>
 #include "../../include/AestraPlatform.h"
 
@@ -28,6 +30,7 @@ public:
     void getSize(int& width, int& height) const override;
     void setPosition(int x, int y) override;
     void getPosition(int& x, int& y) const override;
+    WindowPlacement::Rect usableScreenArea(const WindowPlacement::Rect& window) const override;
 
     // Window state
     void show() override;
@@ -50,6 +53,7 @@ public:
     bool createGLContext() override;
     bool makeContextCurrent() override;
     void setVSync(bool enabled) override;
+    int refreshRate() const override;
     bool presentsWithoutTearing() const override; // a Wayland desktop, XWayland included
 
     // Native handles
@@ -64,6 +68,8 @@ public:
 
     // Cursor control
     void setCursorVisible(bool visible) override;
+    bool drawsCursorPictures() const override; ///< only with AESTRA_SYSTEM_CURSOR set: to try here what Windows does
+    void setCursorPicture(const CursorPicture* picture) override;
     void setCursorPosition(int x, int y) override;
     void getCursorPosition(int& x, int& y) const override;
 
@@ -110,6 +116,9 @@ private:
     /// Ends a drag's pointer lock (relative mode, grab, clip). Also on focus loss and on a press while "locked".
     void releasePointerLock();
     SDL_Window* m_window = nullptr;
+    const CursorPicture* m_cursorPicture = nullptr;
+    struct FreeCursor { void operator()(SDL_Cursor* cursor) const; };
+    std::unordered_map<const CursorPicture*, std::unique_ptr<SDL_Cursor, FreeCursor>> m_pictureCursors;
     SDL_GLContext m_glContext = nullptr;
 
     // Restore (non-maximized) geometry, tracked from window events (#655).

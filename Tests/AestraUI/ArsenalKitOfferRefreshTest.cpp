@@ -27,8 +27,8 @@ void check(bool ok, const std::string& what) {
 class TextRecorder : public Aestra::Testing::NullRenderer {
 public:
     std::vector<std::string> texts;
-    void drawText(const std::string& t, const NUIPoint&, float, const NUIColor&) override { texts.push_back(t); }
-    void drawTextCentered(const std::string& t, const NUIRect&, float, const NUIColor&) override { texts.push_back(t); }
+    void drawText(const std::string& t, const NUIPoint&, float, const NUIColor&) override { if (!t.empty()) texts.push_back(t); }
+    void drawTextCentered(const std::string& t, const NUIRect&, float, const NUIColor&) override { if (!t.empty()) texts.push_back(t); }
 };
 
 bool drawsKitOffer(Aestra::Audio::ArsenalPanel& panel) {
@@ -55,6 +55,19 @@ int main() {
 
     units.getUnit(id)->audioClipPath.clear(); // undo of the load (LoadSampleCommand::undo), with no layout after it
     check(drawsKitOffer(*arsenal), "after the load is undone, the next frame offers the kit again without a layout");
+
+    // Rolled up (owner, 27 Dec 2026): the pattern strip, the ruler and "Place in timeline" stayed on screen.
+    const auto drawn = [&] {
+        TextRecorder r;
+        arsenal->onRender(r);
+        return r.texts;
+    };
+    check(drawn().size() > 1, "control: open, it draws more than its title");
+    arsenal->setMinimized(true);
+    const auto rolledUp = drawn();
+    check(rolledUp.size() == 1 && rolledUp.front() == "ARSENAL", "rolled up, the Arsenal draws its title and nothing else");
+    arsenal->setMinimized(false);
+    check(drawsKitOffer(*arsenal), "opened again, it is all back");
 
     if (g_failures == 0) std::cout << "ArsenalKitOfferRefreshTest passed\n";
     return g_failures == 0 ? 0 : 1;

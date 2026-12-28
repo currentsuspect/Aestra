@@ -4354,6 +4354,16 @@ if(AESTRA_ENABLE_UI)
     set_tests_properties(FilePickerDialogTest PROPERTIES LABELS "ui;file-picker;regression;contract:application")
 endif()
 
+# On Windows the system draws Aestra's own cursors (beta report, 28 Dec 2026)
+if(AESTRA_ENABLE_UI)
+    aestra_require_ui_targets(CursorHandoverTest AestraUI_Core)
+    add_executable(CursorHandoverTest AestraUI/CursorHandoverTest.cpp)
+    target_link_libraries(CursorHandoverTest PRIVATE AestraUI_Core)
+    target_include_directories(CursorHandoverTest PRIVATE ${CMAKE_SOURCE_DIR}/AestraUI ${CMAKE_SOURCE_DIR}/AestraUI/Core)
+    add_test(NAME CursorHandoverTest COMMAND CursorHandoverTest)
+    set_tests_properties(CursorHandoverTest PROPERTIES LABELS "ui;cursor;regression;contract:application")
+endif()
+
 # A never-shown dialog is hidden at the base level, so it cannot cover drop targets (founder QA, 22 Nov 2026)
 if(AESTRA_ENABLE_UI)
     aestra_require_ui_targets(DialogsStartHiddenTest AestraUI_Core AestraUI_Platform)
@@ -6568,6 +6578,7 @@ set_tests_properties(SegmentedControlSyncTest PROPERTIES LABELS "ui;input;regres
         ProjectBrowserModelTest
         ProjectBrowserDialogTextFitTest
         FilePickerDialogTest
+        CursorHandoverTest
         FirstRunCardTest
         ArsenalDropOrderTest
         ExportDialogWidgetsTest
@@ -7290,6 +7301,11 @@ if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/AestraPlat/WindowMaximizePolicyTest.cpp")
     add_test(NAME WindowMaximizePolicyTest COMMAND WindowMaximizePolicyTest)
     set_tests_properties(WindowMaximizePolicyTest PROPERTIES LABELS "platform;regression;contract:application")
 endif()
+
+# The window opens where all of it can be seen. Header-only, links nothing.
+add_executable(WindowPlacementTest AestraPlat/WindowPlacementTest.cpp)
+add_test(NAME WindowPlacementTest COMMAND WindowPlacementTest)
+set_tests_properties(WindowPlacementTest PROPERTIES LABELS "platform;regression;contract:application")
 
 # `EDITOR OPEN <titleHex> [parentXid]`: the optional transient-parent argument's parse and format. Header-only,
 # links nothing.

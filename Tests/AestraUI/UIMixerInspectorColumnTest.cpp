@@ -15,6 +15,8 @@
 #include "Core/ChannelSlotMap.h"
 #include "Models/TrackManager.h"
 
+#include <chrono>
+#include <thread>
 #include <cmath>
 #include "Plugin/PluginManager.h"
 
@@ -258,6 +260,105 @@ int main() {
         project.getCommandHistory().undo();
         sync();
         check(std::fabs(sends()[0].gain - 0.25f) < 1e-4f, "undo goes back to where the drag began");
+
+        // Settled and undone with the button still down (review, #1709): moving on must not bring the level back.
+        const auto moveBy = [&](auto& move, float dx) {
+            move.type = AestraUI::NUIMouseEventType::Move;
+            move.button = AestraUI::NUIMouseButton::None;
+            move.pressed = false;
+            move.position.x += dx;
+            panel->onMouseEvent(move);
+        };
+        const auto notADoubleClick = [] {
+            std::this_thread::sleep_for(std::chrono::milliseconds(AestraUI::NUIDoubleClickTracker::kDoubleClickMs + 50));
+        };
+        notADoubleClick();
+        auto held = press(level);
+        panel->onMouseEvent(held);
+        moveBy(held, 10.0f);
+        model.settleDrags();
+        project.getCommandHistory().undo();
+        sync();
+        check(std::fabs(panel->sendCard()->shownLevelDb() + 12.04f) < 0.01f, "the bar shows the level put back before the mouse moves");
+        moveBy(held, 1.0f);
+        moveBy(held, 1.0f);
+        check(std::fabs(sends()[0].gain - 0.25f) < 1e-4f, "a level undone mid-drag stays undone");
+        held.type = AestraUI::NUIMouseEventType::Up;
+        held.button = AestraUI::NUIMouseButton::Left;
+        held.released = true;
+        panel->onMouseEvent(held);
+        check(std::fabs(sends()[0].gain - 0.25f) < 1e-4f, "also after the release");
+        notADoubleClick();
+        auto again = press(level);
+        panel->onMouseEvent(again);
+        moveBy(again, 10.0f);
+        check(sends()[0].gain > 0.3f, "and the next drag works");
+        model.settleDrags();
+        project.getCommandHistory().undo();
+        again.type = AestraUI::NUIMouseEventType::Up;
+        again.button = AestraUI::NUIMouseButton::Left;
+        again.released = true;
+        panel->onMouseEvent(again);
+        sync();
+
+        // Escape on a fader puts back exactly what was there, even a level below the fader's own range.
+        auto* strip = project.getChannelById(src);
+        const float before = strip->getVolume();
+        strip->setVolume(1e-5f);
+        const size_t edits = project.getCommandHistory().getUndoStack().size();
+        model.previewFader(src, -6.0f);
+        model.cancelFader();
+        check(strip->getVolume() == 1e-5f && project.getCommandHistory().getUndoStack().size() == edits,
+              "a cancelled fader drag is no edit, even from -100 dB");
+        strip->setVolume(before);
+
+        // Redo with a fader and a send still held: they go back, and what could be redone is still there.
+        auto& history = project.getCommandHistory();
+        check(history.canRedo(), "there is something to redo");
+        model.previewFader(src, -6.0f);
+        model.previewSendLevel(src, sends()[0].sendId, 0.9f);
+        model.dropDrags();
+        check(history.canRedo() && std::fabs(strip->getVolume() - before) < 1e-6f && std::fabs(sends()[0].gain - 0.25f) < 1e-4f,
+              "a held level does not cost the redo list");
+
+        // An autosave can copy a level that Escape then takes back: the next one has to run (review, #1718).
+        int copies = 0;
+        const auto counting = model.projectModified.subscribe([&copies] { ++copies; });
+        const auto takenBack = [&] {
+            copies = 0;
+            model.previewSendLevel(src, sends()[0].sendId, 0.9f);
+            model.cancelSendLevel();
+            model.previewFader(src, -6.0f);
+            model.cancelFader();
+            return copies;
+        };
+        project.setModified(true);
+        check(takenBack() == 2, "a drag taken back is copied again by the autosave");
+        project.setModified(false);
+        check(takenBack() == 0 && !project.isModified(), "and does not make a saved project unsaved");
+
+        // A save with a send still under the mouse: the level is kept, and the drag goes on (review, #1718).
+        notADoubleClick();
+        const auto stepsBefore = history.getUndoStack().size();
+        auto saving = press(level);
+        panel->onMouseEvent(saving);
+        moveBy(saving, 10.0f);
+        const float saved = sends()[0].gain;
+        model.settleDrags(true);
+        check(history.getUndoStack().size() == stepsBefore + 1, "a save keeps the level heard, as an edit");
+        model.dropDrags();
+        check(!history.canRedo() && model.dragsLevel(src, sends()[0].sendId) && sends()[0].gain == saved,
+              "Ctrl+Y with nothing to redo leaves the drag alone");
+        moveBy(saving, 10.0f);
+        check(sends()[0].gain > saved + 1e-3f, "and the bar still follows the mouse");
+        saving.type = AestraUI::NUIMouseEventType::Up;
+        saving.button = AestraUI::NUIMouseButton::Left;
+        saving.released = true;
+        panel->onMouseEvent(saving);
+        history.undo();
+        history.undo();
+        sync();
+        check(std::fabs(sends()[0].gain - 0.25f) < 1e-4f, "two undos go back to where it was");
 
         click(panel->sendCard()->destinationRect());
         check(choose("Pad") && sends()[0].targetChannelId == pad && sends()[1].targetChannelId == hall, "the destination list moves this send");

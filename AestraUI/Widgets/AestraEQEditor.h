@@ -1,6 +1,7 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #pragma once
 
+#include "../Core/NUIFrameClock.h"
 #include "AestraPanelWindow.h"
 #include "EmberControls.h"
 #include "NUIComponent.h"
@@ -12,6 +13,7 @@
 #include <array>
 #include <atomic>
 #include <chrono>
+#include <utility>
 #include <condition_variable>
 #include <memory>
 #include <mutex>
@@ -32,6 +34,9 @@ public:
     bool onKeyEvent(const NUIKeyEvent& event) override;
     using AestraPanelWindow::onResize;
     void onResize() { layoutControls(); }
+
+protected:
+    void collectHints(std::vector<Hint>& hints) const override;
 
 private:
     // onMouseEvent decomposition — called by the dispatcher in this order;
@@ -144,6 +149,7 @@ private:
     void drawNumericEditBox(NUIRenderer& renderer);
 
     void updateSpectrumSnapshot();
+    NUIFrameClock m_spectrumClock, m_collisionClock;
     void analyzerWorkerMain();
 
     NUIRect graphInnerBounds(const NUIRect& outer) const;

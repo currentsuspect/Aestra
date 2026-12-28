@@ -1,6 +1,6 @@
 # Aestra — Licensing Guide
 
-Aestra is licensed under the **Aestra Studios Source-Available License (ASSAL) v1.1**.
+Aestra is licensed under the **Aestra Studios Source-Available License (ASSAL) v1.2**.
 
 > **[LICENSE](LICENSE) is the agreement. This page is not.**
 >
@@ -142,4 +142,4 @@ service, or using it commercially — see [LICENSE §7.2](LICENSE) and get in to
 
 ---
 
-*Copyright © 2026 Dylan Makori / Aestra Studios. Licensed under ASSAL v1.1.*
+*Copyright © 2026 Dylan Makori / Aestra Studios. Licensed under ASSAL v1.2.*

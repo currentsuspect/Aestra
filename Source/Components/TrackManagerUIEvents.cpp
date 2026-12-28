@@ -29,6 +29,7 @@
 #include <cmath>
 #include <map>
 #include <memory>
+#include <tuple>
 #include <utility>
 
 #include "TrackManagerUIInternal.h"
@@ -794,7 +795,7 @@ bool TrackManagerUI::handleRulerPress(const AestraUI::NUIMouseEvent& event, cons
             // Start ruler selection
             m_isDraggingRulerSelection = true;
             m_selectionBeforePress.reset();
-            if (m_hasRulerSelection && event.button == AestraUI::NUIMouseButton::Right) m_selectionBeforePress = getSelectionBeatRange();
+            if (m_hasRulerSelection) m_selectionBeforePress = getSelectionBeatRange();
 
             float gridStartX = controlAreaWidth + kTimelineGridInsetX;
 
@@ -816,8 +817,6 @@ bool TrackManagerUI::handleRulerPress(const AestraUI::NUIMouseEvent& event, cons
             // Start dragging playhead (existing behavior)
             // Don't start if we're already doing a ruler selection!
             m_isDraggingPlayhead = true;
-            m_scrubPressX = localPos.x;
-            m_scrubMoved = false;
             selectMarker(0); // a scrub is not a marker gesture; nothing stays selected
             if (m_trackManager) {
                 m_trackManager->setUserScrubbing(true);
@@ -952,13 +951,19 @@ bool TrackManagerUI::handleRulerSelectionDrag(const AestraUI::NUIMouseEvent& eve
 
                 Log::info("[TrackManagerUI] Ruler selection: " + std::to_string(selStartBeat) + " to " +
                           std::to_string(selEndBeat) + " beats");
+            } else if (event.button == AestraUI::NUIMouseButton::Left) {
+                // Ctrl+click without a drag: only a right click or Esc clears (owner, 27 Dec 2026).
+                if (const auto had = std::exchange(m_selectionBeforePress, std::nullopt)) {
+                    std::tie(m_rulerSelectionStartBeat, m_rulerSelectionEndBeat) = *had;
+                    m_hasRulerSelection = true;
+                }
             } else if (const auto had = std::exchange(m_selectionBeforePress, std::nullopt);
                        had && positionInBeats >= had->first && positionInBeats <= had->second) {
                 // A right-click on the selection itself asks what to do with it.
                 updateSelectionLoopRegion(had->first, had->second);
                 openTimeMenu(event.position);
             } else {
-                // Click without drag - clear selection and disable loop
+                // Right click without drag - clear selection and disable loop
                 clearLoopRange();
             }
 
@@ -1043,11 +1048,8 @@ bool TrackManagerUI::handlePlayheadDrag(const AestraUI::NUIMouseEvent& event, co
             if (m_trackManager) {
                 m_trackManager->setUserScrubbing(false);
             }
-            if (!m_scrubMoved) leaveLoopAt(gridOffsetToBeat(localPos.x - timelineGridStartX(
-                0.0f, AestraUI::NUIThemeManager::getInstance().getLayoutDimensions().trackControlsWidth)));
             return true;
         }
-        m_scrubMoved = m_scrubMoved || std::abs(localPos.x - m_scrubPressX) >= 3.0f;
 
         // Update playhead position while dragging (even outside ruler bounds for smooth scrubbing)
         auto& themeManager = AestraUI::NUIThemeManager::getInstance();
@@ -1343,15 +1345,25 @@ bool TrackManagerUI::onKeyEvent(const AestraUI::NUIKeyEvent& event) {
             return true;
         }
 
-        // Esc is the selection exit, and that includes the ruler zone (SPEC 3 §1.2).
+        // Esc is the selection exit, one step a press (owner, 27 Dec 2026): the highlight's stripes, then what is
+        // selected, then the loop the highlight left behind.
+        if (event.keyCode == AestraUI::NUIKeyCode::Escape && (m_hasRulerSelection || m_isDraggingRulerSelection)) {
+            clearRulerSelection();
+            return true;
+        }
+        if (event.keyCode == AestraUI::NUIKeyCode::Escape && event.repeat) return true; // a held key is one step
         if (event.keyCode == AestraUI::NUIKeyCode::Escape &&
             (m_selectedClipId.isValid() || !m_selectedTracks.empty() || !m_clipSelection.empty() ||
-             m_hasRulerSelection || m_selectedMarkerId != 0)) {
+             m_selectedMarkerId != 0)) {
             clearClipSelection();
             selectClip(ClipInstanceID{});
             clearSelection();
-            if (m_hasRulerSelection) clearLoopRange(); // the loop it set goes with it
             selectMarker(0);
+            return true;
+        }
+        if (event.keyCode == AestraUI::NUIKeyCode::Escape && m_loopEnabled && m_loopPreset == TimelineLoopPreset::Selection) {
+            clearLoopRange();
+            invalidateCache();
             return true;
         }
 

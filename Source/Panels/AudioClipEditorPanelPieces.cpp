@@ -2,6 +2,7 @@
 // The clip editor's pieces (CE-2, FD-107): the tool row, the piece actions, Link and Play clip, and the editor's keys.
 // The model, sound and undo are CE-1 (AudioPieces.h, SetAudioPiecesCommand); this file only edits through them.
 #include "AudioClipEditorPanel.h"
+#include "../../AestraUI/Core/NUIAppIcons.h"
 #include "ClipEditorMath.h"
 #include "ClipKnob.h"
 #include "ClipPiecesView.h"
@@ -51,12 +52,10 @@ constexpr const char* kPieceActionNames[] = {"Reverse piece", "Duplicate piece",
 constexpr double kMaxPlaySeconds = 120.0; // Play clip renders at most this much of a long clip
 
 // The piece row's glyphs, 24-unit strokes as NUIIcon's own set draws them.
-constexpr const char* kReverseGlyph = R"(<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-    stroke-linecap="round" stroke-linejoin="round"><path d="M19 8H5l3-3M5 16h14l-3 3"/></svg>)";
-constexpr const char* kPlayGlyph = R"(<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4v16l13-8z"/></svg>)";
-constexpr const char* kStopGlyph = R"(<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="1.5"/></svg>)";
-constexpr const char* kMoreGlyph = R"(<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/>
-    <circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>)";
+constexpr const char* kReverseGlyph = AestraUI::Icons::kReverse;
+constexpr const char* kPlayGlyph = AestraUI::Icons::kPlay;
+constexpr const char* kStopGlyph = AestraUI::Icons::kStop;
+constexpr const char* kMoreGlyph = AestraUI::Icons::kMore;
 
 NUIColor themed(const char* name) {
     return NUIThemeManager::getInstance().getColor(name);

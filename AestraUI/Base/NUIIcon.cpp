@@ -1,5 +1,6 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #include "NUIIcon.h"
+#include "../Core/NUIAppIcons.h"
 #include "NUIThemeSystem.h"
 #include "NUIRenderer.h"
 
@@ -225,11 +226,7 @@ std::shared_ptr<NUIIcon> NUIIcon::createCheckIcon() {
 }
 
 std::shared_ptr<NUIIcon> NUIIcon::createChevronRightIcon() {
-    const char* svg = R"(
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <polyline points="9 18 15 12 9 6"/>
-        </svg>
-    )";
+    const char* svg = Icons::kChevronRight;
     
     auto icon = std::make_shared<NUIIcon>(svg);
     icon->setColorFromTheme("textSecondary");
@@ -237,11 +234,7 @@ std::shared_ptr<NUIIcon> NUIIcon::createChevronRightIcon() {
 }
 
 std::shared_ptr<NUIIcon> NUIIcon::createChevronLeftIcon() {
-    const char* svg = R"(
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <polyline points="15 18 9 12 15 6"/>
-        </svg>
-    )";
+    const char* svg = Icons::kChevronLeft;
 
     auto icon = std::make_shared<NUIIcon>(svg);
     icon->setColorFromTheme("textSecondary");
@@ -249,11 +242,7 @@ std::shared_ptr<NUIIcon> NUIIcon::createChevronLeftIcon() {
 }
 
 std::shared_ptr<NUIIcon> NUIIcon::createChevronDownIcon() {
-    const char* svg = R"(
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <polyline points="6 9 12 15 18 9"/>
-        </svg>
-    )";
+    const char* svg = Icons::kChevronDown;
     
     auto icon = std::make_shared<NUIIcon>(svg);
     icon->setColorFromTheme("textSecondary");

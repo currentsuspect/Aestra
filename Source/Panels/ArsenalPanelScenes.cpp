@@ -45,6 +45,16 @@ bool ArsenalPanel::beginRenameSelectedPattern() {
     return m_sceneMenu.renaming();
 }
 
+void ArsenalPanel::followTransport() {
+    if (!m_trackManager) return;
+    const bool playing = m_trackManager->isPlaying();
+    const double position = m_trackManager->getUIPosition();
+    if (!playing && !m_drawnPlaying && position == m_drawnPosition) return;
+    m_drawnPlaying = playing;
+    m_drawnPosition = position;
+    repaint();
+}
+
 void ArsenalPanel::reconcilePatterns() {
     if (!m_trackManager) return;
     auto& patterns = m_trackManager->getPatternManager();

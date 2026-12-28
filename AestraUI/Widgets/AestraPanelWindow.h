@@ -112,6 +112,10 @@ public:
     /// Puts an accessory (the preset bar) in the title bar; nullptr removes it.
     void setTitleAccessory(std::shared_ptr<PanelTitleAccessory> accessory);
     PanelTitleAccessory* titleAccessory() const { return m_accessory.get(); }
+    /// The accessory is not a component, but its hint is this window's, and goes when something covers the window.
+    bool subtreeContains(const void* candidate) const override {
+        return (candidate && candidate == static_cast<const void*>(m_accessory.get())) || NUIComponent::subtreeContains(candidate);
+    }
     /// Keys for the accessory while its popover is open; false when it does not want them.
     bool routeKeyToAccessory(const NUIKeyEvent& event);
     void setBadgeText(const std::string& text);   // empty = no badge
@@ -162,6 +166,7 @@ public:
     static constexpr float kRadius = 0.0f; // sharp corners, as in the FD-73 mock
     NUIRect getContentRect() const;
     bool hitTestCloseButton(float x, float y) const;
+    NUIRect closeButtonRect() const;
     bool hitTestTitleBar(float x, float y) const;
 
     // Consume any mouse event that lands inside the panel bounds. A floating
@@ -184,6 +189,10 @@ public:
     ~AestraPanelWindow() override; // cancels an active knob capture (see .cpp)
 
 protected:
+    /// What this window's own controls do, for the hint under a resting pointer: "Name\nwhat it does". Asked for on every
+    /// move, after the last layout. Add nothing while one of the window's own lists is open.
+    virtual void collectHints(std::vector<Hint>& /*hints*/) const {}
+
     // Shared infinite-drag capture for editor knobs. Continuous parameter
     // knobs call beginKnobCapture() on press (hides + confines + routes here)
     // and endKnobCapture() on release (restores the cursor at the knob

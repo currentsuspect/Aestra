@@ -2,6 +2,7 @@
 #pragma once
 
 #include "NUITypes.h"
+#include <vector>
 #include <string>
 #include <memory>
 
@@ -86,6 +87,8 @@ public:
  */
 class NUISVGRenderer {
 public:
+    /// @p svg as @p size x @p size RGBA bytes, alpha not multiplied in. Empty when it cannot be drawn.
+    static std::vector<unsigned char> toRGBA(const std::string& svg, int size);
     static void render(NUIRenderer& renderer, const NUISVGDocument& svg, const NUIRect& bounds);
     static void render(NUIRenderer& renderer, const NUISVGDocument& svg, const NUIRect& bounds, const NUIColor& tintColor);
 };

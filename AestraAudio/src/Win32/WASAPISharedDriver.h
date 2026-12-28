@@ -87,6 +87,7 @@ public:
 private:
     // COM interfaces (opaque pointers - Windows-specific implementation)
     void* m_deviceEnumerator = nullptr; // IMMDeviceEnumerator*
+    std::vector<std::wstring> m_endpointIds; ///< permanent ids of the devices last listed, by their number
     void* m_device = nullptr;           // IMMDevice*
     void* m_audioClient = nullptr;      // IAudioClient*
     void* m_audioClient3 = nullptr;     // IAudioClient3* (for low-latency shared mode, Win10+)

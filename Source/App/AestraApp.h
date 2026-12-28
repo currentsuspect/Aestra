@@ -279,6 +279,7 @@ private:
     void wireTakesPanel();
     void reinitAutosaveManager();
     ProjectSerializer::UIState captureUIState() const;
+    double projectTempo() const;
     void applyUIState(const ProjectSerializer::UIState& state);
     void updateWindowTitle();
     void startExport();
@@ -379,6 +380,7 @@ private:
     // Audio interface lost / back (AestraAppAudioStatus.cpp, #650): tells the user in a toast.
     void watchAudioDevice();
     void showAudioNotice(const Aestra::AudioDeviceNotice& notice);
+    void soundStarted(); // after a stop or a failed start: the status, and an end to "No sound"
     void announceAudioUnavailableAtStart(bool streamOpened); // no real device at startup: say so, once
     Aestra::AudioDeviceNoticeState m_audioDeviceNotice;
 

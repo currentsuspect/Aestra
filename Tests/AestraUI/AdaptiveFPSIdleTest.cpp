@@ -8,6 +8,7 @@
 
 #include "Core/NUIAdaptiveFPS.h"
 #include "Core/NUIComponent.h"
+#include "Core/NUIFrameClock.h"
 
 #include <cmath>
 #include <chrono>
@@ -109,6 +110,56 @@ int main() {
         playing.setAudioVisualizationActive(true);
         check(!playing.handsOn(), "playback alone does not");
     }
+
+    // Full speed from the first move, at the screen's own rate or an even part of it.
+    {
+        Fps still(config);
+        std::this_thread::sleep_for(60ms); // a new app counts as in use at first
+        frame(still);
+        check(still.getCurrentTargetFPS() == 30.0, "an app nobody touches rests at 30");
+        still.signalActivity(Fps::ActivityType::MouseMove);
+        frame(still);
+        check(still.getCurrentTargetFPS() == 60.0, "the first move is at 60 already, not two seconds later");
+
+        const auto rateOf = [](double hz, std::chrono::milliseconds work, bool hands) {
+            Fps fps;
+            fps.setDisplayRate(hz);
+            for (int i = 0; i < 14; ++i) {
+                if (hands) fps.signalActivity(Fps::ActivityType::MouseDrag);
+                else fps.setAudioVisualizationActive(true);
+                const auto start = fps.beginFrame();
+                if (work.count() > 0) std::this_thread::sleep_for(work);
+                fps.endFrame(start, 0.0);
+            }
+            return std::round(fps.getCurrentTargetFPS() * 10.0) / 10.0;
+        };
+        check(rateOf(165.0, 0ms, true) == 165.0, "a fast frame runs at the full 165 Hz");
+        check(rateOf(165.0, 5ms, true) == 82.5, "a 5 ms frame runs at every second refresh");
+        check(rateOf(165.0, 14ms, true) == 60.0, "a slow one is where it was");
+        check(rateOf(165.0, 0ms, false) == 60.0, "playback alone stays at 60");
+        check(rateOf(60.0, 0ms, true) == 60.0 && rateOf(0.0, 0ms, true) == 60.0 && rateOf(59.0, 0ms, true) == 60.0,
+              "a 60 Hz screen, or one that does not say, changes nothing");
+    }
+
+    // A meter moves at one speed on every screen (review, #1723).
+    const auto after = [](int rate, float from, float to) { // a fifth of a second
+        AestraUI::NUIFrameClock clock;
+        auto now = AestraUI::NUIFrameClock::Clock::now();
+        clock.frames(now);
+        for (int i = 0; i < rate / 5; ++i) {
+            now += std::chrono::nanoseconds(1000000000LL / rate);
+            from = AestraUI::followTarget(from, to, 0.1f, 0.92f, clock.frames(now));
+        }
+        return from;
+    };
+    float up = 0.0f, down = 1.0f;
+    for (int i = 0; i < 12; ++i) { // as it was written, for 60 a second
+        up += (1.0f - up) * 0.1f;
+        down *= 0.92f;
+    }
+    for (const int rate : {30, 60, 165})
+        check(std::fabs(after(rate, 0.0f, 1.0f) - up) < 0.002f && std::fabs(after(rate, 1.0f, 0.0f) - down) < 0.002f,
+              "a meter rises and falls as fast at any frame rate");
 
     if (g_failures == 0) {
         std::cout << "Adaptive FPS idle tests passed\n";

@@ -182,6 +182,7 @@ public:
      * history panel must all invalidate the same surfaces.
      */
     void refreshAfterHistoryChange();
+    void settleDrags(bool keep = true, bool goOn = false); ///< MixerViewModel::settleDrags() before a save (@p goOn) or an undo; dropDrags() before a redo
 
     /** @brief Open or close a specific workspace overlay. */
     void setViewOpen(Aestra::Audio::ViewType view, bool open);

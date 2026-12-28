@@ -499,6 +499,52 @@ void testAltClickOpensAGhostNote() {
     check(opened.size() == 2, "your own note on top keeps Alt for cloning");
 }
 
+// Alt over a ghost note shows the pointing hand: a click there goes to it (owner, 27 Dec 2026).
+void testAltShowsTheHandOverAGhostNote() {
+    NUIPlatformBridge bridge;
+    PianoRollNoteLayer layer;
+    layer.setBounds({0.0f, 0.0f, 800.0f, 3072.0f});
+    layer.setPlatformBridge(&bridge);
+    layer.setTool(GlobalTool::Pencil);
+    layer.setPixelsPerBeat(80.0f);
+    layer.setOnGhostNoteOpened([](uint64_t, uint64_t) {});
+    PianoRollNoteLayer::GhostPattern ghost;
+    MidiNote n;
+    n.pitch = 60;
+    n.startBeat = 2.0;
+    n.durationBeats = 1.0;
+    ghost.notes.push_back(n);
+    ghost.patternId = 7;
+    ghost.otherPattern = true;
+    layer.setGhostPatterns({ghost});
+    layer.setShowOtherPatterns(true);
+    const auto hover = [&](double beat, NUIModifiers mods) {
+        NUIMouseEvent move;
+        move.type = NUIMouseEventType::Move;
+        move.position = {static_cast<float>(beat * 80.0), pitchRowCenter(60)};
+        move.modifiers = mods;
+        layer.onMouseEvent(move);
+        return bridge.getCursorStyle();
+    };
+    check(hover(2.5, NUIModifiers::None) == NUICursorStyle::Pencil, "over a ghost note without Alt it is still the pencil");
+    layer.resolveHover(true);
+    check(bridge.getCursorStyle() == NUICursorStyle::Hand, "pressing Alt there shows the hand, the mouse at rest");
+    layer.resolveHover(false);
+    check(bridge.getCursorStyle() == NUICursorStyle::Pencil, "and letting go gives the pencil back");
+    check(hover(2.5, NUIModifiers::Alt) == NUICursorStyle::Hand, "moving onto it with Alt held shows the hand");
+    check(hover(5.0, NUIModifiers::Alt) == NUICursorStyle::Pencil, "beside it, Alt changes nothing");
+    hover(2.5, NUIModifiers::Alt);
+    layer.setGhostPatterns({});
+    layer.resolveHover(true);
+    check(bridge.getCursorStyle() == NUICursorStyle::Pencil, "once the ghost is gone the hand is too, Alt still held");
+    layer.setGhostPatterns({ghost});
+    layer.setShowOtherPatterns(false);
+    check(hover(2.5, NUIModifiers::Alt) == NUICursorStyle::Pencil, "a pattern that is not shown offers nothing");
+    layer.setShowOtherPatterns(true);
+    layer.setNotes({n});
+    check(hover(2.5, NUIModifiers::Alt) == NUICursorStyle::Grab, "your own note on top keeps its hand: Alt clones it");
+}
+
 // The arrow keys stop a phrase at the edge as it is; its notes used to pile up on beat 0 (owner, 27 Dec 2026).
 void testArrowKeysKeepThePhrase() {
     PianoRollNoteLayer layer;
@@ -550,6 +596,7 @@ void testArrowKeysKeepThePhrase() {
 
 int main() {
     testAltClickOpensAGhostNote();
+    testAltShowsTheHandOverAGhostNote();
     testArrowKeysKeepThePhrase();
     testLeavingTheGridHandsTheCursorBack();
     testPopupOverTheGridHandsThePencilBack();

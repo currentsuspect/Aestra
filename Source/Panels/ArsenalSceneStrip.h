@@ -314,11 +314,11 @@ public:
                                   theme.getColor(onFill ? "selectedText" : "textPrimary"));
         }
         if (lay.divider.width > 0.0f) renderer.fillRect(lay.divider, theme.getColor("borderSubtle"));
-        // The one primary button: the selection colour, one step lighter under the pointer.
+        // The one primary button: the accent itself. `selected` is only a pale wash in most themes, and it looked disabled there.
         const auto& pl = lay.place;
         const bool placeHot = m_hover.kind == Hit::Kind::Place;
-        renderer.fillRoundedRect(pl, AestraUI::buttonRadius(pl.height), theme.getColor(placeHot ? "hoverSelected" : "selected"));
-        const auto buttonText = theme.getColor("selectedText");
+        renderer.fillRoundedRect(pl, AestraUI::buttonRadius(pl.height), theme.getColor(placeHot ? "primaryHover" : "primary"));
+        const auto buttonText = theme.getColor("textOnPrimary");
         const auto mode = ArsenalResponsive::rightFor(m_rect.width, kAddW + kGap).place;
         const char* word = mode == ArsenalResponsive::PlaceLabel::Full ? "Place in timeline" : mode == ArsenalResponsive::PlaceLabel::Short ? "Place" : "";
         const float arrowW = 11.0f, arrowGap = *word ? 8.0f : 0.0f;

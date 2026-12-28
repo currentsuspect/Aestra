@@ -298,7 +298,7 @@ bool UISurfaceStoreFile::setBoolPreference(const std::string& key, bool value) {
     if (m_path.empty()) {
         return true; // In-memory only: no write was attempted, so none failed.
     }
-    return m_store.save(m_path);
+    return save();
 }
 
 std::optional<UISurfaceGeometry> UISurfaceStoreFile::surfaceGeometry(const std::string& key) const {
@@ -309,20 +309,38 @@ std::optional<UISurfaceGeometry> UISurfaceStoreFile::surfaceGeometry(const std::
     return it->second;
 }
 
-bool UISurfaceStoreFile::setSurfaceGeometry(const std::string& key, const UISurfaceGeometry& value) {
+bool UISurfaceStoreFile::holdGeometry(const std::string& key, const UISurfaceGeometry& value) {
     const auto it = m_store.surfaces.find(key);
     if (it != m_store.surfaces.end()) {
         const UISurfaceGeometry& held = it->second;
         if (held.anchorX == value.anchorX && held.anchorY == value.anchorY && held.width == value.width &&
             held.height == value.height && held.maximized == value.maximized) {
-            return true;
+            return false;
         }
     }
     m_store.surfaces[key] = value;
-    if (m_path.empty()) {
-        return true; // In-memory only: no write was attempted, so none failed.
-    }
-    return m_store.save(m_path);
+    return true;
+}
+
+bool UISurfaceStoreFile::setSurfaceGeometry(const std::string& key, const UISurfaceGeometry& value) {
+    return holdGeometry(key, value) ? save() : true;
+}
+
+void UISurfaceStoreFile::setSurfaceGeometryLater(const std::string& key, const UISurfaceGeometry& value) {
+    if (holdGeometry(key, value)) m_pending = true;
+}
+
+bool UISurfaceStoreFile::savePending(std::chrono::steady_clock::time_point now) {
+    if (!m_pending) return true;
+    if (now < m_retryAt) return false; // this is called at every frame, and a failing disk can be a slow one
+    const bool saved = save();
+    m_retryAt = saved ? std::chrono::steady_clock::time_point{} : now + std::chrono::seconds(5);
+    return saved;
+}
+
+bool UISurfaceStoreFile::save() {
+    m_pending = !m_path.empty() && !m_store.save(m_path); // in memory only: no write was attempted, so none failed
+    return !m_pending;
 }
 
 std::optional<UIDialogExportOptions> UISurfaceStoreFile::dialogExportOptions() const {
@@ -346,7 +364,7 @@ bool UISurfaceStoreFile::setListPreference(const std::string& key, const std::ve
     if (m_path.empty()) {
         return true; // In-memory only: no write was attempted, so none failed.
     }
-    return m_store.save(m_path);
+    return save();
 }
 
 bool UISurfaceStoreFile::setDialogExportOptions(const UIDialogExportOptions& value) {
@@ -362,7 +380,7 @@ bool UISurfaceStoreFile::setDialogExportOptions(const UIDialogExportOptions& val
     if (m_path.empty()) {
         return true; // In-memory only: no write was attempted, so none failed.
     }
-    return m_store.save(m_path);
+    return save();
 }
 
 } // namespace Aestra

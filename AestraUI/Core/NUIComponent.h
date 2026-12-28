@@ -180,6 +180,8 @@ public:
     // NUIDragDropManager picks the drop target under the topmost thing at the pointer and looks through these.
     void setDropPassThrough(bool passThrough) { dropPassThrough_ = passThrough; }
     bool isDropPassThrough() const { return dropPassThrough_; }
+    /// Whether a drop at @p position goes to what is behind this. A panel showing only a part of itself says no there.
+    virtual bool letsDropThroughAt(const NUIPoint& /*position*/) const { return dropPassThrough_; }
 
     static NUIComponent* getFocusedComponent();
     static void clearFocusedComponent();
@@ -263,7 +265,10 @@ private:
     /** This component's global bounds: what its own tooltip must not cover. */
     NUIRect globalTooltipAnchor() const;
     /** True if @p candidate is this component or any descendant (tooltip owners are raw pointers). */
-    bool subtreeContains(const void* candidate) const;
+protected:
+    virtual bool subtreeContains(const void* candidate) const;
+private:
+    void forgetHover(const void* owner); ///< @p owner, somewhere in here, enters again on the next move over it
     
     // Static Global Tooltip State
     static TooltipState s_tooltipState;
@@ -305,6 +310,7 @@ public:
                                   bool force = false);
     static void showRemoteTooltip(const std::string& text, const NUIPoint& position, const void* owner = nullptr, bool force = false);
     static void hideRemoteTooltip(const void* owner = nullptr);
+    void hideHintsWithin(); ///< the hint on screen, if this control or anything inside it put it there
     /// A part of a component and what to say about it: "Name", "Name (key)" or "Name\nhow to use it".
     struct Hint {
         NUIRect area; ///< in the coordinates of the event
@@ -312,7 +318,9 @@ public:
     };
     /// For a component that draws several controls itself: call it with every mouse event. Shows the hint of the first
     /// area under the pointer, and takes this component's own hint away when there is none.
-    void showHints(const NUIMouseEvent& event, std::initializer_list<Hint> hints);
+    void showHints(const NUIMouseEvent& event, std::initializer_list<Hint> hints) { showHints(event, hints.begin(), hints.size()); }
+    void showHints(const NUIMouseEvent& event, const std::vector<Hint>& hints) { showHints(event, hints.data(), hints.size()); }
+    void showHints(const NUIMouseEvent& event, const Hint* hints, size_t count);
     /**
      * @brief A dropdown, menu or picker tells the tooltip system it is open (or closed).
      *
