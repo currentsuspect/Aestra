@@ -3,6 +3,7 @@
 
 #include <climits>
 #include <cstdint>
+#include <filesystem>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -44,6 +45,10 @@ std::vector<SystemPlace> discoverSystemPlacesFrom(const std::string& homeDir,
 /// discoverSystemPlaces() for the current user, reading the environment and
 /// the XDG config directory.
 std::vector<SystemPlace> discoverSystemPlaces();
+
+/// The entry's name and full path as text. False when Windows cannot write the name as text at all: a scan leaves that one
+/// file out. Thrown out of the loop, it used to take every file after it along.
+bool readName(const std::filesystem::path& entry, std::string& name, std::string& path);
 
 // ---------------------------------------------------------------------------
 // Audio facts, read cheaply from file headers (no decoding).

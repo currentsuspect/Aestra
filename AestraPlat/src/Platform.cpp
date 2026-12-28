@@ -7,6 +7,8 @@
 
 // Platform-specific includes
 #if AESTRA_PLATFORM_WINDOWS
+#include "../../AestraCore/include/OldText.h"
+#include "../../AestraCore/include/OldWindowsText.h"
 #include "Win32/PlatformDPIWin32.h"
 #include "Win32/PlatformUtilsWin32.h"
 #include "Win32/PlatformWindowWin32.h"
@@ -93,6 +95,8 @@ bool Platform::initialize() {
     }
 
 #if AESTRA_PLATFORM_WINDOWS
+    oldTextReader() = &readOldWindowsText; // before any settings or song is read
+
     // Initialize DPI awareness first (must be done before creating windows)
     PlatformDPI::initialize();
 

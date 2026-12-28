@@ -770,7 +770,7 @@ int main(int argc, char** argv) {
                 }
 #ifdef AESTRA_HAS_VST3
                 reply("OK " + Aestra::Audio::ScanProtocol::encodeRecords(
-                                  Aestra::Audio::VST3PluginFactory::scanPlugin(std::filesystem::path(path))));
+                                  Aestra::Audio::VST3PluginFactory::scanPlugin(std::filesystem::u8path(path))));
 #else
                 reply("ERR vst3-unsupported-in-this-build");
 #endif

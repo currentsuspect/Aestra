@@ -1,6 +1,8 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #pragma once
 
+#include "OldText.h"
+
 #include <cassert>
 #include <cctype>
 #include <clocale>
@@ -15,6 +17,7 @@
 #include <memory>
 #include <sstream>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace Aestra {
@@ -872,7 +875,7 @@ private:
         }
         if (pos < str.size())
             pos++; // Skip closing '"'
-        return JSON(value);
+        return JSON(asUtf8(std::move(value)));
     }
 
     static JSON parseNumber(const std::string& str, size_t& pos) {

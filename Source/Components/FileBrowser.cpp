@@ -2993,8 +2993,8 @@ bool FileBrowser::loadState(const std::string& filePath) {
 void FileBrowser::migrateLegacySettings(const std::string& filePath) {
     std::ifstream f(filePath);
     if (!f.is_open()) return;
-    std::string line;
-    while (std::getline(f, line)) {
+    for (std::string line; std::getline(f, line);) {
+        line = Aestra::asUtf8(std::move(line));
         if (line.rfind("customPlaces=", 0) == 0) {
             std::string val = line.substr(13);
             std::stringstream ss(val);
