@@ -65,7 +65,7 @@ void DummyAudioDriver::threadFunc() {
             m_callback(m_silentBuffer.data(), nullptr, m_bufferSize, 0.0, m_userData);
         }
 
-        m_stats.callbackCount++;
+        m_callbackCount.fetch_add(1, std::memory_order_relaxed);
 
         nextTick += frameDuration;
         std::this_thread::sleep_until(nextTick);
