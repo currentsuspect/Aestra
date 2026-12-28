@@ -9,6 +9,8 @@
 #define NOMINMAX
 #endif
 #include <Windows.h>
+
+#include "OldWindowsText.h"
 #endif
 
 namespace Aestra {
@@ -89,14 +91,14 @@ std::wstring pathStringToWide(const std::string& path) {
         return wide;
     }
 
-    // UTF-8 failed - input is likely ANSI (system code page)
+    // UTF-8 failed - input is likely in the PC's regional code page (not CP_ACP: in the app that is UTF-8 now)
     // This handles paths from legacy Windows APIs or certain drag-drop scenarios
-    wideLen = MultiByteToWideChar(CP_ACP, 0, // ANSI code page
+    wideLen = MultiByteToWideChar(oldWindowsCodePage(), 0,
                                   path.c_str(), static_cast<int>(path.size()), nullptr, 0);
 
     if (wideLen > 0) {
         std::wstring wide(static_cast<size_t>(wideLen), L'\0');
-        MultiByteToWideChar(CP_ACP, 0, path.c_str(), static_cast<int>(path.size()), wide.data(), wideLen);
+        MultiByteToWideChar(oldWindowsCodePage(), 0, path.c_str(), static_cast<int>(path.size()), wide.data(), wideLen);
         return wide;
     }
 

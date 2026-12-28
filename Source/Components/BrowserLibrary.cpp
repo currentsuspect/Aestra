@@ -11,6 +11,7 @@
 #include <cstring>
 #include <fstream>
 #include <sstream>
+#include <system_error>
 
 namespace AestraUI::BrowserLibrary {
 
@@ -190,6 +191,16 @@ std::vector<SystemPlace> discoverSystemPlaces() {
 #endif
     return discoverSystemPlaces(home, userDirs);
 #endif
+}
+
+bool readName(const std::filesystem::path& entry, std::string& name, std::string& path) {
+    try {
+        name = entry.filename().string();
+        path = entry.string();
+        return true;
+    } catch (const std::system_error&) {
+        return false;
+    }
 }
 
 // ---------------------------------------------------------------------------

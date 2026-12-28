@@ -29,6 +29,11 @@
 #include <thread>
 #include <vector>
 
+#if defined(_WIN32)
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#endif
+
 namespace fs = std::filesystem;
 using AestraUI::FileBrowser;
 namespace BrowserLibrary = AestraUI::BrowserLibrary;
@@ -633,6 +638,41 @@ void testSearchReachesTheWholeLibrary() {
     CHECK(visibleNames(*browser).empty(), "This Folder scope does not reach it");
 }
 
+// A Discord user, 27 Dec 2026: "isn't detecting any mp3 files". On Windows one name outside the regional code page (an emoji,
+// a foreign letter) threw out of the scan, and the folder lost it and every file after it.
+void testNamesInAnyLanguageAreListed() {
+    Sandbox box("names");
+    const fs::path songs = box.home / "Songs";
+    touch(songs / "a first.mp3");
+    touch(songs / fs::path(u"b \U0001F525 beat.mp3"));
+    touch(songs / fs::path(u"c \u591C\u306E\u6B4C.mp3"));
+    touch(songs / "z last.mp3");
+#if defined(_WIN32)
+    CHECK(GetACP() == CP_UTF8, "the program asked Windows for UTF-8 names (aestra-utf8.manifest)");
+    touch(songs / fs::path(std::wstring(L"d broken \xD83D.mp3"))); // half a character: no text form in any code page
+#endif
+    auto browser = makeBrowser();
+    CHECK(waitForScan(*browser), "initial scan finishes");
+    browser->navigateTo(songs.string());
+    CHECK(waitForScan(*browser), "Songs scan finishes");
+    CHECK(lists(*browser, "a first.mp3") && lists(*browser, "z last.mp3"), "plain names are listed, before and after");
+    CHECK(lists(*browser, "b \xF0\x9F\x94\xA5 beat.mp3"), "a name with an emoji is listed");
+    CHECK(lists(*browser, "c \xE5\xA4\x9C\xE3\x81\xAE\xE6\xAD\x8C.mp3"), "a Japanese name is listed");
+    browser->addPlace(songs.string());
+    browser->rescanLibrary();
+    const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(5);
+    while (browser->isLibraryIndexing() && std::chrono::steady_clock::now() < deadline)
+        std::this_thread::sleep_for(std::chrono::milliseconds(5));
+    browser->navigateTo((box.home / "Music").string());
+    waitForScan(*browser);
+    for (const std::string name : {"b \xF0\x9F\x94\xA5 beat.mp3", "c \xE5\xA4\x9C\xE3\x81\xAE\xE6\xAD\x8C.mp3"}) {
+        browser->setSearchQuery(name.substr(2, name.size() - 6));
+        CHECK(visibleNames(*browser) == std::vector<std::string>{name}, "search finds a name in any language");
+    }
+    browser->setSearchQuery("last");
+    CHECK(visibleNames(*browser) == std::vector<std::string>{"z last.mp3"}, "and search still reaches past them");
+}
+
 // Second and later launches: a state file exists, and loading it must still
 // start the library index, or whole-library search finds nothing.
 void testExistingStateStartsTheIndex() {
@@ -886,6 +926,7 @@ int main() {
     testNameFacts();
     testMetadataSearchAndSort();
     testSearchReachesTheWholeLibrary();
+    testNamesInAnyLanguageAreListed();
     testOverlappingRootsIndexOnce();
     testExistingStateStartsTheIndex();
     testDoubleClickSurvivesPreviewDockReflow();

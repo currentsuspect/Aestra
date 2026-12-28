@@ -145,6 +145,14 @@ if(WIN32)
     add_compile_definitions(NOMINMAX)
 endif()
 
+# File names are UTF-8 text in Aestra. Windows hands a program its old regional code page unless it asks for UTF-8, and there a
+# name with an emoji or a foreign letter cannot be written: std::filesystem::path::string() throws. (Windows 10 1903 and later.)
+function(aestra_utf8_file_names target)
+    if(MSVC)
+        target_sources(${target} PRIVATE ${CMAKE_SOURCE_DIR}/cmake/aestra-utf8.manifest)
+    endif()
+endfunction()
+
 add_subdirectory(AestraCore)
 
 if(AESTRA_PLATFORM_LINUX)
@@ -211,6 +219,7 @@ if(EXISTS "${CMAKE_SOURCE_DIR}/Source/App/HeadlessMain.cpp")
     Source/Core/AudioSettingsStore.cpp
     Source/Core/ProjectSerializer.cpp
   )
+  aestra_utf8_file_names(AestraHeadless)
 
   if(MSVC)
     target_compile_options(AestraHeadless PRIVATE /utf-8)
@@ -253,6 +262,7 @@ if(EXISTS "${CMAKE_SOURCE_DIR}/Source/App/MuseReplMain.cpp")
   add_executable(MuseRepl
     Source/App/MuseReplMain.cpp
   )
+  aestra_utf8_file_names(MuseRepl)
 
   if(MSVC)
     target_compile_options(MuseRepl PRIVATE /utf-8)
@@ -304,6 +314,7 @@ if(EXISTS "${CMAKE_SOURCE_DIR}/Source/MuseAgent/MuseCliMain.cpp")
     Source/MuseAgent/MuseCliMain.cpp
     Source/MuseAgent/MuseSocketClient.cpp
   )
+  aestra_utf8_file_names(muse)
   if(MSVC)
     target_compile_options(muse PRIVATE /utf-8)
     target_compile_definitions(muse PRIVATE _CRT_SECURE_NO_WARNINGS NOMINMAX)
@@ -372,6 +383,7 @@ if(EXISTS "${CMAKE_SOURCE_DIR}/Source/App/HeadlessExportMain.cpp")
   add_executable(AestraHeadlessExport
     Source/App/HeadlessExportMain.cpp
   )
+  aestra_utf8_file_names(AestraHeadlessExport)
 
   if(MSVC)
     target_compile_options(AestraHeadlessExport PRIVATE /utf-8)

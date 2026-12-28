@@ -143,7 +143,11 @@ void BrowserLibraryIndex::crawl(const std::shared_ptr<Shared>& shared, const std
         for (; !ec && it != end; it.increment(ec)) {
             if (stop->load() || entries.size() >= kMaxEntries) break;
             const fs::directory_entry& entry = *it;
-            const std::string name = entry.path().filename().string();
+            std::string name, path;
+            if (!BrowserLibrary::readName(entry.path(), name, path)) {
+                it.disable_recursion_pending(); // nothing in such a folder has a path either
+                continue;                       // the rest of the library is still found
+            }
             std::error_code typeEc;
             const bool isDir = entry.is_directory(typeEc);
             if (!name.empty() && name[0] == '.') {
@@ -155,7 +159,6 @@ void BrowserLibraryIndex::crawl(const std::shared_ptr<Shared>& shared, const std
                 continue;
             }
             if (typeEc || !entry.is_regular_file(typeEc)) continue;
-            const std::string path = entry.path().string();
             // getType by extension, not isAllowed(): the entry is already known
             // to be a regular file, and isAllowed() stats the path again to ask
             // whether it is a directory -- one wasted syscall per file, 100k on

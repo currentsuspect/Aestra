@@ -1912,6 +1912,12 @@ add_test(NAME AboutPanelLayoutTest COMMAND AboutPanelLayoutTest)
 set_tests_properties(AboutPanelLayoutTest PROPERTIES LABELS "ui;layout;regression;contract:application" TIMEOUT 30)
 
 # The project loading animation's timing and geometry (header-only model, no window): runs in the headless lane.
+add_executable(OldTextTest AestraAudio/OldTextTest.cpp)
+aestra_utf8_file_names(OldTextTest) # as the app
+target_link_libraries(OldTextTest PRIVATE AestraAudioCore AestraCore)
+add_test(NAME OldTextTest COMMAND OldTextTest)
+set_tests_properties(OldTextTest PROPERTIES LABELS "regression;contract:durability" TIMEOUT 30)
+
 add_executable(ProjectLoadingMarkTest App/ProjectLoadingMarkTest.cpp)
 target_include_directories(ProjectLoadingMarkTest PRIVATE ${CMAKE_SOURCE_DIR}/Source)
 add_test(NAME ProjectLoadingMarkTest COMMAND ProjectLoadingMarkTest)
@@ -6475,6 +6481,7 @@ if(AESTRA_ENABLE_UI)
         ${CMAKE_SOURCE_DIR}/Source/Components/BrowserLibrary.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/BrowserLibraryIndex.cpp
     )
+    aestra_utf8_file_names(FileBrowserLibraryTest) # as the app
     target_link_libraries(FileBrowserLibraryTest PRIVATE
         AestraUI_Core AestraUI_Platform AestraUI_OpenGL AestraAudio AestraCore AestraPlat)
     target_include_directories(FileBrowserLibraryTest PRIVATE
