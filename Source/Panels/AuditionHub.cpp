@@ -597,6 +597,17 @@ bool AuditionHub::onMouseEvent(const NUIMouseEvent& event) {
     if (!getBounds().contains(p)) return false;
 
     if (event.type == NUIMouseEventType::Move) {
+        if (f.player.contains(p)) {
+            showHints(event, {{f.toggleA, "A\nYour mix"}, // the order a click looks in: a narrow player lays Next over A
+                              {f.toggleB, "B\nThe reference, to compare your mix with"},
+                              {f.transportPrev, "Previous"},
+                              {f.transportPlay, "Play or pause"},
+                              {f.transportNext, "Next"},
+                              {f.listenOn, "Listen on\nHear it as it sounds on other speakers"},
+                              {NUIRect(f.seek.x, f.seek.y - 6.0f, f.seek.width, f.seek.height + 12.0f), "Click to jump there"}});
+        } else {
+            hideRemoteTooltip(this);
+        }
         m_hoverNav = -1;
         for (int i = 0; i < AuditionHubLayout::kPages; ++i) if (f.navItems[static_cast<size_t>(i)].contains(p)) m_hoverNav = i;
         m_hoverControl.clear();

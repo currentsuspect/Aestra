@@ -163,6 +163,22 @@ void AestraTransientEditor::drawContent(NUIRenderer& renderer, const NUIRect& co
     m_board.draw(renderer, *m_instance, hoverPoint(), knobDragParam(), bypassed);
 }
 
+void AestraTransientEditor::collectHints(std::vector<Hint>& hints) const {
+    const auto what = [](uint32_t id) -> const char* {
+        switch (id) {
+        case kAttack: return "Attack\nMore or less of the hit";
+        case kSustain: return "Sustain\nMore or less of the tail after the hit";
+        case kOutput: return "Output\nThe level after the effect";
+        case kMix: return "Mix\nHow much of the effect you hear against the dry sound";
+        default: return nullptr;
+        }
+    };
+    const auto add = [&](const NUIRect& area, uint32_t id) {
+        if (const char* text = what(id)) hints.push_back({area, text});
+    };
+    for (const auto& cell : m_board.cells()) add(cell.rect, cell.spec.param);
+}
+
 bool AestraTransientEditor::onMouseEvent(const NUIMouseEvent& event) {
     if (!isVisible()) return false;
     if (AestraPanelWindow::onMouseEvent(event)) return true;

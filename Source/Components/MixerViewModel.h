@@ -325,6 +325,21 @@ public:
     void setSendLevel(uint32_t channelId, uint64_t sendId, float linearGain);
     /// Heard at once, no undo step: every move of a drag. End the drag with setSendLevel().
     void previewSendLevel(uint32_t channelId, uint64_t sendId, float linearGain);
+    /// Drops the drag: the exact level it began at comes back, and it is not an edit.
+    void cancelSendLevel() { if (const auto drag = m_sendDrag) setSendLevel(drag->channelId, drag->sendId, drag->startGain); }
+    void cancelFader(); ///< the same for a fader: previewFader() is forgotten
+    /// A drag of this level is open: previewed, and not yet kept, dropped or settled. @p sendId 0 is the channel's own fader.
+    /// Whoever holds the mouse asks before ending the drag: after a settle and an undo there is nothing left to keep.
+    bool dragsLevel(uint32_t channelId, uint64_t sendId) const {
+        if (sendId == 0) return m_faderDrag && m_faderDrag->channelId == channelId;
+        return m_sendDrag && m_sendDrag->channelId == channelId && m_sendDrag->sendId == sendId;
+    }
+    /// A level still under the mouse becomes an edit, exactly as if it had been let go. Call before anything that treats the
+    /// mix as final: saving, undo. @p goOn: the drag is still open afterwards, from the level just kept (a save, not an undo).
+    void settleDrags(bool goOn = false);
+    /// Before a redo: a level still under the mouse goes back. Keeping it would be a new edit, and that empties the redo list.
+    /// With nothing to redo the drag goes on.
+    void dropDrags();
     void setSendDestination(uint32_t channelId, uint64_t sendId, uint32_t targetId);
     void setSendPostFader(uint32_t channelId, uint64_t sendId, bool postFader);
     void setSendSidechainOnly(uint32_t channelId, uint64_t sendId, bool sidechainOnly);
@@ -378,6 +393,9 @@ private:
     };
     std::optional<FaderDrag> m_faderDrag; ///< a channel's fader being dragged
     void showFader(ChannelViewModel& ch, float db);
+    /// A drag was taken back. An autosave during it copied the dragged level, so the next one has to run. A project without
+    /// changes was not copied, and stays without.
+    void copyAgain();
 
     /// Stable storage - pointers remain valid across add/remove
     std::vector<std::unique_ptr<ChannelViewModel>> m_channels;

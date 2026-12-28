@@ -7290,6 +7290,11 @@ if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/AestraPlat/WindowMaximizePolicyTest.cpp")
     set_tests_properties(WindowMaximizePolicyTest PROPERTIES LABELS "platform;regression;contract:application")
 endif()
 
+# The window opens where all of it can be seen. Header-only, links nothing.
+add_executable(WindowPlacementTest AestraPlat/WindowPlacementTest.cpp)
+add_test(NAME WindowPlacementTest COMMAND WindowPlacementTest)
+set_tests_properties(WindowPlacementTest PROPERTIES LABELS "platform;regression;contract:application")
+
 # `EDITOR OPEN <titleHex> [parentXid]`: the optional transient-parent argument's parse and format. Header-only,
 # links nothing.
 if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/AestraAudio/HelperEditorProtocolTest.cpp")

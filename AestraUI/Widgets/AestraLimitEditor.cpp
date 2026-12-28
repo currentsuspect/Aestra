@@ -158,6 +158,22 @@ void AestraLimitEditor::drawContent(NUIRenderer& renderer, const NUIRect& conten
     m_board.draw(renderer, *m_instance, hoverPoint(), knobDragParam(), bypassed);
 }
 
+void AestraLimitEditor::collectHints(std::vector<Hint>& hints) const {
+    const auto what = [](uint32_t id) -> const char* {
+        switch (id) {
+        case Limit::kCeiling: return "Ceiling\nThe loudest it is allowed to get";
+        case Limit::kRelease: return "Release\nHow fast the level comes back up";
+        case Limit::kReleaseMode: return "Auto or Manual release\nAuto follows the sound";
+        default: return nullptr;
+        }
+    };
+    const auto add = [&](const NUIRect& area, uint32_t id) {
+        if (const char* text = what(id)) hints.push_back({area, text});
+    };
+    for (const auto& cell : m_board.cells()) add(cell.rect, cell.spec.param);
+    add(m_releaseMode.rect, m_releaseMode.param);
+}
+
 bool AestraLimitEditor::onMouseEvent(const NUIMouseEvent& event) {
     if (!isVisible()) return false;
     if (AestraPanelWindow::onMouseEvent(event)) return true;

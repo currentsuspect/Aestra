@@ -29,6 +29,9 @@ public:
     void onResize() { layoutControls(); }
     void setPlatformBridge(NUIPlatformBridge* bridge) override;
 
+protected:
+    void collectHints(std::vector<Hint>& hints) const override;
+
 private:
     // Param IDs the editor binds against the plugin instance.
     static constexpr uint32_t kAttack = 0;

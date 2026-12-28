@@ -66,6 +66,7 @@ FilePreviewPanel::FilePreviewPanel() {
 }
 
 void FilePreviewPanel::setFile(const FileItem* file) {
+    hideRemoteTooltip(this); // a hint about the last file: the arrow keys change files with the pointer still on it
     hasCurrentFile_ = file != nullptr;
     m_currentFilePath.clear();
     m_currentFileBpm = 0;
@@ -446,11 +447,18 @@ bool FilePreviewPanel::onMouseEvent(const NUIMouseEvent& event) {
     if (!bounds.contains(event.position)) return false;
 
     if (!hasCurrentFile_ || currentFile_.isDirectory) {
+        hideRemoteTooltip(this);
         if (event.pressed && event.button == NUIMouseButton::Right) {
             return true;
         }
         return false;
     }
+
+    showHints(event, {{playButtonBounds_, "Play or stop"},
+                      {autoPlayBounds_, "Auto play\nPlays a sound as soon as you pick it"},
+                      {followBounds_, "Follow tempo\nPlays loops at the song's speed"},
+                      {addBounds_, "Add\nPuts this sound in the song"},
+                      {duration_ > 0.0 ? scrubberBounds_ : NUIRect{}, "Click to play from there"}});
 
     auto seekFromPosition = [&](const NUIPoint& pos) {
         if (duration_ <= 0.0 || scrubberBounds_.width <= 0.0f) return;

@@ -77,6 +77,7 @@ void TrackManagerUI::clickTrack(TrackUIComponent* track, TrackSelectionIntent in
 }
 
 void TrackManagerUI::pushTrackSelection(Reason reason) {
+    if (m_trackSelection.size() > 0) clearRulerSelection(); // the highlight gives way to what was selected next
     if (!m_selectionModel) return;
     std::vector<uint64_t> ids;
     m_trackSelection.forEachLane([&](const PlaylistLaneID& laneId) { ids.push_back(trackSelectionKey(laneId)); });
@@ -94,6 +95,7 @@ void TrackManagerUI::pushTrackSelection(Reason reason) {
 }
 
 void TrackManagerUI::pushClipSelection(Reason reason) {
+    if (m_selectedClipId.isValid() || !m_clipSelection.empty()) clearRulerSelection(); // as above
     if (!m_selectionModel) return;
     std::vector<uint64_t> ids;
     m_clipSelection.forEachClip([&](const ClipInstanceID& clipId) { ids.push_back(selectionKey(clipId)); });

@@ -45,6 +45,7 @@ public:
     void getSize(int& width, int& height) const;
     void setPosition(int x, int y);
     void getPosition(int& x, int& y) const;
+    Aestra::WindowPlacement::Rect usableScreenArea(const Aestra::WindowPlacement::Rect& window) const;
     
     // Window controls
     void minimize();
@@ -118,6 +119,7 @@ public:
     NUIPoint getCursorPosition() const;         // Get current absolute cursor position
     void setCursorStyle(NUICursorStyle style);  // Set cursor appearance
     NUICursorStyle getCursorStyle() const;       // Get current cursor style
+    bool altHeld() const { return m_window && m_window->getCurrentModifiers().alt; }
     
     // Mouse Capture
     void setMouseCapture(bool captured);

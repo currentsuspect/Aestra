@@ -39,6 +39,7 @@ public:
     void setValue(float value);
     float value() const { return m_value; }
     bool isDragging() const { return m_dragging; }
+    void dropDrag() { m_dragging = false; } ///< lets go without a commit; the model's value shows again
 
     /// Fired with the new value on every drag step and on reset.
     std::function<void(float)> onValueChanged;

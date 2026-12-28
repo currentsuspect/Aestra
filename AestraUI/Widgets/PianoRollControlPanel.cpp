@@ -65,6 +65,12 @@ bool PianoRollControlPanel::onMouseEvent(const NUIMouseEvent& event) {
     // CRITICAL FIX: Ignore events outside bounds unless we are already dragging
     if (!b.contains(event.position) && !isDragging_) return false;
 
+    if (!isDragging_)
+        showHints(event, {{laneSegmentCell(b, sidebarWidth_, 0), "Velocity\nHow hard each note plays"},
+                          {laneSegmentCell(b, sidebarWidth_, 1), "Chance\nHow often each note plays"},
+                          {laneSegmentCell(b, sidebarWidth_, 2), "Ratchet\nSplits a note into quick hits"},
+                          {laneSegmentCell(b, sidebarWidth_, 3), "Pan\nPlaces each note left or right"}});
+
     const float sidebarW = sidebarWidth_; // the view's key-lane width: stems sit under their notes
     // Note Layer Interaction (Velocity)
     // We assume clicks in content area are for velocity
