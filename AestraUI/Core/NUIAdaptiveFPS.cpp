@@ -291,7 +291,7 @@ double NUIAdaptiveFPS::handsOnRate() {
     const auto fits = [this](int refreshes, double share) { return m_averageFrameTime <= share * refreshes / m_displayRate; };
     // Room to spare before going faster than now, so a frame time on the edge does not switch back and forth.
     int n = 1;
-    while (m_displayRate / n >= m_config.fps60 && !fits(n, n < m_refreshesPerFrame ? 0.5 : 0.7)) ++n;
+    while (m_displayRate / n >= m_config.fps60 && !fits(n, n < m_refreshesPerFrame ? 0.6 : 0.75)) ++n;
     m_refreshesPerFrame = n;
     return std::max(m_config.fps60, m_displayRate / n);
 }

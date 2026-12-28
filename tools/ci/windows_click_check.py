@@ -198,9 +198,9 @@ def check(user, screen, app, hwnd, scale):
             failures.append(f"{name}: the click goes to the title bar")
         if changed < 0.02:
             failures.append(f"{name}: nothing changed on screen")
-    # Windows moves the pointer, with Aestra's picture: over a tab, then the pencil over the timeline.
+    # Windows moves the pointer, with Aestra's picture: the arrow over a tab, the resize arrows on the sound browser's edge.
     seen = []
-    for where, px, py in (("a tab", cx, y), ("the timeline", cx, cy)):
+    for where, px, py in (("a tab", cx, y), ("the edge", rect.left + 260, cy)):
         user.SetCursorPos(px - 4, py)
         time.sleep(0.2)
         user.SetCursorPos(px, py)
@@ -215,7 +215,7 @@ def check(user, screen, app, hwnd, scale):
             seen.append(shown[0])
         print(f"pointer over {where}: {'none' if not shown else 'stock' if is_stock(user, shown[0]) else 'Aestra picture'}")
     if len(seen) == 2 and seen[0] == seen[1]:
-        failures.append("the timeline's tool has the same pointer as a tab")
+        failures.append("the edge of the sound browser has the same pointer as a tab")
     # Close, maximize, minimize: 34 px wide, 38 px apart, from 8 px off the right edge.
     for i, name in enumerate(("close", "maximize", "minimize")):
         if hit(rect.right - 25 - 38 * i, y) != 1:
