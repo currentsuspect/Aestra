@@ -226,6 +226,11 @@ jobs:
         if: steps.scope.outputs.run == 'true'
         run: python3 tools/update/check_package_size_selftest.py
 
+      # The post testers get in #test-builds, and the versions a test build may have.
+      - name: Test build post self-tests
+        if: steps.scope.outputs.run == 'true'
+        run: python3 tools/update/test_build_selftest.py
+
       - name: Budget gate (V8-G5)
         if: steps.scope.outputs.run == 'true'
         run: python3 scripts/ci/check-budgets.py --bin-dir build-app/bin

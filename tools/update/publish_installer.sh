@@ -17,12 +17,14 @@
 # and the Worker takes it only over that exact pointer and only for an hour. Every pointer carries signed_at, so each
 # publish is a new pointer and a used rollback cannot be replayed. Without it the Worker refuses a pointer older
 # than the live one (a stale re-run). Installers are not update packages: the app never fetches them, so they carry
-# no signed feed. The in-app update package goes out with publish.sh, as before.
+# no signed feed. AESTRA_FILE_ONLY=1 uploads the installer and stops: a test build gets its own link, and the public
+# links stay where they are (no signing key needed). The in-app update package goes out with publish.sh, as before.
 set -euo pipefail
 
 platform=${1:?platform}; version=${2:?version}; installer=${3:?installer file}
 base=${AESTRA_UPDATE_BASE:-https://update.aestra.studio}
-: "${AESTRA_UPDATE_UPLOAD_KEY:?}" "${AESTRA_UPDATE_SIGNING_KEY:?}"
+: "${AESTRA_UPDATE_UPLOAD_KEY:?}"
+[ "${AESTRA_FILE_ONLY:-}" = 1 ] || : "${AESTRA_UPDATE_SIGNING_KEY:?}"
 
 if ! printf '%s' "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$'; then
   echo "not a version: $version" >&2; exit 1
@@ -40,6 +42,18 @@ size=$(wc -c < "$installer" | tr -d ' ')
 sha256=$(sha256sum "$installer" | cut -d' ' -f1)
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
+put() { # <local file> <remote name>; R2 checks the bytes against the SHA-256 sent with them
+  local code
+  code=$(curl -sS -o "$work/reply" -w '%{http_code}' --retry 3 --max-time 600 -X PUT \
+    -H "Authorization: Bearer $AESTRA_UPDATE_UPLOAD_KEY" -H "x-aestra-sha256: $(sha256sum "$1" | cut -d' ' -f1)" \
+    --data-binary "@$1" "$base/stable/$platform/$2")
+  if [ "$code" != 200 ]; then echo "upload of $2 failed: HTTP $code $(cat "$work/reply")" >&2; exit 1; fi
+}
+if [ "${AESTRA_FILE_ONLY:-}" = 1 ]; then
+  put "$installer" "$name"
+  echo "uploaded $name ($size bytes, sha256 $sha256); the public download links did not change"
+  exit 0
+fi
 rollback_from=""; rollback_sig=""; live_signed_at=0
 # The live pointer, if any: the new one must be signed later than it (the Worker refuses an earlier signed_at).
 live_code=$(curl -sS --retry 3 --max-time 60 -o "$work/live.json" -w '%{http_code}' "$base/stable/$platform/installer.json")
@@ -76,13 +90,6 @@ with open(out, "w") as f:
     json.dump({"payload": payload, "signature": signature.hex()}, f)
 PY
 
-put() { # <local file> <remote name>; R2 checks the bytes against the SHA-256 sent with them
-  local code
-  code=$(curl -sS -o "$work/reply" -w '%{http_code}' --retry 3 --max-time 600 -X PUT \
-    -H "Authorization: Bearer $AESTRA_UPDATE_UPLOAD_KEY" -H "x-aestra-sha256: $(sha256sum "$1" | cut -d' ' -f1)" \
-    --data-binary "@$1" "$base/stable/$platform/$2")
-  if [ "$code" != 200 ]; then echo "upload of $2 failed: HTTP $code $(cat "$work/reply")" >&2; exit 1; fi
-}
 put "$installer" "$name"
 put "$work/installer.json" installer.json
 echo "published $name ($size bytes, sha256 $sha256); $base/download/${platform%-x64} now serves it"
