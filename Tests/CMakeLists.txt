@@ -1917,6 +1917,12 @@ target_include_directories(ProjectLoadingMarkTest PRIVATE ${CMAKE_SOURCE_DIR}/So
 add_test(NAME ProjectLoadingMarkTest COMMAND ProjectLoadingMarkTest)
 set_tests_properties(ProjectLoadingMarkTest PROPERTIES LABELS "ui;regression;contract:application" TIMEOUT 30)
 
+add_executable(OldTextTest AestraAudio/OldTextTest.cpp)
+aestra_utf8_file_names(OldTextTest) # as the app
+target_link_libraries(OldTextTest PRIVATE AestraAudioCore AestraCore)
+add_test(NAME OldTextTest COMMAND OldTextTest)
+set_tests_properties(OldTextTest PROPERTIES LABELS "regression;contract:durability" TIMEOUT 30)
+
 add_executable(AudioDeviceNoticeTest App/AudioDeviceNoticeTest.cpp)
 target_include_directories(AudioDeviceNoticeTest PRIVATE ${CMAKE_SOURCE_DIR}/Source)
 add_test(NAME AudioDeviceNoticeTest COMMAND AudioDeviceNoticeTest)

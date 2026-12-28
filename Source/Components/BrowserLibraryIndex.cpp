@@ -144,7 +144,10 @@ void BrowserLibraryIndex::crawl(const std::shared_ptr<Shared>& shared, const std
             if (stop->load() || entries.size() >= kMaxEntries) break;
             const fs::directory_entry& entry = *it;
             std::string name, path;
-            if (!BrowserLibrary::readName(entry.path(), name, path)) continue; // the rest of the library is still found
+            if (!BrowserLibrary::readName(entry.path(), name, path)) {
+                it.disable_recursion_pending(); // nothing in such a folder has a path either
+                continue;                       // the rest of the library is still found
+            }
             std::error_code typeEc;
             const bool isDir = entry.is_directory(typeEc);
             if (!name.empty() && name[0] == '.') {

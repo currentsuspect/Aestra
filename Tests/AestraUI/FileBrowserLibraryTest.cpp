@@ -665,6 +665,10 @@ void testNamesInAnyLanguageAreListed() {
         std::this_thread::sleep_for(std::chrono::milliseconds(5));
     browser->navigateTo((box.home / "Music").string());
     waitForScan(*browser);
+    for (const std::string name : {"b \xF0\x9F\x94\xA5 beat.mp3", "c \xE5\xA4\x9C\xE3\x81\xAE\xE6\xAD\x8C.mp3"}) {
+        browser->setSearchQuery(name.substr(2, name.size() - 6));
+        CHECK(visibleNames(*browser) == std::vector<std::string>{name}, "search finds a name in any language");
+    }
     browser->setSearchQuery("last");
     CHECK(visibleNames(*browser) == std::vector<std::string>{"z last.mp3"}, "and search still reaches past them");
 }

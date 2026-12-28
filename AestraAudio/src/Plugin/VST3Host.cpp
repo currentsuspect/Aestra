@@ -322,9 +322,9 @@ bool VST3PluginInstance::load(const std::filesystem::path& path, int classIndex)
 
     try {
         // Load the VST3 module
-        auto module = VST3::Hosting::Module::create(path.string(), errorMsg);
+        auto module = VST3::Hosting::Module::create(path.u8string(), errorMsg);
         if (!module) {
-            Log::error("VST3: Failed to load module: " + path.string() + " - " + errorMsg);
+            Log::error("VST3: Failed to load module: " + path.u8string() + " - " + errorMsg);
             return false;
         }
 
@@ -336,7 +336,7 @@ bool VST3PluginInstance::load(const std::filesystem::path& path, int classIndex)
         // Get the factory
         auto factory = mod->getFactory();
         if (!factory.get()) {
-            Log::error("VST3: No factory in module: " + path.string());
+            Log::error("VST3: No factory in module: " + path.u8string());
             unload();
             return false;
         }
@@ -344,7 +344,7 @@ bool VST3PluginInstance::load(const std::filesystem::path& path, int classIndex)
         // Get class info
         auto classInfos = factory.classInfos();
         if (classInfos.empty()) {
-            Log::error("VST3: No classes in module: " + path.string());
+            Log::error("VST3: No classes in module: " + path.u8string());
             unload();
             return false;
         }
@@ -453,7 +453,7 @@ bool VST3PluginInstance::load(const std::filesystem::path& path, int classIndex)
         return true;
 
     } catch (const std::exception& e) {
-        Log::error("VST3: Exception loading " + path.string() + ": " + e.what());
+        Log::error("VST3: Exception loading " + path.u8string() + ": " + e.what());
         unload();
         return false;
     }
@@ -1357,7 +1357,7 @@ std::vector<PluginInfo> VST3PluginFactory::scanPlugin(const std::filesystem::pat
     std::vector<PluginInfo> result;
 
     std::string errorMsg;
-    auto module = VST3::Hosting::Module::create(path.string(), errorMsg);
+    auto module = VST3::Hosting::Module::create(path.u8string(), errorMsg);
     if (!module) {
         return result;
     }
@@ -1415,7 +1415,7 @@ std::shared_ptr<VST3PluginInstance> VST3PluginFactory::createInstance(const Plug
     if (!info.id.empty()) {
         bool foundRequestedClass = false;
         std::string errorMsg;
-        auto module = VST3::Hosting::Module::create(info.path.string(), errorMsg);
+        auto module = VST3::Hosting::Module::create(info.path.u8string(), errorMsg);
         if (module) {
             auto factory = module->getFactory();
             if (factory.get()) {
