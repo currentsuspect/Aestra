@@ -82,9 +82,9 @@ def request(url, data=None):
 
 
 def body(text):
-    # No pings, whatever the notes say, and no large preview under each link.
-    return {"content": text, "username": "Aestra Test Builds", "avatar_url": "https://www.aestra.studio/favicon-512.png",
-            "allowed_mentions": {"parse": []}, "flags": SUPPRESS_EMBEDS}
+    # No pings, whatever the notes say, and no large preview under each link. The name and picture are the webhook's own
+    # (Rough Mix), so they are changed in Discord.
+    return {"content": text, "allowed_mentions": {"parse": []}, "flags": SUPPRESS_EMBEDS}
 
 
 def post(text, webhook):
