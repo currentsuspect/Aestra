@@ -18,6 +18,7 @@ struct ReportDetails {
     float scale = 1.0f;     ///< the display's: 1.25 is 125 %
     std::string graphics;   ///< card, driver and OpenGL version; empty when the renderer did not say
     std::string sound;      ///< the audio system in use; empty when there is no sound
+    bool soundStarting = false; ///< too early to say
     uint32_t sampleRate = 0, bufferFrames = 0;
     int outputs = 0, inputs = 0;
 };
@@ -31,6 +32,7 @@ inline std::string toText(const ReportDetails& d) {
     text += line("Graphics", d.graphics);
     text += line("Window", std::to_string(d.windowWidth) + " x " + std::to_string(d.windowHeight) + ", display scale " +
                                std::to_string(static_cast<int>(d.scale * 100.0f + 0.5f)) + "%");
+    if (d.soundStarting) return text + line("Sound", "still starting");
     text += line("Sound", d.sound.empty() ? "none" : d.sound + ", " + std::to_string(d.sampleRate) + " Hz, " + std::to_string(d.bufferFrames) + " samples");
     text += line("Sound devices", std::to_string(d.outputs) + " to play on, " + std::to_string(d.inputs) + " to record from");
     return text;

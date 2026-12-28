@@ -15,7 +15,7 @@ DummyAudioDriver::~DummyAudioDriver() {
 std::vector<AudioDeviceInfo> DummyAudioDriver::getDevices() {
     AudioDeviceInfo info;
     info.id = 0;
-    info.name = "Dummy Output";
+    info.name = kDummyOutputName;
     info.maxInputChannels = 0;
     info.maxOutputChannels = 2;
     info.supportedSampleRates = {44100, 48000, 88200, 96000};

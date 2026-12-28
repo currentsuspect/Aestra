@@ -21,7 +21,7 @@ public:
     std::string selectFolderDialog(const std::string& title) const override;
 
     // Clipboard
-    void setClipboardText(const std::string& text) const override;
+    bool setClipboardText(const std::string& text) const override;
     std::string getClipboardText() const override;
 
     // System info

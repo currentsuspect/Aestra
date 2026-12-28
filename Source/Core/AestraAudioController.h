@@ -37,6 +37,8 @@ public:
     void beginDeferredOpen(void* userData);
     /// True exactly once, when the deferred open has finished; @p opened says whether it succeeded.
     bool pollDeferredOpen(bool& opened);
+    /// The device is being opened on another thread, and the manager's getters would wait for it.
+    bool isOpening() const { return m_deferredOpen.valid(); }
     bool startStream();
     void stopStream();
     void closeStream();

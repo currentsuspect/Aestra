@@ -314,8 +314,7 @@ bool AestraApp::initialize(const std::string& projectPath) {
 
     if (!transitionToInitializing()) return false;
 
-    // Was a hand-written "v1.0.0", wrong since 0.5 and quoted back in reports
-    // as though it were the build. It comes from the build now.
+    // From the build, never written by hand: people quote this line back in reports.
     Log::info(std::string("Aestra v") + AESTRA_VERSION_STRING + " - Initializing...");
 
     {
@@ -324,6 +323,7 @@ bool AestraApp::initialize(const std::string& projectPath) {
             Log::error("Failed to initialize platform");
             return false;
         }
+        logComputer();
     }
 
     // After platform init, so it replaces SDL's handler (TerminationSignal.h); the close button keeps its prompt.

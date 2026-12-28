@@ -381,6 +381,7 @@ private:
     void showAudioNotice(const Aestra::AudioDeviceNotice& notice);
     std::string reportDetails() const; // the computer, for a bug report (AestraAppReportDetails.cpp)
     void logReportDetails() const;
+    void logComputer() const; // what is known before the window: a start that fails at the window has it in its log too
     void copyReportDetails();
     void announceAudioUnavailableAtStart(bool streamOpened); // no real device at startup: say so, once
     Aestra::AudioDeviceNoticeState m_audioDeviceNotice;

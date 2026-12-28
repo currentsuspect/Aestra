@@ -145,8 +145,8 @@ std::string PlatformUtilsLinux::selectFolderDialog(const std::string& title) con
     return "";
 }
 
-void PlatformUtilsLinux::setClipboardText(const std::string& text) const {
-    SDL_SetClipboardText(text.c_str());
+bool PlatformUtilsLinux::setClipboardText(const std::string& text) const {
+    return SDL_SetClipboardText(text.c_str()) == 0;
 }
 
 std::string PlatformUtilsLinux::getClipboardText() const {

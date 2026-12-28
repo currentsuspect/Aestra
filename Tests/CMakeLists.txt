@@ -3377,6 +3377,12 @@ target_link_libraries(PlatformDPITest PRIVATE AestraPlat)
 # Platform Window Test  
 add_executable(PlatformWindowTest AestraPlat/PlatformWindowTest.cpp)
 target_link_libraries(PlatformWindowTest PRIVATE AestraPlat)
+if(WIN32) # SDL's clipboard needs a display; the Windows one is our own code
+    add_executable(ClipboardTextTest AestraPlat/ClipboardTextTest.cpp)
+    target_link_libraries(ClipboardTextTest PRIVATE AestraPlat user32)
+    add_test(NAME ClipboardTextTest COMMAND ClipboardTextTest)
+    set_tests_properties(ClipboardTextTest PROPERTIES LABELS "platform;regression;contract:application" TIMEOUT 30 RUN_SERIAL TRUE)
+endif()
 
 # =============================================================================
 # AestraUI Tests
