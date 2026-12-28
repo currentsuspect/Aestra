@@ -181,7 +181,7 @@ public:
     void setPlayheadBeat(double beat);
     /** @brief Replace the note spans rendered inside the minimap. */
     /** @brief The unit's colour, so the overview's notes match the grid's (FD-63). */
-    void setNoteColor(const NUIColor& color) { noteColor_ = color; repaint(); }
+    void setNoteColor(const NUIColor& color) { if (color == noteColor_) return; noteColor_ = color; repaint(); } // set every frame
     void setNotes(const std::vector<MidiNote>& notes);
     
     // Callbacks
@@ -252,11 +252,15 @@ public:
     std::function<void(double startBeat, double endBeat)> onLoopZoneDrawn;
     /** @brief A zone gesture (right-click, Ctrl+click) that ended without dragging out a range: the owner clears the zone. */
     std::function<void()> onLoopZoneCleared;
+    /** @brief A Ctrl+left drag came back to where it began: drop its previews. */
+    std::function<void()> onLoopZoneAbandoned;
     /** @brief The zone while it is being drawn, moved or resized, so the grid can follow it. */
     std::function<void(double startBeat, double endBeat)> onLoopZonePreview;
     /** @brief The last beat a zone may reach (the pattern's end); unset = no limit. */
     std::function<double()> zoneLimitBeat;
     /** @brief The height of the zone's own lane above the numbers; 0 for a host without zones. */
+    /// The last change to the zone came from dragging its bar, not from drawing a new one.
+    bool movedByItsBar() const { return movedByBar_; }
     float loopLaneHeight() const { return allowLoopZone_ ? SpanTool::kLaneHeight : 0.0f; }
     /** @brief Whether a right-drag (or Ctrl+left-drag) draws a loop zone; off for hosts that only want numbers, ticks and scrub. */
     void setLoopZoneEnabled(bool enabled) { allowLoopZone_ = enabled; }
@@ -281,13 +285,12 @@ private:
     bool showBeatNumbers_ = false;
     double playheadBeat_ = 0.0;
     bool isScrubbing_ = false;
-    float scrubPressX_ = 0.0f;
-    bool scrubMoved_ = false;
     bool isDrawingZone_ = false;
     NUIMouseButton zoneButton_ = NUIMouseButton::None;
     double zoneAnchorBeat_ = 0.0;
     double zoneDragBeat_ = 0.0;
     bool allowLoopZone_ = true;
+    bool movedByBar_ = false;
     bool loopZoneActive_ = false;
     double loopZoneStart_ = 0.0;
     double loopZoneEnd_ = 0.0;
@@ -348,7 +351,7 @@ public:
     void setKeyLane(std::shared_ptr<PianoRollKeyLane> keys) { keys_ = std::move(keys); }
     void setPatternLengthBeats(double beats);
     /** @brief The editing unit's colour, shown as a chip beside the unit name. */
-    void setUnitColor(const NUIColor& color) { m_unitColor = color; repaint(); }
+    void setUnitColor(const NUIColor& color) { if (color == m_unitColor) return; m_unitColor = color; repaint(); } // set every frame
     void setPatternChoices(const std::vector<PatternChoice>& choices, int selectedValue);
     /** @brief Populate the unit switcher (reuses the PatternChoice value/label shape). */
     void setUnitChoices(const std::vector<PatternChoice>& choices, int selectedValue);
@@ -678,7 +681,9 @@ public:
     NUICursorStyle toolCursor() const;
 
     void onUpdate(double deltaTime) override;
-    
+    /// Shows what a click would do once Alt goes down or up over a pointer at rest.
+    void resolveHover(bool alt);
+
     /** @brief Set the snap grid used for note edits. */
     void setSnap(SnapGrid snap) { snap_ = snap; }
     /** @brief Get the snap grid used for note edits. */
@@ -710,6 +715,12 @@ public:
     void setScrollOffsetY(float offset);
     void setTotalDurationBeats(double beats) { totalDurationBeats_ = beats; }
     void setLoopZone(std::optional<std::pair<double, double>> zone) { loopZone_ = zone; }
+    /// Whether Esc has something to let go of here: the open note popup, a drag, or selected notes.
+    bool editingProperties() const { return propNoteIndex_ >= 0; } ///< its popup is modal: every key is for it
+    bool wantsEscape() const {
+        return propNoteIndex_ >= 0 || state_ != State::None ||
+               std::any_of(notes_.begin(), notes_.end(), [](const MidiNote& n) { return n.selected && !n.isDeleted; });
+    }
     /** @brief Where the pattern ends and comes round. The view shows at least two bars, so it can end before the grid does. */
     void setPatternEnd(double beat) { patternEnd_ = beat; }
     double getTotalDurationBeats() const { return totalDurationBeats_; }
@@ -742,7 +753,6 @@ public:
     /** @brief Set the callback fired whenever notes change. */
     void setOnNotesChanged(std::function<void(const std::vector<MidiNote>&)> cb);
     /** @brief A plain Select-tool press on empty grid (the editor's selection "exit"). */
-    void setOnEmptyGridPress(std::function<void()> cb) { onEmptyGridPress_ = std::move(cb); }
     void setOnHoveredPitchChanged(std::function<void(int pitch)> cb) {
         onHoveredPitchChanged_ = std::move(cb);
     }
@@ -843,7 +853,6 @@ private:
     std::function<void(const std::vector<MidiNote>&)> onNotesChanged_;
     std::function<void(double)> onNeedPatternEnd_;
     std::function<void(int pitch)> onHoveredPitchChanged_;
-    std::function<void()> onEmptyGridPress_;
     std::function<void(int pitch, int velocity)> onPreviewNote_;
     std::function<bool()> isPlayingCallback_;
     int auditionPitch_ = -1; // Pitch currently sounding from edit audition; -1 if none
@@ -851,6 +860,13 @@ private:
     std::vector<int> pressedPitches_; // keys shown pressed for the current gesture
     uint64_t defaultUnitId_ = 0;
     void applyCursor(NUICursorStyle style); // the one place this layer sets the cursor (popup-aware)
+    std::optional<std::pair<uint64_t, uint64_t>> ghostToOpen(const NUIMouseEvent& event); // what Alt+click here opens
+    void rememberHover(const NUIMouseEvent& event);
+    void pointerIsHere(const NUIMouseEvent& event);
+    std::array<float, 6> hoverView() const; // what decides which note is under a pointer at rest
+    std::array<float, 6> hoverView_{};
+    NUIPoint hoverPos_, hoverScreenPos_;
+    std::optional<bool> hoverAlt_; // Alt as the hover last saw it; empty = look again
     bool pointerInside_ = false; // the pointer was last over the grid (so leaving it restores the arrow)
 
     // Tool
@@ -1070,6 +1086,8 @@ public:
      */
     void setLoopZone(std::optional<std::pair<double, double>> zone);
     std::optional<std::pair<double, double>> getLoopZone() const { return m_loopZone; }
+    /** @brief Whether the zone is also a highlight (stripes on the grid). The first Esc takes the stripes; the loop stays. */
+    bool isLoopZoneHighlighted() const { return m_zoneStriped; }
     /** @brief The user made or cleared the zone (not called for setLoopZone). */
     void setOnLoopZoneChanged(std::function<void(std::optional<std::pair<double, double>>)> cb) {
         m_onLoopZoneChanged = std::move(cb);
@@ -1121,6 +1139,7 @@ public:
     void setOnGhostNoteOpened(std::function<void(uint64_t patternId, uint64_t unitId)> cb) { m_notes->setOnGhostNoteOpened(std::move(cb)); }
     /** @brief The editing unit's colour: its notes are drawn flat in it (FD-48). */
     void setNoteColor(const NUIColor& color);
+    bool showsOtherPatterns() const { return m_notes && m_notes->showOtherPatterns(); }
 
     /** @brief Set callback to check transport playback state (suppress preview when playing). */
     void setIsPlayingCallback(std::function<bool()> cb);
@@ -1199,6 +1218,12 @@ private:
     void renderStatusLine(NUIRenderer& renderer);
     std::shared_ptr<PianoRollMinimap> m_minimap;
     std::optional<std::pair<double, double>> m_loopZone;
+    bool m_zoneStriped = false;
+    struct ZoneLook {
+        std::optional<std::pair<double, double>> zone;
+        bool striped;
+    };
+    std::optional<ZoneLook> m_zoneBeforeDraw; ///< what a drag on the ruler is previewing over
     std::function<void(std::optional<std::pair<double, double>>)> m_onLoopZoneChanged;
     void applyLoopZone(std::optional<std::pair<double, double>> zone, bool notify);
     std::shared_ptr<PianoRollToolbar> m_toolbar;

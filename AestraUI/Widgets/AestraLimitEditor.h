@@ -25,6 +25,9 @@ public:
     void onResize(int width, int height) override;
     void setPlatformBridge(NUIPlatformBridge* bridge) override;
 
+protected:
+    void collectHints(std::vector<Hint>& hints) const override;
+
 private:
     void layoutControls();
     void drawPicture(NUIRenderer& renderer, bool bypassed);

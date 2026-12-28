@@ -29,6 +29,7 @@
 #ifdef _WIN32
 #include <objbase.h>
 #include <windows.h>
+#include <timeapi.h> // after windows.h
 #elif __APPLE__
 #include <limits.h>
 #include <mach-o/dyld.h>
@@ -167,6 +168,9 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         Log::error("Failed to initialize COM");
         return 1;
     }
+    // Windows sleeps in steps of about 16 ms unless asked: the rest between two frames ran long, and the pointer, which
+    // Aestra draws itself, moved at half the frame rate (beta report, 27 Dec 2026).
+    timeBeginPeriod(1);
 
     int exitCode = 0;
     
@@ -224,6 +228,7 @@ int main(int argc, char* argv[]) {
     }
 
 #ifdef _WIN32
+    timeEndPeriod(1);
     // Clean up COM
     CoUninitialize();
 #endif

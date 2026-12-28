@@ -4,16 +4,22 @@
 #pragma once
 
 #include "../Base/NUIIcon.h"
+#include "../../AestraPlat/include/CursorPicture.h"
 #include "../Graphics/NUIRenderer.h"
+#include "../Graphics/NUISVGParser.h"
 #include "NUICursorRegistry.h"
 #include "NUIThemeSystem.h"
 
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <functional>
+#include <map>
 #include <memory>
 #include <string>
+#include <tuple>
 #include <unordered_map>
+#include <utility>
 
 namespace AestraUI {
 
@@ -31,9 +37,40 @@ struct NUICursorInk {
     }
 };
 
+/// While one lives, a cursor that would be painted goes to @p take instead, as a picture for the system to draw. The
+/// picture stays for good: its address says whether the cursor changed. A theme's colours make their own.
+class NUICursorHandover {
+public:
+    using Take = std::function<void(const Aestra::CursorPicture&)>;
+    explicit NUICursorHandover(Take take) { current() = std::move(take); }
+    ~NUICursorHandover() { current() = nullptr; }
+    NUICursorHandover(const NUICursorHandover&) = delete;
+    NUICursorHandover& operator=(const NUICursorHandover&) = delete;
+
+    static bool give(const char* svg, NUICursorHotspot hotspot, int size) {
+        if (!current()) return false;
+        static std::map<std::tuple<const char*, float, float, std::string, std::string>, Aestra::CursorPicture> pictures;
+        const NUICursorInk ink = NUICursorInk::current();
+        const std::string fill = NUICursorInk::hex(ink.fill), edge = NUICursorInk::hex(ink.edge);
+        const auto [at, added] = pictures.try_emplace({svg, hotspot.x, hotspot.y, fill, edge});
+        if (added)
+            at->second = {size, size, static_cast<int>(std::lround(hotspot.x)), static_cast<int>(std::lround(hotspot.y)),
+                          NUISVGRenderer::toRGBA(nuiCursorSvgInked(svg, fill, edge), size)};
+        current()(at->second);
+        return true;
+    }
+
+private:
+    static Take& current() {
+        static Take take;
+        return take;
+    }
+};
+
 /// Paints the two-colour glyph @p svg (static storage: the cache keys on its address) with @p hotspot on @p at. Main thread only.
 inline void drawNuiCursorSvg(NUIRenderer& renderer, const char* svg, const NUIPoint& at, NUICursorHotspot hotspot = {12.0f, 12.0f}) {
     constexpr float kSize = 24.0f; // the glyphs' own box, so a hotspot is in pixels
+    if (NUICursorHandover::give(svg, hotspot, static_cast<int>(kSize))) return;
     static std::unordered_map<const char*, std::shared_ptr<NUIIcon>> icons;
     static std::string fill, edge;
     const NUICursorInk ink = NUICursorInk::current();

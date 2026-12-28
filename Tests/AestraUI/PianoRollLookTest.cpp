@@ -38,6 +38,20 @@ int main() {
         check(contrast(natural, accidental) >= 1.15f, key + ": natural and accidental rows are told apart");
         check(contrast(root, PianoRollLook::rowFill(kD, 0, ScaleType::Major)) >= 1.1f, key + ": the root's row stands out");
         check(contrast(PianoRollLook::naturalKey(), PianoRollLook::accidentalKey()) >= 1.8f, key + ": the keys read as a keyboard");
+        // Suggested rows (27 Dec 2026, "I don't like the brown at all"): violet, seen, and quieter than any note.
+        const auto plain = PianoRollLook::rowFill(kD, 0, ScaleType::Major);
+        const auto hint = PianoRollLook::hintRow(plain, false);
+        check(hint.b > hint.r && hint.r > hint.g, key + ": a suggested row is violet, not brown");
+        check(root.b > root.r && root.r > root.g, key + ": so is the root's row");
+        check(contrast(hint, plain) >= 1.05f, key + ": a suggested row can be told from its neighbours");
+        check(contrast(hint, plain) <= 1.5f, key + ": and does not shout");
+        for (int i = 0; i < PALETTE_SIZE; ++i) {
+            const auto other = PianoRollLook::ghostFill(NUIColor::fromARGB(TRACK_PALETTE[i]), false);
+            const auto own = PianoRollLook::velocityFill(NUIColor::fromARGB(TRACK_PALETTE[i]), 1.0f);
+            const std::string who = key + ", colour " + std::to_string(i);
+            check(contrast(other, hint) >= 1.35f, who + ": another sound's note is seen on a suggested row");
+            check(contrast(other, plain) < contrast(own, plain), who + ": and stays behind your own");
+        }
         for (int i = 0; i < PALETTE_SIZE; ++i) {
             const auto unit = NUIColor::fromARGB(TRACK_PALETTE[i]);
             const std::string at = key + ", colour " + std::to_string(i);

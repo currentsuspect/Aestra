@@ -491,7 +491,7 @@ void NUIDropdown::onUpdate(double deltaTime) {
     float targetRotation = isOpen_ ? 180.0f : 0.0f;
     float diff = targetRotation - chevronRotation_;
     if (std::abs(diff) > 0.5f) {
-        chevronRotation_ += diff * 0.25f;
+        chevronRotation_ += diff * (1.0f - std::pow(0.75f, static_cast<float>(deltaTime) * 60.0f));
         setDirty(true);
     } else {
         chevronRotation_ = targetRotation;
@@ -512,7 +512,7 @@ void NUIDropdown::onUpdate(double deltaTime) {
     }
 
     float targetProgress = isOpen_ ? 1.0f : 0.0f;
-    dropdownAnimProgress_ += (targetProgress - dropdownAnimProgress_) * 0.15f;
+    dropdownAnimProgress_ += (targetProgress - dropdownAnimProgress_) * (1.0f - std::pow(0.85f, dt * 60.0f));
 }
 
 void NUIDropdown::renderDropdownListInternal(NUIRenderer& renderer) {

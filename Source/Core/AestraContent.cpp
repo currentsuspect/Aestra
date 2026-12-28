@@ -352,7 +352,9 @@ Aestra::UISurfaceGeometry AestraContent::panelPreference(Audio::ViewType view) c
 
 void AestraContent::savePanelPreference(Audio::ViewType view, const Aestra::UISurfaceGeometry& preference) {
     if (auto* store = surfaceStore()) {
-        store->setSurfaceGeometry(floatingPanelSpec(view).storeKey, preference);
+        // Under the mouse it changes with every move, and a save waits for the disk: onUpdate() saves once at the end.
+        if (AestraUI::NUIComponent::isPointerButtonHeld()) store->setSurfaceGeometryLater(floatingPanelSpec(view).storeKey, preference);
+        else store->setSurfaceGeometry(floatingPanelSpec(view).storeKey, preference);
     }
 }
 
@@ -1599,6 +1601,8 @@ void AestraContent::logModeStateIfChanged() {
 
 void AestraContent::onUpdate(double dt) {
     drainMainThreadTasks();
+    if (!AestraUI::NUIComponent::isPointerButtonHeld())
+        if (auto* store = surfaceStore()) store->savePending();
     syncKeyOwner();
     updateEmptySoundNotice();
     closeContextualPanels();
@@ -1760,9 +1764,9 @@ void AestraContent::onUpdate(double dt) {
         m_waveformVisualizer->setTransportPosition(pos);
     }
 
-    // Update Arsenal panel progress (if visible)
+    // The Arsenal's playhead (if visible)
     if (tm && m_sequencerPanel && m_sequencerPanel->isVisible()) {
-        m_sequencerPanel->repaint();
+        m_sequencerPanel->followTransport();
     }
 
     AestraUI::NUIComponent::onUpdate(dt);
@@ -1826,33 +1830,9 @@ void AestraContent::onRender(AestraUI::NUIRenderer& renderer) {
         bool occluded = false;
         const auto timeline = m_trackManagerUI->getBounds();
         if (m_overlayLayer && m_overlayLayer->isVisible() && timeline.width > 0.0f && timeline.height > 0.0f) {
-            // A panel paints its body with fillRoundedRect, so the pixels in each
-            // corner square (radius x radius) fall OUTSIDE the rounded shape and keep
-            // whatever the workspace left there. The overlay renders after the
-            // workspace, so an uncovered corner would show backgroundPrimary where the
-            // timeline should be. Coverage is therefore the panel inset by its corner
-            // radius, not its bounding rect.
-            const float corner = std::max(0.0f, themeManager.getRadius("m"));
             for (const auto& child : m_overlayLayer->getChildren()) {
                 const auto* panel = dynamic_cast<const Aestra::Audio::WindowPanel*>(child.get());
-                if (!panel || !panel->isVisible() || panel->isMinimized()) continue;
-                const auto p = panel->getBounds();
-                // A titlebar is a flat rect, so a panel too short to have a rounded
-                // body corner is still fully covered.
-                if (p.height <= corner || p.width <= corner) {
-                    constexpr float kEps = 0.5f;
-                    if (p.x <= timeline.x + kEps && p.y <= timeline.y + kEps && p.right() >= timeline.right() - kEps &&
-                        p.bottom() >= timeline.bottom() - kEps) {
-                        occluded = true;
-                        break;
-                    }
-                    continue;
-                }
-                const AestraUI::NUIRect opaque{p.x + corner, p.y + corner, p.width - corner * 2.0f,
-                                               p.height - corner * 2.0f};
-                constexpr float kEps = 0.5f;
-                if (opaque.x <= timeline.x + kEps && opaque.y <= timeline.y + kEps &&
-                    opaque.right() >= timeline.right() - kEps && opaque.bottom() >= timeline.bottom() - kEps) {
+                if (panel && panel->hides(timeline)) {
                     occluded = true;
                     break;
                 }
@@ -4477,6 +4457,8 @@ void AestraContent::refreshProjectViews() {
     setDirty(true);
 }
 
+void AestraContent::settleDrags(bool keep, bool goOn) { if (m_mixerPanel) keep ? m_mixerPanel->getViewModel()->settleDrags(goOn) : m_mixerPanel->getViewModel()->dropDrags(); }
+
 void AestraContent::refreshAfterHistoryChange() {
     if (!m_trackManager)
         return;
@@ -4587,7 +4569,7 @@ bool AestraContent::onKeyEvent(const AestraUI::NUIKeyEvent& event) {
         event.keyCode == AestraUI::NUIKeyCode::F2 ||
         ((event.modifiers & AestraUI::NUIModifiers::Ctrl) && ArsenalPanel::takesCtrlKey(event.keyCode));
     const bool pianoRollShown = m_pianoRollPanel && m_pianoRollPanel->isVisible();
-    if (arsenalPanelKey && WorkspaceFocusModel::arsenalOwnsSelectionKeys(m_viewFocus, pianoRollShown, m_keySurface) &&
+    if (arsenalPanelKey && !(event.keyCode == AestraUI::NUIKeyCode::Escape && pianoRollShown && m_pianoRollPanel->wantsEscape(event.repeat)) && WorkspaceFocusModel::arsenalOwnsSelectionKeys(m_viewFocus, pianoRollShown, m_keySurface) &&
         m_sequencerPanel &&
         m_sequencerPanel->isVisible() &&
         dynamic_cast<AestraUI::NUITextInput*>(AestraUI::NUIComponent::getFocusedComponent()) == nullptr &&
@@ -4639,7 +4621,7 @@ bool AestraContent::onKeyEvent(const AestraUI::NUIKeyEvent& event) {
     // undo/redo works regardless of which panel has focus
     if (event.modifiers & AestraUI::NUIModifiers::Ctrl) {
         bool performed = false;
-
+        if (event.keyCode == AestraUI::NUIKeyCode::Z || event.keyCode == AestraUI::NUIKeyCode::Y) settleDrags(event.keyCode == AestraUI::NUIKeyCode::Z && !(event.modifiers & AestraUI::NUIModifiers::Shift));
         if (m_trackManager) {
             if ((event.keyCode == AestraUI::NUIKeyCode::Z && (event.modifiers & AestraUI::NUIModifiers::Shift)) ||
                 event.keyCode == AestraUI::NUIKeyCode::Y) {
@@ -4651,8 +4633,6 @@ bool AestraContent::onKeyEvent(const AestraUI::NUIKeyEvent& event) {
             } else if (event.keyCode == AestraUI::NUIKeyCode::Z) {
                 performed = m_trackManager->getCommandHistory().undo();
                 AESTRA_LOG_DEBUG("[AestraContent] Ctrl+Z pressed, undo=" + std::to_string(performed));
-            } else {
-                AESTRA_LOG_DEBUG("[AestraContent] Ctrl+Key: code=" + std::to_string(static_cast<int>(event.keyCode)));
             }
         }
 

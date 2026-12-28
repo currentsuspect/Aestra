@@ -92,6 +92,36 @@ void applySamplerDefaultsForUnitType(const UnitInfo& unit) {
     }
 }
 
+/// Give @p unit's new plugin the unit's settings and sample, then switch it on: a loaded song and a duplicated unit alike.
+/// Before activation, as EffectChain does: create, initialize, load, activate.
+void restoreUnitSound(UnitInfo& unit) {
+    bool stateLoaded = true;
+    const bool hadSavedState = !unit.pluginState.empty();
+    const bool stateNamesSample = samplerStateHasSamplePath(unit.pluginState);
+    if (hadSavedState && !unit.plugin->loadState(unit.pluginState)) {
+        stateLoaded = false;
+        Aestra::Log::warning("[UnitManager] Failed to load state for unit " + std::to_string(unit.id) + " — using default state");
+    }
+
+    // The sample comes from audioClipPath when the state has none (older saves), or names a path the sampler would not
+    // open: an absolute one, which is what every state holds (#998). Without this a duplicated sampler was silent.
+    auto sampler = std::dynamic_pointer_cast<Plugins::SamplerPlugin>(unit.plugin);
+    if (sampler && !unit.audioClipPath.empty() && (!stateNamesSample || !stateLoaded || !sampler->hasSample())) {
+        if (sampler->loadSample(unit.audioClipPath)) {
+            unit.pluginState = sampler->saveState();
+        } else {
+            Aestra::Log::warning("[UnitManager] Failed to reload sampler audio for unit " + std::to_string(unit.id) + ": " +
+                                 unit.audioClipPath);
+        }
+    }
+
+    if ((unit.enabled || unit.isEnabled) && !unit.plugin->isActive()) unit.plugin->activate();
+
+    // Type defaults (mono and glide for a pitched sampler) only when nothing was restored: applied after a good load they
+    // overwrote the saved mode (#998).
+    if (!hadSavedState || !stateLoaded) applySamplerDefaultsForUnitType(unit);
+}
+
 std::string arsenalRouteModeName(ArsenalRouteMode routeMode) {
     switch (routeMode) {
     case ArsenalRouteMode::PreviewToMaster: return "PreviewToMaster";
@@ -414,51 +444,29 @@ UnitID UnitManager::duplicateUnit(UnitID sourceId) {
     dst->soundFolder      = src->soundFolder;
     dst->audioDurationSeconds  = src->audioDurationSeconds;
     dst->audioPreviewWaveform  = src->audioPreviewWaveform;
-    dst->pluginId         = src->pluginId;
-    dst->pluginState      = src->pluginState;
+    dst->followsKeyOverride = src->followsKeyOverride;
 
-    // createUnit() minted an empty default pattern for the new unit. Replace
-    // that temporary pattern with the source's cloned pad pattern so a unit
-    // duplicate does not leave an orphan pattern behind.
-    if (src->defaultPatternId.isValid() && m_patternManager) {
-        const PatternID generatedPatternId = dst->defaultPatternId;
-        PatternID newPatternId = m_patternManager->clonePattern(src->defaultPatternId);
-        if (newPatternId.isValid()) {
-            dst->defaultPatternId = newPatternId;
-            if (generatedPatternId.isValid() && generatedPatternId != newPatternId)
-                m_patternManager->removePattern(generatedPatternId);
-        }
+    // The copy keeps the empty pattern createUnit() gave it. A clone of the source's held notes that still played the
+    // source (F12); the notes are CopyUnitNotesCommand's, when the user asks for them.
+    if (src->pluginId.empty()) {
+        publishSnapshot();
+        return newId;
     }
 
-    // Re-instantiate plugin if source has one
-    if (!src->pluginId.empty() && !src->pluginState.empty()) {
-        auto& pluginManager = PluginManager::getInstance();
-        auto newPlugin = pluginManager.createInstanceById(src->pluginId);
-        if (newPlugin) {
-            const double sampleRate = m_sampleRate.load(std::memory_order_relaxed);
-            const uint32_t blockSize = m_blockSize.load(std::memory_order_relaxed);
-            if (newPlugin->initialize(sampleRate > 0 ? sampleRate : 48000.0,
-                                      blockSize > 0 ? blockSize : 512)) {
-                if (newPlugin->loadState(src->pluginState)) {
-                    dst->plugin = newPlugin;
-                    dst->pluginId = src->pluginId;
-                    dst->pluginState = src->pluginState;
-                    applySamplerDefaultsForUnitType(*dst);
-                    if ((dst->enabled || dst->isEnabled) && !newPlugin->isActive()) {
-                        newPlugin->activate();
-                    }
-                } else {
-                    Log::warning("[UnitManager] Failed to load plugin state for duplicated unit " +
-                                std::to_string(newId));
-                }
-            } else {
-                Log::warning("[UnitManager] Failed to initialize plugin for duplicated unit " +
-                            std::to_string(newId));
-            }
-        } else {
-            Log::warning("[UnitManager] Failed to create plugin instance for duplicated unit " +
-                        std::to_string(newId) + " with plugin ID: " + src->pluginId);
-        }
+    // The sound as it is now: the cached settings are from when the plugin was put on the unit or the song was loaded, so
+    // a preset chosen since was not copied. They stand in only for a plugin that does not answer.
+    dst->pluginId = src->pluginId;
+    dst->pluginState = src->pluginState;
+    if (std::vector<uint8_t> now; src->plugin && src->plugin->saveStateWithResult(now)) dst->pluginState = std::move(now);
+
+    auto plugin = PluginManager::getInstance().createInstanceById(src->pluginId);
+    const double sampleRate = m_sampleRate.load(std::memory_order_relaxed);
+    const uint32_t blockSize = m_blockSize.load(std::memory_order_relaxed);
+    if (plugin && plugin->initialize(sampleRate > 0 ? sampleRate : 48000.0, blockSize > 0 ? blockSize : 512)) {
+        dst->plugin = std::move(plugin);
+        restoreUnitSound(*dst);
+    } else {
+        Log::warning("[UnitManager] Failed to start " + src->pluginId + " for duplicated unit " + std::to_string(newId));
     }
 
     publishSnapshot();
@@ -1161,46 +1169,7 @@ void UnitManager::loadFromJSON(const JSON& json) {
                 double sr = m_sampleRate.load(std::memory_order_relaxed);
                 uint32_t blockSize = m_blockSize.load(std::memory_order_relaxed);
                 unit.plugin->initialize(sr > 0 ? sr : 48000.0, blockSize > 0 ? blockSize : 512);
-
-                // Load state BEFORE activation to ensure plugin is ready before processing audio.
-                // This matches EffectChain lifecycle: create -> initialize -> loadState -> activate.
-                bool stateLoaded = true;
-                const bool hadSavedState = !unit.pluginState.empty();
-                const bool samplerStateIncludesSamplePath = samplerStateHasSamplePath(unit.pluginState);
-                if (!unit.pluginState.empty()) {
-                    if (!unit.plugin->loadState(unit.pluginState)) {
-                        stateLoaded = false;
-                        Aestra::Log::warning("[UnitManager] Failed to load state for unit " +
-                                             std::to_string(unit.id) + " — using default state");
-                    }
-                }
-
-                // Older project saves kept the sampler file only in UnitInfo::audioClipPath.
-                // Rehydrate that path so restored MIDI has sample data even when pluginState lacks samplePath.
-                // Also when the state named a path the sampler would not open (an absolute one, which is what every
-                // save writes): the settings came back, the sample comes from audioClipPath (#998).
-                auto restoredSampler = std::dynamic_pointer_cast<Plugins::SamplerPlugin>(unit.plugin);
-                const bool samplerHasNoSample = restoredSampler && !restoredSampler->hasSample();
-                if (!unit.audioClipPath.empty() &&
-                    (!samplerStateIncludesSamplePath || !stateLoaded || samplerHasNoSample)) {
-                    if (auto sampler = restoredSampler) {
-                        if (sampler->loadSample(unit.audioClipPath)) {
-                            unit.pluginState = sampler->saveState();
-                        } else {
-                            Aestra::Log::warning("[UnitManager] Failed to reload sampler audio for unit " +
-                                                 std::to_string(unit.id) + ": " + unit.audioClipPath);
-                        }
-                    }
-                }
-
-                if (unit.enabled || unit.isEnabled) {
-                    unit.plugin->activate();
-                }
-
-                // Type defaults (mono and glide for a pitched sampler) only when nothing was restored: applied after a
-                // good load they overwrote the saved mode on every reopen (#998).
-                if (!hadSavedState || !stateLoaded)
-                    applySamplerDefaultsForUnitType(unit);
+                restoreUnitSound(unit);
             }
         }
 

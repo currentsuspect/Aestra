@@ -395,6 +395,49 @@ int main() {
         std::cout << "[PASS] G1 geometry accessors save on change, stay silent otherwise\n";
     }
 
+    // --- G2. A panel under the mouse: every move is kept in memory, and the file is written once, at the end. ---
+    {
+        const auto path = (tempDir / "owner-drag.json").string();
+        UISurfaceGeometry at;
+        at.width = 640.0;
+        at.height = 400.0;
+        {
+            UISurfaceStoreFile owner(path);
+            for (int i = 0; i < 50; ++i) {
+                at.anchorX = i / 100.0;
+                owner.setSurfaceGeometryLater(UISurfaceKeys::kPanelMixer, at);
+            }
+            require(owner.surfaceGeometry(UISurfaceKeys::kPanelMixer)->anchorX == at.anchorX, "G2: the panel follows at once");
+            require(!std::filesystem::exists(path), "G2: a drag writes nothing while it goes on");
+            require(owner.savePending() && std::filesystem::exists(path), "G2: letting go writes it");
+            std::filesystem::remove(path);
+            require(owner.savePending() && !std::filesystem::exists(path), "G2: and only once");
+            at.anchorX = 0.9;
+            owner.setSurfaceGeometryLater(UISurfaceKeys::kPanelMixer, at);
+        }
+        const UISurfaceStoreFile reopened(path);
+        require(reopened.surfaceGeometry(UISurfaceKeys::kPanelMixer).has_value() &&
+                    reopened.surfaceGeometry(UISurfaceKeys::kPanelMixer)->anchorX == 0.9,
+                "G2: closing the app mid-drag keeps the last place");
+        // The write fails (its temporary file cannot be made), then the disk is fine again (review, #1721).
+        const auto blocker = path + ".tmp";
+        const auto saved = [&path] { return UISurfaceStoreFile(path).surfaceGeometry(UISurfaceKeys::kPanelMixer)->anchorX; };
+        const auto now = std::chrono::steady_clock::now();
+        for (const bool closed : {false, true}) {
+            at.anchorX = closed ? 0.2 : 0.3;
+            UISurfaceStoreFile owner(path);
+            std::filesystem::create_directory(blocker);
+            owner.setSurfaceGeometryLater(UISurfaceKeys::kPanelMixer, at);
+            require(!owner.savePending(now) && saved() != at.anchorX, "G2: a write that fails says so");
+            std::filesystem::remove(blocker);
+            require(!owner.savePending(now + std::chrono::seconds(1)) && saved() != at.anchorX, "G2: not tried again at every frame");
+            if (closed) continue;
+            require(owner.savePending(now + std::chrono::seconds(6)) && saved() == at.anchorX, "G2: but a little later, and it is saved");
+        }
+        require(saved() == 0.2, "G2: closing the app tries once more too");
+        std::cout << "[PASS] G2 a drag is saved once\n";
+    }
+
     // --- L1. List preferences (V8-C14 favorites): absent vs empty, save on change, reload. ---
     {
         const auto path = (tempDir / "owner-lists.json").string();

@@ -1242,7 +1242,7 @@ void SampleEditorPanel::updateModeButtons() {
         const bool active = m_loopPoints.mode == mode;
         button->setBackgroundColor(active ? activeBg : inactiveBg);
         button->setHoverColor(active ? activeBg : hoverBg);
-        button->setPressedColor(theme.getColor("selectionFill"));
+        button->setPressedColor(active ? activeBg : theme.getColor("selectionFill")); // its white label needs the solid fill
         button->setTextColor(active ? activeText : inactiveText);
         button->setBorderEnabled(false);
         button->setBorderColor(active ? theme.getColor("selectionEdge") : borderCol);
@@ -1315,7 +1315,7 @@ void SampleEditorPanel::updateMonoPolyControls() {
         if (!button) return;
         button->setBackgroundColor(active ? activeBg : inactiveBg);
         button->setHoverColor(active ? activeBg : hoverBg);
-        button->setPressedColor(theme.getColor("selectionFill"));
+        button->setPressedColor(active ? activeBg : theme.getColor("selectionFill"));
         button->setTextColor(active ? activeText : inactiveText);
         button->setBorderEnabled(false);
         button->setBorderColor(active ? theme.getColor("selectionEdge") : inactiveBorder);

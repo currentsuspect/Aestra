@@ -1,9 +1,12 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #pragma once
 
+#include "WindowPlacement.h"
+
 #include <cstdint>
 
 #include "../../AestraCore/include/AestraConfig.h"
+#include "CursorPicture.h"
 
 #include <functional>
 #include <memory>
@@ -178,6 +181,11 @@ public:
     virtual void setPosition(int x, int y) = 0;
     /** @brief Query the current window position. */
     virtual void getPosition(int& x, int& y) const = 0;
+    /** @brief The part of the screen nearest @p window that windows may use (less a taskbar). Empty when not known. */
+    virtual WindowPlacement::Rect usableScreenArea(const WindowPlacement::Rect& window) const {
+        (void)window;
+        return {};
+    }
 
     /** @brief Show the window. */
     virtual void show() = 0;
@@ -231,6 +239,8 @@ public:
     virtual void setVSync(bool enabled) = 0;
     /** @brief True when the desktop shows whole pictures only, so presenting without vsync cannot tear. */
     virtual bool presentsWithoutTearing() const { return false; }
+    /** @brief How often the monitor the window is on shows a new picture, per second; 0 when it does not say. */
+    virtual int refreshRate() const { return 0; }
 
     /** @brief Retrieve the platform-specific window handle. */
     virtual void* getNativeHandle() const = 0;
@@ -269,6 +279,14 @@ public:
     // Expected behavior: Show/hide cursor immediately with no delay.
     // Thread requirements: MUST be called from the same thread that created the window (window thread).
     virtual void setCursorVisible(bool visible) = 0;
+
+    /** @brief True when the system draws the pictures given to setCursorPicture(): the pointer then moves without a frame. */
+    virtual bool drawsCursorPictures() const { return false; }
+    /**
+     * @brief The pointer's picture inside the window; nullptr: the system's own arrow. Cheap when it did not change.
+     * @param picture must live as long as the window: its address is what it is remembered by.
+     */
+    virtual void setCursorPicture(const CursorPicture* picture) { (void)picture; }
 
     /**
      * @brief Warp the cursor to a WINDOW-RELATIVE position (client-area coords).

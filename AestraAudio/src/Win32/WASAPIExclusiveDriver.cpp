@@ -31,6 +31,7 @@
 
 #include "AestraLog.h"
 #include "WasapiDiagnostics.h"
+#include "WasapiEndpoints.h"
 
 namespace Aestra {
 namespace Audio {
@@ -201,6 +202,7 @@ std::vector<AudioDeviceInfo> WASAPIExclusiveDriver::getDevices() {
 
 bool WASAPIExclusiveDriver::enumerateDevices(std::vector<AudioDeviceInfo>& devices) {
     IMMDeviceCollection* deviceCollection = nullptr;
+    m_endpointIds.clear();
 
     HRESULT hr = reinterpret_cast<IMMDeviceEnumerator*>(m_deviceEnumerator)
                      ->EnumAudioEndpoints(eRender, DEVICE_STATE_ACTIVE, &deviceCollection);
@@ -216,7 +218,7 @@ bool WASAPIExclusiveDriver::enumerateDevices(std::vector<AudioDeviceInfo>& devic
                 info.id = i;
                 info.maxOutputChannels = 2;
                 info.maxInputChannels = 0;
-                info.isDefaultOutput = (i == 0);
+                info.isDefaultOutput = isWindowsDefault(reinterpret_cast<IMMDeviceEnumerator*>(m_deviceEnumerator), device, eRender);
                 info.isDefaultInput = false;
 
                 // Get supported exclusive sample rates
@@ -250,6 +252,8 @@ bool WASAPIExclusiveDriver::enumerateDevices(std::vector<AudioDeviceInfo>& devic
                 }
 
                 devices.push_back(info);
+                m_endpointIds.resize(info.id + 1); // by number: Windows can refuse one in the middle
+                m_endpointIds[info.id] = endpointId(device);
                 device->Release();
             }
         }
@@ -363,8 +367,8 @@ bool WASAPIExclusiveDriver::openDevice(uint32_t deviceId) {
         return false;
     }
 
-    HRESULT hr = reinterpret_cast<IMMDeviceEnumerator*>(m_deviceEnumerator)
-                     ->GetDefaultAudioEndpoint(eRender, eConsole, (IMMDevice**)&m_device);
+    HRESULT hr = openPlaybackEndpoint(reinterpret_cast<IMMDeviceEnumerator*>(m_deviceEnumerator), m_endpointIds, deviceId,
+                                      reinterpret_cast<IMMDevice**>(&m_device));
 
     if (FAILED(hr)) {
         setError(DriverError::DEVICE_NOT_FOUND, "Failed to get audio device: " + HResultToString(hr));
@@ -714,6 +718,7 @@ bool WASAPIExclusiveDriver::testExclusiveFormatPCM(uint32_t sampleRate, uint32_t
 }
 
 void WASAPIExclusiveDriver::closeStream() {
+    if (m_isRunning) stopStream(); // its thread uses what closeDevice() releases
     unregisterDeviceNotifier();
     closeDevice();
     m_bufferFrameCount = 0;

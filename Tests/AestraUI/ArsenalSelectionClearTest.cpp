@@ -40,6 +40,29 @@ size_t pads(TrackManager& tm, PatternID pattern, UnitID unit) {
     return n;
 }
 
+// An open Arsenal asked for a redraw on every frame, so the app never rested while it was open (28 Dec 2026).
+void testRestsWhenStopped() {
+    auto tm = std::make_shared<TrackManager>();
+    auto arsenal = std::make_shared<ArsenalPanel>(tm);
+    arsenal->setBounds({260.0f, 90.0f, 1100.0f, 670.0f});
+    arsenal->setVisible(true);
+    const auto asksToRedraw = [&] {
+        arsenal->setDirty(false);
+        arsenal->followTransport();
+        return arsenal->isDirty();
+    };
+    asksToRedraw(); // the first look at the transport
+    check(!asksToRedraw(), "nothing plays: no redraw");
+    tm->setPosition(2.0);
+    check(asksToRedraw(), "the playhead was moved while stopped: a redraw");
+    check(!asksToRedraw(), "and then none");
+    tm->play();
+    check(tm->isPlaying() && asksToRedraw() && asksToRedraw(), "playing: a redraw every frame");
+    tm->stop();
+    check(asksToRedraw(), "stopped: one more, so no lit step stays behind");
+    check(!asksToRedraw(), "and then it rests");
+}
+
 // Ctrl+C on one unit, Ctrl+V on another (owner, 22 Dec 2026).
 void testPastePads() {
     auto tm = std::make_shared<TrackManager>();
@@ -134,6 +157,7 @@ void testDuplicateKey() {
 
 int main() {
     testDuplicateKey();
+    testRestsWhenStopped();
     testPastePads();
     using namespace Aestra::Audio;
 

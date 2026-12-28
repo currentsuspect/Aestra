@@ -1,5 +1,7 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #include "UIMixerStrip.h"
+#include "RoutingDestinationMenu.h"
+#include "../Base/NUIContextMenu.h"
 #include "CapLook.h"
 #include "MixerLane.h"
 #include "CorrelationLeds.h"
@@ -177,9 +179,8 @@ UIMixerStrip::UIMixerStrip(uint32_t channelId,
     // Where this channel goes, by name and colour (FD-28). The master has no output to name.
     m_outputChip = std::make_shared<UIOutputChip>();
     m_outputChip->setVisible(m_channelId != 0);
-    m_outputChip->onClicked = [this]() {
-        if (onOutputClicked) onOutputClicked(m_channelId);
-    };
+    m_outputChip->setTooltip("Output\nClick to choose where this channel goes");
+    m_outputChip->onClicked = [this]() { openOutputMenu(); };
     addChild(m_outputChip);
 
     // Pan as a bar with its value under it (the strip's pan, V81-M1): drag along it, double-click to centre.
@@ -383,6 +384,32 @@ void UIMixerStrip::setDensity(MixerDensity density)
     layoutChildren();
     invalidateStaticCache();
     repaint();
+}
+
+UIMixerStrip::~UIMixerStrip() {
+    if (m_outputMenu && m_outputMenu->isVisible()) m_outputMenu->hide(); // gives the keyboard back to who had it
+    NUIContextMenu::detach(m_outputMenu); // the window holds the menu, and would keep it
+}
+
+void UIMixerStrip::openOutputMenu()
+{
+    const auto* channel = m_viewModel ? m_viewModel->getChannelById(m_channelId) : nullptr;
+    if (!channel) return;
+    RoutingDestinationMenu list;
+    list.source = m_channelId;
+    list.offerMaster = true;
+    list.current = channel->mainOutputId;
+    // The menu lives on the window, and the strips are rebuilt when a channel comes or goes.
+    list.onPick = [this, alive = weak_from_this()](uint32_t target) {
+        const auto self = alive.lock();
+        if (!self || !m_viewModel) return;
+        m_viewModel->setMainOutputDestination(m_channelId, target);
+        invalidateStaticCache();
+    };
+    NUIContextMenu::detach(m_outputMenu);
+    m_outputMenu = list.build(*m_viewModel);
+    const auto at = m_outputChip->getBounds();
+    NUIContextMenu::attachAndShow(this, m_outputMenu, {at.x, at.bottom() + 2.0f}, at);
 }
 
 void UIMixerStrip::layoutChildren()

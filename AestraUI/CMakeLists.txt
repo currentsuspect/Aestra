@@ -96,6 +96,7 @@ list(APPEND AESTRAUI_CORE_SOURCES
     Widgets/PianoRollWidgetShared.h
     Widgets/PianoRollKeyLane.cpp
     Widgets/PianoRollMinimap.cpp
+    Widgets/PianoRollNoteLayerCursor.cpp
     Widgets/PianoRollRuler.cpp
     Widgets/PianoRollToolbar.cpp
     Widgets/PianoRollGrid.cpp

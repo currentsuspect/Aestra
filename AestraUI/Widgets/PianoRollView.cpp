@@ -93,6 +93,7 @@ PianoRollView::PianoRollView()
     // No styling here: drawOverlayScrollbar() owns how every scrollbar looks
     // (spec 2 §2), and the pixel thumb floor is enforced by the component.
     m_vScroll->setMinimumThumbSize(0.06);
+    m_vScroll->setFadesAtRest(true);
 
     // Initial default layout config
     m_minimap->setVisible(true);
@@ -101,7 +102,6 @@ PianoRollView::PianoRollView()
     m_hScroll = std::make_shared<NUIScrollbar>(NUIScrollbar::Orientation::Horizontal);
     m_hScroll->setOrientation(NUIScrollbar::Orientation::Horizontal);
     m_hScroll->setMinimumThumbSize(0.06);
-    m_hScroll->setVisible(true);
 
     // Ruler Zoom Callback
     m_ruler->onZoomRequested = [this](float delta, float mouseX) {
@@ -123,32 +123,37 @@ PianoRollView::PianoRollView()
         return step > 0.0 ? std::round(beat / step) * step : beat;
     };
     m_ruler->onLoopZoneDrawn = [this](double start, double end) {
+        const bool drawn = !m_ruler->movedByItsBar();
+        m_zoneBeforeDraw.reset();
+        m_zoneStriped = m_zoneStriped || drawn;
         // Clamped to the pattern, like the scrub: past its end there is only silence to loop. A
         // zone entirely past the end becomes empty, and applyLoopZone drops it.
         const double limit = std::max(0.0, m_totalDurationBeats);
         applyLoopZone(std::make_pair(std::clamp(start, 0.0, limit), std::clamp(end, 0.0, limit)), true);
         // The highlight selects the notes inside it (V82-PR1, FD-52), so Duplicate has something to act on.
-        if (m_loopZone) m_notes->selectStartingIn(m_loopZone->first, m_loopZone->second);
+        if (m_loopZone && m_zoneStriped) m_notes->selectStartingIn(m_loopZone->first, m_loopZone->second);
     };
     // Duplicate past the pattern's end grows the pattern by whole bars first (as the toolbar's + does).
     m_notes->setOnNeedPatternEnd([this](double endBeat) {
         const int bars = PianoRollDuplicate::barsToGrow(endBeat, m_patternLengthBeats, static_cast<double>(m_beatsPerBar));
         if (bars > 0 && m_toolbar) m_toolbar->requestPatternBars(bars);
     });
-    m_ruler->onLoopZonePreview = [this](double start, double end) { applyLoopZone(std::make_pair(start, end), false); };
+    m_ruler->onLoopZonePreview = [this](double start, double end) {
+        if (!m_zoneBeforeDraw) m_zoneBeforeDraw = ZoneLook{m_loopZone, m_zoneStriped};
+        m_zoneStriped = m_zoneStriped || !m_ruler->movedByItsBar();
+        applyLoopZone(std::make_pair(start, end), false);
+    };
     m_ruler->zoneLimitBeat = [this]() { return m_totalDurationBeats; };
+    m_ruler->onLoopZoneAbandoned = [this]() {
+        if (const auto before = std::exchange(m_zoneBeforeDraw, std::nullopt)) {
+            m_zoneStriped = before->striped;
+            applyLoopZone(before->zone, false); // playback never left it
+        }
+    };
     m_ruler->onLoopZoneCleared = [this]() {
+        m_zoneBeforeDraw.reset();
         if (m_loopZone) applyLoopZone(std::nullopt, true);
     };
-    // A plain press on empty grid is the selection exit (SPEC 3 §5.2): the note layer fires
-    // it for a Select-tool press (Shift/Ctrl extend instead), and here it clears the loop
-    // zone through the same path as the ruler's clear — including presses inside the zone,
-    // which the view-level outside-press rule in onMouseEvent does not reach.
-    m_notes->setOnEmptyGridPress([this]() {
-        if (m_loopZone)
-            applyLoopZone(std::nullopt, true);
-    });
-
     m_minimap->onViewChanged = [this](double start, double duration) {
         m_scrollX = static_cast<float>(start * m_pixelsPerBeat);
         m_targetScrollX = m_scrollX;
@@ -456,8 +461,9 @@ void PianoRollView::layoutChildren() {
     float topTotalH = toolbarH + miniMapH + minimapGap + rulerH;
 
     float keyW = std::max(40.0f, m_keyLaneWidth);
-    const float hScrollH = kOverlayScrollbarThickness; // Horizontal scrollbar row below the grid
-    float contentW = std::max(0.0f, b.width - keyW - sbSize);
+    // The minimap is the horizontal scroll bar; one of its own is shown only when the minimap is off.
+    const float hScrollH = m_showLocalMinimap ? 0.0f : kOverlayScrollbarThickness;
+    float contentW = std::max(0.0f, b.width - keyW); // the vertical bar lies on the grid's edge, not in a strip of its own
     float contentH = std::max(0.0f, b.height - topTotalH - m_controlPanelHeight - hScrollH - kStatusHeight);
 
     // 1. Minimap (Top)
@@ -482,6 +488,7 @@ void PianoRollView::layoutChildren() {
 
     // 5b. H-Scroll (below the grid, spans the content width)
     if (m_hScroll) {
+        m_hScroll->setVisible(!m_showLocalMinimap);
         m_hScroll->setBounds(NUIRect(b.x + keyW, b.y + topTotalH + contentH, contentW, hScrollH));
     }
     
@@ -605,7 +612,11 @@ bool PianoRollView::onMouseEvent(const NUIMouseEvent& event) {
     // the editor: dropping it left the minimap "still clicked", scrolling the view on every
     // later move (SPEC 3 §2.4). Every child's release path checks its own drag state, so a
     // release that is not theirs does nothing.
-    if (!getBounds().contains(event.position) && !m_isResizingPanel && !event.released) return false;
+    if (!getBounds().contains(event.position) && !m_isResizingPanel && !event.released) {
+        for (const auto& bar : {m_vScroll, m_hScroll})
+            if (bar) bar->onMouseLeave(); // straight out over the edge: it never sees the pointer go
+        return false;
+    }
 
     // The shortcut sheet captures the pointer: any click or scroll dismisses it
     // instead of reaching the editors underneath.
@@ -666,20 +677,10 @@ bool PianoRollView::onMouseEvent(const NUIMouseEvent& event) {
         }
     }
 
-    // The ruler highlight clears so it is never a mystery: a left press on the grid OUTSIDE it, a right press
-    // on the grid (a right-click on the ruler without dragging does too: PianoRollRuler), or a plain
-    // Select-tool press on empty grid anywhere (the note layer's onEmptyGridPress, wired in the ctor —
-    // SPEC 3 §5.2). A press ON a note inside it still does its own thing and leaves it. Esc clears it as well.
-    if (m_loopZone && event.pressed && m_grid && m_pixelsPerBeat > 0.0f) {
-        const NUIRect g = m_grid->getBounds();
-        if (g.contains(event.position)) {
-            const double beat = static_cast<double>(event.position.x - g.x + m_scrollX) / static_cast<double>(m_pixelsPerBeat);
-            const bool outside = beat < m_loopZone->first - 1e-9 || beat >= m_loopZone->second - 1e-9;
-            if (event.button == NUIMouseButton::Right || (event.button == NUIMouseButton::Left && outside)) {
-                applyLoopZone(std::nullopt, true);
-            }
-        }
-    }
+    // The highlight clears on a right click (on the grid here, on the ruler in PianoRollRuler) or Esc. A left click never
+    // clears it: on the ruler it moves the playhead, on the grid it does what the tool does (owner, 27 Dec 2026).
+    if (m_loopZone && event.pressed && event.button == NUIMouseButton::Right && m_grid &&
+        m_grid->getBounds().contains(event.position)) applyLoopZone(std::nullopt, true);
 
     // 1. Give children priority (Ruler, Minimap, Grid, Notes)
     if (NUIComponent::onMouseEvent(event)) return true;
@@ -737,6 +738,7 @@ bool PianoRollView::onKeyEvent(const NUIKeyEvent& event) {
     }
     // Muse (FD-63 Quiet): with ideas ready, Tab shows the first, Tab again keeps it (one undo step), Shift+Tab shows
     // the next, Esc drops them. Nothing lands in the pattern until it is kept.
+    if (m_notes->editingProperties() && m_notes->onKeyEvent(event)) return true;
     if (event.pressed && event.keyCode == NUIKeyCode::Tab && !m_ideas.empty() && getMuseMode() != MuseMode::Off) {
         if (event.modifiers & NUIModifiers::Shift) previewIdea(m_previewIdea < 0 ? 0 : m_previewIdea + 1);
         else if (m_previewIdea < 0) previewIdea(0);
@@ -747,14 +749,21 @@ bool PianoRollView::onKeyEvent(const NUIKeyEvent& event) {
         clearMuseIdeas();
         return true;
     }
-    // Esc is the exit: it clears the loop zone, and the note layer still gets it (deselect).
-    if (event.pressed && event.keyCode == NUIKeyCode::Escape && m_loopZone) {
-        applyLoopZone(std::nullopt, true);
-        m_notes->onKeyEvent(event);
+    // Esc is the exit, one step a press (holding it is still one press), in the timeline's order: the highlight's
+    // stripes, then the selected notes, then the loop the highlight left behind (owner, 27 Dec 2026).
+    if (event.pressed && event.repeat && event.keyCode == NUIKeyCode::Escape) return true;
+    if (event.pressed && event.keyCode == NUIKeyCode::Escape && m_loopZone && (m_zoneStriped || !m_notes->wantsEscape())) {
+        if (m_zoneStriped) {
+            m_zoneStriped = false;
+            applyLoopZone(m_loopZone, false); // the loop goes on
+        } else {
+            m_zoneBeforeDraw.reset(); // a drag still held must not bring it back
+            applyLoopZone(std::nullopt, true);
+        }
         return true;
     }
     // Duplicate with a ruler highlight copies the highlighted block and moves the highlight onto the copy (FL).
-    if (event.pressed && (event.modifiers & NUIModifiers::Ctrl) && event.keyCode == NUIKeyCode::D && m_loopZone) {
+    if (event.pressed && (event.modifiers & NUIModifiers::Ctrl) && event.keyCode == NUIKeyCode::D && m_loopZone && m_zoneStriped) {
         if (const auto next = m_notes->duplicateLikeFl(m_loopZone)) applyLoopZone(*next, true);
         return true;
     }
@@ -762,7 +771,10 @@ bool PianoRollView::onKeyEvent(const NUIKeyEvent& event) {
     return NUIComponent::onKeyEvent(event);
 }
 
-void PianoRollView::setLoopZone(std::optional<std::pair<double, double>> zone) { applyLoopZone(zone, false); }
+void PianoRollView::setLoopZone(std::optional<std::pair<double, double>> zone) {
+    m_zoneStriped = zone.has_value();
+    applyLoopZone(zone, false);
+}
 
 void PianoRollView::applyLoopZone(std::optional<std::pair<double, double>> zone, bool notify) {
     if (zone && zone->second <= zone->first + 1e-6) {
@@ -770,10 +782,11 @@ void PianoRollView::applyLoopZone(std::optional<std::pair<double, double>> zone,
     }
     m_loopZone = zone;
     const bool active = m_loopZone.has_value();
+    m_zoneStriped = m_zoneStriped && active;
     const double start = active ? m_loopZone->first : 0.0;
     const double end = active ? m_loopZone->second : 0.0;
     if (m_ruler) m_ruler->setLoopZone(active, start, end);
-    if (m_grid) m_grid->setLoopZone(active, start, end);
+    if (m_grid) m_grid->setLoopZone(m_zoneStriped, start, end);
     if (m_notes) m_notes->setLoopZone(m_loopZone);
     if (notify && m_onLoopZoneChanged) {
         m_onLoopZoneChanged(m_loopZone);

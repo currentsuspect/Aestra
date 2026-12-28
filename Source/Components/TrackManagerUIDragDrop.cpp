@@ -999,8 +999,7 @@ void TrackManagerUI::renderDeleteAnimations(AestraUI::NUIRenderer& renderer) {
     while (it != m_deleteAnimations.end()) {
         DeleteAnimation& anim = *it;
 
-        // Update progress (assume ~60fps, so ~16ms per frame)
-        anim.progress += (1.0f / 60.0f) / anim.duration;
+        anim.progress = std::chrono::duration<float>(std::chrono::steady_clock::now() - anim.start).count() / anim.duration;
 
         if (anim.progress >= 1.0f) {
             // Animation complete, remove it

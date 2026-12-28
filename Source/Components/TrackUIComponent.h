@@ -558,7 +558,7 @@ private:
     // Zoom-aware waveform drawing helpers
     void drawChannelWaveform(AestraUI::NUIRenderer& renderer, float x, float y, float w, float h,
                              const std::vector<Aestra::Audio::WaveformPeak>& peaks,
-                             const AestraUI::NUIColor& tint,
+                             const AestraUI::NUIColor& tint, bool selected, ///< the ink goes with the body it is on
                              const std::vector<Aestra::Audio::WaveformPeak>* peaksR = nullptr);
 
     // Deep-zoom helper: render finer than the peak cache's base mip level using the

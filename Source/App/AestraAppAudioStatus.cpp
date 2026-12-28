@@ -25,6 +25,13 @@ void AestraApp::showAudioNotice(const AudioDeviceNotice& notice) {
     m_content->showActionToast(std::move(spec));
 }
 
+void AestraApp::soundStarted() {
+    const auto* manager = m_audioController ? m_audioController->getDeviceManager() : nullptr;
+    if (!m_content || !manager || manager->getActiveDriverType() == Audio::AudioDriverType::DUMMY) return; // silent still
+    m_content->setAudioStatus(true);
+    if (m_audioDeviceNotice.onStartedAfterAll()) m_content->dismissLastingToast();
+}
+
 void AestraApp::watchAudioDevice() {
     if (!m_audioController) return;
     auto* manager = m_audioController->getDeviceManager();

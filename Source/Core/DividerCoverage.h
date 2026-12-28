@@ -11,11 +11,7 @@ namespace Aestra::DividerLayering {
 /// expanded bounds but draws just the bar); a plugin window covers its bounds. Anything else (toasts, popups, the
 /// full plugin list's own layer) is not a window and covers nothing (CodeRabbit, #1570).
 inline std::optional<AestraUI::NUIRect> windowCoverage(const AestraUI::NUIComponent& c) {
-    if (const auto* panel = dynamic_cast<const Aestra::Audio::WindowPanel*>(&c)) {
-        auto b = panel->getBounds();
-        if (panel->isMinimized()) b.height = panel->getTitleBarHeight();
-        return b;
-    }
+    if (const auto* panel = dynamic_cast<const Aestra::Audio::WindowPanel*>(&c)) return panel->getShownBounds();
     if (dynamic_cast<const AestraUI::AestraPanelWindow*>(&c)) return c.getBounds();
     return std::nullopt;
 }

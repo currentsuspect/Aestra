@@ -297,4 +297,5 @@ private:
     // Frame state
     std::chrono::time_point<std::chrono::high_resolution_clock> m_frameStart;
     double m_deltaTime{0.0};
+    int m_displayRate = 0; ///< the screen's refresh rate last told to m_adaptiveFPS
 };

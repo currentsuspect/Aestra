@@ -172,6 +172,11 @@ bool AuditionFilesPage::onMouseEvent(const NUIMouseEvent& event) {
         const int row = rowAt(p, l);
         std::string control;
         if (l.up.contains(p)) control = "up";
+        const NUIRect under{l.list.x, l.list.y + static_cast<float>(std::max(0, row)) * rowHeight() - m_scroll, l.list.width, rowHeight()};
+        const bool file = row >= 0 && !m_entries[static_cast<size_t>(row)].folder;
+        showHints(event, {{l.up, "Up one folder"},
+                          {file ? playButton(under) : NUIRect{}, "Play this file"},
+                          {file ? refButton(under) : NUIRect{}, "Reference\nAdds it to compare your mix with"}});
         for (size_t i = 0; i < l.places.size(); ++i) if (l.places[i].contains(p)) control = "place" + std::to_string(i);
         if (row != m_hover || control != m_hoverControl) { m_hover = row; m_hoverControl = control; setDirty(true); }
         if (m_pressed >= 0 && m_pressed < static_cast<int>(m_entries.size()) && (event.pressed || m_pressPos.x != 0.0f)) {
