@@ -320,6 +320,22 @@ int main() {
         check(history.canRedo() && std::fabs(strip->getVolume() - before) < 1e-6f && std::fabs(sends()[0].gain - 0.25f) < 1e-4f,
               "a held level does not cost the redo list");
 
+        // An autosave can copy a level that Escape then takes back: the next one has to run (review, #1718).
+        int copies = 0;
+        const auto counting = model.projectModified.subscribe([&copies] { ++copies; });
+        const auto takenBack = [&] {
+            copies = 0;
+            model.previewSendLevel(src, sends()[0].sendId, 0.9f);
+            model.cancelSendLevel();
+            model.previewFader(src, -6.0f);
+            model.cancelFader();
+            return copies;
+        };
+        project.setModified(true);
+        check(takenBack() == 2, "a drag taken back is copied again by the autosave");
+        project.setModified(false);
+        check(takenBack() == 0 && !project.isModified(), "and does not make a saved project unsaved");
+
         // A save with a send still under the mouse: the level is kept, and the drag goes on (review, #1718).
         notADoubleClick();
         const auto stepsBefore = history.getUndoStack().size();
@@ -329,6 +345,9 @@ int main() {
         const float saved = sends()[0].gain;
         model.settleDrags(true);
         check(history.getUndoStack().size() == stepsBefore + 1, "a save keeps the level heard, as an edit");
+        model.dropDrags();
+        check(!history.canRedo() && model.dragsLevel(src, sends()[0].sendId) && sends()[0].gain == saved,
+              "Ctrl+Y with nothing to redo leaves the drag alone");
         moveBy(saving, 10.0f);
         check(sends()[0].gain > saved + 1e-3f, "and the bar still follows the mouse");
         saving.type = AestraUI::NUIMouseEventType::Up;
