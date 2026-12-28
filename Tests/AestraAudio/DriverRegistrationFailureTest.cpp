@@ -58,7 +58,9 @@ public:
         m_devices.erase(m_devices.begin());
         for (auto& device : m_devices) --device.id;
     }
+    bool startStream() override { return starts && DummyAudioDriver::startStream(); }
     bool works = true;
+    bool starts = true;
     bool present = true;
     uint32_t inputs = 999; ///< the input channels it was last asked for
     uint32_t opened = 999; ///< the id it was last asked for
@@ -375,6 +377,7 @@ int main() {
         manager->tryRestorePreferredDriver(); // seen once
         check(manager->tryRestorePreferredDriver() && manager->getActiveDriverType() == AudioDriverType::RTAUDIO, "back on the other driver");
         check(manager->getCurrentConfig().inputDeviceId == 3 && shared->inputs == 1, "with the input of the same name and its one channel, not the old number");
+        check(manager->getActiveInputName() == "Interface", "and it is known by that name");
         manager->closeStream();
 
         // The interface is back on both drivers and the first one refuses: the second one plays, not the silent one.
@@ -405,6 +408,77 @@ int main() {
         check(!manager->tryRestorePreferredDriver() && manager->getActiveDriverType() == AudioDriverType::DUMMY && manager->isStreamRunning(),
               "both refuse: the silent driver runs again");
         manager->closeStream();
+
+        // Back on a driver with another input: that input's name is the one saved. And a driver that opens but does not start
+        // has already given the engine its rate and buffer: the silent driver's are given again (review, #1726).
+        manager = std::make_unique<AudioDeviceManager>();
+        manager->initialize(false);
+        {
+            auto first = std::make_unique<ListedDriver>(AudioDriverType::ASIO_EXTERNAL, std::vector<AudioDeviceInfo>{device(0, "Interface", true, 2, 2)});
+            auto second = std::make_unique<ListedDriver>(
+                AudioDriverType::RTAUDIO, std::vector<AudioDeviceInfo>{device(129, "Interface", true, 2, 0), device(130, "Webcam", false, 0, 1)});
+            second->starts = false;
+            asio = first.get();
+            shared = second.get();
+            manager->addDriver(std::move(first));
+            manager->addDriver(std::move(second));
+            manager->addDriver(std::make_unique<DummyAudioDriver>());
+        }
+        config = silentConfig(*manager);
+        config.numInputChannels = 2;
+        manager->openStream(config, silentCallback, nullptr);
+        manager->startStream();
+        manager->stopHealthMonitor();
+        manager->setRestoreProbeInterval(std::chrono::milliseconds(0));
+        manager->switchToSafetyDriver();
+        asio->present = false;
+        AudioStreamConfig told;
+        int timesTold = 0;
+        manager->setPreRestartConfigCallback([&](const AudioStreamConfig& granted) { told = granted; ++timesTold; return true; });
+        manager->tryRestorePreferredDriver();
+        check(!manager->tryRestorePreferredDriver() && manager->getActiveDriverType() == AudioDriverType::DUMMY && manager->isStreamRunning(),
+              "it opens and does not start: the silent driver runs again");
+        check(timesTold == 2 && told.deviceId == manager->getCurrentConfig().deviceId && told.deviceId == 0,
+              "and the engine has the silent driver's settings, not those of the one that did not start");
+        shared->starts = true;
+        manager->tryRestorePreferredDriver();
+        const bool restored = manager->tryRestorePreferredDriver();
+        const uint32_t from = manager->getCurrentConfig().inputDeviceId;
+        check(restored && manager->getActiveInputName() == (manager->getCurrentConfig().numInputChannels == 0 ? "" : from == 130 ? "Webcam" : "Interface"),
+              "once it starts: the input is called what it is");
+        manager->setPreRestartConfigCallback(nullptr);
+        manager->closeStream();
+
+        // The usual first driver refused at the start and is ready now. A refused change goes back to the one that played.
+        for (const int change : {0, 1, 2, 3}) {
+            manager = std::make_unique<AudioDeviceManager>();
+            manager->initialize(false);
+            auto first = std::make_unique<ListedDriver>(
+                AudioDriverType::RTAUDIO, std::vector<AudioDeviceInfo>{device(0, "Interface", true, 2, 2), device(1, "Other", false, 2, 2)});
+            auto second = std::make_unique<ListedDriver>(
+                AudioDriverType::ASIO_EXTERNAL, std::vector<AudioDeviceInfo>{device(0, "Interface", true, 2, 2), device(1, "Other", false, 2, 2)});
+            first->works = false;
+            ListedDriver* usual = first.get();
+            manager->addDriver(std::move(first));
+            manager->addDriver(std::move(second));
+            config = silentConfig(*manager);
+            config.numInputChannels = 2;
+            check(manager->openStream(config, silentCallback, nullptr) && manager->startStream() &&
+                      manager->getActiveDriverType() == AudioDriverType::ASIO_EXTERNAL, "premise: the second driver plays");
+            usual->works = true;
+            manager->setPreRestartConfigCallback([](const AudioStreamConfig&) { return false; });
+            const bool changed = change == 0   ? manager->setBufferSize(1024)
+                                 : change == 1 ? manager->setSampleRate(44100)
+                                 : change == 2 ? manager->switchDevice(1)
+                                               : manager->switchInputDevice(1);
+            const AudioStreamConfig after = manager->getCurrentConfig();
+            check(!changed && manager->getActiveDriverType() == AudioDriverType::ASIO_EXTERNAL && after.numInputChannels == 2 &&
+                      after.bufferSize == 256 && after.sampleRate == 48000 && after.deviceId == 0 && after.inputDeviceId == 0 &&
+                      manager->isStreamRunning() && manager->getActiveInputName() == "Interface",
+                  std::string("a refused change stays on the driver that played, after a new ") +
+                      (change == 0 ? "buffer size" : change == 1 ? "sample rate" : change == 2 ? "output" : "input"));
+            manager->closeStream();
+        }
 
         // Exclusive refused, as when another program holds the device.
         manager = std::make_unique<AudioDeviceManager>();

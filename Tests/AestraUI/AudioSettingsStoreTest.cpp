@@ -21,6 +21,9 @@
 #include "AudioDeviceChoice.h"
 #include "AudioSettingsStore.h"
 
+#include <chrono>
+#include <filesystem>
+#include <fstream>
 #include <iostream>
 #include <sstream>
 #include <string>
@@ -109,8 +112,37 @@ void deviceNameTests() {
 }
 } // namespace
 
+// The file is replaced whole or not at all (review, #1726).
+void wholeFileTests() {
+    namespace fs = std::filesystem;
+    const fs::path dir = fs::temp_directory_path() /
+                         ("aestra-settings-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+    fs::create_directories(dir);
+    const fs::path file = dir / "audio_settings.conf";
+    const auto text = [&file] {
+        std::ifstream in(file);
+        std::string line;
+        std::getline(in, line);
+        return line;
+    };
+    check(Aestra::replaceWholeFile(file, "driver=1\n") && text() == "driver=1", "a new file is written");
+    check(Aestra::replaceWholeFile(file, "driver=2\n") && text() == "driver=2", "and replaced");
+    fs::path beside = file;
+    beside += ".tmp";
+    check(!fs::exists(beside), "nothing is left beside it");
+    fs::create_directories(beside / "in the way"); // the new file cannot be written
+    check(!Aestra::replaceWholeFile(file, "driver=3\n") && text() == "driver=2", "a write that fails says so, and the old file is whole");
+#ifdef __linux__
+    fs::remove_all(beside);
+    fs::create_symlink("/dev/full", beside); // opens, and has no room
+    check(!Aestra::replaceWholeFile(file, "driver=4\n") && text() == "driver=2", "a full disk too");
+#endif
+    fs::remove_all(dir);
+}
+
 int main() {
     deviceNameTests();
+    wholeFileTests();
     // --- the real file parses completely -------------------------------------
     {
         const AudioSettings s = parseText(kRealConfig);

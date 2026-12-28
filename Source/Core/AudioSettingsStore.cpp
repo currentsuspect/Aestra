@@ -90,6 +90,20 @@ AudioSettings parseAudioSettings(std::istream& in) {
     return settings;
 }
 
+bool replaceWholeFile(const std::filesystem::path& target, const std::string& text) {
+    std::filesystem::path beside = target;
+    beside += ".tmp";
+    std::ofstream out(beside, std::ios::trunc);
+    out << text;
+    out.close(); // a full disk can show only here
+    std::error_code error;
+    if (out) std::filesystem::rename(beside, target, error);
+    if (out && !error) return true;
+    std::error_code ignored;
+    std::filesystem::remove(beside, ignored);
+    return false;
+}
+
 void serializeAudioSettings(std::ostream& out, const AudioSettings& settings) {
     for (const auto& binding : kBindings) {
         const int value = settings.*(binding.field);

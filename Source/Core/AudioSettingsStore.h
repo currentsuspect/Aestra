@@ -15,6 +15,7 @@
 // convenience load()/save() wrappers live in the .cpp.
 
 #include <cstdint>
+#include <filesystem>
 #include <istream>
 #include <ostream>
 #include <string>
@@ -94,6 +95,9 @@ AudioSettings parseAudioSettings(std::istream& in);
  *        through parse/serialize never invents a value that was not there.
  */
 void serializeAudioSettings(std::ostream& out, const AudioSettings& settings);
+
+/// Writes @p text beside @p target and swaps it in. False when any of it could not be written: the old file is then whole.
+bool replaceWholeFile(const std::filesystem::path& target, const std::string& text);
 
 /// Resolved path to audio_settings.conf (app-data, with the legacy cwd fallback).
 std::string audioSettingsConfigPath();

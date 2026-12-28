@@ -194,10 +194,9 @@ private:
     int m_savedDriverType = Aestra::Settings::kNoPersistedValue;
     int m_savedDeviceId = Aestra::Settings::kNoPersistedValue;
     int m_savedInputDeviceId = Aestra::Settings::kNoPersistedValue;
-    // The driver just picked, until its device list has loaded; and whether one was picked since the last save. The saved
-    // values above are then about the driver before it, so the lists show what is really playing.
+    // The driver picked since the last save. The saved values above are then about the driver before it, so the lists show
+    // what is really playing.
     int m_pickedDriverType = Aestra::Settings::kNoPersistedValue;
-    bool m_driverPickNotSaved = false;
     
     // Async Loading Infrastructure
     std::atomic<bool> m_isLoadingDevices{false};

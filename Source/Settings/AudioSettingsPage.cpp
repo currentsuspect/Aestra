@@ -1,4 +1,5 @@
 #include "AudioDeviceChoice.h"
+#include "AudioSettingsStore.h"
 #include "../../AestraUI/Core/NUIAppIcons.h"
 #include "AudioSettingsPage.h"
 #include "../AestraUI/Core/NUIThemeSystem.h"
@@ -283,7 +284,6 @@ void AudioSettingsPage::createUI() {
         // SWITCH DRIVER IMMEDIATELY so device list is correct
         if (m_audioManager) {
              m_pickedDriverType = m_driverDropdown->getSelectedValue();
-             m_driverPickNotSaved = true;
              m_audioManager->setPreferredDriverType((AudioDriverType)m_pickedDriverType);
         }
 
@@ -301,7 +301,11 @@ void AudioSettingsPage::createUI() {
 
         // SWITCH DEVICE IMMEDIATELY
         if (m_audioManager) {
-            m_audioManager->switchDevice((uint32_t)m_deviceDropdown->getSelectedValue());
+            const bool switched = m_audioManager->switchDevice((uint32_t)m_deviceDropdown->getSelectedValue());
+            // An output ends "No sound", and replaces a driver that did not open: the one that plays is the pick.
+            const auto type = m_audioManager->getActiveDriverType();
+            if (switched && type != AudioDriverType::DUMMY && m_pickedDriverType != Aestra::Settings::kNoPersistedValue)
+                m_pickedDriverType = static_cast<int>(type);
         }
     });
 
@@ -715,84 +719,85 @@ bool AudioSettingsPage::saveSettings() {
             else if (l.rfind("input_device_name=", 0) == 0) savedInput = l.substr(18);
         }
     }
-    std::ofstream file(configPath);
-    if (file.is_open()) {
-        // Driver/device lists are populated asynchronously. An unpopulated
-        // dropdown reports 0 — a legal device id — so writing it blindly is how
-        // a stored selection got destroyed (#648). Persist the last known value
-        // until the list has actually loaded.
-        // "Has a selection", not "has items". clearItems() leaves selectedIndex_
-        // at -1 and setSelectedByValue() silently no-ops when the value is
-        // absent, so a repopulated list whose stored device is gone is populated
-        // with nothing selected — and getSelectedValue() reports 0 there, which
-        // is a legal device id. getSelectedItem() is the accessor that can say
-        // "nothing" without inventing a value.
-        using Aestra::Settings::valueToPersist;
-        const auto hasSelection = [](const auto& dropdown) {
-            return dropdown && dropdown->getItemCount() > 0 && dropdown->getSelectedItem().has_value();
-        };
+    std::ostringstream file;
+    // Driver/device lists are populated asynchronously. An unpopulated
+    // dropdown reports 0 — a legal device id — so writing it blindly is how
+    // a stored selection got destroyed (#648). Persist the last known value
+    // until the list has actually loaded.
+    // "Has a selection", not "has items". clearItems() leaves selectedIndex_
+    // at -1 and setSelectedByValue() silently no-ops when the value is
+    // absent, so a repopulated list whose stored device is gone is populated
+    // with nothing selected — and getSelectedValue() reports 0 there, which
+    // is a legal device id. getSelectedItem() is the accessor that can say
+    // "nothing" without inventing a value.
+    using Aestra::Settings::valueToPersist;
+    const auto hasSelection = [](const auto& dropdown) {
+        return dropdown && dropdown->getItemCount() > 0 && dropdown->getSelectedItem().has_value();
+    };
 
-        int driverValue = valueToPersist(hasSelection(m_driverDropdown),
-                                               m_driverDropdown->getSelectedValue(), m_savedDriverType);
-        int deviceValue = valueToPersist(hasSelection(m_deviceDropdown),
-                                               m_deviceDropdown->getSelectedValue(), m_savedDeviceId);
-        int inputDeviceValue = valueToPersist(hasSelection(m_inputDeviceDropdown),
-                                                    m_inputDeviceDropdown->getSelectedValue(), m_savedInputDeviceId);
+    int driverValue = valueToPersist(hasSelection(m_driverDropdown),
+                                           m_driverDropdown->getSelectedValue(), m_savedDriverType);
+    int deviceValue = valueToPersist(hasSelection(m_deviceDropdown),
+                                           m_deviceDropdown->getSelectedValue(), m_savedDeviceId);
+    int inputDeviceValue = valueToPersist(hasSelection(m_inputDeviceDropdown),
+                                                m_inputDeviceDropdown->getSelectedValue(), m_savedInputDeviceId);
 
-        // Saved right after a driver was picked: the lists still hold the devices of the one before it, so what plays now is
-        // written instead of them.
-        const bool listsAreOld = m_audioManager && m_pickedDriverType != Aestra::Settings::kNoPersistedValue;
-        std::string playingOn, recordingFrom;
-        if (listsAreOld) {
-            const auto playing = m_audioManager->getCurrentConfig();
-            const auto type = m_audioManager->getActiveDriverType();
-            if (Aestra::Settings::playingCanBeSaved(type != AudioDriverType::UNKNOWN, type == AudioDriverType::DUMMY,
-                                                    m_pickedDriverType == static_cast<int>(AudioDriverType::DUMMY))) {
-                driverValue = static_cast<int>(type);
-                deviceValue = static_cast<int>(playing.deviceId);
-                playingOn = playing.outputName;
-                recordingFrom = m_audioManager->getActiveInputName();
-                inputDeviceValue = recordingFrom.empty() ? 0 : static_cast<int>(playing.inputDeviceId);
-                if (recordingFrom.empty()) recordingFrom = savedInput; // no input here: the one chosen before is not forgotten
-            } else {
-                driverValue = valueToPersist(false, driverValue, m_savedDriverType);
-                deviceValue = valueToPersist(false, deviceValue, m_savedDeviceId);
-                inputDeviceValue = valueToPersist(false, inputDeviceValue, m_savedInputDeviceId);
-                playingOn = savedOutput;
-                recordingFrom = savedInput;
-            }
+    // A driver was picked and is not saved yet: what plays now is written, not the lists. They hold the devices of the one
+    // before it until they have loaded, and the silent driver when the pick did not open.
+    const bool savePlaying = m_audioManager && m_pickedDriverType != Aestra::Settings::kNoPersistedValue;
+    std::string playingOn, recordingFrom;
+    if (savePlaying) {
+        const auto playing = m_audioManager->getCurrentConfig();
+        const auto type = m_audioManager->getActiveDriverType();
+        if (Aestra::Settings::playingCanBeSaved(type != AudioDriverType::UNKNOWN, type == AudioDriverType::DUMMY,
+                                                m_pickedDriverType == static_cast<int>(AudioDriverType::DUMMY))) {
+            driverValue = static_cast<int>(type);
+            deviceValue = static_cast<int>(playing.deviceId);
+            playingOn = playing.outputName;
+            recordingFrom = m_audioManager->getActiveInputName();
+            inputDeviceValue = recordingFrom.empty() ? 0 : static_cast<int>(playing.inputDeviceId);
+            if (recordingFrom.empty()) recordingFrom = savedInput; // no input here: the one chosen before is not forgotten
+        } else {
+            driverValue = valueToPersist(false, driverValue, m_savedDriverType);
+            deviceValue = valueToPersist(false, deviceValue, m_savedDeviceId);
+            inputDeviceValue = valueToPersist(false, inputDeviceValue, m_savedInputDeviceId);
+            playingOn = savedOutput;
+            recordingFrom = savedInput;
         }
-
-        file << "driver=" << driverValue << "\n";
-        file << "device=" << deviceValue << "\n";
-        file << "input_device=" << inputDeviceValue << "\n";
-        // Ids are list positions and shift as devices come and go; the name is what the selection means.
-        const auto nameFor = [](const std::vector<std::pair<std::string, int>>& list, int id) {
-            for (const auto& [name, deviceId] : list) if (deviceId == id) return name;
-            return std::string();
-        };
-        if (const auto n = listsAreOld ? playingOn : nameFor(m_cachedDevices.outputDevices, deviceValue); !n.empty()) file << "device_name=" << n << "\n";
-        if (const auto n = listsAreOld ? recordingFrom : nameFor(m_cachedDevices.inputDevices, inputDeviceValue); !n.empty()) file << "input_device_name=" << n << "\n";
-        file << "samplerate=" << m_sampleRateDropdown->getSelectedValue() << "\n";
-        file << "buffersize=" << m_bufferSizeDropdown->getSelectedValue() << "\n";
-        file << "quality_preset=" << m_qualityPresetDropdown->getSelectedValue() << "\n";
-        file << "resampling=" << m_resamplingDropdown->getSelectedValue() << "\n";
-        file << "threads=" << m_threadCountInput->getValue() << "\n";
-        file << "dc_removal=" << (m_dcRemovalToggle->isOn() ? "1" : "0") << "\n";
-        file << "master_limiter=" << (m_softClippingToggle->isOn() ? "1" : "0") << "\n";
-        file << "preview_ducking_db=" << m_previewDuckingDropdown->getSelectedValue() << "\n";
-        file << "multi_threading=" << (m_multiThreadingToggle->isOn() ? "1" : "0") << "\n";
-        file << "stop_cuts_sound=" << (m_stopCutsSoundToggle->isOn() ? "1" : "0") << "\n";
-        file.close();
-        m_savedDriverType = driverValue;
-        m_savedDeviceId = deviceValue;
-        m_savedInputDeviceId = inputDeviceValue;
-        m_driverPickNotSaved = false;
-        Log::info("[AudioSettingsPage] Settings saved to " + configPath.string());
-        return true;
     }
-    Log::error("[AudioSettingsPage] Failed to save settings to " + configPath.string());
-    return false;
+
+    file << "driver=" << driverValue << "\n";
+    file << "device=" << deviceValue << "\n";
+    file << "input_device=" << inputDeviceValue << "\n";
+    // Ids are list positions and shift as devices come and go; the name is what the selection means.
+    // A list with no device (not loaded yet, or a driver without inputs) says nothing about the name saved before: it is kept.
+    const auto nameFor = [](const std::vector<std::pair<std::string, int>>& list, int id, const std::string& before) {
+        if (list.empty() || list.front().second < 0) return before; // -1: the "none found" row
+        for (const auto& [name, deviceId] : list) if (deviceId == id) return name;
+        return std::string();
+    };
+    if (const auto n = savePlaying ? playingOn : nameFor(m_cachedDevices.outputDevices, deviceValue, savedOutput); !n.empty()) file << "device_name=" << n << "\n";
+    if (const auto n = savePlaying ? recordingFrom : nameFor(m_cachedDevices.inputDevices, inputDeviceValue, savedInput); !n.empty()) file << "input_device_name=" << n << "\n";
+    file << "samplerate=" << m_sampleRateDropdown->getSelectedValue() << "\n";
+    file << "buffersize=" << m_bufferSizeDropdown->getSelectedValue() << "\n";
+    file << "quality_preset=" << m_qualityPresetDropdown->getSelectedValue() << "\n";
+    file << "resampling=" << m_resamplingDropdown->getSelectedValue() << "\n";
+    file << "threads=" << m_threadCountInput->getValue() << "\n";
+    file << "dc_removal=" << (m_dcRemovalToggle->isOn() ? "1" : "0") << "\n";
+    file << "master_limiter=" << (m_softClippingToggle->isOn() ? "1" : "0") << "\n";
+    file << "preview_ducking_db=" << m_previewDuckingDropdown->getSelectedValue() << "\n";
+    file << "multi_threading=" << (m_multiThreadingToggle->isOn() ? "1" : "0") << "\n";
+    file << "stop_cuts_sound=" << (m_stopCutsSoundToggle->isOn() ? "1" : "0") << "\n";
+    if (!Aestra::replaceWholeFile(configPath, file.str())) {
+        Log::error("[AudioSettingsPage] Failed to save settings to " + configPath.string());
+        return false; // the old file is whole, and the pick is still to be saved
+    }
+    m_savedDriverType = driverValue;
+    m_savedDeviceId = deviceValue;
+    m_savedInputDeviceId = inputDeviceValue;
+    m_pickedDriverType = Aestra::Settings::kNoPersistedValue;
+    Log::info("[AudioSettingsPage] Settings saved to " + configPath.string());
+    return true;
 }
 
 void AudioSettingsPage::loadSettings() {
@@ -1088,12 +1093,11 @@ void AudioSettingsPage::onDeviceLoadComplete() {
 
     // A driver was just picked: the saved driver and device numbers belong to the one before it, and selecting them put
     // the list back on ASIO as soon as it had loaded (beta report, 28 Dec 2026). Show what plays now.
-    const int picked = m_pickedDriverType;
-    m_pickedDriverType = Aestra::Settings::kNoPersistedValue;
-    const bool refused = picked != Aestra::Settings::kNoPersistedValue && picked != m_cachedDevices.currentDriverType;
-    const int savedDriver = m_driverPickNotSaved ? Aestra::Settings::kNoPersistedValue : m_savedDriverType;
-    const int savedDevice = m_driverPickNotSaved ? Aestra::Settings::kNoPersistedValue : m_savedDeviceId;
-    const int savedInput = m_driverPickNotSaved ? Aestra::Settings::kNoPersistedValue : m_savedInputDeviceId;
+    const bool pickNotSaved = m_pickedDriverType != Aestra::Settings::kNoPersistedValue;
+    const bool refused = pickNotSaved && m_pickedDriverType != m_cachedDevices.currentDriverType;
+    const int savedDriver = pickNotSaved ? Aestra::Settings::kNoPersistedValue : m_savedDriverType;
+    const int savedDevice = pickNotSaved ? Aestra::Settings::kNoPersistedValue : m_savedDeviceId;
+    const int savedInput = pickNotSaved ? Aestra::Settings::kNoPersistedValue : m_savedInputDeviceId;
 
     // Populate driver dropdown
     m_driverDropdown->clearItems();

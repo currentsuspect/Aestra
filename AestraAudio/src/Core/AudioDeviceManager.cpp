@@ -139,6 +139,9 @@ std::vector<IAudioDriver*> AudioDeviceManager::driversInOrderLocked() const {
         std::stable_sort(order.begin(), order.end(),
                          [&turn](const IAudioDriver* a, const IAudioDriver* b) { return turn(a) < turn(b); });
     }
+    if (m_goBackTo) { // a refused change goes back to the driver that played, not to the one that is usually first
+        std::stable_partition(order.begin(), order.end(), [this](const IAudioDriver* driver) { return driver == m_goBackTo; });
+    }
     return order;
 }
 
@@ -297,6 +300,12 @@ void fitInput(const std::vector<AudioDeviceInfo>& devices, const std::string& na
 }
 } // namespace
 
+/// The input @p config opens, by name; empty when it opens none.
+static std::string openInputName(const std::vector<AudioDeviceInfo>& devices, const AudioStreamConfig& config) {
+    if (config.numInputChannels == 0) return {};
+    return outputName(devices, config.inputDeviceId != 0 ? config.inputDeviceId : config.deviceId);
+}
+
 uint32_t AudioDeviceManager::currentNumberLocked(const AudioStreamConfig& config) const {
     return config.outputName.empty() ? config.deviceId : outputNumber(getDevicesLocked(), config.deviceId, config.outputName);
 }
@@ -354,8 +363,7 @@ bool AudioDeviceManager::openStreamLocked(const AudioStreamConfig& requested, Au
                 const auto devices = m_activeDriver->getDevices();
                 m_activeDeviceName = outputName(devices, own.deviceId);
                 if (!m_activeDeviceName.empty()) m_currentConfig.outputName = m_activeDeviceName;
-                m_activeInputName = own.numInputChannels == 0 ? std::string()
-                                                              : outputName(devices, own.inputDeviceId != 0 ? own.inputDeviceId : own.deviceId);
+                m_activeInputName = openInputName(devices, own);
             }
             if (m_activeDriver && m_activeDriver->getDriverType() != m_preferredDriverType) {
                 if (m_fallbackReason.empty()) {
@@ -541,6 +549,38 @@ AudioStreamConfig AudioDeviceManager::getCurrentConfig() const {
 // transition is never observable half-complete and never deadlocks on the join.
 // ---------------------------------------------------------------------------
 
+AudioDeviceManager::Playing AudioDeviceManager::playingLocked() const {
+    return {m_currentConfig, m_idDriver, m_activeDriver, isStreamRunningLocked(), m_preferredDriverType, m_driverChosen,
+            m_fallbackReason, m_activeDeviceName, m_activeInputName, m_restorePending};
+}
+
+void AudioDeviceManager::goBackLocked(const Playing& before) {
+    closeStreamLocked();
+    m_currentConfig = before.config;
+    m_idDriver = before.idDriver;
+    m_preferredDriverType = before.preferred;
+    m_driverChosen = before.chosen;
+    m_fallbackReason = before.fallbackReason;
+    m_activeDeviceName = before.deviceName;
+    m_activeInputName = before.inputName;
+
+    m_goBackTo = before.driver;
+    const bool opened = openStreamLocked(m_currentConfig, m_currentCallback, m_currentUserData);
+    m_goBackTo = nullptr;
+    if (!opened) {
+        AESTRA_LOG_ERROR("[AudioDeviceManager] CRITICAL: could not go back to the audio settings before the change");
+        return;
+    }
+    m_restorePending = before.restorePending && onSafetyDriverLocked(); // still waiting for the lost device
+    // The host still has the settings of the driver before; it is told only when another one had to open.
+    if (before.driver && m_activeDriver != before.driver && !firePreRestartConfigCallbackLocked()) {
+        AESTRA_LOG_ERROR("[AudioDeviceManager] The driver that opened instead was refused too; stopping");
+        closeStreamLocked();
+        return;
+    }
+    if (before.running) startStreamLocked();
+}
+
 bool AudioDeviceManager::switchDevice(uint32_t deviceId) {
     stopHealthMonitor();
     bool result;
@@ -556,7 +596,7 @@ bool AudioDeviceManager::switchDevice(uint32_t deviceId) {
         } else if (!validateDeviceConfigLocked(deviceId, m_currentConfig.sampleRate)) {
             result = false;
         } else {
-            const auto playedOn = std::make_pair(m_currentConfig, m_idDriver);
+            const Playing before = playingLocked();
             m_wasRunning = isStreamRunningLocked();
             if (m_wasRunning) {
                 stopStreamLocked();
@@ -565,29 +605,14 @@ bool AudioDeviceManager::switchDevice(uint32_t deviceId) {
 
             m_currentConfig.deviceId = deviceId;
             m_currentConfig.outputName = name;
-            const auto picked = std::make_tuple(m_preferredDriverType, m_driverChosen, m_fallbackReason);
             const bool endsNoSound = m_preferredDriverType == AudioDriverType::DUMMY;
             if (endsNoSound) { // picking an output ends "No sound", on the driver that listed it
                 m_driverChosen = m_idDriver != nullptr;
                 if (m_idDriver) m_preferredDriverType = m_idDriver->getDriverType();
                 m_fallbackReason.clear();
             }
-            if (!openStreamLocked(m_currentConfig, m_currentCallback, m_currentUserData)) {
-                // Roll back to the previous device so we do not leave a dead stream.
-                std::tie(m_currentConfig, m_idDriver) = playedOn;
-                std::tie(m_preferredDriverType, m_driverChosen, m_fallbackReason) = picked;
-                if (openStreamLocked(m_currentConfig, m_currentCallback, m_currentUserData) && m_wasRunning) {
-                    startStreamLocked();
-                }
-                result = false;
-            } else if (!firePreRestartConfigCallbackLocked()) {
-                // Callback rejected the configuration; roll back.
-                closeStreamLocked();
-                std::tie(m_currentConfig, m_idDriver) = playedOn;
-                std::tie(m_preferredDriverType, m_driverChosen, m_fallbackReason) = picked;
-                if (openStreamLocked(m_currentConfig, m_currentCallback, m_currentUserData) && m_wasRunning) {
-                    startStreamLocked();
-                }
+            if (!openStreamLocked(m_currentConfig, m_currentCallback, m_currentUserData) || !firePreRestartConfigCallbackLocked()) {
+                goBackLocked(before); // so we do not leave a dead stream
                 result = false;
             } else {
                 if (endsNoSound && !m_driverChosen) { // no driver to go back to: the one that opened is the pick
@@ -625,7 +650,7 @@ bool AudioDeviceManager::switchInputDevice(uint32_t deviceId) {
             if (it == devices.end() || it->maxInputChannels == 0) {
                 result = false;
             } else {
-                const auto playedOn = std::make_pair(m_currentConfig, m_idDriver);
+                const Playing before = playingLocked();
                 m_wasRunning = isStreamRunningLocked();
                 if (m_wasRunning) {
                     stopStreamLocked();
@@ -637,19 +662,8 @@ bool AudioDeviceManager::switchInputDevice(uint32_t deviceId) {
                     m_currentConfig.numInputChannels = it->maxInputChannels;
                 }
 
-                if (!openStreamLocked(m_currentConfig, m_currentCallback, m_currentUserData)) {
-                    std::tie(m_currentConfig, m_idDriver) = playedOn;
-                    if (openStreamLocked(m_currentConfig, m_currentCallback, m_currentUserData) && m_wasRunning) {
-                        startStreamLocked();
-                    }
-                    result = false;
-                } else if (!firePreRestartConfigCallbackLocked()) {
-                    // Callback rejected the configuration; roll back.
-                    closeStreamLocked();
-                    std::tie(m_currentConfig, m_idDriver) = playedOn;
-                    if (openStreamLocked(m_currentConfig, m_currentCallback, m_currentUserData) && m_wasRunning) {
-                        startStreamLocked();
-                    }
+                if (!openStreamLocked(m_currentConfig, m_currentCallback, m_currentUserData) || !firePreRestartConfigCallbackLocked()) {
+                    goBackLocked(before);
                     result = false;
                 } else {
                     result = (!m_wasRunning) || startStreamLocked();
@@ -682,8 +696,7 @@ bool AudioDeviceManager::setSampleRate(uint32_t sampleRate) {
         } else if (!validateDeviceConfigLocked(currentNumberLocked(m_currentConfig), sampleRate)) {
             result = false;
         } else {
-            const uint32_t previousSampleRate = m_currentConfig.sampleRate;
-            const auto playedOn = std::make_pair(m_currentConfig, m_idDriver);
+            const Playing before = playingLocked();
             m_wasRunning = isStreamRunningLocked();
             if (m_wasRunning) {
                 stopStreamLocked();
@@ -693,30 +706,11 @@ bool AudioDeviceManager::setSampleRate(uint32_t sampleRate) {
             // Give the device time to fully release (avoids AUDCLNT_E_DEVICE_IN_USE).
             std::this_thread::sleep_for(std::chrono::milliseconds(100));
 
-                m_currentConfig.sampleRate = sampleRate;
-            if (!openStreamLocked(m_currentConfig, m_currentCallback, m_currentUserData)) {
-                Aestra::Log::error("[AudioDeviceManager] Failed to reopen stream with sample rate " +
-                                   std::to_string(sampleRate) + ", rolling back to " +
-                                   std::to_string(previousSampleRate));
-                std::tie(m_currentConfig, m_idDriver) = playedOn;
-                if (!openStreamLocked(m_currentConfig, m_currentCallback, m_currentUserData)) {
-                    Aestra::Log::error("[AudioDeviceManager] CRITICAL: Failed to restore previous sample rate!");
-                } else if (m_wasRunning) {
-                    startStreamLocked();
-                }
-                result = false;
-            } else if (!firePreRestartConfigCallbackLocked()) {
-                // Callback rejected the configuration; roll back.
-                Aestra::Log::error("[AudioDeviceManager] Pre-restart callback rejected sample rate " +
-                                   std::to_string(sampleRate) + ", rolling back to " +
-                                   std::to_string(previousSampleRate));
-                closeStreamLocked();
-                std::tie(m_currentConfig, m_idDriver) = playedOn;
-                if (!openStreamLocked(m_currentConfig, m_currentCallback, m_currentUserData)) {
-                    Aestra::Log::error("[AudioDeviceManager] CRITICAL: Failed to restore previous sample rate!");
-                } else if (m_wasRunning) {
-                    startStreamLocked();
-                }
+            m_currentConfig.sampleRate = sampleRate;
+            if (!openStreamLocked(m_currentConfig, m_currentCallback, m_currentUserData) || !firePreRestartConfigCallbackLocked()) {
+                AESTRA_LOG_ERROR("[AudioDeviceManager] The sample rate " + std::to_string(sampleRate) + " was refused, going back to " +
+                                 std::to_string(before.config.sampleRate));
+                goBackLocked(before);
                 result = false;
             } else {
                 result = (!m_wasRunning) || startStreamLocked();
@@ -742,8 +736,7 @@ bool AudioDeviceManager::setBufferSize(uint32_t bufferSize) {
         } else if (bufferSize < 64 || bufferSize > 8192) {
             result = false;
         } else {
-            const uint32_t previousBufferSize = m_currentConfig.bufferSize;
-            const auto playedOn = std::make_pair(m_currentConfig, m_idDriver);
+            const Playing before = playingLocked();
             m_wasRunning = isStreamRunningLocked();
             if (m_wasRunning) {
                 stopStreamLocked();
@@ -751,29 +744,10 @@ bool AudioDeviceManager::setBufferSize(uint32_t bufferSize) {
             closeStreamLocked();
 
             m_currentConfig.bufferSize = bufferSize;
-            if (!openStreamLocked(m_currentConfig, m_currentCallback, m_currentUserData)) {
-                AESTRA_LOG_ERROR("[AudioDeviceManager] Failed to reopen stream with buffer size " +
-                                 std::to_string(bufferSize) + ", rolling back to " +
-                                 std::to_string(previousBufferSize));
-                std::tie(m_currentConfig, m_idDriver) = playedOn;
-                if (!openStreamLocked(m_currentConfig, m_currentCallback, m_currentUserData)) {
-                    AESTRA_LOG_ERROR("[AudioDeviceManager] CRITICAL: Failed to restore previous buffer size!");
-                } else if (m_wasRunning) {
-                    startStreamLocked();
-                }
-                result = false;
-            } else if (!firePreRestartConfigCallbackLocked()) {
-                // Callback rejected the configuration; roll back.
-                AESTRA_LOG_ERROR("[AudioDeviceManager] Pre-restart callback rejected buffer size " +
-                                 std::to_string(bufferSize) + ", rolling back to " +
-                                 std::to_string(previousBufferSize));
-                closeStreamLocked();
-                std::tie(m_currentConfig, m_idDriver) = playedOn;
-                if (!openStreamLocked(m_currentConfig, m_currentCallback, m_currentUserData)) {
-                    AESTRA_LOG_ERROR("[AudioDeviceManager] CRITICAL: Failed to restore previous buffer size!");
-                } else if (m_wasRunning) {
-                    startStreamLocked();
-                }
+            if (!openStreamLocked(m_currentConfig, m_currentCallback, m_currentUserData) || !firePreRestartConfigCallbackLocked()) {
+                AESTRA_LOG_ERROR("[AudioDeviceManager] The buffer size " + std::to_string(bufferSize) + " was refused, going back to " +
+                                 std::to_string(before.config.bufferSize));
+                goBackLocked(before);
                 result = false;
             } else {
                 result = (!m_wasRunning) || startStreamLocked();
@@ -1063,7 +1037,8 @@ void AudioDeviceManager::checkAndAutoScaleBuffer() {
                     }
 
                     if (newBuffer != currentBuffer) {
-                        const bool wasRunning = isStreamRunningLocked();
+                        const Playing before = playingLocked();
+                        const bool wasRunning = before.running;
                         if (wasRunning) {
                             stopStreamLocked();
                         }
@@ -1071,18 +1046,13 @@ void AudioDeviceManager::checkAndAutoScaleBuffer() {
                         // Roll back like setBufferSize: on reopen failure, restore the
                         // previous size so m_currentConfig never advertises a buffer
                         // with no live stream behind it (CR review, #391 coherence).
-                        const uint32_t previousBuffer = m_currentConfig.bufferSize;
                         m_currentConfig.bufferSize = newBuffer;
                         if (openStreamLocked(m_currentConfig, m_currentCallback, m_currentUserData)) {
                             if (wasRunning) {
                                 startStreamLocked();
                             }
                         } else {
-                            m_currentConfig.bufferSize = previousBuffer;
-                            if (openStreamLocked(m_currentConfig, m_currentCallback, m_currentUserData) &&
-                                wasRunning) {
-                                startStreamLocked();
-                            }
+                            goBackLocked(before);
                         }
                     }
                 }
@@ -1238,6 +1208,7 @@ bool AudioDeviceManager::tryRestoreLocked(PendingModeChange& outPending) {
     m_activeDriver = nullptr;
 
     bool ok = false;
+    bool hostWasTold = false; // of a driver that then did not play
     for (const auto& [target, deviceId] : candidates) {
         AESTRA_LOG_INFO("[AudioDeviceManager] Preferred audio device is back; reopening " + target->getDisplayName());
         AudioStreamConfig config = previousConfig;
@@ -1251,7 +1222,10 @@ bool AudioDeviceManager::tryRestoreLocked(PendingModeChange& outPending) {
                 m_idDriver = target;
                 // Let the engine take the granted rate/buffer before audio flows, as every reopen does.
                 // A rejection or a start failure goes on to the next driver, and to the safety driver after the last.
-                if (firePreRestartConfigCallbackLocked() && startStreamLocked()) {
+                const bool accepted = firePreRestartConfigCallbackLocked();
+                hostWasTold = hostWasTold || accepted;
+                if (accepted && startStreamLocked()) {
+                    m_activeInputName = openInputName(target->getDevices(), config);
                     ok = true;
                     break;
                 }
@@ -1273,9 +1247,17 @@ bool AudioDeviceManager::tryRestoreLocked(PendingModeChange& outPending) {
         m_idDriver = previousIdDriver;
         m_currentConfig = previousConfig; // the callback may have seen the new id; the dummy runs on the old one
         AESTRA_LOG_WARNING("[AudioDeviceManager] Could not reopen the preferred device; staying on the safety driver");
-        if (dummy->openStream(m_currentConfig, m_currentCallback, m_currentUserData) && dummy->startStream()) {
+        bool silentRuns = false;
+        if (dummy->openStream(m_currentConfig, m_currentCallback, m_currentUserData)) {
             m_activeDriver = dummy;
-        } else {
+            // The engine took the rate and buffer of a driver that did not start: give it the silent driver's again.
+            silentRuns = (!hostWasTold || firePreRestartConfigCallbackLocked()) && dummy->startStream();
+            if (!silentRuns) {
+                dummy->closeStream();
+                m_activeDriver = nullptr;
+            }
+        }
+        if (!silentRuns) {
             AESTRA_LOG_ERROR("[AudioDeviceManager] CRITICAL: could not bring the safety driver back after a failed restore");
         }
         return false;
