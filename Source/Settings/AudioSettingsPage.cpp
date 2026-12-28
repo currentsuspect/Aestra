@@ -734,7 +734,7 @@ bool AudioSettingsPage::saveSettings() {
         // Saved right after a driver was picked: the lists still hold the devices of the one before it, so what plays now is
         // written instead of them.
         const bool listsAreOld = m_audioManager && m_pickedDriverType != Aestra::Settings::kNoPersistedValue;
-        std::string playingOn;
+        std::string playingOn, recordingFrom;
         if (listsAreOld) {
             const auto playing = m_audioManager->getCurrentConfig();
             const auto type = m_audioManager->getActiveDriverType();
@@ -742,6 +742,7 @@ bool AudioSettingsPage::saveSettings() {
             deviceValue = static_cast<int>(playing.deviceId);
             inputDeviceValue = static_cast<int>(playing.inputDeviceId);
             playingOn = playing.outputName;
+            for (const auto& d : m_audioManager->getDevices()) if (d.id == playing.inputDeviceId && d.maxInputChannels > 0) recordingFrom = d.name;
         }
 
         file << "driver=" << driverValue << "\n";
@@ -753,7 +754,7 @@ bool AudioSettingsPage::saveSettings() {
             return std::string();
         };
         if (const auto n = listsAreOld ? playingOn : nameFor(m_cachedDevices.outputDevices, deviceValue); !n.empty()) file << "device_name=" << n << "\n";
-        if (const auto n = listsAreOld ? std::string() : nameFor(m_cachedDevices.inputDevices, inputDeviceValue); !n.empty()) file << "input_device_name=" << n << "\n";
+        if (const auto n = listsAreOld ? recordingFrom : nameFor(m_cachedDevices.inputDevices, inputDeviceValue); !n.empty()) file << "input_device_name=" << n << "\n";
         file << "samplerate=" << m_sampleRateDropdown->getSelectedValue() << "\n";
         file << "buffersize=" << m_bufferSizeDropdown->getSelectedValue() << "\n";
         file << "quality_preset=" << m_qualityPresetDropdown->getSelectedValue() << "\n";

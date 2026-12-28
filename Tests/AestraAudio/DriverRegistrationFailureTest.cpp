@@ -48,6 +48,7 @@ public:
     ListedDriver(AudioDriverType type, std::vector<AudioDeviceInfo> devices) : m_type(type), m_devices(std::move(devices)) {}
     AudioDriverType getDriverType() const override { return m_type; }
     std::vector<AudioDeviceInfo> getDevices() override { return m_devices; }
+    bool isAvailable() const override { return present; }
     bool openStream(const AudioStreamConfig& config, AudioCallback callback, void* userData) override {
         opened = config.deviceId;
         inputs = config.numInputChannels;
@@ -58,6 +59,7 @@ public:
         for (auto& device : m_devices) --device.id;
     }
     bool works = true;
+    bool present = true;
     uint32_t inputs = 999; ///< the input channels it was last asked for
     uint32_t opened = 999; ///< the id it was last asked for
 
@@ -337,13 +339,42 @@ int main() {
             auto driver = std::make_unique<ListedDriver>(channels == 8 ? AudioDriverType::ASIO_EXTERNAL : AudioDriverType::WASAPI_SHARED,
                                                          std::vector<AudioDeviceInfo>{device(0, "Interface", true, 2, channels)});
             driver->works = channels == 2;
-            shared = driver.get();
+            (channels == 8 ? asio : shared) = driver.get();
             manager->addDriver(std::move(driver));
         }
         config = silentConfig(*manager);
         config.numInputChannels = 8;
         check(manager->openStream(config, silentCallback, nullptr) && shared->inputs == 2 && manager->getCurrentConfig().numInputChannels == 2,
               "the same input with fewer channels on the next driver: no more than it has are asked for");
+        asio->works = true;
+        check(manager->setPreferredDriverType(AudioDriverType::ASIO_EXTERNAL) && asio->inputs == 8 &&
+                  manager->getCurrentConfig().numInputChannels == 8,
+              "and back on the first driver: all eight again");
+        manager->closeStream();
+
+        // The interface was lost and is back, but on another driver, which numbers its input another way.
+        manager = std::make_unique<AudioDeviceManager>();
+        manager->initialize(false);
+        {
+            auto first = std::make_unique<ListedDriver>(AudioDriverType::ASIO_EXTERNAL, std::vector<AudioDeviceInfo>{device(0, "Interface", true, 2, 2)});
+            auto second = std::make_unique<ListedDriver>(
+                AudioDriverType::RTAUDIO, std::vector<AudioDeviceInfo>{device(0, "Interface", true, 2, 0), device(2, "Webcam", false, 0, 2), device(3, "Interface", false, 0, 1)});
+            asio = first.get();
+            shared = second.get();
+            manager->addDriver(std::move(first));
+            manager->addDriver(std::move(second));
+            manager->addDriver(std::make_unique<DummyAudioDriver>());
+        }
+        config = silentConfig(*manager);
+        config.numInputChannels = 2;
+        check(manager->openStream(config, silentCallback, nullptr) && manager->startStream() && asio->inputs == 2, "premise: ASIO plays and records");
+        manager->stopHealthMonitor(); // the test does the looking
+        manager->setRestoreProbeInterval(std::chrono::milliseconds(0));
+        check(manager->switchToSafetyDriver() && manager->getActiveDriverType() == AudioDriverType::DUMMY, "premise: it is lost");
+        asio->present = false;
+        manager->tryRestorePreferredDriver(); // seen once
+        check(manager->tryRestorePreferredDriver() && manager->getActiveDriverType() == AudioDriverType::RTAUDIO, "back on the other driver");
+        check(manager->getCurrentConfig().inputDeviceId == 3 && shared->inputs == 1, "with the input of the same name and its one channel, not the old number");
         manager->closeStream();
 
         // Exclusive refused, as when another program holds the device.

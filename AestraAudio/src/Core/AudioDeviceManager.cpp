@@ -286,7 +286,7 @@ void fitInput(const std::vector<AudioDeviceInfo>& devices, const std::string& na
     for (const auto& device : devices) {
         if (device.maxInputChannels == 0) continue;
         if (config.numInputChannels > 0 && device.id == current && device.name == name) {
-            config.numInputChannels = std::min(config.numInputChannels, device.maxInputChannels); // the same input
+            config.numInputChannels = std::min(wanted, device.maxInputChannels); // the same input
             return;
         }
         const auto fit = [&name](const AudioDeviceInfo& d) { return d.name == name ? 2 : d.isDefaultInput ? 1 : 0; };
@@ -351,13 +351,11 @@ bool AudioDeviceManager::openStreamLocked(const AudioStreamConfig& requested, Au
             if (!onSafetyDriverLocked()) m_idDriver = m_activeDriver;
             // Remember which device is really in use, so a later notice can name it (#650).
             if (m_activeDriver && m_activeDriver->getDriverType() != AudioDriverType::DUMMY) {
-                m_activeDeviceName.clear();
-                for (const auto& device : m_activeDriver->getDevices()) {
-                    if (device.id == own.deviceId) {
-                        m_currentConfig.outputName = m_activeDeviceName = device.name;
-                        break;
-                    }
-                }
+                const auto devices = m_activeDriver->getDevices();
+                m_activeDeviceName = outputName(devices, own.deviceId);
+                if (!m_activeDeviceName.empty()) m_currentConfig.outputName = m_activeDeviceName;
+                m_activeInputName = own.numInputChannels == 0 ? std::string()
+                                                              : outputName(devices, own.inputDeviceId != 0 ? own.inputDeviceId : own.deviceId);
             }
             if (m_activeDriver && m_activeDriver->getDriverType() != m_preferredDriverType) {
                 if (m_fallbackReason.empty()) {
@@ -1235,6 +1233,7 @@ bool AudioDeviceManager::tryRestoreLocked(PendingModeChange& outPending) {
     AESTRA_LOG_INFO("[AudioDeviceManager] Preferred audio device is back; reopening " + target->getDisplayName());
     const AudioStreamConfig previousConfig = m_currentConfig;
     AudioStreamConfig config = m_currentConfig;
+    fitInput(target->getDevices(), m_activeInputName, m_inputsWanted, config); // the target may number its inputs another way
     config.deviceId = targetDeviceId;
     config.outputName = m_activeDeviceName;
 

@@ -449,6 +449,7 @@ private:
     std::chrono::steady_clock::time_point m_restoreNextProbe{};
     std::function<bool()> m_restoreGuard;
     std::string m_activeDeviceName; // last real device opened; kept across a safety fallback (#650)
+    std::string m_activeInputName;  // the input opened with it; empty when it opened without one
 
     // Auto-buffer scaling
     bool m_autoBufferScalingEnabled = false;

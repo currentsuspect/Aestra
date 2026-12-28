@@ -293,6 +293,8 @@ bool AestraAudioController::openPreparedStream() {
         // Open audio stream
         if (m_audioManager->openStream(m_streamConfig, audioCallback, m_preparedUserData)) {
             Log::info("Audio stream opened");
+            // A driver can have fewer inputs than were asked for. The project reads the input buffer by this count.
+            m_streamConfig.numInputChannels = m_audioManager->getCurrentConfig().numInputChannels;
             m_initialized = true;
             return true;
         }
