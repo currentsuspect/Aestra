@@ -1507,7 +1507,7 @@ static void test_inspector_summarizes_and_edits_the_selection() {
     const std::vector<PianoRollIdea> ideas(3);
     inspector.setMuse(&ideas, -1, MuseMode::Quiet, "");
     ASSERT(inspector.ideaButton(2).height == 48.0f, "with room, an idea card has its full height");
-    inspector.setBounds(NUIRect(668.0f, 0.0f, PianoRollInspector::kWidth, 476.0f));
+    inspector.setBounds(NUIRect(668.0f, 42.0f, PianoRollInspector::kWidth, 434.0f)); // a 900x500 editor, under its toolbar
     ASSERT(inspector.ideaButton(2).bottom() + 26.0f <= 476.0f && inspector.ideaButton(0).height >= 28.0f, "in a low window three ideas and their key fit");
     inspector.setBounds(NUIRect(1000.0f, 40.0f, PianoRollInspector::kWidth, 700.0f));
 
