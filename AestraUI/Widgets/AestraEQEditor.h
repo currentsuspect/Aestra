@@ -12,6 +12,7 @@
 #include <array>
 #include <atomic>
 #include <chrono>
+#include <utility>
 #include <condition_variable>
 #include <memory>
 #include <mutex>
@@ -147,6 +148,7 @@ private:
     void drawNumericEditBox(NUIRenderer& renderer);
 
     void updateSpectrumSnapshot();
+    std::chrono::steady_clock::time_point m_lastFade{}; ///< when the collision display last faded
     void analyzerWorkerMain();
 
     NUIRect graphInnerBounds(const NUIRect& outer) const;

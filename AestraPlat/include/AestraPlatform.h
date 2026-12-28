@@ -238,6 +238,8 @@ public:
     virtual void setVSync(bool enabled) = 0;
     /** @brief True when the desktop shows whole pictures only, so presenting without vsync cannot tear. */
     virtual bool presentsWithoutTearing() const { return false; }
+    /** @brief How often the monitor the window is on shows a new picture, per second; 0 when it does not say. */
+    virtual int refreshRate() const { return 0; }
 
     /** @brief Retrieve the platform-specific window handle. */
     virtual void* getNativeHandle() const = 0;

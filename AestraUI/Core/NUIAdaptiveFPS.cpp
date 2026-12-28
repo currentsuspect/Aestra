@@ -270,8 +270,7 @@ void NUIAdaptiveFPS::updateTargetFPS(double deltaTime) {
     double targetFPS = m_config.fps30;
 
     if (shouldBoosted && canSustain60FPS()) {
-        // Boost to 60 FPS
-        targetFPS = m_config.fps60;
+        targetFPS = handsOn() ? handsOnRate() : m_config.fps60;
         m_framesSince60FPSChange = 0;
     } else if (m_idleTimer < m_config.idleTimeout && m_currentTargetFPS > m_config.fps30) {
         // Keep current FPS during grace period
@@ -287,8 +286,19 @@ void NUIAdaptiveFPS::updateTargetFPS(double deltaTime) {
     m_wasActive = shouldBoosted;
 }
 
+double NUIAdaptiveFPS::handsOnRate() {
+    if (!(m_displayRate > m_config.fps60) || m_displayRate > 1000.0) return m_config.fps60;
+    const auto fits = [this](int refreshes, double share) { return m_averageFrameTime <= share * refreshes / m_displayRate; };
+    // Room to spare before going faster than now, so a frame time on the edge does not switch back and forth.
+    int n = 1;
+    while (m_displayRate / n >= m_config.fps60 && !fits(n, n < m_refreshesPerFrame ? 0.5 : 0.7)) ++n;
+    m_refreshesPerFrame = n;
+    return std::max(m_config.fps60, m_displayRate / n);
+}
+
 void NUIAdaptiveFPS::smoothTransition(double targetFPS) {
-    // Lerp between current and target FPS for smooth transitions
+    // 5 % of the way per frame took two seconds from 30 to 60, each time the mouse was picked up again.
+    if (targetFPS > m_currentTargetFPS) m_currentTargetFPS = targetFPS;
     double diff = targetFPS - m_currentTargetFPS;
     
     // If difference is small enough, snap to target

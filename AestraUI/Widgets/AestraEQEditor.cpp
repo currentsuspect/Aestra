@@ -1321,6 +1321,8 @@ void AestraEQEditor::updateSpectrumSnapshot() {
             m_spectrumPeakMagnitudes[i] = std::max(m_spectrumMagnitudes[i], m_spectrumPeakMagnitudes[i] * peakHold);
         }
     }
+    const auto now = std::chrono::steady_clock::now();
+    const float sinceFade = std::chrono::duration<float>(now - std::exchange(m_lastFade, now)).count();
     std::array<float, 160> nextCollision{};
     bool collisionReady = false;
     {
@@ -1339,12 +1341,10 @@ void AestraEQEditor::updateSpectrumSnapshot() {
             const float tgt = nextCollision[i];
             m_collisionMagnitudes[i] = tgt >= cur ? cur + (tgt - cur) * rise : cur * hold + tgt * (1.0f - hold);
         }
-    } else if (m_analyzerCollisionEnabled) {
-        for (auto& v : m_collisionMagnitudes)
-            v *= 0.96f;
     } else {
+        const float fade = std::pow(m_analyzerCollisionEnabled ? 0.96f : 0.82f, std::min(sinceFade * 60.0f, 60.0f));
         for (auto& v : m_collisionMagnitudes)
-            v *= 0.82f;
+            v *= fade;
     }
 
     auto eq = std::dynamic_pointer_cast<Aestra::Audio::Plugins::AestraEQ>(m_instance);

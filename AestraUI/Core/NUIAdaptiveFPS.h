@@ -96,6 +96,15 @@ public:
      */
     const Config& getConfig() const { return m_config; }
 
+    /**
+     * @brief Pictures a second of the monitor (0: unknown).
+     *
+     * Under the hands Auto aims for this instead of fps60, or for a half, a third... of it when a frame takes too long,
+     * so every picture stays up equally long: 60 on a 165 Hz screen is shown for two refreshes, then three, and looks
+     * uneven. Never below fps60. Playback alone stays at fps60: a fast screen must not cost the audio its processor.
+     */
+    void setDisplayRate(double hz) { m_displayRate = hz; }
+
     // ========================================================================
     // Activity Tracking
     // ========================================================================
@@ -214,8 +223,10 @@ private:
      */
     void updateTargetFPS(double deltaTime);
 
+    double handsOnRate(); ///< fps60, or what the screen and the work per frame allow above it
+
     /**
-     * @brief Smooth transition between FPS targets
+     * @brief Up at once, so the first move is not a slow one; down smoothly.
      */
     void smoothTransition(double targetFPS);
 
@@ -254,6 +265,8 @@ private:
     // Performance tracking
     std::deque<double> m_frameTimeHistory;
     double m_averageFrameTime;
+    double m_displayRate = 0.0;
+    int m_refreshesPerFrame = 1;
     double m_actualFPS;
     int m_framesSince60FPSChange;
 

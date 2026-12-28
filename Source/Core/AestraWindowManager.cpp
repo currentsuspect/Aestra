@@ -1066,6 +1066,11 @@ void AestraWindowManager::beginFrame() {
 
     // Start FPS tracking
     if (m_adaptiveFPS) {
+        if (const int rate = m_window ? m_window->refreshRate() : 0; rate != m_displayRate) {
+            m_displayRate = rate;
+            m_adaptiveFPS->setDisplayRate(rate);
+            Log::info("Screen: " + std::to_string(rate) + " Hz");
+        }
         m_frameStart = m_adaptiveFPS->beginFrame();
     }
 

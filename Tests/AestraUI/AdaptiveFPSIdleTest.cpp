@@ -110,6 +110,35 @@ int main() {
         check(!playing.handsOn(), "playback alone does not");
     }
 
+    // Full speed from the first move, at the screen's own rate or an even part of it.
+    {
+        Fps still;
+        frame(still);
+        check(still.getCurrentTargetFPS() == 30.0, "an app nobody touches rests at 30");
+        still.signalActivity(Fps::ActivityType::MouseMove);
+        frame(still);
+        check(still.getCurrentTargetFPS() == 60.0, "the first move is at 60 already, not two seconds later");
+
+        const auto rateOf = [](double hz, std::chrono::milliseconds work, bool hands) {
+            Fps fps;
+            fps.setDisplayRate(hz);
+            for (int i = 0; i < 14; ++i) {
+                if (hands) fps.signalActivity(Fps::ActivityType::MouseDrag);
+                else fps.setAudioVisualizationActive(true);
+                const auto start = fps.beginFrame();
+                if (work.count() > 0) std::this_thread::sleep_for(work);
+                fps.endFrame(start, 0.0);
+            }
+            return std::round(fps.getCurrentTargetFPS() * 10.0) / 10.0;
+        };
+        check(rateOf(165.0, 0ms, true) == 165.0, "a fast frame runs at the full 165 Hz");
+        check(rateOf(165.0, 7ms, true) == 82.5, "a 7 ms frame runs at every second refresh");
+        check(rateOf(165.0, 14ms, true) == 60.0, "a slow one is where it was");
+        check(rateOf(165.0, 0ms, false) == 60.0, "playback alone stays at 60");
+        check(rateOf(60.0, 0ms, true) == 60.0 && rateOf(0.0, 0ms, true) == 60.0 && rateOf(59.0, 0ms, true) == 60.0,
+              "a 60 Hz screen, or one that does not say, changes nothing");
+    }
+
     if (g_failures == 0) {
         std::cout << "Adaptive FPS idle tests passed\n";
         return 0;

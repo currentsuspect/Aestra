@@ -470,6 +470,20 @@ void PlatformWindowWin32::setVSync(bool enabled) {
     }
 }
 
+int PlatformWindowWin32::refreshRate() const {
+    const HMONITOR monitor = MonitorFromWindow(m_hwnd, MONITOR_DEFAULTTONEAREST);
+    if (!monitor || monitor == m_refreshMonitor) return m_refreshRate; // asked every frame; the answer is slow to get
+    MONITORINFOEXW info{};
+    info.cbSize = sizeof(info);
+    DEVMODEW mode{};
+    mode.dmSize = sizeof(mode);
+    const bool known = GetMonitorInfoW(monitor, reinterpret_cast<MONITORINFO*>(&info)) &&
+                       EnumDisplaySettingsW(info.szDevice, ENUM_CURRENT_SETTINGS, &mode);
+    m_refreshRate = known && mode.dmDisplayFrequency > 1 ? static_cast<int>(mode.dmDisplayFrequency) : 0; // 0, 1: "default"
+    m_refreshMonitor = monitor;
+    return m_refreshRate;
+}
+
 void PlatformWindowWin32::setCursorVisible(bool visible) {
     assertWindowThread();
     // Always enforce cursor state, do not rely on cached m_cursorVisible
@@ -935,6 +949,10 @@ LRESULT PlatformWindowWin32::handleMessage(UINT msg, WPARAM wParam, LPARAM lPara
             m_focusCallback(false);
         }
         return 0;
+
+    case WM_DISPLAYCHANGE:
+        m_refreshMonitor = nullptr;
+        break;
 
     case WM_DPICHANGED: {
         float oldScale = m_dpiScale;

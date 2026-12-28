@@ -46,6 +46,7 @@ public:
     bool createGLContext() override;
     bool makeContextCurrent() override;
     void setVSync(bool enabled) override;
+    int refreshRate() const override;
 
     void* getNativeHandle() const override { return m_hwnd; }
     void* getNativeDisplayHandle() const override { return m_hdc; }
@@ -105,6 +106,8 @@ private:
     HWND m_hwnd;
     HDC m_hdc;
     HGLRC m_hglrc;
+    mutable HMONITOR m_refreshMonitor = nullptr; ///< the monitor m_refreshRate is of; null: ask again
+    mutable int m_refreshRate = 0;
 
     // Window state
     std::string m_title;
