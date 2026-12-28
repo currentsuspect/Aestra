@@ -139,6 +139,11 @@ Public Attributes</h2></td></tr>
 <tr class="memdesc:a0546b038b5f844c52be37fb4a2d631cc"><td class="mdescLeft">&#160;</td><td class="mdescRight">Plugin identifier used to recreate the instance.  <br /></td></tr>
 <tr class="memitem:a75762b4f0a2f0d05088ba110c5b2c5a5" id="r_a75762b4f0a2f0d05088ba110c5b2c5a5"><td class="memItemLeft" align="right" valign="top">std::vector&lt; uint8_t &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a75762b4f0a2f0d05088ba110c5b2c5a5">pluginState</a></td></tr>
 <tr class="memdesc:a75762b4f0a2f0d05088ba110c5b2c5a5"><td class="mdescLeft">&#160;</td><td class="mdescRight">Serialized plugin state blob.  <br /></td></tr>
+<tr class="memitem:a00087f5a448b264204f6ddaebb2cf39a" id="r_a00087f5a448b264204f6ddaebb2cf39a"><td class="memItemLeft" align="right" valign="top">std::vector&lt; uint8_t &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a00087f5a448b264204f6ddaebb2cf39a">lastGoodState</a></td></tr>
+<tr class="memdesc:a00087f5a448b264204f6ddaebb2cf39a"><td class="mdescLeft">&#160;</td><td class="mdescRight">What the running plugin last handed over to a save, and which plugin that was: what a save writes when it no longer answers (as <a class="el" href="../../d7/d17/classAestra_1_1Audio_1_1EffectChain.html">EffectChain</a>'s lastGoodPluginState).  <br /></td></tr>
+<tr class="memitem:ab590e373b891db99120691aebf4ed6dd" id="r_ab590e373b891db99120691aebf4ed6dd"><td class="memItemLeft" align="right" valign="top">std::weak_ptr&lt; <a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html">IPluginInstance</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ab590e373b891db99120691aebf4ed6dd">lastGoodFrom</a></td></tr>
+<tr class="memitem:a035ffd483ba728fd905e68e360478543" id="r_a035ffd483ba728fd905e68e360478543"><td class="memItemLeft" align="right" valign="top">uint64_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a035ffd483ba728fd905e68e360478543">lastGoodReading</a> {0}</td></tr>
+<tr class="memdesc:a035ffd483ba728fd905e68e360478543"><td class="mdescLeft">&#160;</td><td class="mdescRight">when it was read (nextPluginReading)  <br /></td></tr>
 <tr class="memitem:aeb618614284fbca9d6ab95691c13a2b2" id="r_aeb618614284fbca9d6ab95691c13a2b2"><td class="memItemLeft" align="right" valign="top">std::string&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aeb618614284fbca9d6ab95691c13a2b2">name</a></td></tr>
 <tr class="memdesc:aeb618614284fbca9d6ab95691c13a2b2"><td class="mdescLeft">&#160;</td><td class="mdescRight">User-facing unit name.  <br /></td></tr>
 <tr class="memitem:ad681cd279871f5ad0e788650355332a1" id="r_ad681cd279871f5ad0e788650355332a1"><td class="memItemLeft" align="right" valign="top">uint32_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ad681cd279871f5ad0e788650355332a1">color</a> {0x808080}</td></tr>
@@ -157,6 +162,8 @@ Public Attributes</h2></td></tr>
 <tr class="memdesc:a0b83f28cf8223c72dbc8431765e9ed57"><td class="mdescLeft">&#160;</td><td class="mdescRight">Associated audio clip path for clip-based units.  <br /></td></tr>
 <tr class="memitem:aa3962d851955c364cd04ab4b544d0314" id="r_aa3962d851955c364cd04ab4b544d0314"><td class="memItemLeft" align="right" valign="top">std::string&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aa3962d851955c364cd04ab4b544d0314">soundSet</a></td></tr>
 <tr class="memdesc:aa3962d851955c364cd04ab4b544d0314"><td class="mdescLeft">&#160;</td><td class="mdescRight">Name of the sound set (a library collection) this unit's sound arrows and drawer walk; empty walks the sound's own folder.  <br /></td></tr>
+<tr class="memitem:aed31f503a4ff191e52feadf734c9ab25" id="r_aed31f503a4ff191e52feadf734c9ab25"><td class="memItemLeft" align="right" valign="top">std::string&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aed31f503a4ff191e52feadf734c9ab25">soundFolder</a></td></tr>
+<tr class="memdesc:aed31f503a4ff191e52feadf734c9ab25"><td class="mdescLeft">&#160;</td><td class="mdescRight">A folder of sounds (a kit) loaded into this unit with "Browse a folder": its arrows and drawer walk every sound in it, nested folders included.  <br /></td></tr>
 <tr class="memitem:a87e782203337dddc0cb59af8853562c6" id="r_a87e782203337dddc0cb59af8853562c6"><td class="memItemLeft" align="right" valign="top">double&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a87e782203337dddc0cb59af8853562c6">audioDurationSeconds</a> {0.0}</td></tr>
 <tr class="memdesc:a87e782203337dddc0cb59af8853562c6"><td class="mdescLeft">&#160;</td><td class="mdescRight">Cached clip duration for audio-style units.  <br /></td></tr>
 <tr class="memitem:ae9337cecc44d6d56045db98fd922a262" id="r_ae9337cecc44d6d56045db98fd922a262"><td class="memItemLeft" align="right" valign="top">std::vector&lt; float &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ae9337cecc44d6d56045db98fd922a262">audioPreviewWaveform</a></td></tr>
@@ -203,9 +210,9 @@ Public Attributes</h2></td></tr>
 <p>Does this unit move with the global transpose and key changes? </p>
 <p>Drum and audio units do not by default. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00165">165</a> of file <a class="el" href="../../d7/d9b/UnitManager_8h_source.html">UnitManager.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00175">175</a> of file <a class="el" href="../../d7/d9b/UnitManager_8h_source.html">UnitManager.h</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00163">followsKeyOverride</a>, and <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00155">type</a>.</p>
+<p class="reference">References <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00173">followsKeyOverride</a>, and <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00165">type</a>.</p>
 
 </div>
 </div>
@@ -368,9 +375,9 @@ Public Attributes</h2></td></tr>
 
 <p>Associated audio clip path for clip-based units. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00137">137</a> of file <a class="el" href="../../d7/d9b/UnitManager_8h_source.html">UnitManager.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00142">142</a> of file <a class="el" href="../../d7/d9b/UnitManager_8h_source.html">UnitManager.h</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d3/d38/ArsenalRowLanes_8h_source.html#l00056">Aestra::ArsenalRowLanes::draw()</a>, <a class="el" href="../../d0/dd4/LoadSampleCommand_8h_source.html#l00036">Aestra::Audio::LoadSampleCommand::execute()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00928">Aestra::Audio::UnitManager::loadFromJSON()</a>, and <a class="el" href="../../d3/d38/ArsenalRowLanes_8h_source.html#l00180">Aestra::ArsenalRowLanes::onKey()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../d3/d38/ArsenalRowLanes_8h_source.html#l00057">Aestra::ArsenalRowLanes::draw()</a>, <a class="el" href="../../d0/dd4/LoadSampleCommand_8h_source.html#l00073">Aestra::Audio::LoadSampleCommand::execute()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l01013">Aestra::Audio::UnitManager::loadFromJSON()</a>, and <a class="el" href="../../d3/d38/ArsenalRowLanes_8h_source.html#l00181">Aestra::ArsenalRowLanes::onKey()</a>.</p>
 
 </div>
 </div>
@@ -388,9 +395,9 @@ Public Attributes</h2></td></tr>
 
 <p>Cached clip duration for audio-style units. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00144">144</a> of file <a class="el" href="../../d7/d9b/UnitManager_8h_source.html">UnitManager.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00154">154</a> of file <a class="el" href="../../d7/d9b/UnitManager_8h_source.html">UnitManager.h</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00928">Aestra::Audio::UnitManager::loadFromJSON()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../d0/dd4/LoadSampleCommand_8h_source.html#l00032">Aestra::Audio::LoadSampleCommand::capturePrevious()</a>, and <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l01013">Aestra::Audio::UnitManager::loadFromJSON()</a>.</p>
 
 </div>
 </div>
@@ -408,7 +415,9 @@ Public Attributes</h2></td></tr>
 
 <p>Lightweight preview waveform bins for Arsenal rendering. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00146">146</a> of file <a class="el" href="../../d7/d9b/UnitManager_8h_source.html">UnitManager.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00156">156</a> of file <a class="el" href="../../d7/d9b/UnitManager_8h_source.html">UnitManager.h</a>.</p>
+
+<p class="reference">Referenced by <a class="el" href="../../d0/dd4/LoadSampleCommand_8h_source.html#l00032">Aestra::Audio::LoadSampleCommand::capturePrevious()</a>.</p>
 
 </div>
 </div>
@@ -429,7 +438,7 @@ Public Attributes</h2></td></tr>
 
 <p class="definition">Definition at line <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00112">112</a> of file <a class="el" href="../../d7/d9b/UnitManager_8h_source.html">UnitManager.h</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00114">getBridgeMode()</a>, and <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00928">Aestra::Audio::UnitManager::loadFromJSON()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00114">getBridgeMode()</a>, and <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l01013">Aestra::Audio::UnitManager::loadFromJSON()</a>.</p>
 
 </div>
 </div>
@@ -447,9 +456,9 @@ Public Attributes</h2></td></tr>
 
 <p>Accent color used by Arsenal and related UI. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00125">125</a> of file <a class="el" href="../../d7/d9b/UnitManager_8h_source.html">UnitManager.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00130">130</a> of file <a class="el" href="../../d7/d9b/UnitManager_8h_source.html">UnitManager.h</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00928">Aestra::Audio::UnitManager::loadFromJSON()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l01013">Aestra::Audio::UnitManager::loadFromJSON()</a>.</p>
 
 </div>
 </div>
@@ -467,9 +476,9 @@ Public Attributes</h2></td></tr>
 
 <p>Default pattern associated with this unit for Piano Roll editing. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00157">157</a> of file <a class="el" href="../../d7/d9b/UnitManager_8h_source.html">UnitManager.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00167">167</a> of file <a class="el" href="../../d7/d9b/UnitManager_8h_source.html">UnitManager.h</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00928">Aestra::Audio::UnitManager::loadFromJSON()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l01013">Aestra::Audio::UnitManager::loadFromJSON()</a>.</p>
 
 </div>
 </div>
@@ -489,7 +498,7 @@ Public Attributes</h2></td></tr>
 
 <p class="definition">Definition at line <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00080">80</a> of file <a class="el" href="../../d7/d9b/UnitManager_8h_source.html">UnitManager.h</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d0/dd4/LoadSampleCommand_8h_source.html#l00036">Aestra::Audio::LoadSampleCommand::execute()</a>, and <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00928">Aestra::Audio::UnitManager::loadFromJSON()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../d0/dd4/LoadSampleCommand_8h_source.html#l00073">Aestra::Audio::LoadSampleCommand::execute()</a>, and <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l01013">Aestra::Audio::UnitManager::loadFromJSON()</a>.</p>
 
 </div>
 </div>
@@ -508,9 +517,9 @@ Public Attributes</h2></td></tr>
 <p>The user's "follows key" switch (FD-76); unset = the default for the unit's type. </p>
 <p>UI thread only. Playback reads the published <a class="el" href="../../d4/dfb/structAestra_1_1Audio_1_1PlaybackHarmony.html" title="What playback needs of the project key (FD-76): the transpose, and the units it applies to.">PlaybackHarmony</a> instead (<a class="el" href="../../d4/d49/classAestra_1_1Audio_1_1UnitManager.html#a22c64b6d8114fbf78cb081b811e855b4" title="The transpose and the units that follow it, for playback.">UnitManager::playbackHarmony</a>). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00163">163</a> of file <a class="el" href="../../d7/d9b/UnitManager_8h_source.html">UnitManager.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00173">173</a> of file <a class="el" href="../../d7/d9b/UnitManager_8h_source.html">UnitManager.h</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00165">followsKey()</a>, and <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00928">Aestra::Audio::UnitManager::loadFromJSON()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00175">followsKey()</a>, and <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l01013">Aestra::Audio::UnitManager::loadFromJSON()</a>.</p>
 
 </div>
 </div>
@@ -528,9 +537,9 @@ Public Attributes</h2></td></tr>
 
 <p>Linear output gain applied at the unit's mix point (1 = unity). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00127">127</a> of file <a class="el" href="../../d7/d9b/UnitManager_8h_source.html">UnitManager.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00132">132</a> of file <a class="el" href="../../d7/d9b/UnitManager_8h_source.html">UnitManager.h</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d9/de9/SetUnitGainCommand_8h_source.html#l00020">Aestra::Audio::SetUnitGainCommand::execute()</a>, and <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00928">Aestra::Audio::UnitManager::loadFromJSON()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../d9/de9/SetUnitGainCommand_8h_source.html#l00020">Aestra::Audio::SetUnitGainCommand::execute()</a>, and <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l01013">Aestra::Audio::UnitManager::loadFromJSON()</a>.</p>
 
 </div>
 </div>
@@ -548,9 +557,9 @@ Public Attributes</h2></td></tr>
 
 <p>High-level group classification used by the Arsenal UI. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00148">148</a> of file <a class="el" href="../../d7/d9b/UnitManager_8h_source.html">UnitManager.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00158">158</a> of file <a class="el" href="../../d7/d9b/UnitManager_8h_source.html">UnitManager.h</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00928">Aestra::Audio::UnitManager::loadFromJSON()</a>, and <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00772">Aestra::Audio::UnitManager::setUnitGroup()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../d0/dd4/LoadSampleCommand_8h_source.html#l00032">Aestra::Audio::LoadSampleCommand::capturePrevious()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l01013">Aestra::Audio::UnitManager::loadFromJSON()</a>, and <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00806">Aestra::Audio::UnitManager::setUnitGroup()</a>.</p>
 
 </div>
 </div>
@@ -570,7 +579,7 @@ Public Attributes</h2></td></tr>
 
 <p class="definition">Definition at line <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00078">78</a> of file <a class="el" href="../../d7/d9b/UnitManager_8h_source.html">UnitManager.h</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00928">Aestra::Audio::UnitManager::loadFromJSON()</a>, and <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00493">Aestra::Audio::UnitManager::restoreUnit()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l01013">Aestra::Audio::UnitManager::loadFromJSON()</a>, and <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00521">Aestra::Audio::UnitManager::restoreUnit()</a>.</p>
 
 </div>
 </div>
@@ -588,9 +597,9 @@ Public Attributes</h2></td></tr>
 
 <p>Whether the unit is armed for editing or recording. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00133">133</a> of file <a class="el" href="../../d7/d9b/UnitManager_8h_source.html">UnitManager.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00138">138</a> of file <a class="el" href="../../d7/d9b/UnitManager_8h_source.html">UnitManager.h</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00928">Aestra::Audio::UnitManager::loadFromJSON()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l01013">Aestra::Audio::UnitManager::loadFromJSON()</a>.</p>
 
 </div>
 </div>
@@ -608,9 +617,9 @@ Public Attributes</h2></td></tr>
 
 <p>Whether the unit is enabled in the UI layer. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00135">135</a> of file <a class="el" href="../../d7/d9b/UnitManager_8h_source.html">UnitManager.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00140">140</a> of file <a class="el" href="../../d7/d9b/UnitManager_8h_source.html">UnitManager.h</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d0/dd4/LoadSampleCommand_8h_source.html#l00036">Aestra::Audio::LoadSampleCommand::execute()</a>, and <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00928">Aestra::Audio::UnitManager::loadFromJSON()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../d0/dd4/LoadSampleCommand_8h_source.html#l00073">Aestra::Audio::LoadSampleCommand::execute()</a>, and <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l01013">Aestra::Audio::UnitManager::loadFromJSON()</a>.</p>
 
 </div>
 </div>
@@ -628,9 +637,9 @@ Public Attributes</h2></td></tr>
 
 <p>Whether the unit is muted. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00129">129</a> of file <a class="el" href="../../d7/d9b/UnitManager_8h_source.html">UnitManager.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00134">134</a> of file <a class="el" href="../../d7/d9b/UnitManager_8h_source.html">UnitManager.h</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../dd/d6d/SetUnitMuteCommand_8h_source.html#l00020">Aestra::Audio::SetUnitMuteCommand::execute()</a>, and <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00928">Aestra::Audio::UnitManager::loadFromJSON()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../dd/d6d/SetUnitMuteCommand_8h_source.html#l00020">Aestra::Audio::SetUnitMuteCommand::execute()</a>, and <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l01013">Aestra::Audio::UnitManager::loadFromJSON()</a>.</p>
 
 </div>
 </div>
@@ -648,9 +657,86 @@ Public Attributes</h2></td></tr>
 
 <p>Whether the unit is soloed. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00131">131</a> of file <a class="el" href="../../d7/d9b/UnitManager_8h_source.html">UnitManager.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00136">136</a> of file <a class="el" href="../../d7/d9b/UnitManager_8h_source.html">UnitManager.h</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d7/d9b/SetUnitSoloCommand_8h_source.html#l00020">Aestra::Audio::SetUnitSoloCommand::execute()</a>, and <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00928">Aestra::Audio::UnitManager::loadFromJSON()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../d7/d9b/SetUnitSoloCommand_8h_source.html#l00020">Aestra::Audio::SetUnitSoloCommand::execute()</a>, and <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l01013">Aestra::Audio::UnitManager::loadFromJSON()</a>.</p>
+
+</div>
+</div>
+<a id="ab590e373b891db99120691aebf4ed6dd" name="ab590e373b891db99120691aebf4ed6dd"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ab590e373b891db99120691aebf4ed6dd">&#9670;&#160;</a></span>lastGoodFrom</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">std::weak_ptr&lt;<a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html">IPluginInstance</a>&gt; Aestra::Audio::UnitInfo::lastGoodFrom</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel mutable">mutable</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00124">124</a> of file <a class="el" href="../../d7/d9b/UnitManager_8h_source.html">UnitManager.h</a>.</p>
+
+</div>
+</div>
+<a id="a035ffd483ba728fd905e68e360478543" name="a035ffd483ba728fd905e68e360478543"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a035ffd483ba728fd905e68e360478543">&#9670;&#160;</a></span>lastGoodReading</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">uint64_t Aestra::Audio::UnitInfo::lastGoodReading {0}</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel mutable">mutable</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>when it was read (nextPluginReading) </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00125">125</a> of file <a class="el" href="../../d7/d9b/UnitManager_8h_source.html">UnitManager.h</a>.</p>
+
+</div>
+</div>
+<a id="a00087f5a448b264204f6ddaebb2cf39a" name="a00087f5a448b264204f6ddaebb2cf39a"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a00087f5a448b264204f6ddaebb2cf39a">&#9670;&#160;</a></span>lastGoodState</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">std::vector&lt;uint8_t&gt; Aestra::Audio::UnitInfo::lastGoodState</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel mutable">mutable</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>What the running plugin last handed over to a save, and which plugin that was: what a save writes when it no longer answers (as <a class="el" href="../../d7/d17/classAestra_1_1Audio_1_1EffectChain.html">EffectChain</a>'s lastGoodPluginState). </p>
+<p>Not part of the song. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00123">123</a> of file <a class="el" href="../../d7/d9b/UnitManager_8h_source.html">UnitManager.h</a>.</p>
 
 </div>
 </div>
@@ -670,7 +756,7 @@ Public Attributes</h2></td></tr>
 
 <p class="definition">Definition at line <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00092">92</a> of file <a class="el" href="../../d7/d9b/UnitManager_8h_source.html">UnitManager.h</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00928">Aestra::Audio::UnitManager::loadFromJSON()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l01013">Aestra::Audio::UnitManager::loadFromJSON()</a>.</p>
 
 </div>
 </div>
@@ -688,9 +774,9 @@ Public Attributes</h2></td></tr>
 
 <p>User-facing unit name. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00123">123</a> of file <a class="el" href="../../d7/d9b/UnitManager_8h_source.html">UnitManager.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00128">128</a> of file <a class="el" href="../../d7/d9b/UnitManager_8h_source.html">UnitManager.h</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d0/dd4/LoadSampleCommand_8h_source.html#l00036">Aestra::Audio::LoadSampleCommand::execute()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00928">Aestra::Audio::UnitManager::loadFromJSON()</a>, and <a class="el" href="../../d5/d6d/RoleBus_8h_source.html#l00104">Aestra::Audio::planRoleBus()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../d0/dd4/LoadSampleCommand_8h_source.html#l00073">Aestra::Audio::LoadSampleCommand::execute()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l01013">Aestra::Audio::UnitManager::loadFromJSON()</a>, and <a class="el" href="../../d5/d6d/RoleBus_8h_source.html#l00104">Aestra::Audio::planRoleBus()</a>.</p>
 
 </div>
 </div>
@@ -710,7 +796,7 @@ Public Attributes</h2></td></tr>
 
 <p class="definition">Definition at line <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00116">116</a> of file <a class="el" href="../../d7/d9b/UnitManager_8h_source.html">UnitManager.h</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00824">Aestra::Audio::UnitManager::captureUnitPluginState()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00928">Aestra::Audio::UnitManager::loadFromJSON()</a>, and <a class="el" href="../../d3/d09/PatternPlaybackEngine_8cpp_source.html#l00250">Aestra::Audio::PatternPlaybackEngine::refillWindow()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../d0/dd4/LoadSampleCommand_8h_source.html#l00032">Aestra::Audio::LoadSampleCommand::capturePrevious()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00874">Aestra::Audio::UnitManager::captureUnitPluginState()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l01013">Aestra::Audio::UnitManager::loadFromJSON()</a>, and <a class="el" href="../../d3/d09/PatternPlaybackEngine_8cpp_source.html#l00248">Aestra::Audio::PatternPlaybackEngine::refillWindow()</a>.</p>
 
 </div>
 </div>
@@ -730,7 +816,7 @@ Public Attributes</h2></td></tr>
 
 <p class="definition">Definition at line <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00118">118</a> of file <a class="el" href="../../d7/d9b/UnitManager_8h_source.html">UnitManager.h</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00928">Aestra::Audio::UnitManager::loadFromJSON()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../d0/dd4/LoadSampleCommand_8h_source.html#l00032">Aestra::Audio::LoadSampleCommand::capturePrevious()</a>, and <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l01013">Aestra::Audio::UnitManager::loadFromJSON()</a>.</p>
 
 </div>
 </div>
@@ -750,7 +836,7 @@ Public Attributes</h2></td></tr>
 
 <p class="definition">Definition at line <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00120">120</a> of file <a class="el" href="../../d7/d9b/UnitManager_8h_source.html">UnitManager.h</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00928">Aestra::Audio::UnitManager::loadFromJSON()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l01013">Aestra::Audio::UnitManager::loadFromJSON()</a>.</p>
 
 </div>
 </div>
@@ -769,9 +855,9 @@ Public Attributes</h2></td></tr>
 <p>What this sound is in the song (<a class="el" href="../../dd/dd4/MusicalRole_8h.html" title="What a sound, track or channel IS in the song: the shared piece of project understanding.">MusicalRole.h</a>): the user's choice, else what its name says, else unknown. </p>
 <p>UI thread only; the audio thread never reads it. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00153">153</a> of file <a class="el" href="../../d7/d9b/UnitManager_8h_source.html">UnitManager.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00163">163</a> of file <a class="el" href="../../d7/d9b/UnitManager_8h_source.html">UnitManager.h</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00928">Aestra::Audio::UnitManager::loadFromJSON()</a>, <a class="el" href="../../d5/d6d/RoleBus_8h_source.html#l00104">Aestra::Audio::planRoleBus()</a>, and <a class="el" href="../../d5/d6d/RoleBus_8h_source.html#l00071">Aestra::Audio::role_bus_detail::soundsPerChannel()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l01013">Aestra::Audio::UnitManager::loadFromJSON()</a>, <a class="el" href="../../d5/d6d/RoleBus_8h_source.html#l00104">Aestra::Audio::planRoleBus()</a>, and <a class="el" href="../../d5/d6d/RoleBus_8h_source.html#l00071">Aestra::Audio::role_bus_detail::soundsPerChannel()</a>.</p>
 
 </div>
 </div>
@@ -792,7 +878,28 @@ Public Attributes</h2></td></tr>
 
 <p class="definition">Definition at line <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00099">99</a> of file <a class="el" href="../../d7/d9b/UnitManager_8h_source.html">UnitManager.h</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00928">Aestra::Audio::UnitManager::loadFromJSON()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l01013">Aestra::Audio::UnitManager::loadFromJSON()</a>.</p>
+
+</div>
+</div>
+<a id="aed31f503a4ff191e52feadf734c9ab25" name="aed31f503a4ff191e52feadf734c9ab25"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aed31f503a4ff191e52feadf734c9ab25">&#9670;&#160;</a></span>soundFolder</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">std::string Aestra::Audio::UnitInfo::soundFolder</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>A folder of sounds (a kit) loaded into this unit with "Browse a folder": its arrows and drawer walk every sound in it, nested folders included. </p>
+<p>Empty: the sound's own folder. A sound set, when chosen, is walked instead. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00152">152</a> of file <a class="el" href="../../d7/d9b/UnitManager_8h_source.html">UnitManager.h</a>.</p>
+
+<p class="reference">Referenced by <a class="el" href="../../d0/dd4/LoadSampleCommand_8h_source.html#l00032">Aestra::Audio::LoadSampleCommand::capturePrevious()</a>, and <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l01013">Aestra::Audio::UnitManager::loadFromJSON()</a>.</p>
 
 </div>
 </div>
@@ -811,9 +918,9 @@ Public Attributes</h2></td></tr>
 <p>Name of the sound set (a library collection) this unit's sound arrows and drawer walk; empty walks the sound's own folder. </p>
 <p>A reference by name: the set lives in the user's library, not in the project (V81-AR2). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00142">142</a> of file <a class="el" href="../../d7/d9b/UnitManager_8h_source.html">UnitManager.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00147">147</a> of file <a class="el" href="../../d7/d9b/UnitManager_8h_source.html">UnitManager.h</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00928">Aestra::Audio::UnitManager::loadFromJSON()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../d0/dd4/LoadSampleCommand_8h_source.html#l00032">Aestra::Audio::LoadSampleCommand::capturePrevious()</a>, and <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l01013">Aestra::Audio::UnitManager::loadFromJSON()</a>.</p>
 
 </div>
 </div>
@@ -833,7 +940,7 @@ Public Attributes</h2></td></tr>
 
 <p class="definition">Definition at line <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00090">90</a> of file <a class="el" href="../../d7/d9b/UnitManager_8h_source.html">UnitManager.h</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00928">Aestra::Audio::UnitManager::loadFromJSON()</a>, <a class="el" href="../../d5/d6d/RoleBus_8h_source.html#l00104">Aestra::Audio::planRoleBus()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00600">Aestra::Audio::UnitManager::resetMixerChannel()</a>, and <a class="el" href="../../d5/d6d/RoleBus_8h_source.html#l00071">Aestra::Audio::role_bus_detail::soundsPerChannel()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l01013">Aestra::Audio::UnitManager::loadFromJSON()</a>, <a class="el" href="../../d5/d6d/RoleBus_8h_source.html#l00104">Aestra::Audio::planRoleBus()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00632">Aestra::Audio::UnitManager::resetMixerChannel()</a>, and <a class="el" href="../../d5/d6d/RoleBus_8h_source.html#l00071">Aestra::Audio::role_bus_detail::soundsPerChannel()</a>.</p>
 
 </div>
 </div>
@@ -854,7 +961,7 @@ Public Attributes</h2></td></tr>
 
 <p class="definition">Definition at line <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00088">88</a> of file <a class="el" href="../../d7/d9b/UnitManager_8h_source.html">UnitManager.h</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00101">getRouteMode()</a>, and <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00928">Aestra::Audio::UnitManager::loadFromJSON()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00101">getRouteMode()</a>, and <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l01013">Aestra::Audio::UnitManager::loadFromJSON()</a>.</p>
 
 </div>
 </div>
@@ -872,9 +979,9 @@ Public Attributes</h2></td></tr>
 
 <p>Unit content type used to select sequencing and editing behavior. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00155">155</a> of file <a class="el" href="../../d7/d9b/UnitManager_8h_source.html">UnitManager.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00165">165</a> of file <a class="el" href="../../d7/d9b/UnitManager_8h_source.html">UnitManager.h</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00165">followsKey()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00928">Aestra::Audio::UnitManager::loadFromJSON()</a>, and <a class="el" href="../../d3/d09/PatternPlaybackEngine_8cpp_source.html#l00250">Aestra::Audio::PatternPlaybackEngine::refillWindow()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../d0/dd4/LoadSampleCommand_8h_source.html#l00032">Aestra::Audio::LoadSampleCommand::capturePrevious()</a>, <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00175">followsKey()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l01013">Aestra::Audio::UnitManager::loadFromJSON()</a>, and <a class="el" href="../../d3/d09/PatternPlaybackEngine_8cpp_source.html#l00248">Aestra::Audio::PatternPlaybackEngine::refillWindow()</a>.</p>
 
 </div>
 </div>

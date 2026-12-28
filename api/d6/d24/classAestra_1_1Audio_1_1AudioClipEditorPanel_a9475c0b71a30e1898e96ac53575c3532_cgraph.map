@@ -1,0 +1,6 @@
+<map id="Aestra::Audio::AudioClipEditorPanel::buildClipMenu" name="Aestra::Audio::AudioClipEditorPanel::buildClipMenu">
+<area shape="rect" id="Node000001" title="The Clip menu as it opens now (Reverse, Denoise, Normalize, Commit, Fit to bars, Mute,..." alt="" coords="5,29,201,74"/>
+<area shape="poly" id="edge1_Node000001_Node000001" title=" " alt="" coords="59,28,57,19,65,10,80,5,103,3,128,5,145,14,139,14,127,10,103,8,81,10,68,15,62,21,64,30"/>
+<area shape="rect" id="Node000002" href="$d7/d56/structAestra_1_1Audio_1_1ClipEdits.html#a75714600a82dab3bed3d9d497cc6ec89" title="Defaults for a newly created audio clip." alt="" coords="249,29,422,74"/>
+<area shape="poly" id="edge2_Node000001_Node000002" title=" " alt="" coords="201,49,236,51,231,52,201,54"/>
+</map>

@@ -1,0 +1,13 @@
+<map id="Aestra::FilePicking::Entry" name="Aestra::FilePicking::Entry">
+<area shape="rect" id="Node000001" title=" " alt="" coords="138,222,280,267"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="31,99,118,127"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="84,139,98,169,118,196,152,221,147,222,114,200,94,172,82,144"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="5,5,144,50"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="75,63,77,99,72,98,74,68"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="142,99,191,127"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="168,140,172,169,179,197,193,222,188,221,174,199,166,170,165,145"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="215,99,289,127"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="245,140,218,224,214,221,241,143"/>
+<area shape="rect" id="Node000006" title=" " alt="" coords="313,99,364,127"/>
+<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="329,140,313,172,291,200,258,224,256,219,287,196,309,169,325,143"/>
+</map>

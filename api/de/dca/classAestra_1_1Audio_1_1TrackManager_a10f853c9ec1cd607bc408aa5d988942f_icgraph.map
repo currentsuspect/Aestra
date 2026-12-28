@@ -1,11 +1,37 @@
 <map id="Aestra::Audio::TrackManager::markModified" name="Aestra::Audio::TrackManager::markModified">
-<area shape="rect" id="Node000001" title="Mark the project as modified." alt="" coords="533,75,740,119"/>
-<area shape="rect" id="Node000002" href="$d7/d53/classAestra_1_1SamplerEditHistory.html#a137146fec682b192ad25c2e595886c56" title="A gesture ended. Returns true when an undo step was recorded." alt="" coords="283,5,480,50"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="535,70,466,53,466,48,540,70"/>
-<area shape="rect" id="Node000003" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#acb294c03eb11bcff3fb70166a307b235" title="Construct a track manager and wire its internal playback helpers." alt="" coords="278,75,485,119"/>
-<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="515,97,486,100,485,94,520,97"/>
-<area shape="rect" id="Node000004" href="$db/d60/classAestraContent.html#aed558a22c847ceabbb595488549504f3" title="AestraContentPresets.cpp: the preset bar&#39;s track name and undo (FD&#45;72)." alt="" coords="286,144,476,189"/>
-<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="540,123,467,146,466,141,535,124"/>
-<area shape="rect" id="Node000005" href="$db/d60/classAestraContent.html#aafd24063f0e73f1b8b5f977dbcbd7894" title="the plugin editors&#39; shared mode, from the store" alt="" coords="5,152,230,180"/>
-<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="268,166,230,169,230,164,273,166"/>
+<area shape="rect" id="Node000001" title="Mark the project as modified." alt="" coords="547,439,754,483"/>
+<area shape="rect" id="Node000002" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#a08ac8fbac914dbab6fc60ca7c8fc58a7" title="Add a channel while restoring a persisted stable identity." alt="" coords="285,23,492,67"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="638,423,620,361,592,280,551,194,526,154,497,116,469,90,440,71,438,65,472,86,501,113,530,151,555,192,597,278,626,359,643,424"/>
+<area shape="rect" id="Node000004" href="$de/da6/classAestra_1_1Audio_1_1SetAudioPiecesCommand.html#acdab37f0b437e0a2590503e923e3fc7d" title="Write list onto the pattern and have the engine pick it up. False when the pattern is not audio." alt="" coords="280,127,496,171"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="636,423,618,371,589,307,549,242,525,212,497,186,482,175,481,169,501,182,529,208,553,238,594,304,623,369,642,424"/>
+<area shape="rect" id="Node000008" href="$d7/d53/classAestra_1_1SamplerEditHistory.html#a137146fec682b192ad25c2e595886c56" title="A gesture ended. Returns true when an undo step was recorded." alt="" coords="290,196,487,241"/>
+<area shape="poly" id="edge7_Node000001_Node000008" title=" " alt="" coords="630,425,608,387,579,340,541,295,497,255,480,244,479,239,501,251,545,291,583,337,613,384,635,426"/>
+<area shape="rect" id="Node000009" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#aebb19e7ac738361bcb91630e344609d1" title="Remove a channel without destroying it, handing back ownership." alt="" coords="285,265,492,310"/>
+<area shape="poly" id="edge8_Node000001_Node000009" title=" " alt="" coords="618,427,565,375,533,348,498,325,475,313,474,308,500,320,536,344,569,371,623,427"/>
+<area shape="rect" id="Node000010" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#a1647f42648f8e59ee6155ea8e2ae6615" title="Live clip move whose comp range follows it to the new lane (TrackManager.cpp). True when the comp cha..." alt="" coords="285,335,492,379"/>
+<area shape="poly" id="edge9_Node000001_Node000010" title=" " alt="" coords="588,432,498,394,466,382,465,377,500,389,593,431"/>
+<area shape="rect" id="Node000011" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#a991e5f90ac0f474f692c92bf9447aa91" title="Put a detached channel back where it came from." alt="" coords="285,404,492,449"/>
+<area shape="poly" id="edge10_Node000001_Node000011" title=" " alt="" coords="529,446,493,443,492,437,534,444"/>
+<area shape="rect" id="Node000012" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#a9a8256dec957cc8340b4318255479f91" title="Remove the last added channel (for undo of addChannel)." alt="" coords="285,473,492,518"/>
+<area shape="poly" id="edge11_Node000001_Node000012" title=" " alt="" coords="529,478,493,484,491,479,534,476"/>
+<area shape="rect" id="Node000013" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#a4d54a269442ca4263c5bed22e8d0ef64" title="Route an audio source pattern independently from Playlist placement." alt="" coords="278,543,499,587"/>
+<area shape="poly" id="edge12_Node000001_Node000013" title=" " alt="" coords="588,492,500,533,467,545,465,540,498,528,592,489"/>
+<area shape="rect" id="Node000014" href="$de/d34/namespaceAestra_1_1Audio_1_1ClipTools.html#af181bace1b93939630dfdb05793ea521" title="Slip a clip as one undo step. False when nothing moved." alt="" coords="301,612,476,657"/>
+<area shape="poly" id="edge13_Node000001_Node000014" title=" " alt="" coords="623,494,569,551,536,578,500,602,476,614,474,609,498,597,533,574,565,547,618,497"/>
+<area shape="rect" id="Node000015" href="$de/d34/namespaceAestra_1_1Audio_1_1ClipTools.html#a06fbe695c202b729ac7153b0406bf2f5" title="Stretch an audio clip by one of its ends. False when nothing changed, or it is not audio." alt="" coords="301,681,476,726"/>
+<area shape="poly" id="edge14_Node000001_Node000015" title=" " alt="" coords="635,495,613,538,583,585,545,631,501,671,477,685,475,680,497,667,541,627,579,582,608,535,631,498"/>
+<area shape="rect" id="Node000016" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#acb294c03eb11bcff3fb70166a307b235" title="Construct a track manager and wire its internal playback helpers." alt="" coords="285,751,492,795"/>
+<area shape="poly" id="edge15_Node000001_Node000016" title=" " alt="" coords="641,496,623,553,594,618,553,684,529,714,501,740,483,752,480,748,497,736,525,710,549,680,589,615,618,551,637,500"/>
+<area shape="rect" id="Node000017" href="$db/d60/classAestraContent.html#aed558a22c847ceabbb595488549504f3" title="AestraContentPresets.cpp: the preset bar&#39;s track name and undo (FD&#45;72)." alt="" coords="293,820,484,865"/>
+<area shape="poly" id="edge16_Node000001_Node000017" title=" " alt="" coords="645,497,631,566,604,649,585,693,562,735,534,775,501,810,483,822,481,817,497,806,530,771,557,732,580,690,599,647,626,564,642,501"/>
+<area shape="rect" id="Node000003" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#ac8c006cf1d67aea3a2fdb1ca5e309f0c" title="Add a new channel." alt="" coords="14,5,221,50"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="267,39,223,37,220,32,271,36"/>
+<area shape="rect" id="Node000005" href="$de/da6/classAestra_1_1Audio_1_1SetAudioPiecesCommand.html#a15d695c7cc76796b5658ddff1c02115b" title="Execute the command (first time)." alt="" coords="9,75,226,119"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="263,127,228,120,225,115,267,124"/>
+<area shape="rect" id="Node000006" href="$de/da6/classAestra_1_1Audio_1_1SetAudioPiecesCommand.html#ae9d19b078712f560ec7e25fe35360456" title="Redo the command (must be explicitly implemented) Implementers should consider: is redo() exactly exe..." alt="" coords="9,144,226,189"/>
+<area shape="poly" id="edge5_Node000004_Node000006" title=" " alt="" coords="263,159,228,162,225,157,267,155"/>
+<area shape="rect" id="Node000007" href="$de/da6/classAestra_1_1Audio_1_1SetAudioPiecesCommand.html#acfbe92f72d50c507d3298904560544c5" title="Undo the command." alt="" coords="9,213,226,258"/>
+<area shape="poly" id="edge6_Node000004_Node000007" title=" " alt="" coords="297,178,279,186,231,204,195,215,192,211,229,198,277,181,301,175"/>
+<area shape="rect" id="Node000018" href="$db/d60/classAestraContent.html#aafd24063f0e73f1b8b5f977dbcbd7894" title="the plugin editors&#39; shared mode, from the store" alt="" coords="5,828,230,856"/>
+<area shape="poly" id="edge17_Node000017_Node000018" title=" " alt="" coords="275,843,230,845,230,840,281,842"/>
 </map>

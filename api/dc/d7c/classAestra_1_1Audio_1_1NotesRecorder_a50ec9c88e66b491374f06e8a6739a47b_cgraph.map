@@ -1,0 +1,11 @@
+<map id="Aestra::Audio::NotesRecorder::update" name="Aestra::Audio::NotesRecorder::update">
+<area shape="rect" id="Node000001" title="The notes of a take that has just ended (possibly none), or nothing." alt="" coords="5,96,218,141"/>
+<area shape="rect" id="Node000002" href="$da/dd8/classAestra_1_1Audio_1_1LiveNoteStamps.html#aba58f1e09af54137e3886a8893cc172f" title="Control thread: the last place the song was at while it rolled. Stop moving the playhead does not cha..." alt="" coords="282,5,505,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="171,93,265,60,293,54,288,56,267,65,173,98"/>
+<area shape="rect" id="Node000003" href="$da/dd8/classAestra_1_1Audio_1_1LiveNoteStamps.html#ae2a0c00ab109e7b32f9801af442e7ee7" title="Control thread. False when there is nothing waiting." alt="" coords="266,74,521,102"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="217,104,253,102,248,104,219,109"/>
+<area shape="rect" id="Node000004" href="$da/dd8/classAestra_1_1Audio_1_1LiveNoteStamps.html#a69ce4e877e7fd54b6bdbc292c5d3c527" title="Control thread. The recorder pops what is left from an earlier take before it starts the next." alt="" coords="282,125,505,170"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="218,127,269,134,264,135,218,132"/>
+<area shape="rect" id="Node000005" href="$da/dd8/classAestra_1_1Audio_1_1LiveNoteStamps.html#a4ae743c18bbe836fde71aab0a18a62c3" title="Control thread, after setRecording(false): false while the audio thread is still putting one last eve..." alt="" coords="282,195,505,239"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="164,139,267,180,291,190,286,190,265,185,163,144"/>
+</map>

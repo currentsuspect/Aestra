@@ -1,7 +1,10 @@
 var classAestra_1_1Audio_1_1PianoRollPanel =
 [
     [ "PianoRollPanel", "db/d74/classAestra_1_1Audio_1_1PianoRollPanel.html#ae66c8a1f925037421cdb8bd97449bc7c", null ],
+    [ "adjustPatternLengthBars", "db/d74/classAestra_1_1Audio_1_1PianoRollPanel.html#a9e8a476dfdc123e57f7dd312ba3943a5", null ],
     [ "applyHarmonyContextEdit", "db/d74/classAestra_1_1Audio_1_1PianoRollPanel.html#a83b33b38a1b5cccdf3c72bb211894423", null ],
+    [ "choosePattern", "db/d74/classAestra_1_1Audio_1_1PianoRollPanel.html#ae817a13a3327a1a600df22490c8e2deb", null ],
+    [ "chooseUnit", "db/d74/classAestra_1_1Audio_1_1PianoRollPanel.html#a673a3ee2fde268a3202622e7db7cb332", null ],
     [ "getChords", "db/d74/classAestra_1_1Audio_1_1PianoRollPanel.html#a297c6819bdad861f115c6f0965ab9000", null ],
     [ "getCurrentPatternId", "db/d74/classAestra_1_1Audio_1_1PianoRollPanel.html#a1cadd1b25fa40fa6a262807c30f38960", null ],
     [ "getEditingUnitId", "db/d74/classAestra_1_1Audio_1_1PianoRollPanel.html#a22680573616a9dad7d887f7c9341d2d4", null ],
@@ -10,6 +13,7 @@ var classAestra_1_1Audio_1_1PianoRollPanel =
     [ "getNotes", "db/d74/classAestra_1_1Audio_1_1PianoRollPanel.html#a895c1e45e6a739368052bcffc9464100", null ],
     [ "getPlayheadBeat", "db/d74/classAestra_1_1Audio_1_1PianoRollPanel.html#af9ed832e6876f2a7d9f63227301ebf96", null ],
     [ "loadPattern", "db/d74/classAestra_1_1Audio_1_1PianoRollPanel.html#a4a7cd23bfd85b3c2cafcd34e8a90691b", null ],
+    [ "noteSelectionKey", "db/d74/classAestra_1_1Audio_1_1PianoRollPanel.html#ab39cc5d9918ddafb2e61d2d2d13420b9", null ],
     [ "onResize", "db/d74/classAestra_1_1Audio_1_1PianoRollPanel.html#af59de368bc5a96207fa5cfd943465105", null ],
     [ "onUpdate", "db/d74/classAestra_1_1Audio_1_1PianoRollPanel.html#a3ae2f9a71756274117fc8ae33e48446f", null ],
     [ "savePattern", "db/d74/classAestra_1_1Audio_1_1PianoRollPanel.html#ae5851e1275e34b693d6bc2aa8efb9ba7", null ],
@@ -17,8 +21,15 @@ var classAestra_1_1Audio_1_1PianoRollPanel =
     [ "setBeatsPerBar", "db/d74/classAestra_1_1Audio_1_1PianoRollPanel.html#ae926546d6c7da86efc176c0d9cb635c8", null ],
     [ "setEditingUnit", "db/d74/classAestra_1_1Audio_1_1PianoRollPanel.html#ad54d0aa6ab8faf7e98408cf3ef5aa773", null ],
     [ "setOnEditingUnitChanged", "db/d74/classAestra_1_1Audio_1_1PianoRollPanel.html#ac884ee62b1530638cdac562292313778", null ],
+    [ "setOnPatternChosen", "db/d74/classAestra_1_1Audio_1_1PianoRollPanel.html#a2046974baad3c01645827342bc636e1f", null ],
     [ "setOnPatternEdited", "db/d74/classAestra_1_1Audio_1_1PianoRollPanel.html#ac75a7e34edc6bca4dd6c9351ae8b0d46", null ],
+    [ "setOnShowToast", "db/d74/classAestra_1_1Audio_1_1PianoRollPanel.html#a955d50fc0f41ae06380f9c4459207b5e", null ],
+    [ "setOpenedFromArrangementBeat", "db/d74/classAestra_1_1Audio_1_1PianoRollPanel.html#a8c9fe231a9fc55d3467be928d7c02383", null ],
     [ "setPixelsPerBeat", "db/d74/classAestra_1_1Audio_1_1PianoRollPanel.html#a633f6d069e626c645f9166c5b70ed670", null ],
     [ "setPlaybackContext", "db/d74/classAestra_1_1Audio_1_1PianoRollPanel.html#a3b5e18b1ddb04d9ba17f2ab3d710d8b3", null ],
-    [ "setSnap", "db/d74/classAestra_1_1Audio_1_1PianoRollPanel.html#a6ea563fdcbfe674c034b7984c4da3550", null ]
+    [ "setSelectionModel", "db/d74/classAestra_1_1Audio_1_1PianoRollPanel.html#a82527402993b618192d4c91c065c93c0", null ],
+    [ "setSnap", "db/d74/classAestra_1_1Audio_1_1PianoRollPanel.html#a6ea563fdcbfe674c034b7984c4da3550", null ],
+    [ "setSnapNewPatternsToScale", "db/d74/classAestra_1_1Audio_1_1PianoRollPanel.html#a88a45d0cde55a1f1725b702cbfc7d051", null ],
+    [ "syncNoteSelection", "db/d74/classAestra_1_1Audio_1_1PianoRollPanel.html#ae5106a22d6045a75d6a9b48e7b5e6d8d", null ],
+    [ "wantsEscape", "db/d74/classAestra_1_1Audio_1_1PianoRollPanel.html#a95284ffa97707e4d970231ccbc9cd50d", null ]
 ];

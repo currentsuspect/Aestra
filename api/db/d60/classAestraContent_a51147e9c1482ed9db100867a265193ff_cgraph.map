@@ -1,0 +1,5 @@
+<map id="AestraContent::setAuditionActive" name="AestraContent::setAuditionActive">
+<area shape="rect" id="Node000001" title="Audition shown or hidden: the hub appears, and the file browser steps aside (and comes back as it was..." alt="" coords="5,5,202,50"/>
+<area shape="rect" id="Node000002" href="$db/d60/classAestraContent.html#ab8936da290eb6be6f77d06452760cc14" title="Check whether the left browser area is visible." alt="" coords="250,5,436,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="202,25,237,27,232,28,202,30"/>
+</map>

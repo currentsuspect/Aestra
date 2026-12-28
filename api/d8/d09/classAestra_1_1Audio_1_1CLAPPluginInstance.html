@@ -146,6 +146,8 @@ CLAPPluginInstance &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>o
 <tr class="memdesc:a87f1f986ff136cccfca7f9b807fd46e9"><td class="mdescLeft">&#160;</td><td class="mdescRight">Get parameter value as display string.  <br /></td></tr>
 <tr class="memitem:a43e491f8923f648f551759b823ce8832" id="r_a43e491f8923f648f551759b823ce8832"><td class="memItemLeft" align="right" valign="top">std::vector&lt; uint8_t &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a43e491f8923f648f551759b823ce8832">saveState</a> () const override</td></tr>
 <tr class="memdesc:a43e491f8923f648f551759b823ce8832"><td class="mdescLeft">&#160;</td><td class="mdescRight">Save plugin state to binary data.  <br /></td></tr>
+<tr class="memitem:a7398bd952a5c6490298970f7aed2bb8b" id="r_a7398bd952a5c6490298970f7aed2bb8b"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a7398bd952a5c6490298970f7aed2bb8b">saveStateWithResult</a> (std::vector&lt; uint8_t &gt; &amp;outState) const override</td></tr>
+<tr class="memdesc:a7398bd952a5c6490298970f7aed2bb8b"><td class="mdescLeft">&#160;</td><td class="mdescRight"><a class="el" href="#a43e491f8923f648f551759b823ce8832" title="Save plugin state to binary data.">saveState()</a> that can tell a failed capture from a genuinely empty state.  <br /></td></tr>
 <tr class="memitem:aa04deff131389e38b8608d007d6eaae6" id="r_aa04deff131389e38b8608d007d6eaae6"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aa04deff131389e38b8608d007d6eaae6">loadState</a> (const std::vector&lt; uint8_t &gt; &amp;state) override</td></tr>
 <tr class="memdesc:aa04deff131389e38b8608d007d6eaae6"><td class="mdescLeft">&#160;</td><td class="mdescRight">Load plugin state from binary data.  <br /></td></tr>
 <tr class="memitem:a5432f7376cd0ea1189b3bf812b42ac64" id="r_a5432f7376cd0ea1189b3bf812b42ac64"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a5432f7376cd0ea1189b3bf812b42ac64">hasEditor</a> () const override</td></tr>
@@ -175,10 +177,22 @@ CLAPPluginInstance &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>o
 <tr class="memitem:a804e21d1ca14d187a64feb5283c960c5" id="r_a804e21d1ca14d187a64feb5283c960c5"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a804e21d1ca14d187a64feb5283c960c5">isCrashed</a> () const override</td></tr>
 <tr class="memdesc:a804e21d1ca14d187a64feb5283c960c5"><td class="mdescLeft">&#160;</td><td class="mdescRight">Check if plugin has crashed (fatal exception caught).  <br /></td></tr>
 <tr class="inherit_header pub_methods_classAestra_1_1Audio_1_1IPluginInstance"><td colspan="2" onclick="javascript:dynsection.toggleInherit('pub_methods_classAestra_1_1Audio_1_1IPluginInstance')"><span class="dynarrow"><span class="arrowhead closed"></span></span>Public Member Functions inherited from <a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html">Aestra::Audio::IPluginInstance</a></td></tr>
+<tr class="memitem:acebea6d5155c3014ff2b4d9a896f0751 inherit pub_methods_classAestra_1_1Audio_1_1IPluginInstance" id="r_acebea6d5155c3014ff2b4d9a896f0751"><td class="memItemLeft" align="right" valign="top">virtual <a class="el" href="../../de/dcc/classAestra_1_1Audio_1_1PluginPictureFeed.html">PluginPictureFeed</a> *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html#acebea6d5155c3014ff2b4d9a896f0751">pictureFeed</a> () noexcept</td></tr>
+<tr class="memdesc:acebea6d5155c3014ff2b4d9a896f0751 inherit pub_methods_classAestra_1_1Audio_1_1IPluginInstance"><td class="mdescLeft">&#160;</td><td class="mdescRight">Where the effect chain leaves this plugin's sound for its editor's picture; null when it draws none.  <br /></td></tr>
+<tr class="memitem:a9d12c91c1896fa49d336d0e8f0cec609 inherit pub_methods_classAestra_1_1Audio_1_1IPluginInstance" id="r_a9d12c91c1896fa49d336d0e8f0cec609"><td class="memItemLeft" align="right" valign="top">virtual float&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html#a9d12c91c1896fa49d336d0e8f0cec609">getParameterApproximate</a> (uint32_t id) const</td></tr>
 <tr class="memitem:ae2d80b82758dc59a4cb43541fa489d43 inherit pub_methods_classAestra_1_1Audio_1_1IPluginInstance" id="r_ae2d80b82758dc59a4cb43541fa489d43"><td class="memItemLeft" align="right" valign="top">virtual bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html#ae2d80b82758dc59a4cb43541fa489d43">supportsRealtimeAutomation</a> () const noexcept</td></tr>
 <tr class="memdesc:ae2d80b82758dc59a4cb43541fa489d43 inherit pub_methods_classAestra_1_1Audio_1_1IPluginInstance"><td class="mdescLeft">&#160;</td><td class="mdescRight">Can this instance take automation writes from the render thread?  <br /></td></tr>
 <tr class="memitem:ac09ef434ccbbde02fd29bbba3401c8d8 inherit pub_methods_classAestra_1_1Audio_1_1IPluginInstance" id="r_ac09ef434ccbbde02fd29bbba3401c8d8"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html#ac09ef434ccbbde02fd29bbba3401c8d8">applyAutomation</a> (uint32_t, float) noexcept</td></tr>
 <tr class="memdesc:ac09ef434ccbbde02fd29bbba3401c8d8 inherit pub_methods_classAestra_1_1Audio_1_1IPluginInstance"><td class="mdescLeft">&#160;</td><td class="mdescRight">Hand the plugin the automated value for this block.  <br /></td></tr>
+<tr class="memitem:a51cf02f27a05b8a85f512267cef2db04 inherit pub_methods_classAestra_1_1Audio_1_1IPluginInstance" id="r_a51cf02f27a05b8a85f512267cef2db04"><td class="memItemLeft" align="right" valign="top">virtual bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html#a51cf02f27a05b8a85f512267cef2db04">isSwitchedOff</a> () const noexcept</td></tr>
+<tr class="memdesc:a51cf02f27a05b8a85f512267cef2db04 inherit pub_methods_classAestra_1_1Audio_1_1IPluginInstance"><td class="mdescLeft">&#160;</td><td class="mdescRight">The power button in the plugin's own window is off. The chain glides to the dry sound; see <a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html#a6a01cf276a847c1de15e9ae531356ecb" title="Audio thread. While on, process() plays as if switched on: the chain mixes its sound out.">playOnWhileOff()</a>.  <br /></td></tr>
+<tr class="memitem:a6a01cf276a847c1de15e9ae531356ecb inherit pub_methods_classAestra_1_1Audio_1_1IPluginInstance" id="r_a6a01cf276a847c1de15e9ae531356ecb"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html#a6a01cf276a847c1de15e9ae531356ecb">playOnWhileOff</a> (bool) noexcept</td></tr>
+<tr class="memdesc:a6a01cf276a847c1de15e9ae531356ecb inherit pub_methods_classAestra_1_1Audio_1_1IPluginInstance"><td class="mdescLeft">&#160;</td><td class="mdescRight">Audio thread. While <code class="param">on</code>, <a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html#ad68239e36c4c06b2f56e9ef03c6efb99" title="Process audio through the plugin.">process()</a> plays as if switched on: the chain mixes its sound out.  <br /></td></tr>
+<tr class="memitem:ad20f5f89641a0552252ca460cd6422df inherit pub_methods_classAestra_1_1Audio_1_1IPluginInstance" id="r_ad20f5f89641a0552252ca460cd6422df"><td class="memItemLeft" align="right" valign="top">virtual bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html#ad20f5f89641a0552252ca460cd6422df">isOutOfProcess</a> () const noexcept</td></tr>
+<tr class="memitem:aee51c08d0d631dede314a0882eb49edc inherit pub_methods_classAestra_1_1Audio_1_1IPluginInstance" id="r_aee51c08d0d631dede314a0882eb49edc"><td class="memItemLeft" align="right" valign="top">virtual bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html#aee51c08d0d631dede314a0882eb49edc">isStillLoading</a> () const noexcept</td></tr>
+<tr class="memdesc:aee51c08d0d631dede314a0882eb49edc inherit pub_methods_classAestra_1_1Audio_1_1IPluginInstance"><td class="mdescLeft">&#160;</td><td class="mdescRight">Its saved sound is still loading (a sampler reading samples): it is silent until that is done.  <br /></td></tr>
+<tr class="memitem:a15221c9827aeac97958f626ff5b119e3 inherit pub_methods_classAestra_1_1Audio_1_1IPluginInstance" id="r_a15221c9827aeac97958f626ff5b119e3"><td class="memItemLeft" align="right" valign="top">virtual bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html#a15221c9827aeac97958f626ff5b119e3">pansNotesTogether</a> () const noexcept</td></tr>
+<tr class="memdesc:a15221c9827aeac97958f626ff5b119e3 inherit pub_methods_classAestra_1_1Audio_1_1IPluginInstance"><td class="mdescLeft">&#160;</td><td class="mdescRight">True when a note's own pan moves the plugin's whole output, because the plugin says it cannot pan one note.  <br /></td></tr>
 <tr class="memitem:a45f89a2d56a341088517770a956d90f2 inherit pub_methods_classAestra_1_1Audio_1_1IPluginInstance" id="r_a45f89a2d56a341088517770a956d90f2"><td class="memItemLeft" align="right" valign="top">virtual bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html#a45f89a2d56a341088517770a956d90f2">describeParameterText</a> (uint32_t, <a class="el" href="../../dd/d54/structAestra_1_1Audio_1_1ParameterTextInfo.html">ParameterTextInfo</a> &amp;) const</td></tr>
 <tr class="memdesc:a45f89a2d56a341088517770a956d90f2 inherit pub_methods_classAestra_1_1Audio_1_1IPluginInstance"><td class="mdescLeft">&#160;</td><td class="mdescRight">Describe how a parameter's 0..1 value maps to the unit it displays in.  <br /></td></tr>
 <tr class="memitem:abebcdd80eb3b0fd949ed8363090de9bd inherit pub_methods_classAestra_1_1Audio_1_1IPluginInstance" id="r_abebcdd80eb3b0fd949ed8363090de9bd"><td class="memItemLeft" align="right" valign="top">virtual bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html#abebcdd80eb3b0fd949ed8363090de9bd">parseParameterText</a> (uint32_t, const std::string &amp;, float &amp;, std::string &amp;) const</td></tr>
@@ -202,7 +216,7 @@ CLAPPluginInstance &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>o
 <li>Built-in thread-safety annotations </li>
 </ul>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/d2c/CLAPHost_8h_source.html#l00039">39</a> of file <a class="el" href="../../d0/d2c/CLAPHost_8h_source.html">CLAPHost.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/d2c/CLAPHost_8h_source.html#l00041">41</a> of file <a class="el" href="../../d0/d2c/CLAPHost_8h_source.html">CLAPHost.h</a>.</p>
 </div><a name="doc-constructors" id="doc-constructors"></a><h2 id="header-doc-constructors" class="groupheader">Constructor &amp; Destructor Documentation</h2>
 <a id="a15d4f25f811d17880cb3667c7ce4f96a" name="a15d4f25f811d17880cb3667c7ce4f96a"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a15d4f25f811d17880cb3667c7ce4f96a">&#9670;&#160;</a></span>CLAPPluginInstance()</h2>
@@ -246,7 +260,7 @@ CLAPPluginInstance &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>o
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d0/d53/CLAPHost_8cpp_source.html#l00180">180</a> of file <a class="el" href="../../d0/d53/CLAPHost_8cpp_source.html">CLAPHost.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/d53/CLAPHost_8cpp_source.html#l00196">196</a> of file <a class="el" href="../../d0/d53/CLAPHost_8cpp_source.html">CLAPHost.cpp</a>.</p>
 
 </div>
 </div>
@@ -278,7 +292,7 @@ CLAPPluginInstance &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>o
 
 <p>Implements <a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html#a8c5884486cf915aecc040ed47579f137">Aestra::Audio::IPluginInstance</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/d53/CLAPHost_8cpp_source.html#l00393">393</a> of file <a class="el" href="../../d0/d53/CLAPHost_8cpp_source.html">CLAPHost.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/d53/CLAPHost_8cpp_source.html#l00410">410</a> of file <a class="el" href="../../d0/d53/CLAPHost_8cpp_source.html">CLAPHost.cpp</a>.</p>
 
 </div>
 </div>
@@ -309,9 +323,9 @@ CLAPPluginInstance &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>o
 
 <p>Implements <a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html#abbbd61d2c9b8113b4fa8842ac1ea025b">Aestra::Audio::IPluginInstance</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/d53/CLAPHost_8cpp_source.html#l00657">657</a> of file <a class="el" href="../../d0/d53/CLAPHost_8cpp_source.html">CLAPHost.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/d53/CLAPHost_8cpp_source.html#l00717">717</a> of file <a class="el" href="../../d0/d53/CLAPHost_8cpp_source.html">CLAPHost.cpp</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d0/d53/CLAPHost_8cpp_source.html#l00313">unload()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../d0/d53/CLAPHost_8cpp_source.html#l00329">unload()</a>.</p>
 <div id="dynsection-2" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
 <div id="dynsection-2-summary" class="dynsummary" style="display:block;">
 </div>
@@ -348,9 +362,9 @@ CLAPPluginInstance &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>o
 
 <p>Implements <a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html#ae8873fee63c09979fd8235b66cf82b74">Aestra::Audio::IPluginInstance</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/d53/CLAPHost_8cpp_source.html#l00403">403</a> of file <a class="el" href="../../d0/d53/CLAPHost_8cpp_source.html">CLAPHost.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/d53/CLAPHost_8cpp_source.html#l00420">420</a> of file <a class="el" href="../../d0/d53/CLAPHost_8cpp_source.html">CLAPHost.cpp</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d0/d53/CLAPHost_8cpp_source.html#l00387">shutdown()</a>, and <a class="el" href="../../d0/d53/CLAPHost_8cpp_source.html#l00313">unload()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../d0/d53/CLAPHost_8cpp_source.html#l00404">shutdown()</a>, and <a class="el" href="../../d0/d53/CLAPHost_8cpp_source.html#l00329">unload()</a>.</p>
 <div id="dynsection-3" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
 <div id="dynsection-3-summary" class="dynsummary" style="display:block;">
 </div>
@@ -388,7 +402,7 @@ CLAPPluginInstance &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>o
 
 <p>Implements <a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html#a4e9c8e50888e323296ad29ce7465b030">Aestra::Audio::IPluginInstance</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/d53/CLAPHost_8cpp_source.html#l00670">670</a> of file <a class="el" href="../../d0/d53/CLAPHost_8cpp_source.html">CLAPHost.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/d53/CLAPHost_8cpp_source.html#l00730">730</a> of file <a class="el" href="../../d0/d53/CLAPHost_8cpp_source.html">CLAPHost.cpp</a>.</p>
 
 </div>
 </div>
@@ -419,7 +433,7 @@ CLAPPluginInstance &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>o
 
 <p>Implements <a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html#a0416678fedc43a77f2e208d999559acb">Aestra::Audio::IPluginInstance</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/d2c/CLAPHost_8h_source.html#l00095">95</a> of file <a class="el" href="../../d0/d2c/CLAPHost_8h_source.html">CLAPHost.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/d2c/CLAPHost_8h_source.html#l00098">98</a> of file <a class="el" href="../../d0/d2c/CLAPHost_8h_source.html">CLAPHost.h</a>.</p>
 
 </div>
 </div>
@@ -450,7 +464,7 @@ CLAPPluginInstance &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>o
 
 <p>Implements <a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html#ab213ce811c289ca2c97d1135cc5f2785">Aestra::Audio::IPluginInstance</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/d53/CLAPHost_8cpp_source.html#l00696">696</a> of file <a class="el" href="../../d0/d53/CLAPHost_8cpp_source.html">CLAPHost.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/d53/CLAPHost_8cpp_source.html#l00756">756</a> of file <a class="el" href="../../d0/d53/CLAPHost_8cpp_source.html">CLAPHost.cpp</a>.</p>
 
 </div>
 </div>
@@ -488,7 +502,7 @@ CLAPPluginInstance &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>o
 
 <p>Implements <a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html#a50146239d3ee44ece1f7ce021a7d9ab7">Aestra::Audio::IPluginInstance</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/d53/CLAPHost_8cpp_source.html#l00542">542</a> of file <a class="el" href="../../d0/d53/CLAPHost_8cpp_source.html">CLAPHost.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/d53/CLAPHost_8cpp_source.html#l00598">598</a> of file <a class="el" href="../../d0/d53/CLAPHost_8cpp_source.html">CLAPHost.cpp</a>.</p>
 
 </div>
 </div>
@@ -519,7 +533,7 @@ CLAPPluginInstance &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>o
 
 <p>Implements <a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html#a6d28828563a9f99c2e25d8fd3df742a9">Aestra::Audio::IPluginInstance</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/d53/CLAPHost_8cpp_source.html#l00531">531</a> of file <a class="el" href="../../d0/d53/CLAPHost_8cpp_source.html">CLAPHost.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/d53/CLAPHost_8cpp_source.html#l00587">587</a> of file <a class="el" href="../../d0/d53/CLAPHost_8cpp_source.html">CLAPHost.cpp</a>.</p>
 
 </div>
 </div>
@@ -557,7 +571,7 @@ CLAPPluginInstance &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>o
 
 <p>Implements <a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html#a93980dfb9c9c5baf9830e57bda018067">Aestra::Audio::IPluginInstance</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/d53/CLAPHost_8cpp_source.html#l00567">567</a> of file <a class="el" href="../../d0/d53/CLAPHost_8cpp_source.html">CLAPHost.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/d53/CLAPHost_8cpp_source.html#l00623">623</a> of file <a class="el" href="../../d0/d53/CLAPHost_8cpp_source.html">CLAPHost.cpp</a>.</p>
 
 </div>
 </div>
@@ -588,7 +602,7 @@ CLAPPluginInstance &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>o
 
 <p>Implements <a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html#a4556ebedc550a3946d87bb73b7981dae">Aestra::Audio::IPluginInstance</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/d53/CLAPHost_8cpp_source.html#l00524">524</a> of file <a class="el" href="../../d0/d53/CLAPHost_8cpp_source.html">CLAPHost.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/d53/CLAPHost_8cpp_source.html#l00580">580</a> of file <a class="el" href="../../d0/d53/CLAPHost_8cpp_source.html">CLAPHost.cpp</a>.</p>
 
 </div>
 </div>
@@ -619,7 +633,7 @@ CLAPPluginInstance &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>o
 
 <p>Implements <a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html#ae30ed96e97c3ee9f6e0b67ca02456c30">Aestra::Audio::IPluginInstance</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/d53/CLAPHost_8cpp_source.html#l00707">707</a> of file <a class="el" href="../../d0/d53/CLAPHost_8cpp_source.html">CLAPHost.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/d53/CLAPHost_8cpp_source.html#l00767">767</a> of file <a class="el" href="../../d0/d53/CLAPHost_8cpp_source.html">CLAPHost.cpp</a>.</p>
 
 </div>
 </div>
@@ -650,7 +664,7 @@ CLAPPluginInstance &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>o
 
 <p>Implements <a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html#aff2c900e33f79f27430b9fc27751d3aa">Aestra::Audio::IPluginInstance</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/d2c/CLAPHost_8h_source.html#l00100">100</a> of file <a class="el" href="../../d0/d2c/CLAPHost_8h_source.html">CLAPHost.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/d2c/CLAPHost_8h_source.html#l00103">103</a> of file <a class="el" href="../../d0/d2c/CLAPHost_8h_source.html">CLAPHost.h</a>.</p>
 
 </div>
 </div>
@@ -681,7 +695,7 @@ CLAPPluginInstance &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>o
 
 <p>Implements <a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html#a3493c6f26130010549f41db956f476f7">Aestra::Audio::IPluginInstance</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/d53/CLAPHost_8cpp_source.html#l00618">618</a> of file <a class="el" href="../../d0/d53/CLAPHost_8cpp_source.html">CLAPHost.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/d53/CLAPHost_8cpp_source.html#l00678">678</a> of file <a class="el" href="../../d0/d53/CLAPHost_8cpp_source.html">CLAPHost.cpp</a>.</p>
 
 </div>
 </div>
@@ -724,7 +738,7 @@ CLAPPluginInstance &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>o
 
 <p>Implements <a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html#a3f57ac8a0a89a69c6358a74e6fb0eec8">Aestra::Audio::IPluginInstance</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/d53/CLAPHost_8cpp_source.html#l00348">348</a> of file <a class="el" href="../../d0/d53/CLAPHost_8cpp_source.html">CLAPHost.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/d53/CLAPHost_8cpp_source.html#l00364">364</a> of file <a class="el" href="../../d0/d53/CLAPHost_8cpp_source.html">CLAPHost.cpp</a>.</p>
 
 </div>
 </div>
@@ -755,7 +769,7 @@ CLAPPluginInstance &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>o
 
 <p>Implements <a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html#aaf189f5b44c01bf9af82e3e4cc389449">Aestra::Audio::IPluginInstance</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/d2c/CLAPHost_8h_source.html#l00074">74</a> of file <a class="el" href="../../d0/d2c/CLAPHost_8h_source.html">CLAPHost.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/d2c/CLAPHost_8h_source.html#l00076">76</a> of file <a class="el" href="../../d0/d2c/CLAPHost_8h_source.html">CLAPHost.h</a>.</p>
 
 </div>
 </div>
@@ -786,7 +800,7 @@ CLAPPluginInstance &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>o
 
 <p>Implements <a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html#a4dd1d460cb57e7eebbdf7562638a5388">Aestra::Audio::IPluginInstance</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/d2c/CLAPHost_8h_source.html#l00102">102</a> of file <a class="el" href="../../d0/d2c/CLAPHost_8h_source.html">CLAPHost.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/d2c/CLAPHost_8h_source.html#l00105">105</a> of file <a class="el" href="../../d0/d2c/CLAPHost_8h_source.html">CLAPHost.h</a>.</p>
 
 </div>
 </div>
@@ -817,7 +831,7 @@ CLAPPluginInstance &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>o
 
 <p>Implements <a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html#a0d662ab4e5e2206e4118d6ba4ea1ee33">Aestra::Audio::IPluginInstance</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/d2c/CLAPHost_8h_source.html#l00103">103</a> of file <a class="el" href="../../d0/d2c/CLAPHost_8h_source.html">CLAPHost.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/d2c/CLAPHost_8h_source.html#l00106">106</a> of file <a class="el" href="../../d0/d2c/CLAPHost_8h_source.html">CLAPHost.h</a>.</p>
 
 </div>
 </div>
@@ -848,7 +862,7 @@ CLAPPluginInstance &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>o
 
 <p>Implements <a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html#a4ca73e835125be8f4c1057c16104f19a">Aestra::Audio::IPluginInstance</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/d2c/CLAPHost_8h_source.html#l00091">91</a> of file <a class="el" href="../../d0/d2c/CLAPHost_8h_source.html">CLAPHost.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/d2c/CLAPHost_8h_source.html#l00094">94</a> of file <a class="el" href="../../d0/d2c/CLAPHost_8h_source.html">CLAPHost.h</a>.</p>
 
 </div>
 </div>
@@ -877,7 +891,7 @@ CLAPPluginInstance &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>o
 
 <p>Check if plugin is loaded. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/d2c/CLAPHost_8h_source.html#l00064">64</a> of file <a class="el" href="../../d0/d2c/CLAPHost_8h_source.html">CLAPHost.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/d2c/CLAPHost_8h_source.html#l00066">66</a> of file <a class="el" href="../../d0/d2c/CLAPHost_8h_source.html">CLAPHost.h</a>.</p>
 
 </div>
 </div>
@@ -910,9 +924,9 @@ CLAPPluginInstance &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>o
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>true if loaded successfully </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/d53/CLAPHost_8cpp_source.html#l00184">184</a> of file <a class="el" href="../../d0/d53/CLAPHost_8cpp_source.html">CLAPHost.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/d53/CLAPHost_8cpp_source.html#l00200">200</a> of file <a class="el" href="../../d0/d53/CLAPHost_8cpp_source.html">CLAPHost.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d0/d53/CLAPHost_8cpp_source.html#l00313">unload()</a>.</p>
+<p class="reference">References <a class="el" href="../../d0/d53/CLAPHost_8cpp_source.html#l00329">unload()</a>.</p>
 <div id="dynsection-4" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-4-summary" class="dynsummary" style="display:block;">
 </div>
@@ -956,7 +970,7 @@ CLAPPluginInstance &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>o
 
 <p>Implements <a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html#a364b42104ca80c8d86d71a69372c6b93">Aestra::Audio::IPluginInstance</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/d53/CLAPHost_8cpp_source.html#l00603">603</a> of file <a class="el" href="../../d0/d53/CLAPHost_8cpp_source.html">CLAPHost.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/d53/CLAPHost_8cpp_source.html#l00663">663</a> of file <a class="el" href="../../d0/d53/CLAPHost_8cpp_source.html">CLAPHost.cpp</a>.</p>
 
 </div>
 </div>
@@ -994,7 +1008,7 @@ CLAPPluginInstance &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>o
 
 <p>Implements <a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html#aa054540a8ed06135b947ea3c71d6cc42">Aestra::Audio::IPluginInstance</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/d53/CLAPHost_8cpp_source.html#l00622">622</a> of file <a class="el" href="../../d0/d53/CLAPHost_8cpp_source.html">CLAPHost.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/d53/CLAPHost_8cpp_source.html#l00682">682</a> of file <a class="el" href="../../d0/d53/CLAPHost_8cpp_source.html">CLAPHost.cpp</a>.</p>
 
 </div>
 </div>
@@ -1071,16 +1085,16 @@ CLAPPluginInstance &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>o
 
 <p>Implements <a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html#ad68239e36c4c06b2f56e9ef03c6efb99">Aestra::Audio::IPluginInstance</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/d53/CLAPHost_8cpp_source.html#l00412">412</a> of file <a class="el" href="../../d0/d53/CLAPHost_8cpp_source.html">CLAPHost.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/d53/CLAPHost_8cpp_source.html#l00429">429</a> of file <a class="el" href="../../d0/d53/CLAPHost_8cpp_source.html">CLAPHost.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../db/d75/HostTransport_8h_source.html#l00210">Aestra::Audio::HostTransportClock::current()</a>, and <a class="el" href="../../d0/d53/CLAPHost_8cpp_source.html#l00412">process()</a>.</p>
+<p class="reference">References <a class="el" href="../../db/d75/HostTransport_8h_source.html#l00210">Aestra::Audio::HostTransportClock::current()</a>, <a class="el" href="../../d2/d11/HeldNotes_8h_source.html#l00019">Aestra::Audio::HeldNotes::endsAll()</a>, and <a class="el" href="../../d0/d53/CLAPHost_8cpp_source.html#l00429">process()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d0/d53/CLAPHost_8cpp_source.html#l00412">process()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../d0/d53/CLAPHost_8cpp_source.html#l00429">process()</a>.</p>
 <div id="dynsection-5" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-5-summary" class="dynsummary" style="display:block;">
 </div>
 <div id="dynsection-5-content" class="dyncontent" style="display:none;">
-<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d8/d09/classAestra_1_1Audio_1_1CLAPPluginInstance_a02c6f4380128b55e75cdd4679ecb1716_cgraph.svg" width="456" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d8/d09/classAestra_1_1Audio_1_1CLAPPluginInstance_a02c6f4380128b55e75cdd4679ecb1716_cgraph.svg" width="456" height="126"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 <div id="dynsection-6" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
 <div id="dynsection-6-summary" class="dynsummary" style="display:block;">
@@ -1118,7 +1132,7 @@ CLAPPluginInstance &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>o
 
 <p>Implements <a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html#a6d96b47bc0a727596e2a2e80dcdb2240">Aestra::Audio::IPluginInstance</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/d2c/CLAPHost_8h_source.html#l00101">101</a> of file <a class="el" href="../../d0/d2c/CLAPHost_8h_source.html">CLAPHost.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/d2c/CLAPHost_8h_source.html#l00104">104</a> of file <a class="el" href="../../d0/d2c/CLAPHost_8h_source.html">CLAPHost.h</a>.</p>
 
 </div>
 </div>
@@ -1161,7 +1175,7 @@ CLAPPluginInstance &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>o
 
 <p>Implements <a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html#abf06171c7364cfe62ebcc23fe1cabc1f">Aestra::Audio::IPluginInstance</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/d53/CLAPHost_8cpp_source.html#l00685">685</a> of file <a class="el" href="../../d0/d53/CLAPHost_8cpp_source.html">CLAPHost.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/d53/CLAPHost_8cpp_source.html#l00745">745</a> of file <a class="el" href="../../d0/d53/CLAPHost_8cpp_source.html">CLAPHost.cpp</a>.</p>
 
 </div>
 </div>
@@ -1193,7 +1207,55 @@ CLAPPluginInstance &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>o
 
 <p>Implements <a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html#a8c7d2dc9a6e2ccb6f56202a0fdbeab5c">Aestra::Audio::IPluginInstance</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/d53/CLAPHost_8cpp_source.html#l00585">585</a> of file <a class="el" href="../../d0/d53/CLAPHost_8cpp_source.html">CLAPHost.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/d53/CLAPHost_8cpp_source.html#l00656">656</a> of file <a class="el" href="../../d0/d53/CLAPHost_8cpp_source.html">CLAPHost.cpp</a>.</p>
+
+<p class="reference">References <a class="el" href="../../d0/d53/CLAPHost_8cpp_source.html#l00641">saveStateWithResult()</a>.</p>
+<div id="dynsection-7" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-7-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-7-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d8/d09/classAestra_1_1Audio_1_1CLAPPluginInstance_a43e491f8923f648f551759b823ce8832_cgraph.svg" width="470" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
+
+</div>
+</div>
+<a id="a7398bd952a5c6490298970f7aed2bb8b" name="a7398bd952a5c6490298970f7aed2bb8b"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a7398bd952a5c6490298970f7aed2bb8b">&#9670;&#160;</a></span>saveStateWithResult()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool Aestra::Audio::CLAPPluginInstance::saveStateWithResult </td>
+          <td>(</td>
+          <td class="paramtype">std::vector&lt; uint8_t &gt; &amp;</td>          <td class="paramname"><span class="paramname"><em>outState</em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel override">override</span><span class="mlabel virtual">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p><a class="el" href="#a43e491f8923f648f551759b823ce8832" title="Save plugin state to binary data.">saveState()</a> that can tell a failed capture from a genuinely empty state. </p>
+<dl class="section return"><dt>Returns</dt><dd>true when <code class="param">outState</code> holds the plugin's state (possibly empty); false on capture failure. Implementations whose capture can fail (host wrappers, out-of-process) must override this; the default exists for infallible built-in implementations. </dd></dl>
+
+<p>Reimplemented from <a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html#ab5be18f53e7b7ac1b931c1e184d0020c">Aestra::Audio::IPluginInstance</a>.</p>
+
+<p class="definition">Definition at line <a class="el" href="../../d0/d53/CLAPHost_8cpp_source.html#l00641">641</a> of file <a class="el" href="../../d0/d53/CLAPHost_8cpp_source.html">CLAPHost.cpp</a>.</p>
+
+<p class="reference">Referenced by <a class="el" href="../../d0/d53/CLAPHost_8cpp_source.html#l00656">saveState()</a>.</p>
+<div id="dynsection-8" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-8-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-8-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d8/d09/classAestra_1_1Audio_1_1CLAPPluginInstance_a7398bd952a5c6490298970f7aed2bb8b_icgraph.svg" width="470" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
 
 </div>
 </div>
@@ -1235,7 +1297,7 @@ CLAPPluginInstance &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>o
 
 <p>Implements <a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html#aad11d079af48a8b2492ad744ca1b1b89">Aestra::Audio::IPluginInstance</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/d53/CLAPHost_8cpp_source.html#l00555">555</a> of file <a class="el" href="../../d0/d53/CLAPHost_8cpp_source.html">CLAPHost.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/d53/CLAPHost_8cpp_source.html#l00611">611</a> of file <a class="el" href="../../d0/d53/CLAPHost_8cpp_source.html">CLAPHost.cpp</a>.</p>
 
 </div>
 </div>
@@ -1266,13 +1328,13 @@ CLAPPluginInstance &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>o
 
 <p>Implements <a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html#afbdcfe0566bdc5d54de9cc4c3f82e0c7">Aestra::Audio::IPluginInstance</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/d53/CLAPHost_8cpp_source.html#l00387">387</a> of file <a class="el" href="../../d0/d53/CLAPHost_8cpp_source.html">CLAPHost.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/d53/CLAPHost_8cpp_source.html#l00404">404</a> of file <a class="el" href="../../d0/d53/CLAPHost_8cpp_source.html">CLAPHost.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d0/d53/CLAPHost_8cpp_source.html#l00403">deactivate()</a>.</p>
-<div id="dynsection-7" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-7-summary" class="dynsummary" style="display:block;">
+<p class="reference">References <a class="el" href="../../d0/d53/CLAPHost_8cpp_source.html#l00420">deactivate()</a>.</p>
+<div id="dynsection-9" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-9-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-7-content" class="dyncontent" style="display:none;">
+<div id="dynsection-9-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d8/d09/classAestra_1_1Audio_1_1CLAPPluginInstance_a06b4b74acd32b88efe497c87582c46b6_cgraph.svg" width="440" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
@@ -1295,21 +1357,21 @@ CLAPPluginInstance &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>o
 
 <p>Unload the plugin. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/d53/CLAPHost_8cpp_source.html#l00313">313</a> of file <a class="el" href="../../d0/d53/CLAPHost_8cpp_source.html">CLAPHost.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/d53/CLAPHost_8cpp_source.html#l00329">329</a> of file <a class="el" href="../../d0/d53/CLAPHost_8cpp_source.html">CLAPHost.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d0/d53/CLAPHost_8cpp_source.html#l00657">closeEditor()</a>, and <a class="el" href="../../d0/d53/CLAPHost_8cpp_source.html#l00403">deactivate()</a>.</p>
+<p class="reference">References <a class="el" href="../../d0/d53/CLAPHost_8cpp_source.html#l00717">closeEditor()</a>, and <a class="el" href="../../d0/d53/CLAPHost_8cpp_source.html#l00420">deactivate()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d0/d53/CLAPHost_8cpp_source.html#l00184">load()</a>.</p>
-<div id="dynsection-8" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-8-summary" class="dynsummary" style="display:block;">
+<p class="reference">Referenced by <a class="el" href="../../d0/d53/CLAPHost_8cpp_source.html#l00200">load()</a>.</p>
+<div id="dynsection-10" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-10-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-8-content" class="dyncontent" style="display:none;">
+<div id="dynsection-10-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d8/d09/classAestra_1_1Audio_1_1CLAPPluginInstance_a3dd624a4e525b26a021fc1b0af975a31_cgraph.svg" width="440" height="126"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
-<div id="dynsection-9" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-9-summary" class="dynsummary" style="display:block;">
+<div id="dynsection-11" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-11-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-9-content" class="dyncontent" style="display:none;">
+<div id="dynsection-11-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d8/d09/classAestra_1_1Audio_1_1CLAPPluginInstance_a3dd624a4e525b26a021fc1b0af975a31_icgraph.svg" width="440" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 

@@ -1,0 +1,5 @@
+<map id="AestraUI::Oklch" name="AestraUI::Oklch">
+<area shape="rect" id="Node000001" title="Colour by how it looks: lightness (0&#45;1), chroma (how colourful) and hue." alt="" coords="5,151,128,178"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="41,5,92,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="69,48,69,150,64,150,64,50"/>
+</map>

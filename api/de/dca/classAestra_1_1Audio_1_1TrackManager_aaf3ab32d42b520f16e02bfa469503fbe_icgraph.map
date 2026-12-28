@@ -1,0 +1,11 @@
+<map id="Aestra::Audio::TrackManager::markGraphDirty" name="Aestra::Audio::TrackManager::markGraphDirty">
+<area shape="rect" id="Node000001" title="Mark the live audio graph as requiring a rebuild." alt="" coords="534,75,741,119"/>
+<area shape="rect" id="Node000002" href="$de/da6/classAestra_1_1Audio_1_1SetAudioPiecesCommand.html#acdab37f0b437e0a2590503e923e3fc7d" title="Write list onto the pattern and have the engine pick it up. False when the pattern is not audio." alt="" coords="270,75,486,119"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="516,97,487,100,486,94,521,97"/>
+<area shape="rect" id="Node000003" href="$de/da6/classAestra_1_1Audio_1_1SetAudioPiecesCommand.html#a15d695c7cc76796b5658ddff1c02115b" title="Execute the command (first time)." alt="" coords="5,5,222,50"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="273,71,201,53,201,48,278,69"/>
+<area shape="rect" id="Node000004" href="$de/da6/classAestra_1_1Audio_1_1SetAudioPiecesCommand.html#ae9d19b078712f560ec7e25fe35360456" title="Redo the command (must be explicitly implemented) Implementers should consider: is redo() exactly exe..." alt="" coords="5,75,222,119"/>
+<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="252,98,223,100,222,94,257,96"/>
+<area shape="rect" id="Node000005" href="$de/da6/classAestra_1_1Audio_1_1SetAudioPiecesCommand.html#acfbe92f72d50c507d3298904560544c5" title="Undo the command." alt="" coords="5,144,222,189"/>
+<area shape="poly" id="edge4_Node000002_Node000005" title=" " alt="" coords="278,123,202,146,201,141,273,124"/>
+</map>

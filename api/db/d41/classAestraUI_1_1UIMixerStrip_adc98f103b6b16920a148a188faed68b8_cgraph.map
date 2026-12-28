@@ -1,0 +1,6 @@
+<map id="AestraUI::UIMixerStrip::markHeight" name="AestraUI::UIMixerStrip::markHeight">
+<area shape="rect" id="Node000001" title="Height of the track&#45;colour line across the strip&#39;s top (StripWash.h): 2px." alt="" coords="5,29,171,74"/>
+<area shape="poly" id="edge2_Node000001_Node000001" title=" " alt="" coords="45,28,44,19,51,10,66,5,88,3,112,5,128,14,123,14,111,10,88,8,67,10,54,15,49,21,51,29"/>
+<area shape="rect" id="Node000002" href="$db/d1a/classAestraUI_1_1NUIComponent.html#a8ff75e00805b13ff9a6babd21f6cc556" title="Window&#45;absolute (V8&#45;X2b Window space): components render and hit&#45;test at bounds_ as&#45;is." alt="" coords="219,29,403,74"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="171,49,206,51,200,52,171,54"/>
+</map>

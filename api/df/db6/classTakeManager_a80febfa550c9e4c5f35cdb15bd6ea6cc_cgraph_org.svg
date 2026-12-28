@@ -12,18 +12,17 @@
 <g id="Node000001" class="node">
 <title>Node1</title>
 <g id="a_Node000001"><a xlink:title="Loads the manifest from disk.">
-<polygon fill="#999999" stroke="#666666" points="150.25,-42.75 0,-42.75 0,-22 150.25,-22 150.25,-42.75"/>
-<text xml:space="preserve" text-anchor="middle" x="75.12" y="-29.25" font-family="Helvetica,sans-Serif" font-size="10.00">TakeManager::loadManifest</text>
+<polygon fill="#999999" stroke="#666666" points="150.25,-49.12 0,-49.12 0,-28.38 150.25,-28.38 150.25,-49.12"/>
+<text xml:space="preserve" text-anchor="middle" x="75.12" y="-35.62" font-family="Helvetica,sans-Serif" font-size="10.00">TakeManager::loadManifest</text>
 </a>
 </g>
 </g>
 <!-- Node2 -->
 <g id="Node000002" class="node">
 <title>Node2</title>
-<g id="a_Node000002"><a xlink:href="../../da/d15/structTakeManager_1_1Manifest.html#ac9df3e5450e4f9aee685e9814437d01f" target="_top" xlink:title="Look up a take by its unique ID.">
-<polygon fill="white" stroke="#666666" points="333.88,-72.12 204.62,-72.12 204.62,-38.62 333.88,-38.62 333.88,-72.12"/>
-<text xml:space="preserve" text-anchor="start" x="212.62" y="-58.62" font-family="Helvetica,sans-Serif" font-size="10.00">TakeManager::Manifest</text>
-<text xml:space="preserve" text-anchor="middle" x="269.25" y="-45.88" font-family="Helvetica,sans-Serif" font-size="10.00">::findTake</text>
+<g id="a_Node000002"><a xlink:href="../../df/db6/classTakeManager.html#acb75e1e71f374b7b3c85690629eaf607" target="_top" xlink:title="Returns the manifest.json path for a given project.">
+<polygon fill="white" stroke="#666666" points="352.25,-70.12 186.25,-70.12 186.25,-49.38 352.25,-49.38 352.25,-70.12"/>
+<text xml:space="preserve" text-anchor="middle" x="269.25" y="-56.62" font-family="Helvetica,sans-Serif" font-size="10.00">TakeManager::getManifestPath</text>
 </a>
 </g>
 </g>
@@ -31,44 +30,63 @@
 <g id="edge1_Node000001_Node000002" class="edge">
 <title>Node1&#45;&gt;Node2</title>
 <g id="a_edge1_Node000001_Node000002"><a xlink:title=" ">
-<path fill="none" stroke="#63b8ff" d="M150.68,-41.3C164.66,-42.97 179.29,-44.72 193.28,-46.4"/>
-<polygon fill="#63b8ff" stroke="#63b8ff" points="192.5,-49.83 202.84,-47.54 193.33,-42.88 192.5,-49.83"/>
-</a>
-</g>
-</g>
-<!-- Node3 -->
-<g id="Node000003" class="node">
-<title>Node3</title>
-<g id="a_Node000003"><a xlink:href="../../df/db6/classTakeManager.html#acb75e1e71f374b7b3c85690629eaf607" target="_top" xlink:title="Returns the manifest.json path for a given project.">
-<polygon fill="white" stroke="#666666" points="352.25,-20.75 186.25,-20.75 186.25,0 352.25,0 352.25,-20.75"/>
-<text xml:space="preserve" text-anchor="middle" x="269.25" y="-7.25" font-family="Helvetica,sans-Serif" font-size="10.00">TakeManager::getManifestPath</text>
-</a>
-</g>
-</g>
-<!-- Node1&#45;&gt;Node3 -->
-<g id="edge2_Node000001_Node000003" class="edge">
-<title>Node1&#45;&gt;Node3</title>
-<g id="a_edge2_Node000001_Node000003"><a xlink:title=" ">
-<path fill="none" stroke="#63b8ff" d="M150.68,-23.84C158.49,-22.94 166.51,-22.03 174.5,-21.11"/>
-<polygon fill="#63b8ff" stroke="#63b8ff" points="174.73,-24.61 184.26,-19.99 173.93,-17.65 174.73,-24.61"/>
+<path fill="none" stroke="#63b8ff" d="M150.68,-46.9C158.49,-47.75 166.51,-48.63 174.5,-49.5"/>
+<polygon fill="#63b8ff" stroke="#63b8ff" points="173.94,-52.96 184.26,-50.57 174.7,-46 173.94,-52.96"/>
 </a>
 </g>
 </g>
 <!-- Node4 -->
 <g id="Node000004" class="node">
 <title>Node4</title>
-<g id="a_Node000004"><a xlink:href="../../df/db6/classTakeManager.html#acfe0e3332867ecd9c0c1ea8817706e57" target="_top" xlink:title="Returns the takes/ directory path for a given project.">
-<polygon fill="white" stroke="#666666" points="562.5,-20.75 388.25,-20.75 388.25,0 562.5,0 562.5,-20.75"/>
-<text xml:space="preserve" text-anchor="middle" x="475.38" y="-7.25" font-family="Helvetica,sans-Serif" font-size="10.00">TakeManager::getTakesDirectory</text>
+<g id="a_Node000004"><a xlink:href="../../df/db6/classTakeManager.html#aed6039c3bd81b608fff59cc65c2587ce" target="_top" xlink:title="Reads a manifest&#39;s text by the rules loadManifest applies once it has read the file (version,...">
+<polygon fill="white" stroke="#666666" points="347.38,-30.12 191.12,-30.12 191.12,-9.38 347.38,-9.38 347.38,-30.12"/>
+<text xml:space="preserve" text-anchor="middle" x="269.25" y="-16.62" font-family="Helvetica,sans-Serif" font-size="10.00">TakeManager::parseManifest</text>
 </a>
 </g>
 </g>
-<!-- Node3&#45;&gt;Node4 -->
-<g id="edge3_Node000003_Node000004" class="edge">
-<title>Node3&#45;&gt;Node4</title>
-<g id="a_edge3_Node000003_Node000004"><a xlink:title=" ">
-<path fill="none" stroke="#63b8ff" d="M352.69,-10.38C360.58,-10.38 368.64,-10.38 376.67,-10.38"/>
-<polygon fill="#63b8ff" stroke="#63b8ff" points="376.45,-13.88 386.45,-10.38 376.45,-6.88 376.45,-13.88"/>
+<!-- Node1&#45;&gt;Node4 -->
+<g id="edge3_Node000001_Node000004" class="edge">
+<title>Node1&#45;&gt;Node4</title>
+<g id="a_edge3_Node000001_Node000004"><a xlink:title=" ">
+<path fill="none" stroke="#63b8ff" d="M150.68,-31.38C160.16,-30.44 169.93,-29.47 179.6,-28.52"/>
+<polygon fill="#63b8ff" stroke="#63b8ff" points="179.77,-32.02 189.37,-27.55 179.08,-25.05 179.77,-32.02"/>
+</a>
+</g>
+</g>
+<!-- Node3 -->
+<g id="Node000003" class="node">
+<title>Node3</title>
+<g id="a_Node000003"><a xlink:href="../../df/db6/classTakeManager.html#acfe0e3332867ecd9c0c1ea8817706e57" target="_top" xlink:title="Returns the takes/ directory path for a given project.">
+<polygon fill="white" stroke="#666666" points="562.5,-72.12 388.25,-72.12 388.25,-51.38 562.5,-51.38 562.5,-72.12"/>
+<text xml:space="preserve" text-anchor="middle" x="475.38" y="-58.62" font-family="Helvetica,sans-Serif" font-size="10.00">TakeManager::getTakesDirectory</text>
+</a>
+</g>
+</g>
+<!-- Node2&#45;&gt;Node3 -->
+<g id="edge2_Node000002_Node000003" class="edge">
+<title>Node2&#45;&gt;Node3</title>
+<g id="a_edge2_Node000002_Node000003"><a xlink:title=" ">
+<path fill="none" stroke="#63b8ff" d="M352.69,-60.56C360.58,-60.64 368.64,-60.71 376.67,-60.79"/>
+<polygon fill="#63b8ff" stroke="#63b8ff" points="376.42,-64.29 386.45,-60.89 376.49,-57.29 376.42,-64.29"/>
+</a>
+</g>
+</g>
+<!-- Node5 -->
+<g id="Node000005" class="node">
+<title>Node5</title>
+<g id="a_Node000005"><a xlink:href="../../da/d15/structTakeManager_1_1Manifest.html#ac9df3e5450e4f9aee685e9814437d01f" target="_top" xlink:title="Look up a take by its unique ID.">
+<polygon fill="white" stroke="#666666" points="540,-33.5 410.75,-33.5 410.75,0 540,0 540,-33.5"/>
+<text xml:space="preserve" text-anchor="start" x="418.75" y="-20" font-family="Helvetica,sans-Serif" font-size="10.00">TakeManager::Manifest</text>
+<text xml:space="preserve" text-anchor="middle" x="475.38" y="-7.25" font-family="Helvetica,sans-Serif" font-size="10.00">::findTake</text>
+</a>
+</g>
+</g>
+<!-- Node4&#45;&gt;Node5 -->
+<g id="edge4_Node000004_Node000005" class="edge">
+<title>Node4&#45;&gt;Node5</title>
+<g id="a_edge4_Node000004_Node000005"><a xlink:title=" ">
+<path fill="none" stroke="#63b8ff" d="M347.71,-18.61C364.48,-18.37 382.19,-18.1 398.89,-17.86"/>
+<polygon fill="#63b8ff" stroke="#63b8ff" points="398.79,-21.36 408.74,-17.71 398.69,-14.36 398.79,-21.36"/>
 </a>
 </g>
 </g>

@@ -1,0 +1,17 @@
+<map id="Aestra::CollectJob" name="Aestra::CollectJob">
+<area shape="rect" id="Node000001" title=" " alt="" coords="150,324,287,352"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="31,224,118,251"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="107,258,202,323,197,325,105,263"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="5,106,144,151"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="76,164,77,224,72,223,73,169"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="142,224,295,251"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="221,265,221,325,216,322,216,269"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="180,114,230,142"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="210,156,219,224,214,222,207,160"/>
+<area shape="rect" id="Node000006" title=" " alt="" coords="254,114,386,142"/>
+<area shape="poly" id="edge5_Node000004_Node000006" title=" " alt="" coords="299,152,233,225,229,221,295,155"/>
+<area shape="rect" id="Node000007" title=" " alt="" coords="301,5,339,33"/>
+<area shape="poly" id="edge6_Node000006_Node000007" title=" " alt="" coords="321,46,322,115,317,113,318,51"/>
+<area shape="rect" id="Node000008" title=" " alt="" coords="318,224,410,251"/>
+<area shape="poly" id="edge7_Node000001_Node000008" title=" " alt="" coords="335,260,239,326,237,321,330,261"/>
+</map>

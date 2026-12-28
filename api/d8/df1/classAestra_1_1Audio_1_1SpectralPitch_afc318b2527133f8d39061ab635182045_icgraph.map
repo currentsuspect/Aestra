@@ -1,0 +1,5 @@
+<map id="Aestra::Audio::SpectralPitch::forgetPhases" name="Aestra::Audio::SpectralPitch::forgetPhases">
+<area shape="rect" id="Node000001" title="The next frame starts in step with the sound itself: unmoved, it is that sound." alt="" coords="255,5,456,50"/>
+<area shape="rect" id="Node000002" href="$d8/df1/classAestra_1_1Audio_1_1SpectralPitch.html#a764f16d07413171a0ccc92619389eacf" title="Same, once: cheap to ask for on every sample." alt="" coords="5,5,207,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="236,28,207,30,207,25,242,27"/>
+</map>

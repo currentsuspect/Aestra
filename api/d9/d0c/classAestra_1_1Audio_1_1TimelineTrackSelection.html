@@ -102,6 +102,8 @@ $(function(){initNavTree('d9/d0c/classAestra_1_1Audio_1_1TimelineTrackSelection.
 Public Member Functions</h2></td></tr>
 <tr class="memitem:a935683cc7f1e8c6b6c90099746426932" id="r_a935683cc7f1e8c6b6c90099746426932"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a935683cc7f1e8c6b6c90099746426932">apply</a> (const <a class="el" href="../../d4/d9c/structAestra_1_1Audio_1_1PlaylistLaneID.html">PlaylistLaneID</a> &amp;laneId, TrackSelectionIntent intent)</td></tr>
 <tr class="memitem:a239a7deaed053193caebd8c55eecdf98" id="r_a239a7deaed053193caebd8c55eecdf98"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a239a7deaed053193caebd8c55eecdf98">clear</a> ()</td></tr>
+<tr class="memitem:aec98b6f77e50fbf0ca2dff5cadfb6b7e" id="r_aec98b6f77e50fbf0ca2dff5cadfb6b7e"><td class="memTemplParams" colspan="2">template&lt;typename Fn&gt; </td></tr>
+<tr class="memitem:aec98b6f77e50fbf0ca2dff5cadfb6b7e template"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aec98b6f77e50fbf0ca2dff5cadfb6b7e">forEachLane</a> (Fn &amp;&amp;fn) const</td></tr>
 <tr class="memitem:a17eb73772be87e0d7b77a6ccb68d8525" id="r_a17eb73772be87e0d7b77a6ccb68d8525"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a17eb73772be87e0d7b77a6ccb68d8525">contains</a> (const <a class="el" href="../../d4/d9c/structAestra_1_1Audio_1_1PlaylistLaneID.html">PlaylistLaneID</a> &amp;laneId) const</td></tr>
 <tr class="memitem:a79246a4d4dd6919dd4694d9c8444a5ae" id="r_a79246a4d4dd6919dd4694d9c8444a5ae"><td class="memItemLeft" align="right" valign="top">size_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a79246a4d4dd6919dd4694d9c8444a5ae">size</a> () const</td></tr>
 <tr class="memitem:ac4167a1de2d3fbb5ee478e4a56fc3170" id="r_ac4167a1de2d3fbb5ee478e4a56fc3170"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ac4167a1de2d3fbb5ee478e4a56fc3170">empty</a> () const</td></tr>
@@ -194,7 +196,7 @@ Public Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dd/d11/TimelineInteractionPolicy_8h_source.html#l00048">48</a> of file <a class="el" href="../../dd/d11/TimelineInteractionPolicy_8h_source.html">TimelineInteractionPolicy.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/d11/TimelineInteractionPolicy_8h_source.html#l00052">52</a> of file <a class="el" href="../../dd/d11/TimelineInteractionPolicy_8h_source.html">TimelineInteractionPolicy.h</a>.</p>
 
 </div>
 </div>
@@ -221,7 +223,36 @@ Public Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dd/d11/TimelineInteractionPolicy_8h_source.html#l00050">50</a> of file <a class="el" href="../../dd/d11/TimelineInteractionPolicy_8h_source.html">TimelineInteractionPolicy.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/d11/TimelineInteractionPolicy_8h_source.html#l00054">54</a> of file <a class="el" href="../../dd/d11/TimelineInteractionPolicy_8h_source.html">TimelineInteractionPolicy.h</a>.</p>
+
+</div>
+</div>
+<a id="aec98b6f77e50fbf0ca2dff5cadfb6b7e" name="aec98b6f77e50fbf0ca2dff5cadfb6b7e"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aec98b6f77e50fbf0ca2dff5cadfb6b7e">&#9670;&#160;</a></span>forEachLane()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<div class="memtemplate">
+template&lt;typename Fn&gt; </div>
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void Aestra::Audio::TimelineTrackSelection::forEachLane </td>
+          <td>(</td>
+          <td class="paramtype">Fn &amp;&amp;</td>          <td class="paramname"><span class="paramname"><em>fn</em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="../../dd/d11/TimelineInteractionPolicy_8h_source.html#l00049">49</a> of file <a class="el" href="../../dd/d11/TimelineInteractionPolicy_8h_source.html">TimelineInteractionPolicy.h</a>.</p>
 
 </div>
 </div>
@@ -248,7 +279,7 @@ Public Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dd/d11/TimelineInteractionPolicy_8h_source.html#l00061">61</a> of file <a class="el" href="../../dd/d11/TimelineInteractionPolicy_8h_source.html">TimelineInteractionPolicy.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/d11/TimelineInteractionPolicy_8h_source.html#l00065">65</a> of file <a class="el" href="../../dd/d11/TimelineInteractionPolicy_8h_source.html">TimelineInteractionPolicy.h</a>.</p>
 
 </div>
 </div>
@@ -275,7 +306,7 @@ Public Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dd/d11/TimelineInteractionPolicy_8h_source.html#l00052">52</a> of file <a class="el" href="../../dd/d11/TimelineInteractionPolicy_8h_source.html">TimelineInteractionPolicy.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/d11/TimelineInteractionPolicy_8h_source.html#l00056">56</a> of file <a class="el" href="../../dd/d11/TimelineInteractionPolicy_8h_source.html">TimelineInteractionPolicy.h</a>.</p>
 
 </div>
 </div>
@@ -302,7 +333,7 @@ Public Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dd/d11/TimelineInteractionPolicy_8h_source.html#l00049">49</a> of file <a class="el" href="../../dd/d11/TimelineInteractionPolicy_8h_source.html">TimelineInteractionPolicy.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/d11/TimelineInteractionPolicy_8h_source.html#l00053">53</a> of file <a class="el" href="../../dd/d11/TimelineInteractionPolicy_8h_source.html">TimelineInteractionPolicy.h</a>.</p>
 
 </div>
 </div>

@@ -1,0 +1,17 @@
+<map id="Aestra::ChildProcessOptions" name="Aestra::ChildProcessOptions">
+<area shape="rect" id="Node000001" title=" " alt="" coords="179,369,383,397"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="47,224,232,251"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="162,260,241,343,268,369,263,368,237,347,159,265"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="31,123,118,151"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="83,163,102,198,125,223,120,224,98,201,83,168"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="5,5,144,50"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="75,63,77,123,72,122,74,68"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="142,123,271,151"/>
+<area shape="poly" id="edge4_Node000002_Node000005" title=" " alt="" coords="193,162,171,201,153,225,149,222,167,198,190,167"/>
+<area shape="rect" id="Node000006" title=" " alt="" coords="187,14,226,42"/>
+<area shape="poly" id="edge5_Node000005_Node000006" title=" " alt="" coords="207,55,209,123,204,122,206,60"/>
+<area shape="rect" id="Node000007" title=" " alt="" coords="256,224,306,251"/>
+<area shape="poly" id="edge6_Node000001_Node000007" title=" " alt="" coords="283,265,284,369,279,367,279,269"/>
+<area shape="rect" id="Node000008" title=" " alt="" coords="371,224,410,251"/>
+<area shape="poly" id="edge7_Node000001_Node000008" title=" " alt="" coords="391,265,384,307,375,328,363,347,347,361,328,371,327,366,344,356,359,343,371,326,379,306,387,269"/>
+</map>

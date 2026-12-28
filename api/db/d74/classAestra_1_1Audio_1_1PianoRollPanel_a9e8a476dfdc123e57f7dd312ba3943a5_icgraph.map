@@ -1,0 +1,5 @@
+<map id="Aestra::Audio::PianoRollPanel::adjustPatternLengthBars" name="Aestra::Audio::PianoRollPanel::adjustPatternLengthBars">
+<area shape="rect" id="Node000001" title="The &#45; and + beside the length. Shorter always works: notes past the end are kept, unheard,..." alt="" coords="231,5,454,50"/>
+<area shape="rect" id="Node000002" href="$db/d74/classAestra_1_1Audio_1_1PianoRollPanel.html#ae66c8a1f925037421cdb8bd97449bc7c" title="Create the piano&#45;roll editor bound to the shared track manager." alt="" coords="5,5,183,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="212,28,183,30,183,25,217,27"/>
+</map>

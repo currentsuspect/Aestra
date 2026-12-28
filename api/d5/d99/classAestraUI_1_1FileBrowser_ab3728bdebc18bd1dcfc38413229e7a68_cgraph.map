@@ -1,7 +1,12 @@
 <map id="AestraUI::FileBrowser::renderHoverOverlays" name="AestraUI::FileBrowser::renderHoverOverlays">
-<area shape="rect" id="Node000001" title="Hover washes drawn per&#45;frame OUTSIDE the FBO cache, so hover changes never force a cache rebuild (see..." alt="" coords="5,40,174,85"/>
-<area shape="rect" id="Node000002" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#a54f60f3fc2af410bce11eee76e28cc36" title="Clear the clip rectangle." alt="" coords="222,5,390,50"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="173,46,209,43,204,44,175,51"/>
-<area shape="rect" id="Node000003" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#a8edd36aab59578f6c121fae6046db289" title="Draw a filled rounded rectangle." alt="" coords="222,75,390,119"/>
-<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="174,73,209,81,203,81,174,79"/>
+<area shape="rect" id="Node000001" title="Hover washes drawn per&#45;frame OUTSIDE the FBO cache, so hover changes never force a cache rebuild (see..." alt="" coords="5,65,174,110"/>
+<area shape="rect" id="Node000002" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#a54f60f3fc2af410bce11eee76e28cc36" title="Clear the clip rectangle." alt="" coords="232,5,400,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="173,63,219,53,214,55,175,68"/>
+<area shape="rect" id="Node000003" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#a8edd36aab59578f6c121fae6046db289" title="Draw a filled rounded rectangle." alt="" coords="458,65,626,110"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="174,85,443,85,441,90,174,90"/>
+<area shape="rect" id="Node000004" href="$d2/d3f/namespaceAestraUI_1_1Depth.html#a8685845e310434ad4294452c9009c58f" title="A hover or pressed fill that follows the shape of the thing hovered (owner, 21 Nov: the hovers were p..." alt="" coords="222,124,410,152"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="174,104,238,120,233,121,174,109"/>
+<area shape="poly" id="edge5_Node000004_Node000003" title=" " alt="" coords="380,121,440,110,446,109,381,127"/>
+<area shape="rect" id="Node000005" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#a316c06990c4cb6f5a13fd7de95bca7a4" title="Draw a filled rectangle." alt="" coords="458,135,626,179"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="410,143,445,149,440,149,410,149"/>
 </map>

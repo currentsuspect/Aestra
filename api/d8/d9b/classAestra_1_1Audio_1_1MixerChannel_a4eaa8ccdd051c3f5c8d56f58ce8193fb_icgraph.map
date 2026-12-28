@@ -1,15 +1,13 @@
 <map id="Aestra::Audio::MixerChannel::getMainOutputId" name="Aestra::Audio::MixerChannel::getMainOutputId">
-<area shape="rect" id="Node000001" title="Get the primary output destination identifier." alt="" coords="552,109,757,154"/>
-<area shape="rect" id="Node000002" href="$d5/d6d/RoleBus_8h.html#a6592b04955e3b1a555d039a617ed1bb9" title="True when this channel&#39;s output already goes somewhere other than Master: it is already in a group." alt="" coords="294,5,501,50"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="591,102,503,65,472,53,472,48,505,60,597,102"/>
-<area shape="rect" id="Node000003" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#a8e8a0ddb09f99d50dd977579c3a73086" title="Whether routing source &#45;&gt; target is legal (Routing Contract D1)." alt="" coords="294,75,501,119"/>
-<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="534,116,502,114,501,108,539,116"/>
-<area shape="rect" id="Node000005" href="$d1/dfb/classAestra_1_1Audio_1_1RoutingModel.html#a13b26edb012330fa689e2354da9a7802" title="Snapshot the manager&#39;s channels. Master is included as a target only." alt="" coords="294,144,500,189"/>
-<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="534,148,502,155,501,150,539,147"/>
-<area shape="rect" id="Node000006" href="$d3/d13/classAestra_1_1Audio_1_1SetMainOutputCommand.html#a03204a262d4571e5b1141320d550756d" title="Execute the command (first time)." alt="" coords="291,213,504,258"/>
-<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="597,161,505,203,473,215,472,210,503,199,591,162"/>
-<area shape="rect" id="Node000004" href="$db/dbe/classAestra_1_1Audio_1_1CommandRegistry.html#a98f09f72ec0a8d2493880dc6f7b4d081" title="Register every Muse command factory once." alt="" coords="5,75,243,119"/>
-<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="276,98,244,100,242,94,281,96"/>
-<area shape="rect" id="Node000007" href="$d3/d13/classAestra_1_1Audio_1_1SetMainOutputCommand.html#a3d74877f75793de023535d75e9887ef7" title="Redo the command (must be explicitly implemented) Implementers should consider: is redo() exactly exe..." alt="" coords="17,213,231,258"/>
-<area shape="poly" id="edge6_Node000006_Node000007" title=" " alt="" coords="272,236,231,238,231,233,278,236"/>
+<area shape="rect" id="Node000001" title="Get the primary output destination identifier." alt="" coords="528,109,733,154"/>
+<area shape="rect" id="Node000002" href="$d5/d6d/RoleBus_8h.html#a6592b04955e3b1a555d039a617ed1bb9" title="True when this channel&#39;s output already goes somewhere other than Master: it is already in a group." alt="" coords="270,5,477,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="567,102,479,65,448,53,448,48,481,60,573,102"/>
+<area shape="rect" id="Node000003" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#a8e8a0ddb09f99d50dd977579c3a73086" title="Whether routing source &#45;&gt; target is legal (Routing Contract D1)." alt="" coords="270,75,477,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="510,116,478,114,477,108,515,115"/>
+<area shape="rect" id="Node000004" href="$d1/dfb/classAestra_1_1Audio_1_1RoutingModel.html#a13b26edb012330fa689e2354da9a7802" title="Snapshot the manager&#39;s channels. Master is included as a target only." alt="" coords="270,144,476,189"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="510,148,478,155,477,150,515,147"/>
+<area shape="rect" id="Node000005" href="$d3/d13/classAestra_1_1Audio_1_1SetMainOutputCommand.html#a03204a262d4571e5b1141320d550756d" title="Execute the command (first time)." alt="" coords="267,213,480,258"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="573,161,481,203,449,215,448,210,479,199,567,162"/>
+<area shape="rect" id="Node000006" href="$d3/d13/classAestra_1_1Audio_1_1SetMainOutputCommand.html#a3d74877f75793de023535d75e9887ef7" title="Redo the command (must be explicitly implemented) Implementers should consider: is redo() exactly exe..." alt="" coords="5,213,219,258"/>
+<area shape="poly" id="edge5_Node000005_Node000006" title=" " alt="" coords="248,236,219,238,219,233,254,236"/>
 </map>

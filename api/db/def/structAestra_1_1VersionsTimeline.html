@@ -110,6 +110,8 @@ Classes</h2></td></tr>
 <tr class="memitem:Link" id="r_Link"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/dc3/structAestra_1_1VersionsTimeline_1_1Link.html">Link</a></td></tr>
 <tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">node indices: parent to child  <a href="../../db/dc3/structAestra_1_1VersionsTimeline_1_1Link.html#details">More...</a><br /></td></tr>
 <tr class="memitem:Result" id="r_Result"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../d2/d2d/structAestra_1_1VersionsTimeline_1_1Result.html">Result</a></td></tr>
+<tr class="memitem:TailPlacement" id="r_TailPlacement"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../dd/df7/structAestra_1_1VersionsTimeline_1_1TailPlacement.html">TailPlacement</a></td></tr>
+<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">The dashed tail's end (where "you are here" sits) and the count chip beside it.  <a href="../../dd/df7/structAestra_1_1VersionsTimeline_1_1TailPlacement.html#details">More...</a><br /></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pub-static-methods" class="groupheader"><a id="pub-static-methods" name="pub-static-methods"></a>
 Static Public Member Functions</h2></td></tr>
@@ -121,6 +123,8 @@ Static Public Member Functions</h2></td></tr>
 <tr class="memdesc:aef8478d7876684e91f1f02b46807aabc"><td class="mdescLeft">&#160;</td><td class="mdescRight">The node under <code class="param">p</code> (within <code class="param">radius</code>), or -1. Later nodes win a tie, as they are drawn on top.  <br /></td></tr>
 <tr class="memitem:a12a854bc085b06599891b1f663ad253c" id="r_a12a854bc085b06599891b1f663ad253c"><td class="memItemLeft" align="right" valign="top">static std::string&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a12a854bc085b06599891b1f663ad253c">clockLabel</a> (uint64_t epochMs)</td></tr>
 <tr class="memitem:a4a7c1e109126c6ff697e5d97443456d7" id="r_a4a7c1e109126c6ff697e5d97443456d7"><td class="memItemLeft" align="right" valign="top">static std::string&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a4a7c1e109126c6ff697e5d97443456d7">timeLabel</a> (uint64_t epochMs, uint64_t nowMs)</td></tr>
+<tr class="memitem:a1e2662b549f2fc2f0b97cb56a6c6aa4d" id="r_a1e2662b549f2fc2f0b97cb56a6c6aa4d"><td class="memItemLeft" align="right" valign="top">static <a class="el" href="../../dd/df7/structAestra_1_1VersionsTimeline_1_1TailPlacement.html">TailPlacement</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a1e2662b549f2fc2f0b97cb56a6c6aa4d">placeTailAndChip</a> (float openNodeX, float timelineLeft, float timelineRight, float chipW, float laneY)</td></tr>
+<tr class="memdesc:a1e2662b549f2fc2f0b97cb56a6c6aa4d"><td class="mdescLeft">&#160;</td><td class="mdescRight">Place the tail and its chip for the open version at <code class="param">openNodeX</code>.  <br /></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pub-static-attribs" class="groupheader"><a id="pub-static-attribs" name="pub-static-attribs"></a>
 Static Public Attributes</h2></td></tr>
@@ -318,6 +322,65 @@ Static Public Attributes</h2></td></tr>
 <p class="definition">Definition at line <a class="el" href="../../d1/d8f/VersionsTimeline_8h_source.html#l00098">98</a> of file <a class="el" href="../../d1/d8f/VersionsTimeline_8h_source.html">VersionsTimeline.h</a>.</p>
 
 <p class="reference">References <a class="el" href="../../d1/d8f/VersionsTimeline_8h_source.html#l00038">Aestra::VersionsTimeline::Result::nodes</a>.</p>
+
+</div>
+</div>
+<a id="a1e2662b549f2fc2f0b97cb56a6c6aa4d" name="a1e2662b549f2fc2f0b97cb56a6c6aa4d"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a1e2662b549f2fc2f0b97cb56a6c6aa4d">&#9670;&#160;</a></span>placeTailAndChip()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="../../dd/df7/structAestra_1_1VersionsTimeline_1_1TailPlacement.html">TailPlacement</a> Aestra::VersionsTimeline::placeTailAndChip </td>
+          <td>(</td>
+          <td class="paramtype">float</td>          <td class="paramname"><span class="paramname"><em>openNodeX</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">float</td>          <td class="paramname"><span class="paramname"><em>timelineLeft</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">float</td>          <td class="paramname"><span class="paramname"><em>timelineRight</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">float</td>          <td class="paramname"><span class="paramname"><em>chipW</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">float</td>          <td class="paramname"><span class="paramname"><em>laneY</em></span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Place the tail and its chip for the open version at <code class="param">openNodeX</code>. </p>
+<p>The chip's column is reserved first, so the tail stops before it and the marker and the count never share a pixel; when the panel is too narrow for both, the chip moves above the lane instead of covering the marker. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d1/d8f/VersionsTimeline_8h_source.html#l00120">120</a> of file <a class="el" href="../../d1/d8f/VersionsTimeline_8h_source.html">VersionsTimeline.h</a>.</p>
+
+<p class="reference">References <a class="el" href="../../d1/d8f/VersionsTimeline_8h_source.html#l00113">Aestra::VersionsTimeline::TailPlacement::chipY</a>.</p>
+
+<p class="reference">Referenced by <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00699">Aestra::Audio::TakesPanel::renderContent()</a>.</p>
+<div id="dynsection-1" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-1-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-1-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../db/def/structAestra_1_1VersionsTimeline_a1e2662b549f2fc2f0b97cb56a6c6aa4d_icgraph.svg" width="430" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
 
 </div>
 </div>

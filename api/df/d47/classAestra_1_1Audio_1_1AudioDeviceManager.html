@@ -155,6 +155,8 @@ Public Member Functions</h2></td></tr>
 <tr class="memdesc:a099645077cfa3fb29d55a2b1041812e5"><td class="mdescLeft">&#160;</td><td class="mdescRight">Validate if a device supports the given configuration.  <br /></td></tr>
 <tr class="memitem:a1cde96c81bf12055588ee87ce953adf3" id="r_a1cde96c81bf12055588ee87ce953adf3"><td class="memItemLeft" align="right" valign="top">AudioDriverType&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a1cde96c81bf12055588ee87ce953adf3">getActiveDriverType</a> () const</td></tr>
 <tr class="memdesc:a1cde96c81bf12055588ee87ce953adf3"><td class="mdescLeft">&#160;</td><td class="mdescRight">Get active driver type.  <br /></td></tr>
+<tr class="memitem:a3c322d1ca80c77be53687db71c3ab147" id="r_a3c322d1ca80c77be53687db71c3ab147"><td class="memItemLeft" align="right" valign="top">std::string&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a3c322d1ca80c77be53687db71c3ab147">getActiveDriverName</a> () const</td></tr>
+<tr class="memdesc:a3c322d1ca80c77be53687db71c3ab147"><td class="mdescLeft">&#160;</td><td class="mdescRight">What the active driver calls itself ("WASAPI Shared", "RtAudio (PulseAudio)"); empty when there is none.  <br /></td></tr>
 <tr class="memitem:aa5eaad6f9fba3e154672ce9c6d5834ee" id="r_aa5eaad6f9fba3e154672ce9c6d5834ee"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aa5eaad6f9fba3e154672ce9c6d5834ee">setPreferredDriverType</a> (AudioDriverType type)</td></tr>
 <tr class="memdesc:aa5eaad6f9fba3e154672ce9c6d5834ee"><td class="mdescLeft">&#160;</td><td class="mdescRight">Set preferred driver type.  <br /></td></tr>
 <tr class="memitem:abf23a3ed190ef1ad9c2c6e118f4ca06c" id="r_abf23a3ed190ef1ad9c2c6e118f4ca06c"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#abf23a3ed190ef1ad9c2c6e118f4ca06c">isDriverTypeAvailable</a> (AudioDriverType type) const</td></tr>
@@ -233,7 +235,7 @@ Public Member Functions</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="../../d2/ded/AudioDeviceManager_8h_source.html#l00251">251</a> of file <a class="el" href="../../d2/ded/AudioDeviceManager_8h_source.html">AudioDeviceManager.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d2/ded/AudioDeviceManager_8h_source.html#l00253">253</a> of file <a class="el" href="../../d2/ded/AudioDeviceManager_8h_source.html">AudioDeviceManager.h</a>.</p>
 
 </div>
 </div>
@@ -255,7 +257,7 @@ Public Member Functions</h2></td></tr>
 
 <p>Construct the audio device manager. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l00022">22</a> of file <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html">AudioDeviceManager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l00024">24</a> of file <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html">AudioDeviceManager.cpp</a>.</p>
 
 </div>
 </div>
@@ -276,9 +278,9 @@ Public Member Functions</h2></td></tr>
 
 <p>Shut down drivers and release active stream resources. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l00025">25</a> of file <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html">AudioDeviceManager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l00027">27</a> of file <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html">AudioDeviceManager.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l00088">shutdown()</a>.</p>
+<p class="reference">References <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l00090">shutdown()</a>.</p>
 <div id="dynsection-0" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-0-summary" class="dynsummary" style="display:block;">
 </div>
@@ -312,7 +314,7 @@ Public Member Functions</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l00029">29</a> of file <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html">AudioDeviceManager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l00031">31</a> of file <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html">AudioDeviceManager.cpp</a>.</p>
 
 </div>
 </div>
@@ -334,9 +336,9 @@ Public Member Functions</h2></td></tr>
 <p>Check underrun rate and auto-scale buffer if needed Call this periodically (e.g., every second) to monitor performance. </p>
 <p>Check underrun rate and auto-scale buffer if needed Call this periodically (e.g., every second) to monitor performance </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l00855">855</a> of file <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html">AudioDeviceManager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l00967">967</a> of file <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html">AudioDeviceManager.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l00355">isStreamRunning()</a>, and <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l01229">stopHealthMonitor()</a>.</p>
+<p class="reference">References <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l00442">isStreamRunning()</a>, and <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l01345">stopHealthMonitor()</a>.</p>
 <div id="dynsection-1" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-1-summary" class="dynsummary" style="display:block;">
 </div>
@@ -363,7 +365,7 @@ Public Member Functions</h2></td></tr>
 
 <p>Monitor active driver health and perform safety fallback if stalled. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l01176">1176</a> of file <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html">AudioDeviceManager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l01292">1292</a> of file <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html">AudioDeviceManager.cpp</a>.</p>
 
 </div>
 </div>
@@ -384,15 +386,36 @@ Public Member Functions</h2></td></tr>
 
 <p>Close current audio stream. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l00293">293</a> of file <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html">AudioDeviceManager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l00380">380</a> of file <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html">AudioDeviceManager.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l01229">stopHealthMonitor()</a>.</p>
+<p class="reference">References <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l01345">stopHealthMonitor()</a>.</p>
 <div id="dynsection-2" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-2-summary" class="dynsummary" style="display:block;">
 </div>
 <div id="dynsection-2-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../df/d47/classAestra_1_1Audio_1_1AudioDeviceManager_a59ff87f6eacda2f6d4a2ef7f3851a7ac_cgraph.svg" width="464" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
+
+</div>
+</div>
+<a id="a3c322d1ca80c77be53687db71c3ab147" name="a3c322d1ca80c77be53687db71c3ab147"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a3c322d1ca80c77be53687db71c3ab147">&#9670;&#160;</a></span>getActiveDriverName()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">std::string Aestra::Audio::AudioDeviceManager::getActiveDriverName </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>What the active driver calls itself ("WASAPI Shared", "RtAudio (PulseAudio)"); empty when there is none. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l00849">849</a> of file <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html">AudioDeviceManager.cpp</a>.</p>
 
 </div>
 </div>
@@ -414,7 +437,7 @@ Public Member Functions</h2></td></tr>
 <p>Get active driver type. </p>
 <dl class="section return"><dt>Returns</dt><dd>Driver type currently servicing the stream. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l00743">743</a> of file <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html">AudioDeviceManager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l00844">844</a> of file <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html">AudioDeviceManager.cpp</a>.</p>
 
 </div>
 </div>
@@ -436,7 +459,7 @@ Public Member Functions</h2></td></tr>
 <p>Get list of available driver types. </p>
 <dl class="section return"><dt>Returns</dt><dd>Driver types available on the current platform. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l00819">819</a> of file <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html">AudioDeviceManager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l00931">931</a> of file <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html">AudioDeviceManager.cpp</a>.</p>
 
 </div>
 </div>
@@ -458,9 +481,9 @@ Public Member Functions</h2></td></tr>
 <p>Get current configuration. </p>
 <dl class="section return"><dt>Returns</dt><dd>A value snapshot of the current stream configuration. Never a reference into mutable shared state — the returned copy stays coherent even as another thread reconfigures the stream (#391). </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l00394">394</a> of file <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html">AudioDeviceManager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l00481">481</a> of file <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html">AudioDeviceManager.cpp</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l00030">Aestra::MixerViewModel::refreshInputs()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l00041">Aestra::MixerViewModel::refreshInputs()</a>.</p>
 <div id="dynsection-3" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
 <div id="dynsection-3-summary" class="dynsummary" style="display:block;">
 </div>
@@ -488,7 +511,7 @@ Public Member Functions</h2></td></tr>
 <p>Get default input device. </p>
 <dl class="section return"><dt>Returns</dt><dd>Default input device descriptor. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l00147">147</a> of file <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html">AudioDeviceManager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l00190">190</a> of file <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html">AudioDeviceManager.cpp</a>.</p>
 
 </div>
 </div>
@@ -510,7 +533,7 @@ Public Member Functions</h2></td></tr>
 <p>Get default output device. </p>
 <dl class="section return"><dt>Returns</dt><dd>Default output device descriptor. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l00131">131</a> of file <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html">AudioDeviceManager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l00174">174</a> of file <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html">AudioDeviceManager.cpp</a>.</p>
 
 </div>
 </div>
@@ -532,7 +555,7 @@ Public Member Functions</h2></td></tr>
 <p>Get available audio devices. </p>
 <dl class="section return"><dt>Returns</dt><dd>Enumerated audio devices for the active backend. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l00126">126</a> of file <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html">AudioDeviceManager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l00169">169</a> of file <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html">AudioDeviceManager.cpp</a>.</p>
 
 </div>
 </div>
@@ -552,7 +575,7 @@ Public Member Functions</h2></td></tr>
 </div><div class="memdoc">
 <dl class="section return"><dt>Returns</dt><dd>The recorded registration failure, or empty if the real driver registered normally. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l01263">1263</a> of file <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html">AudioDeviceManager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l01379">1379</a> of file <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html">AudioDeviceManager.cpp</a>.</p>
 
 </div>
 </div>
@@ -574,7 +597,7 @@ Public Member Functions</h2></td></tr>
 <p>Get active driver statistics. </p>
 <dl class="section return"><dt>Returns</dt><dd>Driver telemetry snapshot. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l00748">748</a> of file <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html">AudioDeviceManager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l00854">854</a> of file <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html">AudioDeviceManager.cpp</a>.</p>
 
 </div>
 </div>
@@ -596,7 +619,7 @@ Public Member Functions</h2></td></tr>
 <p>Get reason for current fallback (if any). </p>
 <dl class="section return"><dt>Returns</dt><dd>Human-readable reason, or empty string if using preferred driver </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l01253">1253</a> of file <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html">AudioDeviceManager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l01369">1369</a> of file <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html">AudioDeviceManager.cpp</a>.</p>
 
 </div>
 </div>
@@ -629,7 +652,7 @@ Public Member Functions</h2></td></tr>
 </dl>
 <p>Call this after opening a stream to get latency compensation values. These should be passed to Track::setLatencyCompensation() for recording. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l00375">375</a> of file <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html">AudioDeviceManager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l00462">462</a> of file <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html">AudioDeviceManager.cpp</a>.</p>
 
 </div>
 </div>
@@ -651,7 +674,7 @@ Public Member Functions</h2></td></tr>
 <p>Name of the last real (non-safety) output device that was opened. </p>
 <dl class="section return"><dt>Returns</dt><dd>The device name, or empty if unknown. Survives a fallback to the safety driver, so a "your interface is back" notice can name it. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l01268">1268</a> of file <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html">AudioDeviceManager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l01384">1384</a> of file <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html">AudioDeviceManager.cpp</a>.</p>
 
 </div>
 </div>
@@ -673,7 +696,7 @@ Public Member Functions</h2></td></tr>
 <p>Get the actual stream buffer size (post-backend). </p>
 <p>Returns 0 if no active stream. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l00370">370</a> of file <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html">AudioDeviceManager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l00457">457</a> of file <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html">AudioDeviceManager.cpp</a>.</p>
 
 </div>
 </div>
@@ -695,7 +718,7 @@ Public Member Functions</h2></td></tr>
 <p>Get current stream latency. </p>
 <dl class="section return"><dt>Returns</dt><dd>Stream latency in seconds. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l00360">360</a> of file <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html">AudioDeviceManager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l00447">447</a> of file <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html">AudioDeviceManager.cpp</a>.</p>
 
 </div>
 </div>
@@ -717,7 +740,7 @@ Public Member Functions</h2></td></tr>
 <p>Get the actual stream sample rate (post-backend). </p>
 <p>Returns 0 if no active stream. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l00365">365</a> of file <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html">AudioDeviceManager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l00452">452</a> of file <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html">AudioDeviceManager.cpp</a>.</p>
 
 </div>
 </div>
@@ -745,7 +768,7 @@ Public Member Functions</h2></td></tr>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>True when at least one driver backend was initialized successfully. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l00036">36</a> of file <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html">AudioDeviceManager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l00038">38</a> of file <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html">AudioDeviceManager.cpp</a>.</p>
 
 </div>
 </div>
@@ -767,7 +790,7 @@ Public Member Functions</h2></td></tr>
 <p>The stream is running but its callback has stopped advancing (kStallMs): the backend has wedged, and stopping it would block. </p>
 <p>Stop, close and device switches abandon such a stream instead. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l00271">271</a> of file <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html">AudioDeviceManager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l00358">358</a> of file <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html">AudioDeviceManager.cpp</a>.</p>
 
 </div>
 </div>
@@ -788,7 +811,7 @@ Public Member Functions</h2></td></tr>
 
 <p>Check if dithering is enabled (preference). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l01248">1248</a> of file <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html">AudioDeviceManager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l01364">1364</a> of file <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html">AudioDeviceManager.cpp</a>.</p>
 
 </div>
 </div>
@@ -817,7 +840,7 @@ Public Member Functions</h2></td></tr>
 <dl class="section return"><dt>Returns</dt><dd>true if the driver can be opened (not blocked by another app)</dd></dl>
 <p>This performs a quick test-open to check availability without changing the active stream. Useful for UI to grey out unavailable options. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l00806">806</a> of file <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html">AudioDeviceManager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l00918">918</a> of file <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html">AudioDeviceManager.cpp</a>.</p>
 
 </div>
 </div>
@@ -839,9 +862,9 @@ Public Member Functions</h2></td></tr>
 <p>Check if stream is active. </p>
 <dl class="section return"><dt>Returns</dt><dd>True while the backend stream is running. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l00355">355</a> of file <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html">AudioDeviceManager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l00442">442</a> of file <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html">AudioDeviceManager.cpp</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l00855">checkAndAutoScaleBuffer()</a>, <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l00578">setBufferSize()</a>, <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l00753">setPreferredDriverType()</a>, <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l00513">setSampleRate()</a>, <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l00409">switchDevice()</a>, and <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l00455">switchInputDevice()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l00967">checkAndAutoScaleBuffer()</a>, <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l00677">setBufferSize()</a>, <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l00859">setPreferredDriverType()</a>, <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l00610">setSampleRate()</a>, <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l00496">switchDevice()</a>, and <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l00550">switchInputDevice()</a>.</p>
 <div id="dynsection-4" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
 <div id="dynsection-4-summary" class="dynsummary" style="display:block;">
 </div>
@@ -870,7 +893,7 @@ Public Member Functions</h2></td></tr>
 <dl class="section return"><dt>Returns</dt><dd>true if active driver differs from preferred driver</dd></dl>
 <p>This is useful for showing warnings in the UI when Exclusive mode was requested but Shared mode is active (e.g., due to conflicts). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l00830">830</a> of file <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html">AudioDeviceManager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l00942">942</a> of file <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html">AudioDeviceManager.cpp</a>.</p>
 
 </div>
 </div>
@@ -909,7 +932,7 @@ Public Member Functions</h2></td></tr>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>True when the stream opened successfully. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l00252">252</a> of file <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html">AudioDeviceManager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l00339">339</a> of file <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html">AudioDeviceManager.cpp</a>.</p>
 
 </div>
 </div>
@@ -941,7 +964,7 @@ Public Member Functions</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l00842">842</a> of file <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html">AudioDeviceManager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l00954">954</a> of file <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html">AudioDeviceManager.cpp</a>.</p>
 
 </div>
 </div>
@@ -970,9 +993,9 @@ Public Member Functions</h2></td></tr>
 <dl class="section return"><dt>Returns</dt><dd>true if buffer size was updated successfully</dd></dl>
 <p>This will restart the stream with the new buffer size. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l00578">578</a> of file <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html">AudioDeviceManager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l00677">677</a> of file <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html">AudioDeviceManager.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l00355">isStreamRunning()</a>, and <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l01229">stopHealthMonitor()</a>.</p>
+<p class="reference">References <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l00442">isStreamRunning()</a>, and <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l01345">stopHealthMonitor()</a>.</p>
 <div id="dynsection-5" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-5-summary" class="dynsummary" style="display:block;">
 </div>
@@ -1005,7 +1028,7 @@ Public Member Functions</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l01240">1240</a> of file <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html">AudioDeviceManager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l01356">1356</a> of file <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html">AudioDeviceManager.cpp</a>.</p>
 
 </div>
 </div>
@@ -1037,7 +1060,7 @@ Public Member Functions</h2></td></tr>
 </ul>
 <p>Use this to show info bars or notifications in the UI. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l01273">1273</a> of file <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html">AudioDeviceManager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l01389">1389</a> of file <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html">AudioDeviceManager.cpp</a>.</p>
 
 </div>
 </div>
@@ -1059,7 +1082,7 @@ Public Member Functions</h2></td></tr>
 <p>Record why the platform's real driver could not be registered at startup. </p>
 <p>Called by RegisterPlatformDrivers when the real backend throws or reports itself unavailable. The manager then still has the silent Dummy driver to fall back to, and without this note the user would be running with no sound and no explanation. The reason is added to <a class="el" href="#a4ad54619815b3747b92c549b8b110543" title="Get reason for current fallback (if any).">getFallbackReason()</a> when that fallback happens, and the app reads it to tell the user. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l01258">1258</a> of file <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html">AudioDeviceManager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l01374">1374</a> of file <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html">AudioDeviceManager.cpp</a>.</p>
 
 </div>
 </div>
@@ -1088,9 +1111,9 @@ Public Member Functions</h2></td></tr>
 <dl class="section return"><dt>Returns</dt><dd>true if driver type was set successfully</dd></dl>
 <p>This will attempt to reopen the stream with the specified driver. Falls back to next best driver if the preferred one fails. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l00753">753</a> of file <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html">AudioDeviceManager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l00859">859</a> of file <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html">AudioDeviceManager.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l00355">isStreamRunning()</a>, and <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l01229">stopHealthMonitor()</a>.</p>
+<p class="reference">References <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l00442">isStreamRunning()</a>, and <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l01345">stopHealthMonitor()</a>.</p>
 <div id="dynsection-6" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-6-summary" class="dynsummary" style="display:block;">
 </div>
@@ -1124,7 +1147,7 @@ Public Member Functions</h2></td></tr>
 </dl>
 <p>Fires after openStream succeeds and before startStream for device switches, input-device switches, sample-rate and buffer-size changes, and driver-type changes. The callback runs on the calling thread while the stream callback is stopped, so hosts can safely reconfigure their engine (buffer size, sample rate, channel counts) against the real granted values instead of the requested ones. The callback must not call back into <a class="el" href="../../df/d47/classAestra_1_1Audio_1_1AudioDeviceManager.html" title="Manages audio devices and streams.">AudioDeviceManager</a> — the reconfiguration lock is held while it runs. It is not invoked on failed reopens or rollbacks. When the callback returns false or throws, the stream is rolled back to its previous configuration instead of restarting with the new settings. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l00634">634</a> of file <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html">AudioDeviceManager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l00735">735</a> of file <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html">AudioDeviceManager.cpp</a>.</p>
 
 </div>
 </div>
@@ -1146,7 +1169,7 @@ Public Member Functions</h2></td></tr>
 <p>Veto automatic restoration for as long as the callback returns false. </p>
 <p>The app returns false while a take is recording: swapping the stream under a recording is a hazard even when the device is back. Runs on the monitor thread under the manager lock; it must be quick, lock-free and must not call back into the manager. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l01136">1136</a> of file <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html">AudioDeviceManager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l01252">1252</a> of file <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html">AudioDeviceManager.cpp</a>.</p>
 
 </div>
 </div>
@@ -1173,7 +1196,7 @@ Public Member Functions</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l01131">1131</a> of file <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html">AudioDeviceManager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l01247">1247</a> of file <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html">AudioDeviceManager.cpp</a>.</p>
 
 </div>
 </div>
@@ -1202,9 +1225,9 @@ Public Member Functions</h2></td></tr>
 <dl class="section return"><dt>Returns</dt><dd>true if sample rate was updated successfully</dd></dl>
 <p>This will restart the stream with the new sample rate. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l00513">513</a> of file <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html">AudioDeviceManager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l00610">610</a> of file <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html">AudioDeviceManager.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l00355">isStreamRunning()</a>, and <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l01229">stopHealthMonitor()</a>.</p>
+<p class="reference">References <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l00442">isStreamRunning()</a>, and <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l01345">stopHealthMonitor()</a>.</p>
 <div id="dynsection-7" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-7-summary" class="dynsummary" style="display:block;">
 </div>
@@ -1231,11 +1254,11 @@ Public Member Functions</h2></td></tr>
 
 <p>Shutdown audio system. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l00088">88</a> of file <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html">AudioDeviceManager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l00090">90</a> of file <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html">AudioDeviceManager.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l01229">stopHealthMonitor()</a>.</p>
+<p class="reference">References <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l01345">stopHealthMonitor()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l00025">~AudioDeviceManager()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l00027">~AudioDeviceManager()</a>.</p>
 <div id="dynsection-8" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-8-summary" class="dynsummary" style="display:block;">
 </div>
@@ -1269,7 +1292,7 @@ Public Member Functions</h2></td></tr>
 <p>Start the automatic driver health monitoring thread. </p>
 <p>Called after a stream is opened successfully. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l01225">1225</a> of file <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html">AudioDeviceManager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l01341">1341</a> of file <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html">AudioDeviceManager.cpp</a>.</p>
 
 </div>
 </div>
@@ -1291,7 +1314,7 @@ Public Member Functions</h2></td></tr>
 <p>Start audio processing. </p>
 <dl class="section return"><dt>Returns</dt><dd>True when the stream started successfully. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l00317">317</a> of file <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html">AudioDeviceManager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l00404">404</a> of file <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html">AudioDeviceManager.cpp</a>.</p>
 
 </div>
 </div>
@@ -1313,9 +1336,9 @@ Public Member Functions</h2></td></tr>
 <p>Stop the automatic driver health monitoring thread. </p>
 <p>Called when the stream is closed or the manager is shut down. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l01229">1229</a> of file <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html">AudioDeviceManager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l01345">1345</a> of file <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html">AudioDeviceManager.cpp</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l00855">checkAndAutoScaleBuffer()</a>, <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l00293">closeStream()</a>, <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l00578">setBufferSize()</a>, <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l00753">setPreferredDriverType()</a>, <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l00513">setSampleRate()</a>, <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l00088">shutdown()</a>, <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l00345">stopStream()</a>, <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l00409">switchDevice()</a>, and <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l00455">switchInputDevice()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l00967">checkAndAutoScaleBuffer()</a>, <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l00380">closeStream()</a>, <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l00677">setBufferSize()</a>, <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l00859">setPreferredDriverType()</a>, <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l00610">setSampleRate()</a>, <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l00090">shutdown()</a>, <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l00432">stopStream()</a>, <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l00496">switchDevice()</a>, and <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l00550">switchInputDevice()</a>.</p>
 <div id="dynsection-10" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
 <div id="dynsection-10-summary" class="dynsummary" style="display:block;">
 </div>
@@ -1342,9 +1365,9 @@ Public Member Functions</h2></td></tr>
 
 <p>Stop audio processing. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l00345">345</a> of file <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html">AudioDeviceManager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l00432">432</a> of file <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html">AudioDeviceManager.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l01229">stopHealthMonitor()</a>.</p>
+<p class="reference">References <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l01345">stopHealthMonitor()</a>.</p>
 <div id="dynsection-11" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-11-summary" class="dynsummary" style="display:block;">
 </div>
@@ -1379,9 +1402,9 @@ Public Member Functions</h2></td></tr>
 <dl class="section return"><dt>Returns</dt><dd>true if device switch was successful</dd></dl>
 <p>This will stop the current stream, reconfigure with the new device, and restart the stream if it was running. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l00409">409</a> of file <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html">AudioDeviceManager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l00496">496</a> of file <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html">AudioDeviceManager.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l00355">isStreamRunning()</a>, and <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l01229">stopHealthMonitor()</a>.</p>
+<p class="reference">References <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l00442">isStreamRunning()</a>, and <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l01345">stopHealthMonitor()</a>.</p>
 <div id="dynsection-12" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-12-summary" class="dynsummary" style="display:block;">
 </div>
@@ -1408,9 +1431,9 @@ Public Member Functions</h2></td></tr>
 
 <p>Switch to a different input device while preserving the current output device. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l00455">455</a> of file <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html">AudioDeviceManager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l00550">550</a> of file <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html">AudioDeviceManager.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l00355">isStreamRunning()</a>, and <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l01229">stopHealthMonitor()</a>.</p>
+<p class="reference">References <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l00442">isStreamRunning()</a>, and <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l01345">stopHealthMonitor()</a>.</p>
 <div id="dynsection-13" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-13-summary" class="dynsummary" style="display:block;">
 </div>
@@ -1438,7 +1461,7 @@ Public Member Functions</h2></td></tr>
 <p>Force switch to the internal dummy driver (e.g. </p>
 <p>after a crash/disconnect). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l01141">1141</a> of file <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html">AudioDeviceManager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l01257">1257</a> of file <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html">AudioDeviceManager.cpp</a>.</p>
 
 </div>
 </div>
@@ -1461,7 +1484,7 @@ Public Member Functions</h2></td></tr>
 <dl class="section return"><dt>Returns</dt><dd>true if the real device was restored by this call.</dd></dl>
 <p>Called by the health-monitor thread every tick; cheap when there is nothing to do. Probes at the restore interval (default 2 s, backing off after a failed reopen), requires the device to be seen on two consecutive probes before it acts, and never acts if the user opened a stream or chose another device since the fallback (user intent wins), or if the restore guard says it is not a safe moment (e.g. a take is being recorded). On success it reopens the device with the settings in force at the moment of loss, applies the pre-restart hook, and fires the mode-change callback (actual != DUMMY) outside the lock. On failure it stays on the safety driver. Public so tests can drive it without waiting on the monitor. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l01120">1120</a> of file <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html">AudioDeviceManager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l01236">1236</a> of file <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html">AudioDeviceManager.cpp</a>.</p>
 
 </div>
 </div>
@@ -1494,7 +1517,7 @@ Public Member Functions</h2></td></tr>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>true if the device supports the configuration </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l00702">702</a> of file <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html">AudioDeviceManager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l00803">803</a> of file <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html">AudioDeviceManager.cpp</a>.</p>
 
 </div>
 </div>

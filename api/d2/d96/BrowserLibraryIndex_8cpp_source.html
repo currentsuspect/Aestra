@@ -243,52 +243,55 @@ $(function(){initNavTree('d2/d96/BrowserLibraryIndex_8cpp_source.html','../../',
 <div class="line"><a id="l00143" name="l00143"></a><span class="lineno">  143</span>        <span class="keywordflow">for</span> (; !ec &amp;&amp; it != end; it.increment(ec)) {</div>
 <div class="line"><a id="l00144" name="l00144"></a><span class="lineno">  144</span>            <span class="keywordflow">if</span> (stop-&gt;load() || <a class="code hl_function" href="../../d6/de6/namespaceAestra_1_1VersionPicker.html#aadaf26f0dfaf74eceb0f36dcf4cc9d4e">entries</a>.size() &gt;= kMaxEntries) <span class="keywordflow">break</span>;</div>
 <div class="line"><a id="l00145" name="l00145"></a><span class="lineno">  145</span>            <span class="keyword">const</span> fs::directory_entry&amp; entry = *it;</div>
-<div class="line"><a id="l00146" name="l00146"></a><span class="lineno">  146</span>            <span class="keyword">const</span> std::string name = entry.path().filename().string();</div>
-<div class="line"><a id="l00147" name="l00147"></a><span class="lineno">  147</span>            std::error_code typeEc;</div>
-<div class="line"><a id="l00148" name="l00148"></a><span class="lineno">  148</span>            <span class="keyword">const</span> <span class="keywordtype">bool</span> isDir = entry.is_directory(typeEc);</div>
-<div class="line"><a id="l00149" name="l00149"></a><span class="lineno">  149</span>            <span class="keywordflow">if</span> (!name.empty() &amp;&amp; name[0] == <span class="charliteral">&#39;.&#39;</span>) {</div>
-<div class="line"><a id="l00150" name="l00150"></a><span class="lineno">  150</span>                <span class="keywordflow">if</span> (isDir) it.disable_recursion_pending();</div>
-<div class="line"><a id="l00151" name="l00151"></a><span class="lineno">  151</span>                <span class="keywordflow">continue</span>;</div>
-<div class="line"><a id="l00152" name="l00152"></a><span class="lineno">  152</span>            }</div>
-<div class="line"><a id="l00153" name="l00153"></a><span class="lineno">  153</span>            <span class="keywordflow">if</span> (isDir) {</div>
-<div class="line"><a id="l00154" name="l00154"></a><span class="lineno">  154</span>                <span class="keywordflow">if</span> (it.depth() &gt;= kMaxDepth) it.disable_recursion_pending();</div>
+<div class="line"><a id="l00146" name="l00146"></a><span class="lineno">  146</span>            std::string name, path;</div>
+<div class="line"><a id="l00147" name="l00147"></a><span class="lineno">  147</span>            <span class="keywordflow">if</span> (!BrowserLibrary::readName(entry.path(), name, path)) {</div>
+<div class="line"><a id="l00148" name="l00148"></a><span class="lineno">  148</span>                it.disable_recursion_pending(); <span class="comment">// nothing in such a folder has a path either</span></div>
+<div class="line"><a id="l00149" name="l00149"></a><span class="lineno">  149</span>                <span class="keywordflow">continue</span>;                       <span class="comment">// the rest of the library is still found</span></div>
+<div class="line"><a id="l00150" name="l00150"></a><span class="lineno">  150</span>            }</div>
+<div class="line"><a id="l00151" name="l00151"></a><span class="lineno">  151</span>            std::error_code typeEc;</div>
+<div class="line"><a id="l00152" name="l00152"></a><span class="lineno">  152</span>            <span class="keyword">const</span> <span class="keywordtype">bool</span> isDir = entry.is_directory(typeEc);</div>
+<div class="line"><a id="l00153" name="l00153"></a><span class="lineno">  153</span>            <span class="keywordflow">if</span> (!name.empty() &amp;&amp; name[0] == <span class="charliteral">&#39;.&#39;</span>) {</div>
+<div class="line"><a id="l00154" name="l00154"></a><span class="lineno">  154</span>                <span class="keywordflow">if</span> (isDir) it.disable_recursion_pending();</div>
 <div class="line"><a id="l00155" name="l00155"></a><span class="lineno">  155</span>                <span class="keywordflow">continue</span>;</div>
 <div class="line"><a id="l00156" name="l00156"></a><span class="lineno">  156</span>            }</div>
-<div class="line"><a id="l00157" name="l00157"></a><span class="lineno">  157</span>            <span class="keywordflow">if</span> (typeEc || !entry.is_regular_file(typeEc)) <span class="keywordflow">continue</span>;</div>
-<div class="line"><a id="l00158" name="l00158"></a><span class="lineno">  158</span>            <span class="keyword">const</span> std::string path = entry.path().string();</div>
-<div class="line"><a id="l00159" name="l00159"></a><span class="lineno">  159</span>            <span class="comment">// getType by extension, not isAllowed(): the entry is already known</span></div>
-<div class="line"><a id="l00160" name="l00160"></a><span class="lineno">  160</span>            <span class="comment">// to be a regular file, and isAllowed() stats the path again to ask</span></div>
-<div class="line"><a id="l00161" name="l00161"></a><span class="lineno">  161</span>            <span class="comment">// whether it is a directory -- one wasted syscall per file, 100k on</span></div>
-<div class="line"><a id="l00162" name="l00162"></a><span class="lineno">  162</span>            <span class="comment">// a full library. For a file the two agree exactly: anything</span></div>
-<div class="line"><a id="l00163" name="l00163"></a><span class="lineno">  163</span>            <span class="comment">// isAllowed() accepts maps to a known type.</span></div>
-<div class="line"><a id="l00164" name="l00164"></a><span class="lineno">  164</span>            <span class="keyword">const</span> FileType type = FileFilter::getType(path, <span class="keyword">false</span>);</div>
-<div class="line"><a id="l00165" name="l00165"></a><span class="lineno">  165</span>            <span class="keywordflow">if</span> (type == FileType::Unknown) <span class="keywordflow">continue</span>;</div>
-<div class="line"><a id="l00166" name="l00166"></a><span class="lineno">  166</span> </div>
-<div class="line"><a id="l00167" name="l00167"></a><span class="lineno">  167</span>            std::error_code sizeEc;</div>
-<div class="line"><a id="l00168" name="l00168"></a><span class="lineno">  168</span>            <span class="keyword">const</span> <span class="keyword">auto</span> size = entry.file_size(sizeEc);</div>
-<div class="line"><a id="l00169" name="l00169"></a><span class="lineno">  169</span>            FileItem item(name, path, type, <span class="keyword">false</span>, sizeEc ? 0 : <span class="keyword">static_cast&lt;</span><span class="keywordtype">size_t</span><span class="keyword">&gt;</span>(size));</div>
-<div class="line"><a id="l00170" name="l00170"></a><span class="lineno">  170</span>            std::error_code timeEc;</div>
-<div class="line"><a id="l00171" name="l00171"></a><span class="lineno">  171</span>            <span class="keyword">const</span> <span class="keyword">auto</span> modified = entry.last_write_time(timeEc);</div>
-<div class="line"><a id="l00172" name="l00172"></a><span class="lineno">  172</span>            <span class="keywordflow">if</span> (!timeEc) item.modifiedTime = <span class="keyword">static_cast&lt;</span>int64_t<span class="keyword">&gt;</span>(modified.time_since_epoch().count());</div>
-<div class="line"><a id="l00173" name="l00173"></a><span class="lineno">  173</span>            fillAudioFacts(item);</div>
-<div class="line"><a id="l00174" name="l00174"></a><span class="lineno">  174</span>            <a class="code hl_function" href="../../d6/de6/namespaceAestra_1_1VersionPicker.html#aadaf26f0dfaf74eceb0f36dcf4cc9d4e">entries</a>.push_back(std::move(item));</div>
-<div class="line"><a id="l00175" name="l00175"></a><span class="lineno">  175</span> </div>
-<div class="line"><a id="l00176" name="l00176"></a><span class="lineno">  176</span>            <span class="keywordflow">if</span> (++sincePublish &gt;= kPublishEvery) {</div>
-<div class="line"><a id="l00177" name="l00177"></a><span class="lineno">  177</span>                sincePublish = 0;</div>
-<div class="line"><a id="l00178" name="l00178"></a><span class="lineno">  178</span>                publish(<span class="keyword">false</span>);</div>
-<div class="line"><a id="l00179" name="l00179"></a><span class="lineno">  179</span>            }</div>
-<div class="line"><a id="l00180" name="l00180"></a><span class="lineno">  180</span>        }</div>
-<div class="line"><a id="l00181" name="l00181"></a><span class="lineno">  181</span>    }</div>
-<div class="line"><a id="l00182" name="l00182"></a><span class="lineno">  182</span>    publish(<span class="keyword">true</span>);</div>
-<div class="line"><a id="l00183" name="l00183"></a><span class="lineno">  183</span>}</div>
-<div class="line"><a id="l00184" name="l00184"></a><span class="lineno">  184</span> </div>
-<div class="line"><a id="l00185" name="l00185"></a><span class="lineno">  185</span>} <span class="comment">// namespace AestraUI</span></div>
+<div class="line"><a id="l00157" name="l00157"></a><span class="lineno">  157</span>            <span class="keywordflow">if</span> (isDir) {</div>
+<div class="line"><a id="l00158" name="l00158"></a><span class="lineno">  158</span>                <span class="keywordflow">if</span> (it.depth() &gt;= kMaxDepth) it.disable_recursion_pending();</div>
+<div class="line"><a id="l00159" name="l00159"></a><span class="lineno">  159</span>                <span class="keywordflow">continue</span>;</div>
+<div class="line"><a id="l00160" name="l00160"></a><span class="lineno">  160</span>            }</div>
+<div class="line"><a id="l00161" name="l00161"></a><span class="lineno">  161</span>            <span class="keywordflow">if</span> (typeEc || !entry.is_regular_file(typeEc)) <span class="keywordflow">continue</span>;</div>
+<div class="line"><a id="l00162" name="l00162"></a><span class="lineno">  162</span>            <span class="comment">// getType by extension, not isAllowed(): the entry is already known</span></div>
+<div class="line"><a id="l00163" name="l00163"></a><span class="lineno">  163</span>            <span class="comment">// to be a regular file, and isAllowed() stats the path again to ask</span></div>
+<div class="line"><a id="l00164" name="l00164"></a><span class="lineno">  164</span>            <span class="comment">// whether it is a directory -- one wasted syscall per file, 100k on</span></div>
+<div class="line"><a id="l00165" name="l00165"></a><span class="lineno">  165</span>            <span class="comment">// a full library. For a file the two agree exactly: anything</span></div>
+<div class="line"><a id="l00166" name="l00166"></a><span class="lineno">  166</span>            <span class="comment">// isAllowed() accepts maps to a known type.</span></div>
+<div class="line"><a id="l00167" name="l00167"></a><span class="lineno">  167</span>            <span class="keyword">const</span> FileType type = FileFilter::getType(path, <span class="keyword">false</span>);</div>
+<div class="line"><a id="l00168" name="l00168"></a><span class="lineno">  168</span>            <span class="keywordflow">if</span> (type == FileType::Unknown) <span class="keywordflow">continue</span>;</div>
+<div class="line"><a id="l00169" name="l00169"></a><span class="lineno">  169</span> </div>
+<div class="line"><a id="l00170" name="l00170"></a><span class="lineno">  170</span>            std::error_code sizeEc;</div>
+<div class="line"><a id="l00171" name="l00171"></a><span class="lineno">  171</span>            <span class="keyword">const</span> <span class="keyword">auto</span> size = entry.file_size(sizeEc);</div>
+<div class="line"><a id="l00172" name="l00172"></a><span class="lineno">  172</span>            FileItem item(name, path, type, <span class="keyword">false</span>, sizeEc ? 0 : <span class="keyword">static_cast&lt;</span><span class="keywordtype">size_t</span><span class="keyword">&gt;</span>(size));</div>
+<div class="line"><a id="l00173" name="l00173"></a><span class="lineno">  173</span>            std::error_code timeEc;</div>
+<div class="line"><a id="l00174" name="l00174"></a><span class="lineno">  174</span>            <span class="keyword">const</span> <span class="keyword">auto</span> modified = entry.last_write_time(timeEc);</div>
+<div class="line"><a id="l00175" name="l00175"></a><span class="lineno">  175</span>            <span class="keywordflow">if</span> (!timeEc) item.modifiedTime = <span class="keyword">static_cast&lt;</span>int64_t<span class="keyword">&gt;</span>(modified.time_since_epoch().count());</div>
+<div class="line"><a id="l00176" name="l00176"></a><span class="lineno">  176</span>            fillAudioFacts(item);</div>
+<div class="line"><a id="l00177" name="l00177"></a><span class="lineno">  177</span>            <a class="code hl_function" href="../../d6/de6/namespaceAestra_1_1VersionPicker.html#aadaf26f0dfaf74eceb0f36dcf4cc9d4e">entries</a>.push_back(std::move(item));</div>
+<div class="line"><a id="l00178" name="l00178"></a><span class="lineno">  178</span> </div>
+<div class="line"><a id="l00179" name="l00179"></a><span class="lineno">  179</span>            <span class="keywordflow">if</span> (++sincePublish &gt;= kPublishEvery) {</div>
+<div class="line"><a id="l00180" name="l00180"></a><span class="lineno">  180</span>                sincePublish = 0;</div>
+<div class="line"><a id="l00181" name="l00181"></a><span class="lineno">  181</span>                publish(<span class="keyword">false</span>);</div>
+<div class="line"><a id="l00182" name="l00182"></a><span class="lineno">  182</span>            }</div>
+<div class="line"><a id="l00183" name="l00183"></a><span class="lineno">  183</span>        }</div>
+<div class="line"><a id="l00184" name="l00184"></a><span class="lineno">  184</span>    }</div>
+<div class="line"><a id="l00185" name="l00185"></a><span class="lineno">  185</span>    publish(<span class="keyword">true</span>);</div>
+<div class="line"><a id="l00186" name="l00186"></a><span class="lineno">  186</span>}</div>
+<div class="line"><a id="l00187" name="l00187"></a><span class="lineno">  187</span> </div>
+<div class="line"><a id="l00188" name="l00188"></a><span class="lineno">  188</span>} <span class="comment">// namespace AestraUI</span></div>
 <div class="ttc" id="aclassAestraUI_1_1BrowserLibraryIndex_html_a35f9c638be17202bf5a1b38194292eec"><div class="ttname"><a href="../../d6/de8/classAestraUI_1_1BrowserLibraryIndex.html#a35f9c638be17202bf5a1b38194292eec">AestraUI::BrowserLibraryIndex::snapshot</a></div><div class="ttdeci">Snapshot snapshot() const</div><div class="ttdoc">Latest published entries (files only), or null before the first publish.</div><div class="ttdef"><b>Definition</b> <a href="#l00108">BrowserLibraryIndex.cpp:108</a></div></div>
 <div class="ttc" id="aclassAestraUI_1_1BrowserLibraryIndex_html_a43cb0931eb9cd754f753988d9bcfe08b"><div class="ttname"><a href="../../d6/de8/classAestraUI_1_1BrowserLibraryIndex.html#a43cb0931eb9cd754f753988d9bcfe08b">AestraUI::BrowserLibraryIndex::revision</a></div><div class="ttdeci">uint64_t revision() const</div><div class="ttdoc">Bumps on every publish; lets the UI re-run a live search.</div><div class="ttdef"><b>Definition</b> <a href="#l00113">BrowserLibraryIndex.cpp:113</a></div></div>
 <div class="ttc" id="aclassAestraUI_1_1BrowserLibraryIndex_html_adef8115fa4d155b8f4ded44d7f112437"><div class="ttname"><a href="../../d6/de8/classAestraUI_1_1BrowserLibraryIndex.html#adef8115fa4d155b8f4ded44d7f112437">AestraUI::BrowserLibraryIndex::rebuild</a></div><div class="ttdeci">void rebuild(std::vector&lt; std::string &gt; roots)</div><div class="ttdoc">Start indexing roots (overlaps are indexed once), abandoning any crawl in progress.</div><div class="ttdef"><b>Definition</b> <a href="#l00088">BrowserLibraryIndex.cpp:88</a></div></div>
 <div class="ttc" id="anamespaceAestra_1_1VersionPicker_html_aadaf26f0dfaf74eceb0f36dcf4cc9d4e"><div class="ttname"><a href="../../d6/de6/namespaceAestra_1_1VersionPicker.html#aadaf26f0dfaf74eceb0f36dcf4cc9d4e">Aestra::VersionPicker::entries</a></div><div class="ttdeci">std::vector&lt; Entry &gt; entries(const TakeManager::Manifest &amp;manifest)</div><div class="ttdoc">One entry per branch, in lane order. A branch opens on its newest saved version (autosaves are never ...</div><div class="ttdef"><b>Definition</b> <a href="../../dd/d16/VersionPicker_8h_source.html#l00049">VersionPicker.h:49</a></div></div>
-<div class="ttc" id="astructAestraUI_1_1BrowserLibrary_1_1AudioInfo_html"><div class="ttname"><a href="../../df/d37/structAestraUI_1_1BrowserLibrary_1_1AudioInfo.html">AestraUI::BrowserLibrary::AudioInfo</a></div><div class="ttdef"><b>Definition</b> <a href="../../d8/d29/BrowserLibrary_8h_source.html#l00052">BrowserLibrary.h:52</a></div></div>
-<div class="ttc" id="astructAestraUI_1_1FileItem_html"><div class="ttname"><a href="../../d6/d8a/structAestraUI_1_1FileItem.html">AestraUI::FileItem</a></div><div class="ttdoc">File item structure.</div><div class="ttdef"><b>Definition</b> <a href="../../dd/d72/FileBrowser_8h_source.html#l00078">FileBrowser.h:78</a></div></div>
+<div class="ttc" id="astructAestraUI_1_1BrowserLibrary_1_1AudioInfo_html"><div class="ttname"><a href="../../df/d37/structAestraUI_1_1BrowserLibrary_1_1AudioInfo.html">AestraUI::BrowserLibrary::AudioInfo</a></div><div class="ttdef"><b>Definition</b> <a href="../../d8/d29/BrowserLibrary_8h_source.html#l00057">BrowserLibrary.h:57</a></div></div>
+<div class="ttc" id="astructAestraUI_1_1FileItem_html"><div class="ttname"><a href="../../d6/d8a/structAestraUI_1_1FileItem.html">AestraUI::FileItem</a></div><div class="ttdoc">File item structure.</div><div class="ttdef"><b>Definition</b> <a href="../../dd/d72/FileBrowser_8h_source.html#l00080">FileBrowser.h:80</a></div></div>
 </div><!-- fragment --></div><!-- contents -->
 </div><!-- doc-content -->
 </div><!-- container -->

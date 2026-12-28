@@ -6,6 +6,7 @@ var classAestra_1_1Audio_1_1Plugins_1_1AestraVerb =
     [ "activate", "d4/de9/classAestra_1_1Audio_1_1Plugins_1_1AestraVerb.html#abbf8b2558bac36d68da183a279eaa3e3", null ],
     [ "closeEditor", "d4/de9/classAestra_1_1Audio_1_1Plugins_1_1AestraVerb.html#a8f0f71fd567f0c4c199b4d9f7ef0739c", null ],
     [ "deactivate", "d4/de9/classAestra_1_1Audio_1_1Plugins_1_1AestraVerb.html#a178fd8963368f0c2212219f294bb5215", null ],
+    [ "decaySecondsAt", "d4/de9/classAestra_1_1Audio_1_1Plugins_1_1AestraVerb.html#ab83dda81d00c82e1b03ff62da5ddc148", null ],
     [ "getEditorSize", "d4/de9/classAestra_1_1Audio_1_1Plugins_1_1AestraVerb.html#a5f929321234201a1f5859ebc6f956479", null ],
     [ "getInfo", "d4/de9/classAestra_1_1Audio_1_1Plugins_1_1AestraVerb.html#acb6e5c40e8e0ff9badd6775728792eaf", null ],
     [ "getLatencySamples", "d4/de9/classAestra_1_1Audio_1_1Plugins_1_1AestraVerb.html#af19ce2c60008f53d9e5e3291be547e74", null ],

@@ -1,0 +1,5 @@
+<map id="Aestra::Audio::LiveNoteStamps" name="Aestra::Audio::LiveNoteStamps">
+<area shape="rect" id="Node000001" title="What was played live while the song rolled, on its way from the audio thread to the recorder (FD&#45;114,..." alt="" coords="5,106,229,134"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="80,5,154,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="119,47,120,106,114,104,115,50"/>
+</map>

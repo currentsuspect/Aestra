@@ -123,18 +123,30 @@ Public Member Functions</h2></td></tr>
 <tr class="memdesc:aaf189f5b44c01bf9af82e3e4cc389449"><td class="mdescLeft">&#160;</td><td class="mdescRight">Check if plugin is currently active.  <br /></td></tr>
 <tr class="memitem:ad68239e36c4c06b2f56e9ef03c6efb99" id="r_ad68239e36c4c06b2f56e9ef03c6efb99"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ad68239e36c4c06b2f56e9ef03c6efb99">process</a> (const float *const *inputs, float **outputs, uint32_t numInputChannels, uint32_t numOutputChannels, uint32_t numFrames, const <a class="el" href="../../dc/d62/classAestra_1_1Audio_1_1MidiBuffer.html">MidiBuffer</a> *midiInput=nullptr, <a class="el" href="../../dc/d62/classAestra_1_1Audio_1_1MidiBuffer.html">MidiBuffer</a> *midiOutput=nullptr)=0</td></tr>
 <tr class="memdesc:ad68239e36c4c06b2f56e9ef03c6efb99"><td class="mdescLeft">&#160;</td><td class="mdescRight">Process audio through the plugin.  <br /></td></tr>
+<tr class="memitem:acebea6d5155c3014ff2b4d9a896f0751" id="r_acebea6d5155c3014ff2b4d9a896f0751"><td class="memItemLeft" align="right" valign="top">virtual <a class="el" href="../../de/dcc/classAestra_1_1Audio_1_1PluginPictureFeed.html">PluginPictureFeed</a> *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#acebea6d5155c3014ff2b4d9a896f0751">pictureFeed</a> () noexcept</td></tr>
+<tr class="memdesc:acebea6d5155c3014ff2b4d9a896f0751"><td class="mdescLeft">&#160;</td><td class="mdescRight">Where the effect chain leaves this plugin's sound for its editor's picture; null when it draws none.  <br /></td></tr>
 <tr class="memitem:a4556ebedc550a3946d87bb73b7981dae" id="r_a4556ebedc550a3946d87bb73b7981dae"><td class="memItemLeft" align="right" valign="top">virtual std::vector&lt; <a class="el" href="../../d7/d5d/structAestra_1_1Audio_1_1PluginParameter.html">PluginParameter</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a4556ebedc550a3946d87bb73b7981dae">getParameters</a> () const =0</td></tr>
 <tr class="memdesc:a4556ebedc550a3946d87bb73b7981dae"><td class="mdescLeft">&#160;</td><td class="mdescRight">Get all parameter descriptors.  <br /></td></tr>
 <tr class="memitem:a6d28828563a9f99c2e25d8fd3df742a9" id="r_a6d28828563a9f99c2e25d8fd3df742a9"><td class="memItemLeft" align="right" valign="top">virtual uint32_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a6d28828563a9f99c2e25d8fd3df742a9">getParameterCount</a> () const =0</td></tr>
 <tr class="memdesc:a6d28828563a9f99c2e25d8fd3df742a9"><td class="mdescLeft">&#160;</td><td class="mdescRight">Get parameter count.  <br /></td></tr>
 <tr class="memitem:a50146239d3ee44ece1f7ce021a7d9ab7" id="r_a50146239d3ee44ece1f7ce021a7d9ab7"><td class="memItemLeft" align="right" valign="top">virtual float&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a50146239d3ee44ece1f7ce021a7d9ab7">getParameter</a> (uint32_t id) const =0</td></tr>
 <tr class="memdesc:a50146239d3ee44ece1f7ce021a7d9ab7"><td class="mdescLeft">&#160;</td><td class="mdescRight">Get current parameter value (normalized 0-1).  <br /></td></tr>
+<tr class="memitem:a9d12c91c1896fa49d336d0e8f0cec609" id="r_a9d12c91c1896fa49d336d0e8f0cec609"><td class="memItemLeft" align="right" valign="top">virtual float&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a9d12c91c1896fa49d336d0e8f0cec609">getParameterApproximate</a> (uint32_t id) const</td></tr>
 <tr class="memitem:aad11d079af48a8b2492ad744ca1b1b89" id="r_aad11d079af48a8b2492ad744ca1b1b89"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aad11d079af48a8b2492ad744ca1b1b89">setParameter</a> (uint32_t id, float value)=0</td></tr>
 <tr class="memdesc:aad11d079af48a8b2492ad744ca1b1b89"><td class="mdescLeft">&#160;</td><td class="mdescRight">Set parameter value (normalized 0-1).  <br /></td></tr>
 <tr class="memitem:ae2d80b82758dc59a4cb43541fa489d43" id="r_ae2d80b82758dc59a4cb43541fa489d43"><td class="memItemLeft" align="right" valign="top">virtual bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ae2d80b82758dc59a4cb43541fa489d43">supportsRealtimeAutomation</a> () const noexcept</td></tr>
 <tr class="memdesc:ae2d80b82758dc59a4cb43541fa489d43"><td class="mdescLeft">&#160;</td><td class="mdescRight">Can this instance take automation writes from the render thread?  <br /></td></tr>
 <tr class="memitem:ac09ef434ccbbde02fd29bbba3401c8d8" id="r_ac09ef434ccbbde02fd29bbba3401c8d8"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ac09ef434ccbbde02fd29bbba3401c8d8">applyAutomation</a> (uint32_t, float) noexcept</td></tr>
 <tr class="memdesc:ac09ef434ccbbde02fd29bbba3401c8d8"><td class="mdescLeft">&#160;</td><td class="mdescRight">Hand the plugin the automated value for this block.  <br /></td></tr>
+<tr class="memitem:a51cf02f27a05b8a85f512267cef2db04" id="r_a51cf02f27a05b8a85f512267cef2db04"><td class="memItemLeft" align="right" valign="top">virtual bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a51cf02f27a05b8a85f512267cef2db04">isSwitchedOff</a> () const noexcept</td></tr>
+<tr class="memdesc:a51cf02f27a05b8a85f512267cef2db04"><td class="mdescLeft">&#160;</td><td class="mdescRight">The power button in the plugin's own window is off. The chain glides to the dry sound; see <a class="el" href="#a6a01cf276a847c1de15e9ae531356ecb" title="Audio thread. While on, process() plays as if switched on: the chain mixes its sound out.">playOnWhileOff()</a>.  <br /></td></tr>
+<tr class="memitem:a6a01cf276a847c1de15e9ae531356ecb" id="r_a6a01cf276a847c1de15e9ae531356ecb"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a6a01cf276a847c1de15e9ae531356ecb">playOnWhileOff</a> (bool) noexcept</td></tr>
+<tr class="memdesc:a6a01cf276a847c1de15e9ae531356ecb"><td class="mdescLeft">&#160;</td><td class="mdescRight">Audio thread. While <code class="param">on</code>, <a class="el" href="#ad68239e36c4c06b2f56e9ef03c6efb99" title="Process audio through the plugin.">process()</a> plays as if switched on: the chain mixes its sound out.  <br /></td></tr>
+<tr class="memitem:ad20f5f89641a0552252ca460cd6422df" id="r_ad20f5f89641a0552252ca460cd6422df"><td class="memItemLeft" align="right" valign="top">virtual bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ad20f5f89641a0552252ca460cd6422df">isOutOfProcess</a> () const noexcept</td></tr>
+<tr class="memitem:aee51c08d0d631dede314a0882eb49edc" id="r_aee51c08d0d631dede314a0882eb49edc"><td class="memItemLeft" align="right" valign="top">virtual bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aee51c08d0d631dede314a0882eb49edc">isStillLoading</a> () const noexcept</td></tr>
+<tr class="memdesc:aee51c08d0d631dede314a0882eb49edc"><td class="mdescLeft">&#160;</td><td class="mdescRight">Its saved sound is still loading (a sampler reading samples): it is silent until that is done.  <br /></td></tr>
+<tr class="memitem:a15221c9827aeac97958f626ff5b119e3" id="r_a15221c9827aeac97958f626ff5b119e3"><td class="memItemLeft" align="right" valign="top">virtual bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a15221c9827aeac97958f626ff5b119e3">pansNotesTogether</a> () const noexcept</td></tr>
+<tr class="memdesc:a15221c9827aeac97958f626ff5b119e3"><td class="mdescLeft">&#160;</td><td class="mdescRight">True when a note's own pan moves the plugin's whole output, because the plugin says it cannot pan one note.  <br /></td></tr>
 <tr class="memitem:a93980dfb9c9c5baf9830e57bda018067" id="r_a93980dfb9c9c5baf9830e57bda018067"><td class="memItemLeft" align="right" valign="top">virtual std::string&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a93980dfb9c9c5baf9830e57bda018067">getParameterDisplay</a> (uint32_t id) const =0</td></tr>
 <tr class="memdesc:a93980dfb9c9c5baf9830e57bda018067"><td class="mdescLeft">&#160;</td><td class="mdescRight">Get parameter value as display string.  <br /></td></tr>
 <tr class="memitem:a45f89a2d56a341088517770a956d90f2" id="r_a45f89a2d56a341088517770a956d90f2"><td class="memItemLeft" align="right" valign="top">virtual bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a45f89a2d56a341088517770a956d90f2">describeParameterText</a> (uint32_t, <a class="el" href="../../dd/d54/structAestra_1_1Audio_1_1ParameterTextInfo.html">ParameterTextInfo</a> &amp;) const</td></tr>
@@ -143,6 +155,8 @@ Public Member Functions</h2></td></tr>
 <tr class="memdesc:abebcdd80eb3b0fd949ed8363090de9bd"><td class="mdescLeft">&#160;</td><td class="mdescRight">Read a value written in the parameter's own unit, as normalized 0..1.  <br /></td></tr>
 <tr class="memitem:a8c7d2dc9a6e2ccb6f56202a0fdbeab5c" id="r_a8c7d2dc9a6e2ccb6f56202a0fdbeab5c"><td class="memItemLeft" align="right" valign="top">virtual std::vector&lt; uint8_t &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a8c7d2dc9a6e2ccb6f56202a0fdbeab5c">saveState</a> () const =0</td></tr>
 <tr class="memdesc:a8c7d2dc9a6e2ccb6f56202a0fdbeab5c"><td class="mdescLeft">&#160;</td><td class="mdescRight">Save plugin state to binary data.  <br /></td></tr>
+<tr class="memitem:ab5be18f53e7b7ac1b931c1e184d0020c" id="r_ab5be18f53e7b7ac1b931c1e184d0020c"><td class="memItemLeft" align="right" valign="top">virtual bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ab5be18f53e7b7ac1b931c1e184d0020c">saveStateWithResult</a> (std::vector&lt; uint8_t &gt; &amp;outState) const</td></tr>
+<tr class="memdesc:ab5be18f53e7b7ac1b931c1e184d0020c"><td class="mdescLeft">&#160;</td><td class="mdescRight"><a class="el" href="#a8c7d2dc9a6e2ccb6f56202a0fdbeab5c" title="Save plugin state to binary data.">saveState()</a> that can tell a failed capture from a genuinely empty state.  <br /></td></tr>
 <tr class="memitem:a364b42104ca80c8d86d71a69372c6b93" id="r_a364b42104ca80c8d86d71a69372c6b93"><td class="memItemLeft" align="right" valign="top">virtual bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a364b42104ca80c8d86d71a69372c6b93">loadState</a> (const std::vector&lt; uint8_t &gt; &amp;state)=0</td></tr>
 <tr class="memdesc:a364b42104ca80c8d86d71a69372c6b93"><td class="mdescLeft">&#160;</td><td class="mdescRight">Load plugin state from binary data.  <br /></td></tr>
 <tr class="memitem:a3493c6f26130010549f41db956f476f7" id="r_a3493c6f26130010549f41db956f476f7"><td class="memItemLeft" align="right" valign="top">virtual bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a3493c6f26130010549f41db956f476f7">hasEditor</a> () const =0</td></tr>
@@ -191,7 +205,7 @@ Public Member Functions</h2></td></tr>
 <li>Editor methods must be called from UI thread </li>
 </ul>
 
-<p class="definition">Definition at line <a class="el" href="../../d8/da5/PluginHost_8h_source.html#l00119">119</a> of file <a class="el" href="../../d8/da5/PluginHost_8h_source.html">PluginHost.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d8/da5/PluginHost_8h_source.html#l00126">126</a> of file <a class="el" href="../../d8/da5/PluginHost_8h_source.html">PluginHost.h</a>.</p>
 </div><a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">Member Function Documentation</h2>
 <a id="a8c5884486cf915aecc040ed47579f137" name="a8c5884486cf915aecc040ed47579f137"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a8c5884486cf915aecc040ed47579f137">&#9670;&#160;</a></span>activate()</h2>
@@ -260,7 +274,7 @@ Public Member Functions</h2></td></tr>
 
 <p>Reimplemented in <a class="el" href="../../d8/db2/classAestra_1_1Audio_1_1InternalPluginBase.html#a6d48aef4b6d6e8b0b45c212ed6d87485">Aestra::Audio::InternalPluginBase</a>, <a class="el" href="../../d6/d29/classAestra_1_1Audio_1_1OutOfProcessPluginInstance.html#a9a21e97df1a51c0618d8fefe15093ffe">Aestra::Audio::OutOfProcessPluginInstance</a>, and <a class="el" href="../../db/dae/classAestra_1_1Audio_1_1Plugins_1_1SamplerPlugin.html#ab3c029639d94a9839bb86c4c17776524">Aestra::Audio::Plugins::SamplerPlugin</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../d8/da5/PluginHost_8h_source.html#l00249">249</a> of file <a class="el" href="../../d8/da5/PluginHost_8h_source.html">PluginHost.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d8/da5/PluginHost_8h_source.html#l00261">261</a> of file <a class="el" href="../../d8/da5/PluginHost_8h_source.html">PluginHost.h</a>.</p>
 
 </div>
 </div>
@@ -291,7 +305,7 @@ Public Member Functions</h2></td></tr>
 
 <p>Reimplemented in <a class="el" href="../../d6/d29/classAestra_1_1Audio_1_1OutOfProcessPluginInstance.html#a037cf52907894b34cbd9da89b2b79061">Aestra::Audio::OutOfProcessPluginInstance</a>, and <a class="el" href="../../d9/dad/classAestra_1_1Audio_1_1VST3PluginInstance.html#ab1c25a1755cf92c8b3dda227b803d565">Aestra::Audio::VST3PluginInstance</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../d8/da5/PluginHost_8h_source.html#l00355">355</a> of file <a class="el" href="../../d8/da5/PluginHost_8h_source.html">PluginHost.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d8/da5/PluginHost_8h_source.html#l00391">391</a> of file <a class="el" href="../../d8/da5/PluginHost_8h_source.html">PluginHost.h</a>.</p>
 
 </div>
 </div>
@@ -387,7 +401,7 @@ Public Member Functions</h2></td></tr>
 
 <p>Reimplemented in <a class="el" href="../../d7/db4/classAestra_1_1Audio_1_1Plugins_1_1AestraComp.html#a23dcc6118d4212d571694ae2de767e90">Aestra::Audio::Plugins::AestraComp</a>, <a class="el" href="../../db/d0e/classAestra_1_1Audio_1_1Plugins_1_1AestraEQ.html#a53c91a4789d7044a87026bb76987f386">Aestra::Audio::Plugins::AestraEQ</a>, and <a class="el" href="../../d0/de9/classAestra_1_1Audio_1_1Plugins_1_1AestraLimit.html#abca0baea54318382d48e7c1fb0c8bbb8">Aestra::Audio::Plugins::AestraLimit</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../d8/da5/PluginHost_8h_source.html#l00273">273</a> of file <a class="el" href="../../d8/da5/PluginHost_8h_source.html">PluginHost.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d8/da5/PluginHost_8h_source.html#l00297">297</a> of file <a class="el" href="../../d8/da5/PluginHost_8h_source.html">PluginHost.h</a>.</p>
 
 </div>
 </div>
@@ -513,13 +527,48 @@ Public Member Functions</h2></td></tr>
 
 <p>Implemented in <a class="el" href="../../d8/d09/classAestra_1_1Audio_1_1CLAPPluginInstance.html#afb31a912c7ed47b5b141047f06e70f42">Aestra::Audio::CLAPPluginInstance</a>, <a class="el" href="../../d8/db2/classAestra_1_1Audio_1_1InternalPluginBase.html#acd2100c923f5538067bf3a8899f45aa7">Aestra::Audio::InternalPluginBase</a>, <a class="el" href="../../d6/d29/classAestra_1_1Audio_1_1OutOfProcessPluginInstance.html#a88397105b616154195464299111d1d08">Aestra::Audio::OutOfProcessPluginInstance</a>, <a class="el" href="../../db/dae/classAestra_1_1Audio_1_1Plugins_1_1SamplerPlugin.html#a04096d8e3911a9f1c3353c4e7238f5f1">Aestra::Audio::Plugins::SamplerPlugin</a>, and <a class="el" href="../../d9/dad/classAestra_1_1Audio_1_1VST3PluginInstance.html#ac6f4be16e607e73cf32fe02f60810f64">Aestra::Audio::VST3PluginInstance</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d2/d0b/EmberControls_8cpp_source.html#l00080">AestraUI::EditorKit::EmberKnobBoard::draw()</a>, and <a class="el" href="../../d2/d0b/EmberControls_8cpp_source.html#l00014">AestraUI::EditorKit::isBypassed()</a>.</p>
-<div id="dynsection-1" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<p class="reference">References <a class="el" href="#a50146239d3ee44ece1f7ce021a7d9ab7">getParameter()</a>.</p>
+
+<p class="reference">Referenced by <a class="el" href="#a50146239d3ee44ece1f7ce021a7d9ab7">getParameter()</a>.</p>
+<div id="dynsection-1" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-1-summary" class="dynsummary" style="display:block;">
 </div>
 <div id="dynsection-1-content" class="dyncontent" style="display:none;">
-<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance_a50146239d3ee44ece1f7ce021a7d9ab7_icgraph.svg" width="456" height="126"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance_a50146239d3ee44ece1f7ce021a7d9ab7_cgraph.svg" width="227" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
+<div id="dynsection-2" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-2-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-2-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance_a50146239d3ee44ece1f7ce021a7d9ab7_icgraph.svg" width="227" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
+
+</div>
+</div>
+<a id="a9d12c91c1896fa49d336d0e8f0cec609" name="a9d12c91c1896fa49d336d0e8f0cec609"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a9d12c91c1896fa49d336d0e8f0cec609">&#9670;&#160;</a></span>getParameterApproximate()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">virtual float Aestra::Audio::IPluginInstance::getParameterApproximate </td>
+          <td>(</td>
+          <td class="paramtype">uint32_t</td>          <td class="paramname"><span class="paramname"><em>id</em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel virtual">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="../../d8/da5/PluginHost_8h_source.html#l00212">212</a> of file <a class="el" href="../../d8/da5/PluginHost_8h_source.html">PluginHost.h</a>.</p>
 
 </div>
 </div>
@@ -586,11 +635,11 @@ Public Member Functions</h2></td></tr>
 
 <p>Implemented in <a class="el" href="../../d8/d09/classAestra_1_1Audio_1_1CLAPPluginInstance.html#a87f1f986ff136cccfca7f9b807fd46e9">Aestra::Audio::CLAPPluginInstance</a>, <a class="el" href="../../d8/db2/classAestra_1_1Audio_1_1InternalPluginBase.html#a794dcbca5ac35391f7091d18c2639a85">Aestra::Audio::InternalPluginBase</a>, <a class="el" href="../../d6/d29/classAestra_1_1Audio_1_1OutOfProcessPluginInstance.html#ab67f41ad625cf3c944eb0f4e271fb688">Aestra::Audio::OutOfProcessPluginInstance</a>, <a class="el" href="../../d7/db4/classAestra_1_1Audio_1_1Plugins_1_1AestraComp.html#a5775d7cbca1a3a6c5eb57abd72a0a053">Aestra::Audio::Plugins::AestraComp</a>, <a class="el" href="../../dc/de5/classAestra_1_1Audio_1_1Plugins_1_1AestraDelay.html#aa1090348c29e19ce1c9fbdd63c92a23e">Aestra::Audio::Plugins::AestraDelay</a>, <a class="el" href="../../d3/d79/classAestra_1_1Audio_1_1Plugins_1_1AestraDrift.html#a84ae5bc1784d508a9714273c7520b48c">Aestra::Audio::Plugins::AestraDrift</a>, <a class="el" href="../../db/d0e/classAestra_1_1Audio_1_1Plugins_1_1AestraEQ.html#a9ee3187056c30c06be3ed03531023450">Aestra::Audio::Plugins::AestraEQ</a>, <a class="el" href="../../d1/d96/classAestra_1_1Audio_1_1Plugins_1_1AestraFilter.html#a55e787a452978f0dda7e6fb027cc438d">Aestra::Audio::Plugins::AestraFilter</a>, <a class="el" href="../../df/d51/classAestra_1_1Audio_1_1Plugins_1_1AestraLFO.html#a11821b089f46bdd3e6c1e1fd20685712">Aestra::Audio::Plugins::AestraLFO</a>, <a class="el" href="../../d0/de9/classAestra_1_1Audio_1_1Plugins_1_1AestraLimit.html#a226ff6a63f4529bd3292a5e1e8e1387d">Aestra::Audio::Plugins::AestraLimit</a>, <a class="el" href="../../d7/d6c/classAestra_1_1Audio_1_1Plugins_1_1AestraOTT.html#a66b1c109e20da5dff858fe786811749c">Aestra::Audio::Plugins::AestraOTT</a>, <a class="el" href="../../d0/da7/classAestra_1_1Audio_1_1Plugins_1_1AestraSat.html#ae96e64ce87c649a4a1026f51b9a279a7">Aestra::Audio::Plugins::AestraSat</a>, <a class="el" href="../../d9/dde/classAestra_1_1Audio_1_1Plugins_1_1AestraTransient.html#abdb974c4ccb9c0e1c40cf1512f5af88c">Aestra::Audio::Plugins::AestraTransient</a>, <a class="el" href="../../d4/de9/classAestra_1_1Audio_1_1Plugins_1_1AestraVerb.html#a6f607a87b5d9440ef0c79c99fde18f05">Aestra::Audio::Plugins::AestraVerb</a>, <a class="el" href="../../db/dae/classAestra_1_1Audio_1_1Plugins_1_1SamplerPlugin.html#a5349b7b0584e8e956c4638b81c6fd68e">Aestra::Audio::Plugins::SamplerPlugin</a>, <a class="el" href="../../d9/dad/classAestra_1_1Audio_1_1VST3PluginInstance.html#a2a33a532b1f9ce79c070d722ba3ba2a9">Aestra::Audio::VST3PluginInstance</a>, <a class="el" href="../../df/d73/classAestraUI_1_1AestraFilter.html#a55e787a452978f0dda7e6fb027cc438d">AestraUI::AestraFilter</a>, <a class="el" href="../../da/d91/classAestraUI_1_1AestraOTT.html#a66b1c109e20da5dff858fe786811749c">AestraUI::AestraOTT</a>, and <a class="el" href="../../d3/d3a/classAestraUI_1_1AestraSat.html#ae96e64ce87c649a4a1026f51b9a279a7">AestraUI::AestraSat</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d2/d0b/EmberControls_8cpp_source.html#l00238">AestraUI::EditorKit::EmberDropdown::draw()</a>, and <a class="el" href="../../d2/d0b/EmberControls_8cpp_source.html#l00080">AestraUI::EditorKit::EmberKnobBoard::draw()</a>.</p>
-<div id="dynsection-2" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-2-summary" class="dynsummary" style="display:block;">
+<p class="reference">Referenced by <a class="el" href="../../d2/d0b/EmberControls_8cpp_source.html#l00240">AestraUI::EditorKit::EmberDropdown::draw()</a>, and <a class="el" href="../../d2/d0b/EmberControls_8cpp_source.html#l00080">AestraUI::EditorKit::EmberKnobBoard::draw()</a>.</p>
+<div id="dynsection-3" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-3-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-2-content" class="dyncontent" style="display:none;">
+<div id="dynsection-3-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance_a93980dfb9c9c5baf9830e57bda018067_icgraph.svg" width="456" height="126"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
@@ -623,12 +672,12 @@ Public Member Functions</h2></td></tr>
 
 <p>Implemented in <a class="el" href="../../d8/d09/classAestra_1_1Audio_1_1CLAPPluginInstance.html#a24bb80b284da1c91eb3a2bfbd4ddfb96">Aestra::Audio::CLAPPluginInstance</a>, <a class="el" href="../../d8/db2/classAestra_1_1Audio_1_1InternalPluginBase.html#a885641069e7a07a71033105373d4d98c">Aestra::Audio::InternalPluginBase</a>, <a class="el" href="../../d6/d29/classAestra_1_1Audio_1_1OutOfProcessPluginInstance.html#a9969838b3949096f4a7d030d79580bf1">Aestra::Audio::OutOfProcessPluginInstance</a>, <a class="el" href="../../db/dae/classAestra_1_1Audio_1_1Plugins_1_1SamplerPlugin.html#ade763b4750f760b8ed51a1a76af004f6">Aestra::Audio::Plugins::SamplerPlugin</a>, and <a class="el" href="../../d9/dad/classAestra_1_1Audio_1_1VST3PluginInstance.html#a1ff1038a480eeeb630291127aacbaba7">Aestra::Audio::VST3PluginInstance</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d2/d0b/EmberControls_8cpp_source.html#l00145">AestraUI::EditorKit::EmberSliderControl::onMouse()</a>.</p>
-<div id="dynsection-3" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-3-summary" class="dynsummary" style="display:block;">
+<p class="reference">Referenced by <a class="el" href="../../d2/d0b/EmberControls_8cpp_source.html#l00146">AestraUI::EditorKit::EmberSliderControl::onMouse()</a>, and <a class="el" href="../../df/d1e/PluginPicture_8cpp_source.html#l00319">AestraUI::EditorKit::resetParameter()</a>.</p>
+<div id="dynsection-4" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-4-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-3-content" class="dyncontent" style="display:none;">
-<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance_a4556ebedc550a3946d87bb73b7981dae_icgraph.svg" width="430" height="72"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+<div id="dynsection-4-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance_a4556ebedc550a3946d87bb73b7981dae_icgraph.svg" width="430" height="142"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
 </div>
@@ -877,6 +926,95 @@ Public Member Functions</h2></td></tr>
 
 </div>
 </div>
+<a id="ad20f5f89641a0552252ca460cd6422df" name="ad20f5f89641a0552252ca460cd6422df"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ad20f5f89641a0552252ca460cd6422df">&#9670;&#160;</a></span>isOutOfProcess()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">virtual bool Aestra::Audio::IPluginInstance::isOutOfProcess </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel virtual">virtual</span><span class="mlabel noexcept">noexcept</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="../../d8/da5/PluginHost_8h_source.html#l00268">268</a> of file <a class="el" href="../../d8/da5/PluginHost_8h_source.html">PluginHost.h</a>.</p>
+
+</div>
+</div>
+<a id="aee51c08d0d631dede314a0882eb49edc" name="aee51c08d0d631dede314a0882eb49edc"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aee51c08d0d631dede314a0882eb49edc">&#9670;&#160;</a></span>isStillLoading()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">virtual bool Aestra::Audio::IPluginInstance::isStillLoading </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel virtual">virtual</span><span class="mlabel noexcept">noexcept</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Its saved sound is still loading (a sampler reading samples): it is silent until that is done. </p>
+
+<p>Reimplemented in <a class="el" href="../../d6/d29/classAestra_1_1Audio_1_1OutOfProcessPluginInstance.html#a5b1baa49a052959560cfe2ea08372afa">Aestra::Audio::OutOfProcessPluginInstance</a>.</p>
+
+<p class="definition">Definition at line <a class="el" href="../../d8/da5/PluginHost_8h_source.html#l00270">270</a> of file <a class="el" href="../../d8/da5/PluginHost_8h_source.html">PluginHost.h</a>.</p>
+
+</div>
+</div>
+<a id="a51cf02f27a05b8a85f512267cef2db04" name="a51cf02f27a05b8a85f512267cef2db04"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a51cf02f27a05b8a85f512267cef2db04">&#9670;&#160;</a></span>isSwitchedOff()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">virtual bool Aestra::Audio::IPluginInstance::isSwitchedOff </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel virtual">virtual</span><span class="mlabel noexcept">noexcept</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>The power button in the plugin's own window is off. The chain glides to the dry sound; see <a class="el" href="#a6a01cf276a847c1de15e9ae531356ecb" title="Audio thread. While on, process() plays as if switched on: the chain mixes its sound out.">playOnWhileOff()</a>. </p>
+
+<p>Reimplemented in <a class="el" href="../../d8/db2/classAestra_1_1Audio_1_1InternalPluginBase.html#a5e40386138c6a18931be96d2dd9c42b6">Aestra::Audio::InternalPluginBase</a>.</p>
+
+<p class="definition">Definition at line <a class="el" href="../../d8/da5/PluginHost_8h_source.html#l00264">264</a> of file <a class="el" href="../../d8/da5/PluginHost_8h_source.html">PluginHost.h</a>.</p>
+
+</div>
+</div>
 <a id="a364b42104ca80c8d86d71a69372c6b93" name="a364b42104ca80c8d86d71a69372c6b93"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a364b42104ca80c8d86d71a69372c6b93">&#9670;&#160;</a></span>loadState()</h2>
 
@@ -984,7 +1122,7 @@ Public Member Functions</h2></td></tr>
 
 <p>Reimplemented in <a class="el" href="../../d6/d29/classAestra_1_1Audio_1_1OutOfProcessPluginInstance.html#ae47ca3c2c67c250921ab586c966806fa">Aestra::Audio::OutOfProcessPluginInstance</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../d8/da5/PluginHost_8h_source.html#l00350">350</a> of file <a class="el" href="../../d8/da5/PluginHost_8h_source.html">PluginHost.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d8/da5/PluginHost_8h_source.html#l00386">386</a> of file <a class="el" href="../../d8/da5/PluginHost_8h_source.html">PluginHost.h</a>.</p>
 
 </div>
 </div>
@@ -1012,11 +1150,42 @@ Public Member Functions</h2></td></tr>
 </div><div class="memdoc">
 
 <p>Whether the plugin makes its own top-level window (the sandbox helper does), so the app must not make one to embed it in. </p>
-<p>When true, <a class="el" href="#aa054540a8ed06135b947ea3c71d6cc42" title="Open the plugin editor window.">openEditor()</a> ignores its argument: pass nullptr. </p>
+<p>When true, <a class="el" href="#aa054540a8ed06135b947ea3c71d6cc42" title="Open the plugin editor window.">openEditor()</a>'s argument is not a parent to embed in: pass nullptr, or on Linux the app's own X11 window id, which the sandbox helper makes the plugin's window transient for (kept above the app). </p>
 
 <p>Reimplemented in <a class="el" href="../../d6/d29/classAestra_1_1Audio_1_1OutOfProcessPluginInstance.html#a5e4a78c93741ab91abf556a2350ec53c">Aestra::Audio::OutOfProcessPluginInstance</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../d8/da5/PluginHost_8h_source.html#l00328">328</a> of file <a class="el" href="../../d8/da5/PluginHost_8h_source.html">PluginHost.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d8/da5/PluginHost_8h_source.html#l00364">364</a> of file <a class="el" href="../../d8/da5/PluginHost_8h_source.html">PluginHost.h</a>.</p>
+
+</div>
+</div>
+<a id="a15221c9827aeac97958f626ff5b119e3" name="a15221c9827aeac97958f626ff5b119e3"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a15221c9827aeac97958f626ff5b119e3">&#9670;&#160;</a></span>pansNotesTogether()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">virtual bool Aestra::Audio::IPluginInstance::pansNotesTogether </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel virtual">virtual</span><span class="mlabel noexcept">noexcept</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>True when a note's own pan moves the plugin's whole output, because the plugin says it cannot pan one note. </p>
+
+<p>Reimplemented in <a class="el" href="../../d6/d29/classAestra_1_1Audio_1_1OutOfProcessPluginInstance.html#a29df72aec8b767966d5b7933805c2796">Aestra::Audio::OutOfProcessPluginInstance</a>, and <a class="el" href="../../d9/dad/classAestra_1_1Audio_1_1VST3PluginInstance.html#a04ae0470e61e194288bf0c538a8e08b3">Aestra::Audio::VST3PluginInstance</a>.</p>
+
+<p class="definition">Definition at line <a class="el" href="../../d8/da5/PluginHost_8h_source.html#l00273">273</a> of file <a class="el" href="../../d8/da5/PluginHost_8h_source.html">PluginHost.h</a>.</p>
 
 </div>
 </div>
@@ -1063,7 +1232,69 @@ Public Member Functions</h2></td></tr>
 
 <p>Reimplemented in <a class="el" href="../../d7/db4/classAestra_1_1Audio_1_1Plugins_1_1AestraComp.html#a59926d40369159a67928e2428a26dca8">Aestra::Audio::Plugins::AestraComp</a>, <a class="el" href="../../db/d0e/classAestra_1_1Audio_1_1Plugins_1_1AestraEQ.html#a7005eb80fac89e7ec3db54230aa2d13d">Aestra::Audio::Plugins::AestraEQ</a>, and <a class="el" href="../../d0/de9/classAestra_1_1Audio_1_1Plugins_1_1AestraLimit.html#a0b3b1e2f8a2253135a1cd1ac37693d35">Aestra::Audio::Plugins::AestraLimit</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../d8/da5/PluginHost_8h_source.html#l00286">286</a> of file <a class="el" href="../../d8/da5/PluginHost_8h_source.html">PluginHost.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d8/da5/PluginHost_8h_source.html#l00310">310</a> of file <a class="el" href="../../d8/da5/PluginHost_8h_source.html">PluginHost.h</a>.</p>
+
+</div>
+</div>
+<a id="acebea6d5155c3014ff2b4d9a896f0751" name="acebea6d5155c3014ff2b4d9a896f0751"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#acebea6d5155c3014ff2b4d9a896f0751">&#9670;&#160;</a></span>pictureFeed()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">virtual <a class="el" href="../../de/dcc/classAestra_1_1Audio_1_1PluginPictureFeed.html">PluginPictureFeed</a> * Aestra::Audio::IPluginInstance::pictureFeed </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel virtual">virtual</span><span class="mlabel noexcept">noexcept</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Where the effect chain leaves this plugin's sound for its editor's picture; null when it draws none. </p>
+
+<p>Reimplemented in <a class="el" href="../../d8/db2/classAestra_1_1Audio_1_1InternalPluginBase.html#a14251af313036c7d6a6210855180c447">Aestra::Audio::InternalPluginBase</a>.</p>
+
+<p class="definition">Definition at line <a class="el" href="../../d8/da5/PluginHost_8h_source.html#l00189">189</a> of file <a class="el" href="../../d8/da5/PluginHost_8h_source.html">PluginHost.h</a>.</p>
+
+</div>
+</div>
+<a id="a6a01cf276a847c1de15e9ae531356ecb" name="a6a01cf276a847c1de15e9ae531356ecb"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a6a01cf276a847c1de15e9ae531356ecb">&#9670;&#160;</a></span>playOnWhileOff()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">virtual void Aestra::Audio::IPluginInstance::playOnWhileOff </td>
+          <td>(</td>
+          <td class="paramtype">bool</td>          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel virtual">virtual</span><span class="mlabel noexcept">noexcept</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Audio thread. While <code class="param">on</code>, <a class="el" href="#ad68239e36c4c06b2f56e9ef03c6efb99" title="Process audio through the plugin.">process()</a> plays as if switched on: the chain mixes its sound out. </p>
+
+<p>Reimplemented in <a class="el" href="../../d8/db2/classAestra_1_1Audio_1_1InternalPluginBase.html#ad2840da45bdc431bea0ca2015df13d8f">Aestra::Audio::InternalPluginBase</a>.</p>
+
+<p class="definition">Definition at line <a class="el" href="../../d8/da5/PluginHost_8h_source.html#l00266">266</a> of file <a class="el" href="../../d8/da5/PluginHost_8h_source.html">PluginHost.h</a>.</p>
 
 </div>
 </div>
@@ -1171,7 +1402,7 @@ Public Member Functions</h2></td></tr>
 
 <p>Reimplemented in <a class="el" href="../../d6/d29/classAestra_1_1Audio_1_1OutOfProcessPluginInstance.html#aa791816d4a20d74cc10164b867d53b00">Aestra::Audio::OutOfProcessPluginInstance</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../d8/da5/PluginHost_8h_source.html#l00339">339</a> of file <a class="el" href="../../d8/da5/PluginHost_8h_source.html">PluginHost.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d8/da5/PluginHost_8h_source.html#l00375">375</a> of file <a class="el" href="../../d8/da5/PluginHost_8h_source.html">PluginHost.h</a>.</p>
 
 </div>
 </div>
@@ -1273,6 +1504,54 @@ Public Member Functions</h2></td></tr>
 
 <p>Implemented in <a class="el" href="../../d8/d09/classAestra_1_1Audio_1_1CLAPPluginInstance.html#a43e491f8923f648f551759b823ce8832">Aestra::Audio::CLAPPluginInstance</a>, <a class="el" href="../../d8/db2/classAestra_1_1Audio_1_1InternalPluginBase.html#abfa518adbc4541a87b4dece4c8299e6c">Aestra::Audio::InternalPluginBase</a>, <a class="el" href="../../d6/d29/classAestra_1_1Audio_1_1OutOfProcessPluginInstance.html#afa0ca311b954f3b7c1f716e248b52cb7">Aestra::Audio::OutOfProcessPluginInstance</a>, <a class="el" href="../../db/d0e/classAestra_1_1Audio_1_1Plugins_1_1AestraEQ.html#a43e479366e73f29b8229a41feb56d13c">Aestra::Audio::Plugins::AestraEQ</a>, <a class="el" href="../../db/dae/classAestra_1_1Audio_1_1Plugins_1_1SamplerPlugin.html#acf29873bfa234a2288f4a3bf1810afcd">Aestra::Audio::Plugins::SamplerPlugin</a>, and <a class="el" href="../../d9/dad/classAestra_1_1Audio_1_1VST3PluginInstance.html#a6b01f321c99eeb93bb70dbd44a270cb8">Aestra::Audio::VST3PluginInstance</a>.</p>
 
+<p class="reference">Referenced by <a class="el" href="../../d8/da5/PluginHost_8h_source.html#l00331">saveStateWithResult()</a>.</p>
+<div id="dynsection-5" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-5-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-5-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance_a8c7d2dc9a6e2ccb6f56202a0fdbeab5c_icgraph.svg" width="490" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
+
+</div>
+</div>
+<a id="ab5be18f53e7b7ac1b931c1e184d0020c" name="ab5be18f53e7b7ac1b931c1e184d0020c"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ab5be18f53e7b7ac1b931c1e184d0020c">&#9670;&#160;</a></span>saveStateWithResult()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">virtual bool Aestra::Audio::IPluginInstance::saveStateWithResult </td>
+          <td>(</td>
+          <td class="paramtype">std::vector&lt; uint8_t &gt; &amp;</td>          <td class="paramname"><span class="paramname"><em>outState</em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel virtual">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p><a class="el" href="#a8c7d2dc9a6e2ccb6f56202a0fdbeab5c" title="Save plugin state to binary data.">saveState()</a> that can tell a failed capture from a genuinely empty state. </p>
+<dl class="section return"><dt>Returns</dt><dd>true when <code class="param">outState</code> holds the plugin's state (possibly empty); false on capture failure. Implementations whose capture can fail (host wrappers, out-of-process) must override this; the default exists for infallible built-in implementations. </dd></dl>
+
+<p>Reimplemented in <a class="el" href="../../d8/d09/classAestra_1_1Audio_1_1CLAPPluginInstance.html#a7398bd952a5c6490298970f7aed2bb8b">Aestra::Audio::CLAPPluginInstance</a>, <a class="el" href="../../d6/d29/classAestra_1_1Audio_1_1OutOfProcessPluginInstance.html#ae80b89b53cd9fc93d0484afc885fe40e">Aestra::Audio::OutOfProcessPluginInstance</a>, and <a class="el" href="../../d9/dad/classAestra_1_1Audio_1_1VST3PluginInstance.html#a8149e7f38eea42d74dcce4ad98d63918">Aestra::Audio::VST3PluginInstance</a>.</p>
+
+<p class="definition">Definition at line <a class="el" href="../../d8/da5/PluginHost_8h_source.html#l00331">331</a> of file <a class="el" href="../../d8/da5/PluginHost_8h_source.html">PluginHost.h</a>.</p>
+
+<p class="reference">References <a class="el" href="#a8c7d2dc9a6e2ccb6f56202a0fdbeab5c">saveState()</a>.</p>
+<div id="dynsection-6" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-6-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-6-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance_ab5be18f53e7b7ac1b931c1e184d0020c_cgraph.svg" width="490" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
+
 </div>
 </div>
 <a id="aad11d079af48a8b2492ad744ca1b1b89" name="aad11d079af48a8b2492ad744ca1b1b89"></a>
@@ -1313,12 +1592,12 @@ Public Member Functions</h2></td></tr>
 
 <p>Implemented in <a class="el" href="../../d8/d09/classAestra_1_1Audio_1_1CLAPPluginInstance.html#aac348f8aa75d72cd07954a10a57e34fb">Aestra::Audio::CLAPPluginInstance</a>, <a class="el" href="../../d8/db2/classAestra_1_1Audio_1_1InternalPluginBase.html#a1d94762f30bbbecc81a1d1a2bc48708e">Aestra::Audio::InternalPluginBase</a>, <a class="el" href="../../d6/d29/classAestra_1_1Audio_1_1OutOfProcessPluginInstance.html#a2200d115f25a24555a020c8c83e185de">Aestra::Audio::OutOfProcessPluginInstance</a>, <a class="el" href="../../db/dae/classAestra_1_1Audio_1_1Plugins_1_1SamplerPlugin.html#acb8ccbc391a73173846507a8f062ac90">Aestra::Audio::Plugins::SamplerPlugin</a>, and <a class="el" href="../../d9/dad/classAestra_1_1Audio_1_1VST3PluginInstance.html#ac9cfff7a86df3728386d60d21ee5df8b">Aestra::Audio::VST3PluginInstance</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d2/d0b/EmberControls_8cpp_source.html#l00261">AestraUI::EditorKit::EmberDropdown::onMouse()</a>, <a class="el" href="../../d2/d0b/EmberControls_8cpp_source.html#l00145">AestraUI::EditorKit::EmberSliderControl::onMouse()</a>, and <a class="el" href="../../d2/d0b/EmberControls_8cpp_source.html#l00122">AestraUI::EditorKit::EmberSegments::onPress()</a>.</p>
-<div id="dynsection-4" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-4-summary" class="dynsummary" style="display:block;">
+<p class="reference">Referenced by <a class="el" href="../../d2/d0b/EmberControls_8cpp_source.html#l00263">AestraUI::EditorKit::EmberDropdown::onMouse()</a>, <a class="el" href="../../d2/d0b/EmberControls_8cpp_source.html#l00146">AestraUI::EditorKit::EmberSliderControl::onMouse()</a>, <a class="el" href="../../d2/d0b/EmberControls_8cpp_source.html#l00123">AestraUI::EditorKit::EmberSegments::onPress()</a>, and <a class="el" href="../../df/d1e/PluginPicture_8cpp_source.html#l00319">AestraUI::EditorKit::resetParameter()</a>.</p>
+<div id="dynsection-7" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-7-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-4-content" class="dyncontent" style="display:none;">
-<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance_aad11d079af48a8b2492ad744ca1b1b89_icgraph.svg" width="479" height="211"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+<div id="dynsection-7-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance_aad11d079af48a8b2492ad744ca1b1b89_icgraph.svg" width="479" height="280"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
 </div>
@@ -1380,7 +1659,7 @@ Public Member Functions</h2></td></tr>
 
 <p>Reimplemented in <a class="el" href="../../d8/db2/classAestra_1_1Audio_1_1InternalPluginBase.html#ab9c0092bf57cbc7f6ea2c03ddaea1681">Aestra::Audio::InternalPluginBase</a>, <a class="el" href="../../d6/d29/classAestra_1_1Audio_1_1OutOfProcessPluginInstance.html#a0dc0e2c03c55c296031e3878c5da3960">Aestra::Audio::OutOfProcessPluginInstance</a>, and <a class="el" href="../../db/dae/classAestra_1_1Audio_1_1Plugins_1_1SamplerPlugin.html#a2551e92fd1bce5a6c99c9eb46730cdda">Aestra::Audio::Plugins::SamplerPlugin</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../d8/da5/PluginHost_8h_source.html#l00229">229</a> of file <a class="el" href="../../d8/da5/PluginHost_8h_source.html">PluginHost.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d8/da5/PluginHost_8h_source.html#l00241">241</a> of file <a class="el" href="../../d8/da5/PluginHost_8h_source.html">PluginHost.h</a>.</p>
 
 </div>
 </div>

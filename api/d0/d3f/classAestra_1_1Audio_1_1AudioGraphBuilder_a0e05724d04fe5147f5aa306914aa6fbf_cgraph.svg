@@ -47,7 +47,7 @@
   </g>
 </defs>
 <script type="application/ecmascript">
-var viewWidth = 565;
+var viewWidth = 731;
 var viewHeight = 458;
 var sectionId = 'dynsection-0';
 </script>
@@ -84,32 +84,13 @@ var sectionId = 'dynsection-0';
 </a>
 </g>
 </g>
-<!-- Node6 -->
-<g id="Node000006" class="node">
-<title>Node6</title>
-<g id="a_Node000006"><a xlink:href="../../de/dca/classAestra_1_1Audio_1_1TrackManager.html#aef9478cbb19fa91eb0bcc60d51b77b77" target="_top" xlink:title="Get a channel by index.">
-<polygon fill="white" stroke="#666666" points="365,-345.5 209.5,-345.5 209.5,-312 365,-312 365,-345.5"/>
-<text xml:space="preserve" text-anchor="start" x="217.5" y="-332" font-family="Helvetica,sans-Serif" font-size="10.00">Aestra::Audio::TrackManager</text>
-<text xml:space="preserve" text-anchor="middle" x="287.25" y="-319.25" font-family="Helvetica,sans-Serif" font-size="10.00">::getChannel</text>
-</a>
-</g>
-</g>
-<!-- Node1&#45;&gt;Node6 -->
-<g id="edge5_Node000001_Node000006" class="edge">
-<title>Node1&#45;&gt;Node6</title>
-<g id="a_edge5_Node000001_Node000006"><a xlink:title=" ">
-<path fill="none" stroke="#63b8ff" d="M103.53,-215.79C125.37,-238.49 166.96,-278.58 209.5,-302.75 212.1,-304.23 214.81,-305.64 217.57,-306.99"/>
-<polygon fill="#63b8ff" stroke="#63b8ff" points="215.87,-310.06 226.43,-310.97 218.74,-303.68 215.87,-310.06"/>
-</a>
-</g>
-</g>
 <!-- Node7 -->
 <g id="Node000007" class="node">
 <title>Node7</title>
-<g id="a_Node000007"><a xlink:href="../../de/dca/classAestra_1_1Audio_1_1TrackManager.html#a099a5c98a6cc1822fd44c1ca47dfb073" target="_top" xlink:title="Get the number of channels.">
-<polygon fill="white" stroke="#666666" points="365,-293.5 209.5,-293.5 209.5,-260 365,-260 365,-293.5"/>
-<text xml:space="preserve" text-anchor="start" x="217.5" y="-280" font-family="Helvetica,sans-Serif" font-size="10.00">Aestra::Audio::TrackManager</text>
-<text xml:space="preserve" text-anchor="middle" x="287.25" y="-267.25" font-family="Helvetica,sans-Serif" font-size="10.00">::getChannelCount</text>
+<g id="a_Node000007"><a xlink:href="../../de/dca/classAestra_1_1Audio_1_1TrackManager.html#aef9478cbb19fa91eb0bcc60d51b77b77" target="_top" xlink:title="Get a channel by index.">
+<polygon fill="white" stroke="#666666" points="365,-345.5 209.5,-345.5 209.5,-312 365,-312 365,-345.5"/>
+<text xml:space="preserve" text-anchor="start" x="217.5" y="-332" font-family="Helvetica,sans-Serif" font-size="10.00">Aestra::Audio::TrackManager</text>
+<text xml:space="preserve" text-anchor="middle" x="287.25" y="-319.25" font-family="Helvetica,sans-Serif" font-size="10.00">::getChannel</text>
 </a>
 </g>
 </g>
@@ -117,18 +98,18 @@ var sectionId = 'dynsection-0';
 <g id="edge6_Node000001_Node000007" class="edge">
 <title>Node1&#45;&gt;Node7</title>
 <g id="a_edge6_Node000001_Node000007"><a xlink:title=" ">
-<path fill="none" stroke="#63b8ff" d="M125.83,-215.91C149.68,-226.43 181.16,-239.92 209.5,-250.75 213.86,-252.42 218.38,-254.09 222.95,-255.74"/>
-<polygon fill="#63b8ff" stroke="#63b8ff" points="221.6,-258.97 232.2,-259.02 223.94,-252.38 221.6,-258.97"/>
+<path fill="none" stroke="#63b8ff" d="M103.53,-215.79C125.37,-238.49 166.96,-278.58 209.5,-302.75 212.1,-304.23 214.81,-305.64 217.57,-306.99"/>
+<polygon fill="#63b8ff" stroke="#63b8ff" points="215.87,-310.06 226.43,-310.97 218.74,-303.68 215.87,-310.06"/>
 </a>
 </g>
 </g>
 <!-- Node8 -->
 <g id="Node000008" class="node">
 <title>Node8</title>
-<g id="a_Node000008"><a xlink:href="../../d8/d9b/classAestra_1_1Audio_1_1MixerChannel.html#a76446df746c8a8b7fa97e05ea6e205f5" target="_top" xlink:title="The channel&#39;s effect chain snapshot, owned by EffectChain.">
-<polygon fill="white" stroke="#666666" points="364.25,-241.5 210.25,-241.5 210.25,-208 364.25,-208 364.25,-241.5"/>
-<text xml:space="preserve" text-anchor="start" x="218.25" y="-228" font-family="Helvetica,sans-Serif" font-size="10.00">Aestra::Audio::MixerChannel</text>
-<text xml:space="preserve" text-anchor="middle" x="287.25" y="-215.25" font-family="Helvetica,sans-Serif" font-size="10.00">::getEffectChainSnapshot</text>
+<g id="a_Node000008"><a xlink:href="../../de/dca/classAestra_1_1Audio_1_1TrackManager.html#a099a5c98a6cc1822fd44c1ca47dfb073" target="_top" xlink:title="Get the number of channels.">
+<polygon fill="white" stroke="#666666" points="365,-293.5 209.5,-293.5 209.5,-260 365,-260 365,-293.5"/>
+<text xml:space="preserve" text-anchor="start" x="217.5" y="-280" font-family="Helvetica,sans-Serif" font-size="10.00">Aestra::Audio::TrackManager</text>
+<text xml:space="preserve" text-anchor="middle" x="287.25" y="-267.25" font-family="Helvetica,sans-Serif" font-size="10.00">::getChannelCount</text>
 </a>
 </g>
 </g>
@@ -136,18 +117,18 @@ var sectionId = 'dynsection-0';
 <g id="edge7_Node000001_Node000008" class="edge">
 <title>Node1&#45;&gt;Node8</title>
 <g id="a_edge7_Node000001_Node000008"><a xlink:title=" ">
-<path fill="none" stroke="#63b8ff" d="M173.95,-210.04C182.06,-211.1 190.28,-212.18 198.4,-213.24"/>
-<polygon fill="#63b8ff" stroke="#63b8ff" points="197.92,-216.71 208.29,-214.54 198.83,-209.77 197.92,-216.71"/>
+<path fill="none" stroke="#63b8ff" d="M125.83,-215.91C149.68,-226.43 181.16,-239.92 209.5,-250.75 213.86,-252.42 218.38,-254.09 222.95,-255.74"/>
+<polygon fill="#63b8ff" stroke="#63b8ff" points="221.6,-258.97 232.2,-259.02 223.94,-252.38 221.6,-258.97"/>
 </a>
 </g>
 </g>
 <!-- Node9 -->
 <g id="Node000009" class="node">
 <title>Node9</title>
-<g id="a_Node000009"><a xlink:href="../../de/dca/classAestra_1_1Audio_1_1TrackManager.html#a653ee5f8eb05faa264a54e339a258233" target="_top" xlink:title="Access the Master strip&#39;s mixer channel (id 0).">
-<polygon fill="white" stroke="#666666" points="365,-189.5 209.5,-189.5 209.5,-156 365,-156 365,-189.5"/>
-<text xml:space="preserve" text-anchor="start" x="217.5" y="-176" font-family="Helvetica,sans-Serif" font-size="10.00">Aestra::Audio::TrackManager</text>
-<text xml:space="preserve" text-anchor="middle" x="287.25" y="-163.25" font-family="Helvetica,sans-Serif" font-size="10.00">::getMasterChannel</text>
+<g id="a_Node000009"><a xlink:href="../../d8/d9b/classAestra_1_1Audio_1_1MixerChannel.html#a76446df746c8a8b7fa97e05ea6e205f5" target="_top" xlink:title="The channel&#39;s effect chain snapshot, owned by EffectChain.">
+<polygon fill="white" stroke="#666666" points="364.25,-241.5 210.25,-241.5 210.25,-208 364.25,-208 364.25,-241.5"/>
+<text xml:space="preserve" text-anchor="start" x="218.25" y="-228" font-family="Helvetica,sans-Serif" font-size="10.00">Aestra::Audio::MixerChannel</text>
+<text xml:space="preserve" text-anchor="middle" x="287.25" y="-215.25" font-family="Helvetica,sans-Serif" font-size="10.00">::getEffectChainSnapshot</text>
 </a>
 </g>
 </g>
@@ -155,18 +136,18 @@ var sectionId = 'dynsection-0';
 <g id="edge8_Node000001_Node000009" class="edge">
 <title>Node1&#45;&gt;Node9</title>
 <g id="a_edge8_Node000001_Node000009"><a xlink:title=" ">
-<path fill="none" stroke="#63b8ff" d="M173.95,-187.46C181.91,-186.42 189.99,-185.36 197.98,-184.31"/>
-<polygon fill="#63b8ff" stroke="#63b8ff" points="198.21,-187.81 207.68,-183.04 197.31,-180.87 198.21,-187.81"/>
+<path fill="none" stroke="#63b8ff" d="M173.95,-210.04C182.06,-211.1 190.28,-212.18 198.4,-213.24"/>
+<polygon fill="#63b8ff" stroke="#63b8ff" points="197.92,-216.71 208.29,-214.54 198.83,-209.77 197.92,-216.71"/>
 </a>
 </g>
 </g>
 <!-- Node10 -->
 <g id="Node000010" class="node">
 <title>Node10</title>
-<g id="a_Node000010"><a xlink:href="../../de/dca/classAestra_1_1Audio_1_1TrackManager.html#af01fa49b38f12155c47b1917bad27ea4" target="_top" xlink:title="Get the pattern manager.">
-<polygon fill="white" stroke="#666666" points="365,-137.5 209.5,-137.5 209.5,-104 365,-104 365,-137.5"/>
-<text xml:space="preserve" text-anchor="start" x="217.5" y="-124" font-family="Helvetica,sans-Serif" font-size="10.00">Aestra::Audio::TrackManager</text>
-<text xml:space="preserve" text-anchor="middle" x="287.25" y="-111.25" font-family="Helvetica,sans-Serif" font-size="10.00">::getPatternManager</text>
+<g id="a_Node000010"><a xlink:href="../../de/dca/classAestra_1_1Audio_1_1TrackManager.html#a653ee5f8eb05faa264a54e339a258233" target="_top" xlink:title="Access the Master strip&#39;s mixer channel (id 0).">
+<polygon fill="white" stroke="#666666" points="365,-189.5 209.5,-189.5 209.5,-156 365,-156 365,-189.5"/>
+<text xml:space="preserve" text-anchor="start" x="217.5" y="-176" font-family="Helvetica,sans-Serif" font-size="10.00">Aestra::Audio::TrackManager</text>
+<text xml:space="preserve" text-anchor="middle" x="287.25" y="-163.25" font-family="Helvetica,sans-Serif" font-size="10.00">::getMasterChannel</text>
 </a>
 </g>
 </g>
@@ -174,18 +155,18 @@ var sectionId = 'dynsection-0';
 <g id="edge9_Node000001_Node000010" class="edge">
 <title>Node1&#45;&gt;Node10</title>
 <g id="a_edge9_Node000001_Node000010"><a xlink:title=" ">
-<path fill="none" stroke="#63b8ff" d="M125.83,-181.59C149.68,-171.07 181.16,-157.58 209.5,-146.75 213.86,-145.08 218.38,-143.41 222.95,-141.76"/>
-<polygon fill="#63b8ff" stroke="#63b8ff" points="223.94,-145.12 232.2,-138.48 221.6,-138.53 223.94,-145.12"/>
+<path fill="none" stroke="#63b8ff" d="M173.95,-187.46C181.91,-186.42 189.99,-185.36 197.98,-184.31"/>
+<polygon fill="#63b8ff" stroke="#63b8ff" points="198.21,-187.81 207.68,-183.04 197.31,-180.87 198.21,-187.81"/>
 </a>
 </g>
 </g>
 <!-- Node11 -->
 <g id="Node000011" class="node">
 <title>Node11</title>
-<g id="a_Node000011"><a xlink:href="../../de/dca/classAestra_1_1Audio_1_1TrackManager.html#aacc633d4302bc413e6aead5df052520b" target="_top" xlink:title="Get the playlist model.">
-<polygon fill="white" stroke="#666666" points="365,-85.5 209.5,-85.5 209.5,-52 365,-52 365,-85.5"/>
-<text xml:space="preserve" text-anchor="start" x="217.5" y="-72" font-family="Helvetica,sans-Serif" font-size="10.00">Aestra::Audio::TrackManager</text>
-<text xml:space="preserve" text-anchor="middle" x="287.25" y="-59.25" font-family="Helvetica,sans-Serif" font-size="10.00">::getPlaylistModel</text>
+<g id="a_Node000011"><a xlink:href="../../de/dca/classAestra_1_1Audio_1_1TrackManager.html#af01fa49b38f12155c47b1917bad27ea4" target="_top" xlink:title="Get the pattern manager.">
+<polygon fill="white" stroke="#666666" points="365,-137.5 209.5,-137.5 209.5,-104 365,-104 365,-137.5"/>
+<text xml:space="preserve" text-anchor="start" x="217.5" y="-124" font-family="Helvetica,sans-Serif" font-size="10.00">Aestra::Audio::TrackManager</text>
+<text xml:space="preserve" text-anchor="middle" x="287.25" y="-111.25" font-family="Helvetica,sans-Serif" font-size="10.00">::getPatternManager</text>
 </a>
 </g>
 </g>
@@ -193,18 +174,18 @@ var sectionId = 'dynsection-0';
 <g id="edge10_Node000001_Node000011" class="edge">
 <title>Node1&#45;&gt;Node11</title>
 <g id="a_edge10_Node000001_Node000011"><a xlink:title=" ">
-<path fill="none" stroke="#63b8ff" d="M103.53,-181.71C125.37,-159.01 166.96,-118.92 209.5,-94.75 212.1,-93.27 214.81,-91.86 217.57,-90.51"/>
-<polygon fill="#63b8ff" stroke="#63b8ff" points="218.74,-93.82 226.43,-86.53 215.87,-87.44 218.74,-93.82"/>
+<path fill="none" stroke="#63b8ff" d="M125.83,-181.59C149.68,-171.07 181.16,-157.58 209.5,-146.75 213.86,-145.08 218.38,-143.41 222.95,-141.76"/>
+<polygon fill="#63b8ff" stroke="#63b8ff" points="223.94,-145.12 232.2,-138.48 221.6,-138.53 223.94,-145.12"/>
 </a>
 </g>
 </g>
 <!-- Node12 -->
 <g id="Node000012" class="node">
 <title>Node12</title>
-<g id="a_Node000012"><a xlink:href="../../de/dca/classAestra_1_1Audio_1_1TrackManager.html#ae2a894b9df65e65c63cc1b05f4b2e2d1" target="_top" xlink:title="Get the source manager.">
-<polygon fill="white" stroke="#666666" points="365,-33.5 209.5,-33.5 209.5,0 365,0 365,-33.5"/>
-<text xml:space="preserve" text-anchor="start" x="217.5" y="-20" font-family="Helvetica,sans-Serif" font-size="10.00">Aestra::Audio::TrackManager</text>
-<text xml:space="preserve" text-anchor="middle" x="287.25" y="-7.25" font-family="Helvetica,sans-Serif" font-size="10.00">::getSourceManager</text>
+<g id="a_Node000012"><a xlink:href="../../de/dca/classAestra_1_1Audio_1_1TrackManager.html#aacc633d4302bc413e6aead5df052520b" target="_top" xlink:title="Get the playlist model.">
+<polygon fill="white" stroke="#666666" points="365,-85.5 209.5,-85.5 209.5,-52 365,-52 365,-85.5"/>
+<text xml:space="preserve" text-anchor="start" x="217.5" y="-72" font-family="Helvetica,sans-Serif" font-size="10.00">Aestra::Audio::TrackManager</text>
+<text xml:space="preserve" text-anchor="middle" x="287.25" y="-59.25" font-family="Helvetica,sans-Serif" font-size="10.00">::getPlaylistModel</text>
 </a>
 </g>
 </g>
@@ -212,6 +193,25 @@ var sectionId = 'dynsection-0';
 <g id="edge11_Node000001_Node000012" class="edge">
 <title>Node1&#45;&gt;Node12</title>
 <g id="a_edge11_Node000001_Node000012"><a xlink:title=" ">
+<path fill="none" stroke="#63b8ff" d="M103.53,-181.71C125.37,-159.01 166.96,-118.92 209.5,-94.75 212.1,-93.27 214.81,-91.86 217.57,-90.51"/>
+<polygon fill="#63b8ff" stroke="#63b8ff" points="218.74,-93.82 226.43,-86.53 215.87,-87.44 218.74,-93.82"/>
+</a>
+</g>
+</g>
+<!-- Node13 -->
+<g id="Node000013" class="node">
+<title>Node13</title>
+<g id="a_Node000013"><a xlink:href="../../de/dca/classAestra_1_1Audio_1_1TrackManager.html#ae2a894b9df65e65c63cc1b05f4b2e2d1" target="_top" xlink:title="Get the source manager.">
+<polygon fill="white" stroke="#666666" points="365,-33.5 209.5,-33.5 209.5,0 365,0 365,-33.5"/>
+<text xml:space="preserve" text-anchor="start" x="217.5" y="-20" font-family="Helvetica,sans-Serif" font-size="10.00">Aestra::Audio::TrackManager</text>
+<text xml:space="preserve" text-anchor="middle" x="287.25" y="-7.25" font-family="Helvetica,sans-Serif" font-size="10.00">::getSourceManager</text>
+</a>
+</g>
+</g>
+<!-- Node1&#45;&gt;Node13 -->
+<g id="edge12_Node000001_Node000013" class="edge">
+<title>Node1&#45;&gt;Node13</title>
+<g id="a_edge12_Node000001_Node000013"><a xlink:title=" ">
 <path fill="none" stroke="#63b8ff" d="M96.69,-181.53C114.12,-149.59 155.71,-80.93 209.5,-42.75 211.26,-41.5 213.09,-40.3 214.97,-39.16"/>
 <polygon fill="#63b8ff" stroke="#63b8ff" points="216.26,-42.44 223.4,-34.62 212.93,-36.28 216.26,-42.44"/>
 </a>
@@ -236,32 +236,13 @@ var sectionId = 'dynsection-0';
 </a>
 </g>
 </g>
-<!-- Node4 -->
-<g id="Node000004" class="node">
-<title>Node4</title>
-<g id="a_Node000004"><a xlink:href="../../df/dff/classAestra_1_1Audio_1_1ClipSource.html#a8410af642639615e40f590ab8d1516a3" target="_top" xlink:title="Filtered copy valid for targetRate and the CURRENT buffer content, or null.">
-<polygon fill="white" stroke="#666666" points="548.25,-397.5 409.25,-397.5 409.25,-364 548.25,-364 548.25,-397.5"/>
-<text xml:space="preserve" text-anchor="start" x="417.25" y="-384" font-family="Helvetica,sans-Serif" font-size="10.00">Aestra::Audio::ClipSource</text>
-<text xml:space="preserve" text-anchor="middle" x="478.75" y="-371.25" font-family="Helvetica,sans-Serif" font-size="10.00">::getFilteredBufferFor</text>
-</a>
-</g>
-</g>
-<!-- Node2&#45;&gt;Node4 -->
-<g id="edge3_Node000002_Node000004" class="edge">
-<title>Node2&#45;&gt;Node4</title>
-<g id="a_edge3_Node000002_Node000004"><a xlink:title=" ">
-<path fill="none" stroke="#63b8ff" d="M365.33,-380.75C375.94,-380.75 386.85,-380.75 397.52,-380.75"/>
-<polygon fill="#63b8ff" stroke="#63b8ff" points="397.45,-384.25 407.45,-380.75 397.45,-377.25 397.45,-384.25"/>
-</a>
-</g>
-</g>
 <!-- Node5 -->
 <g id="Node000005" class="node">
 <title>Node5</title>
-<g id="a_Node000005"><a xlink:href="../../de/dca/classAestra_1_1Audio_1_1TrackManager.html#a46d9c986c264576c28e32e061b81d877" target="_top" xlink:title="Request a non&#45;real&#45;time rebuild of the live playback graph.">
-<polygon fill="white" stroke="#666666" points="556.5,-345.5 401,-345.5 401,-312 556.5,-312 556.5,-345.5"/>
-<text xml:space="preserve" text-anchor="start" x="409" y="-332" font-family="Helvetica,sans-Serif" font-size="10.00">Aestra::Audio::TrackManager</text>
-<text xml:space="preserve" text-anchor="middle" x="478.75" y="-319.25" font-family="Helvetica,sans-Serif" font-size="10.00">::requestAudioGraphRebuild</text>
+<g id="a_Node000005"><a xlink:href="../../df/dff/classAestra_1_1Audio_1_1ClipSource.html#a8410af642639615e40f590ab8d1516a3" target="_top" xlink:title="Filtered copy valid for targetRate and the CURRENT buffer content, or null.">
+<polygon fill="white" stroke="#666666" points="548.25,-397.5 409.25,-397.5 409.25,-364 548.25,-364 548.25,-397.5"/>
+<text xml:space="preserve" text-anchor="start" x="417.25" y="-384" font-family="Helvetica,sans-Serif" font-size="10.00">Aestra::Audio::ClipSource</text>
+<text xml:space="preserve" text-anchor="middle" x="478.75" y="-371.25" font-family="Helvetica,sans-Serif" font-size="10.00">::getFilteredBufferFor</text>
 </a>
 </g>
 </g>
@@ -269,8 +250,46 @@ var sectionId = 'dynsection-0';
 <g id="edge4_Node000002_Node000005" class="edge">
 <title>Node2&#45;&gt;Node5</title>
 <g id="a_edge4_Node000002_Node000005"><a xlink:title=" ">
+<path fill="none" stroke="#63b8ff" d="M365.33,-380.75C375.94,-380.75 386.85,-380.75 397.52,-380.75"/>
+<polygon fill="#63b8ff" stroke="#63b8ff" points="397.45,-384.25 407.45,-380.75 397.45,-377.25 397.45,-384.25"/>
+</a>
+</g>
+</g>
+<!-- Node6 -->
+<g id="Node000006" class="node">
+<title>Node6</title>
+<g id="a_Node000006"><a xlink:href="../../de/dca/classAestra_1_1Audio_1_1TrackManager.html#a46d9c986c264576c28e32e061b81d877" target="_top" xlink:title="Request a non&#45;real&#45;time rebuild of the live playback graph.">
+<polygon fill="white" stroke="#666666" points="556.5,-345.5 401,-345.5 401,-312 556.5,-312 556.5,-345.5"/>
+<text xml:space="preserve" text-anchor="start" x="409" y="-332" font-family="Helvetica,sans-Serif" font-size="10.00">Aestra::Audio::TrackManager</text>
+<text xml:space="preserve" text-anchor="middle" x="478.75" y="-319.25" font-family="Helvetica,sans-Serif" font-size="10.00">::requestAudioGraphRebuild</text>
+</a>
+</g>
+</g>
+<!-- Node2&#45;&gt;Node6 -->
+<g id="edge5_Node000002_Node000006" class="edge">
+<title>Node2&#45;&gt;Node6</title>
+<g id="a_edge5_Node000002_Node000006"><a xlink:title=" ">
 <path fill="none" stroke="#63b8ff" d="M351.09,-363.51C368.13,-358.83 386.73,-353.73 404.3,-348.91"/>
 <polygon fill="#63b8ff" stroke="#63b8ff" points="404.91,-352.37 413.62,-346.35 403.05,-345.62 404.91,-352.37"/>
+</a>
+</g>
+</g>
+<!-- Node4 -->
+<g id="Node000004" class="node">
+<title>Node4</title>
+<g id="a_Node000004"><a xlink:href="../../d7/d56/structAestra_1_1Audio_1_1ClipEdits.html#a24b925c8bf78419e301a202f6dbd4dc6" target="_top" xlink:title="Speed with the song&#45;tempo stretch in it, without Pitch: what the clip editor&#39;s Speed was before clips...">
+<polygon fill="white" stroke="#666666" points="722.5,-449.5 592.5,-449.5 592.5,-416 722.5,-416 722.5,-449.5"/>
+<text xml:space="preserve" text-anchor="start" x="600.5" y="-436" font-family="Helvetica,sans-Serif" font-size="10.00">Aestra::Audio::ClipEdits</text>
+<text xml:space="preserve" text-anchor="middle" x="657.5" y="-423.25" font-family="Helvetica,sans-Serif" font-size="10.00">::timeRate</text>
+</a>
+</g>
+</g>
+<!-- Node3&#45;&gt;Node4 -->
+<g id="edge3_Node000003_Node000004" class="edge">
+<title>Node3&#45;&gt;Node4</title>
+<g id="a_edge3_Node000003_Node000004"><a xlink:title=" ">
+<path fill="none" stroke="#63b8ff" d="M544.06,-432.75C556.08,-432.75 568.73,-432.75 581.05,-432.75"/>
+<polygon fill="#63b8ff" stroke="#63b8ff" points="580.72,-436.25 590.72,-432.75 580.72,-429.25 580.72,-436.25"/>
 </a>
 </g>
 </g>

@@ -1,0 +1,9 @@
+<map id="AestraContent::setMixerVisible" name="AestraContent::setMixerVisible">
+<area shape="rect" id="Node000001" title="Show or hide the mixer panel." alt="" coords="789,14,1012,42"/>
+<area shape="rect" id="Node000002" href="$db/d60/classAestraContent.html#a51d063c6f99afefac38b80ae48bea43a" title="AestraContentKnobAutomation.cpp: automate, clear, reset." alt="" coords="516,14,741,42"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="771,28,742,30,742,25,777,28"/>
+<area shape="rect" id="Node000003" href="$db/d60/classAestraContent.html#aed558a22c847ceabbb595488549504f3" title="AestraContentPresets.cpp: the preset bar&#39;s track name and undo (FD&#45;72)." alt="" coords="278,5,468,50"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="498,28,468,30,468,25,503,28"/>
+<area shape="rect" id="Node000004" href="$db/d60/classAestraContent.html#aafd24063f0e73f1b8b5f977dbcbd7894" title="the plugin editors&#39; shared mode, from the store" alt="" coords="5,14,230,42"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="259,28,230,30,230,25,264,28"/>
+</map>

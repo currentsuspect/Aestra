@@ -108,6 +108,8 @@ $(function(){initNavTree('db/dd2/structAestra_1_1Audio_1_1AudioStreamConfig.html
 Public Attributes</h2></td></tr>
 <tr class="memitem:a87e4a22535bccfad4dbeffa95a46cea7" id="r_a87e4a22535bccfad4dbeffa95a46cea7"><td class="memItemLeft" align="right" valign="top">uint32_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a87e4a22535bccfad4dbeffa95a46cea7">deviceId</a> = 0</td></tr>
 <tr class="memdesc:a87e4a22535bccfad4dbeffa95a46cea7"><td class="mdescLeft">&#160;</td><td class="mdescRight">Selected output device identifier.  <br /></td></tr>
+<tr class="memitem:a5cf65ef5e38e43dfb90899a3e1047945" id="r_a5cf65ef5e38e43dfb90899a3e1047945"><td class="memItemLeft" align="right" valign="top">std::string&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a5cf65ef5e38e43dfb90899a3e1047945">outputName</a></td></tr>
+<tr class="memdesc:a5cf65ef5e38e43dfb90899a3e1047945"><td class="mdescLeft">&#160;</td><td class="mdescRight">The output's name when it was chosen: an id is a place in a list, and shifts when a device is unplugged.  <br /></td></tr>
 <tr class="memitem:af8a6b389710fcb9203a6e2a73867654a" id="r_af8a6b389710fcb9203a6e2a73867654a"><td class="memItemLeft" align="right" valign="top">uint32_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#af8a6b389710fcb9203a6e2a73867654a">inputDeviceId</a> = 0</td></tr>
 <tr class="memdesc:af8a6b389710fcb9203a6e2a73867654a"><td class="mdescLeft">&#160;</td><td class="mdescRight">Selected input device identifier.  <br /></td></tr>
 <tr class="memitem:a252bf0448606f2f94a7b9065965d21a3" id="r_a252bf0448606f2f94a7b9065965d21a3"><td class="memItemLeft" align="right" valign="top">uint32_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a252bf0448606f2f94a7b9065965d21a3">sampleRate</a> = 48000</td></tr>
@@ -144,7 +146,7 @@ Public Attributes</h2></td></tr>
 
 <p>Requested buffer size in frames. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d2/d19/AudioDriver_8h_source.html#l00044">44</a> of file <a class="el" href="../../d2/d19/AudioDriver_8h_source.html">AudioDriver.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d2/d19/AudioDriver_8h_source.html#l00046">46</a> of file <a class="el" href="../../d2/d19/AudioDriver_8h_source.html">AudioDriver.h</a>.</p>
 
 </div>
 </div>
@@ -180,7 +182,7 @@ Public Attributes</h2></td></tr>
 
 <p>Selected input device identifier. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d2/d19/AudioDriver_8h_source.html#l00040">40</a> of file <a class="el" href="../../d2/d19/AudioDriver_8h_source.html">AudioDriver.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d2/d19/AudioDriver_8h_source.html#l00042">42</a> of file <a class="el" href="../../d2/d19/AudioDriver_8h_source.html">AudioDriver.h</a>.</p>
 
 </div>
 </div>
@@ -198,7 +200,7 @@ Public Attributes</h2></td></tr>
 
 <p>Measured or estimated input latency in milliseconds. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d2/d19/AudioDriver_8h_source.html#l00051">51</a> of file <a class="el" href="../../d2/d19/AudioDriver_8h_source.html">AudioDriver.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d2/d19/AudioDriver_8h_source.html#l00053">53</a> of file <a class="el" href="../../d2/d19/AudioDriver_8h_source.html">AudioDriver.h</a>.</p>
 
 </div>
 </div>
@@ -216,9 +218,9 @@ Public Attributes</h2></td></tr>
 
 <p>Requested number of input channels. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d2/d19/AudioDriver_8h_source.html#l00046">46</a> of file <a class="el" href="../../d2/d19/AudioDriver_8h_source.html">AudioDriver.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d2/d19/AudioDriver_8h_source.html#l00048">48</a> of file <a class="el" href="../../d2/d19/AudioDriver_8h_source.html">AudioDriver.h</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l00030">Aestra::MixerViewModel::refreshInputs()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l00041">Aestra::MixerViewModel::refreshInputs()</a>.</p>
 
 </div>
 </div>
@@ -236,7 +238,7 @@ Public Attributes</h2></td></tr>
 
 <p>Requested number of output channels. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d2/d19/AudioDriver_8h_source.html#l00048">48</a> of file <a class="el" href="../../d2/d19/AudioDriver_8h_source.html">AudioDriver.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d2/d19/AudioDriver_8h_source.html#l00050">50</a> of file <a class="el" href="../../d2/d19/AudioDriver_8h_source.html">AudioDriver.h</a>.</p>
 
 </div>
 </div>
@@ -254,7 +256,25 @@ Public Attributes</h2></td></tr>
 
 <p>Measured or estimated output latency in milliseconds. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d2/d19/AudioDriver_8h_source.html#l00053">53</a> of file <a class="el" href="../../d2/d19/AudioDriver_8h_source.html">AudioDriver.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d2/d19/AudioDriver_8h_source.html#l00055">55</a> of file <a class="el" href="../../d2/d19/AudioDriver_8h_source.html">AudioDriver.h</a>.</p>
+
+</div>
+</div>
+<a id="a5cf65ef5e38e43dfb90899a3e1047945" name="a5cf65ef5e38e43dfb90899a3e1047945"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a5cf65ef5e38e43dfb90899a3e1047945">&#9670;&#160;</a></span>outputName</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">std::string Aestra::Audio::AudioStreamConfig::outputName</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>The output's name when it was chosen: an id is a place in a list, and shifts when a device is unplugged. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d2/d19/AudioDriver_8h_source.html#l00040">40</a> of file <a class="el" href="../../d2/d19/AudioDriver_8h_source.html">AudioDriver.h</a>.</p>
 
 </div>
 </div>
@@ -272,7 +292,7 @@ Public Attributes</h2></td></tr>
 
 <p>Requested sample rate. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d2/d19/AudioDriver_8h_source.html#l00042">42</a> of file <a class="el" href="../../d2/d19/AudioDriver_8h_source.html">AudioDriver.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d2/d19/AudioDriver_8h_source.html#l00044">44</a> of file <a class="el" href="../../d2/d19/AudioDriver_8h_source.html">AudioDriver.h</a>.</p>
 
 </div>
 </div>
@@ -290,7 +310,7 @@ Public Attributes</h2></td></tr>
 
 <p>Optional telemetry pointer for RT-thread counter updates. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d2/d19/AudioDriver_8h_source.html#l00056">56</a> of file <a class="el" href="../../d2/d19/AudioDriver_8h_source.html">AudioDriver.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d2/d19/AudioDriver_8h_source.html#l00058">58</a> of file <a class="el" href="../../d2/d19/AudioDriver_8h_source.html">AudioDriver.h</a>.</p>
 
 </div>
 </div>

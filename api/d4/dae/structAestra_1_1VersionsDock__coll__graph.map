@@ -1,0 +1,5 @@
+<map id="Aestra::VersionsDock" name="Aestra::VersionsDock">
+<area shape="rect" id="Node000001" title="Where each part of the Versions dock sits: one column, top to bottom, that scrolls as a whole." alt="" coords="5,173,165,201"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="60,5,110,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="88,48,88,173,82,172,82,49"/>
+</map>

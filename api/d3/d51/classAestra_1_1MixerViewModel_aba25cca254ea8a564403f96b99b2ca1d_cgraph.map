@@ -1,0 +1,8 @@
+<map id="Aestra::MixerViewModel::setInsertMix" name="Aestra::MixerViewModel::setInsertMix">
+<area shape="rect" id="Node000001" title="heard at once; finishInsertMix records it" alt="" coords="5,36,185,81"/>
+<area shape="rect" id="Node000002" href="$d3/d51/classAestra_1_1MixerViewModel.html#aa66df69c729a29f6f6a95df0e9d0ae6d" title="the dry/wet knob was let go: one undo step back to where the drag began" alt="" coords="233,5,412,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="185,44,220,41,214,42,186,49"/>
+<area shape="rect" id="Node000003" href="$d3/d51/classAestra_1_1MixerViewModel.html#ac43c7f0354f795c8fdf0834c1bd3a0ba" title="Get channel by ID." alt="" coords="460,36,639,81"/>
+<area shape="poly" id="edge3_Node000001_Node000003" title=" " alt="" coords="185,59,233,60,412,60,447,62,442,62,412,65,233,65,185,64"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="413,37,447,44,442,44,412,42"/>
+</map>

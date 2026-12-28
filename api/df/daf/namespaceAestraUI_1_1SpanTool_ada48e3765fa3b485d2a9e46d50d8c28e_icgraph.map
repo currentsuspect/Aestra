@@ -1,0 +1,5 @@
+<map id="AestraUI::SpanTool::stripes" name="AestraUI::SpanTool::stripes">
+<area shape="rect" id="Node000001" title="Stripes running up to the right, cut to area." alt="" coords="197,5,340,50"/>
+<area shape="rect" id="Node000002" href="$df/daf/namespaceAestraUI_1_1SpanTool.html#ad5f6992d816e8c15ab5fb59827c9215f" title="The span over the lanes or the notes: an edge line at each end, top to bottom, and stripes through it..." alt="" coords="5,5,149,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="178,28,149,30,149,25,184,27"/>
+</map>

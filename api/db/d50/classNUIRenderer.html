@@ -103,6 +103,12 @@ $(function(){initNavTree('db/d50/classNUIRenderer.html','../../','d7/dec/classNU
 <div id="dynsection-0-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d3/dbc/classNUIRenderer__inherit__graph.svg" width="196" height="115"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 <center><span class="legend">[<a target="top" href="../../graph_legend.html">legend</a>]</span></center></div>
+<div id="dynsection-1" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Collaboration diagram for NUIRenderer:</div>
+<div id="dynsection-1-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-1-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d1/d78/classNUIRenderer__coll__graph.svg" width="158" height="139"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+<center><span class="legend">[<a target="top" href="../../graph_legend.html">legend</a>]</span></center></div>
 <table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-nested-classes" class="groupheader"><a id="nested-classes" name="nested-classes"></a>
 Classes</h2></td></tr>
@@ -115,6 +121,8 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:ab93c7ffb73cc3917e793730c999c935d" id="r_ab93c7ffb73cc3917e793730c999c935d"><td class="memItemLeft" align="right" valign="top"><a id="ab93c7ffb73cc3917e793730c999c935d" name="ab93c7ffb73cc3917e793730c999c935d"></a>
 virtual bool&#160;</td><td class="memItemRight" valign="bottom"><b>initialize</b> (int width, int height)=0</td></tr>
 <tr class="memdesc:ab93c7ffb73cc3917e793730c999c935d"><td class="mdescLeft">&#160;</td><td class="mdescRight">Initialize the renderer with the given viewport size. <br /></td></tr>
+<tr class="memitem:a935e35045ee204e4947e39a1af180380" id="r_a935e35045ee204e4947e39a1af180380"><td class="memItemLeft" align="right" valign="top">virtual std::string&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a935e35045ee204e4947e39a1af180380">deviceDescription</a> () const</td></tr>
+<tr class="memdesc:a935e35045ee204e4947e39a1af180380"><td class="mdescLeft">&#160;</td><td class="mdescRight">The graphics card and driver in use, for a bug report.  <br /></td></tr>
 <tr class="memitem:a1ae744dbc44fe618291ff1318a87d051" id="r_a1ae744dbc44fe618291ff1318a87d051"><td class="memItemLeft" align="right" valign="top"><a id="a1ae744dbc44fe618291ff1318a87d051" name="a1ae744dbc44fe618291ff1318a87d051"></a>
 virtual void&#160;</td><td class="memItemRight" valign="bottom"><b>shutdown</b> ()=0</td></tr>
 <tr class="memdesc:a1ae744dbc44fe618291ff1318a87d051"><td class="mdescLeft">&#160;</td><td class="mdescRight">Shutdown and cleanup resources. <br /></td></tr>
@@ -146,6 +154,9 @@ virtual void&#160;</td><td class="memItemRight" valign="bottom"><b>clearClipRect
 <tr class="memitem:a83e0ef79c359c7171356351b2b3b5ab0" id="r_a83e0ef79c359c7171356351b2b3b5ab0"><td class="memItemLeft" align="right" valign="top"><a id="a83e0ef79c359c7171356351b2b3b5ab0" name="a83e0ef79c359c7171356351b2b3b5ab0"></a>
 virtual void&#160;</td><td class="memItemRight" valign="bottom"><b>setOpacity</b> (float opacity)=0</td></tr>
 <tr class="memdesc:a83e0ef79c359c7171356351b2b3b5ab0"><td class="mdescLeft">&#160;</td><td class="mdescRight">Set global opacity for subsequent draw calls. <br /></td></tr>
+<tr class="memitem:a400155ff62ecdd9f962d988b8937c89a" id="r_a400155ff62ecdd9f962d988b8937c89a"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a400155ff62ecdd9f962d988b8937c89a">setOpacityBase</a> (float base)</td></tr>
+<tr class="memdesc:a400155ff62ecdd9f962d988b8937c89a"><td class="mdescLeft">&#160;</td><td class="mdescRight">A multiplier under every setOpacity (a fading panel, motion spec 13 Dec 2026).  <br /></td></tr>
+<tr class="memitem:af3b80cc59d58c25961a2753532f15c9f" id="r_af3b80cc59d58c25961a2753532f15c9f"><td class="memItemLeft" align="right" valign="top">float&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#af3b80cc59d58c25961a2753532f15c9f">opacityBase</a> () const</td></tr>
 <tr class="memitem:a316c06990c4cb6f5a13fd7de95bca7a4" id="r_a316c06990c4cb6f5a13fd7de95bca7a4"><td class="memItemLeft" align="right" valign="top"><a id="a316c06990c4cb6f5a13fd7de95bca7a4" name="a316c06990c4cb6f5a13fd7de95bca7a4"></a>
 virtual void&#160;</td><td class="memItemRight" valign="bottom"><b>fillRect</b> (const <a class="el" href="../../dc/dd9/structNUIRect.html">NUIRect</a> &amp;rect, const <a class="el" href="../../d8/d56/structNUIColor.html">NUIColor</a> &amp;color)=0</td></tr>
 <tr class="memdesc:a316c06990c4cb6f5a13fd7de95bca7a4"><td class="mdescLeft">&#160;</td><td class="mdescRight">Draw a filled rectangle. <br /></td></tr>
@@ -253,6 +264,10 @@ virtual int&#160;</td><td class="memItemRight" valign="bottom"><b>getWidth</b> (
 virtual int&#160;</td><td class="memItemRight" valign="bottom"><b>getHeight</b> () const=0</td></tr>
 <tr class="memitem:a1031eab30502eb1b30ff867aed943fc5" id="r_a1031eab30502eb1b30ff867aed943fc5"><td class="memItemLeft" align="right" valign="top"><a id="a1031eab30502eb1b30ff867aed943fc5" name="a1031eab30502eb1b30ff867aed943fc5"></a>
 virtual const char *&#160;</td><td class="memItemRight" valign="bottom"><b>getBackendName</b> () const=0</td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-pro-attribs" class="groupheader"><a id="pro-attribs" name="pro-attribs"></a>
+Protected Attributes</h2></td></tr>
+<tr class="memitem:ac4c05faf2adc89cd21ffec1785c74ad4" id="r_ac4c05faf2adc89cd21ffec1785c74ad4"><td class="memItemLeft" align="right" valign="top">float&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ac4c05faf2adc89cd21ffec1785c74ad4">opacityBase_</a> = 1.0f</td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>Abstract renderer interface for the <a class="el" href="../../d8/d94/namespaceAestra.html" title="Main application class.">Aestra</a> UI framework. </p>
@@ -289,7 +304,7 @@ virtual const char *&#160;</td><td class="memItemRight" valign="bottom"><b>getBa
 
 <p><a class="el" href="#aa8e3dedbf17a1c26a7563e21b5d6b9c6" title="drawText() Y that centres the CAP HEIGHT on centreY (SPEC 3 §3.2).">calculateOpticalTextY()</a> on <code class="param">rect's</code> vertical centre. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../de/d2d/NUIRenderer_8h_source.html#l00361">361</a> of file <a class="el" href="../../de/d2d/NUIRenderer_8h_source.html">NUIRenderer.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../de/d2d/NUIRenderer_8h_source.html#l00375">375</a> of file <a class="el" href="../../de/d2d/NUIRenderer_8h_source.html">NUIRenderer.h</a>.</p>
 
 </div>
 </div>
@@ -324,7 +339,7 @@ virtual const char *&#160;</td><td class="memItemRight" valign="bottom"><b>getBa
 <p><a class="el" href="#a7cef2d4a1418396f273e2b1afd8660fe" title="Calculate baseline-aligned Y position for vertically centered text using measured size.">calculateTextY()</a> centres the whole line box, which reserves room above the caps for ascenders and below the baseline for descenders. That is right for mixed-case prose, but caps and digits have neither, so line-box centring left labels such as "COUNT IN" and track numbers 1-1.5 px low next to their icons. This puts the band between the baseline and the cap line on the centre, which is what the eye reads.</p>
 <dl class="section return"><dt>Returns</dt><dd>The top-left Y to pass to <a class="el" href="#a91ed36d4b7fbb90f1d98f0a116b6debc" title="Draw text at the given position.">drawText()</a>. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="../../de/d2d/NUIRenderer_8h_source.html#l00354">354</a> of file <a class="el" href="../../de/d2d/NUIRenderer_8h_source.html">NUIRenderer.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../de/d2d/NUIRenderer_8h_source.html#l00368">368</a> of file <a class="el" href="../../de/d2d/NUIRenderer_8h_source.html">NUIRenderer.h</a>.</p>
 
 </div>
 </div>
@@ -366,7 +381,7 @@ virtual const char *&#160;</td><td class="memItemRight" valign="bottom"><b>getBa
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>Baseline Y coordinate for centered text </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="../../de/d2d/NUIRenderer_8h_source.html#l00320">320</a> of file <a class="el" href="../../de/d2d/NUIRenderer_8h_source.html">NUIRenderer.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../de/d2d/NUIRenderer_8h_source.html#l00334">334</a> of file <a class="el" href="../../de/d2d/NUIRenderer_8h_source.html">NUIRenderer.h</a>.</p>
 
 </div>
 </div>
@@ -408,7 +423,37 @@ virtual const char *&#160;</td><td class="memItemRight" valign="bottom"><b>getBa
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>Top-left Y coordinate for centered text </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="../../de/d2d/NUIRenderer_8h_source.html#l00337">337</a> of file <a class="el" href="../../de/d2d/NUIRenderer_8h_source.html">NUIRenderer.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../de/d2d/NUIRenderer_8h_source.html#l00351">351</a> of file <a class="el" href="../../de/d2d/NUIRenderer_8h_source.html">NUIRenderer.h</a>.</p>
+
+</div>
+</div>
+<a id="a935e35045ee204e4947e39a1af180380" name="a935e35045ee204e4947e39a1af180380"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a935e35045ee204e4947e39a1af180380">&#9670;&#160;</a></span>deviceDescription()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">virtual std::string <a class="el" href="../../d8/d1c/classAestraUI_1_1NUIRenderer.html#a935e35045ee204e4947e39a1af180380">AestraUI::NUIRenderer::deviceDescription</a> </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel virtual">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>The graphics card and driver in use, for a bug report. </p>
+<p>Empty before <a class="el" href="#ab93c7ffb73cc3917e793730c999c935d" title="Initialize the renderer with the given viewport size.">initialize()</a>. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../de/d2d/NUIRenderer_8h_source.html#l00043">43</a> of file <a class="el" href="../../de/d2d/NUIRenderer_8h_source.html">NUIRenderer.h</a>.</p>
 
 </div>
 </div>
@@ -462,7 +507,7 @@ virtual const char *&#160;</td><td class="memItemRight" valign="bottom"><b>getBa
 <p>The inner shadow of a rounded rect: what makes a well read as sunk (Design Spec rule 1). </p>
 <p>A positive <code class="param">offset</code> shades the top-left inner edge, a negative one lights the bottom-right; with <code class="param">verticalOnly</code> the shift is straight down (or up). Drawn as one SDF quad, so it costs no blur pass. The default draws nothing, which leaves a flat well. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../de/d2d/NUIRenderer_8h_source.html#l00194">194</a> of file <a class="el" href="../../de/d2d/NUIRenderer_8h_source.html">NUIRenderer.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../de/d2d/NUIRenderer_8h_source.html#l00208">208</a> of file <a class="el" href="../../de/d2d/NUIRenderer_8h_source.html">NUIRenderer.h</a>.</p>
 
 </div>
 </div>
@@ -602,7 +647,7 @@ The current transform and opacity state will be applied to the rendering. </dd><
 <p>Draw a rectangle outline. </p>
 <p>A rounded rect whose colour runs from <code class="param">top</code> to <code class="param">bottom:</code> a cap or thumb lit from above. The default draws the middle colour flat, for renderers that cannot shade. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../de/d2d/NUIRenderer_8h_source.html#l00184">184</a> of file <a class="el" href="../../de/d2d/NUIRenderer_8h_source.html">NUIRenderer.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../de/d2d/NUIRenderer_8h_source.html#l00198">198</a> of file <a class="el" href="../../de/d2d/NUIRenderer_8h_source.html">NUIRenderer.h</a>.</p>
 
 </div>
 </div>
@@ -729,7 +774,7 @@ The current transform and opacity state will be applied to the rendering. </dd><
 <p>Retrieve font metrics (scaled for the requested font size). </p>
 <p>Renderers should override this to return real ascent/descent/line height when available. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../de/d2d/NUIRenderer_8h_source.html#l00300">300</a> of file <a class="el" href="../../de/d2d/NUIRenderer_8h_source.html">NUIRenderer.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../de/d2d/NUIRenderer_8h_source.html#l00314">314</a> of file <a class="el" href="../../de/d2d/NUIRenderer_8h_source.html">NUIRenderer.h</a>.</p>
 
 </div>
 </div>
@@ -756,7 +801,34 @@ The current transform and opacity state will be applied to the rendering. </dd><
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../de/d2d/NUIRenderer_8h_source.html#l00149">149</a> of file <a class="el" href="../../de/d2d/NUIRenderer_8h_source.html">NUIRenderer.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../de/d2d/NUIRenderer_8h_source.html#l00152">152</a> of file <a class="el" href="../../de/d2d/NUIRenderer_8h_source.html">NUIRenderer.h</a>.</p>
+
+</div>
+</div>
+<a id="af3b80cc59d58c25961a2753532f15c9f" name="af3b80cc59d58c25961a2753532f15c9f"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#af3b80cc59d58c25961a2753532f15c9f">&#9670;&#160;</a></span>opacityBase()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">float AestraUI::NUIRenderer::opacityBase </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="../../de/d2d/NUIRenderer_8h_source.html#l00175">175</a> of file <a class="el" href="../../de/d2d/NUIRenderer_8h_source.html">NUIRenderer.h</a>.</p>
 
 </div>
 </div>
@@ -866,7 +938,7 @@ The current transform and opacity state will be applied to the rendering. </dd><
 <p>Optional render-to-texture begin. </p>
 <p>Implementations may return a texture id that will contain the rendered content after <a class="el" href="#a0cdf5da8ac19dfeaf639bb4c8ee2cb74" title="Optional render-to-texture end.">renderToTextureEnd()</a> is called. Default implementation returns 0 (not supported). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../de/d2d/NUIRenderer_8h_source.html#l00419">419</a> of file <a class="el" href="../../de/d2d/NUIRenderer_8h_source.html">NUIRenderer.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../de/d2d/NUIRenderer_8h_source.html#l00433">433</a> of file <a class="el" href="../../de/d2d/NUIRenderer_8h_source.html">NUIRenderer.h</a>.</p>
 
 </div>
 </div>
@@ -896,7 +968,7 @@ The current transform and opacity state will be applied to the rendering. </dd><
 <p>Optional render-to-texture end. </p>
 <p>Returns the texture id (if any) that contains the rendered content. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../de/d2d/NUIRenderer_8h_source.html#l00425">425</a> of file <a class="el" href="../../de/d2d/NUIRenderer_8h_source.html">NUIRenderer.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../de/d2d/NUIRenderer_8h_source.html#l00439">439</a> of file <a class="el" href="../../de/d2d/NUIRenderer_8h_source.html">NUIRenderer.h</a>.</p>
 
 </div>
 </div>
@@ -925,7 +997,37 @@ The current transform and opacity state will be applied to the rendering. </dd><
 
 <p>Enable/disable debug text bounds visualization. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../de/d2d/NUIRenderer_8h_source.html#l00377">377</a> of file <a class="el" href="../../de/d2d/NUIRenderer_8h_source.html">NUIRenderer.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../de/d2d/NUIRenderer_8h_source.html#l00391">391</a> of file <a class="el" href="../../de/d2d/NUIRenderer_8h_source.html">NUIRenderer.h</a>.</p>
+
+</div>
+</div>
+<a id="a400155ff62ecdd9f962d988b8937c89a" name="a400155ff62ecdd9f962d988b8937c89a"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a400155ff62ecdd9f962d988b8937c89a">&#9670;&#160;</a></span>setOpacityBase()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void <a class="el" href="../../d8/d1c/classAestraUI_1_1NUIRenderer.html#a400155ff62ecdd9f962d988b8937c89a">AestraUI::NUIRenderer::setOpacityBase</a> </td>
+          <td>(</td>
+          <td class="paramtype">float</td>          <td class="paramname"><span class="paramname"><em>base</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>A multiplier under every setOpacity (a fading panel, motion spec 13 Dec 2026). </p>
+<p>Widgets inside it reset opacity to 1 when they finish drawing (dropdowns, menus); with a base set, "1" means "the panel's fade", so nothing pops back to full strength mid-fade. Renderers that do not support it ignore it. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../de/d2d/NUIRenderer_8h_source.html#l00171">171</a> of file <a class="el" href="../../de/d2d/NUIRenderer_8h_source.html">NUIRenderer.h</a>.</p>
 
 </div>
 </div>
@@ -955,7 +1057,32 @@ The current transform and opacity state will be applied to the rendering. </dd><
 <p>Set the current clip rectangle (scissor test). </p>
 <p>Compensate text weight for background polarity. Light glyphs on dark bloom (irradiation); dark glyphs on light do not, so text tuned on a dark theme reads thin in light mode. 1.0 = dark-theme tuning; values below 1.0 thicken strokes (light themes want ~0.86-0.92). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../de/d2d/NUIRenderer_8h_source.html#l00104">104</a> of file <a class="el" href="../../de/d2d/NUIRenderer_8h_source.html">NUIRenderer.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../de/d2d/NUIRenderer_8h_source.html#l00107">107</a> of file <a class="el" href="../../de/d2d/NUIRenderer_8h_source.html">NUIRenderer.h</a>.</p>
+
+</div>
+</div>
+<a name="doc-variable-members" id="doc-variable-members"></a><h2 id="header-doc-variable-members" class="groupheader">Member Data Documentation</h2>
+<a id="ac4c05faf2adc89cd21ffec1785c74ad4" name="ac4c05faf2adc89cd21ffec1785c74ad4"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ac4c05faf2adc89cd21ffec1785c74ad4">&#9670;&#160;</a></span>opacityBase_</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">float AestraUI::NUIRenderer::opacityBase_ = 1.0f</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel protected">protected</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="../../de/d2d/NUIRenderer_8h_source.html#l00500">500</a> of file <a class="el" href="../../de/d2d/NUIRenderer_8h_source.html">NUIRenderer.h</a>.</p>
 
 </div>
 </div>

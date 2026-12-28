@@ -1,0 +1,5 @@
+<map id="Aestra::FilePicking::startFolder" name="Aestra::FilePicking::startFolder">
+<area shape="rect" id="Node000001" title="Where a picker opens: the folder it was asked to start in, else the last folder a picker of this kind..." alt="" coords="229,5,370,50"/>
+<area shape="rect" id="Node000002" href="$d4/d7e/classAestra_1_1FilePickerDialog.html#a2536929921134214b03b0d98219a733e" title="Show the sheet for request. A request made while it is up replaces the one before (that one is cancel..." alt="" coords="5,5,181,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="211,28,181,30,181,25,216,27"/>
+</map>

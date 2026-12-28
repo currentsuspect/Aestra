@@ -1,0 +1,5 @@
+<map id="TakeManager::parseManifest" name="TakeManager::parseManifest">
+<area shape="rect" id="Node000001" title="Reads a manifest&#39;s text by the rules loadManifest applies once it has read the file (version,..." alt="" coords="5,14,214,42"/>
+<area shape="rect" id="Node000002" href="$da/d15/structTakeManager_1_1Manifest.html#ac9df3e5450e4f9aee685e9814437d01f" title="Look up a take by its unique ID." alt="" coords="262,5,434,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="214,25,249,27,243,28,214,30"/>
+</map>

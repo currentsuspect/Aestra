@@ -1,0 +1,5 @@
+<map id="AestraUI::SpanTool::drawBar" name="AestraUI::SpanTool::drawBar">
+<area shape="rect" id="Node000001" title="The bar in the ruler. view is the visible stretch of that lane; lit is the part under the pointer." alt="" coords="5,5,149,50"/>
+<area shape="rect" id="Node000002" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#a316c06990c4cb6f5a13fd7de95bca7a4" title="Draw a filled rectangle." alt="" coords="197,5,365,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="149,25,184,27,178,28,149,30"/>
+</map>

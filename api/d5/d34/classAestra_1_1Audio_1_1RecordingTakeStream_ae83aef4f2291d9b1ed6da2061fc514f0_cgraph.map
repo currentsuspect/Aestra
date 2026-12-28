@@ -1,0 +1,7 @@
+<map id="Aestra::Audio::RecordingTakeStream::readPartialPeaks" name="Aestra::Audio::RecordingTakeStream::readPartialPeaks">
+<area shape="rect" id="Node000001" title="The shape of a partial take for a waveform: bins peaks (0..1, max |sample| per bin),..." alt="" coords="5,40,220,85"/>
+<area shape="rect" id="Node000002" href="$d5/d34/classAestra_1_1Audio_1_1RecordingTakeStream.html#aa0cf93cade2470ee0bb535f6ad52d4ce" title="1 or 2: samples per frame in a partial take, or 0 when it is not one of ours." alt="" coords="277,5,512,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="219,47,264,43,259,45,220,52"/>
+<area shape="rect" id="Node000003" href="$d5/d34/classAestra_1_1Audio_1_1RecordingTakeStream.html#a2e15e99bdc4f4110067b2b9dd7e6b64a" title="Read the frame count a partial take&#39;s header claims (header of a mono or stereo float WAV as written ..." alt="" coords="268,75,522,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="220,73,255,79,249,80,220,78"/>
+</map>

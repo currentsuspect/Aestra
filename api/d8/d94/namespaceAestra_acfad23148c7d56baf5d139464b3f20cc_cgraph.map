@@ -1,0 +1,7 @@
+<map id="Aestra::drawArsenalInsertLine" name="Aestra::drawArsenalInsertLine">
+<area shape="rect" id="Node000001" title="The line a dragged row lands on, y from the top of the rack." alt="" coords="5,48,222,76"/>
+<area shape="rect" id="Node000002" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#a6ac3309ac29927b53f81c6150fc44d6e" title="Draw a filled circle." alt="" coords="270,5,438,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="213,45,257,41,252,43,214,50"/>
+<area shape="rect" id="Node000003" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#a8edd36aab59578f6c121fae6046db289" title="Draw a filled rounded rectangle." alt="" coords="270,75,438,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="214,74,257,82,252,83,214,79"/>
+</map>

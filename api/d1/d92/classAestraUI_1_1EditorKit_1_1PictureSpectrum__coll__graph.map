@@ -1,0 +1,9 @@
+<map id="AestraUI::EditorKit::PictureSpectrum" name="AestraUI::EditorKit::PictureSpectrum">
+<area shape="rect" id="Node000001" title="A measured spectrum on the plugins&#39; shared axis: kPoints steps from 20 Hz to 20 kHz,..." alt="" coords="52,106,193,151"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="5,5,80,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="60,44,86,80,106,105,101,106,82,84,58,49"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="103,5,142,33"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="124,47,125,106,120,105,121,51"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="184,5,234,33"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="202,46,182,84,157,108,154,103,178,80,197,49"/>
+</map>

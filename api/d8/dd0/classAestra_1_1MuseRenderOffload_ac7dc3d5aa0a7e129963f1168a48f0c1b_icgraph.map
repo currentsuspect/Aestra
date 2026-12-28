@@ -1,0 +1,5 @@
+<map id="Aestra::MuseRenderOffload::annotate" name="Aestra::MuseRenderOffload::annotate">
+<area shape="rect" id="Node000001" title="Adds &quot;renderedBy&quot; (and &quot;renderFallback&quot; when fallbackReason is non&#45;empty) to the &quot;result&quot; of an ok re..." alt="" coords="253,5,452,50"/>
+<area shape="rect" id="Node000002" href="$d8/dd0/classAestra_1_1MuseRenderOffload.html#ae37e73c60e162ead6399aeacdcbbce80" title="The function to hand to MuseService::setRenderOffload. Valid while this lives." alt="" coords="5,5,205,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="234,28,205,30,205,25,240,27"/>
+</map>

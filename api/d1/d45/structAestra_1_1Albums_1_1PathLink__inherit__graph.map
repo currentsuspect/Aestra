@@ -1,0 +1,7 @@
+<map id="Aestra::Albums::PathLink" name="Aestra::Albums::PathLink">
+<area shape="rect" id="Node000001" title="Where a linked file was when it was linked: relative to the album folder, absolute,..." alt="" coords="110,5,293,33"/>
+<area shape="rect" id="Node000002" href="$d1/de8/structAestra_1_1Albums_1_1FileLink.html" title="Any other file linked to a song or the album: a mix export, a stem, a PDF." alt="" coords="5,81,184,109"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="172,42,115,83,112,78,167,43"/>
+<area shape="rect" id="Node000003" href="$d0/d40/structAestra_1_1Albums_1_1ProjectLink.html" title="A song&#39;s project: the .aes file, its lasting id, and the ids of its versions." alt="" coords="208,81,408,109"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="233,40,292,81,286,80,232,45"/>
+</map>

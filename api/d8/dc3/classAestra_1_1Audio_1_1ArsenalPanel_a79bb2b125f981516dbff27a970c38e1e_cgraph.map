@@ -1,0 +1,46 @@
+<map id="Aestra::Audio::ArsenalPanel::renderContent" name="Aestra::Audio::ArsenalPanel::renderContent">
+<area shape="rect" id="Node000001" title="Render the Arsenal panel and unit rows." alt="" coords="5,459,206,503"/>
+<area shape="rect" id="Node000002" href="$d8/d94/namespaceAestra.html#a103218390db144881bc171e3e1bcf874" title="Every header of the rack that is in view, clipped to the list viewport." alt="" coords="254,152,492,180"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="124,457,349,190,351,195,128,460"/>
+<area shape="rect" id="Node000008" href="$dc/d3e/classAestra_1_1Audio_1_1WindowPanel.html#a3a2c446b442591b894197e2babcfae6b" title="Visible, or still fading out after a close (draw your extras while this is true, not only while isVis..." alt="" coords="546,560,750,605"/>
+<area shape="poly" id="edge7_Node000001_Node000008" title=" " alt="" coords="206,488,343,506,493,533,567,555,562,555,491,538,342,511,207,494"/>
+<area shape="rect" id="Node000009" href="$dc/d1e/classAestra_1_1ArsenalSceneStrip.html#a5053611d04e7e2aeeb4e8d70840a59d7" title="Every unit is born with its own pattern (&quot;Kick Pattern&quot;)." alt="" coords="278,428,468,473"/>
+<area shape="poly" id="edge8_Node000001_Node000009" title=" " alt="" coords="205,467,265,461,261,464,207,472"/>
+<area shape="rect" id="Node000010" href="$d8/dc3/classAestra_1_1Audio_1_1ArsenalPanel.html#afcb4b10be1a700b9e7c2998f9d7c541f" title="Rebuild the UI rows from the current UnitManager state." alt="" coords="273,356,473,401"/>
+<area shape="poly" id="edge9_Node000001_Node000010" title=" " alt="" coords="153,456,253,413,283,404,279,408,255,418,156,460"/>
+<area shape="rect" id="Node000016" href="$dc/d3e/classAestra_1_1Audio_1_1WindowPanel.html#a6f9953351ae7b6ff3dd36da7e0b663e3" title="What the panel draws: the frame and children by default." alt="" coords="271,548,474,593"/>
+<area shape="poly" id="edge16_Node000001_Node000016" title=" " alt="" coords="175,501,291,541,287,544,175,507"/>
+<area shape="rect" id="Node000017" href="$d8/dc3/classAestra_1_1Audio_1_1ArsenalPanel.html#aa94a93c30f05a4177c1cd16390cf7706" title="Drag&#45;hover ghost: dashed &quot;new unit&quot; outline while dragging a sample over empty Arsenal space." alt="" coords="273,620,473,665"/>
+<area shape="poly" id="edge17_Node000001_Node000017" title=" " alt="" coords="128,501,184,552,218,579,255,603,274,614,269,614,252,607,215,584,180,556,128,506"/>
+<area shape="rect" id="Node000003" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#a54f60f3fc2af410bce11eee76e28cc36" title="Clear the clip rectangle." alt="" coords="564,144,732,189"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="492,164,551,165,546,168,494,169"/>
+<area shape="rect" id="Node000004" href="$d8/d94/namespaceAestra.html#ac714b0dd88e2c3b6546266f85a444158" title="A group header in the Arsenal rack: &quot;DRUMS &#160;5 ————&quot; (FD&#45;27 point 2), drawn across the row width." alt="" coords="552,75,744,119"/>
+<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="429,150,544,122,540,125,432,154"/>
+<area shape="rect" id="Node000005" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#a91ed36d4b7fbb90f1d98f0a116b6debc" title="Draw text at the given position." alt="" coords="804,144,973,189"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="728,117,797,139,792,140,728,123"/>
+<area shape="rect" id="Node000006" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#a316c06990c4cb6f5a13fd7de95bca7a4" title="Draw a filled rectangle." alt="" coords="804,5,973,50"/>
+<area shape="poly" id="edge5_Node000004_Node000006" title=" " alt="" coords="727,72,796,53,792,56,729,76"/>
+<area shape="rect" id="Node000007" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#abe394d6a3fb11601766324bcd8793ac3" title="Measure text dimensions." alt="" coords="804,75,973,119"/>
+<area shape="poly" id="edge6_Node000004_Node000007" title=" " alt="" coords="744,94,791,96,786,98,745,100"/>
+<area shape="poly" id="edge13_Node000010_Node000010" title=" " alt="" coords="322,355,321,346,329,337,347,331,373,329,402,332,420,340,415,341,400,337,373,335,348,337,332,341,326,347,327,356"/>
+<area shape="rect" id="Node000011" href="$d2/d29/classAestra_1_1Audio_1_1PluginManager.html#a2b16ad3e0f43d5b9a12690af12156878" title="Get the singleton instance." alt="" coords="542,213,755,258"/>
+<area shape="poly" id="edge10_Node000010_Node000011" title=" " alt="" coords="402,353,464,311,539,268,557,263,552,265,541,273,466,315,406,358"/>
+<area shape="rect" id="Node000012" href="$d2/d29/classAestra_1_1Audio_1_1PluginManager.html#af65cee7dc449bfd7a2b017cc80f057ea" title="Get plugins by type." alt="" coords="542,283,755,327"/>
+<area shape="poly" id="edge11_Node000010_Node000012" title=" " alt="" coords="458,353,549,331,544,333,460,358"/>
+<area shape="rect" id="Node000013" href="$d8/dc3/classAestra_1_1Audio_1_1ArsenalPanel.html#adaa65612f95a6457b66df0e961ae8833" title="Opens the type list under &quot;+ Add a sound&quot; (the only instrument/plugin choice the Arsenal offers)." alt="" coords="548,352,748,397"/>
+<area shape="poly" id="edge12_Node000010_Node000013" title=" " alt="" coords="473,374,535,375,530,377,474,379"/>
+<area shape="rect" id="Node000014" href="$d8/dc3/classAestra_1_1Audio_1_1ArsenalPanel.html#adeb1609a296597c46ac498882afcf457" title="Register the panel and current rows for lifecycle&#45;scoped drag/drop." alt="" coords="548,421,748,466"/>
+<area shape="poly" id="edge14_Node000010_Node000014" title=" " alt="" coords="470,399,539,417,534,418,470,404"/>
+<area shape="rect" id="Node000015" href="$d8/dc3/classAestra_1_1Audio_1_1ArsenalPanel.html#ad164b5928ab64d33251225dd2e90c4c0" title="Unregister the panel and current rows from drag/drop." alt="" coords="548,491,748,535"/>
+<area shape="poly" id="edge15_Node000010_Node000015" title=" " alt="" coords="466,399,494,414,510,430,518,446,527,461,542,476,550,483,545,483,538,480,522,464,514,448,505,433,490,418,466,404"/>
+<area shape="poly" id="edge23_Node000017_Node000008" title=" " alt="" coords="473,618,534,607,529,608,474,623"/>
+<area shape="rect" id="Node000018" href="$d8/d94/namespaceAestra.html#a6bd79a6242a5e4886817a8715f509acc" title="Where a sound dropped on open floor becomes a row: a row&#45;sized card in the space kept under the add l..." alt="" coords="550,730,746,758"/>
+<area shape="poly" id="edge18_Node000017_Node000018" title=" " alt="" coords="426,663,541,709,583,725,578,725,539,714,425,668"/>
+<area shape="rect" id="Node000019" href="$d8/d94/namespaceAestra.html#acfad23148c7d56baf5d139464b3f20cc" title="The line a dragged row lands on, y from the top of the rack." alt="" coords="540,628,756,656"/>
+<area shape="poly" id="edge19_Node000017_Node000019" title=" " alt="" coords="473,640,527,642,522,643,474,645"/>
+<area shape="rect" id="Node000021" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#a8edd36aab59578f6c121fae6046db289" title="Draw a filled rounded rectangle." alt="" coords="804,671,973,715"/>
+<area shape="poly" id="edge22_Node000017_Node000021" title=" " alt="" coords="474,656,540,665,792,688,786,688,540,670,474,661"/>
+<area shape="rect" id="Node000020" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#a6ac3309ac29927b53f81c6150fc44d6e" title="Draw a filled circle." alt="" coords="804,601,973,646"/>
+<area shape="poly" id="edge20_Node000019_Node000020" title=" " alt="" coords="757,631,791,631,786,632,757,637"/>
+<area shape="poly" id="edge21_Node000019_Node000021" title=" " alt="" coords="717,654,792,672,786,672,717,659"/>
+</map>

@@ -1,0 +1,9 @@
+<map id="Aestra::Audio::ClipTools::stretch" name="Aestra::Audio::ClipTools::stretch">
+<area shape="rect" id="Node000001" title="Work out a stretch: drag one end of clip to beat, the other end staying where it is." alt="" coords="5,40,180,85"/>
+<area shape="rect" id="Node000002" href="$d7/d56/structAestra_1_1Audio_1_1ClipEdits.html#a11adbc682b20b39cdbbdba80ac21e840" title="Combined varispeed factor (Speed x 2^(Pitch/12)), clamped to the render envelope." alt="" coords="242,5,415,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="179,47,229,42,223,43,181,52"/>
+<area shape="rect" id="Node000004" href="$d4/d48/namespaceAestra_1_1Audio_1_1TempoFollow.html#a743c981c53b610f35690848aab13b99f" title="How much faster than recorded a clip made at clipBpm plays in a song at songBpm. 1 when either is unk..." alt="" coords="228,75,429,119"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="180,72,215,80,209,80,180,78"/>
+<area shape="rect" id="Node000003" href="$d7/d56/structAestra_1_1Audio_1_1ClipEdits.html#a24b925c8bf78419e301a202f6dbd4dc6" title="Speed with the song&#45;tempo stretch in it, without Pitch: what the clip editor&#39;s Speed was before clips..." alt="" coords="477,5,650,50"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="415,25,464,27,459,28,416,30"/>
+</map>

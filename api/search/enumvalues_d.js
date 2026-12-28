@@ -1,5 +1,4 @@
 var searchData=
 [
-  ['reserveddomain_0',['ReservedDomain',['../d4/d8f/classAestra_1_1Audio_1_1HostVerbRegistry.html#a8ad8fd72c16f66cc54db72f76b202f41a667fc10fe084ef174a80910252d13227',1,'Aestra::Audio::HostVerbRegistry']]],
-  ['running_1',['Running',['../d8/d94/namespaceAestra.html#a5a342fa78d46408488b9ee6a276710fca5bda814c4aedb126839228f1a3d92f09',1,'Aestra']]]
+  ['ok_0',['Ok',['../d0/d70/classAestra_1_1MuseAgent_1_1MuseSocketClient.html#a75e925977614e2f4df0010efef14ed8faa60852f204ed8028c1c58808b746d115',1,'Aestra::MuseAgent::MuseSocketClient']]]
 ];

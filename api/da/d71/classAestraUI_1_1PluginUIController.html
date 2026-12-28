@@ -147,7 +147,13 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:a6d52616cb9fcd1a460031402d58c7d4d" id="r_a6d52616cb9fcd1a460031402d58c7d4d"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a6d52616cb9fcd1a460031402d58c7d4d">setOnBrowseAllPlugins</a> (BrowseAllHandler callback)</td></tr>
 <tr class="memitem:aaaac0fccddfeab2dd3a20a58c8250be7" id="r_aaaac0fccddfeab2dd3a20a58c8250be7"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aaaac0fccddfeab2dd3a20a58c8250be7">setEditorAnchorProvider</a> (<a class="el" href="#a98d01a92768563edd917d6ac425d0fab">EditorAnchorGetter</a> getter, EditorAnchorSaver saver)</td></tr>
 <tr class="memitem:a0f58ffe77d8b0ad42ff884ad48dc8451" id="r_a0f58ffe77d8b0ad42ff884ad48dc8451"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a0f58ffe77d8b0ad42ff884ad48dc8451">setEditorModeProvider</a> (<a class="el" href="#ae00932372548ea55699185cb025ead9b">EditorModeGetter</a> getter, EditorModeSaver saver)</td></tr>
+<tr class="memitem:ad53aca2515b65e5312c78fe5ec0caea5" id="r_ad53aca2515b65e5312c78fe5ec0caea5"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ad53aca2515b65e5312c78fe5ec0caea5">showEditorMenuOnTop</a> (const std::shared_ptr&lt; NUIContextMenu &gt; &amp;menu, const <a class="el" href="../../d5/d6f/structNUIPoint.html">NUIPoint</a> &amp;at)</td></tr>
+<tr class="memdesc:ad53aca2515b65e5312c78fe5ec0caea5"><td class="mdescLeft">&#160;</td><td class="mdescRight">Opens <code class="param">menu</code> in front of every plugin window, and closes the one that was open. Also for a menu the app makes.  <br /></td></tr>
+<tr class="memitem:a4e27c864fa8073b016e32296f715df2e" id="r_a4e27c864fa8073b016e32296f715df2e"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a4e27c864fa8073b016e32296f715df2e">closeEditorsNotKept</a> ()</td></tr>
+<tr class="memdesc:a4e27c864fa8073b016e32296f715df2e"><td class="mdescLeft">&#160;</td><td class="mdescRight">Closes every effect window the producer has not set to stay open, to show what is behind them.  <br /></td></tr>
 <tr class="memitem:a462c4224de6397c72f215367e87c695e" id="r_a462c4224de6397c72f215367e87c695e"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a462c4224de6397c72f215367e87c695e">setPresetContextProvider</a> (PresetContextProvider provider)</td></tr>
+<tr class="memitem:a165d3c0276e3c9b882ccb6258d1562f0" id="r_a165d3c0276e3c9b882ccb6258d1562f0"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a165d3c0276e3c9b882ccb6258d1562f0">recordPendingEdits</a> (bool asLastSeen)</td></tr>
+<tr class="memdesc:a165d3c0276e3c9b882ccb6258d1562f0"><td class="mdescLeft">&#160;</td><td class="mdescRight">Records a scroll or key edit still waiting to end, in every open plugin window (CommandHistory::setOnBeforeChange).  <br /></td></tr>
 <tr class="memitem:a8bf00eeb665e5369d550d435b379ff71" id="r_a8bf00eeb665e5369d550d435b379ff71"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a8bf00eeb665e5369d550d435b379ff71">routeKeyToPresetBar</a> (const <a class="el" href="../../dd/d88/structAestraUI_1_1NUIKeyEvent.html">NUIKeyEvent</a> &amp;event)</td></tr>
 <tr class="memdesc:a8bf00eeb665e5369d550d435b379ff71"><td class="mdescLeft">&#160;</td><td class="mdescRight">Keys for an open preset browser or Save form; true when one took the key.  <br /></td></tr>
 <tr class="memitem:ac0c7a7b0ac3f4f9e9ea921a55071e8aa" id="r_ac0c7a7b0ac3f4f9e9ea921a55071e8aa"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ac0c7a7b0ac3f4f9e9ea921a55071e8aa">gatherEditors</a> ()</td></tr>
@@ -164,6 +170,8 @@ Public Member Functions</h2></td></tr>
 <tr class="memdesc:a10606696ef2ab6682a594e1f970b3ac6"><td class="mdescLeft">&#160;</td><td class="mdescRight">Start a plugin scan.  <br /></td></tr>
 <tr class="memitem:a51dc8a35899e9a50cd85ba935c56a6be" id="r_a51dc8a35899e9a50cd85ba935c56a6be"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a51dc8a35899e9a50cd85ba935c56a6be">bindEffectRack</a> (<a class="el" href="../../dc/d87/classAestraUI_1_1EffectChainRack.html">EffectChainRack</a> *rack, <a class="el" href="../../de/dca/classAestra_1_1Audio_1_1TrackManager.html">Aestra::Audio::TrackManager</a> *trackManager, uint32_t channelId)</td></tr>
 <tr class="memdesc:a51dc8a35899e9a50cd85ba935c56a6be"><td class="mdescLeft">&#160;</td><td class="mdescRight">Bind an <a class="el" href="../../dc/d87/classAestraUI_1_1EffectChainRack.html">EffectChainRack</a> to a mixer channel's effect chain.  <br /></td></tr>
+<tr class="memitem:a2c73acad26d15edd1007bf411d2987cc" id="r_a2c73acad26d15edd1007bf411d2987cc"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a2c73acad26d15edd1007bf411d2987cc">openInsertEditor</a> (<a class="el" href="../../de/dca/classAestra_1_1Audio_1_1TrackManager.html">Aestra::Audio::TrackManager</a> *trackManager, uint32_t channelId, int slot)</td></tr>
+<tr class="memdesc:a2c73acad26d15edd1007bf411d2987cc"><td class="mdescLeft">&#160;</td><td class="mdescRight">Open the editor of insert <code class="param">slot</code> on channel <code class="param">channelId</code> (0 = master), the same window a click on the inspector's rack opens.  <br /></td></tr>
 <tr class="memitem:aa621f1e63bebf92ab4291f84a7107a2f" id="r_aa621f1e63bebf92ab4291f84a7107a2f"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aa621f1e63bebf92ab4291f84a7107a2f">unbindEffectRack</a> (<a class="el" href="../../dc/d87/classAestraUI_1_1EffectChainRack.html">EffectChainRack</a> *rack)</td></tr>
 <tr class="memdesc:aa621f1e63bebf92ab4291f84a7107a2f"><td class="mdescLeft">&#160;</td><td class="mdescRight">Unbind effect rack.  <br /></td></tr>
 <tr class="memitem:a4989078f2e5a64d24f32437e694dd792" id="r_a4989078f2e5a64d24f32437e694dd792"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a4989078f2e5a64d24f32437e694dd792">refreshRackDisplay</a> (<a class="el" href="../../dc/d87/classAestraUI_1_1EffectChainRack.html">EffectChainRack</a> *rack)</td></tr>
@@ -174,6 +182,8 @@ Public Member Functions</h2></td></tr>
 <tr class="memdesc:a57489bb781858bb33a3298c1bad028de"><td class="mdescLeft">&#160;</td><td class="mdescRight">Remove plugin from slot.  <br /></td></tr>
 <tr class="memitem:ace50c4cca26114766372aba1470a7b68" id="r_ace50c4cca26114766372aba1470a7b68"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ace50c4cca26114766372aba1470a7b68">openPluginEditor</a> (std::shared_ptr&lt; <a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html">Aestra::Audio::IPluginInstance</a> &gt; instance, void *parentWindow=nullptr, const std::string &amp;surfaceId=&quot;&quot;)</td></tr>
 <tr class="memdesc:ace50c4cca26114766372aba1470a7b68"><td class="mdescLeft">&#160;</td><td class="mdescRight">Open plugin editor window.  <br /></td></tr>
+<tr class="memitem:aa9c544bdedd9551636c560149c4895b9" id="r_aa9c544bdedd9551636c560149c4895b9"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aa9c544bdedd9551636c560149c4895b9">closeEditorsOf</a> (const std::shared_ptr&lt; <a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html">Aestra::Audio::IPluginInstance</a> &gt; &amp;instance)</td></tr>
+<tr class="memdesc:aa9c544bdedd9551636c560149c4895b9"><td class="mdescLeft">&#160;</td><td class="mdescRight">Close every editor of <code class="param">instance</code>, the plugin's own and <a class="el" href="../../d8/d94/namespaceAestra.html" title="Main application class.">Aestra</a>'s: the plugin crashed and is being replaced.  <br /></td></tr>
 <tr class="memitem:a6719a729d2440f2e4c2324a38a7fb7d4" id="r_a6719a729d2440f2e4c2324a38a7fb7d4"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a6719a729d2440f2e4c2324a38a7fb7d4">setOnScanComplete</a> (std::function&lt; void(int pluginCount)&gt; callback)</td></tr>
 <tr class="memdesc:a6719a729d2440f2e4c2324a38a7fb7d4"><td class="mdescLeft">&#160;</td><td class="mdescRight">Set callback when scan completes.  <br /></td></tr>
 <tr class="memitem:a5b2d7803fb7626d372faa10d8d8eb2a8" id="r_a5b2d7803fb7626d372faa10d8d8eb2a8"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a5b2d7803fb7626d372faa10d8d8eb2a8">setPlatformBridge</a> (<a class="el" href="../../d2/d9e/classAestraUI_1_1NUIPlatformBridge.html">NUIPlatformBridge</a> *bridge)</td></tr>
@@ -200,7 +210,7 @@ Public Attributes</h2></td></tr>
 <div class="line">controller-&gt;bindBrowser(browserPanel);</div>
 <div class="line">controller-&gt;bindEffectRack(rackWidget, effectChain);</div>
 </div><!-- fragment --> 
-<p class="definition">Definition at line <a class="el" href="../../dc/d21/PluginUIController_8h_source.html#l00064">64</a> of file <a class="el" href="../../dc/d21/PluginUIController_8h_source.html">PluginUIController.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d21/PluginUIController_8h_source.html#l00065">65</a> of file <a class="el" href="../../dc/d21/PluginUIController_8h_source.html">PluginUIController.h</a>.</p>
 </div><a name="doc-typedef-members" id="doc-typedef-members"></a><h2 id="header-doc-typedef-members" class="groupheader">Member Typedef Documentation</h2>
 <a id="aa55f338ce6bd9ddbefe9f16ce4c19ac5" name="aa55f338ce6bd9ddbefe9f16ce4c19ac5"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#aa55f338ce6bd9ddbefe9f16ce4c19ac5">&#9670;&#160;</a></span>BrowseAllHandler</h2>
@@ -214,7 +224,7 @@ Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d21/PluginUIController_8h_source.html#l00116">116</a> of file <a class="el" href="../../dc/d21/PluginUIController_8h_source.html">PluginUIController.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d21/PluginUIController_8h_source.html#l00117">117</a> of file <a class="el" href="../../dc/d21/PluginUIController_8h_source.html">PluginUIController.h</a>.</p>
 
 </div>
 </div>
@@ -233,7 +243,7 @@ Public Attributes</h2></td></tr>
 <p>Provide editor-anchor persistence (V8-C14 step 5b). </p>
 <p>The controller owns geometry but must not own the store (the store lives app-side; AestraUI must not include Source/). The app supplies two callbacks over <span class="tt">editor.&lt;surfaceId&gt;</span> keys carrying NUIAnchoredRect records: the getter returns the stored anchor (size ignored — the record is anchor-only in practice), the saver persists the captured anchor with the current intrinsic size. Either may be empty, in which case editors open centred and drags persist nothing. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d21/PluginUIController_8h_source.html#l00130">130</a> of file <a class="el" href="../../dc/d21/PluginUIController_8h_source.html">PluginUIController.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d21/PluginUIController_8h_source.html#l00131">131</a> of file <a class="el" href="../../dc/d21/PluginUIController_8h_source.html">PluginUIController.h</a>.</p>
 
 </div>
 </div>
@@ -251,7 +261,7 @@ Public Attributes</h2></td></tr>
 <b>Initial value:</b><div class="fragment"><div class="line"> </div>
 <div class="line">        std::function&lt;void(<span class="keyword">const</span> std::string&amp; key, <span class="keyword">const</span> Layout::NUIAnchoredRect&amp; anchor)&gt;</div>
 </div><!-- fragment -->
-<p class="definition">Definition at line <a class="el" href="../../dc/d21/PluginUIController_8h_source.html#l00131">131</a> of file <a class="el" href="../../dc/d21/PluginUIController_8h_source.html">PluginUIController.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d21/PluginUIController_8h_source.html#l00132">132</a> of file <a class="el" href="../../dc/d21/PluginUIController_8h_source.html">PluginUIController.h</a>.</p>
 
 </div>
 </div>
@@ -270,7 +280,7 @@ Public Attributes</h2></td></tr>
 <p>Provide the plugin editors' shared panel mode (SPEC 3 section 1.1). </p>
 <p>One mode for every editor: Floating/Docked and Contextual/Keep Open. Without a provider editors keep their original behaviour (floating, closing on a press outside). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d21/PluginUIController_8h_source.html#l00141">141</a> of file <a class="el" href="../../dc/d21/PluginUIController_8h_source.html">PluginUIController.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d21/PluginUIController_8h_source.html#l00142">142</a> of file <a class="el" href="../../dc/d21/PluginUIController_8h_source.html">PluginUIController.h</a>.</p>
 
 </div>
 </div>
@@ -286,7 +296,7 @@ Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d21/PluginUIController_8h_source.html#l00142">142</a> of file <a class="el" href="../../dc/d21/PluginUIController_8h_source.html">PluginUIController.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d21/PluginUIController_8h_source.html#l00143">143</a> of file <a class="el" href="../../dc/d21/PluginUIController_8h_source.html">PluginUIController.h</a>.</p>
 
 </div>
 </div>
@@ -304,7 +314,7 @@ Public Attributes</h2></td></tr>
 <b>Initial value:</b><div class="fragment"><div class="line"> </div>
 <div class="line">        std::function&lt;std::optional&lt;PresetContext&gt;(<span class="keyword">const</span> std::shared_ptr&lt;Aestra::Audio::IPluginInstance&gt;&amp;)&gt;</div>
 </div><!-- fragment -->
-<p class="definition">Definition at line <a class="el" href="../../dc/d21/PluginUIController_8h_source.html#l00155">155</a> of file <a class="el" href="../../dc/d21/PluginUIController_8h_source.html">PluginUIController.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d21/PluginUIController_8h_source.html#l00163">163</a> of file <a class="el" href="../../dc/d21/PluginUIController_8h_source.html">PluginUIController.h</a>.</p>
 
 </div>
 </div>
@@ -326,9 +336,9 @@ Public Attributes</h2></td></tr>
 
 <p>Destroy the plugin UI controller and owned popup/editor widgets. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l00057">57</a> of file <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html">PluginUIController.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l00059">59</a> of file <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html">PluginUIController.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l00254">unbindBrowser()</a>, and <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l00396">unbindEffectRack()</a>.</p>
+<p class="reference">References <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l00274">unbindBrowser()</a>, and <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l00415">unbindEffectRack()</a>.</p>
 <div id="dynsection-1" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-1-summary" class="dynsummary" style="display:block;">
 </div>
@@ -362,9 +372,9 @@ Public Attributes</h2></td></tr>
 <li>Double-click to load plugin </li>
 </ul>
 
-<p class="definition">Definition at line <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l00235">235</a> of file <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html">PluginUIController.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l00255">255</a> of file <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html">PluginUIController.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d5/db9/PluginBrowserPanel_8h_source.html#l00027">AestraUI::PluginListItem::id</a>, <a class="el" href="../../dc/d21/PluginUIController_8h_source.html#l00269">pluginLoaded</a>, <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l00262">refreshBrowserList()</a>, <a class="el" href="../../d6/d72/PluginBrowserPanel_8cpp_source.html#l00775">AestraUI::PluginBrowserPanel::setOnPluginLoadRequested()</a>, <a class="el" href="../../d6/d72/PluginBrowserPanel_8cpp_source.html#l00779">AestraUI::PluginBrowserPanel::setOnScanRequested()</a>, and <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l00276">startScan()</a>.</p>
+<p class="reference">References <a class="el" href="../../d5/db9/PluginBrowserPanel_8h_source.html#l00027">AestraUI::PluginListItem::id</a>, <a class="el" href="../../dc/d21/PluginUIController_8h_source.html#l00283">pluginLoaded</a>, <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l00282">refreshBrowserList()</a>, <a class="el" href="../../d6/d72/PluginBrowserPanel_8cpp_source.html#l00787">AestraUI::PluginBrowserPanel::setOnPluginLoadRequested()</a>, <a class="el" href="../../d6/d72/PluginBrowserPanel_8cpp_source.html#l00791">AestraUI::PluginBrowserPanel::setOnScanRequested()</a>, and <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l00296">startScan()</a>.</p>
 <div id="dynsection-2" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-2-summary" class="dynsummary" style="display:block;">
 </div>
@@ -408,15 +418,57 @@ Public Attributes</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l00324">324</a> of file <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html">PluginUIController.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l00357">357</a> of file <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html">PluginUIController.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../dc/d21/PluginUIController_8h_source.html#l00274">effectChainChanged</a>, <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l00696">openPluginEditor()</a>, <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l00534">refreshRackDisplay()</a>, and <a class="el" href="../../d6/d72/PluginBrowserPanel_8cpp_source.html#l01284">AestraUI::EffectChainRack::setOnSlotClicked()</a>.</p>
+<p class="reference">References <a class="el" href="../../dc/d21/PluginUIController_8h_source.html#l00288">effectChainChanged</a>, <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l00344">openInsertEditor()</a>, <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l00557">refreshRackDisplay()</a>, and <a class="el" href="../../d6/d72/PluginBrowserPanel_8cpp_source.html#l01332">AestraUI::EffectChainRack::setOnSlotClicked()</a>.</p>
 <div id="dynsection-3" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-3-summary" class="dynsummary" style="display:block;">
 </div>
 <div id="dynsection-3-content" class="dyncontent" style="display:none;">
-<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../da/d71/classAestraUI_1_1PluginUIController_a51dc8a35899e9a50cd85ba935c56a6be_cgraph.svg" width="100%" height="550"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
+<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../da/d71/classAestraUI_1_1PluginUIController_a51dc8a35899e9a50cd85ba935c56a6be_cgraph.svg" width="100%" height="600"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
 </div>
+
+</div>
+</div>
+<a id="a4e27c864fa8073b016e32296f715df2e" name="a4e27c864fa8073b016e32296f715df2e"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a4e27c864fa8073b016e32296f715df2e">&#9670;&#160;</a></span>closeEditorsNotKept()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">void AestraUI::PluginUIController::closeEditorsNotKept </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Closes every effect window the producer has not set to stay open, to show what is behind them. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l00227">227</a> of file <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html">PluginUIController.cpp</a>.</p>
+
+</div>
+</div>
+<a id="aa9c544bdedd9551636c560149c4895b9" name="aa9c544bdedd9551636c560149c4895b9"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aa9c544bdedd9551636c560149c4895b9">&#9670;&#160;</a></span>closeEditorsOf()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">void AestraUI::PluginUIController::closeEditorsOf </td>
+          <td>(</td>
+          <td class="paramtype">const std::shared_ptr&lt; <a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html">Aestra::Audio::IPluginInstance</a> &gt; &amp;</td>          <td class="paramname"><span class="paramname"><em>instance</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Close every editor of <code class="param">instance</code>, the plugin's own and <a class="el" href="../../d8/d94/namespaceAestra.html" title="Main application class.">Aestra</a>'s: the plugin crashed and is being replaced. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l00723">723</a> of file <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html">PluginUIController.cpp</a>.</p>
 
 </div>
 </div>
@@ -435,7 +487,7 @@ Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l00932">932</a> of file <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html">PluginUIController.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l00991">991</a> of file <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html">PluginUIController.cpp</a>.</p>
 
 </div>
 </div>
@@ -456,7 +508,7 @@ Public Attributes</h2></td></tr>
 
 <p>Bring every open editor fully inside the popup layer (View &gt; Gather Panels). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l00213">213</a> of file <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html">PluginUIController.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l00233">233</a> of file <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html">PluginUIController.cpp</a>.</p>
 
 </div>
 </div>
@@ -495,14 +547,61 @@ Public Attributes</h2></td></tr>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>true on success </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l00579">579</a> of file <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html">PluginUIController.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l00603">603</a> of file <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html">PluginUIController.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../dc/d21/PluginUIController_8h_source.html#l00274">effectChainChanged</a>, <a class="el" href="../../d1/d19/EffectChain_8cpp_source.html#l00185">Aestra::Audio::EffectChain::insertPlugin()</a>, <a class="el" href="../../dc/d21/PluginUIController_8h_source.html#l00269">pluginLoaded</a>, and <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l00534">refreshRackDisplay()</a>.</p>
+<p class="reference">References <a class="el" href="../../dc/d21/PluginUIController_8h_source.html#l00288">effectChainChanged</a>, <a class="el" href="../../d1/d19/EffectChain_8cpp_source.html#l00236">Aestra::Audio::EffectChain::insertPlugin()</a>, <a class="el" href="../../dc/d21/PluginUIController_8h_source.html#l00283">pluginLoaded</a>, and <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l00557">refreshRackDisplay()</a>.</p>
 <div id="dynsection-4" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-4-summary" class="dynsummary" style="display:block;">
 </div>
 <div id="dynsection-4-content" class="dyncontent" style="display:none;">
 <div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../da/d71/classAestraUI_1_1PluginUIController_a212dbf3849e370089393c7b225bd33b2_cgraph.svg" width="100%" height="550"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
+</div>
+
+</div>
+</div>
+<a id="a2c73acad26d15edd1007bf411d2987cc" name="a2c73acad26d15edd1007bf411d2987cc"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a2c73acad26d15edd1007bf411d2987cc">&#9670;&#160;</a></span>openInsertEditor()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">void AestraUI::PluginUIController::openInsertEditor </td>
+          <td>(</td>
+          <td class="paramtype"><a class="el" href="../../de/dca/classAestra_1_1Audio_1_1TrackManager.html">Aestra::Audio::TrackManager</a> *</td>          <td class="paramname"><span class="paramname"><em>trackManager</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">uint32_t</td>          <td class="paramname"><span class="paramname"><em>channelId</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">int</td>          <td class="paramname"><span class="paramname"><em>slot</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Open the editor of insert <code class="param">slot</code> on channel <code class="param">channelId</code> (0 = master), the same window a click on the inspector's rack opens. </p>
+<p>A mixer strip's insert names call this (owner, 13 Dec 2026). </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l00344">344</a> of file <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html">PluginUIController.cpp</a>.</p>
+
+<p class="reference">References <a class="el" href="../../d4/dfc/TrackManager_8h_source.html#l00347">Aestra::Audio::TrackManager::getChannelById()</a>, <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html#l00249">Aestra::Audio::MixerChannel::getEffectChain()</a>, <a class="el" href="../../d4/dfc/TrackManager_8h_source.html#l00115">Aestra::Audio::TrackManager::getMasterChannel()</a>, <a class="el" href="../../d1/d19/EffectChain_8cpp_source.html#l00404">Aestra::Audio::EffectChain::getPlugin()</a>, and <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l00733">openPluginEditor()</a>.</p>
+
+<p class="reference">Referenced by <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l00357">bindEffectRack()</a>.</p>
+<div id="dynsection-5" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-5-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-5-content" class="dyncontent" style="display:none;">
+<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../da/d71/classAestraUI_1_1PluginUIController_a2c73acad26d15edd1007bf411d2987cc_cgraph.svg" width="100%" height="550"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
+</div>
+<div id="dynsection-6" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-6-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-6-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../da/d71/classAestraUI_1_1PluginUIController_a2c73acad26d15edd1007bf411d2987cc_icgraph.svg" width="466" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
 </div>
@@ -541,23 +640,44 @@ Public Attributes</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l00696">696</a> of file <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html">PluginUIController.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l00733">733</a> of file <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html">PluginUIController.cpp</a>.</p>
 
 <p class="reference">References <a class="el" href="../../df/d3a/NativePluginPanel_8cpp_source.html#l00017">AestraUI::NativePluginPanel::create()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l00324">bindEffectRack()</a>.</p>
-<div id="dynsection-5" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-5-summary" class="dynsummary" style="display:block;">
+<p class="reference">Referenced by <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l00344">openInsertEditor()</a>.</p>
+<div id="dynsection-7" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-7-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-5-content" class="dyncontent" style="display:none;">
+<div id="dynsection-7-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../da/d71/classAestraUI_1_1PluginUIController_ace50c4cca26114766372aba1470a7b68_cgraph.svg" width="466" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
-<div id="dynsection-6" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-6-summary" class="dynsummary" style="display:block;">
+<div id="dynsection-8" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-8-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-6-content" class="dyncontent" style="display:none;">
-<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../da/d71/classAestraUI_1_1PluginUIController_ace50c4cca26114766372aba1470a7b68_icgraph.svg" width="466" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+<div id="dynsection-8-content" class="dyncontent" style="display:none;">
+<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../da/d71/classAestraUI_1_1PluginUIController_ace50c4cca26114766372aba1470a7b68_icgraph.svg" width="100%" height="300"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
 </div>
+
+</div>
+</div>
+<a id="a165d3c0276e3c9b882ccb6258d1562f0" name="a165d3c0276e3c9b882ccb6258d1562f0"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a165d3c0276e3c9b882ccb6258d1562f0">&#9670;&#160;</a></span>recordPendingEdits()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">void AestraUI::PluginUIController::recordPendingEdits </td>
+          <td>(</td>
+          <td class="paramtype">bool</td>          <td class="paramname"><span class="paramname"><em>asLastSeen</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Records a scroll or key edit still waiting to end, in every open plugin window (CommandHistory::setOnBeforeChange). </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l01354">1354</a> of file <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html">PluginUIController.cpp</a>.</p>
 
 </div>
 </div>
@@ -578,13 +698,13 @@ Public Attributes</h2></td></tr>
 
 <p>Refresh browser plugin list from scanner. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l00262">262</a> of file <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html">PluginUIController.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l00282">282</a> of file <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html">PluginUIController.cpp</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l00235">bindBrowser()</a>, and <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l00276">startScan()</a>.</p>
-<div id="dynsection-7" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-7-summary" class="dynsummary" style="display:block;">
+<p class="reference">Referenced by <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l00255">bindBrowser()</a>, and <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l00296">startScan()</a>.</p>
+<div id="dynsection-9" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-9-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-7-content" class="dyncontent" style="display:none;">
+<div id="dynsection-9-content" class="dyncontent" style="display:none;">
 <div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../da/d71/classAestraUI_1_1PluginUIController_a8450e13418e236d399fa787a67d7577f_icgraph.svg" width="100%" height="364"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
 </div>
 
@@ -607,7 +727,7 @@ Public Attributes</h2></td></tr>
 
 <p>A scan finished: an open finder takes the new catalog and re-runs its search in place. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l00417">417</a> of file <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html">PluginUIController.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l00436">436</a> of file <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html">PluginUIController.cpp</a>.</p>
 
 </div>
 </div>
@@ -634,21 +754,21 @@ Public Attributes</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l00534">534</a> of file <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html">PluginUIController.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l00557">557</a> of file <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html">PluginUIController.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d5/db9/PluginBrowserPanel_8h_source.html#l00351">AestraUI::EffectChainRack::EffectSlotInfo::bypassed</a>, <a class="el" href="../../d1/d19/EffectChain_8cpp_source.html#l00353">Aestra::Audio::EffectChain::getPlugin()</a>, <a class="el" href="../../d5/db9/PluginBrowserPanel_8h_source.html#l00352">AestraUI::EffectChainRack::EffectSlotInfo::isEmpty</a>, <a class="el" href="../../d1/d19/EffectChain_8cpp_source.html#l00471">Aestra::Audio::EffectChain::isSlotBypassed()</a>, <a class="el" href="../../d1/d19/EffectChain_8cpp_source.html#l00479">Aestra::Audio::EffectChain::isSlotBypassedByNonFiniteOutput()</a>, <a class="el" href="../../d5/db9/PluginBrowserPanel_8h_source.html#l00345">AestraUI::EffectChainRack::MAX_SLOTS</a>, <a class="el" href="../../d5/db9/PluginBrowserPanel_8h_source.html#l00350">AestraUI::EffectChainRack::EffectSlotInfo::name</a>, <a class="el" href="../../d5/db9/PluginBrowserPanel_8h_source.html#l00355">AestraUI::EffectChainRack::EffectSlotInfo::nonFiniteOutputFault</a>, and <a class="el" href="../../d6/d72/PluginBrowserPanel_8cpp_source.html#l01238">AestraUI::EffectChainRack::setSlot()</a>.</p>
+<p class="reference">References <a class="el" href="../../d5/db9/PluginBrowserPanel_8h_source.html#l00351">AestraUI::EffectChainRack::EffectSlotInfo::bypassed</a>, <a class="el" href="../../d1/d19/EffectChain_8cpp_source.html#l00404">Aestra::Audio::EffectChain::getPlugin()</a>, <a class="el" href="../../d5/db9/PluginBrowserPanel_8h_source.html#l00352">AestraUI::EffectChainRack::EffectSlotInfo::isEmpty</a>, <a class="el" href="../../d1/d19/EffectChain_8cpp_source.html#l00532">Aestra::Audio::EffectChain::isSlotBypassed()</a>, <a class="el" href="../../d1/d19/EffectChain_8cpp_source.html#l00540">Aestra::Audio::EffectChain::isSlotBypassedByNonFiniteOutput()</a>, <a class="el" href="../../d5/db9/PluginBrowserPanel_8h_source.html#l00345">AestraUI::EffectChainRack::MAX_SLOTS</a>, <a class="el" href="../../d5/db9/PluginBrowserPanel_8h_source.html#l00350">AestraUI::EffectChainRack::EffectSlotInfo::name</a>, <a class="el" href="../../d5/db9/PluginBrowserPanel_8h_source.html#l00355">AestraUI::EffectChainRack::EffectSlotInfo::nonFiniteOutputFault</a>, <a class="el" href="../../d6/d72/PluginBrowserPanel_8cpp_source.html#l01286">AestraUI::EffectChainRack::setSlot()</a>, and <a class="el" href="../../d5/db9/PluginBrowserPanel_8h_source.html#l00356">AestraUI::EffectChainRack::EffectSlotInfo::stopped</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l00324">bindEffectRack()</a>, and <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l00579">loadPluginToSlot()</a>.</p>
-<div id="dynsection-8" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-8-summary" class="dynsummary" style="display:block;">
+<p class="reference">Referenced by <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l00357">bindEffectRack()</a>, and <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l00603">loadPluginToSlot()</a>.</p>
+<div id="dynsection-10" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-10-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-8-content" class="dyncontent" style="display:none;">
+<div id="dynsection-10-content" class="dyncontent" style="display:none;">
 <div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../da/d71/classAestraUI_1_1PluginUIController_a4989078f2e5a64d24f32437e694dd792_cgraph.svg" width="100%" height="498"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
 </div>
-<div id="dynsection-9" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-9-summary" class="dynsummary" style="display:block;">
+<div id="dynsection-11" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-11-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-9-content" class="dyncontent" style="display:none;">
+<div id="dynsection-11-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../da/d71/classAestraUI_1_1PluginUIController_a4989078f2e5a64d24f32437e694dd792_icgraph.svg" width="466" height="126"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
@@ -682,13 +802,13 @@ Public Attributes</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l00617">617</a> of file <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html">PluginUIController.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l00641">641</a> of file <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html">PluginUIController.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../dc/d21/PluginUIController_8h_source.html#l00274">effectChainChanged</a>, <a class="el" href="../../d1/d19/EffectChain_8cpp_source.html#l00353">Aestra::Audio::EffectChain::getPlugin()</a>, and <a class="el" href="../../d1/d19/EffectChain_8cpp_source.html#l00255">Aestra::Audio::EffectChain::removePlugin()</a>.</p>
-<div id="dynsection-10" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-10-summary" class="dynsummary" style="display:block;">
+<p class="reference">References <a class="el" href="../../dc/d21/PluginUIController_8h_source.html#l00288">effectChainChanged</a>, <a class="el" href="../../d1/d19/EffectChain_8cpp_source.html#l00404">Aestra::Audio::EffectChain::getPlugin()</a>, and <a class="el" href="../../d1/d19/EffectChain_8cpp_source.html#l00306">Aestra::Audio::EffectChain::removePlugin()</a>.</p>
+<div id="dynsection-12" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-12-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-10-content" class="dyncontent" style="display:none;">
+<div id="dynsection-12-content" class="dyncontent" style="display:none;">
 <div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../da/d71/classAestraUI_1_1PluginUIController_a57489bb781858bb33a3298c1bad028de_cgraph.svg" width="100%" height="394"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
 </div>
 
@@ -711,7 +831,7 @@ Public Attributes</h2></td></tr>
 
 <p>Centre every open editor and forget its stored position (View &gt; Reset Panel Positions). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l00227">227</a> of file <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html">PluginUIController.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l00247">247</a> of file <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html">PluginUIController.cpp</a>.</p>
 
 </div>
 </div>
@@ -732,7 +852,7 @@ Public Attributes</h2></td></tr>
 
 <p>Keys for an open preset browser or Save form; true when one took the key. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l01273">1273</a> of file <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html">PluginUIController.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l01360">1360</a> of file <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html">PluginUIController.cpp</a>.</p>
 
 </div>
 </div>
@@ -755,7 +875,7 @@ Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l00102">102</a> of file <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html">PluginUIController.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l00104">104</a> of file <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html">PluginUIController.cpp</a>.</p>
 
 </div>
 </div>
@@ -778,7 +898,7 @@ Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l00107">107</a> of file <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html">PluginUIController.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l00109">109</a> of file <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html">PluginUIController.cpp</a>.</p>
 
 </div>
 </div>
@@ -812,7 +932,7 @@ Public Attributes</h2></td></tr>
 <p>The finder's Recent and Favorites (read) and where a use is recorded (the plugin browser owns both), and what Tab / the footer opens. </p>
 <p>Applied to every finder this controller opens. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d21/PluginUIController_8h_source.html#l00107">107</a> of file <a class="el" href="../../dc/d21/PluginUIController_8h_source.html">PluginUIController.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d21/PluginUIController_8h_source.html#l00108">108</a> of file <a class="el" href="../../dc/d21/PluginUIController_8h_source.html">PluginUIController.h</a>.</p>
 
 </div>
 </div>
@@ -831,7 +951,7 @@ Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l00412">412</a> of file <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html">PluginUIController.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l00431">431</a> of file <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html">PluginUIController.cpp</a>.</p>
 
 </div>
 </div>
@@ -853,7 +973,7 @@ Public Attributes</h2></td></tr>
 <p>Provide the current mixer plugin catalog for on-demand popups. </p>
 <p>The quick-add menus created per click for the inspector rack's "+ Add Insert" slot are throwaway <a class="el" href="../../da/d58/classAestraUI_1_1UIMixerPluginDropdown.html" title="The Palette plugin finder, anchored to a mixer &quot;+ insert&quot;.">UIMixerPluginDropdown</a> instances — unlike the mixer strip's persistent dropdown they receive no catalog republish, so without this provider they open empty. The app layer owns the scanned-plugin → MixerPluginEntry mapping. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l00097">97</a> of file <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html">PluginUIController.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l00099">99</a> of file <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html">PluginUIController.cpp</a>.</p>
 
 </div>
 </div>
@@ -880,7 +1000,7 @@ Public Attributes</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d21/PluginUIController_8h_source.html#l00117">117</a> of file <a class="el" href="../../dc/d21/PluginUIController_8h_source.html">PluginUIController.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d21/PluginUIController_8h_source.html#l00118">118</a> of file <a class="el" href="../../dc/d21/PluginUIController_8h_source.html">PluginUIController.h</a>.</p>
 
 </div>
 </div>
@@ -907,21 +1027,21 @@ Public Attributes</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l00922">922</a> of file <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html">PluginUIController.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l00981">981</a> of file <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html">PluginUIController.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l00922">setOnScanComplete()</a>.</p>
+<p class="reference">References <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l00981">setOnScanComplete()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l00922">setOnScanComplete()</a>.</p>
-<div id="dynsection-11" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-11-summary" class="dynsummary" style="display:block;">
+<p class="reference">Referenced by <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l00981">setOnScanComplete()</a>.</p>
+<div id="dynsection-13" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-13-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-11-content" class="dyncontent" style="display:none;">
+<div id="dynsection-13-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../da/d71/classAestraUI_1_1PluginUIController_a6719a729d2440f2e4c2324a38a7fb7d4_cgraph.svg" width="215" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
-<div id="dynsection-12" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-12-summary" class="dynsummary" style="display:block;">
+<div id="dynsection-14" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-14-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-12-content" class="dyncontent" style="display:none;">
+<div id="dynsection-14-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../da/d71/classAestraUI_1_1PluginUIController_a6719a729d2440f2e4c2324a38a7fb7d4_icgraph.svg" width="215" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
@@ -952,7 +1072,7 @@ Public Attributes</h2></td></tr>
 
 <p>The finder's "Scan for plugins": who runs it, and where it is (kept for finders opened later). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d21/PluginUIController_8h_source.html#l00112">112</a> of file <a class="el" href="../../dc/d21/PluginUIController_8h_source.html">PluginUIController.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d21/PluginUIController_8h_source.html#l00113">113</a> of file <a class="el" href="../../dc/d21/PluginUIController_8h_source.html">PluginUIController.h</a>.</p>
 
 </div>
 </div>
@@ -979,21 +1099,21 @@ Public Attributes</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l00927">927</a> of file <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html">PluginUIController.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l00986">986</a> of file <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html">PluginUIController.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l00927">setPlatformBridge()</a>.</p>
+<p class="reference">References <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l00986">setPlatformBridge()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l00927">setPlatformBridge()</a>.</p>
-<div id="dynsection-13" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-13-summary" class="dynsummary" style="display:block;">
+<p class="reference">Referenced by <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l00986">setPlatformBridge()</a>.</p>
+<div id="dynsection-15" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-15-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-13-content" class="dyncontent" style="display:none;">
+<div id="dynsection-15-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../da/d71/classAestraUI_1_1PluginUIController_a5b2d7803fb7626d372faa10d8d8eb2a8_cgraph.svg" width="215" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
-<div id="dynsection-14" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-14-summary" class="dynsummary" style="display:block;">
+<div id="dynsection-16" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-16-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-14-content" class="dyncontent" style="display:none;">
+<div id="dynsection-16-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../da/d71/classAestraUI_1_1PluginUIController_a5b2d7803fb7626d372faa10d8d8eb2a8_icgraph.svg" width="215" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
@@ -1022,7 +1142,7 @@ Public Attributes</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l00086">86</a> of file <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html">PluginUIController.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l00088">88</a> of file <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html">PluginUIController.cpp</a>.</p>
 
 </div>
 </div>
@@ -1049,7 +1169,7 @@ Public Attributes</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l00082">82</a> of file <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html">PluginUIController.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l00084">84</a> of file <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html">PluginUIController.cpp</a>.</p>
 
 </div>
 </div>
@@ -1076,13 +1196,13 @@ Public Attributes</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l00090">90</a> of file <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html">PluginUIController.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l00092">92</a> of file <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html">PluginUIController.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d9/d36/NUIComponent_8h_source.html#l00127">AestraUI::NUIComponent::setAlwaysOnTop()</a>.</p>
-<div id="dynsection-15" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-15-summary" class="dynsummary" style="display:block;">
+<p class="reference">References <a class="el" href="../../d9/d36/NUIComponent_8h_source.html#l00144">AestraUI::NUIComponent::setAlwaysOnTop()</a>.</p>
+<div id="dynsection-17" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-17-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-15-content" class="dyncontent" style="display:none;">
+<div id="dynsection-17-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../da/d71/classAestraUI_1_1PluginUIController_a6379771588fb9c739e204b9cf80c3e21_cgraph.svg" width="447" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
@@ -1111,7 +1231,32 @@ Public Attributes</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d21/PluginUIController_8h_source.html#l00157">157</a> of file <a class="el" href="../../dc/d21/PluginUIController_8h_source.html">PluginUIController.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d21/PluginUIController_8h_source.html#l00165">165</a> of file <a class="el" href="../../dc/d21/PluginUIController_8h_source.html">PluginUIController.h</a>.</p>
+
+</div>
+</div>
+<a id="ad53aca2515b65e5312c78fe5ec0caea5" name="ad53aca2515b65e5312c78fe5ec0caea5"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ad53aca2515b65e5312c78fe5ec0caea5">&#9670;&#160;</a></span>showEditorMenuOnTop()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">void AestraUI::PluginUIController::showEditorMenuOnTop </td>
+          <td>(</td>
+          <td class="paramtype">const std::shared_ptr&lt; NUIContextMenu &gt; &amp;</td>          <td class="paramname"><span class="paramname"><em>menu</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const <a class="el" href="../../d5/d6f/structNUIPoint.html">NUIPoint</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>at</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Opens <code class="param">menu</code> in front of every plugin window, and closes the one that was open. Also for a menu the app makes. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l00181">181</a> of file <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html">PluginUIController.cpp</a>.</p>
 
 </div>
 </div>
@@ -1132,21 +1277,21 @@ Public Attributes</h2></td></tr>
 
 <p>Start a plugin scan. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l00276">276</a> of file <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html">PluginUIController.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l00296">296</a> of file <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html">PluginUIController.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l00262">refreshBrowserList()</a>.</p>
+<p class="reference">References <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l00282">refreshBrowserList()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l00235">bindBrowser()</a>.</p>
-<div id="dynsection-16" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-16-summary" class="dynsummary" style="display:block;">
+<p class="reference">Referenced by <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l00255">bindBrowser()</a>.</p>
+<div id="dynsection-18" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-18-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-16-content" class="dyncontent" style="display:none;">
+<div id="dynsection-18-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../da/d71/classAestraUI_1_1PluginUIController_a10606696ef2ab6682a594e1f970b3ac6_cgraph.svg" width="466" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
-<div id="dynsection-17" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-17-summary" class="dynsummary" style="display:block;">
+<div id="dynsection-19" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-19-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-17-content" class="dyncontent" style="display:none;">
+<div id="dynsection-19-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../da/d71/classAestraUI_1_1PluginUIController_a10606696ef2ab6682a594e1f970b3ac6_icgraph.svg" width="466" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
@@ -1169,13 +1314,13 @@ Public Attributes</h2></td></tr>
 
 <p>Unbind the browser. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l00254">254</a> of file <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html">PluginUIController.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l00274">274</a> of file <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html">PluginUIController.cpp</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l00057">~PluginUIController()</a>.</p>
-<div id="dynsection-18" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-18-summary" class="dynsummary" style="display:block;">
+<p class="reference">Referenced by <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l00059">~PluginUIController()</a>.</p>
+<div id="dynsection-20" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-20-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-18-content" class="dyncontent" style="display:none;">
+<div id="dynsection-20-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../da/d71/classAestraUI_1_1PluginUIController_afd31984a7eefb5b9f1881cc748fccbc0_icgraph.svg" width="466" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
@@ -1204,21 +1349,21 @@ Public Attributes</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l00396">396</a> of file <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html">PluginUIController.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l00415">415</a> of file <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html">PluginUIController.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d6/d72/PluginBrowserPanel_8cpp_source.html#l01284">AestraUI::EffectChainRack::setOnSlotClicked()</a>.</p>
+<p class="reference">References <a class="el" href="../../d6/d72/PluginBrowserPanel_8cpp_source.html#l01332">AestraUI::EffectChainRack::setOnSlotClicked()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l00057">~PluginUIController()</a>.</p>
-<div id="dynsection-19" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-19-summary" class="dynsummary" style="display:block;">
+<p class="reference">Referenced by <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l00059">~PluginUIController()</a>.</p>
+<div id="dynsection-21" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-21-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-19-content" class="dyncontent" style="display:none;">
+<div id="dynsection-21-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../da/d71/classAestraUI_1_1PluginUIController_aa621f1e63bebf92ab4291f84a7107a2f_cgraph.svg" width="454" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
-<div id="dynsection-20" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-20-summary" class="dynsummary" style="display:block;">
+<div id="dynsection-22" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-22-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-20-content" class="dyncontent" style="display:none;">
+<div id="dynsection-22-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../da/d71/classAestraUI_1_1PluginUIController_aa621f1e63bebf92ab4291f84a7107a2f_icgraph.svg" width="466" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
@@ -1239,9 +1384,9 @@ Public Attributes</h2></td></tr>
 
 <p>Signal emitted when a bound effect chain changes and the audio graph needs republishing. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d21/PluginUIController_8h_source.html#l00274">274</a> of file <a class="el" href="../../dc/d21/PluginUIController_8h_source.html">PluginUIController.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d21/PluginUIController_8h_source.html#l00288">288</a> of file <a class="el" href="../../dc/d21/PluginUIController_8h_source.html">PluginUIController.h</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l00324">bindEffectRack()</a>, <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l00579">loadPluginToSlot()</a>, and <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l00617">removePluginFromSlot()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l00357">bindEffectRack()</a>, <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l00603">loadPluginToSlot()</a>, and <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l00641">removePluginFromSlot()</a>.</p>
 
 </div>
 </div>
@@ -1259,9 +1404,9 @@ Public Attributes</h2></td></tr>
 
 <p>Signal emitted when a plugin is loaded into a slot. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d21/PluginUIController_8h_source.html#l00269">269</a> of file <a class="el" href="../../dc/d21/PluginUIController_8h_source.html">PluginUIController.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d21/PluginUIController_8h_source.html#l00283">283</a> of file <a class="el" href="../../dc/d21/PluginUIController_8h_source.html">PluginUIController.h</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l00235">bindBrowser()</a>, and <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l00579">loadPluginToSlot()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l00255">bindBrowser()</a>, and <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l00603">loadPluginToSlot()</a>.</p>
 
 </div>
 </div>

@@ -108,8 +108,8 @@ Public Member Functions</h2></td></tr>
 <tr class="memdesc:a0c5b3850c400df6567d353455b2c5987"><td class="mdescLeft">&#160;</td><td class="mdescRight">Construct a floating plugin editor window.  <br /></td></tr>
 <tr class="memitem:ab39cc74bf1e9882624488a0e49aa0e82" id="r_ab39cc74bf1e9882624488a0e49aa0e82"><td class="memItemLeft" align="right" valign="top">&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ab39cc74bf1e9882624488a0e49aa0e82">~PluginEditorWindow</a> ()</td></tr>
 <tr class="memdesc:ab39cc74bf1e9882624488a0e49aa0e82"><td class="mdescLeft">&#160;</td><td class="mdescRight">Destroy the floating plugin editor window.  <br /></td></tr>
-<tr class="memitem:a4885dadf0e32a37fce5112302587ec3b" id="r_a4885dadf0e32a37fce5112302587ec3b"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a4885dadf0e32a37fce5112302587ec3b">open</a> (std::shared_ptr&lt; <a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html">Aestra::Audio::IPluginInstance</a> &gt; instance, const std::string &amp;title=&quot;Plugin Editor&quot;)</td></tr>
-<tr class="memdesc:a4885dadf0e32a37fce5112302587ec3b"><td class="mdescLeft">&#160;</td><td class="mdescRight">Open editor for a plugin instance.  <br /></td></tr>
+<tr class="memitem:a2caa247cbbd0ade7cee535ccb7b6c60c" id="r_a2caa247cbbd0ade7cee535ccb7b6c60c"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a2caa247cbbd0ade7cee535ccb7b6c60c">open</a> (std::shared_ptr&lt; <a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html">Aestra::Audio::IPluginInstance</a> &gt; instance, const std::string &amp;title=&quot;Plugin Editor&quot;, void *transientParent=nullptr)</td></tr>
+<tr class="memdesc:a2caa247cbbd0ade7cee535ccb7b6c60c"><td class="mdescLeft">&#160;</td><td class="mdescRight">Open editor for a plugin instance.  <br /></td></tr>
 <tr class="memitem:a8dd9beea4fa798f5bf868f7a7af9f1cf" id="r_a8dd9beea4fa798f5bf868f7a7af9f1cf"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a8dd9beea4fa798f5bf868f7a7af9f1cf">close</a> ()</td></tr>
 <tr class="memdesc:a8dd9beea4fa798f5bf868f7a7af9f1cf"><td class="mdescLeft">&#160;</td><td class="mdescRight">Close the editor window.  <br /></td></tr>
 <tr class="memitem:a1146364e73bdb321f7738b7787f35450" id="r_a1146364e73bdb321f7738b7787f35450"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a1146364e73bdb321f7738b7787f35450">isOpen</a> () const</td></tr>
@@ -131,7 +131,7 @@ Public Member Functions</h2></td></tr>
 <div class="textblock"><p>Floating window for hosting plugin editor GUIs. </p>
 <p>This creates a native window that hosts the plugin's own GUI. Plugins draw directly into this window via their format-specific mechanisms (VST3 IPlugView, CLAP gui extension). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d21/PluginUIController_8h_source.html#l00401">401</a> of file <a class="el" href="../../dc/d21/PluginUIController_8h_source.html">PluginUIController.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d21/PluginUIController_8h_source.html#l00422">422</a> of file <a class="el" href="../../dc/d21/PluginUIController_8h_source.html">PluginUIController.h</a>.</p>
 </div><a name="doc-constructors" id="doc-constructors"></a><h2 id="header-doc-constructors" class="groupheader">Constructor &amp; Destructor Documentation</h2>
 <a id="a0c5b3850c400df6567d353455b2c5987" name="a0c5b3850c400df6567d353455b2c5987"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a0c5b3850c400df6567d353455b2c5987">&#9670;&#160;</a></span>PluginEditorWindow()</h2>
@@ -150,11 +150,11 @@ Public Member Functions</h2></td></tr>
 
 <p>Construct a floating plugin editor window. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l01012">1012</a> of file <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html">PluginUIController.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l01071">1071</a> of file <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html">PluginUIController.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l01012">PluginEditorWindow()</a>.</p>
+<p class="reference">References <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l01071">PluginEditorWindow()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l01012">PluginEditorWindow()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l01071">PluginEditorWindow()</a>.</p>
 <div id="dynsection-0" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-0-summary" class="dynsummary" style="display:block;">
 </div>
@@ -187,9 +187,9 @@ Public Member Functions</h2></td></tr>
 
 <p>Destroy the floating plugin editor window. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l01016">1016</a> of file <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html">PluginUIController.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l01075">1075</a> of file <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html">PluginUIController.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l01118">close()</a>.</p>
+<p class="reference">References <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l01181">close()</a>.</p>
 <div id="dynsection-2" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-2-summary" class="dynsummary" style="display:block;">
 </div>
@@ -218,9 +218,9 @@ Public Member Functions</h2></td></tr>
 <p>Bring window to front. </p>
 <dl class="section return"><dt>Returns</dt><dd>True when the window is still on screen and was raised. False means the window is gone (the user closed it with its own button, where the host owns it) and the caller should open a new one. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l01157">1157</a> of file <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html">PluginUIController.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l01220">1220</a> of file <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html">PluginUIController.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l01118">close()</a>.</p>
+<p class="reference">References <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l01181">close()</a>.</p>
 <div id="dynsection-3" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-3-summary" class="dynsummary" style="display:block;">
 </div>
@@ -247,9 +247,9 @@ Public Member Functions</h2></td></tr>
 
 <p>Close the editor window. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l01118">1118</a> of file <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html">PluginUIController.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l01181">1181</a> of file <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html">PluginUIController.cpp</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l01157">bringToFront()</a>, <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l01020">open()</a>, and <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l01016">~PluginEditorWindow()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l01220">bringToFront()</a>, <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l01079">open()</a>, and <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l01075">~PluginEditorWindow()</a>.</p>
 <div id="dynsection-4" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
 <div id="dynsection-4-summary" class="dynsummary" style="display:block;">
 </div>
@@ -277,7 +277,7 @@ Public Member Functions</h2></td></tr>
 <p>Get the native window handle. </p>
 <dl class="section return"><dt>Returns</dt><dd>Platform-specific native window handle. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l01145">1145</a> of file <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html">PluginUIController.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l01208">1208</a> of file <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html">PluginUIController.cpp</a>.</p>
 
 </div>
 </div>
@@ -299,7 +299,7 @@ Public Member Functions</h2></td></tr>
 <p>Get the plugin instance being edited. </p>
 <dl class="section return"><dt>Returns</dt><dd>Shared pointer to the currently edited plugin instance. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l01153">1153</a> of file <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html">PluginUIController.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l01216">1216</a> of file <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html">PluginUIController.cpp</a>.</p>
 
 </div>
 </div>
@@ -321,7 +321,7 @@ Public Member Functions</h2></td></tr>
 <p>Get window position. </p>
 <dl class="section return"><dt>Returns</dt><dd>Current window position pair. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l01188">1188</a> of file <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html">PluginUIController.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l01251">1251</a> of file <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html">PluginUIController.cpp</a>.</p>
 
 </div>
 </div>
@@ -343,12 +343,12 @@ Public Member Functions</h2></td></tr>
 <p>Check if window is currently open. </p>
 <dl class="section return"><dt>Returns</dt><dd>True when the native editor window is open. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l01138">1138</a> of file <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html">PluginUIController.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l01201">1201</a> of file <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html">PluginUIController.cpp</a>.</p>
 
 </div>
 </div>
-<a id="a4885dadf0e32a37fce5112302587ec3b" name="a4885dadf0e32a37fce5112302587ec3b"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a4885dadf0e32a37fce5112302587ec3b">&#9670;&#160;</a></span>open()</h2>
+<a id="a2caa247cbbd0ade7cee535ccb7b6c60c" name="a2caa247cbbd0ade7cee535ccb7b6c60c"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a2caa247cbbd0ade7cee535ccb7b6c60c">&#9670;&#160;</a></span>open()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -361,7 +361,12 @@ Public Member Functions</h2></td></tr>
         <tr>
           <td class="paramkey"></td>
           <td></td>
-          <td class="paramtype">const std::string &amp;</td>          <td class="paramname"><span class="paramname"><em>title</em></span><span class="paramdefsep"> = </span><span class="paramdefval">&quot;Plugin&#160;Editor&quot;</span>&#160;)</td>
+          <td class="paramtype">const std::string &amp;</td>          <td class="paramname"><span class="paramname"><em>title</em></span><span class="paramdefsep"> = </span><span class="paramdefval">&quot;Plugin&#160;Editor&quot;</span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">void *</td>          <td class="paramname"><span class="paramname"><em>transientParent</em></span><span class="paramdefsep"> = </span><span class="paramdefval">nullptr</span>&#160;)</td>
         </tr>
       </table>
 </div><div class="memdoc">
@@ -371,19 +376,20 @@ Public Member Functions</h2></td></tr>
   <table class="params">
     <tr><td class="paramname">instance</td><td>Plugin instance with editor support </td></tr>
     <tr><td class="paramname">title</td><td>Window title </td></tr>
+    <tr><td class="paramname">transientParent</td><td>Linux: the app's own X11 window id (null under native Wayland); a sandboxed plugin's own window is made transient for it so it stays above the app. Ignored elsewhere. </td></tr>
   </table>
   </dd>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>true if window opened successfully </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l01020">1020</a> of file <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html">PluginUIController.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l01079">1079</a> of file <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html">PluginUIController.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l01118">close()</a>.</p>
+<p class="reference">References <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l01181">close()</a>.</p>
 <div id="dynsection-5" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-5-summary" class="dynsummary" style="display:block;">
 </div>
 <div id="dynsection-5-content" class="dyncontent" style="display:none;">
-<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d6/d10/classAestraUI_1_1PluginEditorWindow_a4885dadf0e32a37fce5112302587ec3b_cgraph.svg" width="490" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d6/d10/classAestraUI_1_1PluginEditorWindow_a2caa247cbbd0ade7cee535ccb7b6c60c_cgraph.svg" width="490" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
 </div>
@@ -411,7 +417,7 @@ Public Member Functions</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l01199">1199</a> of file <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html">PluginUIController.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l01262">1262</a> of file <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html">PluginUIController.cpp</a>.</p>
 
 </div>
 </div>
@@ -443,7 +449,7 @@ Public Member Functions</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l01177">1177</a> of file <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html">PluginUIController.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l01240">1240</a> of file <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html">PluginUIController.cpp</a>.</p>
 
 </div>
 </div>

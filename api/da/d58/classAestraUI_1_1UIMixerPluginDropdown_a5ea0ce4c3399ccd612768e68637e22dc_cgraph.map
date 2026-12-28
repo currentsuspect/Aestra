@@ -1,0 +1,23 @@
+<map id="AestraUI::UIMixerPluginDropdown::renderPopupOverlay" name="AestraUI::UIMixerPluginDropdown::renderPopupOverlay">
+<area shape="rect" id="Node000001" title="Draw this component&#39;s open popup in the root overlay pass." alt="" coords="5,317,247,362"/>
+<area shape="rect" id="Node000002" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#a54f60f3fc2af410bce11eee76e28cc36" title="Clear the clip rectangle." alt="" coords="331,5,500,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="132,316,152,263,185,194,232,122,261,89,293,60,319,47,315,51,296,64,265,93,236,125,190,197,157,265,137,318"/>
+<area shape="rect" id="Node000003" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#a8287a2b8a0d43d3eb03d7354121b4a95" title="Draw a line." alt="" coords="331,75,500,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="137,316,161,276,196,225,240,174,293,129,319,118,315,122,296,134,244,177,200,229,165,278,142,318"/>
+<area shape="rect" id="Node000004" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#a91ed36d4b7fbb90f1d98f0a116b6debc" title="Draw text at the given position." alt="" coords="331,144,500,189"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="146,315,209,257,250,226,293,199,319,189,315,193,296,203,253,230,212,261,151,319"/>
+<area shape="rect" id="Node000005" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#aa89fb8461f9b876452eee397232544bf" title="Draw text centered within a rectangle." alt="" coords="331,213,500,258"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="177,315,294,268,319,261,314,265,296,273,180,319"/>
+<area shape="rect" id="Node000006" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#a316c06990c4cb6f5a13fd7de95bca7a4" title="Draw a filled rectangle." alt="" coords="331,283,500,327"/>
+<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="246,323,318,315,314,318,248,328"/>
+<area shape="rect" id="Node000007" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#a8edd36aab59578f6c121fae6046db289" title="Draw a filled rounded rectangle." alt="" coords="331,352,500,397"/>
+<area shape="poly" id="edge6_Node000001_Node000007" title=" " alt="" coords="247,352,318,361,313,364,248,357"/>
+<area shape="rect" id="Node000008" href="$db/d1a/classAestraUI_1_1NUIComponent.html#a8ff75e00805b13ff9a6babd21f6cc556" title="Window&#45;absolute (V8&#45;X2b Window space): components render and hit&#45;test at bounds_ as&#45;is." alt="" coords="323,421,508,466"/>
+<area shape="poly" id="edge7_Node000001_Node000008" title=" " alt="" coords="178,360,296,406,319,416,314,417,294,412,179,365"/>
+<area shape="rect" id="Node000009" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#abe394d6a3fb11601766324bcd8793ac3" title="Measure text dimensions." alt="" coords="331,491,500,535"/>
+<area shape="poly" id="edge8_Node000001_Node000009" title=" " alt="" coords="149,360,212,418,253,449,296,476,319,488,314,489,293,481,250,453,209,422,148,365"/>
+<area shape="rect" id="Node000010" href="$da/d58/classAestraUI_1_1UIMixerPluginDropdown.html#a6ef6523f473575da66346702d071078b" title="Nothing to list for this search (or no effects at all): the finder offers a scan." alt="" coords="295,560,536,605"/>
+<area shape="poly" id="edge9_Node000001_Node000010" title=" " alt="" coords="139,360,165,401,200,451,244,502,296,546,305,553,300,552,293,550,240,506,196,454,161,404,139,365"/>
+<area shape="rect" id="Node000011" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#a8ca30417ddb0b0523e3d9e9ba3eaefdf" title="Draw a rounded rectangle outline." alt="" coords="331,629,500,674"/>
+<area shape="poly" id="edge10_Node000001_Node000011" title=" " alt="" coords="135,360,157,414,190,483,236,554,265,587,296,615,320,631,314,630,293,619,261,590,232,557,185,485,152,416,134,365"/>
+</map>

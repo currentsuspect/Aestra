@@ -1,0 +1,7 @@
+<map id="Aestra::Audio::TrackManagerUI::revealLane" name="Aestra::Audio::TrackManagerUI::revealLane">
+<area shape="rect" id="Node000001" title="Expand the lane&#39;s owning track, rebuild rows, and scroll it into view." alt="" coords="261,29,468,74"/>
+<area shape="poly" id="edge3_Node000001_Node000001" title=" " alt="" coords="405,14,391,10,364,8,340,10,325,15,319,21,321,30,316,27,314,19,323,10,339,5,364,3,392,5,410,14"/>
+<area shape="rect" id="Node000002" href="$d1/d11/classAestra_1_1Audio_1_1TrackManagerUI.html#a518efc37a71b709ddc07b77786b799ca" title="Open the lane context menu." alt="" coords="5,29,213,74"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="242,52,213,54,213,49,248,51"/>
+<area shape="poly" id="edge2_Node000002_Node000002" title=" " alt="" coords="149,14,135,10,109,8,85,10,70,15,64,21,66,29,61,28,59,19,67,10,84,5,109,3,137,5,155,14"/>
+</map>

@@ -1,7 +1,9 @@
 <map id="Aestra::Audio::PlaylistModel::getClip" name="Aestra::Audio::PlaylistModel::getClip">
-<area shape="rect" id="Node000001" title="Get a clip by ID." alt="" coords="291,40,495,85"/>
-<area shape="rect" id="Node000002" href="$db/dbe/classAestra_1_1Audio_1_1CommandRegistry.html#a98f09f72ec0a8d2493880dc6f7b4d081" title="Register every Muse command factory once." alt="" coords="5,5,243,50"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="272,48,243,46,243,40,278,47"/>
-<area shape="rect" id="Node000003" href="$db/db8/classAestra_1_1Audio_1_1PlaylistModel.html#af9eb4578ad6274e4d68543b9d3716473" title="Set the start beat of a clip." alt="" coords="22,75,226,119"/>
-<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="273,78,227,86,226,81,278,77"/>
+<area shape="rect" id="Node000001" title="Get a clip by ID." alt="" coords="258,75,462,119"/>
+<area shape="rect" id="Node000002" href="$db/db8/classAestra_1_1Audio_1_1PlaylistModel.html#af9eb4578ad6274e4d68543b9d3716473" title="Set the start beat of a clip." alt="" coords="5,5,210,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="259,71,191,53,191,48,264,69"/>
+<area shape="rect" id="Node000003" href="$de/d34/namespaceAestra_1_1Audio_1_1ClipTools.html#af181bace1b93939630dfdb05793ea521" title="Slip a clip as one undo step. False when nothing moved." alt="" coords="20,75,195,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="240,98,195,100,195,94,245,96"/>
+<area shape="rect" id="Node000004" href="$de/d34/namespaceAestra_1_1Audio_1_1ClipTools.html#a06fbe695c202b729ac7153b0406bf2f5" title="Stretch an audio clip by one of its ends. False when nothing changed, or it is not audio." alt="" coords="20,144,195,189"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="264,123,192,146,191,141,259,125"/>
 </map>

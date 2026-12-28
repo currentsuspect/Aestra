@@ -112,7 +112,7 @@ $(function(){initNavTree('de/dcd/classAestra_1_1Audio_1_1BounceInPlaceCommand.ht
 <table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pub-methods" class="groupheader"><a id="pub-methods" name="pub-methods"></a>
 Public Member Functions</h2></td></tr>
-<tr class="memitem:ac8caa4b5544403601e6efb4303106bf7" id="r_ac8caa4b5544403601e6efb4303106bf7"><td class="memItemLeft" align="right" valign="top">&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ac8caa4b5544403601e6efb4303106bf7">BounceInPlaceCommand</a> (<a class="el" href="../../de/dca/classAestra_1_1Audio_1_1TrackManager.html">TrackManager</a> &amp;manager, std::vector&lt; <a class="el" href="../../dd/da9/structAestra_1_1Audio_1_1ClipInstanceID.html">ClipInstanceID</a> &gt; clipIds, uint32_t mixerChannelId, std::shared_ptr&lt; <a class="el" href="../../d0/d3e/structAestra_1_1Audio_1_1AudioBufferData.html">AudioBufferData</a> &gt; rendered, double startBeat, double lengthBeats, bool freeze=false)</td></tr>
+<tr class="memitem:a384d3a15d7e3f81c651005471ef48353" id="r_a384d3a15d7e3f81c651005471ef48353"><td class="memItemLeft" align="right" valign="top">&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a384d3a15d7e3f81c651005471ef48353">BounceInPlaceCommand</a> (<a class="el" href="../../de/dca/classAestra_1_1Audio_1_1TrackManager.html">TrackManager</a> &amp;manager, std::vector&lt; <a class="el" href="../../dd/da9/structAestra_1_1Audio_1_1ClipInstanceID.html">ClipInstanceID</a> &gt; clipIds, uint32_t mixerChannelId, std::shared_ptr&lt; <a class="el" href="../../d0/d3e/structAestra_1_1Audio_1_1AudioBufferData.html">AudioBufferData</a> &gt; rendered, double startBeat, double lengthBeats, bool freeze=false, std::string prerenderedPath=&quot;&quot;)</td></tr>
 <tr class="memitem:afbe4f02786c364e618089bcc795ac2ca" id="r_afbe4f02786c364e618089bcc795ac2ca"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#afbe4f02786c364e618089bcc795ac2ca">execute</a> () override</td></tr>
 <tr class="memdesc:afbe4f02786c364e618089bcc795ac2ca"><td class="mdescLeft">&#160;</td><td class="mdescRight">Execute the command (first time).  <br /></td></tr>
 <tr class="memitem:a6a2d8a540702f0f7adfc7892e854c3ef" id="r_a6a2d8a540702f0f7adfc7892e854c3ef"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a6a2d8a540702f0f7adfc7892e854c3ef">undo</a> () override</td></tr>
@@ -156,8 +156,8 @@ Public Member Functions</h2></td></tr>
 
 <p class="definition">Definition at line <a class="el" href="../../d2/def/BounceInPlaceCommand_8h_source.html#l00041">41</a> of file <a class="el" href="../../d2/def/BounceInPlaceCommand_8h_source.html">BounceInPlaceCommand.h</a>.</p>
 </div><a name="doc-constructors" id="doc-constructors"></a><h2 id="header-doc-constructors" class="groupheader">Constructor &amp; Destructor Documentation</h2>
-<a id="ac8caa4b5544403601e6efb4303106bf7" name="ac8caa4b5544403601e6efb4303106bf7"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#ac8caa4b5544403601e6efb4303106bf7">&#9670;&#160;</a></span>BounceInPlaceCommand()</h2>
+<a id="a384d3a15d7e3f81c651005471ef48353" name="a384d3a15d7e3f81c651005471ef48353"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a384d3a15d7e3f81c651005471ef48353">&#9670;&#160;</a></span>BounceInPlaceCommand()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -195,7 +195,12 @@ Public Member Functions</h2></td></tr>
         <tr>
           <td class="paramkey"></td>
           <td></td>
-          <td class="paramtype">bool</td>          <td class="paramname"><span class="paramname"><em>freeze</em></span><span class="paramdefsep"> = </span><span class="paramdefval">false</span>&#160;)</td>
+          <td class="paramtype">bool</td>          <td class="paramname"><span class="paramname"><em>freeze</em></span><span class="paramdefsep"> = </span><span class="paramdefval">false</span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">std::string</td>          <td class="paramname"><span class="paramname"><em>prerenderedPath</em></span><span class="paramdefsep"> = </span><span class="paramdefval">&quot;&quot;</span>&#160;)</td>
         </tr>
       </table>
 </div><div class="memdoc">
@@ -292,16 +297,16 @@ Public Member Functions</h2></td></tr>
 
 <p>Implements <a class="el" href="../../d1/d5e/classAestra_1_1Audio_1_1ICommand.html#a659dccd246e1e0dd194b9c65186bd79a">Aestra::Audio::ICommand</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../d4/d37/BounceInPlaceCommand_8cpp_source.html#l00022">22</a> of file <a class="el" href="../../d4/d37/BounceInPlaceCommand_8cpp_source.html">BounceInPlaceCommand.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/d37/BounceInPlaceCommand_8cpp_source.html#l00024">24</a> of file <a class="el" href="../../d4/d37/BounceInPlaceCommand_8cpp_source.html">BounceInPlaceCommand.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d7/d05/ClipRenderService_8cpp_source.html#l00375">Aestra::Audio::ClipRenderService::commit()</a>, and <a class="el" href="../../d4/d37/BounceInPlaceCommand_8cpp_source.html#l00022">execute()</a>.</p>
+<p class="reference">References <a class="el" href="../../d7/d05/ClipRenderService_8cpp_source.html#l00447">Aestra::Audio::ClipRenderService::commit()</a>, <a class="el" href="../../d7/d05/ClipRenderService_8cpp_source.html#l00399">Aestra::Audio::ClipRenderService::commitWrittenFile()</a>, and <a class="el" href="../../d4/d37/BounceInPlaceCommand_8cpp_source.html#l00024">execute()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d4/d37/BounceInPlaceCommand_8cpp_source.html#l00022">execute()</a>, and <a class="el" href="../../d2/def/BounceInPlaceCommand_8h_source.html#l00049">redo()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../d4/d37/BounceInPlaceCommand_8cpp_source.html#l00024">execute()</a>, and <a class="el" href="../../d2/def/BounceInPlaceCommand_8h_source.html#l00049">redo()</a>.</p>
 <div id="dynsection-2" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-2-summary" class="dynsummary" style="display:block;">
 </div>
 <div id="dynsection-2-content" class="dyncontent" style="display:none;">
-<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../de/dcd/classAestra_1_1Audio_1_1BounceInPlaceCommand_afbe4f02786c364e618089bcc795ac2ca_cgraph.svg" width="458" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../de/dcd/classAestra_1_1Audio_1_1BounceInPlaceCommand_afbe4f02786c364e618089bcc795ac2ca_cgraph.svg" width="100%" height="394"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
 </div>
 <div id="dynsection-3" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
 <div id="dynsection-3-summary" class="dynsummary" style="display:block;">
@@ -370,11 +375,11 @@ Public Member Functions</h2></td></tr>
 
 <p>Reimplemented from <a class="el" href="../../d1/d5e/classAestra_1_1Audio_1_1ICommand.html#a75361941c8c0630fb345a45d2e36eb1d">Aestra::Audio::ICommand</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../d4/d37/BounceInPlaceCommand_8cpp_source.html#l00017">17</a> of file <a class="el" href="../../d4/d37/BounceInPlaceCommand_8cpp_source.html">BounceInPlaceCommand.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/d37/BounceInPlaceCommand_8cpp_source.html#l00019">19</a> of file <a class="el" href="../../d4/d37/BounceInPlaceCommand_8cpp_source.html">BounceInPlaceCommand.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d4/d37/BounceInPlaceCommand_8cpp_source.html#l00017">getSizeInBytes()</a>.</p>
+<p class="reference">References <a class="el" href="../../d4/d37/BounceInPlaceCommand_8cpp_source.html#l00019">getSizeInBytes()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d4/d37/BounceInPlaceCommand_8cpp_source.html#l00017">getSizeInBytes()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../d4/d37/BounceInPlaceCommand_8cpp_source.html#l00019">getSizeInBytes()</a>.</p>
 <div id="dynsection-4" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-4-summary" class="dynsummary" style="display:block;">
 </div>
@@ -450,12 +455,12 @@ Public Member Functions</h2></td></tr>
 
 <p class="definition">Definition at line <a class="el" href="../../d2/def/BounceInPlaceCommand_8h_source.html#l00049">49</a> of file <a class="el" href="../../d2/def/BounceInPlaceCommand_8h_source.html">BounceInPlaceCommand.h</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d4/d37/BounceInPlaceCommand_8cpp_source.html#l00022">execute()</a>.</p>
+<p class="reference">References <a class="el" href="../../d4/d37/BounceInPlaceCommand_8cpp_source.html#l00024">execute()</a>.</p>
 <div id="dynsection-6" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-6-summary" class="dynsummary" style="display:block;">
 </div>
 <div id="dynsection-6-content" class="dyncontent" style="display:none;">
-<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../de/dcd/classAestra_1_1Audio_1_1BounceInPlaceCommand_a5b4c210872c2aebd5943b80a0f812157_cgraph.svg" width="100%" height="300"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
+<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../de/dcd/classAestra_1_1Audio_1_1BounceInPlaceCommand_a5b4c210872c2aebd5943b80a0f812157_cgraph.svg" width="100%" height="394"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
 </div>
 
 </div>
@@ -487,11 +492,11 @@ Public Member Functions</h2></td></tr>
 
 <p>Implements <a class="el" href="../../d1/d5e/classAestra_1_1Audio_1_1ICommand.html#a7328063595af865922e82ba6feaaf5c3">Aestra::Audio::ICommand</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../d4/d37/BounceInPlaceCommand_8cpp_source.html#l00116">116</a> of file <a class="el" href="../../d4/d37/BounceInPlaceCommand_8cpp_source.html">BounceInPlaceCommand.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/d37/BounceInPlaceCommand_8cpp_source.html#l00121">121</a> of file <a class="el" href="../../d4/d37/BounceInPlaceCommand_8cpp_source.html">BounceInPlaceCommand.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d4/d37/BounceInPlaceCommand_8cpp_source.html#l00116">undo()</a>.</p>
+<p class="reference">References <a class="el" href="../../d4/d37/BounceInPlaceCommand_8cpp_source.html#l00121">undo()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d4/d37/BounceInPlaceCommand_8cpp_source.html#l00116">undo()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../d4/d37/BounceInPlaceCommand_8cpp_source.html#l00121">undo()</a>.</p>
 <div id="dynsection-7" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-7-summary" class="dynsummary" style="display:block;">
 </div>

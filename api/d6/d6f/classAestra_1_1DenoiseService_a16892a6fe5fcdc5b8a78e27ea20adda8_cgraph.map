@@ -1,0 +1,18 @@
+<map id="Aestra::DenoiseService::request" name="Aestra::DenoiseService::request">
+<area shape="rect" id="Node000001" title="UI thread. Denoise clip at attenuationDb (0..100). done is called once when it ends either way." alt="" coords="5,75,178,119"/>
+<area shape="rect" id="Node000002" href="$d8/d94/namespaceAestra.html#a31e7ba7a634a8b160e871df57f84c1a7" title="Why Denoise is off on this machine, in one plain sentence; empty when it is available." alt="" coords="484,5,684,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="172,72,225,60,350,42,471,33,466,35,351,47,226,65,173,77"/>
+<area shape="rect" id="Node000004" href="$d6/d6f/classAestra_1_1DenoiseService.html#ae0a0b4253a9e8223a0a2d073a8303068" title="&quot;Denoise needs a one&#45;time 36 MB download. Download now?&quot; for the asset this machine would fetch." alt="" coords="237,75,410,119"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="178,94,224,96,219,98,179,100"/>
+<area shape="rect" id="Node000006" href="$da/df9/classAestra_1_1Audio_1_1ClipRenderService.html#adbc6b59ea80b9b1efca3eb534d66ef27" title="Resolve the audio a clip currently plays." alt="" coords="226,144,421,189"/>
+<area shape="poly" id="edge6_Node000001_Node000006" title=" " alt="" coords="169,117,234,138,229,140,168,123"/>
+<area shape="rect" id="Node000003" href="$d8/d94/namespaceAestra.html#a9b0968f8d033a11ee70905dcc0be5c1f" title="The pinned asset for this machine, or an empty name when Denoise&#39;s helper is not available here yet." alt="" coords="747,40,949,85"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="685,38,735,47,729,47,685,44"/>
+<area shape="rect" id="Node000005" href="$d8/d94/namespaceAestra.html#a0326190d281bc421f8bdf94c8c662ca6" title="Bytes the download will be (for the one&#45;time question)." alt="" coords="469,75,699,119"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="410,94,456,97,451,97,410,100"/>
+<area shape="poly" id="edge5_Node000005_Node000003" title=" " alt="" coords="699,79,735,77,729,78,700,84"/>
+<area shape="rect" id="Node000007" href="$d7/d56/structAestra_1_1Audio_1_1ClipEdits.html#a11adbc682b20b39cdbbdba80ac21e840" title="Combined varispeed factor (Speed x 2^(Pitch/12)), clamped to the render envelope." alt="" coords="498,144,671,189"/>
+<area shape="poly" id="edge7_Node000006_Node000007" title=" " alt="" coords="421,164,485,166,479,166,422,169"/>
+<area shape="rect" id="Node000008" href="$d7/d56/structAestra_1_1Audio_1_1ClipEdits.html#a24b925c8bf78419e301a202f6dbd4dc6" title="Speed with the song&#45;tempo stretch in it, without Pitch: what the clip editor&#39;s Speed was before clips..." alt="" coords="761,144,935,189"/>
+<area shape="poly" id="edge8_Node000007_Node000008" title=" " alt="" coords="671,164,748,166,743,166,671,169"/>
+</map>

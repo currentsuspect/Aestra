@@ -1,4 +1,6 @@
 <map id="Aestra::AuditionQueuePage::onDrop" name="Aestra::AuditionQueuePage::onDrop">
-<area shape="rect" id="Node000001" title="Called when drop occurs." alt="" coords="5,29,204,74"/>
-<area shape="poly" id="edge1_Node000001_Node000001" title=" " alt="" coords="135,14,124,10,104,8,86,10,75,15,70,21,71,30,66,28,65,19,72,10,85,5,105,3,126,5,140,14"/>
+<area shape="rect" id="Node000001" title="Called when drop occurs." alt="" coords="252,29,450,74"/>
+<area shape="poly" id="edge1_Node000001_Node000001" title=" " alt="" coords="390,14,376,10,351,8,328,10,313,15,308,21,309,30,304,27,303,19,311,10,327,5,351,3,377,5,395,14"/>
+<area shape="rect" id="Node000002" href="$d2/db1/classAestra_1_1AuditionQueuePage.html#ad8d1a63dbe3ac059d18d79898498313d" title="The next file of a drop of several, whose first landed at position (index counts from 1)." alt="" coords="5,29,204,74"/>
+<area shape="poly" id="edge2_Node000001_Node000002" title=" " alt="" coords="233,52,204,54,204,49,238,51"/>
 </map>

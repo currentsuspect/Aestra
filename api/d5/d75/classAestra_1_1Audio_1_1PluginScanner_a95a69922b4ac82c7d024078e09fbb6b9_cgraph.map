@@ -1,0 +1,5 @@
+<map id="Aestra::Audio::PluginScanner::cancelScan" name="Aestra::Audio::PluginScanner::cancelScan">
+<area shape="rect" id="Node000001" title="Cancel ongoing async scan." alt="" coords="5,5,214,50"/>
+<area shape="rect" id="Node000002" href="$d5/d75/classAestra_1_1Audio_1_1PluginScanner.html#a8e88b91483f4f78681f6d884214d9263" title="Resolve all registered requests as denied and wake waiters." alt="" coords="262,5,477,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="214,25,249,27,244,28,214,30"/>
+</map>

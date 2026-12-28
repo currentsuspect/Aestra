@@ -1,0 +1,5 @@
+<map id="Aestra::MixerViewModel::setSelectedChannelId" name="Aestra::MixerViewModel::setSelectedChannelId">
+<area shape="rect" id="Node000001" title="Set selected channel by ID." alt="" coords="5,5,185,50"/>
+<area shape="rect" id="Node000002" href="$d3/d51/classAestra_1_1MixerViewModel.html#a94f3a807c9d77b62c772f3f81428d041" title="The model id for a channel: its id, or a reserved key for the master (0 is the model&#39;s &quot;no id&quot;)." alt="" coords="233,5,412,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="185,25,220,27,214,28,185,30"/>
+</map>

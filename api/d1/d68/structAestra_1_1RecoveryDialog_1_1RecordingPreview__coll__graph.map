@@ -1,0 +1,13 @@
+<map id="Aestra::RecoveryDialog::RecordingPreview" name="Aestra::RecoveryDialog::RecordingPreview">
+<area shape="rect" id="Node000001" title="How the card plays a recording: the app&#39;s preview engine, one at a time. All optional." alt="" coords="362,146,536,191"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="5,17,196,61"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="210,48,276,61,339,83,387,112,426,146,421,145,384,116,337,88,274,66,211,53"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="23,85,178,113"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="193,109,338,135,372,145,367,146,337,140,193,114"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="11,138,190,199"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="205,166,363,167,359,170,205,171"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="5,223,196,268"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="211,223,337,196,370,190,365,192,338,201,212,228"/>
+<area shape="rect" id="Node000006" title=" " alt="" coords="31,292,170,320"/>
+<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="184,294,260,278,337,251,384,222,422,193,427,190,387,226,339,256,261,283,185,299"/>
+</map>

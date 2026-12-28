@@ -1,0 +1,9 @@
+<map id="AestraContent::StatedTempo" name="AestraContent::StatedTempo">
+<area shape="rect" id="Node000001" title=" " alt="" coords="20,222,228,250"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="31,99,118,127"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="87,139,111,197,121,222,116,221,106,199,84,144"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="5,5,144,50"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="75,63,77,99,72,98,74,68"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="142,99,207,127"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="169,140,148,199,134,224,130,220,143,197,164,143"/>
+</map>

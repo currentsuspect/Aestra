@@ -100,13 +100,15 @@ $(function(){initNavTree('de/d7b/classAestraUI_1_1NUISVGRenderer.html','../../',
 <table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pub-static-methods" class="groupheader"><a id="pub-static-methods" name="pub-static-methods"></a>
 Static Public Member Functions</h2></td></tr>
+<tr class="memitem:abaddeb71881d8383f13a34316ebadceb" id="r_abaddeb71881d8383f13a34316ebadceb"><td class="memItemLeft" align="right" valign="top">static std::vector&lt; unsigned char &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#abaddeb71881d8383f13a34316ebadceb">toRGBA</a> (const std::string &amp;svg, int size)</td></tr>
+<tr class="memdesc:abaddeb71881d8383f13a34316ebadceb"><td class="mdescLeft">&#160;</td><td class="mdescRight"><code class="param">svg</code> as <code class="param">size</code> x <code class="param">size</code> RGBA bytes, alpha not multiplied in. Empty when it cannot be drawn.  <br /></td></tr>
 <tr class="memitem:ad305731b466d10c5ae082d4f24ea86ba" id="r_ad305731b466d10c5ae082d4f24ea86ba"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ad305731b466d10c5ae082d4f24ea86ba">render</a> (<a class="el" href="../../db/d50/classNUIRenderer.html">NUIRenderer</a> &amp;renderer, const <a class="el" href="../../d5/d4a/classAestraUI_1_1NUISVGDocument.html">NUISVGDocument</a> &amp;svg, const <a class="el" href="../../dc/dd9/structNUIRect.html">NUIRect</a> &amp;bounds)</td></tr>
 <tr class="memitem:a47b21c508609b8f8d36022884b48b0a7" id="r_a47b21c508609b8f8d36022884b48b0a7"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a47b21c508609b8f8d36022884b48b0a7">render</a> (<a class="el" href="../../db/d50/classNUIRenderer.html">NUIRenderer</a> &amp;renderer, const <a class="el" href="../../d5/d4a/classAestraUI_1_1NUISVGDocument.html">NUISVGDocument</a> &amp;svg, const <a class="el" href="../../dc/dd9/structNUIRect.html">NUIRect</a> &amp;bounds, const <a class="el" href="../../d8/d56/structNUIColor.html">NUIColor</a> &amp;tintColor)</td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>SVG Renderer — renders SVG documents using ThorVG. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d5/db4/NUISVGParser_8h_source.html#l00087">87</a> of file <a class="el" href="../../d5/db4/NUISVGParser_8h_source.html">NUISVGParser.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d5/db4/NUISVGParser_8h_source.html#l00088">88</a> of file <a class="el" href="../../d5/db4/NUISVGParser_8h_source.html">NUISVGParser.h</a>.</p>
 </div><a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">Member Function Documentation</h2>
 <a id="ad305731b466d10c5ae082d4f24ea86ba" name="ad305731b466d10c5ae082d4f24ea86ba"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#ad305731b466d10c5ae082d4f24ea86ba">&#9670;&#160;</a></span>render() <span class="overload">[1/2]</span></h2>
@@ -140,7 +142,7 @@ Static Public Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d4/d04/NUISVGParser_8cpp_source.html#l00136">136</a> of file <a class="el" href="../../d4/d04/NUISVGParser_8cpp_source.html">NUISVGParser.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/d04/NUISVGParser_8cpp_source.html#l00159">159</a> of file <a class="el" href="../../d4/d04/NUISVGParser_8cpp_source.html">NUISVGParser.cpp</a>.</p>
 
 </div>
 </div>
@@ -181,7 +183,40 @@ Static Public Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d4/d04/NUISVGParser_8cpp_source.html#l00140">140</a> of file <a class="el" href="../../d4/d04/NUISVGParser_8cpp_source.html">NUISVGParser.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/d04/NUISVGParser_8cpp_source.html#l00163">163</a> of file <a class="el" href="../../d4/d04/NUISVGParser_8cpp_source.html">NUISVGParser.cpp</a>.</p>
+
+</div>
+</div>
+<a id="abaddeb71881d8383f13a34316ebadceb" name="abaddeb71881d8383f13a34316ebadceb"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#abaddeb71881d8383f13a34316ebadceb">&#9670;&#160;</a></span>toRGBA()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">std::vector&lt; unsigned char &gt; AestraUI::NUISVGRenderer::toRGBA </td>
+          <td>(</td>
+          <td class="paramtype">const std::string &amp;</td>          <td class="paramname"><span class="paramname"><em>svg</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">int</td>          <td class="paramname"><span class="paramname"><em>size</em></span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p><code class="param">svg</code> as <code class="param">size</code> x <code class="param">size</code> RGBA bytes, alpha not multiplied in. Empty when it cannot be drawn. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d4/d04/NUISVGParser_8cpp_source.html#l00137">137</a> of file <a class="el" href="../../d4/d04/NUISVGParser_8cpp_source.html">NUISVGParser.cpp</a>.</p>
 
 </div>
 </div>

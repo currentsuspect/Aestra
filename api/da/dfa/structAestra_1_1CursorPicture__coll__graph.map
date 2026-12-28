@@ -1,0 +1,13 @@
+<map id="Aestra::CursorPicture" name="Aestra::CursorPicture">
+<area shape="rect" id="Node000001" title="A pointer for the system to draw: RGBA bytes, alpha not multiplied in, and the pixel that is the poin..." alt="" coords="5,374,164,402"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="25,207,64,234"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="53,248,78,350,84,375,79,373,73,351,49,252"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="88,207,281,234"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="177,247,157,299,127,352,103,376,100,372,122,349,153,297,173,251"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="95,106,162,134"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="131,147,143,181,166,206,161,207,139,184,130,152"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="186,106,314,134"/>
+<area shape="poly" id="edge4_Node000003_Node000005" title=" " alt="" coords="235,145,212,184,196,208,192,204,208,181,232,149"/>
+<area shape="rect" id="Node000006" title=" " alt="" coords="231,5,269,33"/>
+<area shape="poly" id="edge5_Node000005_Node000006" title=" " alt="" coords="251,46,252,106,247,105,249,51"/>
+</map>

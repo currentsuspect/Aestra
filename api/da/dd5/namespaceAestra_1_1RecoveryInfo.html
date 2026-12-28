@@ -104,7 +104,7 @@ Classes</h2></td></tr>
 Functions</h2></td></tr>
 <tr class="memitem:aac41b355160f1520ebb2c21739ed3e58" id="r_aac41b355160f1520ebb2c21739ed3e58"><td class="memItemLeft" align="right" valign="top">std::string&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aac41b355160f1520ebb2c21739ed3e58">gapWords</a> (uint64_t fromMs, uint64_t toMs)</td></tr>
 <tr class="memdesc:aac41b355160f1520ebb2c21739ed3e58"><td class="mdescLeft">&#160;</td><td class="mdescRight">"2 minutes", "1 minute", "3 hours", "moments": a gap between two times in plain words.  <br /></td></tr>
-<tr class="memitem:a0ee3c5bd4400d244c0d7596e04d53ead" id="r_a0ee3c5bd4400d244c0d7596e04d53ead"><td class="memItemLeft" align="right" valign="top"><a class="el" href="../../da/d5f/structAestra_1_1RecoveryInfo_1_1Info.html">Info</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a0ee3c5bd4400d244c0d7596e04d53ead">build</a> (const <a class="el" href="../../da/d15/structTakeManager_1_1Manifest.html">TakeManager::Manifest</a> &amp;manifest, std::vector&lt; uint64_t &gt; autosaveTimesMs, uint64_t projectSavedMs=0, uint64_t nowMs=0)</td></tr>
+<tr class="memitem:a47b68027487e7246672a295bb6e135b9" id="r_a47b68027487e7246672a295bb6e135b9"><td class="memItemLeft" align="right" valign="top"><a class="el" href="../../da/d5f/structAestra_1_1RecoveryInfo_1_1Info.html">Info</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a47b68027487e7246672a295bb6e135b9">build</a> (const <a class="el" href="../../da/d15/structTakeManager_1_1Manifest.html">TakeManager::Manifest</a> &amp;manifest, std::vector&lt; uint64_t &gt; autosaveTimesMs, uint64_t projectSavedMs=0, uint64_t nowMs=0, bool projectFileExists=false)</td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-var-members" class="groupheader"><a id="var-members" name="var-members"></a>
 Variables</h2></td></tr>
@@ -114,8 +114,8 @@ Variables</h2></td></tr>
 <div class="textblock"><p>What the crash-recovery card says (SPEC-017, board 4): the last version that was saved, the autosaves made after it, and plain words about how far apart they are. </p>
 <p>Pure: a manifest and some times in, text out. </p>
 </div><a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">Function Documentation</h2>
-<a id="a0ee3c5bd4400d244c0d7596e04d53ead" name="a0ee3c5bd4400d244c0d7596e04d53ead"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a0ee3c5bd4400d244c0d7596e04d53ead">&#9670;&#160;</a></span>build()</h2>
+<a id="a47b68027487e7246672a295bb6e135b9" name="a47b68027487e7246672a295bb6e135b9"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a47b68027487e7246672a295bb6e135b9">&#9670;&#160;</a></span>build()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -141,7 +141,12 @@ Variables</h2></td></tr>
         <tr>
           <td class="paramkey"></td>
           <td></td>
-          <td class="paramtype">uint64_t</td>          <td class="paramname"><span class="paramname"><em>nowMs</em></span><span class="paramdefsep"> = </span><span class="paramdefval">0</span>&#160;)</td>
+          <td class="paramtype">uint64_t</td>          <td class="paramname"><span class="paramname"><em>nowMs</em></span><span class="paramdefsep"> = </span><span class="paramdefval">0</span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">bool</td>          <td class="paramname"><span class="paramname"><em>projectFileExists</em></span><span class="paramdefsep"> = </span><span class="paramdefval">false</span>&#160;)</td>
         </tr>
       </table>
   </td>
@@ -151,7 +156,7 @@ Variables</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d0/d1b/RecoveryInfo_8h_source.html#l00042">42</a> of file <a class="el" href="../../d0/d1b/RecoveryInfo_8h_source.html">RecoveryInfo.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/d1b/RecoveryInfo_8h_source.html#l00043">43</a> of file <a class="el" href="../../d0/d1b/RecoveryInfo_8h_source.html">RecoveryInfo.h</a>.</p>
 
 </div>
 </div>
@@ -184,7 +189,7 @@ Variables</h2></td></tr>
 
 <p>"2 minutes", "1 minute", "3 hours", "moments": a gap between two times in plain words. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/d1b/RecoveryInfo_8h_source.html#l00033">33</a> of file <a class="el" href="../../d0/d1b/RecoveryInfo_8h_source.html">RecoveryInfo.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/d1b/RecoveryInfo_8h_source.html#l00034">34</a> of file <a class="el" href="../../d0/d1b/RecoveryInfo_8h_source.html">RecoveryInfo.h</a>.</p>
 
 </div>
 </div>
@@ -209,7 +214,7 @@ Variables</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d0/d1b/RecoveryInfo_8h_source.html#l00030">30</a> of file <a class="el" href="../../d0/d1b/RecoveryInfo_8h_source.html">RecoveryInfo.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/d1b/RecoveryInfo_8h_source.html#l00031">31</a> of file <a class="el" href="../../d0/d1b/RecoveryInfo_8h_source.html">RecoveryInfo.h</a>.</p>
 
 </div>
 </div>

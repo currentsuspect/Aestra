@@ -1,0 +1,17 @@
+<map id="AestraUI::RoutingDestinationMenu" name="AestraUI::RoutingDestinationMenu">
+<area shape="rect" id="Node000001" title="The one &quot;where should it go&quot; list: the mixer&#39;s Add a send and Add a sidechain, a send&#39;s destination,..." alt="" coords="487,145,734,173"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="238,5,312,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="327,22,394,34,464,57,503,77,539,100,596,145,590,145,536,104,500,81,462,62,393,39,328,27"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="196,61,353,89"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="369,85,464,105,523,123,577,145,572,145,522,128,463,110,369,90"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="250,113,299,141"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="315,128,489,146,484,149,315,134"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="193,165,356,210"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="372,187,463,183,545,173,540,174,464,188,372,192"/>
+<area shape="rect" id="Node000006" title=" " alt="" coords="232,233,318,261"/>
+<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="333,240,396,232,463,218,526,195,578,174,583,173,528,200,464,223,397,237,334,245"/>
+<area shape="rect" id="Node000007" title=" " alt="" coords="5,225,144,270"/>
+<area shape="poly" id="edge6_Node000006_Node000007" title=" " alt="" coords="159,245,234,246,229,248,159,250"/>
+<area shape="rect" id="Node000008" title=" " alt="" coords="206,285,344,313"/>
+<area shape="poly" id="edge7_Node000001_Node000008" title=" " alt="" coords="359,291,411,281,462,264,502,244,539,218,592,174,597,172,542,222,505,248,464,269,412,286,360,296"/>
+</map>

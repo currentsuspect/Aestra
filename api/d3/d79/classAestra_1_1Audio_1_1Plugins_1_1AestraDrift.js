@@ -6,6 +6,7 @@ var classAestra_1_1Audio_1_1Plugins_1_1AestraDrift =
     [ "getEditorSize", "d3/d79/classAestra_1_1Audio_1_1Plugins_1_1AestraDrift.html#ad34df4cb3345f72039aa5949435edfa1", null ],
     [ "getInfo", "d3/d79/classAestra_1_1Audio_1_1Plugins_1_1AestraDrift.html#a541475ef40609f98972f56334d0d2be6", null ],
     [ "getLatencySamples", "d3/d79/classAestra_1_1Audio_1_1Plugins_1_1AestraDrift.html#a4e36bc847a43003413c9b7098f2bec9f", null ],
+    [ "getMotionPhase", "d3/d79/classAestra_1_1Audio_1_1Plugins_1_1AestraDrift.html#a46c5ca709368a2e28578d0390f2bc364", null ],
     [ "getParameterDisplay", "d3/d79/classAestra_1_1Audio_1_1Plugins_1_1AestraDrift.html#a84ae5bc1784d508a9714273c7520b48c", null ],
     [ "getTailSamples", "d3/d79/classAestra_1_1Audio_1_1Plugins_1_1AestraDrift.html#a28edb1c12ce76a522c0a4c59eda1aea8", null ],
     [ "getWatchdogStats", "d3/d79/classAestra_1_1Audio_1_1Plugins_1_1AestraDrift.html#ac8605179fd547161924ceffcce4d0408", null ],

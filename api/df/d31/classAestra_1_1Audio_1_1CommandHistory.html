@@ -155,12 +155,14 @@ CommandHistory &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>opera
 <tr class="memdesc:aa936a511b71808eae30694aeae53e299"><td class="mdescLeft">&#160;</td><td class="mdescRight">Get current memory usage of history.  <br /></td></tr>
 <tr class="memitem:a6ce469a5e398195c7a2a9b8e009920fe" id="r_a6ce469a5e398195c7a2a9b8e009920fe"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a6ce469a5e398195c7a2a9b8e009920fe">addOnStateChanged</a> (StateChangedCallback cb)</td></tr>
 <tr class="memdesc:a6ce469a5e398195c7a2a9b8e009920fe"><td class="mdescLeft">&#160;</td><td class="mdescRight">Register a state-changed listener.  <br /></td></tr>
+<tr class="memitem:a7b8c964507dd8f13a345d0098b63d419" id="r_a7b8c964507dd8f13a345d0098b63d419"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a7b8c964507dd8f13a345d0098b63d419">setOnBeforeChange</a> (std::function&lt; void(bool stepping)&gt; cb)</td></tr>
+<tr class="memdesc:a7b8c964507dd8f13a345d0098b63d419"><td class="mdescLeft">&#160;</td><td class="mdescRight">Called just before a step joins the history or an undo/redo runs, on the calling thread and off the locks.  <br /></td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>Manages undo/redo stacks for commands. </p>
 <p>Thread-safe implementation with configurable limits. Supports both count-based and memory-based history limits. Supports nested transactions via beginTransaction/commitTransaction. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../de/d97/CommandHistory_8h_source.html#l00026">26</a> of file <a class="el" href="../../de/d97/CommandHistory_8h_source.html">CommandHistory.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../de/d97/CommandHistory_8h_source.html#l00027">27</a> of file <a class="el" href="../../de/d97/CommandHistory_8h_source.html">CommandHistory.h</a>.</p>
 </div><a name="doc-typedef-members" id="doc-typedef-members"></a><h2 id="header-doc-typedef-members" class="groupheader">Member Typedef Documentation</h2>
 <a id="a165199676bb90ca6a31d7531c8926b51" name="a165199676bb90ca6a31d7531c8926b51"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a165199676bb90ca6a31d7531c8926b51">&#9670;&#160;</a></span>StateChangedCallback</h2>
@@ -174,7 +176,7 @@ CommandHistory &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>opera
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../de/d97/CommandHistory_8h_source.html#l00164">164</a> of file <a class="el" href="../../de/d97/CommandHistory_8h_source.html">CommandHistory.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../de/d97/CommandHistory_8h_source.html#l00165">165</a> of file <a class="el" href="../../de/d97/CommandHistory_8h_source.html">CommandHistory.h</a>.</p>
 
 </div>
 </div>
@@ -244,7 +246,15 @@ CommandHistory &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>opera
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="../../d7/d81/CommandHistory_8cpp_source.html#l00120">120</a> of file <a class="el" href="../../d7/d81/CommandHistory_8cpp_source.html">CommandHistory.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d7/d81/CommandHistory_8cpp_source.html#l00129">129</a> of file <a class="el" href="../../d7/d81/CommandHistory_8cpp_source.html">CommandHistory.cpp</a>.</p>
+
+<p class="reference">Referenced by <a class="el" href="../../d6/d18/ClipToolEdits_8h_source.html#l00064">Aestra::Audio::ClipTools::stretchClip()</a>.</p>
+<div id="dynsection-0" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-0-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-0-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../df/d31/classAestra_1_1Audio_1_1CommandHistory_a9b2c20dd43a4478568567d8445672aa3_icgraph.svg" width="464" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
 
 </div>
 </div>
@@ -263,7 +273,7 @@ CommandHistory &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>opera
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d7/d81/CommandHistory_8cpp_source.html#l00366">366</a> of file <a class="el" href="../../d7/d81/CommandHistory_8cpp_source.html">CommandHistory.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d7/d81/CommandHistory_8cpp_source.html#l00378">378</a> of file <a class="el" href="../../d7/d81/CommandHistory_8cpp_source.html">CommandHistory.cpp</a>.</p>
 
 </div>
 </div>
@@ -282,7 +292,7 @@ CommandHistory &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>opera
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d7/d81/CommandHistory_8cpp_source.html#l00361">361</a> of file <a class="el" href="../../d7/d81/CommandHistory_8cpp_source.html">CommandHistory.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d7/d81/CommandHistory_8cpp_source.html#l00373">373</a> of file <a class="el" href="../../d7/d81/CommandHistory_8cpp_source.html">CommandHistory.cpp</a>.</p>
 
 </div>
 </div>
@@ -301,7 +311,7 @@ CommandHistory &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>opera
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d7/d81/CommandHistory_8cpp_source.html#l00385">385</a> of file <a class="el" href="../../d7/d81/CommandHistory_8cpp_source.html">CommandHistory.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d7/d81/CommandHistory_8cpp_source.html#l00397">397</a> of file <a class="el" href="../../d7/d81/CommandHistory_8cpp_source.html">CommandHistory.cpp</a>.</p>
 
 </div>
 </div>
@@ -322,7 +332,7 @@ CommandHistory &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>opera
 
 <p>Commit the active transaction, executing all commands and adding the transaction to the undo stack. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d7/d81/CommandHistory_8cpp_source.html#l00128">128</a> of file <a class="el" href="../../d7/d81/CommandHistory_8cpp_source.html">CommandHistory.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d7/d81/CommandHistory_8cpp_source.html#l00137">137</a> of file <a class="el" href="../../d7/d81/CommandHistory_8cpp_source.html">CommandHistory.cpp</a>.</p>
 
 </div>
 </div>
@@ -352,13 +362,13 @@ CommandHistory &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>opera
 <p>How many undo entries a history limit has thrown away, ever. </p>
 <p>A dropped entry's edit is still applied, so the stack stops describing everything that was done: a count of "steps since the save" measured from it would be short. Callers that cached a count compare this with the value they saw and stop claiming an exact number once it moves past it. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../de/d97/CommandHistory_8h_source.html#l00140">140</a> of file <a class="el" href="../../de/d97/CommandHistory_8h_source.html">CommandHistory.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../de/d97/CommandHistory_8h_source.html#l00141">141</a> of file <a class="el" href="../../de/d97/CommandHistory_8h_source.html">CommandHistory.h</a>.</p>
 
 <p class="reference">Referenced by <a class="el" href="../../d2/d37/VersionEdits_8h_source.html#l00079">Aestra::VersionEdits::measure()</a>, and <a class="el" href="../../d2/d37/VersionEdits_8h_source.html#l00124">Aestra::VersionEdits::saved()</a>.</p>
-<div id="dynsection-0" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-0-summary" class="dynsummary" style="display:block;">
+<div id="dynsection-1" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-1-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-0-content" class="dyncontent" style="display:none;">
+<div id="dynsection-1-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../df/d31/classAestra_1_1Audio_1_1CommandHistory_a1e370932dfa047ff7a66c04d7323be6c_icgraph.svg" width="640" height="126"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
@@ -382,7 +392,7 @@ CommandHistory &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>opera
 <p>Get current memory usage of history. </p>
 <dl class="section return"><dt>Returns</dt><dd>Approximate memory usage in bytes </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="../../d7/d81/CommandHistory_8cpp_source.html#l00421">421</a> of file <a class="el" href="../../d7/d81/CommandHistory_8cpp_source.html">CommandHistory.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d7/d81/CommandHistory_8cpp_source.html#l00433">433</a> of file <a class="el" href="../../d7/d81/CommandHistory_8cpp_source.html">CommandHistory.cpp</a>.</p>
 
 </div>
 </div>
@@ -401,7 +411,7 @@ CommandHistory &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>opera
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d7/d81/CommandHistory_8cpp_source.html#l00378">378</a> of file <a class="el" href="../../d7/d81/CommandHistory_8cpp_source.html">CommandHistory.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d7/d81/CommandHistory_8cpp_source.html#l00390">390</a> of file <a class="el" href="../../d7/d81/CommandHistory_8cpp_source.html">CommandHistory.cpp</a>.</p>
 
 </div>
 </div>
@@ -430,13 +440,13 @@ CommandHistory &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>opera
 
 <p>Get the redo stack (most recent first). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../de/d97/CommandHistory_8h_source.html#l00105">105</a> of file <a class="el" href="../../de/d97/CommandHistory_8h_source.html">CommandHistory.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../de/d97/CommandHistory_8h_source.html#l00106">106</a> of file <a class="el" href="../../de/d97/CommandHistory_8h_source.html">CommandHistory.h</a>.</p>
 
 <p class="reference">Referenced by <a class="el" href="../../d2/db3/VersionsPanelWiring_8h_source.html#l00026">Aestra::versionStepEntries()</a>.</p>
-<div id="dynsection-1" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-1-summary" class="dynsummary" style="display:block;">
+<div id="dynsection-2" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-2-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-1-content" class="dyncontent" style="display:none;">
+<div id="dynsection-2-content" class="dyncontent" style="display:none;">
 <div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../df/d31/classAestra_1_1Audio_1_1CommandHistory_a0588da718c56f2b9e9a1f84f9597f85d_icgraph.svg" width="100%" height="300"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
 </div>
 
@@ -457,7 +467,7 @@ CommandHistory &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>opera
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d7/d81/CommandHistory_8cpp_source.html#l00371">371</a> of file <a class="el" href="../../d7/d81/CommandHistory_8cpp_source.html">CommandHistory.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d7/d81/CommandHistory_8cpp_source.html#l00383">383</a> of file <a class="el" href="../../d7/d81/CommandHistory_8cpp_source.html">CommandHistory.cpp</a>.</p>
 
 </div>
 </div>
@@ -486,13 +496,13 @@ CommandHistory &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>opera
 
 <p>Get the undo stack (most recent first). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../de/d97/CommandHistory_8h_source.html#l00103">103</a> of file <a class="el" href="../../de/d97/CommandHistory_8h_source.html">CommandHistory.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../de/d97/CommandHistory_8h_source.html#l00104">104</a> of file <a class="el" href="../../de/d97/CommandHistory_8h_source.html">CommandHistory.h</a>.</p>
 
 <p class="reference">Referenced by <a class="el" href="../../d3/d6d/VersionSteps_8h_source.html#l00030">Aestra::collectVersionSteps()</a>, <a class="el" href="../../d2/d37/VersionEdits_8h_source.html#l00079">Aestra::VersionEdits::measure()</a>, <a class="el" href="../../d2/d37/VersionEdits_8h_source.html#l00124">Aestra::VersionEdits::saved()</a>, <a class="el" href="../../d2/d37/VersionEdits_8h_source.html#l00111">Aestra::VersionEdits::stepsToRecord()</a>, <a class="el" href="../../d2/d37/VersionEdits_8h_source.html#l00068">Aestra::VersionEdits::stillInPlace()</a>, and <a class="el" href="../../d2/db3/VersionsPanelWiring_8h_source.html#l00026">Aestra::versionStepEntries()</a>.</p>
-<div id="dynsection-2" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-2-summary" class="dynsummary" style="display:block;">
+<div id="dynsection-3" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-3-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-2-content" class="dyncontent" style="display:none;">
+<div id="dynsection-3-content" class="dyncontent" style="display:none;">
 <div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../df/d31/classAestra_1_1Audio_1_1CommandHistory_ad0016c8f0d963296b0b2c157632c5d0e_icgraph.svg" width="100%" height="561"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
 </div>
 
@@ -515,13 +525,13 @@ CommandHistory &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>opera
 
 <p>Check if a transaction is currently active. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d7/d81/CommandHistory_8cpp_source.html#l00179">179</a> of file <a class="el" href="../../d7/d81/CommandHistory_8cpp_source.html">CommandHistory.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d7/d81/CommandHistory_8cpp_source.html#l00188">188</a> of file <a class="el" href="../../d7/d81/CommandHistory_8cpp_source.html">CommandHistory.cpp</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d8/de8/CommandParser_8cpp_source.html#l00191">Aestra::Audio::CommandParser::execute()</a>.</p>
-<div id="dynsection-3" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-3-summary" class="dynsummary" style="display:block;">
+<p class="reference">Referenced by <a class="el" href="../../d8/de8/CommandParser_8cpp_source.html#l00193">Aestra::Audio::CommandParser::execute()</a>.</p>
+<div id="dynsection-4" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-4-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-3-content" class="dyncontent" style="display:none;">
+<div id="dynsection-4-content" class="dyncontent" style="display:none;">
 <div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../df/d31/classAestra_1_1Audio_1_1CommandHistory_a3c8561b6bcb69509c1f8a34bbad31e1d_icgraph.svg" width="100%" height="300"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
 </div>
 
@@ -553,7 +563,15 @@ CommandHistory &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>opera
 <p>Bumped by every change to either stack (push, undo, redo, clear, truncation). </p>
 <p>Truer than the two depths, which a new command at the history limit leaves unchanged: the oldest command goes and the newest arrives. Callers that cache an answer computed from the history compare this instead of the sizes. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../de/d97/CommandHistory_8h_source.html#l00128">128</a> of file <a class="el" href="../../de/d97/CommandHistory_8h_source.html">CommandHistory.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../de/d97/CommandHistory_8h_source.html#l00129">129</a> of file <a class="el" href="../../de/d97/CommandHistory_8h_source.html">CommandHistory.h</a>.</p>
+
+<p class="reference">Referenced by <a class="el" href="../../d5/d24/AestraContentPresets_8cpp_source.html#l00077">AestraContent::wirePluginPresets()</a>.</p>
+<div id="dynsection-5" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-5-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-5-content" class="dyncontent" style="display:none;">
+<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../df/d31/classAestra_1_1Audio_1_1CommandHistory_ac0c429d4a7f5e6078bad1d006e743ff3_icgraph.svg" width="100%" height="300"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
+</div>
 
 </div>
 </div>
@@ -580,14 +598,14 @@ CommandHistory &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>opera
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="../../d7/d81/CommandHistory_8cpp_source.html#l00044">44</a> of file <a class="el" href="../../d7/d81/CommandHistory_8cpp_source.html">CommandHistory.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d7/d81/CommandHistory_8cpp_source.html#l00050">50</a> of file <a class="el" href="../../d7/d81/CommandHistory_8cpp_source.html">CommandHistory.cpp</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d8/de8/CommandParser_8cpp_source.html#l00191">Aestra::Audio::CommandParser::execute()</a>, and <a class="el" href="../../d2/db3/VersionsPanelWiring_8h_source.html#l00081">Aestra::wireBringOver()</a>.</p>
-<div id="dynsection-4" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-4-summary" class="dynsummary" style="display:block;">
+<p class="reference">Referenced by <a class="el" href="../../d8/de8/CommandParser_8cpp_source.html#l00193">Aestra::Audio::CommandParser::execute()</a>, <a class="el" href="../../d6/d18/ClipToolEdits_8h_source.html#l00159">Aestra::Audio::ClipTools::slipClip()</a>, and <a class="el" href="../../d2/db3/VersionsPanelWiring_8h_source.html#l00081">Aestra::wireBringOver()</a>.</p>
+<div id="dynsection-6" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-6-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-4-content" class="dyncontent" style="display:none;">
-<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../df/d31/classAestra_1_1Audio_1_1CommandHistory_a0494915f3f25d5561f652ef5fb4067e5_icgraph.svg" width="100%" height="398"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
+<div id="dynsection-6-content" class="dyncontent" style="display:none;">
+<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../df/d31/classAestra_1_1Audio_1_1CommandHistory_a0494915f3f25d5561f652ef5fb4067e5_icgraph.svg" width="100%" height="450"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
 </div>
 
 </div>
@@ -616,13 +634,13 @@ CommandHistory &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>opera
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>true when the command was recorded on the undo stack; false when it was refused (null, not undoable, or a deferred transaction is active). Callers must not report the operation as undoable unless this returns true. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="../../d7/d81/CommandHistory_8cpp_source.html#l00092">92</a> of file <a class="el" href="../../d7/d81/CommandHistory_8cpp_source.html">CommandHistory.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d7/d81/CommandHistory_8cpp_source.html#l00100">100</a> of file <a class="el" href="../../d7/d81/CommandHistory_8cpp_source.html">CommandHistory.cpp</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d7/dcb/SamplerEditHistory_8h_source.html#l00029">Aestra::SamplerEditHistory::commit()</a>, <a class="el" href="../../d8/de8/CommandParser_8cpp_source.html#l00191">Aestra::Audio::CommandParser::execute()</a>, <a class="el" href="../../dc/de2/ArsenalStepLanes_8h_source.html#l00194">Aestra::ArsenalStepLanes::release()</a>, and <a class="el" href="../../d5/d24/AestraContentPresets_8cpp_source.html#l00055">AestraContent::wirePluginPresets()</a>.</p>
-<div id="dynsection-5" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-5-summary" class="dynsummary" style="display:block;">
+<p class="reference">Referenced by <a class="el" href="../../d7/dcb/SamplerEditHistory_8h_source.html#l00029">Aestra::SamplerEditHistory::commit()</a>, <a class="el" href="../../d8/de8/CommandParser_8cpp_source.html#l00193">Aestra::Audio::CommandParser::execute()</a>, <a class="el" href="../../dc/de2/ArsenalStepLanes_8h_source.html#l00194">Aestra::ArsenalStepLanes::release()</a>, and <a class="el" href="../../d5/d24/AestraContentPresets_8cpp_source.html#l00077">AestraContent::wirePluginPresets()</a>.</p>
+<div id="dynsection-7" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-7-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-5-content" class="dyncontent" style="display:none;">
+<div id="dynsection-7-content" class="dyncontent" style="display:none;">
 <div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../df/d31/classAestra_1_1Audio_1_1CommandHistory_a3dc3b072f240d017cdf83e69175ffbc8_icgraph.svg" width="100%" height="498"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
 </div>
 
@@ -646,7 +664,7 @@ CommandHistory &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>opera
 <p>Perform redo. </p>
 <dl class="section return"><dt>Returns</dt><dd>true if successful, false if nothing to redo </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="../../d7/d81/CommandHistory_8cpp_source.html#l00318">318</a> of file <a class="el" href="../../d7/d81/CommandHistory_8cpp_source.html">CommandHistory.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d7/d81/CommandHistory_8cpp_source.html#l00329">329</a> of file <a class="el" href="../../d7/d81/CommandHistory_8cpp_source.html">CommandHistory.cpp</a>.</p>
 
 </div>
 </div>
@@ -667,13 +685,13 @@ CommandHistory &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>opera
 
 <p>Redo to a specific position in the redo stack. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d7/d81/CommandHistory_8cpp_source.html#l00509">509</a> of file <a class="el" href="../../d7/d81/CommandHistory_8cpp_source.html">CommandHistory.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d7/d81/CommandHistory_8cpp_source.html#l00522">522</a> of file <a class="el" href="../../d7/d81/CommandHistory_8cpp_source.html">CommandHistory.cpp</a>.</p>
 
 <p class="reference">Referenced by <a class="el" href="../../d2/db3/VersionsPanelWiring_8h_source.html#l00040">Aestra::goToVersionStep()</a>.</p>
-<div id="dynsection-6" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-6-summary" class="dynsummary" style="display:block;">
+<div id="dynsection-8" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-8-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-6-content" class="dyncontent" style="display:none;">
+<div id="dynsection-8-content" class="dyncontent" style="display:none;">
 <div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../df/d31/classAestra_1_1Audio_1_1CommandHistory_a5d86393420d5dea9702d64852b85580e_icgraph.svg" width="100%" height="300"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
 </div>
 
@@ -696,7 +714,7 @@ CommandHistory &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>opera
 
 <p>Rollback the active transaction without executing commands. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d7/d81/CommandHistory_8cpp_source.html#l00167">167</a> of file <a class="el" href="../../d7/d81/CommandHistory_8cpp_source.html">CommandHistory.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d7/d81/CommandHistory_8cpp_source.html#l00176">176</a> of file <a class="el" href="../../d7/d81/CommandHistory_8cpp_source.html">CommandHistory.cpp</a>.</p>
 
 </div>
 </div>
@@ -723,7 +741,7 @@ CommandHistory &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>opera
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="../../d7/d81/CommandHistory_8cpp_source.html#l00411">411</a> of file <a class="el" href="../../d7/d81/CommandHistory_8cpp_source.html">CommandHistory.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d7/d81/CommandHistory_8cpp_source.html#l00423">423</a> of file <a class="el" href="../../d7/d81/CommandHistory_8cpp_source.html">CommandHistory.cpp</a>.</p>
 
 </div>
 </div>
@@ -750,7 +768,37 @@ CommandHistory &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>opera
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="../../d7/d81/CommandHistory_8cpp_source.html#l00399">399</a> of file <a class="el" href="../../d7/d81/CommandHistory_8cpp_source.html">CommandHistory.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d7/d81/CommandHistory_8cpp_source.html#l00411">411</a> of file <a class="el" href="../../d7/d81/CommandHistory_8cpp_source.html">CommandHistory.cpp</a>.</p>
+
+</div>
+</div>
+<a id="a7b8c964507dd8f13a345d0098b63d419" name="a7b8c964507dd8f13a345d0098b63d419"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a7b8c964507dd8f13a345d0098b63d419">&#9670;&#160;</a></span>setOnBeforeChange()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void Aestra::Audio::CommandHistory::setOnBeforeChange </td>
+          <td>(</td>
+          <td class="paramtype">std::function&lt; void(bool stepping)&gt;</td>          <td class="paramname"><span class="paramname"><em>cb</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Called just before a step joins the history or an undo/redo runs, on the calling thread and off the locks. </p>
+<p>For an edit still in progress (a scroll on a plugin knob) to be recorded first, in the order it was made. <code class="param">stepping</code> is true for undo and redo. What it pushes does not call it again. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../de/d97/CommandHistory_8h_source.html#l00184">184</a> of file <a class="el" href="../../de/d97/CommandHistory_8h_source.html">CommandHistory.h</a>.</p>
 
 </div>
 </div>
@@ -772,7 +820,7 @@ CommandHistory &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>opera
 <p>Perform undo. </p>
 <dl class="section return"><dt>Returns</dt><dd>true if successful, false if nothing to undo </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="../../d7/d81/CommandHistory_8cpp_source.html#l00275">275</a> of file <a class="el" href="../../d7/d81/CommandHistory_8cpp_source.html">CommandHistory.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d7/d81/CommandHistory_8cpp_source.html#l00285">285</a> of file <a class="el" href="../../d7/d81/CommandHistory_8cpp_source.html">CommandHistory.cpp</a>.</p>
 
 </div>
 </div>
@@ -798,7 +846,7 @@ CommandHistory &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>opera
 <p>Pickable undo (SPEC-026): undo step <code class="param">index</code> of the undo stack (0 = oldest) and keep every step after it. </p>
 <p>If later steps touched what it touched, nothing changes and they are listed, unless <code class="param">withDependants</code>, which undoes them too (newest first). The undone steps leave the stack inside one new step ("Undid: ..."), so undoing that brings them back. A failed undo leaves everything as it was. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d7/d81/CommandHistory_8cpp_source.html#l00184">184</a> of file <a class="el" href="../../d7/d81/CommandHistory_8cpp_source.html">CommandHistory.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d7/d81/CommandHistory_8cpp_source.html#l00193">193</a> of file <a class="el" href="../../d7/d81/CommandHistory_8cpp_source.html">CommandHistory.cpp</a>.</p>
 
 </div>
 </div>
@@ -819,13 +867,13 @@ CommandHistory &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>opera
 
 <p>Undo to a specific position in the undo stack. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d7/d81/CommandHistory_8cpp_source.html#l00464">464</a> of file <a class="el" href="../../d7/d81/CommandHistory_8cpp_source.html">CommandHistory.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d7/d81/CommandHistory_8cpp_source.html#l00476">476</a> of file <a class="el" href="../../d7/d81/CommandHistory_8cpp_source.html">CommandHistory.cpp</a>.</p>
 
 <p class="reference">Referenced by <a class="el" href="../../d2/db3/VersionsPanelWiring_8h_source.html#l00040">Aestra::goToVersionStep()</a>.</p>
-<div id="dynsection-7" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-7-summary" class="dynsummary" style="display:block;">
+<div id="dynsection-9" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-9-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-7-content" class="dyncontent" style="display:none;">
+<div id="dynsection-9-content" class="dyncontent" style="display:none;">
 <div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../df/d31/classAestra_1_1Audio_1_1CommandHistory_aca57f8b3c7abb2b341320710dc7010eb_icgraph.svg" width="100%" height="300"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
 </div>
 

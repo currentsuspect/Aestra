@@ -1,0 +1,7 @@
+<map id="Aestra::Audio::TempoFollow::stretchAt" name="Aestra::Audio::TempoFollow::stretchAt">
+<area shape="rect" id="Node000001" title="How much faster than recorded a clip made at clipBpm plays in a song at songBpm. 1 when either is unk..." alt="" coords="450,5,651,50"/>
+<area shape="rect" id="Node000002" href="$de/d34/namespaceAestra_1_1Audio_1_1ClipTools.html#af8cddde69a39338959d2eb033df0243d" title="Work out a stretch: drag one end of clip to beat, the other end staying where it is." alt="" coords="228,5,402,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="432,28,403,30,403,25,437,28"/>
+<area shape="rect" id="Node000003" href="$de/d34/namespaceAestra_1_1Audio_1_1ClipTools.html#a06fbe695c202b729ac7153b0406bf2f5" title="Stretch an audio clip by one of its ends. False when nothing changed, or it is not audio." alt="" coords="5,5,180,50"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="210,28,180,30,180,25,215,27"/>
+</map>

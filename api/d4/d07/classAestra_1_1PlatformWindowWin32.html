@@ -127,6 +127,8 @@ Public Member Functions</h2></td></tr>
 <tr class="memdesc:a1eb15721b2db2b9e4753c47421e9883e"><td class="mdescLeft">&#160;</td><td class="mdescRight">Move the native window to a screen position.  <br /></td></tr>
 <tr class="memitem:a21e8af8b6ece6abffc6d5dfab21e06fa" id="r_a21e8af8b6ece6abffc6d5dfab21e06fa"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a21e8af8b6ece6abffc6d5dfab21e06fa">getPosition</a> (int &amp;x, int &amp;y) const override</td></tr>
 <tr class="memdesc:a21e8af8b6ece6abffc6d5dfab21e06fa"><td class="mdescLeft">&#160;</td><td class="mdescRight">Query the current window position.  <br /></td></tr>
+<tr class="memitem:ab31312ff28ae9e1df4a8da7df3f69096" id="r_ab31312ff28ae9e1df4a8da7df3f69096"><td class="memItemLeft" align="right" valign="top"><a class="el" href="../../d6/d07/structAestra_1_1WindowPlacement_1_1Rect.html">WindowPlacement::Rect</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ab31312ff28ae9e1df4a8da7df3f69096">usableScreenArea</a> (const <a class="el" href="../../d6/d07/structAestra_1_1WindowPlacement_1_1Rect.html">WindowPlacement::Rect</a> &amp;window) const override</td></tr>
+<tr class="memdesc:ab31312ff28ae9e1df4a8da7df3f69096"><td class="mdescLeft">&#160;</td><td class="mdescRight">The part of the screen nearest <code class="param">window</code> that windows may use (less a taskbar).  <br /></td></tr>
 <tr class="memitem:ab174f95fb75dd84772721fa839f0fd29" id="r_ab174f95fb75dd84772721fa839f0fd29"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ab174f95fb75dd84772721fa839f0fd29">show</a> () override</td></tr>
 <tr class="memdesc:ab174f95fb75dd84772721fa839f0fd29"><td class="mdescLeft">&#160;</td><td class="mdescRight">Show the window.  <br /></td></tr>
 <tr class="memitem:aeecea7e740e088aa136853eabaddf3e5" id="r_aeecea7e740e088aa136853eabaddf3e5"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aeecea7e740e088aa136853eabaddf3e5">hide</a> () override</td></tr>
@@ -157,6 +159,8 @@ Public Member Functions</h2></td></tr>
 <tr class="memdesc:a4d57302f5a34e2aa725e3466a68ab885"><td class="mdescLeft">&#160;</td><td class="mdescRight">Make this window's OpenGL context current on the calling thread.  <br /></td></tr>
 <tr class="memitem:aff6674a2be41ef95f74659512ba6db1b" id="r_aff6674a2be41ef95f74659512ba6db1b"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aff6674a2be41ef95f74659512ba6db1b">setVSync</a> (bool enabled) override</td></tr>
 <tr class="memdesc:aff6674a2be41ef95f74659512ba6db1b"><td class="mdescLeft">&#160;</td><td class="mdescRight">Enable or disable swap-interval synchronization.  <br /></td></tr>
+<tr class="memitem:abf3e492c2afed12e8ce821ecbfd053b2" id="r_abf3e492c2afed12e8ce821ecbfd053b2"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#abf3e492c2afed12e8ce821ecbfd053b2">refreshRate</a> () const override</td></tr>
+<tr class="memdesc:abf3e492c2afed12e8ce821ecbfd053b2"><td class="mdescLeft">&#160;</td><td class="mdescRight">How often the monitor the window is on shows a new picture, per second; 0 when it does not say.  <br /></td></tr>
 <tr class="memitem:ad9f44b6186bb2d439ce0a0af84c3b38e" id="r_ad9f44b6186bb2d439ce0a0af84c3b38e"><td class="memItemLeft" align="right" valign="top">void *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ad9f44b6186bb2d439ce0a0af84c3b38e">getNativeHandle</a> () const override</td></tr>
 <tr class="memdesc:ad9f44b6186bb2d439ce0a0af84c3b38e"><td class="mdescLeft">&#160;</td><td class="mdescRight">Retrieve the platform-specific window handle.  <br /></td></tr>
 <tr class="memitem:a99da346fff383ed4fd33c0d131c70c4a" id="r_a99da346fff383ed4fd33c0d131c70c4a"><td class="memItemLeft" align="right" valign="top">void *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a99da346fff383ed4fd33c0d131c70c4a">getNativeDisplayHandle</a> () const override</td></tr>
@@ -164,6 +168,10 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:a975cb3bb1b397b6fe3c8b2ae85cb029f" id="r_a975cb3bb1b397b6fe3c8b2ae85cb029f"><td class="memItemLeft" align="right" valign="top">float&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a975cb3bb1b397b6fe3c8b2ae85cb029f">getDPIScale</a> () const override</td></tr>
 <tr class="memdesc:a975cb3bb1b397b6fe3c8b2ae85cb029f"><td class="mdescLeft">&#160;</td><td class="mdescRight">Query the current DPI scale factor for the window.  <br /></td></tr>
 <tr class="memitem:a9860105b9daa3686d60af2904342629f" id="r_a9860105b9daa3686d60af2904342629f"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a9860105b9daa3686d60af2904342629f">setCursorVisible</a> (bool visible) override</td></tr>
+<tr class="memitem:a87a1477f144a8f7c3e771a9feddd48d2" id="r_a87a1477f144a8f7c3e771a9feddd48d2"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a87a1477f144a8f7c3e771a9feddd48d2">drawsCursorPictures</a> () const override</td></tr>
+<tr class="memdesc:a87a1477f144a8f7c3e771a9feddd48d2"><td class="mdescLeft">&#160;</td><td class="mdescRight">True when the system draws the pictures given to <a class="el" href="#a1113ba57f3ea61b49832945a9889eb66" title="The pointer&#39;s picture inside the window; nullptr: the system&#39;s own arrow.">setCursorPicture()</a>: the pointer then moves without a frame.  <br /></td></tr>
+<tr class="memitem:a1113ba57f3ea61b49832945a9889eb66" id="r_a1113ba57f3ea61b49832945a9889eb66"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a1113ba57f3ea61b49832945a9889eb66">setCursorPicture</a> (const <a class="el" href="../../d5/d1a/structAestra_1_1CursorPicture.html">CursorPicture</a> *picture) override</td></tr>
+<tr class="memdesc:a1113ba57f3ea61b49832945a9889eb66"><td class="mdescLeft">&#160;</td><td class="mdescRight">The pointer's picture inside the window; nullptr: the system's own arrow.  <br /></td></tr>
 <tr class="memitem:a3c094e1eee4631c0064154ece4eaea1b" id="r_a3c094e1eee4631c0064154ece4eaea1b"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a3c094e1eee4631c0064154ece4eaea1b">setCursorPosition</a> (int x, int y) override</td></tr>
 <tr class="memdesc:a3c094e1eee4631c0064154ece4eaea1b"><td class="mdescLeft">&#160;</td><td class="mdescRight">Warp the cursor to a WINDOW-RELATIVE position (client-area coords).  <br /></td></tr>
 <tr class="memitem:a15bdca7e1029027390e643f20041d36e" id="r_a15bdca7e1029027390e643f20041d36e"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a15bdca7e1029027390e643f20041d36e">cursorWarpIsSynchronous</a> () const override</td></tr>
@@ -193,18 +201,23 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:afb2c847785d349c8864455dc0d90cb70" id="r_afb2c847785d349c8864455dc0d90cb70"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#afb2c847785d349c8864455dc0d90cb70">setCloseCallback</a> (std::function&lt; void()&gt; callback) override</td></tr>
 <tr class="memdesc:afb2c847785d349c8864455dc0d90cb70"><td class="mdescLeft">&#160;</td><td class="mdescRight">Set the close-request callback.  <br /></td></tr>
 <tr class="memitem:a6c7674d4ae0342a627506f2e21a3446e" id="r_a6c7674d4ae0342a627506f2e21a3446e"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a6c7674d4ae0342a627506f2e21a3446e">setFocusCallback</a> (std::function&lt; void(bool)&gt; callback) override</td></tr>
+<tr class="memitem:a378e653c924c7a5ac7e1d7a7e7816519" id="r_a378e653c924c7a5ac7e1d7a7e7816519"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a378e653c924c7a5ac7e1d7a7e7816519">setFileDropCallback</a> (std::function&lt; void(const std::vector&lt; std::string &gt; &amp;, int, int)&gt; callback) override</td></tr>
 <tr class="memitem:a711a43251b0f47bf41b132f71b2ec505" id="r_a711a43251b0f47bf41b132f71b2ec505"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a711a43251b0f47bf41b132f71b2ec505">setDPIChangeCallback</a> (std::function&lt; void(float)&gt; callback) override</td></tr>
 <tr class="memitem:a02aa8e9acfb7614b6b19518a41d56272" id="r_a02aa8e9acfb7614b6b19518a41d56272"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a02aa8e9acfb7614b6b19518a41d56272">requestClose</a> () override</td></tr>
 <tr class="memdesc:a02aa8e9acfb7614b6b19518a41d56272"><td class="mdescLeft">&#160;</td><td class="mdescRight">Ask the windowing backend to close the window gracefully.  <br /></td></tr>
 <tr class="memitem:a7d6a1c534bf2e21a3574171bdde253ff" id="r_a7d6a1c534bf2e21a3574171bdde253ff"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a7d6a1c534bf2e21a3574171bdde253ff">requestFocus</a> () override</td></tr>
 <tr class="memdesc:a7d6a1c534bf2e21a3574171bdde253ff"><td class="mdescLeft">&#160;</td><td class="mdescRight">Request the window to be brought to front and gain focus.  <br /></td></tr>
 <tr class="inherit_header pub_methods_classAestra_1_1IPlatformWindow"><td colspan="2" onclick="javascript:dynsection.toggleInherit('pub_methods_classAestra_1_1IPlatformWindow')"><span class="dynarrow"><span class="arrowhead closed"></span></span>Public Member Functions inherited from <a class="el" href="../../d8/d57/classAestra_1_1IPlatformWindow.html">Aestra::IPlatformWindow</a></td></tr>
+<tr class="memitem:a59d18e44d48668df7f1b16f270dc93bb inherit pub_methods_classAestra_1_1IPlatformWindow" id="r_a59d18e44d48668df7f1b16f270dc93bb"><td class="memItemLeft" align="right" valign="top">virtual bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../d8/d57/classAestra_1_1IPlatformWindow.html#a59d18e44d48668df7f1b16f270dc93bb">presentsWithoutTearing</a> () const</td></tr>
+<tr class="memdesc:a59d18e44d48668df7f1b16f270dc93bb inherit pub_methods_classAestra_1_1IPlatformWindow"><td class="mdescLeft">&#160;</td><td class="mdescRight">True when the desktop shows whole pictures only, so presenting without vsync cannot tear.  <br /></td></tr>
 <tr class="memitem:ab6b3a6317f6ac3e70717892c481633d0 inherit pub_methods_classAestra_1_1IPlatformWindow" id="r_ab6b3a6317f6ac3e70717892c481633d0"><td class="memItemLeft" align="right" valign="top">virtual bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../d8/d57/classAestra_1_1IPlatformWindow.html#ab6b3a6317f6ac3e70717892c481633d0">placeChildWindow</a> (std::uintptr_t child, int x, int y, int width, int height, bool visible)</td></tr>
 <tr class="memdesc:ab6b3a6317f6ac3e70717892c481633d0 inherit pub_methods_classAestra_1_1IPlatformWindow"><td class="mdescLeft">&#160;</td><td class="mdescRight">Place a window another process made as a child of this one (a plugin's own editor).  <br /></td></tr>
 <tr class="memitem:a3b05fcf8d03284728b1b51c12ef92b53 inherit pub_methods_classAestra_1_1IPlatformWindow" id="r_a3b05fcf8d03284728b1b51c12ef92b53"><td class="memItemLeft" align="right" valign="top">virtual bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../d8/d57/classAestra_1_1IPlatformWindow.html#a3b05fcf8d03284728b1b51c12ef92b53">applyArrowCursorToSubtree</a> (std::uintptr_t child)</td></tr>
 <tr class="memdesc:a3b05fcf8d03284728b1b51c12ef92b53 inherit pub_methods_classAestra_1_1IPlatformWindow"><td class="mdescLeft">&#160;</td><td class="mdescRight">Give a child window and every window below it the arrow pointer (<a class="el" href="../../d8/d94/namespaceAestra.html" title="Main application class.">Aestra</a> hides the native one and draws its own, which a plugin's window covers).  <br /></td></tr>
 <tr class="memitem:a4812720a61cbbc3bb144faafd75e9617 inherit pub_methods_classAestra_1_1IPlatformWindow" id="r_a4812720a61cbbc3bb144faafd75e9617"><td class="memItemLeft" align="right" valign="top">virtual bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../d8/d57/classAestra_1_1IPlatformWindow.html#a4812720a61cbbc3bb144faafd75e9617">getChildWindowSize</a> (std::uintptr_t child, int &amp;width, int &amp;height) const</td></tr>
 <tr class="memdesc:a4812720a61cbbc3bb144faafd75e9617 inherit pub_methods_classAestra_1_1IPlatformWindow"><td class="mdescLeft">&#160;</td><td class="mdescRight">The child's current size in pixels: the plugin may resize its own window.  <br /></td></tr>
+<tr class="memitem:ae3acadebcd8f04cd25397065ac7ad845 inherit pub_methods_classAestra_1_1IPlatformWindow" id="r_ae3acadebcd8f04cd25397065ac7ad845"><td class="memItemLeft" align="right" valign="top">virtual bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../d8/d57/classAestra_1_1IPlatformWindow.html#ae3acadebcd8f04cd25397065ac7ad845">isRelativePointerLocked</a> () const</td></tr>
+<tr class="memdesc:ae3acadebcd8f04cd25397065ac7ad845 inherit pub_methods_classAestra_1_1IPlatformWindow"><td class="mdescLeft">&#160;</td><td class="mdescRight">True while this window is in native relative pointer mode (SDL relative lock on Linux): motion arrives as deltas, there is no absolute position and no warp echo to filter.  <br /></td></tr>
 <tr class="memitem:ac8b3a9006428cd4e99cc915bcd8ac8b3 inherit pub_methods_classAestra_1_1IPlatformWindow" id="r_ac8b3a9006428cd4e99cc915bcd8ac8b3"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../d8/d57/classAestra_1_1IPlatformWindow.html#ac8b3a9006428cd4e99cc915bcd8ac8b3">setMouseMoveCallback</a> (std::function&lt; void(int x, int y)&gt; callback)=0</td></tr>
 <tr class="memdesc:ac8b3a9006428cd4e99cc915bcd8ac8b3 inherit pub_methods_classAestra_1_1IPlatformWindow"><td class="mdescLeft">&#160;</td><td class="mdescRight">Set the mouse-move callback.  <br /></td></tr>
 <tr class="memitem:a020e1021062e75f7bec7cf274ea3cc88 inherit pub_methods_classAestra_1_1IPlatformWindow" id="r_a020e1021062e75f7bec7cf274ea3cc88"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../d8/d57/classAestra_1_1IPlatformWindow.html#a020e1021062e75f7bec7cf274ea3cc88">setMouseButtonCallback</a> (std::function&lt; void(MouseButton button, bool pressed, int x, int y)&gt; callback)=0</td></tr>
@@ -223,10 +236,12 @@ Public Member Functions</h2></td></tr>
 <tr class="memdesc:a00a7621cad26a23ea5635ac0ea79d3ee inherit pub_methods_classAestra_1_1IPlatformWindow"><td class="mdescLeft">&#160;</td><td class="mdescRight">Set the focus-change callback.  <br /></td></tr>
 <tr class="memitem:a2ed2a7280d4ddac4a4aa7fe391f4b33e inherit pub_methods_classAestra_1_1IPlatformWindow" id="r_a2ed2a7280d4ddac4a4aa7fe391f4b33e"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../d8/d57/classAestra_1_1IPlatformWindow.html#a2ed2a7280d4ddac4a4aa7fe391f4b33e">reclaimInputFocus</a> ()</td></tr>
 <tr class="memdesc:a2ed2a7280d4ddac4a4aa7fe391f4b33e inherit pub_methods_classAestra_1_1IPlatformWindow"><td class="mdescLeft">&#160;</td><td class="mdescRight">Take keyboard focus back when an embedded child window (a plugin editor) holds it.  <br /></td></tr>
-<tr class="memitem:a50fc94e1e6d3f91f440ed09f42c5da71 inherit pub_methods_classAestra_1_1IPlatformWindow" id="r_a50fc94e1e6d3f91f440ed09f42c5da71"><td class="memItemLeft" align="right" valign="top">virtual bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../d8/d57/classAestra_1_1IPlatformWindow.html#a50fc94e1e6d3f91f440ed09f42c5da71">queryPointer</a> (int &amp;x, int &amp;y, bool &amp;anyButtonDown) const</td></tr>
-<tr class="memdesc:a50fc94e1e6d3f91f440ed09f42c5da71 inherit pub_methods_classAestra_1_1IPlatformWindow"><td class="mdescLeft">&#160;</td><td class="mdescRight">Where the pointer is, in this window's client pixels, and whether any mouse button is down.  <br /></td></tr>
+<tr class="memitem:a0f0ca1a5416474d267324b0e0d8e192b inherit pub_methods_classAestra_1_1IPlatformWindow" id="r_a0f0ca1a5416474d267324b0e0d8e192b"><td class="memItemLeft" align="right" valign="top">virtual bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../d8/d57/classAestra_1_1IPlatformWindow.html#a0f0ca1a5416474d267324b0e0d8e192b">queryPointer</a> (int &amp;x, int &amp;y, bool &amp;anythingHeld) const</td></tr>
+<tr class="memdesc:a0f0ca1a5416474d267324b0e0d8e192b inherit pub_methods_classAestra_1_1IPlatformWindow"><td class="mdescLeft">&#160;</td><td class="mdescRight">Where the pointer is, in this window's client pixels, and whether any mouse button or key is held.  <br /></td></tr>
 <tr class="memitem:af86121bdc95dead21e03e84195242284 inherit pub_methods_classAestra_1_1IPlatformWindow" id="r_af86121bdc95dead21e03e84195242284"><td class="memItemLeft" align="right" valign="top">virtual bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../d8/d57/classAestra_1_1IPlatformWindow.html#af86121bdc95dead21e03e84195242284">inputFocusInsideChild</a> (std::uintptr_t child) const</td></tr>
 <tr class="memdesc:af86121bdc95dead21e03e84195242284 inherit pub_methods_classAestra_1_1IPlatformWindow"><td class="mdescLeft">&#160;</td><td class="mdescRight">True when <code class="param">child</code>, an embedded window (a plugin editor), or a window inside it holds keyboard focus.  <br /></td></tr>
+<tr class="memitem:a9b70a056fa296dc21a64e1511e211412 inherit pub_methods_classAestra_1_1IPlatformWindow" id="r_a9b70a056fa296dc21a64e1511e211412"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../d8/d57/classAestra_1_1IPlatformWindow.html#a9b70a056fa296dc21a64e1511e211412">setFileDropCallback</a> (std::function&lt; void(const std::vector&lt; std::string &gt; &amp;paths, int x, int y)&gt; callback)</td></tr>
+<tr class="memdesc:a9b70a056fa296dc21a64e1511e211412 inherit pub_methods_classAestra_1_1IPlatformWindow"><td class="mdescLeft">&#160;</td><td class="mdescRight">Files dropped on the window from another program: their UTF-8 paths, and where, in mouse coordinates.  <br /></td></tr>
 <tr class="memitem:aa0b2cc5a147efa6ee18cff11dccdcc52 inherit pub_methods_classAestra_1_1IPlatformWindow" id="r_aa0b2cc5a147efa6ee18cff11dccdcc52"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../d8/d57/classAestra_1_1IPlatformWindow.html#aa0b2cc5a147efa6ee18cff11dccdcc52">setDPIChangeCallback</a> (std::function&lt; void(float dpiScale)&gt; callback)=0</td></tr>
 <tr class="memdesc:aa0b2cc5a147efa6ee18cff11dccdcc52 inherit pub_methods_classAestra_1_1IPlatformWindow"><td class="mdescLeft">&#160;</td><td class="mdescRight">Set the DPI-change callback.  <br /></td></tr>
 </table><table class="memberdecls">
@@ -253,7 +268,7 @@ Static Public Member Functions</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l00026">26</a> of file <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html">PlatformWindowWin32.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l00029">29</a> of file <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html">PlatformWindowWin32.cpp</a>.</p>
 
 </div>
 </div>
@@ -280,7 +295,7 @@ Static Public Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l00034">34</a> of file <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html">PlatformWindowWin32.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l00037">37</a> of file <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html">PlatformWindowWin32.cpp</a>.</p>
 
 </div>
 </div>
@@ -312,11 +327,11 @@ Static Public Member Functions</h2></td></tr>
 
 <p>Implements <a class="el" href="../../d8/d57/classAestra_1_1IPlatformWindow.html#ad154060c6f5ac770eda9ebe695c630b0">Aestra::IPlatformWindow</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l00042">42</a> of file <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html">PlatformWindowWin32.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l00047">47</a> of file <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html">PlatformWindowWin32.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l00042">create()</a>, <a class="el" href="../../da/d7c/AestraPlatform_8h_source.html#l00031">Aestra::WindowDesc::decorated</a>, <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l00251">destroy()</a>, <a class="el" href="../../d9/d71/PlatformDPIWin32_8cpp_source.html#l00056">Aestra::PlatformDPI::getDPIScale()</a>, <a class="el" href="../../da/d7c/AestraPlatform_8h_source.html#l00023">Aestra::WindowDesc::height</a>, <a class="el" href="../../da/d7c/AestraPlatform_8h_source.html#l00029">Aestra::WindowDesc::resizable</a>, <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01093">setFullscreen()</a>, <a class="el" href="../../da/d7c/AestraPlatform_8h_source.html#l00035">Aestra::WindowDesc::startFullscreen</a>, <a class="el" href="../../da/d7c/AestraPlatform_8h_source.html#l00033">Aestra::WindowDesc::startMaximized</a>, <a class="el" href="../../da/d7c/AestraPlatform_8h_source.html#l00019">Aestra::WindowDesc::title</a>, <a class="el" href="../../da/d7c/AestraPlatform_8h_source.html#l00021">Aestra::WindowDesc::width</a>, <a class="el" href="../../da/d7c/AestraPlatform_8h_source.html#l00025">Aestra::WindowDesc::x</a>, and <a class="el" href="../../da/d7c/AestraPlatform_8h_source.html#l00027">Aestra::WindowDesc::y</a>.</p>
+<p class="reference">References <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l00047">create()</a>, <a class="el" href="../../da/d7c/AestraPlatform_8h_source.html#l00034">Aestra::WindowDesc::decorated</a>, <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l00257">destroy()</a>, <a class="el" href="../../d9/d71/PlatformDPIWin32_8cpp_source.html#l00056">Aestra::PlatformDPI::getDPIScale()</a>, <a class="el" href="../../da/d7c/AestraPlatform_8h_source.html#l00026">Aestra::WindowDesc::height</a>, <a class="el" href="../../da/d7c/AestraPlatform_8h_source.html#l00032">Aestra::WindowDesc::resizable</a>, <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01213">setFullscreen()</a>, <a class="el" href="../../da/d7c/AestraPlatform_8h_source.html#l00038">Aestra::WindowDesc::startFullscreen</a>, <a class="el" href="../../da/d7c/AestraPlatform_8h_source.html#l00036">Aestra::WindowDesc::startMaximized</a>, <a class="el" href="../../da/d7c/AestraPlatform_8h_source.html#l00022">Aestra::WindowDesc::title</a>, <a class="el" href="../../da/d7c/AestraPlatform_8h_source.html#l00024">Aestra::WindowDesc::width</a>, <a class="el" href="../../da/d7c/AestraPlatform_8h_source.html#l00028">Aestra::WindowDesc::x</a>, and <a class="el" href="../../da/d7c/AestraPlatform_8h_source.html#l00030">Aestra::WindowDesc::y</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l00042">create()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l00047">create()</a>.</p>
 <div id="dynsection-2" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-2-summary" class="dynsummary" style="display:block;">
 </div>
@@ -359,11 +374,11 @@ Static Public Member Functions</h2></td></tr>
 
 <p>Implements <a class="el" href="../../d8/d57/classAestra_1_1IPlatformWindow.html#a16e2e2ef6fe93a693a6099c217082026">Aestra::IPlatformWindow</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l00369">369</a> of file <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html">PlatformWindowWin32.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l00375">375</a> of file <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html">PlatformWindowWin32.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l00369">createGLContext()</a>.</p>
+<p class="reference">References <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l00375">createGLContext()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l00369">createGLContext()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l00375">createGLContext()</a>.</p>
 <div id="dynsection-4" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-4-summary" class="dynsummary" style="display:block;">
 </div>
@@ -407,7 +422,7 @@ Static Public Member Functions</h2></td></tr>
 
 <p>Reimplemented from <a class="el" href="../../d8/d57/classAestra_1_1IPlatformWindow.html#a523c5025890b626f72533859362290d3">Aestra::IPlatformWindow</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../dc/df3/PlatformWindowWin32_8h_source.html#l00058">58</a> of file <a class="el" href="../../dc/df3/PlatformWindowWin32_8h_source.html">PlatformWindowWin32.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/df3/PlatformWindowWin32_8h_source.html#l00062">62</a> of file <a class="el" href="../../dc/df3/PlatformWindowWin32_8h_source.html">PlatformWindowWin32.h</a>.</p>
 
 </div>
 </div>
@@ -438,11 +453,11 @@ Static Public Member Functions</h2></td></tr>
 
 <p>Implements <a class="el" href="../../d8/d57/classAestra_1_1IPlatformWindow.html#a4f20fee351f55295bf1b528abeb44b9f">Aestra::IPlatformWindow</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l00251">251</a> of file <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html">PlatformWindowWin32.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l00257">257</a> of file <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html">PlatformWindowWin32.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l00251">destroy()</a>.</p>
+<p class="reference">References <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l00257">destroy()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l00042">create()</a>, and <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l00251">destroy()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l00047">create()</a>, and <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l00257">destroy()</a>.</p>
 <div id="dynsection-6" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-6-summary" class="dynsummary" style="display:block;">
 </div>
@@ -455,6 +470,37 @@ Static Public Member Functions</h2></td></tr>
 <div id="dynsection-7-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d4/d07/classAestra_1_1PlatformWindowWin32_aad507a540f4b51f0d8074a2fe9276397_icgraph.svg" width="500" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
+
+</div>
+</div>
+<a id="a87a1477f144a8f7c3e771a9feddd48d2" name="a87a1477f144a8f7c3e771a9feddd48d2"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a87a1477f144a8f7c3e771a9feddd48d2">&#9670;&#160;</a></span>drawsCursorPictures()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool Aestra::PlatformWindowWin32::drawsCursorPictures </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel override">override</span><span class="mlabel virtual">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>True when the system draws the pictures given to <a class="el" href="#a1113ba57f3ea61b49832945a9889eb66" title="The pointer&#39;s picture inside the window; nullptr: the system&#39;s own arrow.">setCursorPicture()</a>: the pointer then moves without a frame. </p>
+
+<p>Reimplemented from <a class="el" href="../../d8/d57/classAestra_1_1IPlatformWindow.html#a5be725d64845088116a659e18b8711ed">Aestra::IPlatformWindow</a>.</p>
+
+<p class="definition">Definition at line <a class="el" href="../../dc/df3/PlatformWindowWin32_8h_source.html#l00057">57</a> of file <a class="el" href="../../dc/df3/PlatformWindowWin32_8h_source.html">PlatformWindowWin32.h</a>.</p>
 
 </div>
 </div>
@@ -485,7 +531,7 @@ Static Public Member Functions</h2></td></tr>
 
 <p>Implements <a class="el" href="../../d8/d57/classAestra_1_1IPlatformWindow.html#aa566ce598e933ac15302a59134e514d0">Aestra::IPlatformWindow</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../dc/df3/PlatformWindowWin32_8h_source.html#l00066">66</a> of file <a class="el" href="../../dc/df3/PlatformWindowWin32_8h_source.html">PlatformWindowWin32.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/df3/PlatformWindowWin32_8h_source.html#l00070">70</a> of file <a class="el" href="../../dc/df3/PlatformWindowWin32_8h_source.html">PlatformWindowWin32.h</a>.</p>
 
 </div>
 </div>
@@ -520,11 +566,11 @@ Static Public Member Functions</h2></td></tr>
 
 <p>Implements <a class="el" href="../../d8/d57/classAestra_1_1IPlatformWindow.html#aaa376b4b95be5d970b06702eabc24fc8">Aestra::IPlatformWindow</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01016">1016</a> of file <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html">PlatformWindowWin32.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01136">1136</a> of file <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html">PlatformWindowWin32.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01016">getCursorPosition()</a>.</p>
+<p class="reference">References <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01136">getCursorPosition()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01016">getCursorPosition()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01136">getCursorPosition()</a>.</p>
 <div id="dynsection-8" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-8-summary" class="dynsummary" style="display:block;">
 </div>
@@ -567,7 +613,7 @@ Static Public Member Functions</h2></td></tr>
 
 <p>Implements <a class="el" href="../../d8/d57/classAestra_1_1IPlatformWindow.html#afa74d78fa1bcd6503de7dc5add4a8524">Aestra::IPlatformWindow</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../dc/df3/PlatformWindowWin32_8h_source.html#l00052">52</a> of file <a class="el" href="../../dc/df3/PlatformWindowWin32_8h_source.html">PlatformWindowWin32.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/df3/PlatformWindowWin32_8h_source.html#l00054">54</a> of file <a class="el" href="../../dc/df3/PlatformWindowWin32_8h_source.html">PlatformWindowWin32.h</a>.</p>
 
 </div>
 </div>
@@ -598,7 +644,7 @@ Static Public Member Functions</h2></td></tr>
 
 <p>Implements <a class="el" href="../../d8/d57/classAestra_1_1IPlatformWindow.html#a2b69b9faf425c74f75b018271b3fc341">Aestra::IPlatformWindow</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../dc/df3/PlatformWindowWin32_8h_source.html#l00050">50</a> of file <a class="el" href="../../dc/df3/PlatformWindowWin32_8h_source.html">PlatformWindowWin32.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/df3/PlatformWindowWin32_8h_source.html#l00052">52</a> of file <a class="el" href="../../dc/df3/PlatformWindowWin32_8h_source.html">PlatformWindowWin32.h</a>.</p>
 
 </div>
 </div>
@@ -629,7 +675,7 @@ Static Public Member Functions</h2></td></tr>
 
 <p>Implements <a class="el" href="../../d8/d57/classAestra_1_1IPlatformWindow.html#a6c6726c7a4ff1f75db654ce37af96549">Aestra::IPlatformWindow</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../dc/df3/PlatformWindowWin32_8h_source.html#l00049">49</a> of file <a class="el" href="../../dc/df3/PlatformWindowWin32_8h_source.html">PlatformWindowWin32.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/df3/PlatformWindowWin32_8h_source.html#l00051">51</a> of file <a class="el" href="../../dc/df3/PlatformWindowWin32_8h_source.html">PlatformWindowWin32.h</a>.</p>
 
 </div>
 </div>
@@ -664,11 +710,11 @@ Static Public Member Functions</h2></td></tr>
 
 <p>Implements <a class="el" href="../../d8/d57/classAestra_1_1IPlatformWindow.html#a2d5d7b60eee7f5fe82355263b6fc5ea1">Aestra::IPlatformWindow</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l00970">970</a> of file <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html">PlatformWindowWin32.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01090">1090</a> of file <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html">PlatformWindowWin32.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l00970">getPosition()</a>.</p>
+<p class="reference">References <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01090">getPosition()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l00970">getPosition()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01090">getPosition()</a>.</p>
 <div id="dynsection-10" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-10-summary" class="dynsummary" style="display:block;">
 </div>
@@ -728,11 +774,11 @@ Static Public Member Functions</h2></td></tr>
 
 <p>Implements <a class="el" href="../../d8/d57/classAestra_1_1IPlatformWindow.html#a4a4d2753a8f7021fb085bd6520c5bf7d">Aestra::IPlatformWindow</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01066">1066</a> of file <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html">PlatformWindowWin32.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01186">1186</a> of file <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html">PlatformWindowWin32.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01066">getRestoreBounds()</a>.</p>
+<p class="reference">References <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01186">getRestoreBounds()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01066">getRestoreBounds()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01186">getRestoreBounds()</a>.</p>
 <div id="dynsection-12" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-12-summary" class="dynsummary" style="display:block;">
 </div>
@@ -779,11 +825,11 @@ Static Public Member Functions</h2></td></tr>
 
 <p>Implements <a class="el" href="../../d8/d57/classAestra_1_1IPlatformWindow.html#adf98becbd3d5ca56cfb2b89b21dcc4af">Aestra::IPlatformWindow</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l00961">961</a> of file <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html">PlatformWindowWin32.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01068">1068</a> of file <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html">PlatformWindowWin32.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l00961">getSize()</a>.</p>
+<p class="reference">References <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01068">getSize()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l00961">getSize()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01068">getSize()</a>.</p>
 <div id="dynsection-14" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-14-summary" class="dynsummary" style="display:block;">
 </div>
@@ -826,11 +872,11 @@ Static Public Member Functions</h2></td></tr>
 
 <p>Implements <a class="el" href="../../d8/d57/classAestra_1_1IPlatformWindow.html#a92cc5acf88c25672f7525432f60a2fd2">Aestra::IPlatformWindow</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01035">1035</a> of file <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html">PlatformWindowWin32.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01155">1155</a> of file <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html">PlatformWindowWin32.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01035">hide()</a>.</p>
+<p class="reference">References <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01155">hide()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01035">hide()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01155">hide()</a>.</p>
 <div id="dynsection-16" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-16-summary" class="dynsummary" style="display:block;">
 </div>
@@ -873,7 +919,7 @@ Static Public Member Functions</h2></td></tr>
 
 <p>Implements <a class="el" href="../../d8/d57/classAestra_1_1IPlatformWindow.html#ac2937533359c3bfb6385c6b546c727e5">Aestra::IPlatformWindow</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../dc/df3/PlatformWindowWin32_8h_source.html#l00043">43</a> of file <a class="el" href="../../dc/df3/PlatformWindowWin32_8h_source.html">PlatformWindowWin32.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/df3/PlatformWindowWin32_8h_source.html#l00044">44</a> of file <a class="el" href="../../dc/df3/PlatformWindowWin32_8h_source.html">PlatformWindowWin32.h</a>.</p>
 
 </div>
 </div>
@@ -904,11 +950,11 @@ Static Public Member Functions</h2></td></tr>
 
 <p>Implements <a class="el" href="../../d8/d57/classAestra_1_1IPlatformWindow.html#a8f46b89456e30ea2fa174367c48b8fb7">Aestra::IPlatformWindow</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01043">1043</a> of file <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html">PlatformWindowWin32.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01163">1163</a> of file <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html">PlatformWindowWin32.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01043">isMapped()</a>, <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01085">isMinimized()</a>, and <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01039">isVisible()</a>.</p>
+<p class="reference">References <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01163">isMapped()</a>, <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01205">isMinimized()</a>, and <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01159">isVisible()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01043">isMapped()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01163">isMapped()</a>.</p>
 <div id="dynsection-18" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-18-summary" class="dynsummary" style="display:block;">
 </div>
@@ -951,11 +997,11 @@ Static Public Member Functions</h2></td></tr>
 
 <p>Implements <a class="el" href="../../d8/d57/classAestra_1_1IPlatformWindow.html#a9f36401618b84f6c40ded7f55beb6809">Aestra::IPlatformWindow</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01059">1059</a> of file <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html">PlatformWindowWin32.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01179">1179</a> of file <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html">PlatformWindowWin32.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01059">isMaximized()</a>.</p>
+<p class="reference">References <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01179">isMaximized()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01059">isMaximized()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01179">isMaximized()</a>.</p>
 <div id="dynsection-20" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-20-summary" class="dynsummary" style="display:block;">
 </div>
@@ -998,11 +1044,11 @@ Static Public Member Functions</h2></td></tr>
 
 <p>Implements <a class="el" href="../../d8/d57/classAestra_1_1IPlatformWindow.html#ab9f7131c269d1fc8124bc7a0456b4819">Aestra::IPlatformWindow</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01085">1085</a> of file <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html">PlatformWindowWin32.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01205">1205</a> of file <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html">PlatformWindowWin32.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01085">isMinimized()</a>.</p>
+<p class="reference">References <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01205">isMinimized()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01043">isMapped()</a>, and <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01085">isMinimized()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01163">isMapped()</a>, and <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01205">isMinimized()</a>.</p>
 <div id="dynsection-22" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-22-summary" class="dynsummary" style="display:block;">
 </div>
@@ -1076,11 +1122,11 @@ Static Public Member Functions</h2></td></tr>
 
 <p>Implements <a class="el" href="../../d8/d57/classAestra_1_1IPlatformWindow.html#a20b9744f088c4f965d49c0691bbea23e">Aestra::IPlatformWindow</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01039">1039</a> of file <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html">PlatformWindowWin32.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01159">1159</a> of file <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html">PlatformWindowWin32.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01039">isVisible()</a>.</p>
+<p class="reference">References <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01159">isVisible()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01043">isMapped()</a>, and <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01039">isVisible()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01163">isMapped()</a>, and <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01159">isVisible()</a>.</p>
 <div id="dynsection-24" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-24-summary" class="dynsummary" style="display:block;">
 </div>
@@ -1123,11 +1169,11 @@ Static Public Member Functions</h2></td></tr>
 
 <p>Implements <a class="el" href="../../d8/d57/classAestra_1_1IPlatformWindow.html#ac97edf6fe4116822ae0196ac90bde899">Aestra::IPlatformWindow</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l00452">452</a> of file <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html">PlatformWindowWin32.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l00458">458</a> of file <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html">PlatformWindowWin32.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l00452">makeContextCurrent()</a>.</p>
+<p class="reference">References <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l00458">makeContextCurrent()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l00452">makeContextCurrent()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l00458">makeContextCurrent()</a>.</p>
 <div id="dynsection-26" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-26-summary" class="dynsummary" style="display:block;">
 </div>
@@ -1170,11 +1216,11 @@ Static Public Member Functions</h2></td></tr>
 
 <p>Implements <a class="el" href="../../d8/d57/classAestra_1_1IPlatformWindow.html#aa18ba33f7853a7228fc070efe37dc5bc">Aestra::IPlatformWindow</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01051">1051</a> of file <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html">PlatformWindowWin32.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01171">1171</a> of file <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html">PlatformWindowWin32.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01051">maximize()</a>.</p>
+<p class="reference">References <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01171">maximize()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01051">maximize()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01171">maximize()</a>.</p>
 <div id="dynsection-28" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-28-summary" class="dynsummary" style="display:block;">
 </div>
@@ -1217,11 +1263,11 @@ Static Public Member Functions</h2></td></tr>
 
 <p>Implements <a class="el" href="../../d8/d57/classAestra_1_1IPlatformWindow.html#a74099a19a3ce9b3be6ec8011b81e1f21">Aestra::IPlatformWindow</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01047">1047</a> of file <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html">PlatformWindowWin32.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01167">1167</a> of file <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html">PlatformWindowWin32.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01047">minimize()</a>.</p>
+<p class="reference">References <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01167">minimize()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01047">minimize()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01167">minimize()</a>.</p>
 <div id="dynsection-30" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-30-summary" class="dynsummary" style="display:block;">
 </div>
@@ -1265,11 +1311,11 @@ Static Public Member Functions</h2></td></tr>
 
 <p>Implements <a class="el" href="../../d8/d57/classAestra_1_1IPlatformWindow.html#a71801af351054f4f9a9a3d09e5e203e3">Aestra::IPlatformWindow</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l00510">510</a> of file <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html">PlatformWindowWin32.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l00590">590</a> of file <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html">PlatformWindowWin32.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l00510">pollEvents()</a>.</p>
+<p class="reference">References <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l00590">pollEvents()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l00510">pollEvents()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l00590">pollEvents()</a>.</p>
 <div id="dynsection-32" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-32-summary" class="dynsummary" style="display:block;">
 </div>
@@ -1281,6 +1327,53 @@ Static Public Member Functions</h2></td></tr>
 </div>
 <div id="dynsection-33-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d4/d07/classAestra_1_1PlatformWindowWin32_a24207915abcb30db0379b7eaa02a1766_icgraph.svg" width="231" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
+
+</div>
+</div>
+<a id="abf3e492c2afed12e8ce821ecbfd053b2" name="abf3e492c2afed12e8ce821ecbfd053b2"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#abf3e492c2afed12e8ce821ecbfd053b2">&#9670;&#160;</a></span>refreshRate()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">int Aestra::PlatformWindowWin32::refreshRate </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel override">override</span><span class="mlabel virtual">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>How often the monitor the window is on shows a new picture, per second; 0 when it does not say. </p>
+
+<p>Reimplemented from <a class="el" href="../../d8/d57/classAestra_1_1IPlatformWindow.html#a5faf328f461e182847211e512d25b7b1">Aestra::IPlatformWindow</a>.</p>
+
+<p class="definition">Definition at line <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l00475">475</a> of file <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html">PlatformWindowWin32.cpp</a>.</p>
+
+<p class="reference">References <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l00475">refreshRate()</a>.</p>
+
+<p class="reference">Referenced by <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l00475">refreshRate()</a>.</p>
+<div id="dynsection-34" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-34-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-34-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d4/d07/classAestra_1_1PlatformWindowWin32_abf3e492c2afed12e8ce821ecbfd053b2_cgraph.svg" width="231" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
+<div id="dynsection-35" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-35-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-35-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d4/d07/classAestra_1_1PlatformWindowWin32_abf3e492c2afed12e8ce821ecbfd053b2_icgraph.svg" width="231" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
 </div>
@@ -1312,21 +1405,21 @@ Static Public Member Functions</h2></td></tr>
 
 <p>Implements <a class="el" href="../../d8/d57/classAestra_1_1IPlatformWindow.html#a6058215da8ead301b9fb6c627c18ee73">Aestra::IPlatformWindow</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01138">1138</a> of file <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html">PlatformWindowWin32.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01258">1258</a> of file <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html">PlatformWindowWin32.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01138">requestClose()</a>.</p>
+<p class="reference">References <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01258">requestClose()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01138">requestClose()</a>.</p>
-<div id="dynsection-34" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-34-summary" class="dynsummary" style="display:block;">
+<p class="reference">Referenced by <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01258">requestClose()</a>.</p>
+<div id="dynsection-36" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-36-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-34-content" class="dyncontent" style="display:none;">
+<div id="dynsection-36-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d4/d07/classAestra_1_1PlatformWindowWin32_a02aa8e9acfb7614b6b19518a41d56272_cgraph.svg" width="231" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
-<div id="dynsection-35" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-35-summary" class="dynsummary" style="display:block;">
+<div id="dynsection-37" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-37-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-35-content" class="dyncontent" style="display:none;">
+<div id="dynsection-37-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d4/d07/classAestra_1_1PlatformWindowWin32_a02aa8e9acfb7614b6b19518a41d56272_icgraph.svg" width="231" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
@@ -1359,21 +1452,21 @@ Static Public Member Functions</h2></td></tr>
 
 <p>Implements <a class="el" href="../../d8/d57/classAestra_1_1IPlatformWindow.html#a95938ea9fb3aefe9c2b79b0b9aef763a">Aestra::IPlatformWindow</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01144">1144</a> of file <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html">PlatformWindowWin32.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01264">1264</a> of file <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html">PlatformWindowWin32.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01144">requestFocus()</a>.</p>
+<p class="reference">References <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01264">requestFocus()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01144">requestFocus()</a>.</p>
-<div id="dynsection-36" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-36-summary" class="dynsummary" style="display:block;">
+<p class="reference">Referenced by <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01264">requestFocus()</a>.</p>
+<div id="dynsection-38" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-38-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-36-content" class="dyncontent" style="display:none;">
+<div id="dynsection-38-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d4/d07/classAestra_1_1PlatformWindowWin32_a7d6a1c534bf2e21a3574171bdde253ff_cgraph.svg" width="231" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
-<div id="dynsection-37" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-37-summary" class="dynsummary" style="display:block;">
+<div id="dynsection-39" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-39-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-37-content" class="dyncontent" style="display:none;">
+<div id="dynsection-39-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d4/d07/classAestra_1_1PlatformWindowWin32_a7d6a1c534bf2e21a3574171bdde253ff_icgraph.svg" width="231" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
@@ -1406,21 +1499,21 @@ Static Public Member Functions</h2></td></tr>
 
 <p>Implements <a class="el" href="../../d8/d57/classAestra_1_1IPlatformWindow.html#aec9be98a64f1f0703b39000cf9e8e66b">Aestra::IPlatformWindow</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01055">1055</a> of file <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html">PlatformWindowWin32.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01175">1175</a> of file <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html">PlatformWindowWin32.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01055">restore()</a>.</p>
+<p class="reference">References <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01175">restore()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01055">restore()</a>.</p>
-<div id="dynsection-38" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-38-summary" class="dynsummary" style="display:block;">
+<p class="reference">Referenced by <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01175">restore()</a>.</p>
+<div id="dynsection-40" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-40-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-38-content" class="dyncontent" style="display:none;">
+<div id="dynsection-40-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d4/d07/classAestra_1_1PlatformWindowWin32_a75a085836dabe047a834183c4aef76e6_cgraph.svg" width="231" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
-<div id="dynsection-39" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-39-summary" class="dynsummary" style="display:block;">
+<div id="dynsection-41" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-41-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-39-content" class="dyncontent" style="display:none;">
+<div id="dynsection-41-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d4/d07/classAestra_1_1PlatformWindowWin32_a75a085836dabe047a834183c4aef76e6_icgraph.svg" width="231" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
@@ -1449,7 +1542,7 @@ Static Public Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dc/df3/PlatformWindowWin32_8h_source.html#l00079">79</a> of file <a class="el" href="../../dc/df3/PlatformWindowWin32_8h_source.html">PlatformWindowWin32.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/df3/PlatformWindowWin32_8h_source.html#l00083">83</a> of file <a class="el" href="../../dc/df3/PlatformWindowWin32_8h_source.html">PlatformWindowWin32.h</a>.</p>
 
 </div>
 </div>
@@ -1480,7 +1573,7 @@ Static Public Member Functions</h2></td></tr>
 
 <p>Implements <a class="el" href="../../d8/d57/classAestra_1_1IPlatformWindow.html#af2c01e9f401251727b1df9c997ed4c84">Aestra::IPlatformWindow</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../dc/df3/PlatformWindowWin32_8h_source.html#l00081">81</a> of file <a class="el" href="../../dc/df3/PlatformWindowWin32_8h_source.html">PlatformWindowWin32.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/df3/PlatformWindowWin32_8h_source.html#l00085">85</a> of file <a class="el" href="../../dc/df3/PlatformWindowWin32_8h_source.html">PlatformWindowWin32.h</a>.</p>
 
 </div>
 </div>
@@ -1511,21 +1604,21 @@ Static Public Member Functions</h2></td></tr>
 
 <p>Reimplemented from <a class="el" href="../../d8/d57/classAestra_1_1IPlatformWindow.html#a0f2458341fc4abc222de4538c7159367">Aestra::IPlatformWindow</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01000">1000</a> of file <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html">PlatformWindowWin32.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01120">1120</a> of file <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html">PlatformWindowWin32.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01000">setCursorClip()</a>.</p>
+<p class="reference">References <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01120">setCursorClip()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01000">setCursorClip()</a>.</p>
-<div id="dynsection-40" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-40-summary" class="dynsummary" style="display:block;">
+<p class="reference">Referenced by <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01120">setCursorClip()</a>.</p>
+<div id="dynsection-42" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-42-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-40-content" class="dyncontent" style="display:none;">
+<div id="dynsection-42-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d4/d07/classAestra_1_1PlatformWindowWin32_a273ed08d55ed216e066351cd7ac3e708_cgraph.svg" width="231" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
-<div id="dynsection-41" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-41-summary" class="dynsummary" style="display:block;">
+<div id="dynsection-43" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-43-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-41-content" class="dyncontent" style="display:none;">
+<div id="dynsection-43-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d4/d07/classAestra_1_1PlatformWindowWin32_a273ed08d55ed216e066351cd7ac3e708_icgraph.svg" width="231" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
@@ -1573,22 +1666,75 @@ Static Public Member Functions</h2></td></tr>
 
 <p>Reimplemented from <a class="el" href="../../d8/d57/classAestra_1_1IPlatformWindow.html#a3be1253c4ace73c5c6d10b637e99dd9a">Aestra::IPlatformWindow</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l00989">989</a> of file <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html">PlatformWindowWin32.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01109">1109</a> of file <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html">PlatformWindowWin32.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l00989">setCursorClipRect()</a>.</p>
+<p class="reference">References <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01109">setCursorClipRect()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l00989">setCursorClipRect()</a>.</p>
-<div id="dynsection-42" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-42-summary" class="dynsummary" style="display:block;">
+<p class="reference">Referenced by <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01109">setCursorClipRect()</a>.</p>
+<div id="dynsection-44" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-44-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-42-content" class="dyncontent" style="display:none;">
+<div id="dynsection-44-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d4/d07/classAestra_1_1PlatformWindowWin32_ae2fee9aa3a8314fc5dbfd9f19de5fe1b_cgraph.svg" width="231" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
-<div id="dynsection-43" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-43-summary" class="dynsummary" style="display:block;">
+<div id="dynsection-45" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-45-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-43-content" class="dyncontent" style="display:none;">
+<div id="dynsection-45-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d4/d07/classAestra_1_1PlatformWindowWin32_ae2fee9aa3a8314fc5dbfd9f19de5fe1b_icgraph.svg" width="231" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
+
+</div>
+</div>
+<a id="a1113ba57f3ea61b49832945a9889eb66" name="a1113ba57f3ea61b49832945a9889eb66"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a1113ba57f3ea61b49832945a9889eb66">&#9670;&#160;</a></span>setCursorPicture()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void Aestra::PlatformWindowWin32::setCursorPicture </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="../../d5/d1a/structAestra_1_1CursorPicture.html">CursorPicture</a> *</td>          <td class="paramname"><span class="paramname"><em>picture</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel override">override</span><span class="mlabel virtual">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>The pointer's picture inside the window; nullptr: the system's own arrow. </p>
+<p>Cheap when it did not change. </p><dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">picture</td><td>must live as long as the window: its address is what it is remembered by. </td></tr>
+  </table>
+  </dd>
+</dl>
+
+<p>Reimplemented from <a class="el" href="../../d8/d57/classAestra_1_1IPlatformWindow.html#a69136155ec16cdab1561feeb97c96994">Aestra::IPlatformWindow</a>.</p>
+
+<p class="definition">Definition at line <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l00531">531</a> of file <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html">PlatformWindowWin32.cpp</a>.</p>
+
+<p class="reference">References <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l00531">setCursorPicture()</a>.</p>
+
+<p class="reference">Referenced by <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l00531">setCursorPicture()</a>.</p>
+<div id="dynsection-46" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-46-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-46-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d4/d07/classAestra_1_1PlatformWindowWin32_a1113ba57f3ea61b49832945a9889eb66_cgraph.svg" width="231" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
+<div id="dynsection-47" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-47-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-47-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d4/d07/classAestra_1_1PlatformWindowWin32_a1113ba57f3ea61b49832945a9889eb66_icgraph.svg" width="231" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
 </div>
@@ -1625,21 +1771,21 @@ Static Public Member Functions</h2></td></tr>
 
 <p>Implements <a class="el" href="../../d8/d57/classAestra_1_1IPlatformWindow.html#a173bc676a65716efaa1e606160bcb707">Aestra::IPlatformWindow</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l00977">977</a> of file <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html">PlatformWindowWin32.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01097">1097</a> of file <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html">PlatformWindowWin32.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l00977">setCursorPosition()</a>.</p>
+<p class="reference">References <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01097">setCursorPosition()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l00977">setCursorPosition()</a>.</p>
-<div id="dynsection-44" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-44-summary" class="dynsummary" style="display:block;">
+<p class="reference">Referenced by <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01097">setCursorPosition()</a>.</p>
+<div id="dynsection-48" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-48-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-44-content" class="dyncontent" style="display:none;">
+<div id="dynsection-48-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d4/d07/classAestra_1_1PlatformWindowWin32_a3c094e1eee4631c0064154ece4eaea1b_cgraph.svg" width="231" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
-<div id="dynsection-45" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-45-summary" class="dynsummary" style="display:block;">
+<div id="dynsection-49" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-49-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-45-content" class="dyncontent" style="display:none;">
+<div id="dynsection-49-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d4/d07/classAestra_1_1PlatformWindowWin32_a3c094e1eee4631c0064154ece4eaea1b_icgraph.svg" width="231" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
@@ -1670,7 +1816,7 @@ Static Public Member Functions</h2></td></tr>
 
 <p>Implements <a class="el" href="../../d8/d57/classAestra_1_1IPlatformWindow.html">Aestra::IPlatformWindow</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l00469">469</a> of file <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html">PlatformWindowWin32.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l00549">549</a> of file <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html">PlatformWindowWin32.cpp</a>.</p>
 
 </div>
 </div>
@@ -1697,7 +1843,34 @@ Static Public Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dc/df3/PlatformWindowWin32_8h_source.html#l00083">83</a> of file <a class="el" href="../../dc/df3/PlatformWindowWin32_8h_source.html">PlatformWindowWin32.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/df3/PlatformWindowWin32_8h_source.html#l00088">88</a> of file <a class="el" href="../../dc/df3/PlatformWindowWin32_8h_source.html">PlatformWindowWin32.h</a>.</p>
+
+</div>
+</div>
+<a id="a378e653c924c7a5ac7e1d7a7e7816519" name="a378e653c924c7a5ac7e1d7a7e7816519"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a378e653c924c7a5ac7e1d7a7e7816519">&#9670;&#160;</a></span>setFileDropCallback()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void Aestra::PlatformWindowWin32::setFileDropCallback </td>
+          <td>(</td>
+          <td class="paramtype">std::function&lt; void(const std::vector&lt; std::string &gt; &amp;, int, int)&gt;</td>          <td class="paramname"><span class="paramname"><em>callback</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel override">override</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="../../dc/df3/PlatformWindowWin32_8h_source.html#l00087">87</a> of file <a class="el" href="../../dc/df3/PlatformWindowWin32_8h_source.html">PlatformWindowWin32.h</a>.</p>
 
 </div>
 </div>
@@ -1724,7 +1897,7 @@ Static Public Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dc/df3/PlatformWindowWin32_8h_source.html#l00082">82</a> of file <a class="el" href="../../dc/df3/PlatformWindowWin32_8h_source.html">PlatformWindowWin32.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/df3/PlatformWindowWin32_8h_source.html#l00086">86</a> of file <a class="el" href="../../dc/df3/PlatformWindowWin32_8h_source.html">PlatformWindowWin32.h</a>.</p>
 
 </div>
 </div>
@@ -1755,21 +1928,21 @@ Static Public Member Functions</h2></td></tr>
 
 <p>Implements <a class="el" href="../../d8/d57/classAestra_1_1IPlatformWindow.html#a9c9acb604a10f469b87bad79b5e2b279">Aestra::IPlatformWindow</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01093">1093</a> of file <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html">PlatformWindowWin32.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01213">1213</a> of file <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html">PlatformWindowWin32.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01093">setFullscreen()</a>.</p>
+<p class="reference">References <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01213">setFullscreen()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l00042">create()</a>, and <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01093">setFullscreen()</a>.</p>
-<div id="dynsection-46" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-46-summary" class="dynsummary" style="display:block;">
+<p class="reference">Referenced by <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l00047">create()</a>, and <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01213">setFullscreen()</a>.</p>
+<div id="dynsection-50" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-50-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-46-content" class="dyncontent" style="display:none;">
+<div id="dynsection-50-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d4/d07/classAestra_1_1PlatformWindowWin32_a4f608aace807ccff496922cefb04e715_cgraph.svg" width="231" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
-<div id="dynsection-47" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-47-summary" class="dynsummary" style="display:block;">
+<div id="dynsection-51" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-51-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-47-content" class="dyncontent" style="display:none;">
+<div id="dynsection-51-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d4/d07/classAestra_1_1PlatformWindowWin32_a4f608aace807ccff496922cefb04e715_icgraph.svg" width="500" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
@@ -1802,7 +1975,7 @@ Static Public Member Functions</h2></td></tr>
 
 <p>Implements <a class="el" href="../../d8/d57/classAestra_1_1IPlatformWindow.html#a3794eb4a2f9d77d2915d7970a3900fa6">Aestra::IPlatformWindow</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../dc/df3/PlatformWindowWin32_8h_source.html#l00068">68</a> of file <a class="el" href="../../dc/df3/PlatformWindowWin32_8h_source.html">PlatformWindowWin32.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/df3/PlatformWindowWin32_8h_source.html#l00072">72</a> of file <a class="el" href="../../dc/df3/PlatformWindowWin32_8h_source.html">PlatformWindowWin32.h</a>.</p>
 
 </div>
 </div>
@@ -1829,7 +2002,7 @@ Static Public Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dc/df3/PlatformWindowWin32_8h_source.html#l00076">76</a> of file <a class="el" href="../../dc/df3/PlatformWindowWin32_8h_source.html">PlatformWindowWin32.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/df3/PlatformWindowWin32_8h_source.html#l00080">80</a> of file <a class="el" href="../../dc/df3/PlatformWindowWin32_8h_source.html">PlatformWindowWin32.h</a>.</p>
 
 </div>
 </div>
@@ -1856,7 +2029,7 @@ Static Public Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dc/df3/PlatformWindowWin32_8h_source.html#l00072">72</a> of file <a class="el" href="../../dc/df3/PlatformWindowWin32_8h_source.html">PlatformWindowWin32.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/df3/PlatformWindowWin32_8h_source.html#l00076">76</a> of file <a class="el" href="../../dc/df3/PlatformWindowWin32_8h_source.html">PlatformWindowWin32.h</a>.</p>
 
 </div>
 </div>
@@ -1887,21 +2060,21 @@ Static Public Member Functions</h2></td></tr>
 
 <p>Reimplemented from <a class="el" href="../../d8/d57/classAestra_1_1IPlatformWindow.html#ad173d754c8318f2e66fc7bd7d88f81c2">Aestra::IPlatformWindow</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l00502">502</a> of file <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html">PlatformWindowWin32.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l00582">582</a> of file <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html">PlatformWindowWin32.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l00502">setMouseCapture()</a>.</p>
+<p class="reference">References <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l00582">setMouseCapture()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l00502">setMouseCapture()</a>.</p>
-<div id="dynsection-48" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-48-summary" class="dynsummary" style="display:block;">
+<p class="reference">Referenced by <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l00582">setMouseCapture()</a>.</p>
+<div id="dynsection-52" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-52-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-48-content" class="dyncontent" style="display:none;">
+<div id="dynsection-52-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d4/d07/classAestra_1_1PlatformWindowWin32_a57ff3d28f07499d23ed652ee6c29ebc7_cgraph.svg" width="231" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
-<div id="dynsection-49" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-49-summary" class="dynsummary" style="display:block;">
+<div id="dynsection-53" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-53-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-49-content" class="dyncontent" style="display:none;">
+<div id="dynsection-53-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d4/d07/classAestra_1_1PlatformWindowWin32_a57ff3d28f07499d23ed652ee6c29ebc7_icgraph.svg" width="231" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
@@ -1935,7 +2108,7 @@ Static Public Member Functions</h2></td></tr>
 
 <p>Reimplemented from <a class="el" href="../../d8/d57/classAestra_1_1IPlatformWindow.html#a88546d944cd9bf0d23523c5ca431d0fb">Aestra::IPlatformWindow</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../dc/df3/PlatformWindowWin32_8h_source.html#l00070">70</a> of file <a class="el" href="../../dc/df3/PlatformWindowWin32_8h_source.html">PlatformWindowWin32.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/df3/PlatformWindowWin32_8h_source.html#l00074">74</a> of file <a class="el" href="../../dc/df3/PlatformWindowWin32_8h_source.html">PlatformWindowWin32.h</a>.</p>
 
 </div>
 </div>
@@ -1967,7 +2140,7 @@ Static Public Member Functions</h2></td></tr>
 
 <p>Reimplemented from <a class="el" href="../../d8/d57/classAestra_1_1IPlatformWindow.html#a6cbb936f8618271d87819ea0560f6010">Aestra::IPlatformWindow</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../dc/df3/PlatformWindowWin32_8h_source.html#l00071">71</a> of file <a class="el" href="../../dc/df3/PlatformWindowWin32_8h_source.html">PlatformWindowWin32.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/df3/PlatformWindowWin32_8h_source.html#l00075">75</a> of file <a class="el" href="../../dc/df3/PlatformWindowWin32_8h_source.html">PlatformWindowWin32.h</a>.</p>
 
 </div>
 </div>
@@ -1994,7 +2167,7 @@ Static Public Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dc/df3/PlatformWindowWin32_8h_source.html#l00069">69</a> of file <a class="el" href="../../dc/df3/PlatformWindowWin32_8h_source.html">PlatformWindowWin32.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/df3/PlatformWindowWin32_8h_source.html#l00073">73</a> of file <a class="el" href="../../dc/df3/PlatformWindowWin32_8h_source.html">PlatformWindowWin32.h</a>.</p>
 
 </div>
 </div>
@@ -2021,7 +2194,7 @@ Static Public Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dc/df3/PlatformWindowWin32_8h_source.html#l00075">75</a> of file <a class="el" href="../../dc/df3/PlatformWindowWin32_8h_source.html">PlatformWindowWin32.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/df3/PlatformWindowWin32_8h_source.html#l00079">79</a> of file <a class="el" href="../../dc/df3/PlatformWindowWin32_8h_source.html">PlatformWindowWin32.h</a>.</p>
 
 </div>
 </div>
@@ -2056,21 +2229,21 @@ Static Public Member Functions</h2></td></tr>
 
 <p>Implements <a class="el" href="../../d8/d57/classAestra_1_1IPlatformWindow.html#ac5f5692ad364775547e49ae415ff8f56">Aestra::IPlatformWindow</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l00966">966</a> of file <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html">PlatformWindowWin32.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01086">1086</a> of file <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html">PlatformWindowWin32.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l00966">setPosition()</a>.</p>
+<p class="reference">References <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01086">setPosition()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l00966">setPosition()</a>.</p>
-<div id="dynsection-50" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-50-summary" class="dynsummary" style="display:block;">
+<p class="reference">Referenced by <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01086">setPosition()</a>.</p>
+<div id="dynsection-54" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-54-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-50-content" class="dyncontent" style="display:none;">
+<div id="dynsection-54-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d4/d07/classAestra_1_1PlatformWindowWin32_a1eb15721b2db2b9e4753c47421e9883e_cgraph.svg" width="231" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
-<div id="dynsection-51" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-51-summary" class="dynsummary" style="display:block;">
+<div id="dynsection-55" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-55-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-51-content" class="dyncontent" style="display:none;">
+<div id="dynsection-55-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d4/d07/classAestra_1_1PlatformWindowWin32_a1eb15721b2db2b9e4753c47421e9883e_icgraph.svg" width="231" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
@@ -2099,7 +2272,7 @@ Static Public Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dc/df3/PlatformWindowWin32_8h_source.html#l00080">80</a> of file <a class="el" href="../../dc/df3/PlatformWindowWin32_8h_source.html">PlatformWindowWin32.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/df3/PlatformWindowWin32_8h_source.html#l00084">84</a> of file <a class="el" href="../../dc/df3/PlatformWindowWin32_8h_source.html">PlatformWindowWin32.h</a>.</p>
 
 </div>
 </div>
@@ -2134,21 +2307,21 @@ Static Public Member Functions</h2></td></tr>
 
 <p>Implements <a class="el" href="../../d8/d57/classAestra_1_1IPlatformWindow.html#aeacbd2108281024546dc672ca37df3c1">Aestra::IPlatformWindow</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l00945">945</a> of file <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html">PlatformWindowWin32.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01052">1052</a> of file <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html">PlatformWindowWin32.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l00945">setSize()</a>.</p>
+<p class="reference">References <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01052">setSize()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l00945">setSize()</a>.</p>
-<div id="dynsection-52" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-52-summary" class="dynsummary" style="display:block;">
+<p class="reference">Referenced by <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01052">setSize()</a>.</p>
+<div id="dynsection-56" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-56-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-52-content" class="dyncontent" style="display:none;">
+<div id="dynsection-56-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d4/d07/classAestra_1_1PlatformWindowWin32_abb6b15a6f37ca8dddb90c2ca11473920_cgraph.svg" width="231" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
-<div id="dynsection-53" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-53-summary" class="dynsummary" style="display:block;">
+<div id="dynsection-57" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-57-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-53-content" class="dyncontent" style="display:none;">
+<div id="dynsection-57-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d4/d07/classAestra_1_1PlatformWindowWin32_abb6b15a6f37ca8dddb90c2ca11473920_icgraph.svg" width="231" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
@@ -2181,21 +2354,21 @@ Static Public Member Functions</h2></td></tr>
 
 <p>Implements <a class="el" href="../../d8/d57/classAestra_1_1IPlatformWindow.html#a65d0bd17912eda477e32bf62bd74e1fd">Aestra::IPlatformWindow</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l00937">937</a> of file <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html">PlatformWindowWin32.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01044">1044</a> of file <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html">PlatformWindowWin32.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l00937">setTitle()</a>.</p>
+<p class="reference">References <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01044">setTitle()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l00937">setTitle()</a>.</p>
-<div id="dynsection-54" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-54-summary" class="dynsummary" style="display:block;">
+<p class="reference">Referenced by <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01044">setTitle()</a>.</p>
+<div id="dynsection-58" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-58-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-54-content" class="dyncontent" style="display:none;">
+<div id="dynsection-58-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d4/d07/classAestra_1_1PlatformWindowWin32_aa03368892a96308616300005fc1345b3_cgraph.svg" width="231" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
-<div id="dynsection-55" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-55-summary" class="dynsummary" style="display:block;">
+<div id="dynsection-59" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-59-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-55-content" class="dyncontent" style="display:none;">
+<div id="dynsection-59-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d4/d07/classAestra_1_1PlatformWindowWin32_aa03368892a96308616300005fc1345b3_icgraph.svg" width="231" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
@@ -2228,21 +2401,21 @@ Static Public Member Functions</h2></td></tr>
 
 <p>Implements <a class="el" href="../../d8/d57/classAestra_1_1IPlatformWindow.html#a77aabbebca8d21510f678096629586a7">Aestra::IPlatformWindow</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l00459">459</a> of file <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html">PlatformWindowWin32.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l00465">465</a> of file <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html">PlatformWindowWin32.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l00459">setVSync()</a>.</p>
+<p class="reference">References <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l00465">setVSync()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l00459">setVSync()</a>.</p>
-<div id="dynsection-56" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-56-summary" class="dynsummary" style="display:block;">
+<p class="reference">Referenced by <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l00465">setVSync()</a>.</p>
+<div id="dynsection-60" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-60-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-56-content" class="dyncontent" style="display:none;">
+<div id="dynsection-60-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d4/d07/classAestra_1_1PlatformWindowWin32_aff6674a2be41ef95f74659512ba6db1b_cgraph.svg" width="231" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
-<div id="dynsection-57" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-57-summary" class="dynsummary" style="display:block;">
+<div id="dynsection-61" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-61-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-57-content" class="dyncontent" style="display:none;">
+<div id="dynsection-61-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d4/d07/classAestra_1_1PlatformWindowWin32_aff6674a2be41ef95f74659512ba6db1b_icgraph.svg" width="231" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
@@ -2275,21 +2448,21 @@ Static Public Member Functions</h2></td></tr>
 
 <p>Implements <a class="el" href="../../d8/d57/classAestra_1_1IPlatformWindow.html#a0d8416ad5e4def4807fdd8dd50ed33e8">Aestra::IPlatformWindow</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01031">1031</a> of file <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html">PlatformWindowWin32.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01151">1151</a> of file <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html">PlatformWindowWin32.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01031">show()</a>.</p>
+<p class="reference">References <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01151">show()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01031">show()</a>.</p>
-<div id="dynsection-58" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-58-summary" class="dynsummary" style="display:block;">
+<p class="reference">Referenced by <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01151">show()</a>.</p>
+<div id="dynsection-62" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-62-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-58-content" class="dyncontent" style="display:none;">
+<div id="dynsection-62-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d4/d07/classAestra_1_1PlatformWindowWin32_ab174f95fb75dd84772721fa839f0fd29_cgraph.svg" width="231" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
-<div id="dynsection-59" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-59-summary" class="dynsummary" style="display:block;">
+<div id="dynsection-63" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-63-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-59-content" class="dyncontent" style="display:none;">
+<div id="dynsection-63-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d4/d07/classAestra_1_1PlatformWindowWin32_ab174f95fb75dd84772721fa839f0fd29_icgraph.svg" width="231" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
@@ -2322,21 +2495,21 @@ Static Public Member Functions</h2></td></tr>
 
 <p>Implements <a class="el" href="../../d8/d57/classAestra_1_1IPlatformWindow.html#a7a16ecce94dd284aa6493d7977489176">Aestra::IPlatformWindow</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l00519">519</a> of file <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html">PlatformWindowWin32.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l00599">599</a> of file <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html">PlatformWindowWin32.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l00519">swapBuffers()</a>.</p>
+<p class="reference">References <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l00599">swapBuffers()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l00519">swapBuffers()</a>.</p>
-<div id="dynsection-60" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-60-summary" class="dynsummary" style="display:block;">
+<p class="reference">Referenced by <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l00599">swapBuffers()</a>.</p>
+<div id="dynsection-64" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-64-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-60-content" class="dyncontent" style="display:none;">
+<div id="dynsection-64-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d4/d07/classAestra_1_1PlatformWindowWin32_a7f0fba85b4eb52d16a148b205ff30328_cgraph.svg" width="231" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
-<div id="dynsection-61" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-61-summary" class="dynsummary" style="display:block;">
+<div id="dynsection-65" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-65-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-61-content" class="dyncontent" style="display:none;">
+<div id="dynsection-65-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d4/d07/classAestra_1_1PlatformWindowWin32_a7f0fba85b4eb52d16a148b205ff30328_icgraph.svg" width="231" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
@@ -2365,7 +2538,55 @@ Static Public Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l00312">312</a> of file <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html">PlatformWindowWin32.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l00318">318</a> of file <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html">PlatformWindowWin32.cpp</a>.</p>
+
+</div>
+</div>
+<a id="ab31312ff28ae9e1df4a8da7df3f69096" name="ab31312ff28ae9e1df4a8da7df3f69096"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ab31312ff28ae9e1df4a8da7df3f69096">&#9670;&#160;</a></span>usableScreenArea()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="../../d6/d07/structAestra_1_1WindowPlacement_1_1Rect.html">WindowPlacement::Rect</a> Aestra::PlatformWindowWin32::usableScreenArea </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="../../d6/d07/structAestra_1_1WindowPlacement_1_1Rect.html">WindowPlacement::Rect</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>window</em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel override">override</span><span class="mlabel virtual">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>The part of the screen nearest <code class="param">window</code> that windows may use (less a taskbar). </p>
+<p>Empty when not known. </p>
+
+<p>Reimplemented from <a class="el" href="../../d8/d57/classAestra_1_1IPlatformWindow.html#a9b35596c35631b2d9b4b7eb1a4e51e99">Aestra::IPlatformWindow</a>.</p>
+
+<p class="definition">Definition at line <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01073">1073</a> of file <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html">PlatformWindowWin32.cpp</a>.</p>
+
+<p class="reference">References <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01073">usableScreenArea()</a>.</p>
+
+<p class="reference">Referenced by <a class="el" href="../../de/de1/PlatformWindowWin32_8cpp_source.html#l01073">usableScreenArea()</a>.</p>
+<div id="dynsection-66" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-66-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-66-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d4/d07/classAestra_1_1PlatformWindowWin32_ab31312ff28ae9e1df4a8da7df3f69096_cgraph.svg" width="231" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
+<div id="dynsection-67" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-67-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-67-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d4/d07/classAestra_1_1PlatformWindowWin32_ab31312ff28ae9e1df4a8da7df3f69096_icgraph.svg" width="231" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
 
 </div>
 </div>

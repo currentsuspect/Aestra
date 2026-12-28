@@ -1,0 +1,9 @@
+<map id="Aestra::Audio::PianoRollPanel::noteSelectionKey" name="Aestra::Audio::PianoRollPanel::noteSelectionKey">
+<area shape="rect" id="Node000001" title="A note&#39;s model id: its pitch, start (in 1/960 beat) and unit. A move gives a new id,..." alt="" coords="471,40,648,85"/>
+<area shape="rect" id="Node000002" href="$db/d74/classAestra_1_1Audio_1_1PianoRollPanel.html#ae5106a22d6045a75d6a9b48e7b5e6d8d" title="Push the notes&#39; selection when it changed since the last push (called every update; public for tests)..." alt="" coords="238,40,423,85"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="453,63,424,65,423,60,458,62"/>
+<area shape="rect" id="Node000003" href="$db/d74/classAestra_1_1Audio_1_1PianoRollPanel.html#a3ae2f9a71756274117fc8ae33e48446f" title="Advance panel playback state and sync the playhead/minimap." alt="" coords="9,5,186,50"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="220,47,187,44,187,38,225,46"/>
+<area shape="rect" id="Node000004" href="$db/d74/classAestra_1_1Audio_1_1PianoRollPanel.html#a82527402993b618192d4c91c065c93c0" title="Join the one selection (Selection System Spec slice 4, decision 7): selected notes are the active sel..." alt="" coords="5,75,190,119"/>
+<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="220,79,191,86,190,81,225,78"/>
+</map>

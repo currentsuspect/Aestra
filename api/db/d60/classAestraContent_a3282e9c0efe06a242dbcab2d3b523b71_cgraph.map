@@ -1,0 +1,5 @@
+<map id="AestraContent::dropFileOnArsenal" name="AestraContent::dropFileOnArsenal">
+<area shape="rect" id="Node000001" title="A sound or a MIDI file dropped on an Arsenal row, or on its floor (unit 0)." alt="" coords="5,5,198,50"/>
+<area shape="rect" id="Node000002" href="$db/d60/classAestraContent.html#a1cf224c60de1b2f4504390cc2bbb0b9d" title="Decode and publish a sample to an Arsenal unit off the UI/drop path." alt="" coords="246,5,445,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="198,25,233,27,227,28,198,30"/>
+</map>

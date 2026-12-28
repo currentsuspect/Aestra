@@ -1,31 +1,37 @@
 <map id="AestraUI::NUIRenderer::drawShadow" name="AestraUI::NUIRenderer::drawShadow">
-<area shape="rect" id="Node000001" title="Draw a shadow." alt="" coords="1015,119,1183,163"/>
-<area shape="rect" id="Node000002" href="$d2/d3f/namespaceAestraUI_1_1Depth.html#ad4589c99347758dc89a4be3d48c64000" title="Design Spec, Mixer (board p&#45;mixer2, locked): the dished fader cap, 24 by 34 (CapLook...." alt="" coords="757,48,965,76"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="1028,113,966,92,924,79,925,74,967,86,1034,113"/>
-<area shape="rect" id="Node000003" href="$d2/d3f/namespaceAestraUI_1_1Depth.html#a30850c0d380e450dcae7a276cf73d88a" title="A floating card: menus, folds, tooltips, toasts and dialogs." alt="" coords="755,100,967,128"/>
-<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="997,130,967,129,967,124,1002,130"/>
-<area shape="rect" id="Node000006" href="$d2/d3f/namespaceAestraUI_1_1Depth.html#a278e392f6545d08bfd60491ea16162e0" title="A cap, thumb or knob face sitting on whatever is beneath it." alt="" coords="775,152,947,180"/>
-<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="997,152,948,160,947,154,1002,151"/>
-<area shape="rect" id="Node000015" href="$d2/d3f/namespaceAestraUI_1_1Depth.html#a30dc44fd0975c656eb86c16947db10bc" title="A surface resting on a bed (Design Spec, Mixer: a strip on the mixer bed): a flat fill of fill,..." alt="" coords="772,204,950,249"/>
-<area shape="poly" id="edge14_Node000001_Node000015" title=" " alt="" coords="1029,169,968,194,933,206,932,201,966,189,1024,170"/>
+<area shape="rect" id="Node000001" title="Draw a shadow." alt="" coords="1015,169,1183,214"/>
+<area shape="rect" id="Node000002" href="$d2/d3f/namespaceAestraUI_1_1Depth.html#ad4589c99347758dc89a4be3d48c64000" title="Design Spec, Mixer (board p&#45;mixer2, locked): the dished fader cap, 24 by 34 (CapLook...." alt="" coords="757,74,965,102"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="1049,160,1010,139,966,117,931,105,931,99,968,112,1013,134,1055,161"/>
+<area shape="rect" id="Node000003" href="$d2/d3f/namespaceAestraUI_1_1Depth.html#a30850c0d380e450dcae7a276cf73d88a" title="A floating card: menus, folds, tooltips, toasts and dialogs." alt="" coords="755,126,967,154"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="997,170,928,157,928,151,1002,170"/>
+<area shape="rect" id="Node000006" href="$d2/d3f/namespaceAestraUI_1_1Depth.html#a278e392f6545d08bfd60491ea16162e0" title="A cap, thumb or knob face sitting on whatever is beneath it." alt="" coords="775,178,947,206"/>
+<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="997,192,948,194,947,189,1002,191"/>
+<area shape="rect" id="Node000016" href="$d6/d24/classAestra_1_1Audio_1_1AudioClipEditorPanel.html#a80348229922919f62e08b15bafcbbde0" title="What the panel draws: the frame and children by default." alt="" coords="763,253,959,298"/>
+<area shape="poly" id="edge16_Node000001_Node000016" title=" " alt="" coords="1021,219,927,255,926,250,1016,220"/>
+<area shape="rect" id="Node000017" href="$d2/d3f/namespaceAestraUI_1_1Depth.html#a30dc44fd0975c656eb86c16947db10bc" title="A surface resting on a bed (Design Spec, Mixer: a strip on the mixer bed): a flat fill of fill,..." alt="" coords="772,323,950,367"/>
+<area shape="poly" id="edge18_Node000001_Node000017" title=" " alt="" coords="1070,224,1024,271,968,313,944,325,942,319,965,308,1021,267,1065,227"/>
 <area shape="rect" id="Node000004" href="$d8/d10/namespaceAestraUI_1_1EditorKit.html#adb5b351c50ac6011a969246fabe7df24" title="An open list of labels: row i is {menu.x + 1, menu.y + 1 + i * kMenuRowHeight, menu...." alt="" coords="532,5,673,50"/>
-<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="776,96,754,90,730,78,706,65,673,52,673,47,708,60,732,73,756,85,781,96"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="766,120,754,115,738,103,729,90,720,77,706,65,673,48,673,43,709,60,724,73,733,86,742,99,757,111,771,120"/>
 <area shape="rect" id="Node000005" href="$da/d1d/structAestraUI_1_1EditorKit_1_1EmberDropdown.html#ad32c8ac21621eaad8d7616093086d21c" title="The open list; call from drawOverlay()." alt="" coords="236,5,449,50"/>
 <area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="513,29,450,30,449,25,518,27"/>
 <area shape="rect" id="Node000007" href="$d8/d94/namespaceAestra.html#aba58e5dcdb60086d0a05a2a04553ca9f" title="The Fit | Scroll segment switch as the board draws it: a sunk pill track, the chosen side a raised pi..." alt="" coords="497,74,707,102"/>
-<area shape="poly" id="edge6_Node000006_Node000007" title=" " alt="" coords="776,148,754,142,730,129,706,117,670,105,670,99,708,112,733,125,756,137,781,148"/>
+<area shape="poly" id="edge6_Node000006_Node000007" title=" " alt="" coords="766,172,754,167,738,154,729,141,720,128,706,117,680,105,680,99,709,112,724,125,734,138,742,151,757,163,771,172"/>
 <area shape="rect" id="Node000008" href="$d2/d3f/namespaceAestraUI_1_1Depth.html#aee5e748e25399b60a07891afdcbe97f9" title="Design Spec, Mixer (locked): a fader cap you could pick up." alt="" coords="506,126,698,154"/>
-<area shape="poly" id="edge7_Node000006_Node000008" title=" " alt="" coords="757,156,698,152,698,147,762,156"/>
+<area shape="poly" id="edge7_Node000006_Node000008" title=" " alt="" coords="771,174,675,157,675,151,776,174"/>
 <area shape="rect" id="Node000009" href="$d2/d3f/namespaceAestraUI_1_1Depth.html#a59f950bf95e1815733ac50da0eeaa94e" title="Design Spec, Knob (locked): the cap is a lit disc of radius at centre, shaded underneath and casting ..." alt="" coords="508,178,697,206"/>
-<area shape="poly" id="edge8_Node000006_Node000009" title=" " alt="" coords="757,177,698,185,697,180,762,176"/>
+<area shape="poly" id="edge8_Node000006_Node000009" title=" " alt="" coords="756,192,698,194,697,189,762,191"/>
 <area shape="rect" id="Node000012" href="$d2/d3f/namespaceAestraUI_1_1Depth.html#ae6551822d093b6110494655e259d5588" title="The default object: surfaceRaised, not held." alt="" coords="516,230,688,258"/>
-<area shape="poly" id="edge11_Node000006_Node000012" title=" " alt="" coords="778,184,756,194,733,207,708,219,670,232,669,227,706,215,730,202,754,189,773,185"/>
-<area shape="rect" id="Node000013" href="$d2/d3f/namespaceAestraUI_1_1Depth.html#add34958442867edaa1f7ea140e8acf4f" title="The slider&#39;s cap: the fader cap turned 90 degrees, 22 by 16, lit on top, vertical grip ridges and one..." alt="" coords="506,282,699,310"/>
-<area shape="poly" id="edge12_Node000006_Node000013" title=" " alt="" coords="764,186,757,194,741,212,734,231,726,252,709,271,686,284,684,279,706,267,722,249,729,229,736,209,754,190,759,188"/>
+<area shape="poly" id="edge11_Node000006_Node000012" title=" " alt="" coords="771,210,676,232,674,227,776,209"/>
+<area shape="rect" id="Node000013" href="$d5/d2c/classAestra_1_1Audio_1_1TakesPanel.html#a21e5d4403f8e2fcf88b64ac8aa5b9584" title="What the panel draws: the frame and children by default." alt="" coords="508,305,696,350"/>
+<area shape="poly" id="edge12_Node000006_Node000013" title=" " alt="" coords="768,211,757,219,742,231,733,243,723,257,709,271,652,307,650,302,706,267,719,253,728,240,738,227,754,215,763,213"/>
+<area shape="rect" id="Node000014" href="$d2/d3f/namespaceAestraUI_1_1Depth.html#add34958442867edaa1f7ea140e8acf4f" title="The slider&#39;s cap: the fader cap turned 90 degrees, 22 by 16, lit on top, vertical grip ridges and one..." alt="" coords="506,374,699,402"/>
+<area shape="poly" id="edge14_Node000006_Node000014" title=" " alt="" coords="764,211,757,219,743,236,736,253,734,290,731,327,724,346,709,364,693,376,691,371,706,360,719,343,726,326,729,289,731,252,739,233,753,215,759,213"/>
 <area shape="rect" id="Node000010" href="$d8/d10/namespaceAestraUI_1_1EditorKit.html#a2df90c29ef2df167894a2a8b44f986c7" title="The Ember knob in a cell whose top&#45;left is cell. Draws the disc, arcs, needle, label and value." alt="" coords="272,169,413,214"/>
-<area shape="poly" id="edge9_Node000009_Node000010" title=" " alt="" coords="489,192,414,194,413,189,495,191"/>
+<area shape="poly" id="edge9_Node000009_Node000010" title=" " alt="" coords="489,192,414,194,413,189,494,191"/>
 <area shape="rect" id="Node000011" href="$de/d4f/classAestraUI_1_1EditorKit_1_1EmberKnobBoard.html#ab117052e971cb8037b72f32bd8bf3377" title=" " alt="" coords="5,169,188,214"/>
-<area shape="poly" id="edge10_Node000010_Node000011" title=" " alt="" coords="254,193,188,194,187,189,259,191"/>
-<area shape="rect" id="Node000014" href="$d8/d10/namespaceAestraUI_1_1EditorKit.html#af8343c99c297ac2ec9f43a4bd723d885" title="origin 0.5 fills from the centre (a bipolar slider)" alt="" coords="272,273,413,318"/>
-<area shape="poly" id="edge13_Node000013_Node000014" title=" " alt="" coords="487,296,413,298,413,293,493,296"/>
+<area shape="poly" id="edge10_Node000010_Node000011" title=" " alt="" coords="254,193,189,194,187,189,259,190"/>
+<area shape="poly" id="edge13_Node000013_Node000013" title=" " alt="" coords="643,290,629,286,602,284,578,286,563,291,557,297,558,306,553,303,552,295,560,286,577,281,602,279,630,281,648,290"/>
+<area shape="rect" id="Node000015" href="$d8/d10/namespaceAestraUI_1_1EditorKit.html#af8343c99c297ac2ec9f43a4bd723d885" title="origin 0.5 fills from the centre (a bipolar slider)" alt="" coords="272,365,413,410"/>
+<area shape="poly" id="edge15_Node000014_Node000015" title=" " alt="" coords="487,388,413,390,413,385,493,388"/>
+<area shape="poly" id="edge17_Node000016_Node000016" title=" " alt="" coords="898,238,885,234,861,232,839,234,825,239,819,245,820,254,816,251,814,243,822,234,838,229,861,227,887,229,904,238"/>
 </map>

@@ -10,6 +10,6 @@ var classAestra_1_1PlatformUtilsWin32 =
     [ "openFileDialog", "de/d3d/classAestra_1_1PlatformUtilsWin32.html#aad10d26606967a4b9fb14e6088ff26ca", null ],
     [ "saveFileDialog", "de/d3d/classAestra_1_1PlatformUtilsWin32.html#aa7e8fda6c3cc8ccaa36901c0a3566255", null ],
     [ "selectFolderDialog", "de/d3d/classAestra_1_1PlatformUtilsWin32.html#ad46d1d83a924a19dec0266c2e69490ff", null ],
-    [ "setClipboardText", "de/d3d/classAestra_1_1PlatformUtilsWin32.html#af902539e0f999ce27041ac61466a2fbc", null ],
+    [ "setClipboardText", "de/d3d/classAestra_1_1PlatformUtilsWin32.html#ab8f5056faccae8b67918af2460d5c58e", null ],
     [ "sleep", "de/d3d/classAestra_1_1PlatformUtilsWin32.html#a320213f7e21ce0dd862d0944ecef0f1f", null ]
 ];

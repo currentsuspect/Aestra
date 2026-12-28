@@ -1,0 +1,7 @@
+<map id="Aestra::Audio::TrackManagerUI::followSongWithLoop" name="Aestra::Audio::TrackManagerUI::followSongWithLoop">
+<area shape="rect" id="Node000001" title="The Project preset: keeps the loop on the whole song as it grows and shrinks." alt="" coords="516,5,723,50"/>
+<area shape="rect" id="Node000002" href="$d1/d11/classAestra_1_1Audio_1_1TrackManagerUI.html#aac45ba72f8cf9dc322309b442d312dac" title="The loop of the project just opened (or the default, the whole song), replacing the last project&#39;s." alt="" coords="261,5,468,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="498,28,468,30,468,25,503,28"/>
+<area shape="rect" id="Node000003" href="$d1/d11/classAestra_1_1Audio_1_1TrackManagerUI.html#ab2b1bdb5a52cc046dc5122954e6ccea9" title="A new project&#39;s view: 16 bars across the grid from bar 1, the first track at the top (owner,..." alt="" coords="5,5,213,50"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="242,28,213,30,213,25,248,27"/>
+</map>

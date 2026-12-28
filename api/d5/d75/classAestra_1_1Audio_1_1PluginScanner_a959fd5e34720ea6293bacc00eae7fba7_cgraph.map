@@ -2,4 +2,8 @@
 <area shape="rect" id="Node000001" title="Perform blocking scan." alt="" coords="5,5,214,50"/>
 <area shape="rect" id="Node000002" href="$d5/d75/classAestra_1_1Audio_1_1PluginScanner.html#ad5fe1de8792d45ba78a8cbe5588a1cbd" title="Cancel scan and join the scanner thread." alt="" coords="262,5,470,50"/>
 <area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="214,25,249,27,243,28,214,30"/>
+<area shape="rect" id="Node000003" href="$d5/d75/classAestra_1_1Audio_1_1PluginScanner.html#a95a69922b4ac82c7d024078e09fbb6b9" title="Cancel ongoing async scan." alt="" coords="518,5,726,50"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="470,25,505,28,500,28,470,30"/>
+<area shape="rect" id="Node000004" href="$d5/d75/classAestra_1_1Audio_1_1PluginScanner.html#a8e88b91483f4f78681f6d884214d9263" title="Resolve all registered requests as denied and wake waiters." alt="" coords="774,5,990,50"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="727,25,762,28,756,28,727,30"/>
 </map>

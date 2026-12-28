@@ -47,7 +47,7 @@
   </g>
 </defs>
 <script type="application/ecmascript">
-var viewWidth = 1139;
+var viewWidth = 1135;
 var viewHeight = 198;
 var sectionId = 'dynsection-26';
 </script>
@@ -59,9 +59,9 @@ var sectionId = 'dynsection-26';
 <g id="Node000001" class="node">
 <title>Node1</title>
 <g id="a_Node000001"><a xlink:title="Access the Master strip&#39;s mixer channel (id 0).">
-<polygon fill="#999999" stroke="#666666" points="1131,-85.5 975.5,-85.5 975.5,-52 1131,-52 1131,-85.5"/>
-<text xml:space="preserve" text-anchor="start" x="983.5" y="-72" font-family="Helvetica,sans-Serif" font-size="10.00">Aestra::Audio::TrackManager</text>
-<text xml:space="preserve" text-anchor="middle" x="1053.25" y="-59.25" font-family="Helvetica,sans-Serif" font-size="10.00">::getMasterChannel</text>
+<polygon fill="#999999" stroke="#666666" points="1126.5,-85.5 971,-85.5 971,-52 1126.5,-52 1126.5,-85.5"/>
+<text xml:space="preserve" text-anchor="start" x="979" y="-72" font-family="Helvetica,sans-Serif" font-size="10.00">Aestra::Audio::TrackManager</text>
+<text xml:space="preserve" text-anchor="middle" x="1048.75" y="-59.25" font-family="Helvetica,sans-Serif" font-size="10.00">::getMasterChannel</text>
 </a>
 </g>
 </g>
@@ -69,9 +69,9 @@ var sectionId = 'dynsection-26';
 <g id="Node000002" class="node">
 <title>Node2</title>
 <g id="a_Node000002"><a xlink:href="../../d0/d3f/classAestra_1_1Audio_1_1AudioGraphBuilder.html#a0e05724d04fe5147f5aa306914aa6fbf" target="_top" xlink:title="Build a render graph from the current TrackManager state.">
-<polygon fill="white" stroke="#666666" points="937.25,-137.5 763.75,-137.5 763.75,-104 937.25,-104 937.25,-137.5"/>
-<text xml:space="preserve" text-anchor="start" x="771.75" y="-124" font-family="Helvetica,sans-Serif" font-size="10.00">Aestra::Audio::AudioGraph</text>
-<text xml:space="preserve" text-anchor="middle" x="850.5" y="-111.25" font-family="Helvetica,sans-Serif" font-size="10.00">Builder::buildFromTrackManager</text>
+<polygon fill="white" stroke="#666666" points="935,-137.5 761.5,-137.5 761.5,-104 935,-104 935,-137.5"/>
+<text xml:space="preserve" text-anchor="start" x="769.5" y="-124" font-family="Helvetica,sans-Serif" font-size="10.00">Aestra::Audio::AudioGraph</text>
+<text xml:space="preserve" text-anchor="middle" x="848.25" y="-111.25" font-family="Helvetica,sans-Serif" font-size="10.00">Builder::buildFromTrackManager</text>
 </a>
 </g>
 </g>
@@ -79,18 +79,18 @@ var sectionId = 'dynsection-26';
 <g id="edge1_Node000001_Node000002" class="edge">
 <title>Node1&#45;&gt;Node2</title>
 <g id="a_edge1_Node000001_Node000002"><a xlink:title=" ">
-<path fill="none" stroke="#63b8ff" d="M974.78,-88.82C956,-93.68 936.1,-98.84 917.89,-103.55"/>
-<polygon fill="#63b8ff" stroke="#63b8ff" points="975.41,-92.27 984.22,-86.37 973.66,-85.49 975.41,-92.27"/>
+<path fill="none" stroke="#63b8ff" d="M970.89,-88.89C952.4,-93.73 932.82,-98.86 914.89,-103.55"/>
+<polygon fill="#63b8ff" stroke="#63b8ff" points="971.68,-92.3 980.46,-86.38 969.9,-85.53 971.68,-92.3"/>
 </a>
 </g>
 </g>
 <!-- Node9 -->
 <g id="Node000009" class="node">
 <title>Node9</title>
-<g id="a_Node000009"><a xlink:href="../../db/dbe/classAestra_1_1Audio_1_1CommandRegistry.html#a98f09f72ec0a8d2493880dc6f7b4d081" target="_top" xlink:title="Register every Muse command factory once.">
-<polygon fill="white" stroke="#666666" points="939.5,-85.5 761.5,-85.5 761.5,-52 939.5,-52 939.5,-85.5"/>
-<text xml:space="preserve" text-anchor="start" x="769.5" y="-72" font-family="Helvetica,sans-Serif" font-size="10.00">Aestra::Audio::CommandRegistry</text>
-<text xml:space="preserve" text-anchor="middle" x="850.5" y="-59.25" font-family="Helvetica,sans-Serif" font-size="10.00">::initialize</text>
+<g id="a_Node000009"><a xlink:href="../../da/d71/classAestraUI_1_1PluginUIController.html#a2c73acad26d15edd1007bf411d2987cc" target="_top" xlink:title="Open the editor of insert slot on channel channelId (0 = master), the same window a click on the insp...">
+<polygon fill="white" stroke="#666666" points="924.5,-85.5 772,-85.5 772,-52 924.5,-52 924.5,-85.5"/>
+<text xml:space="preserve" text-anchor="start" x="780" y="-72" font-family="Helvetica,sans-Serif" font-size="10.00">AestraUI::PluginUIController</text>
+<text xml:space="preserve" text-anchor="middle" x="848.25" y="-59.25" font-family="Helvetica,sans-Serif" font-size="10.00">::openInsertEditor</text>
 </a>
 </g>
 </g>
@@ -98,27 +98,27 @@ var sectionId = 'dynsection-26';
 <g id="edge10_Node000001_Node000009" class="edge">
 <title>Node1&#45;&gt;Node9</title>
 <g id="a_edge10_Node000001_Node000009"><a xlink:title=" ">
-<path fill="none" stroke="#63b8ff" d="M963.94,-68.75C955.9,-68.75 947.76,-68.75 939.73,-68.75"/>
-<polygon fill="#63b8ff" stroke="#63b8ff" points="963.7,-72.25 973.7,-68.75 963.7,-65.25 963.7,-72.25"/>
+<path fill="none" stroke="#63b8ff" d="M959.33,-68.75C947.85,-68.75 936.18,-68.75 924.93,-68.75"/>
+<polygon fill="#63b8ff" stroke="#63b8ff" points="959.21,-72.25 969.21,-68.75 959.21,-65.25 959.21,-72.25"/>
 </a>
 </g>
 </g>
-<!-- Node10 -->
-<g id="Node000010" class="node">
-<title>Node10</title>
-<g id="a_Node000010"><a xlink:href="../../d3/d51/classAestra_1_1MixerViewModel.html#a9cb7570e827500d4cf667ba9877edeee" target="_top" xlink:title="Sync channel list from engine state.">
-<polygon fill="white" stroke="#666666" points="917.75,-33.5 783.25,-33.5 783.25,0 917.75,0 917.75,-33.5"/>
-<text xml:space="preserve" text-anchor="start" x="791.25" y="-20" font-family="Helvetica,sans-Serif" font-size="10.00">Aestra::MixerViewModel</text>
-<text xml:space="preserve" text-anchor="middle" x="850.5" y="-7.25" font-family="Helvetica,sans-Serif" font-size="10.00">::syncFromEngine</text>
+<!-- Node11 -->
+<g id="Node000011" class="node">
+<title>Node11</title>
+<g id="a_Node000011"><a xlink:href="../../d3/d51/classAestra_1_1MixerViewModel.html#a9cb7570e827500d4cf667ba9877edeee" target="_top" xlink:title="Sync channel list from engine state.">
+<polygon fill="white" stroke="#666666" points="915.5,-33.5 781,-33.5 781,0 915.5,0 915.5,-33.5"/>
+<text xml:space="preserve" text-anchor="start" x="789" y="-20" font-family="Helvetica,sans-Serif" font-size="10.00">Aestra::MixerViewModel</text>
+<text xml:space="preserve" text-anchor="middle" x="848.25" y="-7.25" font-family="Helvetica,sans-Serif" font-size="10.00">::syncFromEngine</text>
 </a>
 </g>
 </g>
-<!-- Node1&#45;&gt;Node10 -->
-<g id="edge11_Node000001_Node000010" class="edge">
-<title>Node1&#45;&gt;Node10</title>
-<g id="a_edge11_Node000001_Node000010"><a xlink:title=" ">
-<path fill="none" stroke="#63b8ff" d="M974.78,-48.68C956,-43.82 936.1,-38.66 917.89,-33.95"/>
-<polygon fill="#63b8ff" stroke="#63b8ff" points="973.66,-52.01 984.22,-51.13 975.41,-45.23 973.66,-52.01"/>
+<!-- Node1&#45;&gt;Node11 -->
+<g id="edge12_Node000001_Node000011" class="edge">
+<title>Node1&#45;&gt;Node11</title>
+<g id="a_edge12_Node000001_Node000011"><a xlink:title=" ">
+<path fill="none" stroke="#63b8ff" d="M970.89,-48.61C952.4,-43.77 932.82,-38.64 914.89,-33.95"/>
+<polygon fill="#63b8ff" stroke="#63b8ff" points="969.9,-51.97 980.46,-51.12 971.68,-45.2 969.9,-51.97"/>
 </a>
 </g>
 </g>
@@ -136,8 +136,8 @@ var sectionId = 'dynsection-26';
 <g id="edge2_Node000002_Node000003" class="edge">
 <title>Node2&#45;&gt;Node3</title>
 <g id="a_edge2_Node000002_Node000003"><a xlink:title=" ">
-<path fill="none" stroke="#63b8ff" d="M751.87,-120.75C743.12,-120.75 734.34,-120.75 725.79,-120.75"/>
-<polygon fill="#63b8ff" stroke="#63b8ff" points="751.82,-124.25 761.82,-120.75 751.82,-117.25 751.82,-124.25"/>
+<path fill="none" stroke="#63b8ff" d="M749.82,-120.75C741.77,-120.75 733.7,-120.75 725.82,-120.75"/>
+<polygon fill="#63b8ff" stroke="#63b8ff" points="749.66,-124.25 759.66,-120.75 749.66,-117.25 749.66,-124.25"/>
 </a>
 </g>
 </g>
@@ -250,6 +250,25 @@ var sectionId = 'dynsection-26';
 <g id="a_edge9_Node000007_Node000008"><a xlink:title=" ">
 <path fill="none" stroke="#63b8ff" d="M165.49,-120.75C157.43,-120.75 149.35,-120.75 141.52,-120.75"/>
 <polygon fill="#63b8ff" stroke="#63b8ff" points="165.35,-124.25 175.35,-120.75 165.35,-117.25 165.35,-124.25"/>
+</a>
+</g>
+</g>
+<!-- Node10 -->
+<g id="Node000010" class="node">
+<title>Node10</title>
+<g id="a_Node000010"><a xlink:href="../../da/d71/classAestraUI_1_1PluginUIController.html#a51dc8a35899e9a50cd85ba935c56a6be" target="_top" xlink:title="Bind an EffectChainRack to a mixer channel&#39;s effect chain.">
+<polygon fill="white" stroke="#666666" points="723.62,-85.5 571.12,-85.5 571.12,-52 723.62,-52 723.62,-85.5"/>
+<text xml:space="preserve" text-anchor="start" x="579.12" y="-72" font-family="Helvetica,sans-Serif" font-size="10.00">AestraUI::PluginUIController</text>
+<text xml:space="preserve" text-anchor="middle" x="647.38" y="-59.25" font-family="Helvetica,sans-Serif" font-size="10.00">::bindEffectRack</text>
+</a>
+</g>
+</g>
+<!-- Node9&#45;&gt;Node10 -->
+<g id="edge11_Node000009_Node000010" class="edge">
+<title>Node9&#45;&gt;Node10</title>
+<g id="a_edge11_Node000009_Node000010"><a xlink:title=" ">
+<path fill="none" stroke="#63b8ff" d="M760.32,-68.75C748.26,-68.75 735.95,-68.75 724.12,-68.75"/>
+<polygon fill="#63b8ff" stroke="#63b8ff" points="760.27,-72.25 770.27,-68.75 760.27,-65.25 760.27,-72.25"/>
 </a>
 </g>
 </g>

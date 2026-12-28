@@ -113,12 +113,15 @@ Public Attributes</h2></td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>Where "Place in timeline" puts an Arsenal pattern (V81-AR1, FD-27: the mock's "Place in timeline"). </p>
-<p>A button press has no pointer position, so the rule decides the start beat and the lane:</p><ul>
-<li>start: straight after the last copy of this pattern already in the timeline (so pressing again stacks Beat A, Beat A, Beat A); with no copy yet, after the end of the song so far, rounded up to a bar, so a new pattern follows the last idea placed (build, place, try a variation, place: the song grows to the right). When the timeline cursor stands later than that, its bar wins: the person chose the spot. Layering a pattern under another is a drag, not this button;</li>
-<li>lane: the lane of that last copy when it is free for the whole length, otherwise the first free lane in order, otherwise a new lane (-1). A clip is never placed over another. Pure, so it is tested without a project. </li>
+<p>A button press has no pointer position, so the rule decides the start beat and the lane. Only ELIGIBLE lanes can take a clip; callers mark which lanes are eligible (a lane index outside <span class="tt">laneEligible</span>, or one marked false, is not). Eligible means: the lane is the only lane of its track, the track is a plain pattern track (no take lanes, no comp, no audio clips on it). Which lane, in order:</p><ul>
+<li>A. If a copy of this pattern already sits on an eligible lane, put the new copy straight after the last copy (the one ending latest) on that copy's lane, provided nothing is in its way;</li>
+<li>B. Otherwise, the first eligible lane in order that is completely empty (no clips at all);</li>
+<li>C. Otherwise, a new lane (-1). Never squeeze into a gap on a lane that holds other clips. Copies of this pattern on non-eligible lanes are ignored for A, but still count towards "end of song". Copies of other patterns never count towards stacking. Start beat:</li>
+<li>rule A: straight after that last copy;</li>
+<li>rules B/C: after the end of the song so far, rounded up to a bar; when the timeline cursor stands later than that, its bar wins: the person chose the spot. A clip is never placed over another. Layering a pattern under another is a drag, not this button. Pure, so it is tested without a project. </li>
 </ul>
 
-<p class="definition">Definition at line <a class="el" href="../../d5/d31/PatternPlacement_8h_source.html#l00025">25</a> of file <a class="el" href="../../d5/d31/PatternPlacement_8h_source.html">PatternPlacement.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d5/d31/PatternPlacement_8h_source.html#l00033">33</a> of file <a class="el" href="../../d5/d31/PatternPlacement_8h_source.html">PatternPlacement.h</a>.</p>
 </div><a name="doc-variable-members" id="doc-variable-members"></a><h2 id="header-doc-variable-members" class="groupheader">Member Data Documentation</h2>
 <a id="a6ed957f73939d5dd2dfe167df85bd6dd" name="a6ed957f73939d5dd2dfe167df85bd6dd"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a6ed957f73939d5dd2dfe167df85bd6dd">&#9670;&#160;</a></span>endBeat</h2>
@@ -132,7 +135,7 @@ Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d5/d31/PatternPlacement_8h_source.html#l00028">28</a> of file <a class="el" href="../../d5/d31/PatternPlacement_8h_source.html">PatternPlacement.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d5/d31/PatternPlacement_8h_source.html#l00036">36</a> of file <a class="el" href="../../d5/d31/PatternPlacement_8h_source.html">PatternPlacement.h</a>.</p>
 
 </div>
 </div>
@@ -148,7 +151,7 @@ Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d5/d31/PatternPlacement_8h_source.html#l00026">26</a> of file <a class="el" href="../../d5/d31/PatternPlacement_8h_source.html">PatternPlacement.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d5/d31/PatternPlacement_8h_source.html#l00034">34</a> of file <a class="el" href="../../d5/d31/PatternPlacement_8h_source.html">PatternPlacement.h</a>.</p>
 
 </div>
 </div>
@@ -164,7 +167,7 @@ Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d5/d31/PatternPlacement_8h_source.html#l00029">29</a> of file <a class="el" href="../../d5/d31/PatternPlacement_8h_source.html">PatternPlacement.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d5/d31/PatternPlacement_8h_source.html#l00037">37</a> of file <a class="el" href="../../d5/d31/PatternPlacement_8h_source.html">PatternPlacement.h</a>.</p>
 
 </div>
 </div>
@@ -180,7 +183,7 @@ Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d5/d31/PatternPlacement_8h_source.html#l00027">27</a> of file <a class="el" href="../../d5/d31/PatternPlacement_8h_source.html">PatternPlacement.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d5/d31/PatternPlacement_8h_source.html#l00035">35</a> of file <a class="el" href="../../d5/d31/PatternPlacement_8h_source.html">PatternPlacement.h</a>.</p>
 
 </div>
 </div>

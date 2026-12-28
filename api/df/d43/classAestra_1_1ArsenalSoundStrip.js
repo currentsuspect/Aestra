@@ -5,5 +5,5 @@ var classAestra_1_1ArsenalSoundStrip =
     [ "siblings", "df/d43/classAestra_1_1ArsenalSoundStrip.html#a95c1cead6aabdc81d788bd7fbb669c2b", null ],
     [ "stepped", "df/d43/classAestra_1_1ArsenalSoundStrip.html#aa85b02691635f0f67b7956c1c1b64e0e", null ],
     [ "useFolder", "df/d43/classAestra_1_1ArsenalSoundStrip.html#a034224d2fd06496ea9c16e34105e1685", null ],
-    [ "useList", "df/d43/classAestra_1_1ArsenalSoundStrip.html#ab3bacbbfcd9b0d942ba57b41f9c7d686", null ]
+    [ "useList", "df/d43/classAestra_1_1ArsenalSoundStrip.html#a685e9bc48586b7bc3cf17d3b363c0e8c", null ]
 ];

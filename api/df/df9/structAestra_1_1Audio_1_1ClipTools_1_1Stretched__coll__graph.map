@@ -1,0 +1,20 @@
+<map id="Aestra::Audio::ClipTools::Stretched" name="Aestra::Audio::ClipTools::Stretched">
+<area shape="rect" id="Node000001" title="The clip as Stretch would leave it. The same part of the recording is heard, over a new length." alt="" coords="504,650,678,694"/>
+<area shape="rect" id="Node000002" href="$d7/d56/structAestra_1_1Audio_1_1ClipEdits.html" title="Clip edits (user modifications to clip content)." alt="" coords="316,539,490,567"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="438,573,559,649,554,649,436,578"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="134,205,184,233"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="155,246,150,310,144,387,147,458,152,485,161,504,185,519,223,530,318,546,313,548,221,535,182,524,157,507,147,487,141,458,139,386,145,310,154,251"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="13,205,62,233"/>
+<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="28,250,17,302,8,371,9,407,15,442,28,475,47,503,65,516,90,526,159,541,239,548,319,552,314,554,239,553,158,546,88,532,62,521,43,507,23,477,10,443,4,407,3,370,12,301,29,245"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="629,205,694,233"/>
+<area shape="poly" id="edge9_Node000001_Node000005" title=" " alt="" coords="689,242,697,256,719,324,724,380,716,437,698,506,681,549,658,589,612,651,609,647,654,586,676,547,693,504,711,436,719,380,714,325,693,258,688,248"/>
+<area shape="poly" id="edge4_Node000002_Node000005" title=" " alt="" coords="627,241,615,258,601,293,598,325,601,355,607,385,612,415,612,445,604,476,584,507,569,518,547,527,491,541,489,536,545,522,566,513,580,503,599,474,607,444,607,416,601,386,595,356,592,325,596,291,611,256,623,245"/>
+<area shape="rect" id="Node000006" href="$dd/da9/structAestra_1_1Audio_1_1ClipInstanceID.html" title="Unique identifier for a clip instance." alt="" coords="209,205,419,233"/>
+<area shape="poly" id="edge5_Node000002_Node000006" title=" " alt="" coords="314,246,314,385,320,456,325,484,333,504,350,523,372,539,367,539,347,527,329,507,320,485,314,456,309,385,311,251"/>
+<area shape="rect" id="Node000007" href="$db/d96/structAestra_1_1Audio_1_1AestraUUID.html" title=" " alt="" coords="218,128,410,156"/>
+<area shape="poly" id="edge6_Node000006_Node000007" title=" " alt="" coords="314,169,316,206,311,204,313,174"/>
+<area shape="rect" id="Node000008" title=" " alt="" coords="277,5,351,33"/>
+<area shape="poly" id="edge7_Node000007_Node000008" title=" " alt="" coords="314,46,316,128,311,127,313,51"/>
+<area shape="rect" id="Node000009" title=" " alt="" coords="443,205,534,233"/>
+<area shape="poly" id="edge8_Node000002_Node000009" title=" " alt="" coords="476,245,473,258,465,295,461,327,463,383,462,439,455,470,443,506,432,525,418,541,415,537,427,522,438,504,450,469,456,438,457,383,456,326,460,294,468,256,473,250"/>
+</map>

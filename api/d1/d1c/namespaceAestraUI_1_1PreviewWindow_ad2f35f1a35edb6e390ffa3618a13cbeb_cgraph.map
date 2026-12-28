@@ -1,0 +1,5 @@
+<map id="AestraUI::PreviewWindow::peak" name="AestraUI::PreviewWindow::peak">
+<area shape="rect" id="Node000001" title="The loudest level between two times; silence outside the sound." alt="" coords="5,5,195,50"/>
+<area shape="rect" id="Node000002" href="$d1/d1c/namespaceAestraUI_1_1PreviewWindow.html#a3829df8a34c4c82c56d937693cbbc3c7" title="Peak level per slice, 0..1, averaged across channels." alt="" coords="243,5,432,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="195,25,230,27,224,28,195,30"/>
+</map>

@@ -142,6 +142,8 @@ Public Member Functions</h2></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pub-static-methods" class="groupheader"><a id="pub-static-methods" name="pub-static-methods"></a>
 Static Public Member Functions</h2></td></tr>
+<tr class="memitem:a921683ec2d6531f556c908a0a37cb7e0" id="r_a921683ec2d6531f556c908a0a37cb7e0"><td class="memItemLeft" align="right" valign="top">static float&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a921683ec2d6531f556c908a0a37cb7e0">rightWidth</a> (float stripWidth)</td></tr>
+<tr class="memdesc:a921683ec2d6531f556c908a0a37cb7e0"><td class="mdescLeft">&#160;</td><td class="mdescRight">The right end's width for a strip this wide.  <br /></td></tr>
 <tr class="memitem:a23a8cf67b453f47cb4b14510adbb47f4" id="r_a23a8cf67b453f47cb4b14510adbb47f4"><td class="memItemLeft" align="right" valign="top">static float&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a23a8cf67b453f47cb4b14510adbb47f4">chipWidth</a> (const std::string &amp;)</td></tr>
 <tr class="memdesc:a23a8cf67b453f47cb4b14510adbb47f4"><td class="mdescLeft">&#160;</td><td class="mdescRight">Every scene card is the same width, so a row of scenes reads as a row of cards, whatever they are called.  <br /></td></tr>
 <tr class="memitem:aa92ee42076f3d7825e983e61aa9bbdaa" id="r_aa92ee42076f3d7825e983e61aa9bbdaa"><td class="memItemLeft" align="right" valign="top">static std::vector&lt; float &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aa92ee42076f3d7825e983e61aa9bbdaa">thumbnail</a> (const std::vector&lt; <a class="el" href="../../da/d9d/structAestra_1_1Audio_1_1MidiNote.html">Audio::MidiNote</a> &gt; &amp;notes, double lengthBeats)</td></tr>
@@ -166,18 +168,19 @@ Public Attributes</h2></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pub-static-attribs" class="groupheader"><a id="pub-static-attribs" name="pub-static-attribs"></a>
 Static Public Attributes</h2></td></tr>
-<tr class="memitem:ab92a3365f16db653dad8bf8a206094e3" id="r_ab92a3365f16db653dad8bf8a206094e3"><td class="memItemLeft" align="right" valign="top">static constexpr float&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ab92a3365f16db653dad8bf8a206094e3">kHeight</a> = 44.0f</td></tr>
-<tr class="memdesc:ab92a3365f16db653dad8bf8a206094e3"><td class="mdescLeft">&#160;</td><td class="mdescRight">a scene card (the mock: 132 x 44)  <br /></td></tr>
+<tr class="memitem:ab92a3365f16db653dad8bf8a206094e3" id="r_ab92a3365f16db653dad8bf8a206094e3"><td class="memItemLeft" align="right" valign="top">static constexpr float&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ab92a3365f16db653dad8bf8a206094e3">kHeight</a> = 32.0f</td></tr>
+<tr class="memdesc:ab92a3365f16db653dad8bf8a206094e3"><td class="mdescLeft">&#160;</td><td class="mdescRight">every control in the bar: cards, "+", swing, button, Fit | Scroll (owner, 22 Dec 2026)  <br /></td></tr>
 <tr class="memitem:aea17f32f92e77d8340de07e6dd654423" id="r_aea17f32f92e77d8340de07e6dd654423"><td class="memItemLeft" align="right" valign="top">static constexpr float&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aea17f32f92e77d8340de07e6dd654423">kCardW</a> = 132.0f</td></tr>
 <tr class="memitem:ab66615738748e69e3b982d538abd803a" id="r_ab66615738748e69e3b982d538abd803a"><td class="memItemLeft" align="right" valign="top">static constexpr float&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ab66615738748e69e3b982d538abd803a">kGap</a> = 8.0f</td></tr>
-<tr class="memitem:a9b99ab5fce6d580c223d382af82992cd" id="r_a9b99ab5fce6d580c223d382af82992cd"><td class="memItemLeft" align="right" valign="top">static constexpr float&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a9b99ab5fce6d580c223d382af82992cd">kAddW</a> = 44.0f</td></tr>
+<tr class="memitem:a9b99ab5fce6d580c223d382af82992cd" id="r_a9b99ab5fce6d580c223d382af82992cd"><td class="memItemLeft" align="right" valign="top">static constexpr float&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a9b99ab5fce6d580c223d382af82992cd">kAddW</a> = 32.0f</td></tr>
 <tr class="memitem:a81cd0d64784ec3486024fc313694a0ef" id="r_a81cd0d64784ec3486024fc313694a0ef"><td class="memItemLeft" align="right" valign="top">static constexpr float&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a81cd0d64784ec3486024fc313694a0ef">kSwingW</a> = 132.0f</td></tr>
 <tr class="memdesc:a81cd0d64784ec3486024fc313694a0ef"><td class="mdescLeft">&#160;</td><td class="mdescRight">bounded 0–100% swing slider, one scene card wide  <br /></td></tr>
 <tr class="memitem:aa0250fffd572508fa75b4f42554e81de" id="r_aa0250fffd572508fa75b4f42554e81de"><td class="memItemLeft" align="right" valign="top">static constexpr float&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aa0250fffd572508fa75b4f42554e81de">kPlaceW</a> = 156.0f</td></tr>
 <tr class="memdesc:aa0250fffd572508fa75b4f42554e81de"><td class="mdescLeft">&#160;</td><td class="mdescRight">the "Place in timeline" button at the right end  <br /></td></tr>
 <tr class="memitem:a2bdb42dd84638d59f549b84deb7d5be1" id="r_a2bdb42dd84638d59f549b84deb7d5be1"><td class="memItemLeft" align="right" valign="top">static constexpr float&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a2bdb42dd84638d59f549b84deb7d5be1">kRightW</a> = <a class="el" href="#a81cd0d64784ec3486024fc313694a0ef">kSwingW</a> + kGap + <a class="el" href="#aa0250fffd572508fa75b4f42554e81de">kPlaceW</a></td></tr>
+<tr class="memdesc:a2bdb42dd84638d59f549b84deb7d5be1"><td class="mdescLeft">&#160;</td><td class="mdescRight">the right end at full width; it gives way as the strip narrows (<a class="el" href="../../df/d1b/ArsenalResponsive_8h_source.html">ArsenalResponsive.h</a>)  <br /></td></tr>
 <tr class="memitem:a0683b744caaf6a01b744996cff8e21cf" id="r_a0683b744caaf6a01b744996cff8e21cf"><td class="memItemLeft" align="right" valign="top">static constexpr size_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a0683b744caaf6a01b744996cff8e21cf">kThumbBars</a> = 16</td></tr>
-<tr class="memitem:a5570476056cb1277c632736af0975a35" id="r_a5570476056cb1277c632736af0975a35"><td class="memItemLeft" align="right" valign="top">static constexpr float&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a5570476056cb1277c632736af0975a35">kControlH</a> = 30.0f</td></tr>
+<tr class="memitem:a5570476056cb1277c632736af0975a35" id="r_a5570476056cb1277c632736af0975a35"><td class="memItemLeft" align="right" valign="top">static constexpr float&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a5570476056cb1277c632736af0975a35">kControlH</a> = <a class="el" href="#ab92a3365f16db653dad8bf8a206094e3">kHeight</a></td></tr>
 <tr class="memdesc:a5570476056cb1277c632736af0975a35"><td class="mdescLeft">&#160;</td><td class="mdescRight">the slider and the button  <br /></td></tr>
 <tr class="memitem:a5724e9e7ce48425e4965fdb9833821f9" id="r_a5724e9e7ce48425e4965fdb9833821f9"><td class="memItemLeft" align="right" valign="top">static constexpr float&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a5724e9e7ce48425e4965fdb9833821f9">kLabelW</a> = 40.0f</td></tr>
 <tr class="memitem:a432cdc8fe9cfb5b08990e0f654dfc51b" id="r_a432cdc8fe9cfb5b08990e0f654dfc51b"><td class="memItemLeft" align="right" valign="top">static constexpr float&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a432cdc8fe9cfb5b08990e0f654dfc51b">kLabelGap</a> = 6.0f</td></tr>
@@ -186,7 +189,7 @@ Static Public Attributes</h2></td></tr>
 <div class="textblock"><p>The Arsenal's pattern scenes (V81-AR1, FD-27 point 1): every MIDI pattern is a chip, one click plays it, and "+" makes the next one. </p>
 <p>Placement is pure (<span class="tt"><a class="el" href="#a79a350a90ca8d1afae9d33341706920d" title="Chip positions along the strip, scrolled by offset (clamped into outOffset), the active chip in view.">place</a></span>): chips keep their widths, the active one is kept in view when they overflow, and the wheel scrolls the rest. The panel only owns an instance, feeds it the pattern list and forwards the pointer, so the panel file stays out of this rule. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html#l00029">29</a> of file <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html">ArsenalSceneStrip.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html#l00030">30</a> of file <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html">ArsenalSceneStrip.h</a>.</p>
 </div><a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">Member Function Documentation</h2>
 <a id="a69111bfe42651be361b5a2a61f24a3ff" name="a69111bfe42651be361b5a2a61f24a3ff"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a69111bfe42651be361b5a2a61f24a3ff">&#9670;&#160;</a></span>addRect()</h2>
@@ -213,7 +216,15 @@ Static Public Attributes</h2></td></tr>
 
 <p>The "+" slot follows the last card (the mock), and stops at the swing zone when the cards run out of room. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html#l00180">180</a> of file <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html">ArsenalSceneStrip.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html#l00184">184</a> of file <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html">ArsenalSceneStrip.h</a>.</p>
+
+<p class="reference">References <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html#l00041">rightWidth()</a>.</p>
+<div id="dynsection-1" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-1-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-1-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../dc/d1e/classAestra_1_1ArsenalSceneStrip_a69111bfe42651be361b5a2a61f24a3ff_cgraph.svg" width="438" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
 
 </div>
 </div>
@@ -240,7 +251,7 @@ Static Public Attributes</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html#l00218">218</a> of file <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html">ArsenalSceneStrip.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html#l00234">234</a> of file <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html">ArsenalSceneStrip.h</a>.</p>
 
 </div>
 </div>
@@ -269,7 +280,7 @@ Static Public Attributes</h2></td></tr>
 
 <p>Where a scene's chip is right now (the inline rename sits exactly on it); empty when it is scrolled out. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html#l00214">214</a> of file <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html">ArsenalSceneStrip.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html#l00230">230</a> of file <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html">ArsenalSceneStrip.h</a>.</p>
 
 </div>
 </div>
@@ -298,7 +309,7 @@ Static Public Attributes</h2></td></tr>
 
 <p>Every scene card is the same width, so a row of scenes reads as a row of cards, whatever they are called. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html#l00072">72</a> of file <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html">ArsenalSceneStrip.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html#l00076">76</a> of file <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html">ArsenalSceneStrip.h</a>.</p>
 
 </div>
 </div>
@@ -325,7 +336,7 @@ Static Public Attributes</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html#l00243">243</a> of file <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html">ArsenalSceneStrip.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html#l00259">259</a> of file <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html">ArsenalSceneStrip.h</a>.</p>
 
 </div>
 </div>
@@ -368,13 +379,13 @@ Static Public Attributes</h2></td></tr>
 
 <p>A name that fits its card, cut with an ellipsis instead of mid-letter. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html#l00237">237</a> of file <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html">ArsenalSceneStrip.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html#l00253">253</a> of file <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html">ArsenalSceneStrip.h</a>.</p>
 
 <p class="reference">References <a class="el" href="../../d8/d1c/classAestraUI_1_1NUIRenderer.html#abe394d6a3fb11601766324bcd8793ac3">AestraUI::NUIRenderer::measureText()</a>.</p>
-<div id="dynsection-1" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-1-summary" class="dynsummary" style="display:block;">
+<div id="dynsection-2" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-2-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-1-content" class="dyncontent" style="display:none;">
+<div id="dynsection-2-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../dc/d1e/classAestra_1_1ArsenalSceneStrip_ac06bec7b956ee065a9b1cd1f558225f4_cgraph.svg" width="416" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
@@ -403,7 +414,7 @@ Static Public Attributes</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html#l00196">196</a> of file <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html">ArsenalSceneStrip.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html#l00200">200</a> of file <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html">ArsenalSceneStrip.h</a>.</p>
 
 </div>
 </div>
@@ -430,7 +441,7 @@ Static Public Attributes</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html#l00224">224</a> of file <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html">ArsenalSceneStrip.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html#l00240">240</a> of file <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html">ArsenalSceneStrip.h</a>.</p>
 
 </div>
 </div>
@@ -459,13 +470,13 @@ Static Public Attributes</h2></td></tr>
 
 <p>"Pattern N" that no existing scene already uses. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html#l00110">110</a> of file <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html">ArsenalSceneStrip.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html#l00114">114</a> of file <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html">ArsenalSceneStrip.h</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html#l00320">onMouse()</a>.</p>
-<div id="dynsection-2" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-2-summary" class="dynsummary" style="display:block;">
+<p class="reference">Referenced by <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html#l00337">onMouse()</a>.</p>
+<div id="dynsection-3" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-3-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-2-content" class="dyncontent" style="display:none;">
+<div id="dynsection-3-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../dc/d1e/classAestra_1_1ArsenalSceneStrip_a7f60847d0bb4e1d6f50c70f7f5188a48_icgraph.svg" width="438" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
@@ -511,13 +522,13 @@ Static Public Attributes</h2></td></tr>
 <p>Pointer routing for the strip: chips select, "+" makes the next pattern, the swing zone drags, the wheel scrolls. </p>
 <p>Returns true when the strip took the event. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html#l00320">320</a> of file <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html">ArsenalSceneStrip.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html#l00337">337</a> of file <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html">ArsenalSceneStrip.h</a>.</p>
 
-<p class="reference">References <a class="el" href="../../db/d17/PatternManager_8h_source.html#l00095">Aestra::Audio::PatternManager::createMidiPattern()</a>, <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html#l00110">nextName()</a>, and <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html#l00068">Aestra::ArsenalSceneStrip::Action::swingCommit</a>.</p>
-<div id="dynsection-3" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-3-summary" class="dynsummary" style="display:block;">
+<p class="reference">References <a class="el" href="../../db/d17/PatternManager_8h_source.html#l00095">Aestra::Audio::PatternManager::createMidiPattern()</a>, <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html#l00114">nextName()</a>, and <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html#l00072">Aestra::ArsenalSceneStrip::Action::swingCommit</a>.</p>
+<div id="dynsection-4" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-4-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-3-content" class="dyncontent" style="display:none;">
+<div id="dynsection-4-content" class="dyncontent" style="display:none;">
 <div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../dc/d1e/classAestra_1_1ArsenalSceneStrip_af1dca6ad0a81b9efc7ef2d6e4fb22b79_cgraph.svg" width="100%" height="394"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
 </div>
 
@@ -572,7 +583,7 @@ Static Public Attributes</h2></td></tr>
 
 <p>Chip positions along the strip, scrolled by <span class="tt">offset</span> (clamped into <span class="tt">outOffset</span>), the active chip in view. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html#l00088">88</a> of file <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html">ArsenalSceneStrip.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html#l00092">92</a> of file <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html">ArsenalSceneStrip.h</a>.</p>
 
 </div>
 </div>
@@ -599,7 +610,7 @@ Static Public Attributes</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html#l00178">178</a> of file <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html">ArsenalSceneStrip.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html#l00182">182</a> of file <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html">ArsenalSceneStrip.h</a>.</p>
 
 </div>
 </div>
@@ -626,7 +637,7 @@ Static Public Attributes</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html#l00209">209</a> of file <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html">ArsenalSceneStrip.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html#l00225">225</a> of file <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html">ArsenalSceneStrip.h</a>.</p>
 
 </div>
 </div>
@@ -658,13 +669,13 @@ template&lt;class TrackManagerT&gt; </div>
 <p>Every unit is born with its own pattern ("Kick Pattern"). </p>
 <p>Until it holds notes or sits in the timeline it is plumbing, not an idea, so the strip leaves it out (FD-27: patterns are the person's scenes). A kit of eight sounds would otherwise bring eight empty cards. Templated on the track manager to keep this header light. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html#l00121">121</a> of file <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html">ArsenalSceneStrip.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html#l00125">125</a> of file <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html">ArsenalSceneStrip.h</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html#l01061">Aestra::Audio::ArsenalPanel::onRender()</a>.</p>
-<div id="dynsection-4" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-4-summary" class="dynsummary" style="display:block;">
+<p class="reference">Referenced by <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html#l00694">Aestra::Audio::ArsenalPanel::renderContent()</a>.</p>
+<div id="dynsection-5" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-5-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-4-content" class="dyncontent" style="display:none;">
+<div id="dynsection-5-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../dc/d1e/classAestra_1_1ArsenalSceneStrip_a5053611d04e7e2aeeb4e8d70840a59d7_icgraph.svg" width="448" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
@@ -710,7 +721,44 @@ template&lt;class TrackManagerT&gt; </div>
 <p>Re-read the patterns (cheap; called per frame so renames, adds and deletes in the browser just show up). </p>
 <p><code class="param">hidden:</code> patterns to leave out (see quietDefaults); the active pattern always shows. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html#l00141">141</a> of file <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html">ArsenalSceneStrip.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html#l00145">145</a> of file <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html">ArsenalSceneStrip.h</a>.</p>
+
+</div>
+</div>
+<a id="a921683ec2d6531f556c908a0a37cb7e0" name="a921683ec2d6531f556c908a0a37cb7e0"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a921683ec2d6531f556c908a0a37cb7e0">&#9670;&#160;</a></span>rightWidth()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">float Aestra::ArsenalSceneStrip::rightWidth </td>
+          <td>(</td>
+          <td class="paramtype">float</td>          <td class="paramname"><span class="paramname"><em>stripWidth</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>The right end's width for a strip this wide. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html#l00041">41</a> of file <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html">ArsenalSceneStrip.h</a>.</p>
+
+<p class="reference">Referenced by <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html#l00184">addRect()</a>.</p>
+<div id="dynsection-6" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-6-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-6-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../dc/d1e/classAestra_1_1ArsenalSceneStrip_a921683ec2d6531f556c908a0a37cb7e0_icgraph.svg" width="438" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
 
 </div>
 </div>
@@ -737,7 +785,7 @@ template&lt;class TrackManagerT&gt; </div>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html#l00175">175</a> of file <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html">ArsenalSceneStrip.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html#l00179">179</a> of file <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html">ArsenalSceneStrip.h</a>.</p>
 
 </div>
 </div>
@@ -764,7 +812,7 @@ template&lt;class TrackManagerT&gt; </div>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html#l00219">219</a> of file <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html">ArsenalSceneStrip.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html#l00235">235</a> of file <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html">ArsenalSceneStrip.h</a>.</p>
 
 </div>
 </div>
@@ -791,7 +839,7 @@ template&lt;class TrackManagerT&gt; </div>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html#l00176">176</a> of file <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html">ArsenalSceneStrip.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html#l00180">180</a> of file <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html">ArsenalSceneStrip.h</a>.</p>
 
 </div>
 </div>
@@ -818,7 +866,7 @@ template&lt;class TrackManagerT&gt; </div>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html#l00177">177</a> of file <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html">ArsenalSceneStrip.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html#l00181">181</a> of file <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html">ArsenalSceneStrip.h</a>.</p>
 
 </div>
 </div>
@@ -845,7 +893,7 @@ template&lt;class TrackManagerT&gt; </div>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html#l00210">210</a> of file <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html">ArsenalSceneStrip.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html#l00226">226</a> of file <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html">ArsenalSceneStrip.h</a>.</p>
 
 </div>
 </div>
@@ -874,7 +922,7 @@ template&lt;class TrackManagerT&gt; </div>
 
 <p>How much swing, 0 to 100% (100% = every odd sixteenth half a step late), as the mock shows it. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html#l00212">212</a> of file <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html">ArsenalSceneStrip.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html#l00228">228</a> of file <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html">ArsenalSceneStrip.h</a>.</p>
 
 </div>
 </div>
@@ -901,7 +949,7 @@ template&lt;class TrackManagerT&gt; </div>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html#l00207">207</a> of file <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html">ArsenalSceneStrip.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html#l00218">218</a> of file <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html">ArsenalSceneStrip.h</a>.</p>
 
 </div>
 </div>
@@ -928,7 +976,7 @@ template&lt;class TrackManagerT&gt; </div>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html#l00208">208</a> of file <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html">ArsenalSceneStrip.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html#l00224">224</a> of file <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html">ArsenalSceneStrip.h</a>.</p>
 
 </div>
 </div>
@@ -957,7 +1005,7 @@ template&lt;class TrackManagerT&gt; </div>
 
 <p>True once after the hovered piece changed, so the panel repaints for it (a move over a chip changes no data). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html#l00222">222</a> of file <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html">ArsenalSceneStrip.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html#l00238">238</a> of file <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html">ArsenalSceneStrip.h</a>.</p>
 
 </div>
 </div>
@@ -990,7 +1038,7 @@ template&lt;class TrackManagerT&gt; </div>
 
 <p>How busy each sixteenth of a pattern is: note starts per bucket, scaled so the busiest bucket is full height. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html#l00075">75</a> of file <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html">ArsenalSceneStrip.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html#l00079">79</a> of file <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html">ArsenalSceneStrip.h</a>.</p>
 
 </div>
 </div>
@@ -1017,7 +1065,7 @@ template&lt;class TrackManagerT&gt; </div>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html#l00056">56</a> of file <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html">ArsenalSceneStrip.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html#l00060">60</a> of file <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html">ArsenalSceneStrip.h</a>.</p>
 
 </div>
 </div>
@@ -1032,7 +1080,7 @@ template&lt;class TrackManagerT&gt; </div>
   <td class="mlabels-left">
       <table class="memname">
         <tr>
-          <td class="memname">float Aestra::ArsenalSceneStrip::kAddW = 44.0f</td>
+          <td class="memname">float Aestra::ArsenalSceneStrip::kAddW = 32.0f</td>
         </tr>
       </table>
   </td>
@@ -1042,7 +1090,7 @@ template&lt;class TrackManagerT&gt; </div>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html#l00034">34</a> of file <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html">ArsenalSceneStrip.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html#l00036">36</a> of file <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html">ArsenalSceneStrip.h</a>.</p>
 
 </div>
 </div>
@@ -1066,7 +1114,7 @@ template&lt;class TrackManagerT&gt; </div>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html#l00032">32</a> of file <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html">ArsenalSceneStrip.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html#l00034">34</a> of file <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html">ArsenalSceneStrip.h</a>.</p>
 
 </div>
 </div>
@@ -1080,7 +1128,7 @@ template&lt;class TrackManagerT&gt; </div>
   <td class="mlabels-left">
       <table class="memname">
         <tr>
-          <td class="memname">float Aestra::ArsenalSceneStrip::kControlH = 30.0f</td>
+          <td class="memname">float Aestra::ArsenalSceneStrip::kControlH = <a class="el" href="#ab92a3365f16db653dad8bf8a206094e3">kHeight</a></td>
         </tr>
       </table>
   </td>
@@ -1092,7 +1140,7 @@ template&lt;class TrackManagerT&gt; </div>
 
 <p>the slider and the button </p>
 
-<p class="definition">Definition at line <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html#l00193">193</a> of file <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html">ArsenalSceneStrip.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html#l00197">197</a> of file <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html">ArsenalSceneStrip.h</a>.</p>
 
 </div>
 </div>
@@ -1116,7 +1164,7 @@ template&lt;class TrackManagerT&gt; </div>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html#l00033">33</a> of file <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html">ArsenalSceneStrip.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html#l00035">35</a> of file <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html">ArsenalSceneStrip.h</a>.</p>
 
 </div>
 </div>
@@ -1130,7 +1178,7 @@ template&lt;class TrackManagerT&gt; </div>
   <td class="mlabels-left">
       <table class="memname">
         <tr>
-          <td class="memname">float Aestra::ArsenalSceneStrip::kHeight = 44.0f</td>
+          <td class="memname">float Aestra::ArsenalSceneStrip::kHeight = 32.0f</td>
         </tr>
       </table>
   </td>
@@ -1140,9 +1188,9 @@ template&lt;class TrackManagerT&gt; </div>
 </table>
 </div><div class="memdoc">
 
-<p>a scene card (the mock: 132 x 44) </p>
+<p>every control in the bar: cards, "+", swing, button, Fit | Scroll (owner, 22 Dec 2026) </p>
 
-<p class="definition">Definition at line <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html#l00031">31</a> of file <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html">ArsenalSceneStrip.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html#l00033">33</a> of file <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html">ArsenalSceneStrip.h</a>.</p>
 
 </div>
 </div>
@@ -1166,7 +1214,7 @@ template&lt;class TrackManagerT&gt; </div>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html#l00195">195</a> of file <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html">ArsenalSceneStrip.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html#l00199">199</a> of file <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html">ArsenalSceneStrip.h</a>.</p>
 
 </div>
 </div>
@@ -1190,7 +1238,7 @@ template&lt;class TrackManagerT&gt; </div>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html#l00194">194</a> of file <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html">ArsenalSceneStrip.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html#l00198">198</a> of file <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html">ArsenalSceneStrip.h</a>.</p>
 
 </div>
 </div>
@@ -1216,7 +1264,7 @@ template&lt;class TrackManagerT&gt; </div>
 
 <p>the "Place in timeline" button at the right end </p>
 
-<p class="definition">Definition at line <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html#l00036">36</a> of file <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html">ArsenalSceneStrip.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html#l00038">38</a> of file <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html">ArsenalSceneStrip.h</a>.</p>
 
 </div>
 </div>
@@ -1240,7 +1288,9 @@ template&lt;class TrackManagerT&gt; </div>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html#l00037">37</a> of file <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html">ArsenalSceneStrip.h</a>.</p>
+<p>the right end at full width; it gives way as the strip narrows (<a class="el" href="../../df/d1b/ArsenalResponsive_8h_source.html">ArsenalResponsive.h</a>) </p>
+
+<p class="definition">Definition at line <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html#l00039">39</a> of file <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html">ArsenalSceneStrip.h</a>.</p>
 
 </div>
 </div>
@@ -1266,7 +1316,7 @@ template&lt;class TrackManagerT&gt; </div>
 
 <p>bounded 0–100% swing slider, one scene card wide </p>
 
-<p class="definition">Definition at line <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html#l00035">35</a> of file <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html">ArsenalSceneStrip.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html#l00037">37</a> of file <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html">ArsenalSceneStrip.h</a>.</p>
 
 </div>
 </div>
@@ -1290,7 +1340,7 @@ template&lt;class TrackManagerT&gt; </div>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html#l00038">38</a> of file <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html">ArsenalSceneStrip.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html#l00042">42</a> of file <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html">ArsenalSceneStrip.h</a>.</p>
 
 </div>
 </div>
@@ -1306,7 +1356,7 @@ template&lt;class TrackManagerT&gt; </div>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html#l00054">54</a> of file <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html">ArsenalSceneStrip.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html#l00058">58</a> of file <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html">ArsenalSceneStrip.h</a>.</p>
 
 </div>
 </div>
@@ -1322,7 +1372,7 @@ template&lt;class TrackManagerT&gt; </div>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html#l00055">55</a> of file <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html">ArsenalSceneStrip.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html#l00059">59</a> of file <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html">ArsenalSceneStrip.h</a>.</p>
 
 </div>
 </div>

@@ -1,15 +1,13 @@
 <map id="UnifiedHUD" name="UnifiedHUD">
-<area shape="rect" id="Node000001" title="Rocket Engine Profiler &#45; Professional DAW Performance HUD." alt="" coords="760,283,857,311"/>
+<area shape="rect" id="Node000001" title="The debug panel (F12, or View &gt; Performance stats): frames, the audio engine, and where the frame tim..." alt="" coords="703,155,800,183"/>
 <area shape="rect" id="Node000002" href="$db/d1a/classAestraUI_1_1NUIComponent.html" title="Base class for all UI components in the Aestra UI framework." alt="" coords="381,126,565,154"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="579,122,619,122,660,127,700,138,738,156,767,184,787,219,800,254,807,284,802,281,795,256,782,222,762,188,734,161,699,143,659,132,619,127,580,127"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="580,148,705,164,700,164,580,154"/>
 <area shape="rect" id="Node000003" title=" " alt="" coords="5,5,225,50"/>
-<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="239,21,300,28,358,44,390,61,419,82,462,126,457,125,416,86,387,65,356,49,299,33,241,26"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="239,21,300,28,358,44,390,61,419,82,462,126,457,125,416,86,387,65,356,49,299,33,240,26"/>
 <area shape="rect" id="Node000004" title=" " alt="" coords="35,117,195,162"/>
-<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="210,137,382,138,378,141,211,142"/>
+<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="210,137,383,138,378,141,211,142"/>
 <area shape="rect" id="Node000005" title=" " alt="" coords="36,196,194,241"/>
-<area shape="poly" id="edge4_Node000002_Node000005" title=" " alt="" coords="208,213,281,205,356,190,404,172,449,153,444,155,406,177,357,195,282,210,210,218"/>
-<area shape="rect" id="Node000006" title=" " alt="" coords="448,283,498,311"/>
-<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="514,294,762,297,757,297,514,300"/>
-<area shape="rect" id="Node000007" title=" " alt="" coords="443,362,502,390"/>
-<area shape="poly" id="edge6_Node000001_Node000007" title=" " alt="" coords="518,376,620,372,678,364,735,347,766,330,790,312,795,310,769,334,737,352,679,369,620,378,518,381"/>
+<area shape="poly" id="edge4_Node000002_Node000005" title=" " alt="" coords="208,221,283,213,320,204,355,190,367,178,379,164,404,155,409,153,382,168,371,182,358,195,322,209,284,219,209,226"/>
+<area shape="rect" id="Node000006" title=" " alt="" coords="448,178,498,206"/>
+<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="513,191,590,191,679,185,700,183,705,183,679,190,590,197,513,196"/>
 </map>

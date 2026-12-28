@@ -1,0 +1,11 @@
+<map id="Aestra::Audio::AudioPieces::PieceSegment" name="Aestra::Audio::AudioPieces::PieceSegment">
+<area shape="rect" id="Node000001" title="One piece as the engine plays it, in project samples." alt="" coords="103,151,298,195"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="5,5,65,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="32,46,37,88,43,108,54,125,76,144,105,158,100,159,74,148,50,128,38,110,32,89,31,51"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="107,5,182,33"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="140,46,140,86,142,107,149,125,168,150,163,150,144,128,137,108,134,87,137,50"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="233,5,282,33"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="254,46,245,87,231,128,217,152,214,148,226,126,240,85,250,50"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="328,5,379,33"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="353,47,345,89,336,110,322,128,306,142,288,153,286,148,303,138,318,125,331,108,340,88,350,50"/>
+</map>

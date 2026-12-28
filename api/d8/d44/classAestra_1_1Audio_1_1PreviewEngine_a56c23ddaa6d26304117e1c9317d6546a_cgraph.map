@@ -1,0 +1,4 @@
+<map id="Aestra::Audio::PreviewEngine::setAfterPublishAttemptHookForTesting" name="Aestra::Audio::PreviewEngine::setAfterPublishAttemptHookForTesting">
+<area shape="rect" id="Node000001" title="Runs once the decode has tried to make its sound playable: published is true when it did,..." alt="" coords="5,29,286,74"/>
+<area shape="poly" id="edge1_Node000001_Node000001" title=" " alt="" coords="93,28,91,19,100,10,118,5,146,3,175,5,195,14,190,14,174,10,145,8,119,10,103,15,96,21,98,30"/>
+</map>

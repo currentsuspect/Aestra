@@ -1,0 +1,22 @@
+<map id="Aestra::Audio::KnobPlace" name="Aestra::Audio::KnobPlace">
+<area shape="rect" id="Node000001" title="Where one knob of one effect is automated, or can be (SPEC&#45;033)." alt="" coords="221,391,406,419"/>
+<area shape="rect" id="Node000002" href="$db/d21/structAestra_1_1Audio_1_1AutomationRef.html" title="What an automation lane edits (SPEC&#45;033): the track&#39;s volume or pan, or one knob of one effect." alt="" coords="332,268,546,296"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="417,306,329,393,326,388,412,307"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="602,145,740,173"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="652,183,619,218,577,247,546,260,514,270,512,265,544,255,575,242,615,214,647,186"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="180,14,255,42"/>
+<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="220,55,233,113,244,143,259,171,289,204,326,231,364,251,400,268,395,268,361,256,323,235,286,208,255,175,239,145,228,114,219,60"/>
+<area shape="rect" id="Node000010" href="$db/d96/structAestra_1_1Audio_1_1AestraUUID.html" title=" " alt="" coords="5,145,198,173"/>
+<area shape="poly" id="edge10_Node000010_Node000004" title=" " alt="" coords="195,55,115,146,111,143,197,51"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="320,145,395,173"/>
+<area shape="poly" id="edge4_Node000002_Node000005" title=" " alt="" coords="361,186,370,216,383,243,396,256,412,268,407,268,393,260,379,246,365,218,359,190"/>
+<area shape="rect" id="Node000006" title=" " alt="" coords="418,145,505,173"/>
+<area shape="poly" id="edge5_Node000002_Node000006" title=" " alt="" coords="458,186,444,269,439,266,454,190"/>
+<area shape="rect" id="Node000007" title=" " alt="" coords="392,5,531,50"/>
+<area shape="poly" id="edge6_Node000006_Node000007" title=" " alt="" coords="463,63,464,146,459,144,460,68"/>
+<area shape="rect" id="Node000008" title=" " alt="" coords="528,145,579,173"/>
+<area shape="poly" id="edge7_Node000002_Node000008" title=" " alt="" coords="544,186,528,218,506,246,471,270,468,265,502,242,524,215,540,189"/>
+<area shape="rect" id="Node000009" href="$d4/d9c/structAestra_1_1Audio_1_1PlaylistLaneID.html" title="Unique identifier for a playlist lane (track row)." alt="" coords="68,268,277,296"/>
+<area shape="poly" id="edge8_Node000001_Node000009" title=" " alt="" coords="200,304,301,390,295,391,198,309"/>
+<area shape="poly" id="edge9_Node000009_Node000010" title=" " alt="" coords="118,184,167,267,162,268,116,189"/>
+</map>

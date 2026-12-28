@@ -1,0 +1,5 @@
+<map id="AestraUI::UIMixerPluginDropdown::offersScan" name="AestraUI::UIMixerPluginDropdown::offersScan">
+<area shape="rect" id="Node000001" title="Nothing to list for this search (or no effects at all): the finder offers a scan." alt="" coords="295,5,536,50"/>
+<area shape="rect" id="Node000002" href="$da/d58/classAestraUI_1_1UIMixerPluginDropdown.html#a5ea0ce4c3399ccd612768e68637e22dc" title="Draw this component&#39;s open popup in the root overlay pass." alt="" coords="5,5,247,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="276,28,247,30,247,25,281,28"/>
+</map>

@@ -1,0 +1,5 @@
+<map id="Aestra::Audio::SendToNewReturnCommand" name="Aestra::Audio::SendToNewReturnCommand">
+<area shape="rect" id="Node000001" title="&quot;Send to a new return&quot;: make the channel and the send into it, as one undo step." alt="" coords="5,81,197,126"/>
+<area shape="rect" id="Node000002" href="$d1/d5e/classAestra_1_1Audio_1_1ICommand.html" title="Abstract base class for all undoable operations." alt="" coords="7,5,195,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="103,47,103,81,99,79,99,51"/>
+</map>

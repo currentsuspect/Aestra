@@ -1,0 +1,9 @@
+<map id="AestraUI::EditPluginParamsCommand::Change" name="AestraUI::EditPluginParamsCommand::Change">
+<area shape="rect" id="Node000001" title=" " alt="" coords="30,128,228,173"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="5,5,80,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="61,44,117,127,112,129,58,48"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="104,5,154,33"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="131,47,132,129,127,127,127,50"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="186,5,235,33"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="207,46,198,77,183,106,161,130,158,126,179,103,193,75,203,50"/>
+</map>

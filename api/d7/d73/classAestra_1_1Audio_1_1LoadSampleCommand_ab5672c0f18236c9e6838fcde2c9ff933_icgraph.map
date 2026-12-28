@@ -1,0 +1,5 @@
+<map id="Aestra::Audio::LoadSampleCommand::setSoundSource" name="Aestra::Audio::LoadSampleCommand::setSoundSource">
+<area shape="rect" id="Node000001" title="Loading a folder of sounds (a kit) also changes what the unit&#39;s arrows walk: newFolder becomes its ki..." alt="" coords="270,5,470,50"/>
+<area shape="rect" id="Node000002" href="$db/d60/classAestraContent.html#ab096318aa55ab030c84c66bb5f02f342" title="As a sample load commits: a kit load also sets the unit&#39;s kit folder, in the same undo step." alt="" coords="5,5,222,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="251,28,222,30,222,25,257,28"/>
+</map>

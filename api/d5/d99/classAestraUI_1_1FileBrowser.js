@@ -4,6 +4,7 @@ var classAestraUI_1_1FileBrowser =
     [ "BrowserNavHit", "d1/d75/structAestraUI_1_1FileBrowser_1_1BrowserNavHit.html", null ],
     [ "BrowserLayout", "d0/d3d/structAestraUI_1_1FileBrowser_1_1BrowserLayout.html", "d0/d3d/structAestraUI_1_1FileBrowser_1_1BrowserLayout" ],
     [ "beginCollectionRename", "d5/d99/classAestraUI_1_1FileBrowser.html#aba6fed1cb00da7e43fe3cc56867e6f19", null ],
+    [ "claimRowSelection", "d5/d99/classAestraUI_1_1FileBrowser.html#a32179bed1c705be4fe75ea3d150c248c", null ],
     [ "createCollection", "d5/d99/classAestraUI_1_1FileBrowser.html#a386de7ff491933bffa8f3d517f8dd102", null ],
     [ "deleteCollection", "d5/d99/classAestraUI_1_1FileBrowser.html#a0d35d49c1573905e0d6b555a605ad470", null ],
     [ "getCollectionMembers", "d5/d99/classAestraUI_1_1FileBrowser.html#a9679b86237061f4a5df4c4a6525b5d23", null ],
@@ -14,6 +15,7 @@ var classAestraUI_1_1FileBrowser =
     [ "kindOf", "d5/d99/classAestraUI_1_1FileBrowser.html#a6559e04854809d966857ae66aa38423a", null ],
     [ "onThemeChanged", "d5/d99/classAestraUI_1_1FileBrowser.html#a3bf76f48e36ad5b2c6a7427c0539bc5e", null ],
     [ "pollScanResults", "d5/d99/classAestraUI_1_1FileBrowser.html#ac22ef1d089cc1c831601bea774fe3c14", null ],
+    [ "reconcileSelectionWithModel", "d5/d99/classAestraUI_1_1FileBrowser.html#adeeba321ab1a6919ca64a1dd9522bb4b", null ],
     [ "renameCollection", "d5/d99/classAestraUI_1_1FileBrowser.html#a42e5207978a4f2628e966ccc1382ee57", null ],
     [ "renderHoverOverlays", "d5/d99/classAestraUI_1_1FileBrowser.html#ab3728bdebc18bd1dcfc38413229e7a68", null ],
     [ "searchQueryIsEmpty", "d5/d99/classAestraUI_1_1FileBrowser.html#a931234a4bdee3ec45617290b02a6677a", null ],
@@ -22,5 +24,7 @@ var classAestraUI_1_1FileBrowser =
     [ "setAutoPreviewEnabled", "d5/d99/classAestraUI_1_1FileBrowser.html#a2fae92f2028b0e0ab160b8d73ed9b023", null ],
     [ "setPlacesOpen", "d5/d99/classAestraUI_1_1FileBrowser.html#af3016beba5a24eedd2bc3c1ee44d1b45", null ],
     [ "setPlatformBridge", "d5/d99/classAestraUI_1_1FileBrowser.html#a6732dc8869815a67a03163027e001daf", null ],
-    [ "setProjectFilesProvider", "d5/d99/classAestraUI_1_1FileBrowser.html#aaa9e40deafc1e6c9bebd2d8c4571b2a3", null ]
+    [ "setPreviewHasLoop", "d5/d99/classAestraUI_1_1FileBrowser.html#a93dd49aa08064214f4fcbde1195d7560", null ],
+    [ "setProjectFilesProvider", "d5/d99/classAestraUI_1_1FileBrowser.html#aaa9e40deafc1e6c9bebd2d8c4571b2a3", null ],
+    [ "setSelectionModel", "d5/d99/classAestraUI_1_1FileBrowser.html#ac5f9ddc55d1b3cd7fb7ea518e60003e7", null ]
 ];

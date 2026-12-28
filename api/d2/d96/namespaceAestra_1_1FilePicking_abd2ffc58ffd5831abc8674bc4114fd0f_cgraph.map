@@ -1,0 +1,7 @@
+<map id="Aestra::FilePicking::saveTarget" name="Aestra::FilePicking::saveTarget">
+<area shape="rect" id="Node000001" title="Saving: the file a name typed in dir saves to, with &quot;.@p ext&quot; added when the name doesn&#39;t already end..." alt="" coords="5,40,147,85"/>
+<area shape="rect" id="Node000002" href="$d2/d96/namespaceAestra_1_1FilePicking.html#aa5e0a4fe516654bb7f35ec66fa867c8d" title="Saving: whether a name already ends in &quot;.@p ext&quot; or another ending that kind of file keeps (any case)..." alt="" coords="195,5,363,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="146,48,182,44,177,46,147,53"/>
+<area shape="rect" id="Node000003" href="$d2/d96/namespaceAestra_1_1FilePicking.html#a20f7874b7ce44fcc361581ce21e61465" title="Saving: a name Windows keeps for a device (CON, PRN, AUX, NUL, COM1&#45;9, LPT1&#45;9, any case),..." alt="" coords="208,75,350,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="147,72,195,82,190,83,147,77"/>
+</map>

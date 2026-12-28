@@ -1,0 +1,5 @@
+<map id="Aestra::denoiseUnavailableReason" name="Aestra::denoiseUnavailableReason">
+<area shape="rect" id="Node000001" title="Why Denoise is off on this machine, in one plain sentence; empty when it is available." alt="" coords="5,5,206,50"/>
+<area shape="rect" id="Node000002" href="$d8/d94/namespaceAestra.html#a9b0968f8d033a11ee70905dcc0be5c1f" title="The pinned asset for this machine, or an empty name when Denoise&#39;s helper is not available here yet." alt="" coords="254,5,455,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="206,25,241,27,236,28,206,30"/>
+</map>

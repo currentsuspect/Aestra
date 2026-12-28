@@ -1,5 +1,7 @@
 <map id="AestraContent::playSoundPreview" name="AestraContent::playSoundPreview">
-<area shape="rect" id="Node000001" title="Start preview playback for a file&#45;browser item." alt="" coords="265,5,455,50"/>
-<area shape="rect" id="Node000002" href="$db/d60/classAestraContent.html#af214284a167c0d4485e8c7849733eee2" title="Create the file/plugin/preview/pattern browser panels." alt="" coords="5,5,217,50"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="246,28,217,30,217,25,251,28"/>
+<area shape="rect" id="Node000001" title="Start preview playback for a file&#45;browser item." alt="" coords="270,40,460,85"/>
+<area shape="rect" id="Node000002" href="$db/d60/classAestraContent.html#ab096318aa55ab030c84c66bb5f02f342" title="As a sample load commits: a kit load also sets the unit&#39;s kit folder, in the same undo step." alt="" coords="5,5,222,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="252,47,222,45,222,40,257,47"/>
+<area shape="rect" id="Node000003" href="$db/d60/classAestraContent.html#af214284a167c0d4485e8c7849733eee2" title="Create the file/plugin/preview/pattern browser panels." alt="" coords="8,75,219,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="252,78,220,85,219,80,257,77"/>
 </map>

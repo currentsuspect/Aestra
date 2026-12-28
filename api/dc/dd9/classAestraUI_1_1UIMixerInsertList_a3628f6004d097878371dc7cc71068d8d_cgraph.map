@@ -1,0 +1,14 @@
+<map id="AestraUI::UIMixerInsertList::hits" name="AestraUI::UIMixerInsertList::hits">
+<area shape="rect" id="Node000001" title="Where a click counts (owner, 13 Dec 2026): the insert rows that are drawn, and the &quot;+ insert&quot; words i..." alt="" coords="5,40,201,85"/>
+<area shape="rect" id="Node000002" href="$dc/dd9/classAestraUI_1_1UIMixerInsertList.html#a0ec838e47e1f6c9d44e624cae87e21c3" title="The &quot;+ insert&quot; words (and a few px around them) in the first free row; empty when the chain fills the..." alt="" coords="249,5,444,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="201,46,236,43,231,44,202,51"/>
+<area shape="rect" id="Node000005" href="$dc/dd9/classAestraUI_1_1UIMixerInsertList.html#a615e7abbd3bc9af3b4c99efbac2658e4" title="The rows actually drawn (the &quot;+ insert&quot; row for an empty chain), which can be shorter than the bounds..." alt="" coords="249,75,444,119"/>
+<area shape="poly" id="edge5_Node000001_Node000005" title=" " alt="" coords="201,74,236,81,231,81,201,79"/>
+<area shape="rect" id="Node000003" href="$db/d1a/classAestraUI_1_1NUIComponent.html#a8ff75e00805b13ff9a6babd21f6cc556" title="Window&#45;absolute (V8&#45;X2b Window space): components render and hit&#45;test at bounds_ as&#45;is." alt="" coords="735,40,920,85"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="444,19,561,17,688,25,737,36,731,36,687,30,561,22,445,24"/>
+<area shape="rect" id="Node000004" href="$dc/dd9/classAestraUI_1_1UIMixerInsertList.html#aa14a271dfd2080c04453b4aa05d36c85" title="How many insert rows fit in the current bounds (the rest fold into &quot;+N more&quot;)." alt="" coords="492,40,687,85"/>
+<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="445,39,479,46,474,46,445,44"/>
+<area shape="poly" id="edge4_Node000004_Node000003" title=" " alt="" coords="688,60,722,62,717,62,688,65"/>
+<area shape="poly" id="edge6_Node000005_Node000003" title=" " alt="" coords="444,101,561,102,687,94,731,89,737,88,688,100,561,108,444,106"/>
+<area shape="poly" id="edge7_Node000005_Node000004" title=" " alt="" coords="444,80,474,79,479,78,445,86"/>
+</map>

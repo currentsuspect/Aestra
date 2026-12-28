@@ -1,12 +1,17 @@
 <map id="Aestra::Audio::CommandHistory::pushAndExecute" name="Aestra::Audio::CommandHistory::pushAndExecute">
-<area shape="rect" id="Node000001" title="Execute a command and push it to the undo stack Clears the redo stack." alt="" coords="766,60,997,105"/>
-<area shape="rect" id="Node000002" href="$de/dea/classAestra_1_1Audio_1_1CommandParser.html#a3766cdeeec079d0796e5f982c9aea8df" title="Execute a verb from an already&#45;tokenised flag map." alt="" coords="495,29,718,74"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="748,68,719,67,719,61,754,68"/>
-<area shape="rect" id="Node000005" href="$d8/d94/namespaceAestra.html#aaf0e6915c00569f7145d2073f3ac8509" title="Bring over: read another version&#39;s snapshot into a scratch project and offer what it has; confirming ..." alt="" coords="524,98,689,126"/>
-<area shape="poly" id="edge5_Node000001_Node000005" title=" " alt="" coords="753,96,689,106,689,100,748,96"/>
-<area shape="rect" id="Node000003" href="$da/dfd/classAestra_1_1Audio_1_1MuseService.html#a59ffe55e7bb9da7a1f78a89225b896e3" title="Process one JSON request line and return the JSON response." alt="" coords="248,29,447,74"/>
-<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="477,52,447,54,447,49,482,51"/>
-<area shape="poly" id="edge3_Node000003_Node000003" title=" " alt="" coords="386,14,372,10,347,8,324,10,310,15,304,21,306,30,301,27,299,19,307,10,323,5,347,3,374,5,391,14"/>
-<area shape="rect" id="Node000004" href="$de/dee/classAestra_1_1Audio_1_1MuseSocketServer.html#afd6910159d448765265eb9884cf80360" title="Execute received request lines on the caller&#39;s thread, at most 64 per call." alt="" coords="5,29,200,74"/>
-<area shape="poly" id="edge4_Node000003_Node000004" title=" " alt="" coords="229,52,200,54,200,49,235,51"/>
+<area shape="rect" id="Node000001" title="Execute a command and push it to the undo stack Clears the redo stack." alt="" coords="1014,99,1244,143"/>
+<area shape="rect" id="Node000002" href="$de/dea/classAestra_1_1Audio_1_1CommandParser.html#a3766cdeeec079d0796e5f982c9aea8df" title="Execute a verb from an already&#45;tokenised flag map." alt="" coords="742,29,966,74"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="1020,94,945,77,946,72,1025,94"/>
+<area shape="rect" id="Node000006" href="$de/d34/namespaceAestra_1_1Audio_1_1ClipTools.html#af181bace1b93939630dfdb05793ea521" title="Slip a clip as one undo step. False when nothing moved." alt="" coords="767,99,941,143"/>
+<area shape="poly" id="edge7_Node000001_Node000006" title=" " alt="" coords="995,121,942,124,941,118,1001,121"/>
+<area shape="rect" id="Node000007" href="$d8/d94/namespaceAestra.html#aaf0e6915c00569f7145d2073f3ac8509" title="Bring over: read another version&#39;s snapshot into a scratch project and offer what it has; confirming ..." alt="" coords="772,167,936,195"/>
+<area shape="poly" id="edge8_Node000001_Node000007" title=" " alt="" coords="1011,147,921,169,920,164,1006,147"/>
+<area shape="rect" id="Node000003" href="$da/dfd/classAestra_1_1Audio_1_1MuseService.html#a59ffe55e7bb9da7a1f78a89225b896e3" title="Process one JSON request line and return the JSON response." alt="" coords="495,29,694,74"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="724,52,695,54,694,49,729,51"/>
+<area shape="poly" id="edge3_Node000003_Node000003" title=" " alt="" coords="634,14,620,10,595,8,572,10,557,15,551,21,552,30,548,27,546,19,554,10,570,5,595,3,621,5,639,14"/>
+<area shape="rect" id="Node000004" href="$da/dfd/classAestra_1_1Audio_1_1MuseService.html#a93043b0118e87a21c7d2f0c708571e3f" title="handleRequest() for hosts that can take the answer later." alt="" coords="248,29,447,74"/>
+<area shape="poly" id="edge4_Node000003_Node000004" title=" " alt="" coords="477,52,448,54,447,49,482,51"/>
+<area shape="poly" id="edge5_Node000004_Node000004" title=" " alt="" coords="386,14,372,10,347,8,324,10,310,15,304,21,306,30,301,28,299,19,307,10,323,5,347,3,374,5,391,14"/>
+<area shape="rect" id="Node000005" href="$de/dee/classAestra_1_1Audio_1_1MuseSocketServer.html#afd6910159d448765265eb9884cf80360" title="Execute received request lines on the caller&#39;s thread, at most 64 per call." alt="" coords="5,29,200,74"/>
+<area shape="poly" id="edge6_Node000004_Node000005" title=" " alt="" coords="230,53,201,54,199,49,235,51"/>
 </map>

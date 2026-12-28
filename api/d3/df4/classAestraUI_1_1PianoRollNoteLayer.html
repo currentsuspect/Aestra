@@ -125,10 +125,14 @@ Public Member Functions</h2></td></tr>
 <tr class="memdesc:aa8d7a073cf393e6d604c64917e184334"><td class="mdescLeft">&#160;</td><td class="mdescRight">One note's lane value (velocity, chance, ratchet or pan), edited in place: no copy of the list and no re-sort, so a lane drag costs the same on a thousand notes as on ten, and notes that start together (a chord) keep their order under the dragged index.  <br /></td></tr>
 <tr class="memitem:a00dcb00c3630197b26ccca59f1fdd044" id="r_a00dcb00c3630197b26ccca59f1fdd044"><td class="memItemLeft" align="right" valign="top">const std::vector&lt; MidiNote &gt; &amp;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a00dcb00c3630197b26ccca59f1fdd044">getNotes</a> () const</td></tr>
 <tr class="memdesc:a00dcb00c3630197b26ccca59f1fdd044"><td class="mdescLeft">&#160;</td><td class="mdescRight">Get the currently edited note list.  <br /></td></tr>
+<tr class="memitem:a08fabdde3ced4f7244ec917f74820945" id="r_a08fabdde3ced4f7244ec917f74820945"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a08fabdde3ced4f7244ec917f74820945">deselectAllNotes</a> ()</td></tr>
+<tr class="memdesc:a08fabdde3ced4f7244ec917f74820945"><td class="mdescLeft">&#160;</td><td class="mdescRight">Another surface took the one selection (Selection System Spec slice 4): no note stays selected. Not an edit.  <br /></td></tr>
 <tr class="memitem:a9e7e03a861f9a31243fa2560d911c97b" id="r_a9e7e03a861f9a31243fa2560d911c97b"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a9e7e03a861f9a31243fa2560d911c97b">appendNotes</a> (const std::vector&lt; MidiNote &gt; &amp;added)</td></tr>
 <tr class="memdesc:a9e7e03a861f9a31243fa2560d911c97b"><td class="mdescLeft">&#160;</td><td class="mdescRight">Add notes as one committed edit, selected, the rest deselected (a kept Muse idea is one undo step, FD-63).  <br /></td></tr>
 <tr class="memitem:a7242b43c4513752b468752df3ee078b8" id="r_a7242b43c4513752b468752df3ee078b8"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a7242b43c4513752b468752df3ee078b8">setGhostPatterns</a> (const std::vector&lt; <a class="el" href="../../d1/dc8/structAestraUI_1_1PianoRollNoteLayer_1_1GhostPattern.html">GhostPattern</a> &gt; &amp;ghosts)</td></tr>
 <tr class="memdesc:a7242b43c4513752b468752df3ee078b8"><td class="mdescLeft">&#160;</td><td class="mdescRight">Set ghost patterns rendered behind the active notes.  <br /></td></tr>
+<tr class="memitem:a05c141d210a22700cf00445db5b8a87a" id="r_a05c141d210a22700cf00445db5b8a87a"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a05c141d210a22700cf00445db5b8a87a">setOnGhostNoteOpened</a> (std::function&lt; void(uint64_t patternId, uint64_t unitId)&gt; cb)</td></tr>
+<tr class="memdesc:a05c141d210a22700cf00445db5b8a87a"><td class="mdescLeft">&#160;</td><td class="mdescRight">Alt+click on a ghost note: its pattern and its unit.  <br /></td></tr>
 <tr class="memitem:a4c5a464432ae7a7d2e32822a36da43ce" id="r_a4c5a464432ae7a7d2e32822a36da43ce"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a4c5a464432ae7a7d2e32822a36da43ce">setShowOtherPatterns</a> (bool on)</td></tr>
 <tr class="memdesc:a4c5a464432ae7a7d2e32822a36da43ce"><td class="mdescLeft">&#160;</td><td class="mdescRight">Other patterns' notes are off by default (owner, 5 Dec 2026): your notes are the bright thing; turn this on to write against another pattern.  <br /></td></tr>
 <tr class="memitem:a8f1268ca605ee92fef5eb915087637dc" id="r_a8f1268ca605ee92fef5eb915087637dc"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a8f1268ca605ee92fef5eb915087637dc">showOtherPatterns</a> () const</td></tr>
@@ -141,6 +145,8 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:aa2ae9aa20dbd081f74d0e9f1cd172ec9" id="r_aa2ae9aa20dbd081f74d0e9f1cd172ec9"><td class="memItemLeft" align="right" valign="top">NUICursorStyle&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aa2ae9aa20dbd081f74d0e9f1cd172ec9">toolCursor</a> () const</td></tr>
 <tr class="memdesc:aa2ae9aa20dbd081f74d0e9f1cd172ec9"><td class="mdescLeft">&#160;</td><td class="mdescRight">The hover cursor over empty grid for the active tool (pencil, eraser, arrow).  <br /></td></tr>
 <tr class="memitem:ad5892362622771c227b522b2f2f878d9" id="r_ad5892362622771c227b522b2f2f878d9"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ad5892362622771c227b522b2f2f878d9">onUpdate</a> (double deltaTime) override</td></tr>
+<tr class="memitem:a43d0f3f3037174f21b948a188bf4a300" id="r_a43d0f3f3037174f21b948a188bf4a300"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a43d0f3f3037174f21b948a188bf4a300">resolveHover</a> (bool alt)</td></tr>
+<tr class="memdesc:a43d0f3f3037174f21b948a188bf4a300"><td class="mdescLeft">&#160;</td><td class="mdescRight">Shows what a click would do once Alt goes down or up over a pointer at rest.  <br /></td></tr>
 <tr class="memitem:aa2c161c7baee6b39e1f308e5729ffd88" id="r_aa2c161c7baee6b39e1f308e5729ffd88"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aa2c161c7baee6b39e1f308e5729ffd88">setSnap</a> (SnapGrid snap)</td></tr>
 <tr class="memdesc:aa2c161c7baee6b39e1f308e5729ffd88"><td class="mdescLeft">&#160;</td><td class="mdescRight">Set the snap grid used for note edits.  <br /></td></tr>
 <tr class="memitem:a6232d49befd9e72f62d5382026f6df31" id="r_a6232d49befd9e72f62d5382026f6df31"><td class="memItemLeft" align="right" valign="top">SnapGrid&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a6232d49befd9e72f62d5382026f6df31">getSnap</a> () const</td></tr>
@@ -164,6 +170,12 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:a0073d1ce01a0b68d6b20caebfbd13ad7" id="r_a0073d1ce01a0b68d6b20caebfbd13ad7"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a0073d1ce01a0b68d6b20caebfbd13ad7">setScrollOffsetY</a> (float offset)</td></tr>
 <tr class="memdesc:a0073d1ce01a0b68d6b20caebfbd13ad7"><td class="mdescLeft">&#160;</td><td class="mdescRight">Set the vertical scroll offset.  <br /></td></tr>
 <tr class="memitem:ae33822eeee1626e7bbce904070c7e5c8" id="r_ae33822eeee1626e7bbce904070c7e5c8"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ae33822eeee1626e7bbce904070c7e5c8">setTotalDurationBeats</a> (double beats)</td></tr>
+<tr class="memitem:af0e8945e201235798762f1c27346bda2" id="r_af0e8945e201235798762f1c27346bda2"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#af0e8945e201235798762f1c27346bda2">setLoopZone</a> (std::optional&lt; std::pair&lt; double, double &gt; &gt; zone)</td></tr>
+<tr class="memitem:a9bb48b3390378e3f992454a4084acb37" id="r_a9bb48b3390378e3f992454a4084acb37"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a9bb48b3390378e3f992454a4084acb37">editingProperties</a> () const</td></tr>
+<tr class="memdesc:a9bb48b3390378e3f992454a4084acb37"><td class="mdescLeft">&#160;</td><td class="mdescRight">Whether Esc has something to let go of here: the open note popup, a drag, or selected notes.  <br /></td></tr>
+<tr class="memitem:a39f79b153f9baef36db12cc9c4609319" id="r_a39f79b153f9baef36db12cc9c4609319"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a39f79b153f9baef36db12cc9c4609319">wantsEscape</a> () const</td></tr>
+<tr class="memitem:adfcb11be7b70602ea978d1a0e34c9bd6" id="r_adfcb11be7b70602ea978d1a0e34c9bd6"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#adfcb11be7b70602ea978d1a0e34c9bd6">setPatternEnd</a> (double beat)</td></tr>
+<tr class="memdesc:adfcb11be7b70602ea978d1a0e34c9bd6"><td class="mdescLeft">&#160;</td><td class="mdescRight">Where the pattern ends and comes round.  <br /></td></tr>
 <tr class="memitem:aa0a185c8f6e09ea719d01e7c6bee7eb3" id="r_aa0a185c8f6e09ea719d01e7c6bee7eb3"><td class="memItemLeft" align="right" valign="top">double&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aa0a185c8f6e09ea719d01e7c6bee7eb3">getTotalDurationBeats</a> () const</td></tr>
 <tr class="memitem:ad35582b8290ec4a39304d7ba8befd6d6" id="r_ad35582b8290ec4a39304d7ba8befd6d6"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ad35582b8290ec4a39304d7ba8befd6d6">updateEdgeScrolling</a> (float mouseX, float mouseY, const <a class="el" href="../../dc/dd9/structNUIRect.html">NUIRect</a> &amp;bounds, std::function&lt; void()&gt; syncCallback=nullptr)</td></tr>
 <tr class="memdesc:ad35582b8290ec4a39304d7ba8befd6d6"><td class="mdescLeft">&#160;</td><td class="mdescRight">Call during drag to update edge scrolling and apply scroll offset.  <br /></td></tr>
@@ -181,9 +193,8 @@ Public Member Functions</h2></td></tr>
 <tr class="memdesc:a2273ac2fdf47114b8060df16dfaa5583"><td class="mdescLeft">&#160;</td><td class="mdescRight">Set callback to check if transport is playing (suppresses audition).  <br /></td></tr>
 <tr class="memitem:a9f2b45c9c250119500aebceba087a169" id="r_a9f2b45c9c250119500aebceba087a169"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a9f2b45c9c250119500aebceba087a169">setOnNotesChanged</a> (std::function&lt; void(const std::vector&lt; MidiNote &gt; &amp;)&gt; cb)</td></tr>
 <tr class="memdesc:a9f2b45c9c250119500aebceba087a169"><td class="mdescLeft">&#160;</td><td class="mdescRight">Set the callback fired whenever notes change.  <br /></td></tr>
-<tr class="memitem:a57d133c5b7becb3db54c31b2c40a2f6a" id="r_a57d133c5b7becb3db54c31b2c40a2f6a"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a57d133c5b7becb3db54c31b2c40a2f6a">setOnEmptyGridPress</a> (std::function&lt; void()&gt; cb)</td></tr>
-<tr class="memdesc:a57d133c5b7becb3db54c31b2c40a2f6a"><td class="mdescLeft">&#160;</td><td class="mdescRight">A plain Select-tool press on empty grid (the editor's selection "exit").  <br /></td></tr>
 <tr class="memitem:a87eb4a47712a1d3fba5d6fa19b105be8" id="r_a87eb4a47712a1d3fba5d6fa19b105be8"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a87eb4a47712a1d3fba5d6fa19b105be8">setOnHoveredPitchChanged</a> (std::function&lt; void(int pitch)&gt; cb)</td></tr>
+<tr class="memdesc:a87eb4a47712a1d3fba5d6fa19b105be8"><td class="mdescLeft">&#160;</td><td class="mdescRight">A plain Select-tool press on empty grid (the editor's selection "exit").  <br /></td></tr>
 <tr class="memitem:a5452cc1fe120469ec94e4c920c4fd1cd" id="r_a5452cc1fe120469ec94e4c920c4fd1cd"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a5452cc1fe120469ec94e4c920c4fd1cd">setDefaultUnitId</a> (uint64_t unitId)</td></tr>
 <tr class="memdesc:a5452cc1fe120469ec94e4c920c4fd1cd"><td class="mdescLeft">&#160;</td><td class="mdescRight">Set the default unit assigned to newly created notes.  <br /></td></tr>
 <tr class="memitem:ad5fd3b4d06d7d52d01f5fdcffaaad3fd" id="r_ad5fd3b4d06d7d52d01f5fdcffaaad3fd"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ad5fd3b4d06d7d52d01f5fdcffaaad3fd">setChordMode</a> (bool enabled)</td></tr>
@@ -212,6 +223,10 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:a5088d2024494c778a27c9a9492786249" id="r_a5088d2024494c778a27c9a9492786249"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a5088d2024494c778a27c9a9492786249">setPlatformBridge</a> (<a class="el" href="../../d2/d9e/classAestraUI_1_1NUIPlatformBridge.html">NUIPlatformBridge</a> *bridge)</td></tr>
 <tr class="memdesc:a5088d2024494c778a27c9a9492786249"><td class="mdescLeft">&#160;</td><td class="mdescRight">Set the platform bridge for cursor style changes.  <br /></td></tr>
 <tr class="inherit_header pub_methods_classAestraUI_1_1NUIComponent"><td colspan="2" onclick="javascript:dynsection.toggleInherit('pub_methods_classAestraUI_1_1NUIComponent')"><span class="dynarrow"><span class="arrowhead closed"></span></span>Public Member Functions inherited from <a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html">AestraUI::NUIComponent</a></td></tr>
+<tr class="memitem:a14325a63766beb12ef93cf90a1533298 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a14325a63766beb12ef93cf90a1533298"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a14325a63766beb12ef93cf90a1533298">renderPopupOverlay</a> (<a class="el" href="../../db/d50/classNUIRenderer.html">NUIRenderer</a> &amp;renderer)</td></tr>
+<tr class="memdesc:a14325a63766beb12ef93cf90a1533298 inherit pub_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">Draw this component's open popup in the root overlay pass.  <br /></td></tr>
+<tr class="memitem:af5c514c4f128fca82d0273881fa49a29 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_af5c514c4f128fca82d0273881fa49a29"><td class="memItemLeft" align="right" valign="top">virtual <a class="el" href="../../dc/dd9/structNUIRect.html">NUIRect</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#af5c514c4f128fca82d0273881fa49a29">popupOverlayBounds</a> () const</td></tr>
+<tr class="memdesc:af5c514c4f128fca82d0273881fa49a29 inherit pub_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">Screen bounds of the open popup for root input routing; empty = the component's popup takes no priority input (or none is open).  <br /></td></tr>
 <tr class="memitem:a0cca0425330ecebd0006284b4ca10bdc inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a0cca0425330ecebd0006284b4ca10bdc"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a0cca0425330ecebd0006284b4ca10bdc">onResize</a> (int width, int height)</td></tr>
 <tr class="memitem:a0e07dceb5b1f716b527711a6e2d030e6 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a0e07dceb5b1f716b527711a6e2d030e6"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a0e07dceb5b1f716b527711a6e2d030e6">onFocusGained</a> ()</td></tr>
 <tr class="memitem:a98b029cb9cc8c6d727536eee102b515a inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a98b029cb9cc8c6d727536eee102b515a"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a98b029cb9cc8c6d727536eee102b515a">onFocusLost</a> ()</td></tr>
@@ -254,6 +269,8 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:a76d568c56929af5e9cdcc2c43bfe36e0 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a76d568c56929af5e9cdcc2c43bfe36e0"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a76d568c56929af5e9cdcc2c43bfe36e0">isHitTestVisible</a> () const</td></tr>
 <tr class="memitem:a7c3d3fa7e11af3bb803848e4e18382c1 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a7c3d3fa7e11af3bb803848e4e18382c1"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a7c3d3fa7e11af3bb803848e4e18382c1">setDropPassThrough</a> (bool passThrough)</td></tr>
 <tr class="memitem:a6adc8ea2f3d9b1514bc152e938a820a8 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a6adc8ea2f3d9b1514bc152e938a820a8"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a6adc8ea2f3d9b1514bc152e938a820a8">isDropPassThrough</a> () const</td></tr>
+<tr class="memitem:a767f68c8b09d187f980e835d480530a0 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a767f68c8b09d187f980e835d480530a0"><td class="memItemLeft" align="right" valign="top">virtual bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a767f68c8b09d187f980e835d480530a0">letsDropThroughAt</a> (const <a class="el" href="../../d5/d6f/structNUIPoint.html">NUIPoint</a> &amp;) const</td></tr>
+<tr class="memdesc:a767f68c8b09d187f980e835d480530a0 inherit pub_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">Whether a drop at <code class="param">position</code> goes to what is behind this. A panel showing only a part of itself says no there.  <br /></td></tr>
 <tr class="memitem:aafea3def5ff88c5327bd968901fa3499 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_aafea3def5ff88c5327bd968901fa3499"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#aafea3def5ff88c5327bd968901fa3499">setHovered</a> (bool hovered)</td></tr>
 <tr class="memitem:ac486721abeab2f7382ca16c677d91946 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_ac486721abeab2f7382ca16c677d91946"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#ac486721abeab2f7382ca16c677d91946">isHovered</a> () const</td></tr>
 <tr class="memitem:a7806b54a705431aef593d17880b2c0ec inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a7806b54a705431aef593d17880b2c0ec"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a7806b54a705431aef593d17880b2c0ec">setId</a> (const std::string &amp;id)</td></tr>
@@ -276,6 +293,12 @@ Public Member Functions</h2></td></tr>
 <tr class="memdesc:a4685e1bd30fd0f50650effa1ac46b41c inherit pub_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">Refresh cached theme state, then propagate the change to descendants.  <br /></td></tr>
 <tr class="memitem:a4dfebf2bb36a871ef2a71e683cc1b01a inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a4dfebf2bb36a871ef2a71e683cc1b01a"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a4dfebf2bb36a871ef2a71e683cc1b01a">setTooltip</a> (const std::string &amp;text)</td></tr>
 <tr class="memitem:a1d87d5d3062bbbbab05b21752e5c2f4d inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a1d87d5d3062bbbbab05b21752e5c2f4d"><td class="memItemLeft" align="right" valign="top">std::string&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a1d87d5d3062bbbbab05b21752e5c2f4d">getTooltip</a> () const</td></tr>
+<tr class="memitem:ae79b38e53546ce264114dd34446bed8d inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_ae79b38e53546ce264114dd34446bed8d"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#ae79b38e53546ce264114dd34446bed8d">hideHintsWithin</a> ()</td></tr>
+<tr class="memdesc:ae79b38e53546ce264114dd34446bed8d inherit pub_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">the hint on screen, if this control or anything inside it put it there  <br /></td></tr>
+<tr class="memitem:af952f5593bc52273da7382c49eec58b0 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_af952f5593bc52273da7382c49eec58b0"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#af952f5593bc52273da7382c49eec58b0">showHints</a> (const <a class="el" href="../../db/d1d/structAestraUI_1_1NUIMouseEvent.html">NUIMouseEvent</a> &amp;event, std::initializer_list&lt; <a class="el" href="../../d6/d2e/structAestraUI_1_1NUIComponent_1_1Hint.html">Hint</a> &gt; hints)</td></tr>
+<tr class="memdesc:af952f5593bc52273da7382c49eec58b0 inherit pub_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">For a component that draws several controls itself: call it with every mouse event.  <br /></td></tr>
+<tr class="memitem:a8a8c321940297f7740504e84d7fa1fa4 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a8a8c321940297f7740504e84d7fa1fa4"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a8a8c321940297f7740504e84d7fa1fa4">showHints</a> (const <a class="el" href="../../db/d1d/structAestraUI_1_1NUIMouseEvent.html">NUIMouseEvent</a> &amp;event, const std::vector&lt; <a class="el" href="../../d6/d2e/structAestraUI_1_1NUIComponent_1_1Hint.html">Hint</a> &gt; &amp;hints)</td></tr>
+<tr class="memitem:acddd3931b146073a386e5aaa16982672 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_acddd3931b146073a386e5aaa16982672"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#acddd3931b146073a386e5aaa16982672">showHints</a> (const <a class="el" href="../../db/d1d/structAestraUI_1_1NUIMouseEvent.html">NUIMouseEvent</a> &amp;event, const <a class="el" href="../../d6/d2e/structAestraUI_1_1NUIComponent_1_1Hint.html">Hint</a> *hints, size_t count)</td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-inherited" class="groupheader"><a id="inherited" name="inherited"></a>
 Additional Inherited Members</h2></td></tr>
@@ -296,6 +319,10 @@ Additional Inherited Members</h2></td></tr>
 <tr class="memitem:a1f583fe21c1d8c1c4269668f2179d68a inherit pub_static_methods_classAestraUI_1_1NUIComponent" id="r_a1f583fe21c1d8c1c4269668f2179d68a"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a1f583fe21c1d8c1c4269668f2179d68a">hideRemoteTooltip</a> (const void *owner=nullptr)</td></tr>
 <tr class="memitem:a1ff31fa2ee1481d8446cd8dbed1ae22a inherit pub_static_methods_classAestraUI_1_1NUIComponent" id="r_a1ff31fa2ee1481d8446cd8dbed1ae22a"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a1ff31fa2ee1481d8446cd8dbed1ae22a">setPopupOpen</a> (const void *popup, bool open)</td></tr>
 <tr class="memdesc:a1ff31fa2ee1481d8446cd8dbed1ae22a inherit pub_static_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">A dropdown, menu or picker tells the tooltip system it is open (or closed).  <br /></td></tr>
+<tr class="memitem:a5a6e98e086c4c4c8dcea66f22e89e538 inherit pub_static_methods_classAestraUI_1_1NUIComponent" id="r_a5a6e98e086c4c4c8dcea66f22e89e538"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a5a6e98e086c4c4c8dcea66f22e89e538">setPopupOverlayOpen</a> (NUIComponent *popup, bool open)</td></tr>
+<tr class="memdesc:a5a6e98e086c4c4c8dcea66f22e89e538 inherit pub_static_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">Like setPopupOpen, plus register the component for the root popup overlay pass: its renderPopupOverlay runs after the whole tree and its popupOverlayBounds takes input priority while open.  <br /></td></tr>
+<tr class="memitem:a1bbaed2606271a3adb2cb5a53956b7c1 inherit pub_static_methods_classAestraUI_1_1NUIComponent" id="r_a1bbaed2606271a3adb2cb5a53956b7c1"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a1bbaed2606271a3adb2cb5a53956b7c1">setPopupOverlayPaintSuspended</a> (bool suspended)</td></tr>
+<tr class="memdesc:a1bbaed2606271a3adb2cb5a53956b7c1 inherit pub_static_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">Suspend/resume overlay painting (registration and input routing are unaffected).  <br /></td></tr>
 <tr class="memitem:a27d88f3457d0d2829a6926a54537e397 inherit pub_static_methods_classAestraUI_1_1NUIComponent" id="r_a27d88f3457d0d2829a6926a54537e397"><td class="memItemLeft" align="right" valign="top">static bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a27d88f3457d0d2829a6926a54537e397">isAnyPopupOpen</a> ()</td></tr>
 <tr class="memitem:ac48c836258df2124192f9587f13c136a inherit pub_static_methods_classAestraUI_1_1NUIComponent" id="r_ac48c836258df2124192f9587f13c136a"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#ac48c836258df2124192f9587f13c136a">renderGlobalTooltip</a> (<a class="el" href="../../db/d50/classNUIRenderer.html">NUIRenderer</a> &amp;renderer, const <a class="el" href="../../dc/dd9/structNUIRect.html">NUIRect</a> &amp;viewport={})</td></tr>
 <tr class="memitem:ab9c91dd10381dda1138303ef088c0237 inherit pub_static_methods_classAestraUI_1_1NUIComponent" id="r_ab9c91dd10381dda1138303ef088c0237"><td class="memItemLeft" align="right" valign="top">static <a class="el" href="../../dc/d46/structAestraUI_1_1NUIComponent_1_1TooltipParts.html">TooltipParts</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#ab9c91dd10381dda1138303ef088c0237">splitTooltipShortcut</a> (const std::string &amp;text)</td></tr>
@@ -324,13 +351,22 @@ Additional Inherited Members</h2></td></tr>
 <tr class="inherit_header pro_methods_classAestraUI_1_1NUIComponent"><td colspan="2" onclick="javascript:dynsection.toggleInherit('pro_methods_classAestraUI_1_1NUIComponent')"><span class="dynarrow"><span class="arrowhead closed"></span></span>Protected Member Functions inherited from <a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html">AestraUI::NUIComponent</a></td></tr>
 <tr class="memitem:a7d834e4ee301d988747826cb43c5d516 inherit pro_methods_classAestraUI_1_1NUIComponent" id="r_a7d834e4ee301d988747826cb43c5d516"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a7d834e4ee301d988747826cb43c5d516">keepAlwaysOnTopLast</a> ()</td></tr>
 <tr class="memitem:a072f590913f5820f1a345cac1e72ffbd inherit pro_methods_classAestraUI_1_1NUIComponent" id="r_a072f590913f5820f1a345cac1e72ffbd"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a072f590913f5820f1a345cac1e72ffbd">renderChildren</a> (<a class="el" href="../../db/d50/classNUIRenderer.html">NUIRenderer</a> &amp;renderer)</td></tr>
+<tr class="memitem:ae1f6acddfde0100887e41cc9b688e464 inherit pro_methods_classAestraUI_1_1NUIComponent" id="r_ae1f6acddfde0100887e41cc9b688e464"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#ae1f6acddfde0100887e41cc9b688e464">renderChildrenWithPopupOverlay</a> (<a class="el" href="../../db/d50/classNUIRenderer.html">NUIRenderer</a> &amp;renderer)</td></tr>
+<tr class="memdesc:ae1f6acddfde0100887e41cc9b688e464 inherit pro_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">Render the children, then run the popup overlay pass.  <br /></td></tr>
 <tr class="memitem:a0dbd9353a71142e2073f6f840b9a9eb4 inherit pro_methods_classAestraUI_1_1NUIComponent" id="r_a0dbd9353a71142e2073f6f840b9a9eb4"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a0dbd9353a71142e2073f6f840b9a9eb4">updateChildren</a> (double deltaTime)</td></tr>
 <tr class="memitem:a28e713b2d80fe90aae6daae79ce64b82 inherit pro_methods_classAestraUI_1_1NUIComponent" id="r_a28e713b2d80fe90aae6daae79ce64b82"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a28e713b2d80fe90aae6daae79ce64b82">containsPoint</a> (const <a class="el" href="../../d5/d6f/structNUIPoint.html">NUIPoint</a> &amp;point) const</td></tr>
 <tr class="memitem:abf059afa666d75cf18a368f713fea011 inherit pro_methods_classAestraUI_1_1NUIComponent" id="r_abf059afa666d75cf18a368f713fea011"><td class="memItemLeft" align="right" valign="top">std::shared_ptr&lt; NUIComponent &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#abf059afa666d75cf18a368f713fea011">findChildAt</a> (const <a class="el" href="../../d5/d6f/structNUIPoint.html">NUIPoint</a> &amp;point)</td></tr>
+<tr class="memitem:a3a51c8721f25f011bed154a12b2c451d inherit pro_methods_classAestraUI_1_1NUIComponent" id="r_a3a51c8721f25f011bed154a12b2c451d"><td class="memItemLeft" align="right" valign="top">virtual bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a3a51c8721f25f011bed154a12b2c451d">subtreeContains</a> (const void *candidate) const</td></tr>
+<tr class="memdesc:a3a51c8721f25f011bed154a12b2c451d inherit pro_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">True if <code class="param">candidate</code> is this component or any descendant (tooltip owners are raw pointers).  <br /></td></tr>
+<tr class="inherit_header pro_static_methods_classAestraUI_1_1NUIComponent"><td colspan="2" onclick="javascript:dynsection.toggleInherit('pro_static_methods_classAestraUI_1_1NUIComponent')"><span class="dynarrow"><span class="arrowhead closed"></span></span>Static Protected Member Functions inherited from <a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html">AestraUI::NUIComponent</a></td></tr>
+<tr class="memitem:ac2c83da533c2ef618fb995652127a80c inherit pro_static_methods_classAestraUI_1_1NUIComponent" id="r_ac2c83da533c2ef618fb995652127a80c"><td class="memItemLeft" align="right" valign="top">static bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#ac2c83da533c2ef618fb995652127a80c">popupOverlayPassActive</a> ()</td></tr>
+<tr class="memdesc:ac2c83da533c2ef618fb995652127a80c inherit pro_static_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">True while a root is rendering its tree with an overlay pass to follow: popup widgets must not draw their lists inline now.  <br /></td></tr>
+<tr class="memitem:a7d2d758ab4883cc2fe0bdce711c47e5d inherit pro_static_methods_classAestraUI_1_1NUIComponent" id="r_a7d2d758ab4883cc2fe0bdce711c47e5d"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a7d2d758ab4883cc2fe0bdce711c47e5d">renderOpenPopupOverlays</a> (<a class="el" href="../../db/d50/classNUIRenderer.html">NUIRenderer</a> &amp;renderer, const <a class="el" href="../../dc/dd9/structNUIRect.html">NUIRect</a> &amp;viewport)</td></tr>
+<tr class="memdesc:a7d2d758ab4883cc2fe0bdce711c47e5d inherit pro_static_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">Draw every registered open popup (registration order), clip cleared to the full window before each.  <br /></td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock">
-<p class="definition">Definition at line <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html#l00569">569</a> of file <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html">NUIPianoRollWidgets.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html#l00589">589</a> of file <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html">NUIPianoRollWidgets.h</a>.</p>
 </div><a name="doc-constructors" id="doc-constructors"></a><h2 id="header-doc-constructors" class="groupheader">Constructor &amp; Destructor Documentation</h2>
 <a id="aec0d14255f334d8cec10feb60628fe74" name="aec0d14255f334d8cec10feb60628fe74"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#aec0d14255f334d8cec10feb60628fe74">&#9670;&#160;</a></span>PianoRollNoteLayer()</h2>
@@ -349,7 +385,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Create the editable piano-roll note layer. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html#l00026">26</a> of file <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html">PianoRollNoteLayer.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html#l00027">27</a> of file <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html">PianoRollNoteLayer.cpp</a>.</p>
 
 </div>
 </div>
@@ -379,7 +415,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Add notes as one committed edit, selected, the rest deselected (a kept Muse idea is one undo step, FD-63). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html#l00616">616</a> of file <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html">NUIPianoRollWidgets.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html#l00648">648</a> of file <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html">NUIPianoRollWidgets.h</a>.</p>
 
 </div>
 </div>
@@ -399,9 +435,38 @@ Additional Inherited Members</h2></td></tr>
 </div><div class="memdoc">
 
 <p>Elongate selected notes to connect to the following note (legato). </p>
-<p>Each selected note's end is extended forward to meet the start of the next note in time; when nothing follows, it extends to the next snap/beat boundary instead. Only ever lengthens — never shortens. </p>
+<p>Each selected note's end is extended forward to meet the start of the next note in time; when nothing follows, it extends to where the music loops (setLoopZone, or the pattern's end). Only ever lengthens — never shortens. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html#l00155">155</a> of file <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html">PianoRollNoteLayer.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html#l00173">173</a> of file <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html">PianoRollNoteLayer.cpp</a>.</p>
+
+</div>
+</div>
+<a id="a08fabdde3ced4f7244ec917f74820945" name="a08fabdde3ced4f7244ec917f74820945"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a08fabdde3ced4f7244ec917f74820945">&#9670;&#160;</a></span>deselectAllNotes()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool AestraUI::PianoRollNoteLayer::deselectAllNotes </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Another surface took the one selection (Selection System Spec slice 4): no note stays selected. Not an edit. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html#l00638">638</a> of file <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html">NUIPianoRollWidgets.h</a>.</p>
 
 </div>
 </div>
@@ -424,6 +489,36 @@ Additional Inherited Members</h2></td></tr>
 <p>With a ruler range that holds the selection (or nothing is selected) the range's notes are copied into the next block of the same length and the new range is returned, for the caller to move the highlight there. Otherwise the selection moves one whole-bar-rounded step on, and nothing is returned. The pattern is grown first when the copies would run past its end. </p>
 
 <p class="definition">Definition at line <a class="el" href="../../dd/d5e/PianoRollNoteLayerDuplicate_8cpp_source.html#l00012">12</a> of file <a class="el" href="../../dd/d5e/PianoRollNoteLayerDuplicate_8cpp_source.html">PianoRollNoteLayerDuplicate.cpp</a>.</p>
+
+</div>
+</div>
+<a id="a9bb48b3390378e3f992454a4084acb37" name="a9bb48b3390378e3f992454a4084acb37"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a9bb48b3390378e3f992454a4084acb37">&#9670;&#160;</a></span>editingProperties()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool AestraUI::PianoRollNoteLayer::editingProperties </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Whether Esc has something to let go of here: the open note popup, a drag, or selected notes. </p>
+<p>its popup is modal: every key is for it </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html#l00719">719</a> of file <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html">NUIPianoRollWidgets.h</a>.</p>
 
 </div>
 </div>
@@ -450,7 +545,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html#l00720">720</a> of file <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html">NUIPianoRollWidgets.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html#l00764">764</a> of file <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html">NUIPianoRollWidgets.h</a>.</p>
 
 </div>
 </div>
@@ -477,7 +572,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html#l00573">573</a> of file <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html">NUIPianoRollWidgets.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html#l00593">593</a> of file <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html">NUIPianoRollWidgets.h</a>.</p>
 
 </div>
 </div>
@@ -506,7 +601,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Get the currently edited note list. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html#l00614">614</a> of file <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html">NUIPianoRollWidgets.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html#l00636">636</a> of file <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html">NUIPianoRollWidgets.h</a>.</p>
 
 </div>
 </div>
@@ -535,7 +630,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Get the snap grid used for note edits. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html#l00654">654</a> of file <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html">NUIPianoRollWidgets.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html#l00690">690</a> of file <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html">NUIPianoRollWidgets.h</a>.</p>
 
 </div>
 </div>
@@ -564,7 +659,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Check if snap-to-scale is currently active. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html#l00663">663</a> of file <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html">NUIPianoRollWidgets.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html#l00699">699</a> of file <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html">NUIPianoRollWidgets.h</a>.</p>
 
 </div>
 </div>
@@ -593,7 +688,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Get the active editing tool. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html#l00645">645</a> of file <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html">NUIPianoRollWidgets.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html#l00679">679</a> of file <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html">NUIPianoRollWidgets.h</a>.</p>
 
 </div>
 </div>
@@ -620,7 +715,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html#l00681">681</a> of file <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html">NUIPianoRollWidgets.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html#l00726">726</a> of file <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html">NUIPianoRollWidgets.h</a>.</p>
 
 </div>
 </div>
@@ -641,7 +736,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Merge overlapping/touching selected notes on the same pitch into one. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html#l00210">210</a> of file <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html">PianoRollNoteLayer.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html#l00227">227</a> of file <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html">PianoRollNoteLayer.cpp</a>.</p>
 
 </div>
 </div>
@@ -670,7 +765,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>The pitch of the note being placed, moved or resized, or -1: the grid lights that row, and only then. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html#l00635">635</a> of file <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html">NUIPianoRollWidgets.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html#l00669">669</a> of file <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html">NUIPianoRollWidgets.h</a>.</p>
 
 </div>
 </div>
@@ -691,7 +786,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Add slight random velocity variation to the selected notes. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html#l00327">327</a> of file <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html">PianoRollNoteLayer.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html#l00344">344</a> of file <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html">PianoRollNoteLayer.cpp</a>.</p>
 
 </div>
 </div>
@@ -720,7 +815,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>True only while committing a continuation of the previous edit (an Alt+wheel velocity scrub), so the owner can fold it into the history entry it already recorded instead of adding a new one. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html#l00670">670</a> of file <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html">NUIPianoRollWidgets.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html#l00706">706</a> of file <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html">NUIPianoRollWidgets.h</a>.</p>
 
 </div>
 </div>
@@ -749,7 +844,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Reimplemented from <a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html">AestraUI::NUIComponent</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html#l01635">1635</a> of file <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html">PianoRollNoteLayer.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html#l01571">1571</a> of file <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html">PianoRollNoteLayer.cpp</a>.</p>
 
 </div>
 </div>
@@ -778,7 +873,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Reimplemented from <a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html">AestraUI::NUIComponent</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html#l00859">859</a> of file <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html">PianoRollNoteLayer.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html#l00835">835</a> of file <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html">PianoRollNoteLayer.cpp</a>.</p>
 
 </div>
 </div>
@@ -807,7 +902,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Reimplemented from <a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html">AestraUI::NUIComponent</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html#l00590">590</a> of file <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html">PianoRollNoteLayer.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html#l00607">607</a> of file <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html">PianoRollNoteLayer.cpp</a>.</p>
 
 </div>
 </div>
@@ -836,7 +931,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Reimplemented from <a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html">AestraUI::NUIComponent</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html#l00851">851</a> of file <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html">PianoRollNoteLayer.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/dcf/PianoRollNoteLayerCursor_8cpp_source.html#l00033">33</a> of file <a class="el" href="../../d4/dcf/PianoRollNoteLayerCursor_8cpp_source.html">PianoRollNoteLayerCursor.cpp</a>.</p>
 
 </div>
 </div>
@@ -871,7 +966,7 @@ Additional Inherited Members</h2></td></tr>
 <p>the velocity lane) as one step.</p>
 <p>The layer keeps no undo history (the owner's CommandHistory is the only one); <code class="param">before</code> and <code class="param">description</code> are retained for call-site clarity. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html#l00763">763</a> of file <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html">NUIPianoRollWidgets.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html#l00807">807</a> of file <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html">NUIPianoRollWidgets.h</a>.</p>
 
 </div>
 </div>
@@ -892,7 +987,28 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Snap the starts of the selected notes to the current snap grid. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html#l00191">191</a> of file <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html">PianoRollNoteLayer.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html#l00208">208</a> of file <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html">PianoRollNoteLayer.cpp</a>.</p>
+
+</div>
+</div>
+<a id="a43d0f3f3037174f21b948a188bf4a300" name="a43d0f3f3037174f21b948a188bf4a300"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a43d0f3f3037174f21b948a188bf4a300">&#9670;&#160;</a></span>resolveHover()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">void AestraUI::PianoRollNoteLayer::resolveHover </td>
+          <td>(</td>
+          <td class="paramtype">bool</td>          <td class="paramname"><span class="paramname"><em>alt</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Shows what a click would do once Alt goes down or up over a pointer at rest. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d4/dcf/PianoRollNoteLayerCursor_8cpp_source.html#l00072">72</a> of file <a class="el" href="../../d4/dcf/PianoRollNoteLayerCursor_8cpp_source.html">PianoRollNoteLayerCursor.cpp</a>.</p>
 
 </div>
 </div>
@@ -917,7 +1033,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Select exactly the notes that start in [startBeat, endBeat) (what a ruler drag leaves selected). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../dd/d5e/PianoRollNoteLayerDuplicate_8cpp_source.html#l00034">34</a> of file <a class="el" href="../../dd/d5e/PianoRollNoteLayerDuplicate_8cpp_source.html">PianoRollNoteLayerDuplicate.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/d5e/PianoRollNoteLayerDuplicate_8cpp_source.html#l00040">40</a> of file <a class="el" href="../../dd/d5e/PianoRollNoteLayerDuplicate_8cpp_source.html">PianoRollNoteLayerDuplicate.cpp</a>.</p>
 
 </div>
 </div>
@@ -946,7 +1062,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Set beats-per-bar, used for the bar:beat readout while editing. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html#l00693">693</a> of file <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html">NUIPianoRollWidgets.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html#l00738">738</a> of file <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html">NUIPianoRollWidgets.h</a>.</p>
 
 </div>
 </div>
@@ -975,7 +1091,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Toggle chord mode: the pencil stamps a diatonic triad, not one note. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html#l00719">719</a> of file <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html">NUIPianoRollWidgets.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html#l00763">763</a> of file <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html">NUIPianoRollWidgets.h</a>.</p>
 
 </div>
 </div>
@@ -1004,7 +1120,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Set the default unit assigned to newly created notes. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html#l00716">716</a> of file <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html">NUIPianoRollWidgets.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html#l00760">760</a> of file <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html">NUIPianoRollWidgets.h</a>.</p>
 
 </div>
 </div>
@@ -1025,11 +1141,11 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Set ghost patterns rendered behind the active notes. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html#l01871">1871</a> of file <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html">PianoRollNoteLayer.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html#l01791">1791</a> of file <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html">PianoRollNoteLayer.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html#l01871">setGhostPatterns()</a>.</p>
+<p class="reference">References <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html#l01791">setGhostPatterns()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html#l01871">setGhostPatterns()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html#l01791">setGhostPatterns()</a>.</p>
 <div id="dynsection-2" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-2-summary" class="dynsummary" style="display:block;">
 </div>
@@ -1070,7 +1186,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Set callback to check if transport is playing (suppresses audition). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html#l00706">706</a> of file <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html">NUIPianoRollWidgets.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html#l00751">751</a> of file <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html">NUIPianoRollWidgets.h</a>.</p>
 
 </div>
 </div>
@@ -1091,11 +1207,11 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Set the vertical pitch-row height. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html#l01878">1878</a> of file <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html">PianoRollNoteLayer.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html#l01799">1799</a> of file <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html">PianoRollNoteLayer.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html#l01878">setKeyHeight()</a>.</p>
+<p class="reference">References <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html#l01799">setKeyHeight()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html#l01878">setKeyHeight()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html#l01799">setKeyHeight()</a>.</p>
 <div id="dynsection-4" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-4-summary" class="dynsummary" style="display:block;">
 </div>
@@ -1145,7 +1261,34 @@ Additional Inherited Members</h2></td></tr>
 
 <p>One note's lane value (velocity, chance, ratchet or pan), edited in place: no copy of the list and no re-sort, so a lane drag costs the same on a thousand notes as on ten, and notes that start together (a chord) keep their order under the dragged index. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html#l00600">600</a> of file <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html">NUIPianoRollWidgets.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html#l00622">622</a> of file <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html">NUIPianoRollWidgets.h</a>.</p>
+
+</div>
+</div>
+<a id="af0e8945e201235798762f1c27346bda2" name="af0e8945e201235798762f1c27346bda2"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#af0e8945e201235798762f1c27346bda2">&#9670;&#160;</a></span>setLoopZone()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void AestraUI::PianoRollNoteLayer::setLoopZone </td>
+          <td>(</td>
+          <td class="paramtype">std::optional&lt; std::pair&lt; double, double &gt; &gt;</td>          <td class="paramname"><span class="paramname"><em>zone</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html#l00717">717</a> of file <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html">NUIPianoRollWidgets.h</a>.</p>
 
 </div>
 </div>
@@ -1174,7 +1317,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>The unit being edited gives its notes their colour (flat and opaque, FD-48). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html#l00572">572</a> of file <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html">NUIPianoRollWidgets.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html#l00592">592</a> of file <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html">NUIPianoRollWidgets.h</a>.</p>
 
 </div>
 </div>
@@ -1195,11 +1338,11 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Replace the currently edited note list. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html#l01861">1861</a> of file <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html">PianoRollNoteLayer.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html#l01781">1781</a> of file <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html">PianoRollNoteLayer.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html#l01861">setNotes()</a>.</p>
+<p class="reference">References <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html#l01781">setNotes()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html#l01861">setNotes()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html#l01781">setNotes()</a>.</p>
 <div id="dynsection-6" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-6-summary" class="dynsummary" style="display:block;">
 </div>
@@ -1215,8 +1358,8 @@ Additional Inherited Members</h2></td></tr>
 
 </div>
 </div>
-<a id="a57d133c5b7becb3db54c31b2c40a2f6a" name="a57d133c5b7becb3db54c31b2c40a2f6a"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a57d133c5b7becb3db54c31b2c40a2f6a">&#9670;&#160;</a></span>setOnEmptyGridPress()</h2>
+<a id="a05c141d210a22700cf00445db5b8a87a" name="a05c141d210a22700cf00445db5b8a87a"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a05c141d210a22700cf00445db5b8a87a">&#9670;&#160;</a></span>setOnGhostNoteOpened()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -1225,9 +1368,9 @@ Additional Inherited Members</h2></td></tr>
   <td class="mlabels-left">
       <table class="memname">
         <tr>
-          <td class="memname">void AestraUI::PianoRollNoteLayer::setOnEmptyGridPress </td>
+          <td class="memname">void AestraUI::PianoRollNoteLayer::setOnGhostNoteOpened </td>
           <td>(</td>
-          <td class="paramtype">std::function&lt; void()&gt;</td>          <td class="paramname"><span class="paramname"><em>cb</em></span></td><td>)</td>
+          <td class="paramtype">std::function&lt; void(uint64_t patternId, uint64_t unitId)&gt;</td>          <td class="paramname"><span class="paramname"><em>cb</em></span></td><td>)</td>
           <td></td>
         </tr>
       </table>
@@ -1238,9 +1381,9 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p>A plain Select-tool press on empty grid (the editor's selection "exit"). </p>
+<p>Alt+click on a ghost note: its pattern and its unit. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html#l00711">711</a> of file <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html">NUIPianoRollWidgets.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html#l00663">663</a> of file <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html">NUIPianoRollWidgets.h</a>.</p>
 
 </div>
 </div>
@@ -1267,7 +1410,9 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html#l00712">712</a> of file <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html">NUIPianoRollWidgets.h</a>.</p>
+<p>A plain Select-tool press on empty grid (the editor's selection "exit"). </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html#l00756">756</a> of file <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html">NUIPianoRollWidgets.h</a>.</p>
 
 </div>
 </div>
@@ -1297,7 +1442,7 @@ Additional Inherited Members</h2></td></tr>
 <p>Called as notes are pressed and released in the grid, so the key lane can show those keys pressed (SPEC 3 §5.1). </p>
 <p>A drag onto a new pitch releases the old one; a chord press holds all of its pitches. Fired whether or not the audition sounds. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html#l00704">704</a> of file <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html">NUIPianoRollWidgets.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html#l00749">749</a> of file <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html">NUIPianoRollWidgets.h</a>.</p>
 
 </div>
 </div>
@@ -1326,7 +1471,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Asked to make the pattern at least this long (in beats) before notes past its end are added. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html#l00755">755</a> of file <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html">NUIPianoRollWidgets.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html#l00799">799</a> of file <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html">NUIPianoRollWidgets.h</a>.</p>
 
 </div>
 </div>
@@ -1347,11 +1492,11 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Set the callback fired whenever notes change. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html#l01939">1939</a> of file <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html">PianoRollNoteLayer.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html#l01860">1860</a> of file <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html">PianoRollNoteLayer.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html#l01939">setOnNotesChanged()</a>.</p>
+<p class="reference">References <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html#l01860">setOnNotesChanged()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html#l01939">setOnNotesChanged()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html#l01860">setOnNotesChanged()</a>.</p>
 <div id="dynsection-8" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-8-summary" class="dynsummary" style="display:block;">
 </div>
@@ -1392,7 +1537,37 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Set callback used to audition a pitch (velocity 0 = note-off). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html#l00696">696</a> of file <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html">NUIPianoRollWidgets.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html#l00741">741</a> of file <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html">NUIPianoRollWidgets.h</a>.</p>
+
+</div>
+</div>
+<a id="adfcb11be7b70602ea978d1a0e34c9bd6" name="adfcb11be7b70602ea978d1a0e34c9bd6"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#adfcb11be7b70602ea978d1a0e34c9bd6">&#9670;&#160;</a></span>setPatternEnd()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void AestraUI::PianoRollNoteLayer::setPatternEnd </td>
+          <td>(</td>
+          <td class="paramtype">double</td>          <td class="paramname"><span class="paramname"><em>beat</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Where the pattern ends and comes round. </p>
+<p>The view shows at least two bars, so it can end before the grid does. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html#l00725">725</a> of file <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html">NUIPianoRollWidgets.h</a>.</p>
 
 </div>
 </div>
@@ -1413,11 +1588,11 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Set the horizontal zoom level in pixels per beat. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html#l01877">1877</a> of file <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html">PianoRollNoteLayer.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html#l01798">1798</a> of file <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html">PianoRollNoteLayer.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html#l01877">setPixelsPerBeat()</a>.</p>
+<p class="reference">References <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html#l01798">setPixelsPerBeat()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html#l01877">setPixelsPerBeat()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html#l01798">setPixelsPerBeat()</a>.</p>
 <div id="dynsection-10" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-10-summary" class="dynsummary" style="display:block;">
 </div>
@@ -1450,11 +1625,11 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Set the platform bridge for cursor style changes. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html#l01941">1941</a> of file <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html">PianoRollNoteLayer.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html#l01862">1862</a> of file <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html">PianoRollNoteLayer.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html#l01941">setPlatformBridge()</a>.</p>
+<p class="reference">References <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html#l01862">setPlatformBridge()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html#l01941">setPlatformBridge()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html#l01862">setPlatformBridge()</a>.</p>
 <div id="dynsection-12" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-12-summary" class="dynsummary" style="display:block;">
 </div>
@@ -1495,7 +1670,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Set the current playhead beat used for rendering. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html#l00687">687</a> of file <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html">NUIPianoRollWidgets.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html#l00732">732</a> of file <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html">NUIPianoRollWidgets.h</a>.</p>
 
 </div>
 </div>
@@ -1524,7 +1699,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Set whether transport is playing, so sounding notes can light up. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html#l00690">690</a> of file <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html">NUIPianoRollWidgets.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html#l00735">735</a> of file <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html">NUIPianoRollWidgets.h</a>.</p>
 
 </div>
 </div>
@@ -1553,7 +1728,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Set the musical root key for scale snapping. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html#l00657">657</a> of file <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html">NUIPianoRollWidgets.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html#l00693">693</a> of file <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html">NUIPianoRollWidgets.h</a>.</p>
 
 </div>
 </div>
@@ -1582,7 +1757,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Set the active scale type for scale snapping. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html#l00659">659</a> of file <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html">NUIPianoRollWidgets.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html#l00695">695</a> of file <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html">NUIPianoRollWidgets.h</a>.</p>
 
 </div>
 </div>
@@ -1603,11 +1778,11 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Set the horizontal scroll offset. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html#l01879">1879</a> of file <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html">PianoRollNoteLayer.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html#l01800">1800</a> of file <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html">PianoRollNoteLayer.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html#l01879">setScrollOffsetX()</a>.</p>
+<p class="reference">References <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html#l01800">setScrollOffsetX()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html#l01879">setScrollOffsetX()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html#l01800">setScrollOffsetX()</a>.</p>
 <div id="dynsection-14" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-14-summary" class="dynsummary" style="display:block;">
 </div>
@@ -1640,11 +1815,11 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Set the vertical scroll offset. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html#l01880">1880</a> of file <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html">PianoRollNoteLayer.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html#l01801">1801</a> of file <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html">PianoRollNoteLayer.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html#l01880">setScrollOffsetY()</a>.</p>
+<p class="reference">References <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html#l01801">setScrollOffsetY()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html#l01880">setScrollOffsetY()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html#l01801">setScrollOffsetY()</a>.</p>
 <div id="dynsection-16" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-16-summary" class="dynsummary" style="display:block;">
 </div>
@@ -1686,7 +1861,7 @@ Additional Inherited Members</h2></td></tr>
 <p>Other patterns' notes are off by default (owner, 5 Dec 2026): your notes are the bright thing; turn this on to write against another pattern. </p>
 <p>Other units in this pattern always show. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html#l00632">632</a> of file <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html">NUIPianoRollWidgets.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html#l00666">666</a> of file <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html">NUIPianoRollWidgets.h</a>.</p>
 
 </div>
 </div>
@@ -1715,7 +1890,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Set the snap grid used for note edits. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html#l00652">652</a> of file <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html">NUIPianoRollWidgets.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html#l00688">688</a> of file <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html">NUIPianoRollWidgets.h</a>.</p>
 
 </div>
 </div>
@@ -1744,7 +1919,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Enable or disable snap-to-scale quantization on the Y-axis. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html#l00661">661</a> of file <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html">NUIPianoRollWidgets.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html#l00697">697</a> of file <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html">NUIPianoRollWidgets.h</a>.</p>
 
 </div>
 </div>
@@ -1765,11 +1940,11 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Set the active editing tool. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html#l01842">1842</a> of file <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html">PianoRollNoteLayer.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html#l01762">1762</a> of file <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html">PianoRollNoteLayer.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html#l01842">setTool()</a>.</p>
+<p class="reference">References <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html#l01762">setTool()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html#l01842">setTool()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html#l01762">setTool()</a>.</p>
 <div id="dynsection-18" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-18-summary" class="dynsummary" style="display:block;">
 </div>
@@ -1808,7 +1983,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html#l00680">680</a> of file <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html">NUIPianoRollWidgets.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html#l00716">716</a> of file <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html">NUIPianoRollWidgets.h</a>.</p>
 
 </div>
 </div>
@@ -1835,7 +2010,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html#l00633">633</a> of file <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html">NUIPianoRollWidgets.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html#l00667">667</a> of file <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html">NUIPianoRollWidgets.h</a>.</p>
 
 </div>
 </div>
@@ -1857,7 +2032,7 @@ Additional Inherited Members</h2></td></tr>
 <p>Stagger the selected notes into an upward strum. </p>
 <p>Notes are anchored at the earliest selected start and cascaded low-to-high pitch by <code class="param">spreadBeats</code> each. No-op for fewer than two selected notes. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html#l00306">306</a> of file <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html">PianoRollNoteLayer.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html#l00323">323</a> of file <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html">PianoRollNoteLayer.cpp</a>.</p>
 
 </div>
 </div>
@@ -1879,7 +2054,7 @@ Additional Inherited Members</h2></td></tr>
 <p>Split selected notes into consecutive cells of the current snap duration. </p>
 <p>The final cell retains any remainder so the operation never changes a note's start, end, pitch, expression, or unit routing. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html#l00261">261</a> of file <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html">PianoRollNoteLayer.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html#l00278">278</a> of file <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html">PianoRollNoteLayer.cpp</a>.</p>
 
 </div>
 </div>
@@ -1900,7 +2075,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>The hover cursor over empty grid for the active tool (pencil, eraser, arrow). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html#l00828">828</a> of file <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html">PianoRollNoteLayer.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/dcf/PianoRollNoteLayerCursor_8cpp_source.html#l00010">10</a> of file <a class="el" href="../../d4/dcf/PianoRollNoteLayerCursor_8cpp_source.html">PianoRollNoteLayerCursor.cpp</a>.</p>
 
 </div>
 </div>
@@ -1935,11 +2110,11 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Call during drag to update edge scrolling and apply scroll offset. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html#l01882">1882</a> of file <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html">PianoRollNoteLayer.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html#l01803">1803</a> of file <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html">PianoRollNoteLayer.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html#l01882">updateEdgeScrolling()</a>.</p>
+<p class="reference">References <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html#l01803">updateEdgeScrolling()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html#l01882">updateEdgeScrolling()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html#l01803">updateEdgeScrolling()</a>.</p>
 <div id="dynsection-20" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-20-summary" class="dynsummary" style="display:block;">
 </div>
@@ -1955,9 +2130,37 @@ Additional Inherited Members</h2></td></tr>
 
 </div>
 </div>
+<a id="a39f79b153f9baef36db12cc9c4609319" name="a39f79b153f9baef36db12cc9c4609319"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a39f79b153f9baef36db12cc9c4609319">&#9670;&#160;</a></span>wantsEscape()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool AestraUI::PianoRollNoteLayer::wantsEscape </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html#l00720">720</a> of file <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html">NUIPianoRollWidgets.h</a>.</p>
+
+</div>
+</div>
 <hr/>The documentation for this class was generated from the following files:<ul>
 <li>AestraUI/Widgets/<a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html">NUIPianoRollWidgets.h</a></li>
 <li>AestraUI/Widgets/<a class="el" href="../../d8/d56/PianoRollNoteLayer_8cpp_source.html">PianoRollNoteLayer.cpp</a></li>
+<li>AestraUI/Widgets/<a class="el" href="../../d4/dcf/PianoRollNoteLayerCursor_8cpp_source.html">PianoRollNoteLayerCursor.cpp</a></li>
 <li>AestraUI/Widgets/<a class="el" href="../../dd/d5e/PianoRollNoteLayerDuplicate_8cpp_source.html">PianoRollNoteLayerDuplicate.cpp</a></li>
 <li>AestraUI/Widgets/<a class="el" href="../../d8/d87/PianoRollNotePaint_8cpp_source.html">PianoRollNotePaint.cpp</a></li>
 </ul>

@@ -1,0 +1,5 @@
+<map id="Aestra::Audio::AudioClipEditorPanel::togglePlay" name="Aestra::Audio::AudioClipEditorPanel::togglePlay">
+<area shape="rect" id="Node000001" title="the header&#39;s Play: the clip when &quot;This clip&quot;, the song when &quot;Song&quot;" alt="" coords="232,5,410,50"/>
+<area shape="rect" id="Node000002" href="$d6/d24/classAestra_1_1Audio_1_1AudioClipEditorPanel.html#a6537d8034f4b5dd04cbaa83cbbcbf262" title="The editor&#39;s keys (V C, arrows, R D Delete, Ctrl+A, Space when linked). True when the key was used." alt="" coords="5,5,184,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="213,28,184,30,184,25,218,27"/>
+</map>

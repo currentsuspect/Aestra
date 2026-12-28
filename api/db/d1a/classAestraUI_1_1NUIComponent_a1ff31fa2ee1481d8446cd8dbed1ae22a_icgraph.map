@@ -1,5 +1,7 @@
 <map id="AestraUI::NUIComponent::setPopupOpen" name="AestraUI::NUIComponent::setPopupOpen">
-<area shape="rect" id="Node000001" title="A dropdown, menu or picker tells the tooltip system it is open (or closed)." alt="" coords="238,5,422,50"/>
-<area shape="rect" id="Node000002" href="$d2/dcb/classAestraUI_1_1UIPluginPalettePanel.html#a92527f24d7cc87b8c70c0a781cc234c5" title="Open over the host, which this component then covers. target is where a chosen plugin goes." alt="" coords="5,5,190,50"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="219,28,190,30,190,25,224,27"/>
+<area shape="rect" id="Node000001" title="A dropdown, menu or picker tells the tooltip system it is open (or closed)." alt="" coords="470,5,654,50"/>
+<area shape="rect" id="Node000002" href="$db/d1a/classAestraUI_1_1NUIComponent.html#a5a6e98e086c4c4c8dcea66f22e89e538" title="Like setPopupOpen, plus register the component for the root popup overlay pass: its renderPopupOverla..." alt="" coords="238,5,422,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="451,28,423,30,423,25,457,28"/>
+<area shape="rect" id="Node000003" href="$d2/dcb/classAestraUI_1_1UIPluginPalettePanel.html#a92527f24d7cc87b8c70c0a781cc234c5" title="Open over the host, which this component then covers. target is where a chosen plugin goes." alt="" coords="5,5,190,50"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="219,28,190,30,190,25,224,27"/>
 </map>

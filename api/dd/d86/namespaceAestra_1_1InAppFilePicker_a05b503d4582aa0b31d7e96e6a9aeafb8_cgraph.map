@@ -1,0 +1,13 @@
+<map id="Aestra::InAppFilePicker::pickInto" name="Aestra::InAppFilePicker::pickInto">
+<area shape="rect" id="Node000001" title="For a component that polls a PendingFileDialog from onUpdate(): Aestra&#39;s picker answers into pending ..." alt="" coords="5,96,176,141"/>
+<area shape="rect" id="Node000002" href="$dd/d86/namespaceAestra_1_1InAppFilePicker.html#ac721da0712973b4d80be25de2ae71ef4" title="Show Aestra&#39;s picker for request. False (and nothing shown) when there is none." alt="" coords="233,5,403,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="147,93,248,55,244,58,150,98"/>
+<area shape="rect" id="Node000003" href="$d8/d94/namespaceAestra.html#a659abf876dabfde58c9ec4c79e81ea4d" title="Start call; deliver receives the result (empty = cancelled or no picker) on the worker thread." alt="" coords="460,90,679,118"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="176,112,224,110,446,105,443,109,224,116,177,117"/>
+<area shape="rect" id="Node000004" href="$d5/d04/classAestra_1_1PendingFileDialog.html#a2b323f51430d511d269b3e1b9ad2da82" title="False if a picker from this owner is already open, or no platform layer." alt="" coords="224,125,412,170"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="176,127,211,133,205,134,176,132"/>
+<area shape="rect" id="Node000005" href="$d5/d04/classAestra_1_1PendingFileDialog.html#ad5dd5103e6ba2e88f1065b4e930c7159" title="Start a picker that answers through the deliver callback launch is given, on any thread,..." alt="" coords="476,156,664,201"/>
+<area shape="poly" id="edge6_Node000001_Node000005" title=" " alt="" coords="128,139,173,162,224,180,284,190,345,194,457,193,462,193,345,199,283,195,223,185,171,167,127,144"/>
+<area shape="poly" id="edge4_Node000004_Node000003" title=" " alt="" coords="412,129,469,121,475,120,413,134"/>
+<area shape="poly" id="edge5_Node000004_Node000005" title=" " alt="" coords="413,157,463,165,457,165,413,162"/>
+</map>

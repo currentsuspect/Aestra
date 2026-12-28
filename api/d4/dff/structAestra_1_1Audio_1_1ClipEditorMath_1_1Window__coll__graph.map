@@ -1,0 +1,5 @@
+<map id="Aestra::Audio::ClipEditorMath::Window" name="Aestra::Audio::ClipEditorMath::Window">
+<area shape="rect" id="Node000001" title="The slice of the axis the hero shows: where it starts and how long it is, both in output frames." alt="" coords="5,128,185,173"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="62,5,128,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="97,47,98,129,92,128,93,50"/>
+</map>

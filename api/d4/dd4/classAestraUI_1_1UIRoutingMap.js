@@ -1,10 +1,15 @@
 var classAestraUI_1_1UIRoutingMap =
 [
+    [ "arranged", "d4/dd4/classAestraUI_1_1UIRoutingMap.html#a3a1ebd7470104a6fd9f2e261f31f42f6", null ],
+    [ "boxRect", "d4/dd4/classAestraUI_1_1UIRoutingMap.html#a9bdd550c6a6648bdd6554e0462d097e2", null ],
     [ "columnOf", "d4/dd4/classAestraUI_1_1UIRoutingMap.html#a53518d7ed7119d7a8176041ee4d83d3f", null ],
     [ "directCount", "d4/dd4/classAestraUI_1_1UIRoutingMap.html#a77f69129fc3fdfbcf1e219812cc1c443", null ],
+    [ "gainRect", "d4/dd4/classAestraUI_1_1UIRoutingMap.html#aef4fe702e33cb43ea3553dc707c73545", null ],
+    [ "letGo", "d4/dd4/classAestraUI_1_1UIRoutingMap.html#aeb439f454ab2fb3bdf1ead5e099e86a8", null ],
     [ "nodeCount", "d4/dd4/classAestraUI_1_1UIRoutingMap.html#aa8fb337db510ea48f365e695e6579301", null ],
     [ "onThemeChanged", "d4/dd4/classAestraUI_1_1UIRoutingMap.html#a4df0ab9cd8833651a27217652f33d261", null ],
     [ "refreshLiveState", "d4/dd4/classAestraUI_1_1UIRoutingMap.html#a926cb07e78dce4d49bb13c07e054a564", null ],
+    [ "sendLevelRect", "d4/dd4/classAestraUI_1_1UIRoutingMap.html#aa9be776a4ec03b798afaa92ef88f8fa6", null ],
     [ "setOnAddSend", "d4/dd4/classAestraUI_1_1UIRoutingMap.html#a4fe717cb745bb4a95a65a41c20eb46fe", null ],
     [ "setOnCollapse", "d4/dd4/classAestraUI_1_1UIRoutingMap.html#adf71105040d21a6b0d18b604f51a611b", null ],
     [ "setOnEditSendLevel", "d4/dd4/classAestraUI_1_1UIRoutingMap.html#adf98c079ac0fabc83398ae326520dd87", null ],
@@ -13,5 +18,10 @@ var classAestraUI_1_1UIRoutingMap =
     [ "setOnNodeSoloToggle", "d4/dd4/classAestraUI_1_1UIRoutingMap.html#a3606204e2d7931532caa9041d5642f3c", null ],
     [ "setOnRemoveSend", "d4/dd4/classAestraUI_1_1UIRoutingMap.html#af19c260c895d66328cb26fd335c7ba26", null ],
     [ "setOnRerouteMain", "d4/dd4/classAestraUI_1_1UIRoutingMap.html#a3620ddde5cec80a40176060acce939c1", null ],
-    [ "setShowAllTracks", "d4/dd4/classAestraUI_1_1UIRoutingMap.html#a023331c1e9dd6392fee9f157cd8e9978", null ]
+    [ "setOnRetargetSend", "d4/dd4/classAestraUI_1_1UIRoutingMap.html#a0185a91791251d90255d3c9e6073b901", null ],
+    [ "setPlatformBridge", "d4/dd4/classAestraUI_1_1UIRoutingMap.html#a0b320914bd2ef490cba2448c75a40509", null ],
+    [ "setShowAllTracks", "d4/dd4/classAestraUI_1_1UIRoutingMap.html#a023331c1e9dd6392fee9f157cd8e9978", null ],
+    [ "tidyUp", "d4/dd4/classAestraUI_1_1UIRoutingMap.html#a84500578cd754b2089ab66372f93194d", null ],
+    [ "wantsKeyFirst", "d4/dd4/classAestraUI_1_1UIRoutingMap.html#a57848e22ff8b578c84ea5761ee155362", null ],
+    [ "wireMiddle", "d4/dd4/classAestraUI_1_1UIRoutingMap.html#aa84f7b55253769b88281ffe927661d7d", null ]
 ];

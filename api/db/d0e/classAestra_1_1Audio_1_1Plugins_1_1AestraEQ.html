@@ -96,7 +96,7 @@ $(function(){initNavTree('db/d0e/classAestra_1_1Audio_1_1Plugins_1_1AestraEQ.htm
 <div id="dynsection-0-summary" class="dynsummary" style="display:block;">
 </div>
 <div id="dynsection-0-content" class="dyncontent" style="display:none;">
-<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d3/d99/classAestra_1_1Audio_1_1Plugins_1_1AestraEQ__inherit__graph.svg" width="250" height="207"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d3/d99/classAestra_1_1Audio_1_1Plugins_1_1AestraEQ__inherit__graph.svg" width="480" height="224"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 <center><span class="legend">[<a target="top" href="../../graph_legend.html">legend</a>]</span></center></div>
 <div id="dynsection-1" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Collaboration diagram for Aestra::Audio::Plugins::AestraEQ:</div>
 <div id="dynsection-1-summary" class="dynsummary" style="display:block;">
@@ -158,6 +158,8 @@ Public Member Functions</h2></td></tr>
 <tr class="memdesc:a43e479366e73f29b8229a41feb56d13c"><td class="mdescLeft">&#160;</td><td class="mdescRight">Save plugin state to binary data.  <br /></td></tr>
 <tr class="memitem:ad1843accd94e7e6616ceb8e0c402236b" id="r_ad1843accd94e7e6616ceb8e0c402236b"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ad1843accd94e7e6616ceb8e0c402236b">loadState</a> (const std::vector&lt; uint8_t &gt; &amp;state)</td></tr>
 <tr class="memdesc:ad1843accd94e7e6616ceb8e0c402236b"><td class="mdescLeft">&#160;</td><td class="mdescRight">Load plugin state from binary data.  <br /></td></tr>
+<tr class="memitem:ac22ad48b0dda0452ce2b82614d7d27ff" id="r_ac22ad48b0dda0452ce2b82614d7d27ff"><td class="memItemLeft" align="right" valign="top">std::vector&lt; float &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ac22ad48b0dda0452ce2b82614d7d27ff">valuesBesideParameters</a> () const override</td></tr>
+<tr class="memitem:aeb1778bdb596817c8164385772105409" id="r_aeb1778bdb596817c8164385772105409"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aeb1778bdb596817c8164385772105409">setValuesBesideParameters</a> (const std::vector&lt; float &gt; &amp;values) override</td></tr>
 <tr class="memitem:afbd37cc20693b08540d574244cd896c4" id="r_afbd37cc20693b08540d574244cd896c4"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#afbd37cc20693b08540d574244cd896c4">hasEditor</a> () const</td></tr>
 <tr class="memdesc:afbd37cc20693b08540d574244cd896c4"><td class="mdescLeft">&#160;</td><td class="mdescRight">Check if plugin has a graphical editor.  <br /></td></tr>
 <tr class="memitem:a31b81b3d7cb693fa018154f1abe34750" id="r_a31b81b3d7cb693fa018154f1abe34750"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a31b81b3d7cb693fa018154f1abe34750">openEditor</a> (void *)</td></tr>
@@ -189,9 +191,6 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:a15ac18c152811d5579c688a454e81f2c" id="r_a15ac18c152811d5579c688a454e81f2c"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a15ac18c152811d5579c688a454e81f2c">isCrashed</a> () const</td></tr>
 <tr class="memdesc:a15ac18c152811d5579c688a454e81f2c"><td class="mdescLeft">&#160;</td><td class="mdescRight">Check if plugin has crashed (fatal exception caught).  <br /></td></tr>
 <tr class="memitem:a643408568847df1df9ce86d93db846e9" id="r_a643408568847df1df9ce86d93db846e9"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a643408568847df1df9ce86d93db846e9">setInfo</a> (const <a class="el" href="../../d3/d65/structAestra_1_1Audio_1_1PluginInfo.html">PluginInfo</a> &amp;info)</td></tr>
-<tr class="memitem:a0578728652da03f9dc3b71ef153fcdb5" id="r_a0578728652da03f9dc3b71ef153fcdb5"><td class="memItemLeft" align="right" valign="top">uint32_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a0578728652da03f9dc3b71ef153fcdb5">getLegacyParameterCount</a> () const</td></tr>
-<tr class="memitem:a94a048fa89e9e538e5b76b0425711a83" id="r_a94a048fa89e9e538e5b76b0425711a83"><td class="memItemLeft" align="right" valign="top">float&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a94a048fa89e9e538e5b76b0425711a83">getLegacyParameter</a> (uint32_t id) const</td></tr>
-<tr class="memitem:acc2117327975f2f5cb6faa7ab86e6614" id="r_acc2117327975f2f5cb6faa7ab86e6614"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#acc2117327975f2f5cb6faa7ab86e6614">setLegacyParameter</a> (uint32_t id, float value)</td></tr>
 <tr class="memitem:ac780a9347ee95f58f145d20dabe20808" id="r_ac780a9347ee95f58f145d20dabe20808"><td class="memItemLeft" align="right" valign="top">uint32_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ac780a9347ee95f58f145d20dabe20808">getDynamicBandSlotCount</a> () const</td></tr>
 <tr class="memitem:af4195ad63f1074a95f5a40596faf31ef" id="r_af4195ad63f1074a95f5a40596faf31ef"><td class="memItemLeft" align="right" valign="top"><a class="el" href="../../dc/dcd/structAestra_1_1Audio_1_1Plugins_1_1AestraEQ_1_1DynamicBandSlotSnapshot.html">DynamicBandSlotSnapshot</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#af4195ad63f1074a95f5a40596faf31ef">getDynamicBandSlotSnapshot</a> (uint32_t slot) const</td></tr>
 <tr class="memitem:a5940825d96c89abf4e4b03e2acfaf149" id="r_a5940825d96c89abf4e4b03e2acfaf149"><td class="memItemLeft" align="right" valign="top">float&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a5940825d96c89abf4e4b03e2acfaf149">getDynamicBandEnvelopeAmount</a> (uint32_t slot) const</td></tr>
@@ -228,6 +227,8 @@ Public Member Functions</h2></td></tr>
 <tr class="memdesc:abfa518adbc4541a87b4dece4c8299e6c inherit pub_methods_classAestra_1_1Audio_1_1InternalPluginBase"><td class="mdescLeft">&#160;</td><td class="mdescRight">The blob is keyed: {magic, version=2, count, (paramId, value) * count}.  <br /></td></tr>
 <tr class="memitem:a551820afa00ce157be395b081b65335f inherit pub_methods_classAestra_1_1Audio_1_1InternalPluginBase" id="r_a551820afa00ce157be395b081b65335f"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../d8/db2/classAestra_1_1Audio_1_1InternalPluginBase.html#a551820afa00ce157be395b081b65335f">loadState</a> (const std::vector&lt; uint8_t &gt; &amp;state) override</td></tr>
 <tr class="memdesc:a551820afa00ce157be395b081b65335f inherit pub_methods_classAestra_1_1Audio_1_1InternalPluginBase"><td class="mdescLeft">&#160;</td><td class="mdescRight">Reads a keyed v2 blob, applying by id rather than by position.  <br /></td></tr>
+<tr class="memitem:a14251af313036c7d6a6210855180c447 inherit pub_methods_classAestra_1_1Audio_1_1InternalPluginBase" id="r_a14251af313036c7d6a6210855180c447"><td class="memItemLeft" align="right" valign="top"><a class="el" href="../../de/dcc/classAestra_1_1Audio_1_1PluginPictureFeed.html">PluginPictureFeed</a> *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../d8/db2/classAestra_1_1Audio_1_1InternalPluginBase.html#a14251af313036c7d6a6210855180c447">pictureFeed</a> () noexcept override</td></tr>
+<tr class="memdesc:a14251af313036c7d6a6210855180c447 inherit pub_methods_classAestra_1_1Audio_1_1InternalPluginBase"><td class="mdescLeft">&#160;</td><td class="mdescRight">Where the effect chain leaves this plugin's sound for its editor's picture; null when it draws none.  <br /></td></tr>
 <tr class="memitem:a7fc923e2800cc1bf077fe690542177e5 inherit pub_methods_classAestra_1_1Audio_1_1InternalPluginBase" id="r_a7fc923e2800cc1bf077fe690542177e5"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../d8/db2/classAestra_1_1Audio_1_1InternalPluginBase.html#a7fc923e2800cc1bf077fe690542177e5">hasEditor</a> () const override</td></tr>
 <tr class="memdesc:a7fc923e2800cc1bf077fe690542177e5 inherit pub_methods_classAestra_1_1Audio_1_1InternalPluginBase"><td class="mdescLeft">&#160;</td><td class="mdescRight">Check if plugin has a graphical editor.  <br /></td></tr>
 <tr class="memitem:a41d7acd7a554ca469d417d2ec18787d9 inherit pub_methods_classAestra_1_1Audio_1_1InternalPluginBase" id="r_a41d7acd7a554ca469d417d2ec18787d9"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../d8/db2/classAestra_1_1Audio_1_1InternalPluginBase.html#a41d7acd7a554ca469d417d2ec18787d9">openEditor</a> (void *) override</td></tr>
@@ -250,7 +251,19 @@ Public Member Functions</h2></td></tr>
 <tr class="memdesc:a6f2e14d773614bda04f3d15a9619a335 inherit pub_methods_classAestra_1_1Audio_1_1InternalPluginBase"><td class="mdescLeft">&#160;</td><td class="mdescRight">Check if plugin was bypassed by the watchdog.  <br /></td></tr>
 <tr class="memitem:aa2f172712d45fc8e2945fd223ceddb73 inherit pub_methods_classAestra_1_1Audio_1_1InternalPluginBase" id="r_aa2f172712d45fc8e2945fd223ceddb73"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../d8/db2/classAestra_1_1Audio_1_1InternalPluginBase.html#aa2f172712d45fc8e2945fd223ceddb73">isCrashed</a> () const override</td></tr>
 <tr class="memdesc:aa2f172712d45fc8e2945fd223ceddb73 inherit pub_methods_classAestra_1_1Audio_1_1InternalPluginBase"><td class="mdescLeft">&#160;</td><td class="mdescRight">Check if plugin has crashed (fatal exception caught).  <br /></td></tr>
+<tr class="memitem:a5e40386138c6a18931be96d2dd9c42b6 inherit pub_methods_classAestra_1_1Audio_1_1InternalPluginBase" id="r_a5e40386138c6a18931be96d2dd9c42b6"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../d8/db2/classAestra_1_1Audio_1_1InternalPluginBase.html#a5e40386138c6a18931be96d2dd9c42b6">isSwitchedOff</a> () const noexcept override</td></tr>
+<tr class="memdesc:a5e40386138c6a18931be96d2dd9c42b6 inherit pub_methods_classAestra_1_1Audio_1_1InternalPluginBase"><td class="mdescLeft">&#160;</td><td class="mdescRight">The power button in the plugin's own window is off. The chain glides to the dry sound; see <a class="el" href="../../d8/db2/classAestra_1_1Audio_1_1InternalPluginBase.html#ad2840da45bdc431bea0ca2015df13d8f" title="Audio thread. While on, process() plays as if switched on: the chain mixes its sound out.">playOnWhileOff()</a>.  <br /></td></tr>
+<tr class="memitem:ad2840da45bdc431bea0ca2015df13d8f inherit pub_methods_classAestra_1_1Audio_1_1InternalPluginBase" id="r_ad2840da45bdc431bea0ca2015df13d8f"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../d8/db2/classAestra_1_1Audio_1_1InternalPluginBase.html#ad2840da45bdc431bea0ca2015df13d8f">playOnWhileOff</a> (bool on) noexcept override</td></tr>
+<tr class="memdesc:ad2840da45bdc431bea0ca2015df13d8f inherit pub_methods_classAestra_1_1Audio_1_1InternalPluginBase"><td class="mdescLeft">&#160;</td><td class="mdescRight">Audio thread. While <code class="param">on</code>, <a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html#ad68239e36c4c06b2f56e9ef03c6efb99" title="Process audio through the plugin.">process()</a> plays as if switched on: the chain mixes its sound out.  <br /></td></tr>
 <tr class="inherit_header pub_methods_classAestra_1_1Audio_1_1IPluginInstance"><td colspan="2" onclick="javascript:dynsection.toggleInherit('pub_methods_classAestra_1_1Audio_1_1IPluginInstance')"><span class="dynarrow"><span class="arrowhead closed"></span></span>Public Member Functions inherited from <a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html">Aestra::Audio::IPluginInstance</a></td></tr>
+<tr class="memitem:a9d12c91c1896fa49d336d0e8f0cec609 inherit pub_methods_classAestra_1_1Audio_1_1IPluginInstance" id="r_a9d12c91c1896fa49d336d0e8f0cec609"><td class="memItemLeft" align="right" valign="top">virtual float&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html#a9d12c91c1896fa49d336d0e8f0cec609">getParameterApproximate</a> (uint32_t id) const</td></tr>
+<tr class="memitem:ad20f5f89641a0552252ca460cd6422df inherit pub_methods_classAestra_1_1Audio_1_1IPluginInstance" id="r_ad20f5f89641a0552252ca460cd6422df"><td class="memItemLeft" align="right" valign="top">virtual bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html#ad20f5f89641a0552252ca460cd6422df">isOutOfProcess</a> () const noexcept</td></tr>
+<tr class="memitem:aee51c08d0d631dede314a0882eb49edc inherit pub_methods_classAestra_1_1Audio_1_1IPluginInstance" id="r_aee51c08d0d631dede314a0882eb49edc"><td class="memItemLeft" align="right" valign="top">virtual bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html#aee51c08d0d631dede314a0882eb49edc">isStillLoading</a> () const noexcept</td></tr>
+<tr class="memdesc:aee51c08d0d631dede314a0882eb49edc inherit pub_methods_classAestra_1_1Audio_1_1IPluginInstance"><td class="mdescLeft">&#160;</td><td class="mdescRight">Its saved sound is still loading (a sampler reading samples): it is silent until that is done.  <br /></td></tr>
+<tr class="memitem:a15221c9827aeac97958f626ff5b119e3 inherit pub_methods_classAestra_1_1Audio_1_1IPluginInstance" id="r_a15221c9827aeac97958f626ff5b119e3"><td class="memItemLeft" align="right" valign="top">virtual bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html#a15221c9827aeac97958f626ff5b119e3">pansNotesTogether</a> () const noexcept</td></tr>
+<tr class="memdesc:a15221c9827aeac97958f626ff5b119e3 inherit pub_methods_classAestra_1_1Audio_1_1IPluginInstance"><td class="mdescLeft">&#160;</td><td class="mdescRight">True when a note's own pan moves the plugin's whole output, because the plugin says it cannot pan one note.  <br /></td></tr>
+<tr class="memitem:ab5be18f53e7b7ac1b931c1e184d0020c inherit pub_methods_classAestra_1_1Audio_1_1IPluginInstance" id="r_ab5be18f53e7b7ac1b931c1e184d0020c"><td class="memItemLeft" align="right" valign="top">virtual bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html#ab5be18f53e7b7ac1b931c1e184d0020c">saveStateWithResult</a> (std::vector&lt; uint8_t &gt; &amp;outState) const</td></tr>
+<tr class="memdesc:ab5be18f53e7b7ac1b931c1e184d0020c inherit pub_methods_classAestra_1_1Audio_1_1IPluginInstance"><td class="mdescLeft">&#160;</td><td class="mdescRight"><a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html#a8c7d2dc9a6e2ccb6f56202a0fdbeab5c" title="Save plugin state to binary data.">saveState()</a> that can tell a failed capture from a genuinely empty state.  <br /></td></tr>
 <tr class="memitem:aa31a55f7d6636219b307170826b91fd9 inherit pub_methods_classAestra_1_1Audio_1_1IPluginInstance" id="r_aa31a55f7d6636219b307170826b91fd9"><td class="memItemLeft" align="right" valign="top">virtual bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html#aa31a55f7d6636219b307170826b91fd9">ownsEditorWindow</a> () const</td></tr>
 <tr class="memdesc:aa31a55f7d6636219b307170826b91fd9 inherit pub_methods_classAestra_1_1Audio_1_1IPluginInstance"><td class="mdescLeft">&#160;</td><td class="mdescRight">Whether the plugin makes its own top-level window (the sandbox helper does), so the app must not make one to embed it in.  <br /></td></tr>
 <tr class="memitem:ad02553998e936a53105dd602a28597f3 inherit pub_methods_classAestra_1_1Audio_1_1IPluginInstance" id="r_ad02553998e936a53105dd602a28597f3"><td class="memItemLeft" align="right" valign="top">virtual bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html#ad02553998e936a53105dd602a28597f3">raiseEditor</a> ()</td></tr>
@@ -340,7 +353,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock">
-<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00100">100</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00103">103</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
 </div><a name="doc-enum-members" id="doc-enum-members"></a><h2 id="header-doc-enum-members" class="groupheader">Member Enumeration Documentation</h2>
 <a id="a1d8c4522943b65bda30d7afb1aaeb894" name="a1d8c4522943b65bda30d7afb1aaeb894"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a1d8c4522943b65bda30d7afb1aaeb894">&#9670;&#160;</a></span>AnalyzerSource</h2>
@@ -362,7 +375,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00117">117</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00120">120</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
 
 </div>
 </div>
@@ -386,7 +399,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00122">122</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00125">125</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
 
 </div>
 </div>
@@ -414,7 +427,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00331">331</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00334">334</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
 
 </div>
 </div>
@@ -446,7 +459,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Implements <a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html#a8c5884486cf915aecc040ed47579f137">Aestra::Audio::IPluginInstance</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00360">360</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00364">364</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
 
 </div>
 </div>
@@ -473,7 +486,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00967">967</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00934">934</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
 
 </div>
 </div>
@@ -540,7 +553,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l01051">1051</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l01018">1018</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
 
 </div>
 </div>
@@ -571,7 +584,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l01039">1039</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l01006">1006</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
 
 </div>
 </div>
@@ -602,7 +615,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Implements <a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html#ae8873fee63c09979fd8235b66cf82b74">Aestra::Audio::IPluginInstance</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00361">361</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00365">365</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
 
 </div>
 </div>
@@ -706,7 +719,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00295">295</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00298">298</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
 
 </div>
 </div>
@@ -733,7 +746,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00251">251</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00254">254</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
 
 </div>
 </div>
@@ -760,7 +773,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l01018">1018</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00985">985</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
 
 </div>
 </div>
@@ -787,7 +800,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00727">727</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00726">726</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
 
 </div>
 </div>
@@ -828,7 +841,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00783">783</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00782">782</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
 
 </div>
 </div>
@@ -859,7 +872,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00746">746</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00745">745</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
 
 </div>
 </div>
@@ -886,7 +899,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00889">889</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00856">856</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
 
 </div>
 </div>
@@ -913,7 +926,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00843">843</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00810">810</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
 
 </div>
 </div>
@@ -940,7 +953,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00845">845</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00812">812</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
 
 </div>
 </div>
@@ -967,7 +980,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l01005">1005</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00972">972</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
 
 </div>
 </div>
@@ -999,7 +1012,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Implements <a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html#a4e9c8e50888e323296ad29ce7465b030">Aestra::Audio::IPluginInstance</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00721">721</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00720">720</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
 
 </div>
 </div>
@@ -1030,7 +1043,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Implements <a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html#a0416678fedc43a77f2e208d999559acb">Aestra::Audio::IPluginInstance</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00724">724</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00723">723</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
 
 </div>
 </div>
@@ -1061,61 +1074,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Implements <a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html#ab213ce811c289ca2c97d1135cc5f2785">Aestra::Audio::IPluginInstance</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00725">725</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
-
-</div>
-</div>
-<a id="a94a048fa89e9e538e5b76b0425711a83" name="a94a048fa89e9e538e5b76b0425711a83"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a94a048fa89e9e538e5b76b0425711a83">&#9670;&#160;</a></span>getLegacyParameter()</h2>
-
-<div class="memitem">
-<div class="memproto">
-<table class="mlabels">
-  <tr>
-  <td class="mlabels-left">
-      <table class="memname">
-        <tr>
-          <td class="memname">float Aestra::Audio::Plugins::AestraEQ::getLegacyParameter </td>
-          <td>(</td>
-          <td class="paramtype">uint32_t</td>          <td class="paramname"><span class="paramname"><em>id</em></span></td><td>)</td>
-          <td> const</td>
-        </tr>
-      </table>
-  </td>
-  <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
-  </tr>
-</table>
-</div><div class="memdoc">
-
-<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00813">813</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
-
-</div>
-</div>
-<a id="a0578728652da03f9dc3b71ef153fcdb5" name="a0578728652da03f9dc3b71ef153fcdb5"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a0578728652da03f9dc3b71ef153fcdb5">&#9670;&#160;</a></span>getLegacyParameterCount()</h2>
-
-<div class="memitem">
-<div class="memproto">
-<table class="mlabels">
-  <tr>
-  <td class="mlabels-left">
-      <table class="memname">
-        <tr>
-          <td class="memname">uint32_t Aestra::Audio::Plugins::AestraEQ::getLegacyParameterCount </td>
-          <td>(</td>
-          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
-          <td> const</td>
-        </tr>
-      </table>
-  </td>
-  <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
-  </tr>
-</table>
-</div><div class="memdoc">
-
-<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00811">811</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00724">724</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
 
 </div>
 </div>
@@ -1142,7 +1101,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00728">728</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00727">727</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
 
 </div>
 </div>
@@ -1182,7 +1141,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00547">547</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d9/d40/InternalPluginBase_8h_source.html#l00202">Aestra::Audio::InternalPluginBase::getParameter()</a>.</p>
+<p class="reference">References <a class="el" href="../../d9/d40/InternalPluginBase_8h_source.html#l00205">Aestra::Audio::InternalPluginBase::getParameter()</a>.</p>
 <div id="dynsection-3" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-3-summary" class="dynsummary" style="display:block;">
 </div>
@@ -1215,7 +1174,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00959">959</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00926">926</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
 
 </div>
 </div>
@@ -1246,7 +1205,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Implements <a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html#ae30ed96e97c3ee9f6e0b67ca02456c30">Aestra::Audio::IPluginInstance</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00726">726</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00725">725</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
 
 </div>
 </div>
@@ -1308,7 +1267,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Implements <a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html#a3493c6f26130010549f41db956f476f7">Aestra::Audio::IPluginInstance</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00717">717</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00719">719</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
 
 </div>
 </div>
@@ -1351,9 +1310,9 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Implements <a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html#a3f57ac8a0a89a69c6358a74e6fb0eec8">Aestra::Audio::IPluginInstance</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00335">335</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00338">338</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d9/d40/InternalPluginBase_8h_source.html#l00438">Aestra::Audio::InternalPluginBase::paramValue()</a>, and <a class="el" href="../../d9/d40/InternalPluginBase_8h_source.html#l00431">Aestra::Audio::InternalPluginBase::seedDefaultsOnce()</a>.</p>
+<p class="reference">References <a class="el" href="../../d9/d40/InternalPluginBase_8h_source.html#l00443">Aestra::Audio::InternalPluginBase::paramValue()</a>, and <a class="el" href="../../d9/d40/InternalPluginBase_8h_source.html#l00436">Aestra::Audio::InternalPluginBase::seedDefaultsOnce()</a>.</p>
 <div id="dynsection-4" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-4-summary" class="dynsummary" style="display:block;">
 </div>
@@ -1390,7 +1349,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Implements <a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html#aaf189f5b44c01bf9af82e3e4cc389449">Aestra::Audio::IPluginInstance</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00362">362</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00366">366</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
 
 </div>
 </div>
@@ -1417,7 +1376,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00963">963</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00930">930</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
 
 </div>
 </div>
@@ -1506,7 +1465,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l01014">1014</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00981">981</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
 
 </div>
 </div>
@@ -1533,7 +1492,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l01001">1001</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00968">968</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
 
 </div>
 </div>
@@ -1564,7 +1523,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Implements <a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html#a4ca73e835125be8f4c1057c16104f19a">Aestra::Audio::IPluginInstance</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00720">720</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00719">719</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
 
 </div>
 </div>
@@ -1591,7 +1550,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l01010">1010</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00977">977</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
 
 </div>
 </div>
@@ -1618,7 +1577,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00247">247</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00250">250</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
 
 </div>
 </div>
@@ -1658,7 +1617,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00634">634</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d9/d40/InternalPluginBase_8h_source.html#l00213">Aestra::Audio::InternalPluginBase::setParameter()</a>.</p>
+<p class="reference">References <a class="el" href="../../d9/d40/InternalPluginBase_8h_source.html#l00216">Aestra::Audio::InternalPluginBase::setParameter()</a>.</p>
 <div id="dynsection-5" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-5-summary" class="dynsummary" style="display:block;">
 </div>
@@ -1741,7 +1700,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Implements <a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html#aa054540a8ed06135b947ea3c71d6cc42">Aestra::Audio::IPluginInstance</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00718">718</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00719">719</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
 
 </div>
 </div>
@@ -1935,14 +1894,14 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Implements <a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html#ad68239e36c4c06b2f56e9ef03c6efb99">Aestra::Audio::IPluginInstance</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00364">364</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00368">368</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
 
-<p class="reference">References <a class="el" href="../../dc/d3a/RealtimeThreadGuard_8h_source.html#l00161">AESTRA_RT_NONBLOCKING</a>, and <a class="el" href="../../d9/d40/InternalPluginBase_8h_source.html#l00441">Aestra::Audio::InternalPluginBase::isBypassed()</a>.</p>
+<p class="reference">References <a class="el" href="../../dc/d3a/RealtimeThreadGuard_8h_source.html#l00161">AESTRA_RT_NONBLOCKING</a>, and <a class="el" href="../../d9/d40/InternalPluginBase_8h_source.html#l00446">Aestra::Audio::InternalPluginBase::isBypassed()</a>.</p>
 <div id="dynsection-7" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-7-summary" class="dynsummary" style="display:block;">
 </div>
 <div id="dynsection-7-content" class="dyncontent" style="display:none;">
-<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../db/d0e/classAestra_1_1Audio_1_1Plugins_1_1AestraEQ_a58031ac05d015d8f90a2eac08c5abb58_cgraph.svg" width="428" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../db/d0e/classAestra_1_1Audio_1_1Plugins_1_1AestraEQ_a58031ac05d015d8f90a2eac08c5abb58_cgraph.svg" width="100%" height="300"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
 </div>
 
 </div>
@@ -1970,7 +1929,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l01057">1057</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l01024">1024</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
 
 </div>
 </div>
@@ -2044,7 +2003,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Implements <a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html#abf06171c7364cfe62ebcc23fe1cabc1f">Aestra::Audio::IPluginInstance</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00722">722</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00721">721</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
 
 </div>
 </div>
@@ -2078,7 +2037,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00588">588</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d9/d40/InternalPluginBase_8h_source.html#l00202">Aestra::Audio::InternalPluginBase::getParameter()</a>.</p>
+<p class="reference">References <a class="el" href="../../d9/d40/InternalPluginBase_8h_source.html#l00205">Aestra::Audio::InternalPluginBase::getParameter()</a>.</p>
 <div id="dynsection-8" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-8-summary" class="dynsummary" style="display:block;">
 </div>
@@ -2115,7 +2074,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00896">896</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00863">863</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
 
 </div>
 </div>
@@ -2146,37 +2105,6 @@ Additional Inherited Members</h2></td></tr>
 
 </div>
 </div>
-<a id="acc2117327975f2f5cb6faa7ab86e6614" name="acc2117327975f2f5cb6faa7ab86e6614"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#acc2117327975f2f5cb6faa7ab86e6614">&#9670;&#160;</a></span>setLegacyParameter()</h2>
-
-<div class="memitem">
-<div class="memproto">
-<table class="mlabels">
-  <tr>
-  <td class="mlabels-left">
-      <table class="memname">
-        <tr>
-          <td class="memname">void Aestra::Audio::Plugins::AestraEQ::setLegacyParameter </td>
-          <td>(</td>
-          <td class="paramtype">uint32_t</td>          <td class="paramname"><span class="paramname"><em>id</em></span>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">float</td>          <td class="paramname"><span class="paramname"><em>value</em></span>&#160;)</td>
-        </tr>
-      </table>
-  </td>
-  <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
-  </tr>
-</table>
-</div><div class="memdoc">
-
-<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00829">829</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
-
-</div>
-</div>
 <a id="a068ebbdbf30f8232863870545822b4b6" name="a068ebbdbf30f8232863870545822b4b6"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a068ebbdbf30f8232863870545822b4b6">&#9670;&#160;</a></span>setSoloBandSlot()</h2>
 
@@ -2200,7 +2128,36 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00951">951</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00918">918</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
+
+</div>
+</div>
+<a id="aeb1778bdb596817c8164385772105409" name="aeb1778bdb596817c8164385772105409"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aeb1778bdb596817c8164385772105409">&#9670;&#160;</a></span>setValuesBesideParameters()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void Aestra::Audio::Plugins::AestraEQ::setValuesBesideParameters </td>
+          <td>(</td>
+          <td class="paramtype">const std::vector&lt; float &gt; &amp;</td>          <td class="paramname"><span class="paramname"><em>values</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel override">override</span><span class="mlabel virtual">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Implements <a class="el" href="../../d7/dbf/classAestra_1_1Audio_1_1IValuesBesideParameters.html">Aestra::Audio::IValuesBesideParameters</a>.</p>
+
+<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00717">717</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
 
 </div>
 </div>
@@ -2231,7 +2188,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Implements <a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html#afbdcfe0566bdc5d54de9cc4c3f82e0c7">Aestra::Audio::IPluginInstance</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00358">358</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00362">362</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
 
 </div>
 </div>
@@ -2264,6 +2221,35 @@ Additional Inherited Members</h2></td></tr>
 <p>Implements <a class="el" href="../../d8/db2/classAestra_1_1Audio_1_1InternalPluginBase.html#abd1a758de5cf5298a30d9b56c5790f4e">Aestra::Audio::InternalPluginBase</a>.</p>
 
 <p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00525">525</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
+
+</div>
+</div>
+<a id="ac22ad48b0dda0452ce2b82614d7d27ff" name="ac22ad48b0dda0452ce2b82614d7d27ff"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ac22ad48b0dda0452ce2b82614d7d27ff">&#9670;&#160;</a></span>valuesBesideParameters()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">std::vector&lt; float &gt; Aestra::Audio::Plugins::AestraEQ::valuesBesideParameters </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel override">override</span><span class="mlabel virtual">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Implements <a class="el" href="../../d7/dbf/classAestra_1_1Audio_1_1IValuesBesideParameters.html">Aestra::Audio::IValuesBesideParameters</a>.</p>
+
+<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00716">716</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
 
 </div>
 </div>
@@ -2302,7 +2288,7 @@ Additional Inherited Members</h2></td></tr>
 <div class="line">         FilterType::HighCut, <span class="keyword">true</span>},</div>
 <div class="line">    }</div>
 </div><!-- fragment -->
-<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00232">232</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00235">235</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
 
 </div>
 </div>
@@ -2326,7 +2312,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00111">111</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00114">114</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
 
 </div>
 </div>
@@ -2350,7 +2336,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00112">112</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00115">115</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
 
 </div>
 </div>
@@ -2374,7 +2360,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00110">110</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00113">113</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
 
 </div>
 </div>
@@ -2398,7 +2384,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00115">115</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00118">118</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
 
 </div>
 </div>
@@ -2422,7 +2408,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00114">114</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00117">117</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
 
 </div>
 </div>
@@ -2446,7 +2432,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00104">104</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00107">107</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
 
 </div>
 </div>
@@ -2470,7 +2456,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00168">168</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00171">171</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
 
 </div>
 </div>
@@ -2494,7 +2480,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00169">169</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00172">172</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
 
 </div>
 </div>
@@ -2518,7 +2504,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00105">105</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00108">108</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
 
 </div>
 </div>
@@ -2542,7 +2528,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00113">113</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00116">116</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
 
 </div>
 </div>
@@ -2566,7 +2552,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00102">102</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00105">105</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
 
 </div>
 </div>
@@ -2590,7 +2576,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00138">138</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00141">141</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
 
 </div>
 </div>
@@ -2614,7 +2600,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00139">139</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00142">142</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
 
 </div>
 </div>
@@ -2638,7 +2624,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00140">140</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00143">143</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
 
 </div>
 </div>
@@ -2662,7 +2648,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00141">141</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00144">144</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
 
 </div>
 </div>
@@ -2686,7 +2672,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00160">160</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00163">163</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
 
 </div>
 </div>
@@ -2710,7 +2696,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00154">154</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00157">157</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
 
 </div>
 </div>
@@ -2734,7 +2720,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00142">142</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00145">145</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
 
 </div>
 </div>
@@ -2758,7 +2744,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00143">143</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00146">146</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
 
 </div>
 </div>
@@ -2782,7 +2768,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00144">144</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00147">147</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
 
 </div>
 </div>
@@ -2806,7 +2792,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00145">145</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00148">148</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
 
 </div>
 </div>
@@ -2830,7 +2816,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00161">161</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00164">164</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
 
 </div>
 </div>
@@ -2854,7 +2840,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00155">155</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00158">158</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
 
 </div>
 </div>
@@ -2878,7 +2864,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00153">153</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00156">156</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
 
 </div>
 </div>
@@ -2902,7 +2888,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00165">165</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00168">168</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
 
 </div>
 </div>
@@ -2926,7 +2912,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00131">131</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00134">134</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
 
 </div>
 </div>
@@ -2950,7 +2936,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00132">132</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00135">135</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
 
 </div>
 </div>
@@ -2974,7 +2960,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00133">133</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00136">136</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
 
 </div>
 </div>
@@ -2998,7 +2984,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00158">158</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00161">161</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
 
 </div>
 </div>
@@ -3022,7 +3008,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00146">146</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00149">149</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
 
 </div>
 </div>
@@ -3046,7 +3032,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00147">147</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00150">150</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
 
 </div>
 </div>
@@ -3070,7 +3056,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00148">148</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00151">151</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
 
 </div>
 </div>
@@ -3094,7 +3080,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00149">149</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00152">152</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
 
 </div>
 </div>
@@ -3118,7 +3104,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00162">162</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00165">165</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
 
 </div>
 </div>
@@ -3142,7 +3128,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00150">150</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00153">153</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
 
 </div>
 </div>
@@ -3166,7 +3152,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00151">151</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00154">154</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
 
 </div>
 </div>
@@ -3190,7 +3176,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00152">152</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00155">155</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
 
 </div>
 </div>
@@ -3214,7 +3200,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00163">163</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00166">166</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
 
 </div>
 </div>
@@ -3238,7 +3224,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00134">134</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00137">137</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
 
 </div>
 </div>
@@ -3262,7 +3248,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00135">135</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00138">138</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
 
 </div>
 </div>
@@ -3286,7 +3272,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00136">136</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00139">139</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
 
 </div>
 </div>
@@ -3310,7 +3296,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00137">137</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00140">140</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
 
 </div>
 </div>
@@ -3334,7 +3320,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00159">159</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00162">162</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
 
 </div>
 </div>
@@ -3358,7 +3344,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00156">156</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00159">159</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
 
 </div>
 </div>
@@ -3382,7 +3368,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00157">157</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00160">160</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
 
 </div>
 </div>
@@ -3430,7 +3416,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00109">109</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00112">112</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
 
 </div>
 </div>
@@ -3454,7 +3440,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00103">103</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00106">106</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
 
 </div>
 </div>
@@ -3478,7 +3464,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00164">164</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d15/AestraEQ_8h_source.html#l00167">167</a> of file <a class="el" href="../../dc/d15/AestraEQ_8h_source.html">AestraEQ.h</a>.</p>
 
 </div>
 </div>

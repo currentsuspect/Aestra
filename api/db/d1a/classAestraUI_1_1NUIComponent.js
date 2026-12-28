@@ -1,5 +1,6 @@
 var classAestraUI_1_1NUIComponent =
 [
+    [ "Hint", "d6/d2e/structAestraUI_1_1NUIComponent_1_1Hint.html", "d6/d2e/structAestraUI_1_1NUIComponent_1_1Hint" ],
     [ "TooltipParts", "dc/d46/structAestraUI_1_1NUIComponent_1_1TooltipParts.html", null ],
     [ "bringToFront", "db/d1a/classAestraUI_1_1NUIComponent.html#a2b3f7ebc1d4af1d46fcb206080bf7cf3", null ],
     [ "bringToFrontPriority", "db/d1a/classAestraUI_1_1NUIComponent.html#a71e85694284576b3f396979b144878de", null ],
@@ -7,14 +8,25 @@ var classAestraUI_1_1NUIComponent =
     [ "frameDirtyRegion", "db/d1a/classAestraUI_1_1NUIComponent.html#a9363a16850a1892b96a7db0bce9e2b65", null ],
     [ "getBounds", "db/d1a/classAestraUI_1_1NUIComponent.html#a8ff75e00805b13ff9a6babd21f6cc556", null ],
     [ "heldPressOwner", "db/d1a/classAestraUI_1_1NUIComponent.html#a4dd1724438d9b1af8398b36256c01042", null ],
+    [ "hideHintsWithin", "db/d1a/classAestraUI_1_1NUIComponent.html#ae79b38e53546ce264114dd34446bed8d", null ],
+    [ "letsDropThroughAt", "db/d1a/classAestraUI_1_1NUIComponent.html#a767f68c8b09d187f980e835d480530a0", null ],
     [ "notePointerGesture", "db/d1a/classAestraUI_1_1NUIComponent.html#af8edbe1ed5d776c96a836c0f5e3853f3", null ],
     [ "occludesNativeWindows", "db/d1a/classAestraUI_1_1NUIComponent.html#a9346834f40c3912fe865fc267e3b80fb", null ],
     [ "onThemeChanged", "db/d1a/classAestraUI_1_1NUIComponent.html#a4685e1bd30fd0f50650effa1ac46b41c", null ],
     [ "pointerTooltipAnchor", "db/d1a/classAestraUI_1_1NUIComponent.html#a096242b24d72c2148235e18df259d42f", null ],
+    [ "popupOverlayBounds", "db/d1a/classAestraUI_1_1NUIComponent.html#af5c514c4f128fca82d0273881fa49a29", null ],
+    [ "popupOverlayPassActive", "db/d1a/classAestraUI_1_1NUIComponent.html#ac2c83da533c2ef618fb995652127a80c", null ],
+    [ "renderChildrenWithPopupOverlay", "db/d1a/classAestraUI_1_1NUIComponent.html#ae1f6acddfde0100887e41cc9b688e464", null ],
+    [ "renderOpenPopupOverlays", "db/d1a/classAestraUI_1_1NUIComponent.html#a7d2d758ab4883cc2fe0bdce711c47e5d", null ],
+    [ "renderPopupOverlay", "db/d1a/classAestraUI_1_1NUIComponent.html#a14325a63766beb12ef93cf90a1533298", null ],
     [ "repaint", "db/d1a/classAestraUI_1_1NUIComponent.html#a646a541ed4cb38c685bde3aad255b78a", null ],
     [ "resetPointerGestureState", "db/d1a/classAestraUI_1_1NUIComponent.html#af2eaeadf98ee2bc8555cac08e5df264e", null ],
     [ "setAlwaysOnTop", "db/d1a/classAestraUI_1_1NUIComponent.html#a2a0a0ef67bf224c4ba33fdff77d1ebf9", null ],
     [ "setInvalidationMargin", "db/d1a/classAestraUI_1_1NUIComponent.html#a459bdb95b615967a39e6d686f9ab1434", null ],
     [ "setPopupOpen", "db/d1a/classAestraUI_1_1NUIComponent.html#a1ff31fa2ee1481d8446cd8dbed1ae22a", null ],
-    [ "showRemoteTooltip", "db/d1a/classAestraUI_1_1NUIComponent.html#a8bf5e4108af9da1780373f2a00d86600", null ]
+    [ "setPopupOverlayOpen", "db/d1a/classAestraUI_1_1NUIComponent.html#a5a6e98e086c4c4c8dcea66f22e89e538", null ],
+    [ "setPopupOverlayPaintSuspended", "db/d1a/classAestraUI_1_1NUIComponent.html#a1bbaed2606271a3adb2cb5a53956b7c1", null ],
+    [ "showHints", "db/d1a/classAestraUI_1_1NUIComponent.html#af952f5593bc52273da7382c49eec58b0", null ],
+    [ "showRemoteTooltip", "db/d1a/classAestraUI_1_1NUIComponent.html#a8bf5e4108af9da1780373f2a00d86600", null ],
+    [ "subtreeContains", "db/d1a/classAestraUI_1_1NUIComponent.html#a3a51c8721f25f011bed154a12b2c451d", null ]
 ];

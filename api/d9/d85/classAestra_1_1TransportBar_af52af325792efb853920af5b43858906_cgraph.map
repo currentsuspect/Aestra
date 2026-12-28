@@ -1,0 +1,6 @@
+<map id="Aestra::TransportBar::onThemeChanged" name="Aestra::TransportBar::onThemeChanged">
+<area shape="rect" id="Node000001" title="Re&#45;reads the buttons&#39; hover and pressed fills and the key label colour (set once when the buttons are..." alt="" coords="5,29,159,74"/>
+<area shape="poly" id="edge1_Node000001_Node000001" title=" " alt="" coords="40,28,39,19,46,10,61,5,82,3,106,5,121,14,116,14,104,10,82,8,62,10,49,15,44,21,46,29"/>
+<area shape="rect" id="Node000002" href="$db/d1a/classAestraUI_1_1NUIComponent.html#a4685e1bd30fd0f50650effa1ac46b41c" title="Refresh cached theme state, then propagate the change to descendants." alt="" coords="207,29,391,74"/>
+<area shape="poly" id="edge2_Node000001_Node000002" title=" " alt="" coords="159,49,194,51,188,52,159,54"/>
+</map>

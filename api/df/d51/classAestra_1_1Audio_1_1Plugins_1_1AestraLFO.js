@@ -2,6 +2,7 @@ var classAestra_1_1Audio_1_1Plugins_1_1AestraLFO =
 [
     [ "activate", "df/d51/classAestra_1_1Audio_1_1Plugins_1_1AestraLFO.html#a50af1c372f0ec5726c07b0a1159672d9", null ],
     [ "deactivate", "df/d51/classAestra_1_1Audio_1_1Plugins_1_1AestraLFO.html#ab67fcd58866577a1c002c8db37a67448", null ],
+    [ "getCyclePhase", "df/d51/classAestra_1_1Audio_1_1Plugins_1_1AestraLFO.html#a6577e8aea984dd81012495257b30b952", null ],
     [ "getEditorSize", "df/d51/classAestra_1_1Audio_1_1Plugins_1_1AestraLFO.html#a0199961015e0d6042f72cdc6f2a7bef5", null ],
     [ "getInfo", "df/d51/classAestra_1_1Audio_1_1Plugins_1_1AestraLFO.html#a4f98fca1a7f4905ad799ae5d3dd222f2", null ],
     [ "getLatencySamples", "df/d51/classAestra_1_1Audio_1_1Plugins_1_1AestraLFO.html#a2d5cbc48cd192e4d21cc64363589ea8f", null ],

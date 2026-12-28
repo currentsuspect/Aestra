@@ -1,23 +1,32 @@
 <map id="AestraUI::PluginUIController::bindEffectRack" name="AestraUI::PluginUIController::bindEffectRack">
-<area shape="rect" id="Node000001" title="Bind an EffectChainRack to a mixer channel&#39;s effect chain." alt="" coords="5,144,209,189"/>
-<area shape="rect" id="Node000002" href="$da/d71/classAestraUI_1_1PluginUIController.html#ace50c4cca26114766372aba1470a7b68" title="Open plugin editor window." alt="" coords="257,40,460,85"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="162,141,290,89,286,93,164,146"/>
-<area shape="rect" id="Node000004" href="$da/d71/classAestraUI_1_1PluginUIController.html#a4989078f2e5a64d24f32437e694dd792" title="Refresh rack display from effect chain state." alt="" coords="257,144,460,189"/>
-<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="208,164,244,165,239,167,210,169"/>
-<area shape="rect" id="Node000010" href="$dc/d87/classAestraUI_1_1EffectChainRack.html#a42e5f982eb5200199e544f18ed8a4855" title="Callbacks." alt="" coords="263,213,454,258"/>
-<area shape="poly" id="edge11_Node000001_Node000010" title=" " alt="" coords="191,187,263,208,258,210,191,192"/>
-<area shape="rect" id="Node000003" href="$d5/d0d/classAestraUI_1_1NativePluginPanel.html#a1d7282474a666beedc4d63c62dc4683b" title="Opens the plugin&#39;s editor embedded in the app&#39;s window. nullptr when it cannot be embedded." alt="" coords="532,5,735,50"/>
-<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="460,47,519,41,514,43,461,52"/>
-<area shape="rect" id="Node000005" href="$d7/d17/classAestra_1_1Audio_1_1EffectChain.html#a75a3b9245de1b918055973941eb00244" title="Get plugin in slot." alt="" coords="538,75,729,119"/>
-<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="449,141,530,123,525,125,451,146"/>
-<area shape="rect" id="Node000007" href="$d7/d17/classAestra_1_1Audio_1_1EffectChain.html#a871b0ffa96ec2073201f8b80a960ecbb" title="Check if slot is bypassed." alt="" coords="538,144,729,189"/>
-<area shape="poly" id="edge6_Node000004_Node000007" title=" " alt="" coords="460,164,526,166,520,167,461,169"/>
-<area shape="rect" id="Node000008" href="$d7/d17/classAestra_1_1Audio_1_1EffectChain.html#ad3d64d4092a82321d954487d102aa432" title="Check if a slot was automatically bypassed after unsafe non&#45;finite output." alt="" coords="508,213,759,258"/>
-<area shape="poly" id="edge8_Node000004_Node000008" title=" " alt="" coords="450,187,530,209,525,209,450,192"/>
-<area shape="rect" id="Node000009" href="$dc/d87/classAestraUI_1_1EffectChainRack.html#aa1a49c978b7db7520556bfd002d93835" title="Update slot info." alt="" coords="538,283,729,327"/>
-<area shape="poly" id="edge10_Node000004_Node000009" title=" " alt="" coords="441,187,462,199,478,217,486,235,494,252,510,268,526,280,521,279,506,272,490,255,481,237,474,220,458,203,440,192"/>
-<area shape="rect" id="Node000006" href="$d7/d17/classAestra_1_1Audio_1_1EffectChain.html#aae4750ff03b629d7895c64fc62066bf7" title="How many slots the chain currently has (&gt;= kInitialSlots)." alt="" coords="807,144,998,189"/>
-<area shape="poly" id="edge5_Node000005_Node000006" title=" " alt="" coords="723,117,801,139,796,140,723,123"/>
-<area shape="poly" id="edge7_Node000007_Node000006" title=" " alt="" coords="729,164,795,166,789,167,729,169"/>
-<area shape="poly" id="edge9_Node000008_Node000006" title=" " alt="" coords="723,210,796,194,801,193,724,215"/>
+<area shape="rect" id="Node000001" title="Bind an EffectChainRack to a mixer channel&#39;s effect chain." alt="" coords="5,352,209,397"/>
+<area shape="rect" id="Node000002" href="$da/d71/classAestraUI_1_1PluginUIController.html#a2c73acad26d15edd1007bf411d2987cc" title="Open the editor of insert slot on channel channelId (0 = master), the same window a click on the insp..." alt="" coords="257,179,460,223"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="139,350,312,230,311,235,142,354"/>
+<area shape="rect" id="Node000010" href="$da/d71/classAestraUI_1_1PluginUIController.html#a4989078f2e5a64d24f32437e694dd792" title="Refresh rack display from effect chain state." alt="" coords="257,352,460,397"/>
+<area shape="poly" id="edge9_Node000001_Node000010" title=" " alt="" coords="208,372,244,373,239,375,210,377"/>
+<area shape="rect" id="Node000014" href="$dc/d87/classAestraUI_1_1EffectChainRack.html#a42e5f982eb5200199e544f18ed8a4855" title="Callbacks." alt="" coords="263,421,454,466"/>
+<area shape="poly" id="edge16_Node000001_Node000014" title=" " alt="" coords="191,395,263,416,258,418,191,400"/>
+<area shape="rect" id="Node000003" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#a53fe3e0e1b269690efd09c6a74f467c0" title="Get a track by zero&#45;based index." alt="" coords="530,5,737,50"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="376,176,430,118,467,87,507,60,522,55,517,58,509,65,470,91,434,122,380,180"/>
+<area shape="rect" id="Node000004" href="$d8/d9b/classAestra_1_1Audio_1_1MixerChannel.html#a107c869111f74c0e34ea921eabea4e63" title="Access the insert&#45;effect chain." alt="" coords="531,75,736,119"/>
+<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="402,176,507,129,531,123,526,126,509,134,405,180"/>
+<area shape="rect" id="Node000005" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#a653ee5f8eb05faa264a54e339a258233" title="Access the Master strip&#39;s mixer channel (id 0)." alt="" coords="530,144,737,189"/>
+<area shape="poly" id="edge4_Node000002_Node000005" title=" " alt="" coords="460,186,517,180,512,182,461,191"/>
+<area shape="rect" id="Node000006" href="$d7/d17/classAestra_1_1Audio_1_1EffectChain.html#a75a3b9245de1b918055973941eb00244" title="Get plugin in slot." alt="" coords="538,283,729,327"/>
+<area shape="poly" id="edge5_Node000002_Node000006" title=" " alt="" coords="404,221,509,268,531,277,526,278,507,273,404,227"/>
+<area shape="rect" id="Node000008" href="$da/d71/classAestraUI_1_1PluginUIController.html#ace50c4cca26114766372aba1470a7b68" title="Open plugin editor window." alt="" coords="532,213,735,258"/>
+<area shape="poly" id="edge7_Node000002_Node000008" title=" " alt="" coords="460,211,519,220,514,222,461,216"/>
+<area shape="rect" id="Node000007" href="$d7/d17/classAestra_1_1Audio_1_1EffectChain.html#aae4750ff03b629d7895c64fc62066bf7" title="How many slots the chain currently has (&gt;= kInitialSlots)." alt="" coords="814,352,1004,397"/>
+<area shape="poly" id="edge6_Node000006_Node000007" title=" " alt="" coords="725,325,805,348,800,348,725,331"/>
+<area shape="rect" id="Node000009" href="$d5/d0d/classAestraUI_1_1NativePluginPanel.html#a1d7282474a666beedc4d63c62dc4683b" title="Opens the plugin&#39;s editor embedded in the app&#39;s window. nullptr when it cannot be embedded." alt="" coords="807,213,1011,258"/>
+<area shape="poly" id="edge8_Node000008_Node000009" title=" " alt="" coords="735,233,795,235,789,236,736,238"/>
+<area shape="poly" id="edge10_Node000010_Node000006" title=" " alt="" coords="449,349,530,331,525,333,451,354"/>
+<area shape="rect" id="Node000011" href="$d7/d17/classAestra_1_1Audio_1_1EffectChain.html#a871b0ffa96ec2073201f8b80a960ecbb" title="Check if slot is bypassed." alt="" coords="538,352,729,397"/>
+<area shape="poly" id="edge11_Node000010_Node000011" title=" " alt="" coords="460,372,526,374,520,375,461,377"/>
+<area shape="rect" id="Node000012" href="$d7/d17/classAestra_1_1Audio_1_1EffectChain.html#ad3d64d4092a82321d954487d102aa432" title="Check if a slot was automatically bypassed after unsafe non&#45;finite output." alt="" coords="508,421,759,466"/>
+<area shape="poly" id="edge13_Node000010_Node000012" title=" " alt="" coords="450,395,530,417,525,417,450,400"/>
+<area shape="rect" id="Node000013" href="$dc/d87/classAestraUI_1_1EffectChainRack.html#aa1a49c978b7db7520556bfd002d93835" title="Update slot info." alt="" coords="538,491,729,535"/>
+<area shape="poly" id="edge15_Node000010_Node000013" title=" " alt="" coords="441,395,462,407,478,425,486,443,494,460,510,476,526,488,521,487,506,480,490,463,481,445,474,428,458,411,440,400"/>
+<area shape="poly" id="edge12_Node000011_Node000007" title=" " alt="" coords="729,372,801,374,796,375,729,377"/>
+<area shape="poly" id="edge14_Node000012_Node000007" title=" " alt="" coords="725,418,800,402,805,401,726,423"/>
 </map>

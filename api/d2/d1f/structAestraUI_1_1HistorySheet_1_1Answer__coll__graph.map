@@ -1,0 +1,9 @@
+<map id="AestraUI::HistorySheet::Answer" name="AestraUI::HistorySheet::Answer">
+<area shape="rect" id="Node000001" title="One answer on a sheet&#39;s action row." alt="" coords="67,200,236,245"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="31,99,118,127"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="94,137,139,199,133,200,91,142"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="5,5,144,50"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="75,63,77,99,72,98,74,68"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="141,99,234,127"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="181,140,161,201,157,198,176,143"/>
+</map>

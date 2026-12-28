@@ -1,0 +1,9 @@
+<map id="Aestra::ContentPack" name="Aestra::ContentPack">
+<area shape="rect" id="Node000001" title=" " alt="" coords="58,267,211,295"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="31,99,118,127"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="71,140,72,191,77,217,86,242,96,254,111,267,105,266,93,258,82,244,71,219,67,192,69,145"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="5,5,144,50"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="75,63,77,99,72,99,74,68"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="141,99,216,127"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="174,141,140,268,136,265,169,143"/>
+</map>

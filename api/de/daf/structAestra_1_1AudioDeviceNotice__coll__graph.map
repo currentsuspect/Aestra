@@ -1,9 +1,9 @@
 <map id="Aestra::AudioDeviceNotice" name="Aestra::AudioDeviceNotice">
-<area shape="rect" id="Node000001" title=" " alt="" coords="5,200,201,228"/>
-<area shape="rect" id="Node000002" title=" " alt="" coords="42,99,92,127"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="71,141,81,175,95,200,90,199,76,177,68,145"/>
-<area shape="rect" id="Node000003" title=" " alt="" coords="116,99,202,127"/>
-<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="147,140,113,201,108,198,142,141"/>
-<area shape="rect" id="Node000004" title=" " alt="" coords="90,5,228,50"/>
-<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="160,63,162,100,156,98,158,68"/>
+<area shape="rect" id="Node000001" title=" " alt="" coords="5,245,201,272"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="16,99,65,127"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="35,140,34,181,37,201,45,219,56,232,71,244,66,245,52,236,40,222,32,202,29,181,33,145"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="122,99,209,127"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="163,141,155,182,139,222,119,246,116,242,134,219,150,180,160,145"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="96,5,235,50"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="167,63,168,100,163,98,165,68"/>
 </map>

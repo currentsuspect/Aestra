@@ -1,0 +1,5 @@
+<map id="Aestra::Audio::ClipTools::slip" name="Aestra::Audio::ClipTools::slip">
+<area shape="rect" id="Node000001" title="Work out a slip of clip&#39;s contents by beats of the song: positive drags the sound later,..." alt="" coords="228,5,402,50"/>
+<area shape="rect" id="Node000002" href="$de/d34/namespaceAestra_1_1Audio_1_1ClipTools.html#af181bace1b93939630dfdb05793ea521" title="Slip a clip as one undo step. False when nothing moved." alt="" coords="5,5,180,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="210,28,180,30,180,25,215,27"/>
+</map>

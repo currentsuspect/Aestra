@@ -1,0 +1,5 @@
+<map id="Aestra::ArsenalSceneStrip::rightWidth" name="Aestra::ArsenalSceneStrip::rightWidth">
+<area shape="rect" id="Node000001" title="The right end&#39;s width for a strip this wide." alt="" coords="243,5,432,50"/>
+<area shape="rect" id="Node000002" href="$dc/d1e/classAestra_1_1ArsenalSceneStrip.html#a69111bfe42651be361b5a2a61f24a3ff" title="The &quot;+&quot; slot follows the last card (the mock), and stops at the swing zone when the cards run out of ..." alt="" coords="5,5,195,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="224,28,195,30,195,25,230,27"/>
+</map>

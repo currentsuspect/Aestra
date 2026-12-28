@@ -1,0 +1,6 @@
+<map id="AestraUI::UnitNameLabel::nameCapCentreY" name="AestraUI::UnitNameLabel::nameCapCentreY">
+<area shape="rect" id="Node000001" title="Y of the middle of the name&#39;s capitals, so the row can centre its status dot on the name line." alt="" coords="5,29,192,74"/>
+<area shape="poly" id="edge2_Node000001_Node000001" title=" " alt="" coords="55,28,54,19,61,10,76,5,99,3,123,5,139,14,134,14,122,10,98,8,77,10,64,15,59,21,61,29"/>
+<area shape="rect" id="Node000002" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#a65d6e0b19c83fbaca18c25e8082b1673" title="Retrieve font metrics (scaled for the requested font size)." alt="" coords="240,29,408,74"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="192,49,227,51,221,52,192,54"/>
+</map>

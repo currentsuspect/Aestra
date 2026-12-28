@@ -1,9 +1,37 @@
 <map id="Aestra::MixerViewModel::getChannelById" name="Aestra::MixerViewModel::getChannelById">
-<area shape="rect" id="Node000001" title="Get channel by ID." alt="" coords="233,75,412,119"/>
-<area shape="rect" id="Node000002" href="$d3/d51/classAestra_1_1MixerViewModel.html#ac7837c143972296531acdf20241a0bae" title="Clear clip latch for a channel." alt="" coords="5,5,185,50"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="230,71,171,53,171,48,235,69"/>
-<area shape="rect" id="Node000003" href="$d3/d51/classAestra_1_1MixerViewModel.html#a4da62481ab0e723022fc57a21aa26d4e" title="Get currently selected channel." alt="" coords="5,75,185,119"/>
-<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="215,98,186,100,185,94,220,96"/>
-<area shape="rect" id="Node000004" href="$d3/d51/classAestra_1_1MixerViewModel.html#a9cb7570e827500d4cf667ba9877edeee" title="Sync channel list from engine state." alt="" coords="5,144,185,189"/>
-<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="235,124,172,146,170,141,230,125"/>
+<area shape="rect" id="Node000001" title="Get channel by ID." alt="" coords="687,349,867,394"/>
+<area shape="rect" id="Node000002" href="$d3/d51/classAestra_1_1MixerViewModel.html#a907782776c0dffe48fa3c3b580a9bd08" title="gain is linear; a send added from the mixer starts at &#45;12 dB (0.25), which leaves headroom." alt="" coords="460,5,639,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="765,333,749,278,724,208,687,135,664,101,638,71,615,53,614,48,641,67,668,98,691,133,729,206,755,276,770,335"/>
+<area shape="rect" id="Node000003" href="$d3/d51/classAestra_1_1MixerViewModel.html#ae3a6f146490a79b0d8e6803999484654" title="the same for a fader: previewFader() is forgotten" alt="" coords="233,96,412,141"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="766,333,751,282,727,220,710,190,689,161,666,136,638,115,610,102,581,92,519,85,457,88,402,98,400,93,456,83,519,80,582,87,612,97,641,111,669,132,694,158,714,187,731,218,756,280,771,335"/>
+<area shape="rect" id="Node000005" href="$d3/d51/classAestra_1_1MixerViewModel.html#ac7837c143972296531acdf20241a0bae" title="Clear clip latch for a channel." alt="" coords="460,125,639,170"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="756,336,709,261,676,220,638,184,621,173,620,168,641,180,680,216,713,258,761,336"/>
+<area shape="rect" id="Node000006" href="$d3/d51/classAestra_1_1MixerViewModel.html#aa66df69c729a29f6f6a95df0e9d0ae6d" title="the dry/wet knob was let go: one undo step back to where the drag began" alt="" coords="460,195,639,239"/>
+<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="738,339,693,300,638,261,606,242,605,237,641,256,696,296,744,339"/>
+<area shape="rect" id="Node000007" href="$d3/d51/classAestra_1_1MixerViewModel.html#aba25cca254ea8a564403f96b99b2ca1d" title="heard at once; finishInsertMix records it" alt="" coords="233,225,412,270"/>
+<area shape="poly" id="edge14_Node000001_Node000007" title=" " alt="" coords="722,342,683,323,638,305,581,288,522,275,413,258,412,253,523,270,582,283,640,300,685,318,728,341"/>
+<area shape="rect" id="Node000008" href="$d3/d51/classAestra_1_1MixerViewModel.html#a4da62481ab0e723022fc57a21aa26d4e" title="Get currently selected channel." alt="" coords="460,315,639,359"/>
+<area shape="poly" id="edge7_Node000001_Node000008" title=" " alt="" coords="669,356,640,353,639,348,674,355"/>
+<area shape="rect" id="Node000009" href="$d3/d51/classAestra_1_1MixerViewModel.html#afa1653b6472a5f2e3e0427407c57f5dd" title="Heard at once, no undo step: every move of a drag. End the drag with setFader()." alt="" coords="460,384,639,429"/>
+<area shape="poly" id="edge8_Node000001_Node000009" title=" " alt="" coords="669,389,641,395,639,390,674,387"/>
+<area shape="rect" id="Node000010" href="$d3/d51/classAestra_1_1MixerViewModel.html#ae304ac208a6f4664a727a3cbe125b5a1" title="A level still under the mouse becomes an edit, exactly as if it had been let go." alt="" coords="233,504,412,549"/>
+<area shape="poly" id="edge19_Node000001_Node000010" title=" " alt="" coords="721,403,640,444,413,506,411,501,638,438,725,401"/>
+<area shape="rect" id="Node000011" href="$d3/d51/classAestra_1_1MixerViewModel.html#a0464709c744fb6a61f29737c0686cae0" title="Heard at once, no undo step: every move of a drag. End the drag with setSendLevel()." alt="" coords="460,504,639,549"/>
+<area shape="poly" id="edge10_Node000001_Node000011" title=" " alt="" coords="743,403,696,447,641,487,607,506,604,501,638,483,693,443,739,406"/>
+<area shape="rect" id="Node000012" href="$d3/d51/classAestra_1_1MixerViewModel.html#a978f84c3188e007e7de515bc87342917" title="A channel&#39;s fader in dB (at or below &#45;90 is silence)." alt="" coords="460,573,639,618"/>
+<area shape="poly" id="edge12_Node000001_Node000012" title=" " alt="" coords="760,406,713,486,680,527,641,563,622,575,619,570,638,559,676,523,709,483,756,409"/>
+<area shape="rect" id="Node000013" href="$d3/d51/classAestra_1_1MixerViewModel.html#ab7fba610ec0c2b2f2a44e55e2014f6da" title="One undo step. After previewSendLevel() calls for the same send, that step goes back to before the fi..." alt="" coords="460,643,639,687"/>
+<area shape="poly" id="edge15_Node000001_Node000013" title=" " alt="" coords="767,407,750,459,724,519,688,579,666,607,641,632,624,645,622,640,638,628,662,604,683,576,719,516,745,457,763,411"/>
+<area shape="rect" id="Node000015" href="$d3/d51/classAestra_1_1MixerViewModel.html#a9cb7570e827500d4cf667ba9877edeee" title="Sync channel list from engine state." alt="" coords="460,712,639,757"/>
+<area shape="poly" id="edge20_Node000001_Node000015" title=" " alt="" coords="772,408,759,473,734,550,696,631,671,668,641,702,625,714,623,709,638,698,666,665,691,628,729,548,753,471,768,412"/>
+<area shape="rect" id="Node000004" href="$d3/d51/classAestra_1_1MixerViewModel.html#a46465f6ba853fa47e3ada6e57d7127eb" title="Before a redo: a level still under the mouse goes back." alt="" coords="5,415,185,459"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="285,154,235,215,196,269,161,325,110,416,106,413,157,323,192,266,231,211,288,150"/>
+<area shape="poly" id="edge6_Node000006_Node000007" title=" " alt="" coords="442,233,414,238,411,233,447,230"/>
+<area shape="poly" id="edge9_Node000009_Node000010" title=" " alt="" coords="482,437,461,450,363,506,360,501,459,445,486,434"/>
+<area shape="poly" id="edge11_Node000011_Node000010" title=" " alt="" coords="442,527,413,529,412,524,447,526"/>
+<area shape="poly" id="edge13_Node000012_Node000010" title=" " alt="" coords="457,569,398,552,398,547,462,568"/>
+<area shape="poly" id="edge18_Node000013_Node000010" title=" " alt="" coords="467,635,459,633,352,552,353,547,461,628,473,636"/>
+<area shape="rect" id="Node000014" href="$d3/d51/classAestra_1_1MixerViewModel.html#acceb31c282eff809f7587d41c310a3f2" title="Drops the drag: the exact level it began at comes back, and it is not an edit." alt="" coords="233,608,412,653"/>
+<area shape="poly" id="edge16_Node000013_Node000014" title=" " alt="" coords="442,649,413,647,412,641,447,649"/>
+<area shape="poly" id="edge17_Node000014_Node000004" title=" " alt="" coords="276,599,231,563,120,463,121,457,234,559,281,598"/>
 </map>

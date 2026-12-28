@@ -1,5 +1,6 @@
 var structAestra_1_1Audio_1_1AudioExporter_1_1Config =
 [
+    [ "beforeFirstBlock", "d2/d05/structAestra_1_1Audio_1_1AudioExporter_1_1Config.html#a6fa05b8f8d47900d3aede15f84ed9c8c", null ],
     [ "bitDepth", "d2/d05/structAestra_1_1Audio_1_1AudioExporter_1_1Config.html#a7a9e113bd5e2199cb67e3e1e69f499b5", null ],
     [ "blockSink", "d2/d05/structAestra_1_1Audio_1_1AudioExporter_1_1Config.html#abd9b338f610e51fdd4cfcd0c656dac70", null ],
     [ "captureAfterFader", "d2/d05/structAestra_1_1Audio_1_1AudioExporter_1_1Config.html#a5e193408164c0994b95d0182c75c791f", null ],

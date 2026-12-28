@@ -14,11 +14,13 @@ var classAestra_1_1ArsenalSceneStrip =
     [ "place", "dc/d1e/classAestra_1_1ArsenalSceneStrip.html#a79a350a90ca8d1afae9d33341706920d", null ],
     [ "quietDefaults", "dc/d1e/classAestra_1_1ArsenalSceneStrip.html#a5053611d04e7e2aeeb4e8d70840a59d7", null ],
     [ "refresh", "dc/d1e/classAestra_1_1ArsenalSceneStrip.html#a2a7f56428948c65056e8eb16f615b6d7", null ],
+    [ "rightWidth", "dc/d1e/classAestra_1_1ArsenalSceneStrip.html#a921683ec2d6531f556c908a0a37cb7e0", null ],
     [ "swingPercent", "dc/d1e/classAestra_1_1ArsenalSceneStrip.html#a763a4d9b9894316937771accc64c750d", null ],
     [ "takeHoverDirty", "dc/d1e/classAestra_1_1ArsenalSceneStrip.html#aabe48fba6da4b66d1b1d217b7d213ffe", null ],
     [ "thumbnail", "dc/d1e/classAestra_1_1ArsenalSceneStrip.html#aa92ee42076f3d7825e983e61aa9bbdaa", null ],
     [ "kControlH", "dc/d1e/classAestra_1_1ArsenalSceneStrip.html#a5570476056cb1277c632736af0975a35", null ],
     [ "kHeight", "dc/d1e/classAestra_1_1ArsenalSceneStrip.html#ab92a3365f16db653dad8bf8a206094e3", null ],
     [ "kPlaceW", "dc/d1e/classAestra_1_1ArsenalSceneStrip.html#aa0250fffd572508fa75b4f42554e81de", null ],
+    [ "kRightW", "dc/d1e/classAestra_1_1ArsenalSceneStrip.html#a2bdb42dd84638d59f549b84deb7d5be1", null ],
     [ "kSwingW", "dc/d1e/classAestra_1_1ArsenalSceneStrip.html#a81cd0d64784ec3486024fc313694a0ef", null ]
 ];

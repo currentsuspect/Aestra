@@ -120,7 +120,11 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:ac047e086d1d64411bcca0861318fab94" id="r_ac047e086d1d64411bcca0861318fab94"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ac047e086d1d64411bcca0861318fab94">setOnClipPlaceOnTimelineRequested</a> (std::function&lt; void(const std::string &amp;, const std::string &amp;)&gt; callback)</td></tr>
 <tr class="memitem:ae306dbe07f77c550b1a4ecafa34165d4" id="r_ae306dbe07f77c550b1a4ecafa34165d4"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ae306dbe07f77c550b1a4ecafa34165d4">setOnClipShowInFileBrowserRequested</a> (std::function&lt; void(const std::string &amp;)&gt; callback)</td></tr>
 <tr class="memitem:a57e2de25c632d2f972b4a1fedd7de03f" id="r_a57e2de25c632d2f972b4a1fedd7de03f"><td class="memItemLeft" align="right" valign="top"><a class="el" href="../../d0/dd3/structAestra_1_1Audio_1_1PatternID.html">Aestra::Audio::PatternID</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a57e2de25c632d2f972b4a1fedd7de03f">getSelectedPatternId</a> () const</td></tr>
+<tr class="memitem:ac2f97efce8fd2bddd7c0abaae59f536e" id="r_ac2f97efce8fd2bddd7c0abaae59f536e"><td class="memItemLeft" align="right" valign="top"><a class="el" href="../../d4/da6/structAestra_1_1Audio_1_1ClipSourceID.html">Aestra::Audio::ClipSourceID</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ac2f97efce8fd2bddd7c0abaae59f536e">getSelectedClipId</a> () const</td></tr>
 <tr class="memitem:a176a02c600f831a8de5ab854858d3d08" id="r_a176a02c600f831a8de5ab854858d3d08"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a176a02c600f831a8de5ab854858d3d08">setSelectedPatternId</a> (<a class="el" href="../../d0/dd3/structAestra_1_1Audio_1_1PatternID.html">Aestra::Audio::PatternID</a> patternId, bool notify=false)</td></tr>
+<tr class="memdesc:a176a02c600f831a8de5ab854858d3d08"><td class="mdescLeft">&#160;</td><td class="mdescRight">notify=false is a mirror of the pattern being edited elsewhere: it shows only while no other surface holds the one selection (<a class="el" href="../../d1/d74/structAestra_1_1Selection.html">Selection</a> System Spec decision 2, no linked selections).  <br /></td></tr>
+<tr class="memitem:afafb84c865871672e9a9d8d2f1632e0f" id="r_afafb84c865871672e9a9d8d2f1632e0f"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#afafb84c865871672e9a9d8d2f1632e0f">setSelectionModel</a> (<a class="el" href="../../d2/d3c/classAestra_1_1SelectionModel.html">Aestra::SelectionModel</a> *model)</td></tr>
+<tr class="memdesc:afafb84c865871672e9a9d8d2f1632e0f"><td class="mdescLeft">&#160;</td><td class="mdescRight">Join the one selection (spec slice 3): a pattern or clip picked here is the active selection, and selecting in any other surface clears this panel's.  <br /></td></tr>
 <tr class="memitem:aa8def63326ff8eb113b0e5c551f28342" id="r_aa8def63326ff8eb113b0e5c551f28342"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aa8def63326ff8eb113b0e5c551f28342">isClipBinEmpty</a> () const</td></tr>
 <tr class="memitem:a64ba4469dd36aeb0ff428bc816be20cc" id="r_a64ba4469dd36aeb0ff428bc816be20cc"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a64ba4469dd36aeb0ff428bc816be20cc">usesCompactRail</a> () const</td></tr>
 <tr class="memitem:a729459726abb93699df0773c063c8250" id="r_a729459726abb93699df0773c063c8250"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a729459726abb93699df0773c063c8250">showPatternsTab</a> ()</td></tr>
@@ -137,6 +141,10 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:a3c6c52b97f87043b7e7698af457a98ae" id="r_a3c6c52b97f87043b7e7698af457a98ae"><td class="memItemLeft" align="right" valign="top"><a class="el" href="../../da/d4e/structAestraUI_1_1NUIRect.html">AestraUI::NUIRect</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a3c6c52b97f87043b7e7698af457a98ae">getDropBounds</a> () const override</td></tr>
 <tr class="memdesc:a3c6c52b97f87043b7e7698af457a98ae"><td class="mdescLeft">&#160;</td><td class="mdescRight">Get the component's bounds for hit testing.  <br /></td></tr>
 <tr class="inherit_header pub_methods_classAestraUI_1_1NUIComponent"><td colspan="2" onclick="javascript:dynsection.toggleInherit('pub_methods_classAestraUI_1_1NUIComponent')"><span class="dynarrow"><span class="arrowhead closed"></span></span>Public Member Functions inherited from <a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html">AestraUI::NUIComponent</a></td></tr>
+<tr class="memitem:a14325a63766beb12ef93cf90a1533298 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a14325a63766beb12ef93cf90a1533298"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a14325a63766beb12ef93cf90a1533298">renderPopupOverlay</a> (<a class="el" href="../../db/d50/classNUIRenderer.html">NUIRenderer</a> &amp;renderer)</td></tr>
+<tr class="memdesc:a14325a63766beb12ef93cf90a1533298 inherit pub_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">Draw this component's open popup in the root overlay pass.  <br /></td></tr>
+<tr class="memitem:af5c514c4f128fca82d0273881fa49a29 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_af5c514c4f128fca82d0273881fa49a29"><td class="memItemLeft" align="right" valign="top">virtual <a class="el" href="../../dc/dd9/structNUIRect.html">NUIRect</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#af5c514c4f128fca82d0273881fa49a29">popupOverlayBounds</a> () const</td></tr>
+<tr class="memdesc:af5c514c4f128fca82d0273881fa49a29 inherit pub_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">Screen bounds of the open popup for root input routing; empty = the component's popup takes no priority input (or none is open).  <br /></td></tr>
 <tr class="memitem:ab1679d242ff73c319b4a70c549974b92 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_ab1679d242ff73c319b4a70c549974b92"><td class="memItemLeft" align="right" valign="top">virtual bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#ab1679d242ff73c319b4a70c549974b92">onKeyEvent</a> (const <a class="el" href="../../dd/d88/structAestraUI_1_1NUIKeyEvent.html">NUIKeyEvent</a> &amp;event)</td></tr>
 <tr class="memitem:a0e07dceb5b1f716b527711a6e2d030e6 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a0e07dceb5b1f716b527711a6e2d030e6"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a0e07dceb5b1f716b527711a6e2d030e6">onFocusGained</a> ()</td></tr>
 <tr class="memitem:a98b029cb9cc8c6d727536eee102b515a inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a98b029cb9cc8c6d727536eee102b515a"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a98b029cb9cc8c6d727536eee102b515a">onFocusLost</a> ()</td></tr>
@@ -179,6 +187,8 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:a76d568c56929af5e9cdcc2c43bfe36e0 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a76d568c56929af5e9cdcc2c43bfe36e0"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a76d568c56929af5e9cdcc2c43bfe36e0">isHitTestVisible</a> () const</td></tr>
 <tr class="memitem:a7c3d3fa7e11af3bb803848e4e18382c1 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a7c3d3fa7e11af3bb803848e4e18382c1"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a7c3d3fa7e11af3bb803848e4e18382c1">setDropPassThrough</a> (bool passThrough)</td></tr>
 <tr class="memitem:a6adc8ea2f3d9b1514bc152e938a820a8 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a6adc8ea2f3d9b1514bc152e938a820a8"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a6adc8ea2f3d9b1514bc152e938a820a8">isDropPassThrough</a> () const</td></tr>
+<tr class="memitem:a767f68c8b09d187f980e835d480530a0 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a767f68c8b09d187f980e835d480530a0"><td class="memItemLeft" align="right" valign="top">virtual bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a767f68c8b09d187f980e835d480530a0">letsDropThroughAt</a> (const <a class="el" href="../../d5/d6f/structNUIPoint.html">NUIPoint</a> &amp;) const</td></tr>
+<tr class="memdesc:a767f68c8b09d187f980e835d480530a0 inherit pub_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">Whether a drop at <code class="param">position</code> goes to what is behind this. A panel showing only a part of itself says no there.  <br /></td></tr>
 <tr class="memitem:aafea3def5ff88c5327bd968901fa3499 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_aafea3def5ff88c5327bd968901fa3499"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#aafea3def5ff88c5327bd968901fa3499">setHovered</a> (bool hovered)</td></tr>
 <tr class="memitem:ac486721abeab2f7382ca16c677d91946 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_ac486721abeab2f7382ca16c677d91946"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#ac486721abeab2f7382ca16c677d91946">isHovered</a> () const</td></tr>
 <tr class="memitem:a7806b54a705431aef593d17880b2c0ec inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a7806b54a705431aef593d17880b2c0ec"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a7806b54a705431aef593d17880b2c0ec">setId</a> (const std::string &amp;id)</td></tr>
@@ -199,24 +209,22 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:ae8ca4f2306a0d6ff0fbffb261b1c436a inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_ae8ca4f2306a0d6ff0fbffb261b1c436a"><td class="memItemLeft" align="right" valign="top">std::shared_ptr&lt; <a class="el" href="../../d6/d1b/classAestraUI_1_1NUITheme.html">NUITheme</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#ae8ca4f2306a0d6ff0fbffb261b1c436a">getTheme</a> () const</td></tr>
 <tr class="memitem:a4dfebf2bb36a871ef2a71e683cc1b01a inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a4dfebf2bb36a871ef2a71e683cc1b01a"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a4dfebf2bb36a871ef2a71e683cc1b01a">setTooltip</a> (const std::string &amp;text)</td></tr>
 <tr class="memitem:a1d87d5d3062bbbbab05b21752e5c2f4d inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a1d87d5d3062bbbbab05b21752e5c2f4d"><td class="memItemLeft" align="right" valign="top">std::string&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a1d87d5d3062bbbbab05b21752e5c2f4d">getTooltip</a> () const</td></tr>
+<tr class="memitem:ae79b38e53546ce264114dd34446bed8d inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_ae79b38e53546ce264114dd34446bed8d"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#ae79b38e53546ce264114dd34446bed8d">hideHintsWithin</a> ()</td></tr>
+<tr class="memdesc:ae79b38e53546ce264114dd34446bed8d inherit pub_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">the hint on screen, if this control or anything inside it put it there  <br /></td></tr>
+<tr class="memitem:af952f5593bc52273da7382c49eec58b0 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_af952f5593bc52273da7382c49eec58b0"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#af952f5593bc52273da7382c49eec58b0">showHints</a> (const <a class="el" href="../../db/d1d/structAestraUI_1_1NUIMouseEvent.html">NUIMouseEvent</a> &amp;event, std::initializer_list&lt; <a class="el" href="../../d6/d2e/structAestraUI_1_1NUIComponent_1_1Hint.html">Hint</a> &gt; hints)</td></tr>
+<tr class="memdesc:af952f5593bc52273da7382c49eec58b0 inherit pub_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">For a component that draws several controls itself: call it with every mouse event.  <br /></td></tr>
+<tr class="memitem:a8a8c321940297f7740504e84d7fa1fa4 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a8a8c321940297f7740504e84d7fa1fa4"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a8a8c321940297f7740504e84d7fa1fa4">showHints</a> (const <a class="el" href="../../db/d1d/structAestraUI_1_1NUIMouseEvent.html">NUIMouseEvent</a> &amp;event, const std::vector&lt; <a class="el" href="../../d6/d2e/structAestraUI_1_1NUIComponent_1_1Hint.html">Hint</a> &gt; &amp;hints)</td></tr>
+<tr class="memitem:acddd3931b146073a386e5aaa16982672 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_acddd3931b146073a386e5aaa16982672"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#acddd3931b146073a386e5aaa16982672">showHints</a> (const <a class="el" href="../../db/d1d/structAestraUI_1_1NUIMouseEvent.html">NUIMouseEvent</a> &amp;event, const <a class="el" href="../../d6/d2e/structAestraUI_1_1NUIComponent_1_1Hint.html">Hint</a> *hints, size_t count)</td></tr>
+<tr class="inherit_header pub_methods_classAestraUI_1_1IDropTarget"><td colspan="2" onclick="javascript:dynsection.toggleInherit('pub_methods_classAestraUI_1_1IDropTarget')"><span class="dynarrow"><span class="arrowhead closed"></span></span>Public Member Functions inherited from <a class="el" href="../../d3/d88/classAestraUI_1_1IDropTarget.html">AestraUI::IDropTarget</a></td></tr>
+<tr class="memitem:af24f34715a985c9741f898a2c34ee137 inherit pub_methods_classAestraUI_1_1IDropTarget" id="r_af24f34715a985c9741f898a2c34ee137"><td class="memItemLeft" align="right" valign="top">virtual std::optional&lt; <a class="el" href="../../da/d8b/structAestraUI_1_1DropResult.html">DropResult</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../d3/d88/classAestraUI_1_1IDropTarget.html#af24f34715a985c9741f898a2c34ee137">onDropAnother</a> (const <a class="el" href="../../d5/de7/structAestraUI_1_1DragData.html">DragData</a> &amp;, const <a class="el" href="../../d5/d6f/structNUIPoint.html">NUIPoint</a> &amp;, int)</td></tr>
+<tr class="memdesc:af24f34715a985c9741f898a2c34ee137 inherit pub_methods_classAestraUI_1_1IDropTarget"><td class="mdescLeft">&#160;</td><td class="mdescRight">The next file of a drop of several, whose first landed at <code class="param">position</code> (<code class="param">index</code> counts from 1).  <br /></td></tr>
+<tr class="memitem:ada7a3a6b3a113fc31496d569456e4e10 inherit pub_methods_classAestraUI_1_1IDropTarget" id="r_ada7a3a6b3a113fc31496d569456e4e10"><td class="memItemLeft" align="right" valign="top">virtual bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../d3/d88/classAestraUI_1_1IDropTarget.html#ada7a3a6b3a113fc31496d569456e4e10">drawsLandingPreview</a> () const</td></tr>
+<tr class="memdesc:ada7a3a6b3a113fc31496d569456e4e10 inherit pub_methods_classAestraUI_1_1IDropTarget"><td class="mdescLeft">&#160;</td><td class="mdescRight">True when the target draws the thing itself where it will land (the timeline's clip), so the pointer need not carry it as well.  <br /></td></tr>
 </table><table class="memberdecls">
-<tr class="heading"><td colspan="2"><h2 id="header-pro-methods" class="groupheader"><a id="pro-methods" name="pro-methods"></a>
-Protected Member Functions</h2></td></tr>
-<tr class="memitem:add5748cd6afe6ad7d23f881da25bb2ca" id="r_add5748cd6afe6ad7d23f881da25bb2ca"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#add5748cd6afe6ad7d23f881da25bb2ca">onRender</a> (<a class="el" href="../../d8/d1c/classAestraUI_1_1NUIRenderer.html">AestraUI::NUIRenderer</a> &amp;renderer) override</td></tr>
-<tr class="memitem:afff2505444890a0a5cc1c40bb3d51c83" id="r_afff2505444890a0a5cc1c40bb3d51c83"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#afff2505444890a0a5cc1c40bb3d51c83">onMouseEvent</a> (const <a class="el" href="../../db/d1d/structAestraUI_1_1NUIMouseEvent.html">AestraUI::NUIMouseEvent</a> &amp;event) override</td></tr>
-<tr class="memitem:a4e8eafb997228c3b7f96f45f42dbf07e" id="r_a4e8eafb997228c3b7f96f45f42dbf07e"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a4e8eafb997228c3b7f96f45f42dbf07e">onResize</a> (int width, int height) override</td></tr>
-<tr class="memitem:af760d00b528a4ea1805f671cb828b86c" id="r_af760d00b528a4ea1805f671cb828b86c"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#af760d00b528a4ea1805f671cb828b86c">onUpdate</a> (double deltaTime) override</td></tr>
-<tr class="memitem:ae12e8eedb48fb8f8914089327e000d0e" id="r_ae12e8eedb48fb8f8914089327e000d0e"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ae12e8eedb48fb8f8914089327e000d0e">onThemeChanged</a> (const <a class="el" href="../../d1/d57/structAestraUI_1_1NUIThemeProperties.html">AestraUI::NUIThemeProperties</a> &amp;theme) override</td></tr>
-<tr class="memdesc:ae12e8eedb48fb8f8914089327e000d0e"><td class="mdescLeft">&#160;</td><td class="mdescRight">Refresh cached theme state, then propagate the change to descendants.  <br /></td></tr>
-<tr class="inherit_header pro_methods_classAestraUI_1_1NUIComponent"><td colspan="2" onclick="javascript:dynsection.toggleInherit('pro_methods_classAestraUI_1_1NUIComponent')"><span class="dynarrow"><span class="arrowhead closed"></span></span>Protected Member Functions inherited from <a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html">AestraUI::NUIComponent</a></td></tr>
-<tr class="memitem:a7d834e4ee301d988747826cb43c5d516 inherit pro_methods_classAestraUI_1_1NUIComponent" id="r_a7d834e4ee301d988747826cb43c5d516"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a7d834e4ee301d988747826cb43c5d516">keepAlwaysOnTopLast</a> ()</td></tr>
-<tr class="memitem:a072f590913f5820f1a345cac1e72ffbd inherit pro_methods_classAestraUI_1_1NUIComponent" id="r_a072f590913f5820f1a345cac1e72ffbd"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a072f590913f5820f1a345cac1e72ffbd">renderChildren</a> (<a class="el" href="../../db/d50/classNUIRenderer.html">NUIRenderer</a> &amp;renderer)</td></tr>
-<tr class="memitem:a0dbd9353a71142e2073f6f840b9a9eb4 inherit pro_methods_classAestraUI_1_1NUIComponent" id="r_a0dbd9353a71142e2073f6f840b9a9eb4"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a0dbd9353a71142e2073f6f840b9a9eb4">updateChildren</a> (double deltaTime)</td></tr>
-<tr class="memitem:a28e713b2d80fe90aae6daae79ce64b82 inherit pro_methods_classAestraUI_1_1NUIComponent" id="r_a28e713b2d80fe90aae6daae79ce64b82"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a28e713b2d80fe90aae6daae79ce64b82">containsPoint</a> (const <a class="el" href="../../d5/d6f/structNUIPoint.html">NUIPoint</a> &amp;point) const</td></tr>
-<tr class="memitem:abf059afa666d75cf18a368f713fea011 inherit pro_methods_classAestraUI_1_1NUIComponent" id="r_abf059afa666d75cf18a368f713fea011"><td class="memItemLeft" align="right" valign="top">std::shared_ptr&lt; NUIComponent &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#abf059afa666d75cf18a368f713fea011">findChildAt</a> (const <a class="el" href="../../d5/d6f/structNUIPoint.html">NUIPoint</a> &amp;point)</td></tr>
-</table><table class="memberdecls">
-<tr class="heading"><td colspan="2"><h2 id="header-inherited" class="groupheader"><a id="inherited" name="inherited"></a>
-Additional Inherited Members</h2></td></tr>
+<tr class="heading"><td colspan="2"><h2 id="header-pub-static-methods" class="groupheader"><a id="pub-static-methods" name="pub-static-methods"></a>
+Static Public Member Functions</h2></td></tr>
+<tr class="memitem:a39c9068c317860a3d82e7305c6a59857" id="r_a39c9068c317860a3d82e7305c6a59857"><td class="memItemLeft" align="right" valign="top">static uint64_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a39c9068c317860a3d82e7305c6a59857">patternSelectionKey</a> (<a class="el" href="../../d0/dd3/structAestra_1_1Audio_1_1PatternID.html">Aestra::Audio::PatternID</a> id)</td></tr>
+<tr class="memitem:a31540fbf03ca9d5408eb8831c216b491" id="r_a31540fbf03ca9d5408eb8831c216b491"><td class="memItemLeft" align="right" valign="top">static uint64_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a31540fbf03ca9d5408eb8831c216b491">clipSelectionKey</a> (<a class="el" href="../../d4/da6/structAestra_1_1Audio_1_1ClipSourceID.html">Aestra::Audio::ClipSourceID</a> id)</td></tr>
 <tr class="inherit_header pub_static_methods_classAestraUI_1_1NUIComponent"><td colspan="2" onclick="javascript:dynsection.toggleInherit('pub_static_methods_classAestraUI_1_1NUIComponent')"><span class="dynarrow"><span class="arrowhead closed"></span></span>Static Public Member Functions inherited from <a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html">AestraUI::NUIComponent</a></td></tr>
 <tr class="memitem:a2c997dcc987fff37c232e9c7a56668b7 inherit pub_static_methods_classAestraUI_1_1NUIComponent" id="r_a2c997dcc987fff37c232e9c7a56668b7"><td class="memItemLeft" align="right" valign="top">static bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a2c997dcc987fff37c232e9c7a56668b7">dispatchMouseEvent</a> (NUIComponent *target, const <a class="el" href="../../db/d1d/structAestraUI_1_1NUIMouseEvent.html">NUIMouseEvent</a> &amp;event)</td></tr>
 <tr class="memitem:a4dd1724438d9b1af8398b36256c01042 inherit pub_static_methods_classAestraUI_1_1NUIComponent" id="r_a4dd1724438d9b1af8398b36256c01042"><td class="memItemLeft" align="right" valign="top">static const NUIComponent *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a4dd1724438d9b1af8398b36256c01042">heldPressOwner</a> ()</td></tr>
@@ -234,6 +242,10 @@ Additional Inherited Members</h2></td></tr>
 <tr class="memitem:a1f583fe21c1d8c1c4269668f2179d68a inherit pub_static_methods_classAestraUI_1_1NUIComponent" id="r_a1f583fe21c1d8c1c4269668f2179d68a"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a1f583fe21c1d8c1c4269668f2179d68a">hideRemoteTooltip</a> (const void *owner=nullptr)</td></tr>
 <tr class="memitem:a1ff31fa2ee1481d8446cd8dbed1ae22a inherit pub_static_methods_classAestraUI_1_1NUIComponent" id="r_a1ff31fa2ee1481d8446cd8dbed1ae22a"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a1ff31fa2ee1481d8446cd8dbed1ae22a">setPopupOpen</a> (const void *popup, bool open)</td></tr>
 <tr class="memdesc:a1ff31fa2ee1481d8446cd8dbed1ae22a inherit pub_static_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">A dropdown, menu or picker tells the tooltip system it is open (or closed).  <br /></td></tr>
+<tr class="memitem:a5a6e98e086c4c4c8dcea66f22e89e538 inherit pub_static_methods_classAestraUI_1_1NUIComponent" id="r_a5a6e98e086c4c4c8dcea66f22e89e538"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a5a6e98e086c4c4c8dcea66f22e89e538">setPopupOverlayOpen</a> (NUIComponent *popup, bool open)</td></tr>
+<tr class="memdesc:a5a6e98e086c4c4c8dcea66f22e89e538 inherit pub_static_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">Like setPopupOpen, plus register the component for the root popup overlay pass: its renderPopupOverlay runs after the whole tree and its popupOverlayBounds takes input priority while open.  <br /></td></tr>
+<tr class="memitem:a1bbaed2606271a3adb2cb5a53956b7c1 inherit pub_static_methods_classAestraUI_1_1NUIComponent" id="r_a1bbaed2606271a3adb2cb5a53956b7c1"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a1bbaed2606271a3adb2cb5a53956b7c1">setPopupOverlayPaintSuspended</a> (bool suspended)</td></tr>
+<tr class="memdesc:a1bbaed2606271a3adb2cb5a53956b7c1 inherit pub_static_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">Suspend/resume overlay painting (registration and input routing are unaffected).  <br /></td></tr>
 <tr class="memitem:a27d88f3457d0d2829a6926a54537e397 inherit pub_static_methods_classAestraUI_1_1NUIComponent" id="r_a27d88f3457d0d2829a6926a54537e397"><td class="memItemLeft" align="right" valign="top">static bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a27d88f3457d0d2829a6926a54537e397">isAnyPopupOpen</a> ()</td></tr>
 <tr class="memitem:ac48c836258df2124192f9587f13c136a inherit pub_static_methods_classAestraUI_1_1NUIComponent" id="r_ac48c836258df2124192f9587f13c136a"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#ac48c836258df2124192f9587f13c136a">renderGlobalTooltip</a> (<a class="el" href="../../db/d50/classNUIRenderer.html">NUIRenderer</a> &amp;renderer, const <a class="el" href="../../dc/dd9/structNUIRect.html">NUIRect</a> &amp;viewport={})</td></tr>
 <tr class="memitem:ab9c91dd10381dda1138303ef088c0237 inherit pub_static_methods_classAestraUI_1_1NUIComponent" id="r_ab9c91dd10381dda1138303ef088c0237"><td class="memItemLeft" align="right" valign="top">static <a class="el" href="../../dc/d46/structAestraUI_1_1NUIComponent_1_1TooltipParts.html">TooltipParts</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#ab9c91dd10381dda1138303ef088c0237">splitTooltipShortcut</a> (const std::string &amp;text)</td></tr>
@@ -252,6 +264,28 @@ Additional Inherited Members</h2></td></tr>
 <tr class="memitem:a2fcd72d9bfc37efa75f736b64e2cf8e0 inherit pub_static_methods_classAestraUI_1_1NUIComponent" id="r_a2fcd72d9bfc37efa75f736b64e2cf8e0"><td class="memItemLeft" align="right" valign="top">static const <a class="el" href="../../d1/d33/structAestraUI_1_1TooltipState.html">TooltipState</a> &amp;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a2fcd72d9bfc37efa75f736b64e2cf8e0">getGlobalTooltipState</a> ()</td></tr>
 <tr class="memitem:a7c0eefbb0906e4a3732cc101938f50fe inherit pub_static_methods_classAestraUI_1_1NUIComponent" id="r_a7c0eefbb0906e4a3732cc101938f50fe"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a7c0eefbb0906e4a3732cc101938f50fe">setCursorCaptureActive</a> (bool active)</td></tr>
 <tr class="memitem:ada1e54ce302d575496f0109d41633f5e inherit pub_static_methods_classAestraUI_1_1NUIComponent" id="r_ada1e54ce302d575496f0109d41633f5e"><td class="memItemLeft" align="right" valign="top">static bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#ada1e54ce302d575496f0109d41633f5e">isCursorCaptureActive</a> ()</td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-pro-methods" class="groupheader"><a id="pro-methods" name="pro-methods"></a>
+Protected Member Functions</h2></td></tr>
+<tr class="memitem:add5748cd6afe6ad7d23f881da25bb2ca" id="r_add5748cd6afe6ad7d23f881da25bb2ca"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#add5748cd6afe6ad7d23f881da25bb2ca">onRender</a> (<a class="el" href="../../d8/d1c/classAestraUI_1_1NUIRenderer.html">AestraUI::NUIRenderer</a> &amp;renderer) override</td></tr>
+<tr class="memitem:afff2505444890a0a5cc1c40bb3d51c83" id="r_afff2505444890a0a5cc1c40bb3d51c83"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#afff2505444890a0a5cc1c40bb3d51c83">onMouseEvent</a> (const <a class="el" href="../../db/d1d/structAestraUI_1_1NUIMouseEvent.html">AestraUI::NUIMouseEvent</a> &amp;event) override</td></tr>
+<tr class="memitem:a4e8eafb997228c3b7f96f45f42dbf07e" id="r_a4e8eafb997228c3b7f96f45f42dbf07e"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a4e8eafb997228c3b7f96f45f42dbf07e">onResize</a> (int width, int height) override</td></tr>
+<tr class="memitem:af760d00b528a4ea1805f671cb828b86c" id="r_af760d00b528a4ea1805f671cb828b86c"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#af760d00b528a4ea1805f671cb828b86c">onUpdate</a> (double deltaTime) override</td></tr>
+<tr class="memitem:ae12e8eedb48fb8f8914089327e000d0e" id="r_ae12e8eedb48fb8f8914089327e000d0e"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ae12e8eedb48fb8f8914089327e000d0e">onThemeChanged</a> (const <a class="el" href="../../d1/d57/structAestraUI_1_1NUIThemeProperties.html">AestraUI::NUIThemeProperties</a> &amp;theme) override</td></tr>
+<tr class="memdesc:ae12e8eedb48fb8f8914089327e000d0e"><td class="mdescLeft">&#160;</td><td class="mdescRight">Refresh cached theme state, then propagate the change to descendants.  <br /></td></tr>
+<tr class="inherit_header pro_methods_classAestraUI_1_1NUIComponent"><td colspan="2" onclick="javascript:dynsection.toggleInherit('pro_methods_classAestraUI_1_1NUIComponent')"><span class="dynarrow"><span class="arrowhead closed"></span></span>Protected Member Functions inherited from <a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html">AestraUI::NUIComponent</a></td></tr>
+<tr class="memitem:a7d834e4ee301d988747826cb43c5d516 inherit pro_methods_classAestraUI_1_1NUIComponent" id="r_a7d834e4ee301d988747826cb43c5d516"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a7d834e4ee301d988747826cb43c5d516">keepAlwaysOnTopLast</a> ()</td></tr>
+<tr class="memitem:a072f590913f5820f1a345cac1e72ffbd inherit pro_methods_classAestraUI_1_1NUIComponent" id="r_a072f590913f5820f1a345cac1e72ffbd"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a072f590913f5820f1a345cac1e72ffbd">renderChildren</a> (<a class="el" href="../../db/d50/classNUIRenderer.html">NUIRenderer</a> &amp;renderer)</td></tr>
+<tr class="memitem:ae1f6acddfde0100887e41cc9b688e464 inherit pro_methods_classAestraUI_1_1NUIComponent" id="r_ae1f6acddfde0100887e41cc9b688e464"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#ae1f6acddfde0100887e41cc9b688e464">renderChildrenWithPopupOverlay</a> (<a class="el" href="../../db/d50/classNUIRenderer.html">NUIRenderer</a> &amp;renderer)</td></tr>
+<tr class="memdesc:ae1f6acddfde0100887e41cc9b688e464 inherit pro_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">Render the children, then run the popup overlay pass.  <br /></td></tr>
+<tr class="memitem:a0dbd9353a71142e2073f6f840b9a9eb4 inherit pro_methods_classAestraUI_1_1NUIComponent" id="r_a0dbd9353a71142e2073f6f840b9a9eb4"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a0dbd9353a71142e2073f6f840b9a9eb4">updateChildren</a> (double deltaTime)</td></tr>
+<tr class="memitem:a28e713b2d80fe90aae6daae79ce64b82 inherit pro_methods_classAestraUI_1_1NUIComponent" id="r_a28e713b2d80fe90aae6daae79ce64b82"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a28e713b2d80fe90aae6daae79ce64b82">containsPoint</a> (const <a class="el" href="../../d5/d6f/structNUIPoint.html">NUIPoint</a> &amp;point) const</td></tr>
+<tr class="memitem:abf059afa666d75cf18a368f713fea011 inherit pro_methods_classAestraUI_1_1NUIComponent" id="r_abf059afa666d75cf18a368f713fea011"><td class="memItemLeft" align="right" valign="top">std::shared_ptr&lt; NUIComponent &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#abf059afa666d75cf18a368f713fea011">findChildAt</a> (const <a class="el" href="../../d5/d6f/structNUIPoint.html">NUIPoint</a> &amp;point)</td></tr>
+<tr class="memitem:a3a51c8721f25f011bed154a12b2c451d inherit pro_methods_classAestraUI_1_1NUIComponent" id="r_a3a51c8721f25f011bed154a12b2c451d"><td class="memItemLeft" align="right" valign="top">virtual bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a3a51c8721f25f011bed154a12b2c451d">subtreeContains</a> (const void *candidate) const</td></tr>
+<tr class="memdesc:a3a51c8721f25f011bed154a12b2c451d inherit pro_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">True if <code class="param">candidate</code> is this component or any descendant (tooltip owners are raw pointers).  <br /></td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-inherited" class="groupheader"><a id="inherited" name="inherited"></a>
+Additional Inherited Members</h2></td></tr>
 <tr class="inherit_header pub_attribs_classAestraUI_1_1NUIComponent"><td colspan="2" onclick="javascript:dynsection.toggleInherit('pub_attribs_classAestraUI_1_1NUIComponent')"><span class="dynarrow"><span class="arrowhead closed"></span></span>Public Attributes inherited from <a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html">AestraUI::NUIComponent</a></td></tr>
 <tr class="memitem:a1ae675c5a181ae05a45c97a294db9b2c inherit pub_attribs_classAestraUI_1_1NUIComponent" id="r_a1ae675c5a181ae05a45c97a294db9b2c"><td class="memItemLeft" align="right" valign="top">NUIMouseCallback&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a1ae675c5a181ae05a45c97a294db9b2c">onMouseDown</a></td></tr>
 <tr class="memitem:a82dec9206e3253597e8144527d2a5a20 inherit pub_attribs_classAestraUI_1_1NUIComponent" id="r_a82dec9206e3253597e8144527d2a5a20"><td class="memItemLeft" align="right" valign="top">NUIMouseCallback&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a82dec9206e3253597e8144527d2a5a20">onMouseUp</a></td></tr>
@@ -259,10 +293,15 @@ Additional Inherited Members</h2></td></tr>
 <tr class="memitem:a3a46a7ac1726b0f887a1d09c8bf61501 inherit pub_attribs_classAestraUI_1_1NUIComponent" id="r_a3a46a7ac1726b0f887a1d09c8bf61501"><td class="memItemLeft" align="right" valign="top">NUIMouseCallback&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a3a46a7ac1726b0f887a1d09c8bf61501">onMouseWheel</a></td></tr>
 <tr class="memitem:ab9dfcfc13ea5ec2199829791bdcc6f8c inherit pub_attribs_classAestraUI_1_1NUIComponent" id="r_ab9dfcfc13ea5ec2199829791bdcc6f8c"><td class="memItemLeft" align="right" valign="top">NUIKeyCallback&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#ab9dfcfc13ea5ec2199829791bdcc6f8c">onKeyDown</a></td></tr>
 <tr class="memitem:a01999c2f7dfce0d4067d3b235cf6a601 inherit pub_attribs_classAestraUI_1_1NUIComponent" id="r_a01999c2f7dfce0d4067d3b235cf6a601"><td class="memItemLeft" align="right" valign="top">NUIKeyCallback&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a01999c2f7dfce0d4067d3b235cf6a601">onKeyUp</a></td></tr>
+<tr class="inherit_header pro_static_methods_classAestraUI_1_1NUIComponent"><td colspan="2" onclick="javascript:dynsection.toggleInherit('pro_static_methods_classAestraUI_1_1NUIComponent')"><span class="dynarrow"><span class="arrowhead closed"></span></span>Static Protected Member Functions inherited from <a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html">AestraUI::NUIComponent</a></td></tr>
+<tr class="memitem:ac2c83da533c2ef618fb995652127a80c inherit pro_static_methods_classAestraUI_1_1NUIComponent" id="r_ac2c83da533c2ef618fb995652127a80c"><td class="memItemLeft" align="right" valign="top">static bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#ac2c83da533c2ef618fb995652127a80c">popupOverlayPassActive</a> ()</td></tr>
+<tr class="memdesc:ac2c83da533c2ef618fb995652127a80c inherit pro_static_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">True while a root is rendering its tree with an overlay pass to follow: popup widgets must not draw their lists inline now.  <br /></td></tr>
+<tr class="memitem:a7d2d758ab4883cc2fe0bdce711c47e5d inherit pro_static_methods_classAestraUI_1_1NUIComponent" id="r_a7d2d758ab4883cc2fe0bdce711c47e5d"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a7d2d758ab4883cc2fe0bdce711c47e5d">renderOpenPopupOverlays</a> (<a class="el" href="../../db/d50/classNUIRenderer.html">NUIRenderer</a> &amp;renderer, const <a class="el" href="../../dc/dd9/structNUIRect.html">NUIRect</a> &amp;viewport)</td></tr>
+<tr class="memdesc:a7d2d758ab4883cc2fe0bdce711c47e5d inherit pro_static_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">Draw every registered open popup (registration order), clip cleared to the full window before each.  <br /></td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock">
-<p class="definition">Definition at line <a class="el" href="../../d6/d7a/PatternBrowserPanel_8h_source.html#l00028">28</a> of file <a class="el" href="../../d6/d7a/PatternBrowserPanel_8h_source.html">PatternBrowserPanel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d6/d7a/PatternBrowserPanel_8h_source.html#l00029">29</a> of file <a class="el" href="../../d6/d7a/PatternBrowserPanel_8h_source.html">PatternBrowserPanel.h</a>.</p>
 </div><a name="doc-constructors" id="doc-constructors"></a><h2 id="header-doc-constructors" class="groupheader">Constructor &amp; Destructor Documentation</h2>
 <a id="a93f661efad9189d976cb78b07f23d56d" name="a93f661efad9189d976cb78b07f23d56d"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a93f661efad9189d976cb78b07f23d56d">&#9670;&#160;</a></span>PatternBrowserPanel()</h2>
@@ -279,7 +318,7 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d03/PatternBrowserPanel_8cpp_source.html#l00131">131</a> of file <a class="el" href="../../d9/d03/PatternBrowserPanel_8cpp_source.html">PatternBrowserPanel.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/d03/PatternBrowserPanel_8cpp_source.html#l00113">113</a> of file <a class="el" href="../../d9/d03/PatternBrowserPanel_8cpp_source.html">PatternBrowserPanel.cpp</a>.</p>
 
 </div>
 </div>
@@ -306,11 +345,38 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d03/PatternBrowserPanel_8cpp_source.html#l00256">256</a> of file <a class="el" href="../../d9/d03/PatternBrowserPanel_8cpp_source.html">PatternBrowserPanel.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/d03/PatternBrowserPanel_8cpp_source.html#l00242">242</a> of file <a class="el" href="../../d9/d03/PatternBrowserPanel_8cpp_source.html">PatternBrowserPanel.cpp</a>.</p>
 
 </div>
 </div>
 <a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">Member Function Documentation</h2>
+<a id="a31540fbf03ca9d5408eb8831c216b491" name="a31540fbf03ca9d5408eb8831c216b491"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a31540fbf03ca9d5408eb8831c216b491">&#9670;&#160;</a></span>clipSelectionKey()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">uint64_t Aestra::Audio::PatternBrowserPanel::clipSelectionKey </td>
+          <td>(</td>
+          <td class="paramtype"><a class="el" href="../../d4/da6/structAestra_1_1Audio_1_1ClipSourceID.html">Aestra::Audio::ClipSourceID</a></td>          <td class="paramname"><span class="paramname"><em>id</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="../../d6/d7a/PatternBrowserPanel_8h_source.html#l00061">61</a> of file <a class="el" href="../../d6/d7a/PatternBrowserPanel_8h_source.html">PatternBrowserPanel.h</a>.</p>
+
+</div>
+</div>
 <a id="a3c6c52b97f87043b7e7698af457a98ae" name="a3c6c52b97f87043b7e7698af457a98ae"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a3c6c52b97f87043b7e7698af457a98ae">&#9670;&#160;</a></span>getDropBounds()</h2>
 
@@ -338,11 +404,11 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Implements <a class="el" href="../../d3/d88/classAestraUI_1_1IDropTarget.html#a96f1742ef992a1c5c8d2514c4dd26657">AestraUI::IDropTarget</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d03/PatternBrowserPanel_8cpp_source.html#l01159">1159</a> of file <a class="el" href="../../d9/d03/PatternBrowserPanel_8cpp_source.html">PatternBrowserPanel.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/d03/PatternBrowserPanel_8cpp_source.html#l01153">1153</a> of file <a class="el" href="../../d9/d03/PatternBrowserPanel_8cpp_source.html">PatternBrowserPanel.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d9/d36/NUIComponent_8h_source.html#l00072">AestraUI::NUIComponent::getBounds()</a>, and <a class="el" href="../../d9/d03/PatternBrowserPanel_8cpp_source.html#l01159">getDropBounds()</a>.</p>
+<p class="reference">References <a class="el" href="../../d9/d36/NUIComponent_8h_source.html#l00089">AestraUI::NUIComponent::getBounds()</a>, and <a class="el" href="../../d9/d03/PatternBrowserPanel_8cpp_source.html#l01153">getDropBounds()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d9/d03/PatternBrowserPanel_8cpp_source.html#l01159">getDropBounds()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../d9/d03/PatternBrowserPanel_8cpp_source.html#l01153">getDropBounds()</a>.</p>
 <div id="dynsection-2" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-2-summary" class="dynsummary" style="display:block;">
 </div>
@@ -355,6 +421,33 @@ Additional Inherited Members</h2></td></tr>
 <div id="dynsection-3-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d6/de5/classAestra_1_1Audio_1_1PatternBrowserPanel_a3c6c52b97f87043b7e7698af457a98ae_icgraph.svg" width="227" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
+
+</div>
+</div>
+<a id="ac2f97efce8fd2bddd7c0abaae59f536e" name="ac2f97efce8fd2bddd7c0abaae59f536e"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ac2f97efce8fd2bddd7c0abaae59f536e">&#9670;&#160;</a></span>getSelectedClipId()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="../../d4/da6/structAestra_1_1Audio_1_1ClipSourceID.html">Aestra::Audio::ClipSourceID</a> Aestra::Audio::PatternBrowserPanel::getSelectedClipId </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="../../d6/d7a/PatternBrowserPanel_8h_source.html#l00053">53</a> of file <a class="el" href="../../d6/d7a/PatternBrowserPanel_8h_source.html">PatternBrowserPanel.h</a>.</p>
 
 </div>
 </div>
@@ -381,7 +474,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d6/d7a/PatternBrowserPanel_8h_source.html#l00051">51</a> of file <a class="el" href="../../d6/d7a/PatternBrowserPanel_8h_source.html">PatternBrowserPanel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d6/d7a/PatternBrowserPanel_8h_source.html#l00052">52</a> of file <a class="el" href="../../d6/d7a/PatternBrowserPanel_8h_source.html">PatternBrowserPanel.h</a>.</p>
 
 </div>
 </div>
@@ -400,7 +493,7 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d03/PatternBrowserPanel_8cpp_source.html#l00322">322</a> of file <a class="el" href="../../d9/d03/PatternBrowserPanel_8cpp_source.html">PatternBrowserPanel.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/d03/PatternBrowserPanel_8cpp_source.html#l00314">314</a> of file <a class="el" href="../../d9/d03/PatternBrowserPanel_8cpp_source.html">PatternBrowserPanel.cpp</a>.</p>
 
 </div>
 </div>
@@ -436,11 +529,11 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Implements <a class="el" href="../../d3/d88/classAestraUI_1_1IDropTarget.html#aa15505ba354c1931dfdd9a02ba321858">AestraUI::IDropTarget</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d03/PatternBrowserPanel_8cpp_source.html#l01121">1121</a> of file <a class="el" href="../../d9/d03/PatternBrowserPanel_8cpp_source.html">PatternBrowserPanel.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/d03/PatternBrowserPanel_8cpp_source.html#l01115">1115</a> of file <a class="el" href="../../d9/d03/PatternBrowserPanel_8cpp_source.html">PatternBrowserPanel.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d9/d03/PatternBrowserPanel_8cpp_source.html#l01121">onDragEnter()</a>.</p>
+<p class="reference">References <a class="el" href="../../d9/d03/PatternBrowserPanel_8cpp_source.html#l01115">onDragEnter()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d9/d03/PatternBrowserPanel_8cpp_source.html#l01121">onDragEnter()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../d9/d03/PatternBrowserPanel_8cpp_source.html#l01115">onDragEnter()</a>.</p>
 <div id="dynsection-4" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-4-summary" class="dynsummary" style="display:block;">
 </div>
@@ -483,11 +576,11 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Implements <a class="el" href="../../d3/d88/classAestraUI_1_1IDropTarget.html#a306ccccae926817614c9c545104bf77e">AestraUI::IDropTarget</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d03/PatternBrowserPanel_8cpp_source.html#l01134">1134</a> of file <a class="el" href="../../d9/d03/PatternBrowserPanel_8cpp_source.html">PatternBrowserPanel.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/d03/PatternBrowserPanel_8cpp_source.html#l01128">1128</a> of file <a class="el" href="../../d9/d03/PatternBrowserPanel_8cpp_source.html">PatternBrowserPanel.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d9/d03/PatternBrowserPanel_8cpp_source.html#l01134">onDragLeave()</a>.</p>
+<p class="reference">References <a class="el" href="../../d9/d03/PatternBrowserPanel_8cpp_source.html#l01128">onDragLeave()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d9/d03/PatternBrowserPanel_8cpp_source.html#l01134">onDragLeave()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../d9/d03/PatternBrowserPanel_8cpp_source.html#l01128">onDragLeave()</a>.</p>
 <div id="dynsection-6" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-6-summary" class="dynsummary" style="display:block;">
 </div>
@@ -535,11 +628,11 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Implements <a class="el" href="../../d3/d88/classAestraUI_1_1IDropTarget.html#a8319ed1c3d74b57348c7f658c555c389">AestraUI::IDropTarget</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d03/PatternBrowserPanel_8cpp_source.html#l01129">1129</a> of file <a class="el" href="../../d9/d03/PatternBrowserPanel_8cpp_source.html">PatternBrowserPanel.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/d03/PatternBrowserPanel_8cpp_source.html#l01123">1123</a> of file <a class="el" href="../../d9/d03/PatternBrowserPanel_8cpp_source.html">PatternBrowserPanel.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d9/d03/PatternBrowserPanel_8cpp_source.html#l01129">onDragOver()</a>.</p>
+<p class="reference">References <a class="el" href="../../d9/d03/PatternBrowserPanel_8cpp_source.html#l01123">onDragOver()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d9/d03/PatternBrowserPanel_8cpp_source.html#l01129">onDragOver()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../d9/d03/PatternBrowserPanel_8cpp_source.html#l01123">onDragOver()</a>.</p>
 <div id="dynsection-8" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-8-summary" class="dynsummary" style="display:block;">
 </div>
@@ -587,11 +680,11 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Implements <a class="el" href="../../d3/d88/classAestraUI_1_1IDropTarget.html#a7a1e8b8b5d72345ca9d76f7ed34ea720">AestraUI::IDropTarget</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d03/PatternBrowserPanel_8cpp_source.html#l01138">1138</a> of file <a class="el" href="../../d9/d03/PatternBrowserPanel_8cpp_source.html">PatternBrowserPanel.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/d03/PatternBrowserPanel_8cpp_source.html#l01132">1132</a> of file <a class="el" href="../../d9/d03/PatternBrowserPanel_8cpp_source.html">PatternBrowserPanel.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d9/d03/PatternBrowserPanel_8cpp_source.html#l01138">onDrop()</a>.</p>
+<p class="reference">References <a class="el" href="../../d9/d03/PatternBrowserPanel_8cpp_source.html#l01132">onDrop()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d9/d03/PatternBrowserPanel_8cpp_source.html#l01138">onDrop()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../d9/d03/PatternBrowserPanel_8cpp_source.html#l01132">onDrop()</a>.</p>
 <div id="dynsection-10" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-10-summary" class="dynsummary" style="display:block;">
 </div>
@@ -632,7 +725,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Reimplemented from <a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html">AestraUI::NUIComponent</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d03/PatternBrowserPanel_8cpp_source.html#l00759">759</a> of file <a class="el" href="../../d9/d03/PatternBrowserPanel_8cpp_source.html">PatternBrowserPanel.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/d03/PatternBrowserPanel_8cpp_source.html#l00752">752</a> of file <a class="el" href="../../d9/d03/PatternBrowserPanel_8cpp_source.html">PatternBrowserPanel.cpp</a>.</p>
 
 </div>
 </div>
@@ -661,7 +754,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Reimplemented from <a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html">AestraUI::NUIComponent</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d03/PatternBrowserPanel_8cpp_source.html#l00459">459</a> of file <a class="el" href="../../d9/d03/PatternBrowserPanel_8cpp_source.html">PatternBrowserPanel.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/d03/PatternBrowserPanel_8cpp_source.html#l00451">451</a> of file <a class="el" href="../../d9/d03/PatternBrowserPanel_8cpp_source.html">PatternBrowserPanel.cpp</a>.</p>
 
 </div>
 </div>
@@ -694,7 +787,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Reimplemented from <a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html">AestraUI::NUIComponent</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d03/PatternBrowserPanel_8cpp_source.html#l01068">1068</a> of file <a class="el" href="../../d9/d03/PatternBrowserPanel_8cpp_source.html">PatternBrowserPanel.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/d03/PatternBrowserPanel_8cpp_source.html#l01062">1062</a> of file <a class="el" href="../../d9/d03/PatternBrowserPanel_8cpp_source.html">PatternBrowserPanel.cpp</a>.</p>
 
 </div>
 </div>
@@ -725,11 +818,11 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Reimplemented from <a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a4685e1bd30fd0f50650effa1ac46b41c">AestraUI::NUIComponent</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d03/PatternBrowserPanel_8cpp_source.html#l01052">1052</a> of file <a class="el" href="../../d9/d03/PatternBrowserPanel_8cpp_source.html">PatternBrowserPanel.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/d03/PatternBrowserPanel_8cpp_source.html#l01046">1046</a> of file <a class="el" href="../../d9/d03/PatternBrowserPanel_8cpp_source.html">PatternBrowserPanel.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d9/d03/PatternBrowserPanel_8cpp_source.html#l01052">onThemeChanged()</a>, and <a class="el" href="../../d6/dbb/NUIComponent_8cpp_source.html#l00645">AestraUI::NUIComponent::onThemeChanged()</a>.</p>
+<p class="reference">References <a class="el" href="../../d9/d03/PatternBrowserPanel_8cpp_source.html#l01046">onThemeChanged()</a>, and <a class="el" href="../../d6/dbb/NUIComponent_8cpp_source.html#l00742">AestraUI::NUIComponent::onThemeChanged()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d9/d03/PatternBrowserPanel_8cpp_source.html#l01052">onThemeChanged()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../d9/d03/PatternBrowserPanel_8cpp_source.html#l01046">onThemeChanged()</a>.</p>
 <div id="dynsection-12" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-12-summary" class="dynsummary" style="display:block;">
 </div>
@@ -770,7 +863,34 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Reimplemented from <a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html">AestraUI::NUIComponent</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d03/PatternBrowserPanel_8cpp_source.html#l01097">1097</a> of file <a class="el" href="../../d9/d03/PatternBrowserPanel_8cpp_source.html">PatternBrowserPanel.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/d03/PatternBrowserPanel_8cpp_source.html#l01091">1091</a> of file <a class="el" href="../../d9/d03/PatternBrowserPanel_8cpp_source.html">PatternBrowserPanel.cpp</a>.</p>
+
+</div>
+</div>
+<a id="a39c9068c317860a3d82e7305c6a59857" name="a39c9068c317860a3d82e7305c6a59857"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a39c9068c317860a3d82e7305c6a59857">&#9670;&#160;</a></span>patternSelectionKey()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">uint64_t Aestra::Audio::PatternBrowserPanel::patternSelectionKey </td>
+          <td>(</td>
+          <td class="paramtype"><a class="el" href="../../d0/dd3/structAestra_1_1Audio_1_1PatternID.html">Aestra::Audio::PatternID</a></td>          <td class="paramname"><span class="paramname"><em>id</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="../../d6/d7a/PatternBrowserPanel_8h_source.html#l00060">60</a> of file <a class="el" href="../../d6/d7a/PatternBrowserPanel_8h_source.html">PatternBrowserPanel.h</a>.</p>
 
 </div>
 </div>
@@ -789,7 +909,7 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d03/PatternBrowserPanel_8cpp_source.html#l00369">369</a> of file <a class="el" href="../../d9/d03/PatternBrowserPanel_8cpp_source.html">PatternBrowserPanel.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/d03/PatternBrowserPanel_8cpp_source.html#l00361">361</a> of file <a class="el" href="../../d9/d03/PatternBrowserPanel_8cpp_source.html">PatternBrowserPanel.cpp</a>.</p>
 
 </div>
 </div>
@@ -808,7 +928,7 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d03/PatternBrowserPanel_8cpp_source.html#l00265">265</a> of file <a class="el" href="../../d9/d03/PatternBrowserPanel_8cpp_source.html">PatternBrowserPanel.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/d03/PatternBrowserPanel_8cpp_source.html#l00251">251</a> of file <a class="el" href="../../d9/d03/PatternBrowserPanel_8cpp_source.html">PatternBrowserPanel.cpp</a>.</p>
 
 </div>
 </div>
@@ -835,7 +955,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d6/d7a/PatternBrowserPanel_8h_source.html#l00045">45</a> of file <a class="el" href="../../d6/d7a/PatternBrowserPanel_8h_source.html">PatternBrowserPanel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d6/d7a/PatternBrowserPanel_8h_source.html#l00046">46</a> of file <a class="el" href="../../d6/d7a/PatternBrowserPanel_8h_source.html">PatternBrowserPanel.h</a>.</p>
 
 </div>
 </div>
@@ -862,7 +982,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d6/d7a/PatternBrowserPanel_8h_source.html#l00047">47</a> of file <a class="el" href="../../d6/d7a/PatternBrowserPanel_8h_source.html">PatternBrowserPanel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d6/d7a/PatternBrowserPanel_8h_source.html#l00048">48</a> of file <a class="el" href="../../d6/d7a/PatternBrowserPanel_8h_source.html">PatternBrowserPanel.h</a>.</p>
 
 </div>
 </div>
@@ -889,7 +1009,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d6/d7a/PatternBrowserPanel_8h_source.html#l00046">46</a> of file <a class="el" href="../../d6/d7a/PatternBrowserPanel_8h_source.html">PatternBrowserPanel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d6/d7a/PatternBrowserPanel_8h_source.html#l00047">47</a> of file <a class="el" href="../../d6/d7a/PatternBrowserPanel_8h_source.html">PatternBrowserPanel.h</a>.</p>
 
 </div>
 </div>
@@ -916,7 +1036,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d6/d7a/PatternBrowserPanel_8h_source.html#l00048">48</a> of file <a class="el" href="../../d6/d7a/PatternBrowserPanel_8h_source.html">PatternBrowserPanel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d6/d7a/PatternBrowserPanel_8h_source.html#l00049">49</a> of file <a class="el" href="../../d6/d7a/PatternBrowserPanel_8h_source.html">PatternBrowserPanel.h</a>.</p>
 
 </div>
 </div>
@@ -943,7 +1063,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d6/d7a/PatternBrowserPanel_8h_source.html#l00040">40</a> of file <a class="el" href="../../d6/d7a/PatternBrowserPanel_8h_source.html">PatternBrowserPanel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d6/d7a/PatternBrowserPanel_8h_source.html#l00041">41</a> of file <a class="el" href="../../d6/d7a/PatternBrowserPanel_8h_source.html">PatternBrowserPanel.h</a>.</p>
 
 </div>
 </div>
@@ -970,7 +1090,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d6/d7a/PatternBrowserPanel_8h_source.html#l00039">39</a> of file <a class="el" href="../../d6/d7a/PatternBrowserPanel_8h_source.html">PatternBrowserPanel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d6/d7a/PatternBrowserPanel_8h_source.html#l00040">40</a> of file <a class="el" href="../../d6/d7a/PatternBrowserPanel_8h_source.html">PatternBrowserPanel.h</a>.</p>
 
 </div>
 </div>
@@ -997,7 +1117,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d6/d7a/PatternBrowserPanel_8h_source.html#l00042">42</a> of file <a class="el" href="../../d6/d7a/PatternBrowserPanel_8h_source.html">PatternBrowserPanel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d6/d7a/PatternBrowserPanel_8h_source.html#l00043">43</a> of file <a class="el" href="../../d6/d7a/PatternBrowserPanel_8h_source.html">PatternBrowserPanel.h</a>.</p>
 
 </div>
 </div>
@@ -1024,7 +1144,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d6/d7a/PatternBrowserPanel_8h_source.html#l00041">41</a> of file <a class="el" href="../../d6/d7a/PatternBrowserPanel_8h_source.html">PatternBrowserPanel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d6/d7a/PatternBrowserPanel_8h_source.html#l00042">42</a> of file <a class="el" href="../../d6/d7a/PatternBrowserPanel_8h_source.html">PatternBrowserPanel.h</a>.</p>
 
 </div>
 </div>
@@ -1051,7 +1171,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d6/d7a/PatternBrowserPanel_8h_source.html#l00038">38</a> of file <a class="el" href="../../d6/d7a/PatternBrowserPanel_8h_source.html">PatternBrowserPanel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d6/d7a/PatternBrowserPanel_8h_source.html#l00039">39</a> of file <a class="el" href="../../d6/d7a/PatternBrowserPanel_8h_source.html">PatternBrowserPanel.h</a>.</p>
 
 </div>
 </div>
@@ -1070,7 +1190,7 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d03/PatternBrowserPanel_8cpp_source.html#l00338">338</a> of file <a class="el" href="../../d9/d03/PatternBrowserPanel_8cpp_source.html">PatternBrowserPanel.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/d03/PatternBrowserPanel_8cpp_source.html#l00330">330</a> of file <a class="el" href="../../d9/d03/PatternBrowserPanel_8cpp_source.html">PatternBrowserPanel.cpp</a>.</p>
 
 </div>
 </div>
@@ -1093,7 +1213,63 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d03/PatternBrowserPanel_8cpp_source.html#l00314">314</a> of file <a class="el" href="../../d9/d03/PatternBrowserPanel_8cpp_source.html">PatternBrowserPanel.cpp</a>.</p>
+<p>notify=false is a mirror of the pattern being edited elsewhere: it shows only while no other surface holds the one selection (<a class="el" href="../../d1/d74/structAestra_1_1Selection.html">Selection</a> System Spec decision 2, no linked selections). </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d9/d03/PatternBrowserPanel_8cpp_source.html#l00300">300</a> of file <a class="el" href="../../d9/d03/PatternBrowserPanel_8cpp_source.html">PatternBrowserPanel.cpp</a>.</p>
+
+<p class="reference">References <a class="el" href="../../d9/d03/PatternBrowserPanel_8cpp_source.html#l00300">setSelectedPatternId()</a>.</p>
+
+<p class="reference">Referenced by <a class="el" href="../../d9/d03/PatternBrowserPanel_8cpp_source.html#l00300">setSelectedPatternId()</a>.</p>
+<div id="dynsection-14" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-14-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-14-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d6/de5/classAestra_1_1Audio_1_1PatternBrowserPanel_a176a02c600f831a8de5ab854858d3d08_cgraph.svg" width="227" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
+<div id="dynsection-15" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-15-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-15-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d6/de5/classAestra_1_1Audio_1_1PatternBrowserPanel_a176a02c600f831a8de5ab854858d3d08_icgraph.svg" width="227" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
+
+</div>
+</div>
+<a id="afafb84c865871672e9a9d8d2f1632e0f" name="afafb84c865871672e9a9d8d2f1632e0f"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#afafb84c865871672e9a9d8d2f1632e0f">&#9670;&#160;</a></span>setSelectionModel()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">void Aestra::Audio::PatternBrowserPanel::setSelectionModel </td>
+          <td>(</td>
+          <td class="paramtype"><a class="el" href="../../d2/d3c/classAestra_1_1SelectionModel.html">Aestra::SelectionModel</a> *</td>          <td class="paramname"><span class="paramname"><em>model</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Join the one selection (spec slice 3): a pattern or clip picked here is the active selection, and selecting in any other surface clears this panel's. </p>
+<p>Null leaves the panel standalone. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d9/d03/PatternBrowserPanel_8cpp_source.html#l01245">1245</a> of file <a class="el" href="../../d9/d03/PatternBrowserPanel_8cpp_source.html">PatternBrowserPanel.cpp</a>.</p>
+
+<p class="reference">References <a class="el" href="../../d9/d03/PatternBrowserPanel_8cpp_source.html#l01245">setSelectionModel()</a>.</p>
+
+<p class="reference">Referenced by <a class="el" href="../../d9/d03/PatternBrowserPanel_8cpp_source.html#l01245">setSelectionModel()</a>.</p>
+<div id="dynsection-16" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-16-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-16-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d6/de5/classAestra_1_1Audio_1_1PatternBrowserPanel_afafb84c865871672e9a9d8d2f1632e0f_cgraph.svg" width="227" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
+<div id="dynsection-17" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-17-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-17-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d6/de5/classAestra_1_1Audio_1_1PatternBrowserPanel_afafb84c865871672e9a9d8d2f1632e0f_icgraph.svg" width="227" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
 
 </div>
 </div>
@@ -1112,7 +1288,7 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d03/PatternBrowserPanel_8cpp_source.html#l00334">334</a> of file <a class="el" href="../../d9/d03/PatternBrowserPanel_8cpp_source.html">PatternBrowserPanel.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/d03/PatternBrowserPanel_8cpp_source.html#l00326">326</a> of file <a class="el" href="../../d9/d03/PatternBrowserPanel_8cpp_source.html">PatternBrowserPanel.cpp</a>.</p>
 
 </div>
 </div>
@@ -1131,7 +1307,7 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d03/PatternBrowserPanel_8cpp_source.html#l00330">330</a> of file <a class="el" href="../../d9/d03/PatternBrowserPanel_8cpp_source.html">PatternBrowserPanel.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/d03/PatternBrowserPanel_8cpp_source.html#l00322">322</a> of file <a class="el" href="../../d9/d03/PatternBrowserPanel_8cpp_source.html">PatternBrowserPanel.cpp</a>.</p>
 
 </div>
 </div>
@@ -1150,7 +1326,7 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d03/PatternBrowserPanel_8cpp_source.html#l00326">326</a> of file <a class="el" href="../../d9/d03/PatternBrowserPanel_8cpp_source.html">PatternBrowserPanel.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/d03/PatternBrowserPanel_8cpp_source.html#l00318">318</a> of file <a class="el" href="../../d9/d03/PatternBrowserPanel_8cpp_source.html">PatternBrowserPanel.cpp</a>.</p>
 
 </div>
 </div>

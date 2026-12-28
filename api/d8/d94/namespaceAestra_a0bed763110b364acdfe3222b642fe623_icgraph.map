@@ -1,0 +1,5 @@
+<map id="Aestra::oldWindowsCodePage" name="Aestra::oldWindowsCodePage">
+<area shape="rect" id="Node000001" title="The PC&#39;s regional code page. Not CP_ACP: that is UTF&#45;8 inside a program that asked for UTF&#45;8." alt="" coords="237,14,451,42"/>
+<area shape="rect" id="Node000002" href="$d4/dc5/PathUtils_8h.html#a1567842971c631789eeeb0e992be5fa8" title="Convert a raw string path to wide string for Windows APIs." alt="" coords="5,5,189,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="218,28,189,30,189,25,224,27"/>
+</map>

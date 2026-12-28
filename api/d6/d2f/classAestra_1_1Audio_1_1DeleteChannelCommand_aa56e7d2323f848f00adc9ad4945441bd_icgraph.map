@@ -1,0 +1,5 @@
+<map id="Aestra::Audio::DeleteChannelCommand::execute" name="Aestra::Audio::DeleteChannelCommand::execute">
+<area shape="rect" id="Node000001" title="Execute the command (first time)." alt="" coords="266,5,478,50"/>
+<area shape="rect" id="Node000002" href="$d6/d2f/classAestra_1_1Audio_1_1DeleteChannelCommand.html#a91067f74b4296b808148ffb79d62c533" title="Redo the command (must be explicitly implemented) Implementers should consider: is redo() exactly exe..." alt="" coords="5,5,218,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="248,28,218,30,218,25,253,28"/>
+</map>

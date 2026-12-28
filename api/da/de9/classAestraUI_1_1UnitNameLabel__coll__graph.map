@@ -1,15 +1,15 @@
 <map id="AestraUI::UnitNameLabel" name="AestraUI::UnitNameLabel">
-<area shape="rect" id="Node000001" title="Editable unit name label used inside Arsenal UnitRow." alt="" coords="729,178,915,206"/>
+<area shape="rect" id="Node000001" title="Editable unit name label used inside Arsenal UnitRow." alt="" coords="729,194,915,222"/>
 <area shape="rect" id="Node000002" href="$db/d1a/classAestraUI_1_1NUIComponent.html" title="Base class for all UI components in the Aestra UI framework." alt="" coords="381,126,565,154"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="580,144,705,160,774,177,768,177,705,165,580,149"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="580,138,643,144,706,156,754,172,797,194,791,193,752,177,704,161,642,150,580,144"/>
 <area shape="rect" id="Node000003" title=" " alt="" coords="5,5,225,50"/>
 <area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="239,21,300,28,358,44,390,61,419,82,462,126,457,125,416,86,387,65,356,49,299,33,241,26"/>
 <area shape="rect" id="Node000004" title=" " alt="" coords="35,117,195,162"/>
 <area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="210,137,382,138,378,141,211,142"/>
 <area shape="rect" id="Node000005" title=" " alt="" coords="36,196,194,241"/>
-<area shape="poly" id="edge4_Node000002_Node000005" title=" " alt="" coords="208,221,283,213,320,204,355,190,367,178,379,164,404,155,409,153,382,168,371,182,358,195,322,209,284,219,209,226"/>
-<area shape="rect" id="Node000006" title=" " alt="" coords="404,178,542,206"/>
-<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="557,189,732,191,726,192,558,194"/>
-<area shape="rect" id="Node000007" title=" " alt="" coords="394,229,552,274"/>
-<area shape="poly" id="edge6_Node000001_Node000007" title=" " alt="" coords="567,240,704,219,769,206,774,206,706,225,568,245"/>
+<area shape="poly" id="edge4_Node000002_Node000005" title=" " alt="" coords="208,213,281,205,356,190,439,155,444,153,357,195,282,210,209,218"/>
+<area shape="rect" id="Node000006" title=" " alt="" coords="404,194,542,222"/>
+<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="557,205,732,207,726,208,558,210"/>
+<area shape="rect" id="Node000007" title=" " alt="" coords="394,245,552,290"/>
+<area shape="poly" id="edge6_Node000001_Node000007" title=" " alt="" coords="567,256,704,235,769,222,774,222,706,241,568,261"/>
 </map>

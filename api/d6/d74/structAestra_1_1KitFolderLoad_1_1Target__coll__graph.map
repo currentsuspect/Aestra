@@ -1,0 +1,9 @@
+<map id="Aestra::KitFolderLoad::Target" name="Aestra::KitFolderLoad::Target">
+<area shape="rect" id="Node000001" title=" " alt="" coords="37,106,197,151"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="5,5,56,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="49,43,78,80,99,105,94,106,74,84,48,49"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="80,5,154,33"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="119,47,120,106,115,105,115,51"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="178,5,227,33"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="186,44,158,84,138,108,134,104,154,80,182,47"/>
+</map>

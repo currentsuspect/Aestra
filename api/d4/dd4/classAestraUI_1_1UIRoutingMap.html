@@ -117,6 +117,7 @@ Public Member Functions</h2></td></tr>
 <tr class="memdesc:a4df0ab9cd8833651a27217652f33d261"><td class="mdescLeft">&#160;</td><td class="mdescRight">Refresh cached theme state, then propagate the change to descendants.  <br /></td></tr>
 <tr class="memitem:af411b0248b554c487678bd92223e7561" id="r_af411b0248b554c487678bd92223e7561"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#af411b0248b554c487678bd92223e7561">onUpdate</a> (double deltaTime) override</td></tr>
 <tr class="memitem:a5d21e9be14ce77cfba5b5d501408e50f" id="r_a5d21e9be14ce77cfba5b5d501408e50f"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a5d21e9be14ce77cfba5b5d501408e50f">onResize</a> (int width, int height) override</td></tr>
+<tr class="memitem:afb4594eadd7bcdbad90c68c8f2920704" id="r_afb4594eadd7bcdbad90c68c8f2920704"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#afb4594eadd7bcdbad90c68c8f2920704">onMouseLeave</a> () override</td></tr>
 <tr class="memitem:aa222c28704dc14c68de84d8810c23a0c" id="r_aa222c28704dc14c68de84d8810c23a0c"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aa222c28704dc14c68de84d8810c23a0c">onMouseEvent</a> (const <a class="el" href="../../db/d1d/structAestraUI_1_1NUIMouseEvent.html">NUIMouseEvent</a> &amp;event) override</td></tr>
 <tr class="memitem:aaad2f6297be5d5217864f1ee7c72119c" id="r_aaad2f6297be5d5217864f1ee7c72119c"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aaad2f6297be5d5217864f1ee7c72119c">onKeyEvent</a> (const <a class="el" href="../../dd/d88/structAestraUI_1_1NUIKeyEvent.html">NUIKeyEvent</a> &amp;event) override</td></tr>
 <tr class="memitem:a516bf2677839b5d996a158f1b3eb713f" id="r_a516bf2677839b5d996a158f1b3eb713f"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a516bf2677839b5d996a158f1b3eb713f">setViewModel</a> (<a class="el" href="../../d3/d51/classAestra_1_1MixerViewModel.html">Aestra::MixerViewModel</a> *viewModel)</td></tr>
@@ -146,13 +147,37 @@ Public Member Functions</h2></td></tr>
 <tr class="memdesc:af19c260c895d66328cb26fd335c7ba26"><td class="mdescLeft">&#160;</td><td class="mdescRight">Callback fired when a send is deleted (wire or send-row menu).  <br /></td></tr>
 <tr class="memitem:adf98c079ac0fabc83398ae326520dd87" id="r_adf98c079ac0fabc83398ae326520dd87"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#adf98c079ac0fabc83398ae326520dd87">setOnEditSendLevel</a> (std::function&lt; void(uint32_t channelId, uint64_t sendId, float newDb)&gt; cb)</td></tr>
 <tr class="memdesc:adf98c079ac0fabc83398ae326520dd87"><td class="mdescLeft">&#160;</td><td class="mdescRight">Callback fired when a send level is set from a menu.  <br /></td></tr>
+<tr class="memitem:a0185a91791251d90255d3c9e6073b901" id="r_a0185a91791251d90255d3c9e6073b901"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a0185a91791251d90255d3c9e6073b901">setOnRetargetSend</a> (std::function&lt; void(uint32_t channelId, uint64_t sendId, uint32_t targetId)&gt; cb)</td></tr>
+<tr class="memdesc:a0185a91791251d90255d3c9e6073b901"><td class="mdescLeft">&#160;</td><td class="mdescRight">Callback fired when a send's wire is dropped on another channel.  <br /></td></tr>
+<tr class="memitem:a0b320914bd2ef490cba2448c75a40509" id="r_a0b320914bd2ef490cba2448c75a40509"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a0b320914bd2ef490cba2448c75a40509">setPlatformBridge</a> (<a class="el" href="../../d2/d9e/classAestraUI_1_1NUIPlatformBridge.html">NUIPlatformBridge</a> *bridge)</td></tr>
+<tr class="memdesc:a0b320914bd2ef490cba2448c75a40509"><td class="mdescLeft">&#160;</td><td class="mdescRight">For the open and closed hand over the graph. Null: no cursor changes.  <br /></td></tr>
+<tr class="memitem:a9bdd550c6a6648bdd6554e0462d097e2" id="r_a9bdd550c6a6648bdd6554e0462d097e2"><td class="memItemLeft" align="right" valign="top"><a class="el" href="../../dc/dd9/structNUIRect.html">NUIRect</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a9bdd550c6a6648bdd6554e0462d097e2">boxRect</a> (uint32_t channelId) const</td></tr>
+<tr class="memdesc:a9bdd550c6a6648bdd6554e0462d097e2"><td class="mdescLeft">&#160;</td><td class="mdescRight">Where a channel's box is on screen (empty when it is not drawn).  <br /></td></tr>
+<tr class="memitem:aef4fe702e33cb43ea3553dc707c73545" id="r_aef4fe702e33cb43ea3553dc707c73545"><td class="memItemLeft" align="right" valign="top"><a class="el" href="../../dc/dd9/structNUIRect.html">NUIRect</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aef4fe702e33cb43ea3553dc707c73545">gainRect</a> () const</td></tr>
+<tr class="memdesc:aef4fe702e33cb43ea3553dc707c73545"><td class="mdescLeft">&#160;</td><td class="mdescRight">The gain on the opened card (empty when no card is open): drag it, or click it to type.  <br /></td></tr>
+<tr class="memitem:aa9be776a4ec03b798afaa92ef88f8fa6" id="r_aa9be776a4ec03b798afaa92ef88f8fa6"><td class="memItemLeft" align="right" valign="top"><a class="el" href="../../dc/dd9/structNUIRect.html">NUIRect</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aa9be776a4ec03b798afaa92ef88f8fa6">sendLevelRect</a> (uint32_t channelId, uint64_t sendId) const</td></tr>
+<tr class="memdesc:aa9be776a4ec03b798afaa92ef88f8fa6"><td class="mdescLeft">&#160;</td><td class="mdescRight">The level written beside a send's wire while its channel is picked (empty when not shown). Works like the gain.  <br /></td></tr>
+<tr class="memitem:a7f4587bd9015ee4ff25a700a44fe021e" id="r_a7f4587bd9015ee4ff25a700a44fe021e"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a7f4587bd9015ee4ff25a700a44fe021e">editingGain</a> () const</td></tr>
+<tr class="memitem:aa84f7b55253769b88281ffe927661d7d" id="r_aa84f7b55253769b88281ffe927661d7d"><td class="memItemLeft" align="right" valign="top">std::optional&lt; <a class="el" href="../../d5/d6f/structNUIPoint.html">NUIPoint</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aa84f7b55253769b88281ffe927661d7d">wireMiddle</a> (uint32_t source, uint32_t target) const</td></tr>
+<tr class="memdesc:aa84f7b55253769b88281ffe927661d7d"><td class="mdescLeft">&#160;</td><td class="mdescRight">A point on the wire between two channels (<code class="param">target</code> 0 = Master), or nullopt when there is none.  <br /></td></tr>
+<tr class="memitem:a3a1ebd7470104a6fd9f2e261f31f42f6" id="r_a3a1ebd7470104a6fd9f2e261f31f42f6"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a3a1ebd7470104a6fd9f2e261f31f42f6">arranged</a> () const</td></tr>
+<tr class="memdesc:a3a1ebd7470104a6fd9f2e261f31f42f6"><td class="mdescLeft">&#160;</td><td class="mdescRight">True once a box was placed by hand.  <br /></td></tr>
+<tr class="memitem:a57848e22ff8b578c84ea5761ee155362" id="r_a57848e22ff8b578c84ea5761ee155362"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a57848e22ff8b578c84ea5761ee155362">wantsKeyFirst</a> (bool escape) const</td></tr>
+<tr class="memdesc:a57848e22ff8b578c84ea5761ee155362"><td class="mdescLeft">&#160;</td><td class="mdescRight">Escape while something is held, and every key while the search is open, are the map's before the app's.  <br /></td></tr>
+<tr class="memitem:aeb439f454ab2fb3bdf1ead5e099e86a8" id="r_aeb439f454ab2fb3bdf1ead5e099e86a8"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aeb439f454ab2fb3bdf1ead5e099e86a8">letGo</a> ()</td></tr>
+<tr class="memdesc:aeb439f454ab2fb3bdf1ead5e099e86a8"><td class="mdescLeft">&#160;</td><td class="mdescRight">the map is closing: drop what is held, keep a typed gain and close the search  <br /></td></tr>
+<tr class="memitem:a84500578cd754b2089ab66372f93194d" id="r_a84500578cd754b2089ab66372f93194d"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a84500578cd754b2089ab66372f93194d">tidyUp</a> ()</td></tr>
+<tr class="memdesc:a84500578cd754b2089ab66372f93194d"><td class="mdescLeft">&#160;</td><td class="mdescRight">Every box back to the automatic layout, and the view fitted to it.  <br /></td></tr>
 <tr class="memitem:a926cb07e78dce4d49bb13c07e054a564" id="r_a926cb07e78dce4d49bb13c07e054a564"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a926cb07e78dce4d49bb13c07e054a564">refreshLiveState</a> ()</td></tr>
 <tr class="memdesc:a926cb07e78dce4d49bb13c07e054a564"><td class="mdescLeft">&#160;</td><td class="mdescRight">Refresh live state (mute/solo/levels) from the bound view model. Cheap; call per frame.  <br /></td></tr>
 <tr class="inherit_header pub_methods_classAestraUI_1_1NUIComponent"><td colspan="2" onclick="javascript:dynsection.toggleInherit('pub_methods_classAestraUI_1_1NUIComponent')"><span class="dynarrow"><span class="arrowhead closed"></span></span>Public Member Functions inherited from <a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html">AestraUI::NUIComponent</a></td></tr>
+<tr class="memitem:a14325a63766beb12ef93cf90a1533298 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a14325a63766beb12ef93cf90a1533298"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a14325a63766beb12ef93cf90a1533298">renderPopupOverlay</a> (<a class="el" href="../../db/d50/classNUIRenderer.html">NUIRenderer</a> &amp;renderer)</td></tr>
+<tr class="memdesc:a14325a63766beb12ef93cf90a1533298 inherit pub_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">Draw this component's open popup in the root overlay pass.  <br /></td></tr>
+<tr class="memitem:af5c514c4f128fca82d0273881fa49a29 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_af5c514c4f128fca82d0273881fa49a29"><td class="memItemLeft" align="right" valign="top">virtual <a class="el" href="../../dc/dd9/structNUIRect.html">NUIRect</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#af5c514c4f128fca82d0273881fa49a29">popupOverlayBounds</a> () const</td></tr>
+<tr class="memdesc:af5c514c4f128fca82d0273881fa49a29 inherit pub_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">Screen bounds of the open popup for root input routing; empty = the component's popup takes no priority input (or none is open).  <br /></td></tr>
 <tr class="memitem:a0e07dceb5b1f716b527711a6e2d030e6 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a0e07dceb5b1f716b527711a6e2d030e6"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a0e07dceb5b1f716b527711a6e2d030e6">onFocusGained</a> ()</td></tr>
 <tr class="memitem:a98b029cb9cc8c6d727536eee102b515a inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a98b029cb9cc8c6d727536eee102b515a"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a98b029cb9cc8c6d727536eee102b515a">onFocusLost</a> ()</td></tr>
 <tr class="memitem:a25b36823e3134e122baa49daa433688d inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a25b36823e3134e122baa49daa433688d"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a25b36823e3134e122baa49daa433688d">onMouseEnter</a> ()</td></tr>
-<tr class="memitem:a3580034f1f1b1b6d0d7e1cd98a393c81 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a3580034f1f1b1b6d0d7e1cd98a393c81"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a3580034f1f1b1b6d0d7e1cd98a393c81">onMouseLeave</a> ()</td></tr>
 <tr class="memitem:a8215b1e80e37eb56f7a62d5e7b676e23 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a8215b1e80e37eb56f7a62d5e7b676e23"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a8215b1e80e37eb56f7a62d5e7b676e23">setBounds</a> (float x, float y, float width, float height)</td></tr>
 <tr class="memitem:aef3555c0cda0d0efe874d064de7cb040 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_aef3555c0cda0d0efe874d064de7cb040"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#aef3555c0cda0d0efe874d064de7cb040">setBounds</a> (const <a class="el" href="../../dc/dd9/structNUIRect.html">NUIRect</a> &amp;bounds)</td></tr>
 <tr class="memitem:a8ff75e00805b13ff9a6babd21f6cc556 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a8ff75e00805b13ff9a6babd21f6cc556"><td class="memItemLeft" align="right" valign="top"><a class="el" href="../../dc/dd9/structNUIRect.html">NUIRect</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a8ff75e00805b13ff9a6babd21f6cc556">getBounds</a> () const</td></tr>
@@ -190,6 +215,8 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:a76d568c56929af5e9cdcc2c43bfe36e0 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a76d568c56929af5e9cdcc2c43bfe36e0"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a76d568c56929af5e9cdcc2c43bfe36e0">isHitTestVisible</a> () const</td></tr>
 <tr class="memitem:a7c3d3fa7e11af3bb803848e4e18382c1 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a7c3d3fa7e11af3bb803848e4e18382c1"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a7c3d3fa7e11af3bb803848e4e18382c1">setDropPassThrough</a> (bool passThrough)</td></tr>
 <tr class="memitem:a6adc8ea2f3d9b1514bc152e938a820a8 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a6adc8ea2f3d9b1514bc152e938a820a8"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a6adc8ea2f3d9b1514bc152e938a820a8">isDropPassThrough</a> () const</td></tr>
+<tr class="memitem:a767f68c8b09d187f980e835d480530a0 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a767f68c8b09d187f980e835d480530a0"><td class="memItemLeft" align="right" valign="top">virtual bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a767f68c8b09d187f980e835d480530a0">letsDropThroughAt</a> (const <a class="el" href="../../d5/d6f/structNUIPoint.html">NUIPoint</a> &amp;) const</td></tr>
+<tr class="memdesc:a767f68c8b09d187f980e835d480530a0 inherit pub_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">Whether a drop at <code class="param">position</code> goes to what is behind this. A panel showing only a part of itself says no there.  <br /></td></tr>
 <tr class="memitem:aafea3def5ff88c5327bd968901fa3499 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_aafea3def5ff88c5327bd968901fa3499"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#aafea3def5ff88c5327bd968901fa3499">setHovered</a> (bool hovered)</td></tr>
 <tr class="memitem:ac486721abeab2f7382ca16c677d91946 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_ac486721abeab2f7382ca16c677d91946"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#ac486721abeab2f7382ca16c677d91946">isHovered</a> () const</td></tr>
 <tr class="memitem:a7806b54a705431aef593d17880b2c0ec inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a7806b54a705431aef593d17880b2c0ec"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a7806b54a705431aef593d17880b2c0ec">setId</a> (const std::string &amp;id)</td></tr>
@@ -210,6 +237,12 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:ae8ca4f2306a0d6ff0fbffb261b1c436a inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_ae8ca4f2306a0d6ff0fbffb261b1c436a"><td class="memItemLeft" align="right" valign="top">std::shared_ptr&lt; <a class="el" href="../../d6/d1b/classAestraUI_1_1NUITheme.html">NUITheme</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#ae8ca4f2306a0d6ff0fbffb261b1c436a">getTheme</a> () const</td></tr>
 <tr class="memitem:a4dfebf2bb36a871ef2a71e683cc1b01a inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a4dfebf2bb36a871ef2a71e683cc1b01a"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a4dfebf2bb36a871ef2a71e683cc1b01a">setTooltip</a> (const std::string &amp;text)</td></tr>
 <tr class="memitem:a1d87d5d3062bbbbab05b21752e5c2f4d inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a1d87d5d3062bbbbab05b21752e5c2f4d"><td class="memItemLeft" align="right" valign="top">std::string&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a1d87d5d3062bbbbab05b21752e5c2f4d">getTooltip</a> () const</td></tr>
+<tr class="memitem:ae79b38e53546ce264114dd34446bed8d inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_ae79b38e53546ce264114dd34446bed8d"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#ae79b38e53546ce264114dd34446bed8d">hideHintsWithin</a> ()</td></tr>
+<tr class="memdesc:ae79b38e53546ce264114dd34446bed8d inherit pub_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">the hint on screen, if this control or anything inside it put it there  <br /></td></tr>
+<tr class="memitem:af952f5593bc52273da7382c49eec58b0 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_af952f5593bc52273da7382c49eec58b0"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#af952f5593bc52273da7382c49eec58b0">showHints</a> (const <a class="el" href="../../db/d1d/structAestraUI_1_1NUIMouseEvent.html">NUIMouseEvent</a> &amp;event, std::initializer_list&lt; <a class="el" href="../../d6/d2e/structAestraUI_1_1NUIComponent_1_1Hint.html">Hint</a> &gt; hints)</td></tr>
+<tr class="memdesc:af952f5593bc52273da7382c49eec58b0 inherit pub_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">For a component that draws several controls itself: call it with every mouse event.  <br /></td></tr>
+<tr class="memitem:a8a8c321940297f7740504e84d7fa1fa4 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a8a8c321940297f7740504e84d7fa1fa4"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a8a8c321940297f7740504e84d7fa1fa4">showHints</a> (const <a class="el" href="../../db/d1d/structAestraUI_1_1NUIMouseEvent.html">NUIMouseEvent</a> &amp;event, const std::vector&lt; <a class="el" href="../../d6/d2e/structAestraUI_1_1NUIComponent_1_1Hint.html">Hint</a> &gt; &amp;hints)</td></tr>
+<tr class="memitem:acddd3931b146073a386e5aaa16982672 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_acddd3931b146073a386e5aaa16982672"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#acddd3931b146073a386e5aaa16982672">showHints</a> (const <a class="el" href="../../db/d1d/structAestraUI_1_1NUIMouseEvent.html">NUIMouseEvent</a> &amp;event, const <a class="el" href="../../d6/d2e/structAestraUI_1_1NUIComponent_1_1Hint.html">Hint</a> *hints, size_t count)</td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-inherited" class="groupheader"><a id="inherited" name="inherited"></a>
 Additional Inherited Members</h2></td></tr>
@@ -230,6 +263,10 @@ Additional Inherited Members</h2></td></tr>
 <tr class="memitem:a1f583fe21c1d8c1c4269668f2179d68a inherit pub_static_methods_classAestraUI_1_1NUIComponent" id="r_a1f583fe21c1d8c1c4269668f2179d68a"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a1f583fe21c1d8c1c4269668f2179d68a">hideRemoteTooltip</a> (const void *owner=nullptr)</td></tr>
 <tr class="memitem:a1ff31fa2ee1481d8446cd8dbed1ae22a inherit pub_static_methods_classAestraUI_1_1NUIComponent" id="r_a1ff31fa2ee1481d8446cd8dbed1ae22a"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a1ff31fa2ee1481d8446cd8dbed1ae22a">setPopupOpen</a> (const void *popup, bool open)</td></tr>
 <tr class="memdesc:a1ff31fa2ee1481d8446cd8dbed1ae22a inherit pub_static_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">A dropdown, menu or picker tells the tooltip system it is open (or closed).  <br /></td></tr>
+<tr class="memitem:a5a6e98e086c4c4c8dcea66f22e89e538 inherit pub_static_methods_classAestraUI_1_1NUIComponent" id="r_a5a6e98e086c4c4c8dcea66f22e89e538"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a5a6e98e086c4c4c8dcea66f22e89e538">setPopupOverlayOpen</a> (NUIComponent *popup, bool open)</td></tr>
+<tr class="memdesc:a5a6e98e086c4c4c8dcea66f22e89e538 inherit pub_static_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">Like setPopupOpen, plus register the component for the root popup overlay pass: its renderPopupOverlay runs after the whole tree and its popupOverlayBounds takes input priority while open.  <br /></td></tr>
+<tr class="memitem:a1bbaed2606271a3adb2cb5a53956b7c1 inherit pub_static_methods_classAestraUI_1_1NUIComponent" id="r_a1bbaed2606271a3adb2cb5a53956b7c1"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a1bbaed2606271a3adb2cb5a53956b7c1">setPopupOverlayPaintSuspended</a> (bool suspended)</td></tr>
+<tr class="memdesc:a1bbaed2606271a3adb2cb5a53956b7c1 inherit pub_static_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">Suspend/resume overlay painting (registration and input routing are unaffected).  <br /></td></tr>
 <tr class="memitem:a27d88f3457d0d2829a6926a54537e397 inherit pub_static_methods_classAestraUI_1_1NUIComponent" id="r_a27d88f3457d0d2829a6926a54537e397"><td class="memItemLeft" align="right" valign="top">static bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a27d88f3457d0d2829a6926a54537e397">isAnyPopupOpen</a> ()</td></tr>
 <tr class="memitem:ac48c836258df2124192f9587f13c136a inherit pub_static_methods_classAestraUI_1_1NUIComponent" id="r_ac48c836258df2124192f9587f13c136a"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#ac48c836258df2124192f9587f13c136a">renderGlobalTooltip</a> (<a class="el" href="../../db/d50/classNUIRenderer.html">NUIRenderer</a> &amp;renderer, const <a class="el" href="../../dc/dd9/structNUIRect.html">NUIRect</a> &amp;viewport={})</td></tr>
 <tr class="memitem:ab9c91dd10381dda1138303ef088c0237 inherit pub_static_methods_classAestraUI_1_1NUIComponent" id="r_ab9c91dd10381dda1138303ef088c0237"><td class="memItemLeft" align="right" valign="top">static <a class="el" href="../../dc/d46/structAestraUI_1_1NUIComponent_1_1TooltipParts.html">TooltipParts</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#ab9c91dd10381dda1138303ef088c0237">splitTooltipShortcut</a> (const std::string &amp;text)</td></tr>
@@ -258,15 +295,25 @@ Additional Inherited Members</h2></td></tr>
 <tr class="inherit_header pro_methods_classAestraUI_1_1NUIComponent"><td colspan="2" onclick="javascript:dynsection.toggleInherit('pro_methods_classAestraUI_1_1NUIComponent')"><span class="dynarrow"><span class="arrowhead closed"></span></span>Protected Member Functions inherited from <a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html">AestraUI::NUIComponent</a></td></tr>
 <tr class="memitem:a7d834e4ee301d988747826cb43c5d516 inherit pro_methods_classAestraUI_1_1NUIComponent" id="r_a7d834e4ee301d988747826cb43c5d516"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a7d834e4ee301d988747826cb43c5d516">keepAlwaysOnTopLast</a> ()</td></tr>
 <tr class="memitem:a072f590913f5820f1a345cac1e72ffbd inherit pro_methods_classAestraUI_1_1NUIComponent" id="r_a072f590913f5820f1a345cac1e72ffbd"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a072f590913f5820f1a345cac1e72ffbd">renderChildren</a> (<a class="el" href="../../db/d50/classNUIRenderer.html">NUIRenderer</a> &amp;renderer)</td></tr>
+<tr class="memitem:ae1f6acddfde0100887e41cc9b688e464 inherit pro_methods_classAestraUI_1_1NUIComponent" id="r_ae1f6acddfde0100887e41cc9b688e464"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#ae1f6acddfde0100887e41cc9b688e464">renderChildrenWithPopupOverlay</a> (<a class="el" href="../../db/d50/classNUIRenderer.html">NUIRenderer</a> &amp;renderer)</td></tr>
+<tr class="memdesc:ae1f6acddfde0100887e41cc9b688e464 inherit pro_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">Render the children, then run the popup overlay pass.  <br /></td></tr>
 <tr class="memitem:a0dbd9353a71142e2073f6f840b9a9eb4 inherit pro_methods_classAestraUI_1_1NUIComponent" id="r_a0dbd9353a71142e2073f6f840b9a9eb4"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a0dbd9353a71142e2073f6f840b9a9eb4">updateChildren</a> (double deltaTime)</td></tr>
 <tr class="memitem:a28e713b2d80fe90aae6daae79ce64b82 inherit pro_methods_classAestraUI_1_1NUIComponent" id="r_a28e713b2d80fe90aae6daae79ce64b82"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a28e713b2d80fe90aae6daae79ce64b82">containsPoint</a> (const <a class="el" href="../../d5/d6f/structNUIPoint.html">NUIPoint</a> &amp;point) const</td></tr>
 <tr class="memitem:abf059afa666d75cf18a368f713fea011 inherit pro_methods_classAestraUI_1_1NUIComponent" id="r_abf059afa666d75cf18a368f713fea011"><td class="memItemLeft" align="right" valign="top">std::shared_ptr&lt; NUIComponent &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#abf059afa666d75cf18a368f713fea011">findChildAt</a> (const <a class="el" href="../../d5/d6f/structNUIPoint.html">NUIPoint</a> &amp;point)</td></tr>
+<tr class="memitem:a3a51c8721f25f011bed154a12b2c451d inherit pro_methods_classAestraUI_1_1NUIComponent" id="r_a3a51c8721f25f011bed154a12b2c451d"><td class="memItemLeft" align="right" valign="top">virtual bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a3a51c8721f25f011bed154a12b2c451d">subtreeContains</a> (const void *candidate) const</td></tr>
+<tr class="memdesc:a3a51c8721f25f011bed154a12b2c451d inherit pro_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">True if <code class="param">candidate</code> is this component or any descendant (tooltip owners are raw pointers).  <br /></td></tr>
+<tr class="inherit_header pro_static_methods_classAestraUI_1_1NUIComponent"><td colspan="2" onclick="javascript:dynsection.toggleInherit('pro_static_methods_classAestraUI_1_1NUIComponent')"><span class="dynarrow"><span class="arrowhead closed"></span></span>Static Protected Member Functions inherited from <a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html">AestraUI::NUIComponent</a></td></tr>
+<tr class="memitem:ac2c83da533c2ef618fb995652127a80c inherit pro_static_methods_classAestraUI_1_1NUIComponent" id="r_ac2c83da533c2ef618fb995652127a80c"><td class="memItemLeft" align="right" valign="top">static bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#ac2c83da533c2ef618fb995652127a80c">popupOverlayPassActive</a> ()</td></tr>
+<tr class="memdesc:ac2c83da533c2ef618fb995652127a80c inherit pro_static_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">True while a root is rendering its tree with an overlay pass to follow: popup widgets must not draw their lists inline now.  <br /></td></tr>
+<tr class="memitem:a7d2d758ab4883cc2fe0bdce711c47e5d inherit pro_static_methods_classAestraUI_1_1NUIComponent" id="r_a7d2d758ab4883cc2fe0bdce711c47e5d"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a7d2d758ab4883cc2fe0bdce711c47e5d">renderOpenPopupOverlays</a> (<a class="el" href="../../db/d50/classNUIRenderer.html">NUIRenderer</a> &amp;renderer, const <a class="el" href="../../dc/dd9/structNUIRect.html">NUIRect</a> &amp;viewport)</td></tr>
+<tr class="memdesc:a7d2d758ab4883cc2fe0bdce711c47e5d inherit pro_static_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">Draw every registered open popup (registration order), clip cleared to the full window before each.  <br /></td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>The routing graph (V81-R1, FD-25): opt-in, exceptions only. </p>
-<p>Opened from the mixer inspector's "Show in routing graph", it draws only what a producer could not assume: custom outputs, sends and sidechains. Channels that simply go to Master are listed on the left, not drawn. Columns follow signal depth and Master is a rail on the right. The graph is still when idle; ports light with level, and wires move only when "Signal flow" is on. Selecting a channel traces its chain and opens a detail strip (output, sends, inserts). Dragging an output patches it: drop to route, Alt to send, Shift to sidechain; channels that would loop refuse the drop and say why. </p>
+<p>Opened from the mixer inspector's "Show in routing graph", it draws only what a producer could not assume: custom outputs, sends and sidechains. Channels that simply go to Master are listed on the left, not drawn. Columns follow signal depth and Master is a rail on the right. The graph is still when idle; ports light with level, and wires move only when "Signal flow" is on. Selecting a channel traces its chain and opens a detail strip (output, sends, inserts). Dragging an output patches it: drop to route, Alt to send, Shift to sidechain; channels that would loop refuse the drop and say why.</p>
+<p>Getting around: drag the background (or hold the middle button anywhere) to move, wheel to zoom at the pointer, Shift and wheel to go sideways, F to fit. Drag a box to put it where you want it: from then on every box stays where it is, the places are saved with the project, and "Tidy up" on the background's menu hands them back to the automatic layout. Pull a wire off its box and drop it on another to move that route. A box or a wire held at the edge scrolls the graph. Zoomed in, the selected box opens into a card with its inserts, output and gain: drag the gain, or click it to type. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../db/dfb/UIRoutingMap_8h_source.html#l00032">32</a> of file <a class="el" href="../../db/dfb/UIRoutingMap_8h_source.html">UIRoutingMap.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../db/dfb/UIRoutingMap_8h_source.html#l00044">44</a> of file <a class="el" href="../../db/dfb/UIRoutingMap_8h_source.html">UIRoutingMap.h</a>.</p>
 </div><a name="doc-constructors" id="doc-constructors"></a><h2 id="header-doc-constructors" class="groupheader">Constructor &amp; Destructor Documentation</h2>
 <a id="adb38fcc125ef1144c0e681828c73ca5e" name="adb38fcc125ef1144c0e681828c73ca5e"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#adb38fcc125ef1144c0e681828c73ca5e">&#9670;&#160;</a></span>UIRoutingMap()</h2>
@@ -283,11 +330,61 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../df/db7/UIRoutingMap_8cpp_source.html#l00058">58</a> of file <a class="el" href="../../df/db7/UIRoutingMap_8cpp_source.html">UIRoutingMap.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/db7/UIRoutingMap_8cpp_source.html#l00071">71</a> of file <a class="el" href="../../df/db7/UIRoutingMap_8cpp_source.html">UIRoutingMap.cpp</a>.</p>
 
 </div>
 </div>
 <a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">Member Function Documentation</h2>
+<a id="a3a1ebd7470104a6fd9f2e261f31f42f6" name="a3a1ebd7470104a6fd9f2e261f31f42f6"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a3a1ebd7470104a6fd9f2e261f31f42f6">&#9670;&#160;</a></span>arranged()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool AestraUI::UIRoutingMap::arranged </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>True once a box was placed by hand. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../db/dfb/UIRoutingMap_8h_source.html#l00117">117</a> of file <a class="el" href="../../db/dfb/UIRoutingMap_8h_source.html">UIRoutingMap.h</a>.</p>
+
+</div>
+</div>
+<a id="a9bdd550c6a6648bdd6554e0462d097e2" name="a9bdd550c6a6648bdd6554e0462d097e2"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a9bdd550c6a6648bdd6554e0462d097e2">&#9670;&#160;</a></span>boxRect()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="../../dc/dd9/structNUIRect.html">NUIRect</a> AestraUI::UIRoutingMap::boxRect </td>
+          <td>(</td>
+          <td class="paramtype">uint32_t</td>          <td class="paramname"><span class="paramname"><em>channelId</em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Where a channel's box is on screen (empty when it is not drawn). </p>
+
+<p class="definition">Definition at line <a class="el" href="../../df/db7/UIRoutingMap_8cpp_source.html#l00387">387</a> of file <a class="el" href="../../df/db7/UIRoutingMap_8cpp_source.html">UIRoutingMap.cpp</a>.</p>
+
+</div>
+</div>
 <a id="a53518d7ed7119d7a8176041ee4d83d3f" name="a53518d7ed7119d7a8176041ee4d83d3f"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a53518d7ed7119d7a8176041ee4d83d3f">&#9670;&#160;</a></span>columnOf()</h2>
 
@@ -305,7 +402,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Column of a drawn channel, -1 when it is listed or unknown. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../df/db7/UIRoutingMap_8cpp_source.html#l00077">77</a> of file <a class="el" href="../../df/db7/UIRoutingMap_8cpp_source.html">UIRoutingMap.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/db7/UIRoutingMap_8cpp_source.html#l00090">90</a> of file <a class="el" href="../../df/db7/UIRoutingMap_8cpp_source.html">UIRoutingMap.cpp</a>.</p>
 
 </div>
 </div>
@@ -334,7 +431,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Channels listed as "Direct to Master" instead of drawn. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../db/dfb/UIRoutingMap_8h_source.html#l00053">53</a> of file <a class="el" href="../../db/dfb/UIRoutingMap_8h_source.html">UIRoutingMap.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../db/dfb/UIRoutingMap_8h_source.html#l00066">66</a> of file <a class="el" href="../../db/dfb/UIRoutingMap_8h_source.html">UIRoutingMap.h</a>.</p>
 
 </div>
 </div>
@@ -361,7 +458,76 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../db/dfb/UIRoutingMap_8h_source.html#l00051">51</a> of file <a class="el" href="../../db/dfb/UIRoutingMap_8h_source.html">UIRoutingMap.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../db/dfb/UIRoutingMap_8h_source.html#l00064">64</a> of file <a class="el" href="../../db/dfb/UIRoutingMap_8h_source.html">UIRoutingMap.h</a>.</p>
+
+</div>
+</div>
+<a id="a7f4587bd9015ee4ff25a700a44fe021e" name="a7f4587bd9015ee4ff25a700a44fe021e"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a7f4587bd9015ee4ff25a700a44fe021e">&#9670;&#160;</a></span>editingGain()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool AestraUI::UIRoutingMap::editingGain </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="../../db/dfb/UIRoutingMap_8h_source.html#l00113">113</a> of file <a class="el" href="../../db/dfb/UIRoutingMap_8h_source.html">UIRoutingMap.h</a>.</p>
+
+</div>
+</div>
+<a id="aef4fe702e33cb43ea3553dc707c73545" name="aef4fe702e33cb43ea3553dc707c73545"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aef4fe702e33cb43ea3553dc707c73545">&#9670;&#160;</a></span>gainRect()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="../../dc/dd9/structNUIRect.html">NUIRect</a> AestraUI::UIRoutingMap::gainRect </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>The gain on the opened card (empty when no card is open): drag it, or click it to type. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../df/db7/UIRoutingMap_8cpp_source.html#l00653">653</a> of file <a class="el" href="../../df/db7/UIRoutingMap_8cpp_source.html">UIRoutingMap.cpp</a>.</p>
+
+</div>
+</div>
+<a id="aeb439f454ab2fb3bdf1ead5e099e86a8" name="aeb439f454ab2fb3bdf1ead5e099e86a8"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aeb439f454ab2fb3bdf1ead5e099e86a8">&#9670;&#160;</a></span>letGo()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">void AestraUI::UIRoutingMap::letGo </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>the map is closing: drop what is held, keep a typed gain and close the search </p>
+
+<p class="definition">Definition at line <a class="el" href="../../df/db7/UIRoutingMap_8cpp_source.html#l00459">459</a> of file <a class="el" href="../../df/db7/UIRoutingMap_8cpp_source.html">UIRoutingMap.cpp</a>.</p>
 
 </div>
 </div>
@@ -390,7 +556,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>What the graph currently holds, for tests: drawn channel nodes (Master is the rail, not a node) and drawn wires (outputs, sends, sidechains; an output to Master is a wire to the rail). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../db/dfb/UIRoutingMap_8h_source.html#l00050">50</a> of file <a class="el" href="../../db/dfb/UIRoutingMap_8h_source.html">UIRoutingMap.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../db/dfb/UIRoutingMap_8h_source.html#l00063">63</a> of file <a class="el" href="../../db/dfb/UIRoutingMap_8h_source.html">UIRoutingMap.h</a>.</p>
 
 </div>
 </div>
@@ -419,7 +585,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Reimplemented from <a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html">AestraUI::NUIComponent</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../df/db7/UIRoutingMap_8cpp_source.html#l00701">701</a> of file <a class="el" href="../../df/db7/UIRoutingMap_8cpp_source.html">UIRoutingMap.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/db7/UIRoutingMap_8cpp_source.html#l01213">1213</a> of file <a class="el" href="../../df/db7/UIRoutingMap_8cpp_source.html">UIRoutingMap.cpp</a>.</p>
 
 </div>
 </div>
@@ -448,7 +614,36 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Reimplemented from <a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html">AestraUI::NUIComponent</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../df/db7/UIRoutingMap_8cpp_source.html#l00525">525</a> of file <a class="el" href="../../df/db7/UIRoutingMap_8cpp_source.html">UIRoutingMap.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/db7/UIRoutingMap_8cpp_source.html#l00925">925</a> of file <a class="el" href="../../df/db7/UIRoutingMap_8cpp_source.html">UIRoutingMap.cpp</a>.</p>
+
+</div>
+</div>
+<a id="afb4594eadd7bcdbad90c68c8f2920704" name="afb4594eadd7bcdbad90c68c8f2920704"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#afb4594eadd7bcdbad90c68c8f2920704">&#9670;&#160;</a></span>onMouseLeave()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void AestraUI::UIRoutingMap::onMouseLeave </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel override">override</span><span class="mlabel virtual">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Reimplemented from <a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html">AestraUI::NUIComponent</a>.</p>
+
+<p class="definition">Definition at line <a class="el" href="../../df/db7/UIRoutingMap_8cpp_source.html#l00539">539</a> of file <a class="el" href="../../df/db7/UIRoutingMap_8cpp_source.html">UIRoutingMap.cpp</a>.</p>
 
 </div>
 </div>
@@ -477,7 +672,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Reimplemented from <a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html">AestraUI::NUIComponent</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../d8/dc3/UIRoutingMapDraw_8cpp_source.html#l00094">94</a> of file <a class="el" href="../../d8/dc3/UIRoutingMapDraw_8cpp_source.html">UIRoutingMapDraw.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d8/dc3/UIRoutingMapDraw_8cpp_source.html#l00088">88</a> of file <a class="el" href="../../d8/dc3/UIRoutingMapDraw_8cpp_source.html">UIRoutingMapDraw.cpp</a>.</p>
 
 </div>
 </div>
@@ -510,7 +705,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Reimplemented from <a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html">AestraUI::NUIComponent</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../df/db7/UIRoutingMap_8cpp_source.html#l00298">298</a> of file <a class="el" href="../../df/db7/UIRoutingMap_8cpp_source.html">UIRoutingMap.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/db7/UIRoutingMap_8cpp_source.html#l00380">380</a> of file <a class="el" href="../../df/db7/UIRoutingMap_8cpp_source.html">UIRoutingMap.cpp</a>.</p>
 
 </div>
 </div>
@@ -541,9 +736,9 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Reimplemented from <a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a4685e1bd30fd0f50650effa1ac46b41c">AestraUI::NUIComponent</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../db/dfb/UIRoutingMap_8h_source.html#l00037">37</a> of file <a class="el" href="../../db/dfb/UIRoutingMap_8h_source.html">UIRoutingMap.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../db/dfb/UIRoutingMap_8h_source.html#l00049">49</a> of file <a class="el" href="../../db/dfb/UIRoutingMap_8h_source.html">UIRoutingMap.h</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d6/dbb/NUIComponent_8cpp_source.html#l00645">AestraUI::NUIComponent::onThemeChanged()</a>.</p>
+<p class="reference">References <a class="el" href="../../d6/dbb/NUIComponent_8cpp_source.html#l00742">AestraUI::NUIComponent::onThemeChanged()</a>.</p>
 <div id="dynsection-2" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-2-summary" class="dynsummary" style="display:block;">
 </div>
@@ -578,7 +773,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Reimplemented from <a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html">AestraUI::NUIComponent</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../df/db7/UIRoutingMap_8cpp_source.html#l00194">194</a> of file <a class="el" href="../../df/db7/UIRoutingMap_8cpp_source.html">UIRoutingMap.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/db7/UIRoutingMap_8cpp_source.html#l00248">248</a> of file <a class="el" href="../../df/db7/UIRoutingMap_8cpp_source.html">UIRoutingMap.cpp</a>.</p>
 
 </div>
 </div>
@@ -599,9 +794,34 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Refresh live state (mute/solo/levels) from the bound view model. Cheap; call per frame. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../df/db7/UIRoutingMap_8cpp_source.html#l00224">224</a> of file <a class="el" href="../../df/db7/UIRoutingMap_8cpp_source.html">UIRoutingMap.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/db7/UIRoutingMap_8cpp_source.html#l00282">282</a> of file <a class="el" href="../../df/db7/UIRoutingMap_8cpp_source.html">UIRoutingMap.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00051">Aestra::ChannelViewModel::muted</a>, <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00083">Aestra::ChannelViewModel::smoothedPeakL</a>, <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00084">Aestra::ChannelViewModel::smoothedPeakR</a>, and <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00052">Aestra::ChannelViewModel::soloed</a>.</p>
+<p class="reference">References <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00053">Aestra::ChannelViewModel::muted</a>, <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00086">Aestra::ChannelViewModel::smoothedPeakL</a>, <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00087">Aestra::ChannelViewModel::smoothedPeakR</a>, and <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00054">Aestra::ChannelViewModel::soloed</a>.</p>
+
+</div>
+</div>
+<a id="aa9be776a4ec03b798afaa92ef88f8fa6" name="aa9be776a4ec03b798afaa92ef88f8fa6"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aa9be776a4ec03b798afaa92ef88f8fa6">&#9670;&#160;</a></span>sendLevelRect()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="../../dc/dd9/structNUIRect.html">NUIRect</a> AestraUI::UIRoutingMap::sendLevelRect </td>
+          <td>(</td>
+          <td class="paramtype">uint32_t</td>          <td class="paramname"><span class="paramname"><em>channelId</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">uint64_t</td>          <td class="paramname"><span class="paramname"><em>sendId</em></span>&#160;) const</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>The level written beside a send's wire while its channel is picked (empty when not shown). Works like the gain. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../df/db7/UIRoutingMap_8cpp_source.html#l00690">690</a> of file <a class="el" href="../../df/db7/UIRoutingMap_8cpp_source.html">UIRoutingMap.cpp</a>.</p>
 
 </div>
 </div>
@@ -630,7 +850,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Callback fired when an output is dropped with Alt (send) or Shift (sidechain). Args: (source, target, sidechain). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../db/dfb/UIRoutingMap_8h_source.html#l00070">70</a> of file <a class="el" href="../../db/dfb/UIRoutingMap_8h_source.html">UIRoutingMap.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../db/dfb/UIRoutingMap_8h_source.html#l00083">83</a> of file <a class="el" href="../../db/dfb/UIRoutingMap_8h_source.html">UIRoutingMap.h</a>.</p>
 
 </div>
 </div>
@@ -659,7 +879,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Callback fired by the close button and Escape. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../db/dfb/UIRoutingMap_8h_source.html#l00064">64</a> of file <a class="el" href="../../db/dfb/UIRoutingMap_8h_source.html">UIRoutingMap.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../db/dfb/UIRoutingMap_8h_source.html#l00077">77</a> of file <a class="el" href="../../db/dfb/UIRoutingMap_8h_source.html">UIRoutingMap.h</a>.</p>
 
 </div>
 </div>
@@ -688,7 +908,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Callback fired when a send level is set from a menu. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../db/dfb/UIRoutingMap_8h_source.html#l00082">82</a> of file <a class="el" href="../../db/dfb/UIRoutingMap_8h_source.html">UIRoutingMap.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../db/dfb/UIRoutingMap_8h_source.html#l00095">95</a> of file <a class="el" href="../../db/dfb/UIRoutingMap_8h_source.html">UIRoutingMap.h</a>.</p>
 
 </div>
 </div>
@@ -717,7 +937,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Callback fired from a node's menu to toggle mute. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../db/dfb/UIRoutingMap_8h_source.html#l00073">73</a> of file <a class="el" href="../../db/dfb/UIRoutingMap_8h_source.html">UIRoutingMap.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../db/dfb/UIRoutingMap_8h_source.html#l00086">86</a> of file <a class="el" href="../../db/dfb/UIRoutingMap_8h_source.html">UIRoutingMap.h</a>.</p>
 
 </div>
 </div>
@@ -746,7 +966,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Callback fired when a node is clicked (track selection). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../db/dfb/UIRoutingMap_8h_source.html#l00061">61</a> of file <a class="el" href="../../db/dfb/UIRoutingMap_8h_source.html">UIRoutingMap.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../db/dfb/UIRoutingMap_8h_source.html#l00074">74</a> of file <a class="el" href="../../db/dfb/UIRoutingMap_8h_source.html">UIRoutingMap.h</a>.</p>
 
 </div>
 </div>
@@ -775,7 +995,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Callback fired on shift-click of a node to toggle solo. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../db/dfb/UIRoutingMap_8h_source.html#l00076">76</a> of file <a class="el" href="../../db/dfb/UIRoutingMap_8h_source.html">UIRoutingMap.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../db/dfb/UIRoutingMap_8h_source.html#l00089">89</a> of file <a class="el" href="../../db/dfb/UIRoutingMap_8h_source.html">UIRoutingMap.h</a>.</p>
 
 </div>
 </div>
@@ -804,7 +1024,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Callback fired when a send is deleted (wire or send-row menu). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../db/dfb/UIRoutingMap_8h_source.html#l00079">79</a> of file <a class="el" href="../../db/dfb/UIRoutingMap_8h_source.html">UIRoutingMap.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../db/dfb/UIRoutingMap_8h_source.html#l00092">92</a> of file <a class="el" href="../../db/dfb/UIRoutingMap_8h_source.html">UIRoutingMap.h</a>.</p>
 
 </div>
 </div>
@@ -833,7 +1053,65 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Callback fired when an output is dropped on another channel or the Master rail. Args: (source, target). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../db/dfb/UIRoutingMap_8h_source.html#l00067">67</a> of file <a class="el" href="../../db/dfb/UIRoutingMap_8h_source.html">UIRoutingMap.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../db/dfb/UIRoutingMap_8h_source.html#l00080">80</a> of file <a class="el" href="../../db/dfb/UIRoutingMap_8h_source.html">UIRoutingMap.h</a>.</p>
+
+</div>
+</div>
+<a id="a0185a91791251d90255d3c9e6073b901" name="a0185a91791251d90255d3c9e6073b901"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a0185a91791251d90255d3c9e6073b901">&#9670;&#160;</a></span>setOnRetargetSend()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void AestraUI::UIRoutingMap::setOnRetargetSend </td>
+          <td>(</td>
+          <td class="paramtype">std::function&lt; void(uint32_t channelId, uint64_t sendId, uint32_t targetId)&gt;</td>          <td class="paramname"><span class="paramname"><em>cb</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Callback fired when a send's wire is dropped on another channel. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../db/dfb/UIRoutingMap_8h_source.html#l00100">100</a> of file <a class="el" href="../../db/dfb/UIRoutingMap_8h_source.html">UIRoutingMap.h</a>.</p>
+
+</div>
+</div>
+<a id="a0b320914bd2ef490cba2448c75a40509" name="a0b320914bd2ef490cba2448c75a40509"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a0b320914bd2ef490cba2448c75a40509">&#9670;&#160;</a></span>setPlatformBridge()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void AestraUI::UIRoutingMap::setPlatformBridge </td>
+          <td>(</td>
+          <td class="paramtype"><a class="el" href="../../d2/d9e/classAestraUI_1_1NUIPlatformBridge.html">NUIPlatformBridge</a> *</td>          <td class="paramname"><span class="paramname"><em>bridge</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>For the open and closed hand over the graph. Null: no cursor changes. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../db/dfb/UIRoutingMap_8h_source.html#l00105">105</a> of file <a class="el" href="../../db/dfb/UIRoutingMap_8h_source.html">UIRoutingMap.h</a>.</p>
 
 </div>
 </div>
@@ -854,7 +1132,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Draw every channel ("All tracks") instead of custom routes only. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../df/db7/UIRoutingMap_8cpp_source.html#l00068">68</a> of file <a class="el" href="../../df/db7/UIRoutingMap_8cpp_source.html">UIRoutingMap.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/db7/UIRoutingMap_8cpp_source.html#l00081">81</a> of file <a class="el" href="../../df/db7/UIRoutingMap_8cpp_source.html">UIRoutingMap.cpp</a>.</p>
 
 </div>
 </div>
@@ -873,7 +1151,7 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../df/db7/UIRoutingMap_8cpp_source.html#l00060">60</a> of file <a class="el" href="../../df/db7/UIRoutingMap_8cpp_source.html">UIRoutingMap.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/db7/UIRoutingMap_8cpp_source.html#l00073">73</a> of file <a class="el" href="../../df/db7/UIRoutingMap_8cpp_source.html">UIRoutingMap.cpp</a>.</p>
 
 </div>
 </div>
@@ -900,7 +1178,82 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../db/dfb/UIRoutingMap_8h_source.html#l00058">58</a> of file <a class="el" href="../../db/dfb/UIRoutingMap_8h_source.html">UIRoutingMap.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../db/dfb/UIRoutingMap_8h_source.html#l00071">71</a> of file <a class="el" href="../../db/dfb/UIRoutingMap_8h_source.html">UIRoutingMap.h</a>.</p>
+
+</div>
+</div>
+<a id="a84500578cd754b2089ab66372f93194d" name="a84500578cd754b2089ab66372f93194d"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a84500578cd754b2089ab66372f93194d">&#9670;&#160;</a></span>tidyUp()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">void AestraUI::UIRoutingMap::tidyUp </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Every box back to the automatic layout, and the view fitted to it. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../df/db7/UIRoutingMap_8cpp_source.html#l00487">487</a> of file <a class="el" href="../../df/db7/UIRoutingMap_8cpp_source.html">UIRoutingMap.cpp</a>.</p>
+
+</div>
+</div>
+<a id="a57848e22ff8b578c84ea5761ee155362" name="a57848e22ff8b578c84ea5761ee155362"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a57848e22ff8b578c84ea5761ee155362">&#9670;&#160;</a></span>wantsKeyFirst()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool AestraUI::UIRoutingMap::wantsKeyFirst </td>
+          <td>(</td>
+          <td class="paramtype">bool</td>          <td class="paramname"><span class="paramname"><em>escape</em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Escape while something is held, and every key while the search is open, are the map's before the app's. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../db/dfb/UIRoutingMap_8h_source.html#l00119">119</a> of file <a class="el" href="../../db/dfb/UIRoutingMap_8h_source.html">UIRoutingMap.h</a>.</p>
+
+</div>
+</div>
+<a id="aa84f7b55253769b88281ffe927661d7d" name="aa84f7b55253769b88281ffe927661d7d"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aa84f7b55253769b88281ffe927661d7d">&#9670;&#160;</a></span>wireMiddle()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">std::optional&lt; <a class="el" href="../../d5/d6f/structNUIPoint.html">NUIPoint</a> &gt; AestraUI::UIRoutingMap::wireMiddle </td>
+          <td>(</td>
+          <td class="paramtype">uint32_t</td>          <td class="paramname"><span class="paramname"><em>source</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">uint32_t</td>          <td class="paramname"><span class="paramname"><em>target</em></span>&#160;) const</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>A point on the wire between two channels (<code class="param">target</code> 0 = Master), or nullopt when there is none. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../df/db7/UIRoutingMap_8cpp_source.html#l00406">406</a> of file <a class="el" href="../../df/db7/UIRoutingMap_8cpp_source.html">UIRoutingMap.cpp</a>.</p>
 
 </div>
 </div>

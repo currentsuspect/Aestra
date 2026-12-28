@@ -1,0 +1,7 @@
+<map id="Aestra::Albums::newId" name="Aestra::Albums::newId">
+<area shape="rect" id="Node000001" title="A new id for an album or a song: 16 hex characters." alt="" coords="260,32,427,60"/>
+<area shape="rect" id="Node000002" href="$db/de6/namespaceAestra_1_1Albums.html#adbd7e41e5990f3c0df029bc7fc4b29a1" title="A new song at the end of the album, with its own id." alt="" coords="15,5,202,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="242,35,202,32,202,27,247,34"/>
+<area shape="rect" id="Node000003" href="$db/de6/namespaceAestra_1_1Albums.html#a54fa5f3ebb4c643c2cd386670518254a" title="A new album, not yet saved: its id, name and kind set." alt="" coords="5,57,212,85"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="242,57,212,63,212,57,247,56"/>
+</map>

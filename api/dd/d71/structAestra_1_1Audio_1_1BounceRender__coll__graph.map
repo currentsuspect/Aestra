@@ -1,0 +1,42 @@
+<map id="Aestra::Audio::BounceRender" name="Aestra::Audio::BounceRender">
+<area shape="rect" id="Node000001" title="The rendered audio and the tail the apply step needs." alt="" coords="1508,89,1719,117"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="1272,5,1321,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="1336,22,1406,33,1485,51,1582,89,1577,89,1484,56,1405,38,1337,27"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="1253,57,1339,85"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="1355,74,1511,92,1505,93,1355,80"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="943,49,1082,94"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="1097,69,1255,71,1250,72,1097,74"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="1198,109,1394,154"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="1409,131,1484,127,1557,117,1551,118,1485,132,1410,136"/>
+<area shape="rect" id="Node000006" href="$d0/d3e/structAestra_1_1Audio_1_1AudioBufferData.html" title="Audio buffer data for clip sources." alt="" coords="901,285,1124,313"/>
+<area shape="poly" id="edge5_Node000005_Node000006" title=" " alt="" coords="1040,273,1109,219,1152,190,1197,163,1221,155,1226,153,1199,168,1155,194,1112,224,1043,278"/>
+<area shape="rect" id="Node000007" title=" " alt="" coords="501,227,651,254"/>
+<area shape="poly" id="edge6_Node000006_Node000007" title=" " alt="" coords="666,245,877,270,947,285,942,285,876,275,666,251"/>
+<area shape="rect" id="Node000008" title=" " alt="" coords="200,171,250,198"/>
+<area shape="poly" id="edge7_Node000007_Node000008" title=" " alt="" coords="265,187,470,217,509,225,504,227,469,222,266,192"/>
+<area shape="rect" id="Node000009" title=" " alt="" coords="161,256,289,284"/>
+<area shape="poly" id="edge8_Node000007_Node000009" title=" " alt="" coords="304,261,503,245,499,248,305,266"/>
+<area shape="rect" id="Node000011" title=" " alt="" coords="493,285,659,313"/>
+<area shape="poly" id="edge12_Node000011_Node000009" title=" " alt="" coords="288,285,313,290,406,298,496,301,490,302,406,303,313,295,289,290"/>
+<area shape="rect" id="Node000013" title=" " alt="" coords="493,341,659,369"/>
+<area shape="poly" id="edge15_Node000013_Node000009" title=" " alt="" coords="252,291,281,313,314,330,359,343,405,351,496,358,491,359,405,356,358,348,312,335,279,317,252,297"/>
+<area shape="rect" id="Node000010" title=" " alt="" coords="5,200,44,228"/>
+<area shape="poly" id="edge9_Node000009_Node000010" title=" " alt="" coords="58,221,175,254,171,257,59,226"/>
+<area shape="rect" id="Node000018" title=" " alt="" coords="313,117,469,145"/>
+<area shape="poly" id="edge20_Node000018_Node000010" title=" " alt="" coords="56,198,67,193,112,172,160,157,238,142,315,134,310,137,239,147,161,162,114,177,69,198,60,201"/>
+<area shape="poly" id="edge10_Node000006_Node000011" title=" " alt="" coords="674,297,903,299,898,300,674,302"/>
+<area shape="rect" id="Node000012" title=" " alt="" coords="192,395,258,422"/>
+<area shape="poly" id="edge11_Node000011_Node000012" title=" " alt="" coords="273,415,319,420,370,419,421,409,446,399,468,386,477,374,480,360,482,344,491,328,516,315,521,312,495,332,487,346,485,361,482,376,471,390,448,404,423,414,370,424,318,425,274,421"/>
+<area shape="poly" id="edge13_Node000006_Node000013" title=" " alt="" coords="674,348,772,340,876,327,953,314,958,313,877,332,773,345,675,353"/>
+<area shape="rect" id="Node000014" title=" " alt="" coords="192,451,258,478"/>
+<area shape="poly" id="edge14_Node000013_Node000014" title=" " alt="" coords="274,474,319,481,370,482,422,474,446,465,468,452,478,437,480,421,481,403,491,384,515,371,520,369,495,388,486,404,485,421,483,439,471,455,448,469,423,479,370,488,318,486,273,479"/>
+<area shape="rect" id="Node000015" title=" " alt="" coords="540,397,612,425"/>
+<area shape="poly" id="edge16_Node000006_Node000015" title=" " alt="" coords="627,410,743,404,810,395,876,378,909,364,941,346,991,314,996,313,944,350,912,368,878,383,811,400,743,410,627,415"/>
+<area shape="rect" id="Node000016" title=" " alt="" coords="539,476,613,504"/>
+<area shape="poly" id="edge17_Node000006_Node000016" title=" " alt="" coords="629,494,683,498,746,496,813,485,845,475,875,461,899,447,920,428,957,386,985,345,1002,315,1007,312,989,347,961,390,924,432,902,451,878,466,847,480,814,490,747,501,683,503,629,500"/>
+<area shape="rect" id="Node000017" title=" " alt="" coords="539,173,613,201"/>
+<area shape="poly" id="edge18_Node000006_Node000017" title=" " alt="" coords="628,183,744,190,812,200,878,217,912,231,944,248,995,285,990,284,941,253,909,236,876,222,811,205,744,195,629,189"/>
+<area shape="poly" id="edge19_Node000005_Node000018" title=" " alt="" coords="485,129,1199,129,1196,133,485,134"/>
+<area shape="rect" id="Node000019" title=" " alt="" coords="1264,177,1329,205"/>
+<area shape="poly" id="edge21_Node000001_Node000019" title=" " alt="" coords="1344,186,1411,178,1484,162,1540,139,1585,119,1590,117,1542,144,1485,167,1412,183,1345,191"/>
+</map>

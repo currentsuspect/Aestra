@@ -1,0 +1,12 @@
+<map id="AestraUI::EditorKit::drawLegend" name="AestraUI::EditorKit::drawLegend">
+<area shape="rect" id="Node000001" title="The names of a picture&#39;s colours, ending at rightX." alt="" coords="5,75,147,119"/>
+<area shape="rect" id="Node000002" href="$d8/d10/namespaceAestraUI_1_1EditorKit.html#a0212f768d35454c7a0affa2db9c05b71" title="Left&#45;aligned text, vertically centred on centreY." alt="" coords="208,15,350,59"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="146,74,196,61,191,64,148,79"/>
+<area shape="rect" id="Node000004" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#abe394d6a3fb11601766324bcd8793ac3" title="Measure text dimensions." alt="" coords="411,75,579,119"/>
+<area shape="poly" id="edge5_Node000001_Node000004" title=" " alt="" coords="147,94,397,94,395,100,147,100"/>
+<area shape="rect" id="Node000005" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#a6ac3309ac29927b53f81c6150fc44d6e" title="Draw a filled circle." alt="" coords="195,135,363,179"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="147,115,189,129,184,130,147,120"/>
+<area shape="rect" id="Node000003" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#aa89fb8461f9b876452eee397232544bf" title="Draw text centered within a rectangle." alt="" coords="411,5,579,50"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="350,31,398,31,393,33,351,37"/>
+<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="350,54,400,70,395,70,350,59"/>
+</map>

@@ -1,0 +1,17 @@
+<map id="Aestra::Audio::JournalManager::Config" name="Aestra::Audio::JournalManager::Config">
+<area shape="rect" id="Node000001" title=" " alt="" coords="553,164,772,209"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="216,5,364,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="379,31,455,45,494,57,531,72,564,92,595,115,644,164,639,163,592,119,561,96,528,77,492,62,453,51,380,37"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="246,74,333,102"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="348,92,435,105,530,128,617,163,612,164,529,133,434,111,349,97"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="5,65,144,110"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="159,85,248,86,244,89,160,90"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="193,125,386,170"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="402,157,555,174,550,176,402,162"/>
+<area shape="rect" id="Node000006" title=" " alt="" coords="238,211,341,239"/>
+<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="357,227,439,228,529,222,597,209,592,210,530,227,440,234,357,232"/>
+<area shape="rect" id="Node000007" title=" " alt="" coords="260,290,319,318"/>
+<area shape="poly" id="edge6_Node000001_Node000007" title=" " alt="" coords="335,305,426,303,478,296,528,282,560,267,590,247,636,210,641,208,593,252,563,271,530,287,479,301,426,308,335,310"/>
+<area shape="rect" id="Node000008" title=" " alt="" coords="265,346,314,374"/>
+<area shape="poly" id="edge7_Node000001_Node000008" title=" " alt="" coords="330,362,373,364,424,362,478,353,528,334,567,307,601,273,628,238,647,210,651,207,632,241,605,277,571,311,531,339,479,358,425,367,373,369,330,367"/>
+</map>

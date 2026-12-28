@@ -1,0 +1,30 @@
+<map id="Aestra::Audio::PluginStatePreCapture" name="Aestra::Audio::PluginStatePreCapture">
+<area shape="rect" id="Node000001" title=" " alt="" coords="1148,216,1338,261"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="834,77,1035,122"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="1001,126,1194,215,1188,215,1000,131"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="521,5,698,50"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="713,48,837,77,832,78,713,53"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="161,35,317,63"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="332,41,523,31,519,34,333,46"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="5,126,44,154"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="53,115,67,107,126,80,186,61,182,65,128,85,69,111,57,118"/>
+<area shape="rect" id="Node000006" title=" " alt="" coords="175,126,303,154"/>
+<area shape="poly" id="edge6_Node000006_Node000005" title=" " alt="" coords="59,137,176,138,173,142,60,142"/>
+<area shape="rect" id="Node000012" title=" " alt="" coords="163,243,315,287"/>
+<area shape="poly" id="edge15_Node000012_Node000005" title=" " alt="" coords="56,160,69,168,162,224,193,242,188,243,159,229,66,172,57,165"/>
+<area shape="poly" id="edge5_Node000002_Node000006" title=" " alt="" coords="314,120,341,116,474,103,608,97,836,97,831,98,608,102,474,109,341,121,315,125"/>
+<area shape="rect" id="Node000010" title=" " alt="" coords="527,147,692,175"/>
+<area shape="poly" id="edge12_Node000010_Node000006" title=" " alt="" coords="318,142,529,155,524,158,319,147"/>
+<area shape="rect" id="Node000007" title=" " alt="" coords="897,302,972,330"/>
+<area shape="poly" id="edge7_Node000001_Node000007" title=" " alt="" coords="987,300,1123,266,1150,262,1155,261,1124,271,987,306"/>
+<area shape="rect" id="Node000008" title=" " alt="" coords="851,199,1018,278"/>
+<area shape="poly" id="edge8_Node000001_Node000008" title=" " alt="" coords="1034,236,1150,238,1145,238,1034,241"/>
+<area shape="rect" id="Node000009" href="$de/d54/classAestra_1_1Audio_1_1IPluginInstance.html" title="Abstract plugin instance interface." alt="" coords="502,316,717,344"/>
+<area shape="poly" id="edge9_Node000008_Node000009" title=" " alt="" coords="733,330,772,323,809,310,821,300,833,288,850,279,855,277,836,292,825,304,812,315,773,328,733,335"/>
+<area shape="poly" id="edge10_Node000008_Node000010" title=" " alt="" coords="686,176,853,218,848,219,686,182"/>
+<area shape="rect" id="Node000011" title=" " alt="" coords="206,187,272,215"/>
+<area shape="poly" id="edge11_Node000010_Node000011" title=" " alt="" coords="287,196,376,190,478,181,534,175,529,176,478,186,377,196,288,201"/>
+<area shape="poly" id="edge13_Node000008_Node000012" title=" " alt="" coords="330,262,509,260,717,253,853,246,848,247,718,259,509,266,330,268"/>
+<area shape="rect" id="Node000013" title=" " alt="" coords="5,251,44,279"/>
+<area shape="poly" id="edge14_Node000012_Node000013" title=" " alt="" coords="59,262,164,263,161,267,60,268"/>
+</map>

@@ -107,6 +107,8 @@ Public Member Functions</h2></td></tr>
 <tr class="memdesc:a90cafa365727cf4f988663b23e8c7518"><td class="mdescLeft">&#160;</td><td class="mdescRight">Which display slot a drop at <code class="param">y</code> (relative to the rack's start) lands before: the number of rows whose middle is above it.  <br /></td></tr>
 <tr class="memitem:acbeceee3d6a235bb4b40cdc42e06ad32" id="r_acbeceee3d6a235bb4b40cdc42e06ad32"><td class="memItemLeft" align="right" valign="top">Audio::UnitGroup&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#acbeceee3d6a235bb4b40cdc42e06ad32">groupAtY</a> (float y) const</td></tr>
 <tr class="memdesc:acbeceee3d6a235bb4b40cdc42e06ad32"><td class="mdescLeft">&#160;</td><td class="mdescRight">The group a drop at <code class="param">y</code> (relative to the rack's start) lands in: the group of the last header above it, so dragging a row under another group's header moves it into that group (#1400).  <br /></td></tr>
+<tr class="memitem:addc3ac73d6e285b48435ea8c2a46427c" id="r_addc3ac73d6e285b48435ea8c2a46427c"><td class="memItemLeft" align="right" valign="top">float&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#addc3ac73d6e285b48435ea8c2a46427c">dropLineY</a> (float y) const</td></tr>
+<tr class="memdesc:addc3ac73d6e285b48435ea8c2a46427c"><td class="mdescLeft">&#160;</td><td class="mdescRight">Where the line for a drop at <code class="param">y</code> is drawn (relative to the rack's start): in the gap before the row it lands before, or under the last row of the group it joins when it lands at that group's end.  <br /></td></tr>
 <tr class="memitem:affaf0f31eb9f26cc875a9db72d1194bc" id="r_affaf0f31eb9f26cc875a9db72d1194bc"><td class="memItemLeft" align="right" valign="top">size_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#affaf0f31eb9f26cc875a9db72d1194bc">insertIndexForSlot</a> (size_t slot, size_t rowCount) const</td></tr>
 <tr class="memdesc:affaf0f31eb9f26cc875a9db72d1194bc"><td class="mdescLeft">&#160;</td><td class="mdescRight">The unit-order index a drop at display slot <code class="param">slot</code> inserts before (the row count when it is the end).  <br /></td></tr>
 </table><table class="memberdecls">
@@ -166,6 +168,43 @@ Static Public Attributes</h2></td></tr>
 <p><code class="param">extras:</code> height an open row adds under itself (parallel to <code class="param">groups</code>; empty or 0 = closed). </p>
 
 <p class="definition">Definition at line <a class="el" href="../../de/d80/ArsenalRackLayout_8h_source.html#l00050">50</a> of file <a class="el" href="../../de/d80/ArsenalRackLayout_8h_source.html">ArsenalRackLayout.h</a>.</p>
+
+</div>
+</div>
+<a id="addc3ac73d6e285b48435ea8c2a46427c" name="addc3ac73d6e285b48435ea8c2a46427c"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#addc3ac73d6e285b48435ea8c2a46427c">&#9670;&#160;</a></span>dropLineY()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">float Aestra::ArsenalRackLayout::dropLineY </td>
+          <td>(</td>
+          <td class="paramtype">float</td>          <td class="paramname"><span class="paramname"><em>y</em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Where the line for a drop at <code class="param">y</code> is drawn (relative to the rack's start): in the gap before the row it lands before, or under the last row of the group it joins when it lands at that group's end. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../de/d80/ArsenalRackLayout_8h_source.html#l00133">133</a> of file <a class="el" href="../../de/d80/ArsenalRackLayout_8h_source.html">ArsenalRackLayout.h</a>.</p>
+
+<p class="reference">References <a class="el" href="../../de/d80/ArsenalRackLayout_8h_source.html#l00122">groupAtY()</a>.</p>
+<div id="dynsection-1" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-1-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-1-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../dd/d46/structAestra_1_1ArsenalRackLayout_addc3ac73d6e285b48435ea8c2a46427c_cgraph.svg" width="452" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
 
 </div>
 </div>
@@ -266,6 +305,14 @@ Static Public Attributes</h2></td></tr>
 
 <p class="definition">Definition at line <a class="el" href="../../de/d80/ArsenalRackLayout_8h_source.html#l00122">122</a> of file <a class="el" href="../../de/d80/ArsenalRackLayout_8h_source.html">ArsenalRackLayout.h</a>.</p>
 
+<p class="reference">Referenced by <a class="el" href="../../de/d80/ArsenalRackLayout_8h_source.html#l00133">dropLineY()</a>.</p>
+<div id="dynsection-2" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-2-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-2-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../dd/d46/structAestra_1_1ArsenalRackLayout_acbeceee3d6a235bb4b40cdc42e06ad32_icgraph.svg" width="452" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
+
 </div>
 </div>
 <a id="a09e43464436ed3c59162e52cfa7b816e" name="a09e43464436ed3c59162e52cfa7b816e"></a>
@@ -324,7 +371,7 @@ Static Public Attributes</h2></td></tr>
 
 <p>The unit-order index a drop at display slot <code class="param">slot</code> inserts before (the row count when it is the end). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../de/d80/ArsenalRackLayout_8h_source.html#l00132">132</a> of file <a class="el" href="../../de/d80/ArsenalRackLayout_8h_source.html">ArsenalRackLayout.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../de/d80/ArsenalRackLayout_8h_source.html#l00145">145</a> of file <a class="el" href="../../de/d80/ArsenalRackLayout_8h_source.html">ArsenalRackLayout.h</a>.</p>
 
 <p class="reference">References <a class="el" href="../../de/d80/ArsenalRackLayout_8h_source.html#l00036">displayOrder</a>.</p>
 
@@ -392,7 +439,7 @@ Static Public Attributes</h2></td></tr>
 
 <p class="definition">Definition at line <a class="el" href="../../de/d80/ArsenalRackLayout_8h_source.html#l00036">36</a> of file <a class="el" href="../../de/d80/ArsenalRackLayout_8h_source.html">ArsenalRackLayout.h</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../de/d80/ArsenalRackLayout_8h_source.html#l00132">insertIndexForSlot()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../de/d80/ArsenalRackLayout_8h_source.html#l00145">insertIndexForSlot()</a>.</p>
 
 </div>
 </div>

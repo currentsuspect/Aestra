@@ -1,0 +1,5 @@
+<map id="AestraUI::IDropTarget::onDropAnother" name="AestraUI::IDropTarget::onDropAnother">
+<area shape="rect" id="Node000001" title="The next file of a drop of several, whose first landed at position (index counts from 1)." alt="" coords="282,5,442,50"/>
+<area shape="rect" id="Node000002" href="$da/d35/classAestraUI_1_1NUIDragDropManager.html#ad6d1d8e3c2d4f2e71e9ea6214cdc9413" title="Files let go over the window by another program: no drag to follow, only where they landed." alt="" coords="5,5,234,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="264,28,234,30,234,25,269,28"/>
+</map>

@@ -131,6 +131,7 @@ Public Member Functions</h2></td></tr>
 <tr class="memdesc:adba0fcfee97479f3ecedc2a209b69bdf"><td class="mdescLeft">&#160;</td><td class="mdescRight">Open the mixer-routing menu for this unit at a screen position.  <br /></td></tr>
 <tr class="memitem:a834aa18ceb45757fa37756c95a995406" id="r_a834aa18ceb45757fa37756c95a995406"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a834aa18ceb45757fa37756c95a995406">routeToFirstFreeMixerChannel</a> ()</td></tr>
 <tr class="memdesc:a834aa18ceb45757fa37756c95a995406"><td class="mdescLeft">&#160;</td><td class="mdescRight">Route this unit to the first unused mixer insert, creating one when needed.  <br /></td></tr>
+<tr class="memitem:a61ce245d9cdea341381a69ebe02fecc1" id="r_a61ce245d9cdea341381a69ebe02fecc1"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a61ce245d9cdea341381a69ebe02fecc1">showPluginStopped</a> ()</td></tr>
 <tr class="memitem:a9fadda28b51f2929d133a2326edfd2a5" id="r_a9fadda28b51f2929d133a2326edfd2a5"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a9fadda28b51f2929d133a2326edfd2a5">setOnDragStart</a> (std::function&lt; void(Aestra::Audio::UnitID)&gt; cb)</td></tr>
 <tr class="memitem:a27010232e58b7b03d41ed3ba9d354b14" id="r_a27010232e58b7b03d41ed3ba9d354b14"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a27010232e58b7b03d41ed3ba9d354b14">setOnDrop</a> (std::function&lt; void(Aestra::Audio::UnitID, int)&gt; cb)</td></tr>
 <tr class="memitem:a74ed27493fd012d8e6c14e8d0af33024" id="r_a74ed27493fd012d8e6c14e8d0af33024"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a74ed27493fd012d8e6c14e8d0af33024">setOnRequestColorPicker</a> (std::function&lt; void()&gt; cb)</td></tr>
@@ -143,12 +144,14 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:a11ac00154965a31831ab1b91af0375e7" id="r_a11ac00154965a31831ab1b91af0375e7"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a11ac00154965a31831ab1b91af0375e7">setOnPatternEdited</a> (std::function&lt; void(<a class="el" href="../../d0/dd3/structAestra_1_1Audio_1_1PatternID.html">Aestra::Audio::PatternID</a>)&gt; cb)</td></tr>
 <tr class="memitem:a7b826831faaf852b20a29019d0e48131" id="r_a7b826831faaf852b20a29019d0e48131"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a7b826831faaf852b20a29019d0e48131">setOnStepGestureEnd</a> (std::function&lt; void(Aestra::Audio::UnitID)&gt; cb)</td></tr>
 <tr class="memdesc:a7b826831faaf852b20a29019d0e48131"><td class="mdescLeft">&#160;</td><td class="mdescRight">Called when a press on the step grid is released (a pad was pressed and let go on this row).  <br /></td></tr>
+<tr class="memitem:af5674ccfba8032cc9dc25a69850f7327" id="r_af5674ccfba8032cc9dc25a69850f7327"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#af5674ccfba8032cc9dc25a69850f7327">setOnRestartPlugin</a> (std::function&lt; void(Aestra::Audio::UnitID)&gt; cb)</td></tr>
+<tr class="memdesc:af5674ccfba8032cc9dc25a69850f7327"><td class="mdescLeft">&#160;</td><td class="mdescRight">Called when "Restart" is pressed on a row whose plugin crashed.  <br /></td></tr>
 <tr class="memitem:a42f2ce011df261fca502c6d4eec7a995" id="r_a42f2ce011df261fca502c6d4eec7a995"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a42f2ce011df261fca502c6d4eec7a995">setOnOpenPatternEditor</a> (std::function&lt; void(<a class="el" href="../../d0/dd3/structAestra_1_1Audio_1_1PatternID.html">Aestra::Audio::PatternID</a>, Aestra::Audio::UnitID)&gt; cb)</td></tr>
 <tr class="memitem:ac1e7526e14f1af00d7baa122a38f99ef" id="r_ac1e7526e14f1af00d7baa122a38f99ef"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ac1e7526e14f1af00d7baa122a38f99ef">setOnRenameUnit</a> (std::function&lt; void(Aestra::Audio::UnitID, const std::string &amp;)&gt; cb)</td></tr>
 <tr class="memitem:a26c3051c28507667c3d3d67ad60323c3" id="r_a26c3051c28507667c3d3d67ad60323c3"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a26c3051c28507667c3d3d67ad60323c3">setOnDeleteUnit</a> (std::function&lt; void(Aestra::Audio::UnitID)&gt; cb)</td></tr>
 <tr class="memitem:a734ff218418f5b32975d155e197cf945" id="r_a734ff218418f5b32975d155e197cf945"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a734ff218418f5b32975d155e197cf945">setOnNotify</a> (std::function&lt; void(const std::string &amp;)&gt; cb)</td></tr>
 <tr class="memdesc:a734ff218418f5b32975d155e197cf945"><td class="mdescLeft">&#160;</td><td class="mdescRight">A short line to tell the user what an action just did ("Created Drum Bus with 3 sounds"): the app shows it as a toast.  <br /></td></tr>
-<tr class="memitem:aea9a0f505799b8706a15002ce237404c" id="r_aea9a0f505799b8706a15002ce237404c"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aea9a0f505799b8706a15002ce237404c">setOnDuplicateUnit</a> (std::function&lt; void(Aestra::Audio::UnitID)&gt; cb)</td></tr>
+<tr class="memitem:ac951176de2af7e408488fd9cb045fc0a" id="r_ac951176de2af7e408488fd9cb045fc0a"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ac951176de2af7e408488fd9cb045fc0a">setOnDuplicateUnit</a> (std::function&lt; void(Aestra::Audio::UnitID, bool withNotes)&gt; cb)</td></tr>
 <tr class="memitem:ad1140b7429ab1a23941b2c976caaf365" id="r_ad1140b7429ab1a23941b2c976caaf365"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ad1140b7429ab1a23941b2c976caaf365">setHasMultipleSelection</a> (std::function&lt; bool()&gt; cb)</td></tr>
 <tr class="memitem:a904af2db48b8622982ef1daa5b5a95df" id="r_a904af2db48b8622982ef1daa5b5a95df"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a904af2db48b8622982ef1daa5b5a95df">setGetSelectedUnitIds</a> (std::function&lt; std::vector&lt; Aestra::Audio::UnitID &gt;()&gt; cb)</td></tr>
 <tr class="memitem:ae7f0bcf7dade0c01dd699870de402285" id="r_ae7f0bcf7dade0c01dd699870de402285"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ae7f0bcf7dade0c01dd699870de402285">setOnMoveSelectedToGroup</a> (std::function&lt; void(Aestra::Audio::UnitID, Aestra::Audio::UnitGroup)&gt; cb)</td></tr>
@@ -191,6 +194,10 @@ Public Member Functions</h2></td></tr>
 <tr class="memdesc:a113865c8355d06f1c43555df67a6724b"><td class="mdescLeft">&#160;</td><td class="mdescRight">Set the selected step indices for this row.  <br /></td></tr>
 <tr class="memitem:aeaa66b2310787805c65a04fcea4982d2" id="r_aeaa66b2310787805c65a04fcea4982d2"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aeaa66b2310787805c65a04fcea4982d2">setOnStepSelectionChanged</a> (std::function&lt; void(Aestra::Audio::UnitID, const std::vector&lt; int &gt; &amp;)&gt; cb)</td></tr>
 <tr class="inherit_header pub_methods_classAestraUI_1_1NUIComponent"><td colspan="2" onclick="javascript:dynsection.toggleInherit('pub_methods_classAestraUI_1_1NUIComponent')"><span class="dynarrow"><span class="arrowhead closed"></span></span>Public Member Functions inherited from <a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html">AestraUI::NUIComponent</a></td></tr>
+<tr class="memitem:a14325a63766beb12ef93cf90a1533298 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a14325a63766beb12ef93cf90a1533298"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a14325a63766beb12ef93cf90a1533298">renderPopupOverlay</a> (<a class="el" href="../../db/d50/classNUIRenderer.html">NUIRenderer</a> &amp;renderer)</td></tr>
+<tr class="memdesc:a14325a63766beb12ef93cf90a1533298 inherit pub_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">Draw this component's open popup in the root overlay pass.  <br /></td></tr>
+<tr class="memitem:af5c514c4f128fca82d0273881fa49a29 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_af5c514c4f128fca82d0273881fa49a29"><td class="memItemLeft" align="right" valign="top">virtual <a class="el" href="../../dc/dd9/structNUIRect.html">NUIRect</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#af5c514c4f128fca82d0273881fa49a29">popupOverlayBounds</a> () const</td></tr>
+<tr class="memdesc:af5c514c4f128fca82d0273881fa49a29 inherit pub_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">Screen bounds of the open popup for root input routing; empty = the component's popup takes no priority input (or none is open).  <br /></td></tr>
 <tr class="memitem:a976977f15facb63ff80c487baefba4c4 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a976977f15facb63ff80c487baefba4c4"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a976977f15facb63ff80c487baefba4c4">onUpdate</a> (double deltaTime)</td></tr>
 <tr class="memitem:a0e07dceb5b1f716b527711a6e2d030e6 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a0e07dceb5b1f716b527711a6e2d030e6"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a0e07dceb5b1f716b527711a6e2d030e6">onFocusGained</a> ()</td></tr>
 <tr class="memitem:a98b029cb9cc8c6d727536eee102b515a inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a98b029cb9cc8c6d727536eee102b515a"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a98b029cb9cc8c6d727536eee102b515a">onFocusLost</a> ()</td></tr>
@@ -233,6 +240,8 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:a76d568c56929af5e9cdcc2c43bfe36e0 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a76d568c56929af5e9cdcc2c43bfe36e0"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a76d568c56929af5e9cdcc2c43bfe36e0">isHitTestVisible</a> () const</td></tr>
 <tr class="memitem:a7c3d3fa7e11af3bb803848e4e18382c1 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a7c3d3fa7e11af3bb803848e4e18382c1"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a7c3d3fa7e11af3bb803848e4e18382c1">setDropPassThrough</a> (bool passThrough)</td></tr>
 <tr class="memitem:a6adc8ea2f3d9b1514bc152e938a820a8 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a6adc8ea2f3d9b1514bc152e938a820a8"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a6adc8ea2f3d9b1514bc152e938a820a8">isDropPassThrough</a> () const</td></tr>
+<tr class="memitem:a767f68c8b09d187f980e835d480530a0 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a767f68c8b09d187f980e835d480530a0"><td class="memItemLeft" align="right" valign="top">virtual bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a767f68c8b09d187f980e835d480530a0">letsDropThroughAt</a> (const <a class="el" href="../../d5/d6f/structNUIPoint.html">NUIPoint</a> &amp;) const</td></tr>
+<tr class="memdesc:a767f68c8b09d187f980e835d480530a0 inherit pub_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">Whether a drop at <code class="param">position</code> goes to what is behind this. A panel showing only a part of itself says no there.  <br /></td></tr>
 <tr class="memitem:aafea3def5ff88c5327bd968901fa3499 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_aafea3def5ff88c5327bd968901fa3499"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#aafea3def5ff88c5327bd968901fa3499">setHovered</a> (bool hovered)</td></tr>
 <tr class="memitem:ac486721abeab2f7382ca16c677d91946 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_ac486721abeab2f7382ca16c677d91946"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#ac486721abeab2f7382ca16c677d91946">isHovered</a> () const</td></tr>
 <tr class="memitem:a7806b54a705431aef593d17880b2c0ec inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a7806b54a705431aef593d17880b2c0ec"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a7806b54a705431aef593d17880b2c0ec">setId</a> (const std::string &amp;id)</td></tr>
@@ -255,6 +264,17 @@ Public Member Functions</h2></td></tr>
 <tr class="memdesc:a4685e1bd30fd0f50650effa1ac46b41c inherit pub_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">Refresh cached theme state, then propagate the change to descendants.  <br /></td></tr>
 <tr class="memitem:a4dfebf2bb36a871ef2a71e683cc1b01a inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a4dfebf2bb36a871ef2a71e683cc1b01a"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a4dfebf2bb36a871ef2a71e683cc1b01a">setTooltip</a> (const std::string &amp;text)</td></tr>
 <tr class="memitem:a1d87d5d3062bbbbab05b21752e5c2f4d inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a1d87d5d3062bbbbab05b21752e5c2f4d"><td class="memItemLeft" align="right" valign="top">std::string&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a1d87d5d3062bbbbab05b21752e5c2f4d">getTooltip</a> () const</td></tr>
+<tr class="memitem:ae79b38e53546ce264114dd34446bed8d inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_ae79b38e53546ce264114dd34446bed8d"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#ae79b38e53546ce264114dd34446bed8d">hideHintsWithin</a> ()</td></tr>
+<tr class="memdesc:ae79b38e53546ce264114dd34446bed8d inherit pub_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">the hint on screen, if this control or anything inside it put it there  <br /></td></tr>
+<tr class="memitem:af952f5593bc52273da7382c49eec58b0 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_af952f5593bc52273da7382c49eec58b0"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#af952f5593bc52273da7382c49eec58b0">showHints</a> (const <a class="el" href="../../db/d1d/structAestraUI_1_1NUIMouseEvent.html">NUIMouseEvent</a> &amp;event, std::initializer_list&lt; <a class="el" href="../../d6/d2e/structAestraUI_1_1NUIComponent_1_1Hint.html">Hint</a> &gt; hints)</td></tr>
+<tr class="memdesc:af952f5593bc52273da7382c49eec58b0 inherit pub_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">For a component that draws several controls itself: call it with every mouse event.  <br /></td></tr>
+<tr class="memitem:a8a8c321940297f7740504e84d7fa1fa4 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a8a8c321940297f7740504e84d7fa1fa4"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a8a8c321940297f7740504e84d7fa1fa4">showHints</a> (const <a class="el" href="../../db/d1d/structAestraUI_1_1NUIMouseEvent.html">NUIMouseEvent</a> &amp;event, const std::vector&lt; <a class="el" href="../../d6/d2e/structAestraUI_1_1NUIComponent_1_1Hint.html">Hint</a> &gt; &amp;hints)</td></tr>
+<tr class="memitem:acddd3931b146073a386e5aaa16982672 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_acddd3931b146073a386e5aaa16982672"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#acddd3931b146073a386e5aaa16982672">showHints</a> (const <a class="el" href="../../db/d1d/structAestraUI_1_1NUIMouseEvent.html">NUIMouseEvent</a> &amp;event, const <a class="el" href="../../d6/d2e/structAestraUI_1_1NUIComponent_1_1Hint.html">Hint</a> *hints, size_t count)</td></tr>
+<tr class="inherit_header pub_methods_classAestraUI_1_1IDropTarget"><td colspan="2" onclick="javascript:dynsection.toggleInherit('pub_methods_classAestraUI_1_1IDropTarget')"><span class="dynarrow"><span class="arrowhead closed"></span></span>Public Member Functions inherited from <a class="el" href="../../d3/d88/classAestraUI_1_1IDropTarget.html">AestraUI::IDropTarget</a></td></tr>
+<tr class="memitem:af24f34715a985c9741f898a2c34ee137 inherit pub_methods_classAestraUI_1_1IDropTarget" id="r_af24f34715a985c9741f898a2c34ee137"><td class="memItemLeft" align="right" valign="top">virtual std::optional&lt; <a class="el" href="../../da/d8b/structAestraUI_1_1DropResult.html">DropResult</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../d3/d88/classAestraUI_1_1IDropTarget.html#af24f34715a985c9741f898a2c34ee137">onDropAnother</a> (const <a class="el" href="../../d5/de7/structAestraUI_1_1DragData.html">DragData</a> &amp;, const <a class="el" href="../../d5/d6f/structNUIPoint.html">NUIPoint</a> &amp;, int)</td></tr>
+<tr class="memdesc:af24f34715a985c9741f898a2c34ee137 inherit pub_methods_classAestraUI_1_1IDropTarget"><td class="mdescLeft">&#160;</td><td class="mdescRight">The next file of a drop of several, whose first landed at <code class="param">position</code> (<code class="param">index</code> counts from 1).  <br /></td></tr>
+<tr class="memitem:ada7a3a6b3a113fc31496d569456e4e10 inherit pub_methods_classAestraUI_1_1IDropTarget" id="r_ada7a3a6b3a113fc31496d569456e4e10"><td class="memItemLeft" align="right" valign="top">virtual bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../d3/d88/classAestraUI_1_1IDropTarget.html#ada7a3a6b3a113fc31496d569456e4e10">drawsLandingPreview</a> () const</td></tr>
+<tr class="memdesc:ada7a3a6b3a113fc31496d569456e4e10 inherit pub_methods_classAestraUI_1_1IDropTarget"><td class="mdescLeft">&#160;</td><td class="mdescRight">True when the target draws the thing itself where it will land (the timeline's clip), so the pointer need not carry it as well.  <br /></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pub-static-methods" class="groupheader"><a id="pub-static-methods" name="pub-static-methods"></a>
 Static Public Member Functions</h2></td></tr>
@@ -278,6 +298,10 @@ Static Public Member Functions</h2></td></tr>
 <tr class="memitem:a1f583fe21c1d8c1c4269668f2179d68a inherit pub_static_methods_classAestraUI_1_1NUIComponent" id="r_a1f583fe21c1d8c1c4269668f2179d68a"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a1f583fe21c1d8c1c4269668f2179d68a">hideRemoteTooltip</a> (const void *owner=nullptr)</td></tr>
 <tr class="memitem:a1ff31fa2ee1481d8446cd8dbed1ae22a inherit pub_static_methods_classAestraUI_1_1NUIComponent" id="r_a1ff31fa2ee1481d8446cd8dbed1ae22a"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a1ff31fa2ee1481d8446cd8dbed1ae22a">setPopupOpen</a> (const void *popup, bool open)</td></tr>
 <tr class="memdesc:a1ff31fa2ee1481d8446cd8dbed1ae22a inherit pub_static_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">A dropdown, menu or picker tells the tooltip system it is open (or closed).  <br /></td></tr>
+<tr class="memitem:a5a6e98e086c4c4c8dcea66f22e89e538 inherit pub_static_methods_classAestraUI_1_1NUIComponent" id="r_a5a6e98e086c4c4c8dcea66f22e89e538"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a5a6e98e086c4c4c8dcea66f22e89e538">setPopupOverlayOpen</a> (NUIComponent *popup, bool open)</td></tr>
+<tr class="memdesc:a5a6e98e086c4c4c8dcea66f22e89e538 inherit pub_static_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">Like setPopupOpen, plus register the component for the root popup overlay pass: its renderPopupOverlay runs after the whole tree and its popupOverlayBounds takes input priority while open.  <br /></td></tr>
+<tr class="memitem:a1bbaed2606271a3adb2cb5a53956b7c1 inherit pub_static_methods_classAestraUI_1_1NUIComponent" id="r_a1bbaed2606271a3adb2cb5a53956b7c1"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a1bbaed2606271a3adb2cb5a53956b7c1">setPopupOverlayPaintSuspended</a> (bool suspended)</td></tr>
+<tr class="memdesc:a1bbaed2606271a3adb2cb5a53956b7c1 inherit pub_static_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">Suspend/resume overlay painting (registration and input routing are unaffected).  <br /></td></tr>
 <tr class="memitem:a27d88f3457d0d2829a6926a54537e397 inherit pub_static_methods_classAestraUI_1_1NUIComponent" id="r_a27d88f3457d0d2829a6926a54537e397"><td class="memItemLeft" align="right" valign="top">static bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a27d88f3457d0d2829a6926a54537e397">isAnyPopupOpen</a> ()</td></tr>
 <tr class="memitem:ac48c836258df2124192f9587f13c136a inherit pub_static_methods_classAestraUI_1_1NUIComponent" id="r_ac48c836258df2124192f9587f13c136a"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#ac48c836258df2124192f9587f13c136a">renderGlobalTooltip</a> (<a class="el" href="../../db/d50/classNUIRenderer.html">NUIRenderer</a> &amp;renderer, const <a class="el" href="../../dc/dd9/structNUIRect.html">NUIRect</a> &amp;viewport={})</td></tr>
 <tr class="memitem:ab9c91dd10381dda1138303ef088c0237 inherit pub_static_methods_classAestraUI_1_1NUIComponent" id="r_ab9c91dd10381dda1138303ef088c0237"><td class="memItemLeft" align="right" valign="top">static <a class="el" href="../../dc/d46/structAestraUI_1_1NUIComponent_1_1TooltipParts.html">TooltipParts</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#ab9c91dd10381dda1138303ef088c0237">splitTooltipShortcut</a> (const std::string &amp;text)</td></tr>
@@ -319,6 +343,7 @@ Public Attributes</h2></td></tr>
 <tr class="memitem:a7d6da8b5de01965efbefd6d587cb2bb9" id="r_a7d6da8b5de01965efbefd6d587cb2bb9"><td class="memItemLeft" align="right" valign="top">std::function&lt; void(<a class="el" href="../../d0/dd3/structAestra_1_1Audio_1_1PatternID.html">Aestra::Audio::PatternID</a>)&gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a7d6da8b5de01965efbefd6d587cb2bb9">m_onPatternEdited</a></td></tr>
 <tr class="memdesc:a7d6da8b5de01965efbefd6d587cb2bb9"><td class="mdescLeft">&#160;</td><td class="mdescRight">Callback fired after the shared pattern backing this row is edited.  <br /></td></tr>
 <tr class="memitem:ac6e77284f4e5d7d19e63a78c89079350" id="r_ac6e77284f4e5d7d19e63a78c89079350"><td class="memItemLeft" align="right" valign="top">std::function&lt; void(Aestra::Audio::UnitID)&gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ac6e77284f4e5d7d19e63a78c89079350">m_onStepGestureEnd</a></td></tr>
+<tr class="memitem:a73214f5d8e0b5280550e7242220c49bc" id="r_a73214f5d8e0b5280550e7242220c49bc"><td class="memItemLeft" align="right" valign="top">std::function&lt; void(Aestra::Audio::UnitID)&gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a73214f5d8e0b5280550e7242220c49bc">m_onRestartPlugin</a></td></tr>
 <tr class="memitem:ac2000803223c23287b3744c9b52b5909" id="r_ac2000803223c23287b3744c9b52b5909"><td class="memItemLeft" align="right" valign="top">std::function&lt; void(<a class="el" href="../../d0/dd3/structAestra_1_1Audio_1_1PatternID.html">Aestra::Audio::PatternID</a>, Aestra::Audio::UnitID)&gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ac2000803223c23287b3744c9b52b5909">m_onOpenPatternEditor</a></td></tr>
 <tr class="memdesc:ac2000803223c23287b3744c9b52b5909"><td class="mdescLeft">&#160;</td><td class="mdescRight">Callback used to open the full Piano Roll editor.  <br /></td></tr>
 <tr class="memitem:adf3000324c51b3f6f9fc82f3ec12a2d8" id="r_adf3000324c51b3f6f9fc82f3ec12a2d8"><td class="memItemLeft" align="right" valign="top">std::function&lt; void(Aestra::Audio::UnitID, const std::string &amp;)&gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#adf3000324c51b3f6f9fc82f3ec12a2d8">m_onRenameUnit</a></td></tr>
@@ -327,8 +352,8 @@ Public Attributes</h2></td></tr>
 <tr class="memdesc:adc829334b4ac32442f7ea8702414931e"><td class="mdescLeft">&#160;</td><td class="mdescRight">Callback fired when the unit is deleted via context menu.  <br /></td></tr>
 <tr class="memitem:ae9de4e9df9e4ab13cd76f8bb0899017c" id="r_ae9de4e9df9e4ab13cd76f8bb0899017c"><td class="memItemLeft" align="right" valign="top">std::function&lt; void(Aestra::Audio::UnitID)&gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ae9de4e9df9e4ab13cd76f8bb0899017c">m_onDeleteUnit</a></td></tr>
 <tr class="memitem:aec2b05e0a15ffe0638e97638267ec267" id="r_aec2b05e0a15ffe0638e97638267ec267"><td class="memItemLeft" align="right" valign="top">std::function&lt; void(const std::string &amp;)&gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aec2b05e0a15ffe0638e97638267ec267">m_onNotify</a></td></tr>
-<tr class="memitem:a616465a27362f159fe3eb633b99f515c" id="r_a616465a27362f159fe3eb633b99f515c"><td class="memItemLeft" align="right" valign="top">std::function&lt; void(Aestra::Audio::UnitID)&gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a616465a27362f159fe3eb633b99f515c">m_onDuplicateUnit</a></td></tr>
-<tr class="memdesc:a616465a27362f159fe3eb633b99f515c"><td class="mdescLeft">&#160;</td><td class="mdescRight">Callback fired when the unit is duplicated via context menu.  <br /></td></tr>
+<tr class="memitem:a3260cf34959f96ad2d55a27f63908363" id="r_a3260cf34959f96ad2d55a27f63908363"><td class="memItemLeft" align="right" valign="top">std::function&lt; void(Aestra::Audio::UnitID, bool withNotes)&gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a3260cf34959f96ad2d55a27f63908363">m_onDuplicateUnit</a></td></tr>
+<tr class="memdesc:a3260cf34959f96ad2d55a27f63908363"><td class="mdescLeft">&#160;</td><td class="mdescRight">Callback fired when the unit is duplicated via context menu.  <br /></td></tr>
 <tr class="memitem:ad528d2ff4ed0350157ca29595b0f6c7b" id="r_ad528d2ff4ed0350157ca29595b0f6c7b"><td class="memItemLeft" align="right" valign="top">std::function&lt; bool()&gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ad528d2ff4ed0350157ca29595b0f6c7b">m_hasMultipleSelection</a></td></tr>
 <tr class="memitem:a9401d6b8a323aaa4aee6ec23bf55bb03" id="r_a9401d6b8a323aaa4aee6ec23bf55bb03"><td class="memItemLeft" align="right" valign="top">std::function&lt; std::vector&lt; Aestra::Audio::UnitID &gt;()&gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a9401d6b8a323aaa4aee6ec23bf55bb03">m_getSelectedUnitIds</a></td></tr>
 <tr class="memitem:a0c8d05e072bc059430026b98dc8a39f0" id="r_a0c8d05e072bc059430026b98dc8a39f0"><td class="memItemLeft" align="right" valign="top">std::function&lt; void(Aestra::Audio::UnitID, Aestra::Audio::UnitGroup)&gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a0c8d05e072bc059430026b98dc8a39f0">m_onMoveSelectedToGroup</a></td></tr>
@@ -352,13 +377,22 @@ Additional Inherited Members</h2></td></tr>
 <tr class="inherit_header pro_methods_classAestraUI_1_1NUIComponent"><td colspan="2" onclick="javascript:dynsection.toggleInherit('pro_methods_classAestraUI_1_1NUIComponent')"><span class="dynarrow"><span class="arrowhead closed"></span></span>Protected Member Functions inherited from <a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html">AestraUI::NUIComponent</a></td></tr>
 <tr class="memitem:a7d834e4ee301d988747826cb43c5d516 inherit pro_methods_classAestraUI_1_1NUIComponent" id="r_a7d834e4ee301d988747826cb43c5d516"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a7d834e4ee301d988747826cb43c5d516">keepAlwaysOnTopLast</a> ()</td></tr>
 <tr class="memitem:a072f590913f5820f1a345cac1e72ffbd inherit pro_methods_classAestraUI_1_1NUIComponent" id="r_a072f590913f5820f1a345cac1e72ffbd"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a072f590913f5820f1a345cac1e72ffbd">renderChildren</a> (<a class="el" href="../../db/d50/classNUIRenderer.html">NUIRenderer</a> &amp;renderer)</td></tr>
+<tr class="memitem:ae1f6acddfde0100887e41cc9b688e464 inherit pro_methods_classAestraUI_1_1NUIComponent" id="r_ae1f6acddfde0100887e41cc9b688e464"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#ae1f6acddfde0100887e41cc9b688e464">renderChildrenWithPopupOverlay</a> (<a class="el" href="../../db/d50/classNUIRenderer.html">NUIRenderer</a> &amp;renderer)</td></tr>
+<tr class="memdesc:ae1f6acddfde0100887e41cc9b688e464 inherit pro_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">Render the children, then run the popup overlay pass.  <br /></td></tr>
 <tr class="memitem:a0dbd9353a71142e2073f6f840b9a9eb4 inherit pro_methods_classAestraUI_1_1NUIComponent" id="r_a0dbd9353a71142e2073f6f840b9a9eb4"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a0dbd9353a71142e2073f6f840b9a9eb4">updateChildren</a> (double deltaTime)</td></tr>
 <tr class="memitem:a28e713b2d80fe90aae6daae79ce64b82 inherit pro_methods_classAestraUI_1_1NUIComponent" id="r_a28e713b2d80fe90aae6daae79ce64b82"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a28e713b2d80fe90aae6daae79ce64b82">containsPoint</a> (const <a class="el" href="../../d5/d6f/structNUIPoint.html">NUIPoint</a> &amp;point) const</td></tr>
 <tr class="memitem:abf059afa666d75cf18a368f713fea011 inherit pro_methods_classAestraUI_1_1NUIComponent" id="r_abf059afa666d75cf18a368f713fea011"><td class="memItemLeft" align="right" valign="top">std::shared_ptr&lt; NUIComponent &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#abf059afa666d75cf18a368f713fea011">findChildAt</a> (const <a class="el" href="../../d5/d6f/structNUIPoint.html">NUIPoint</a> &amp;point)</td></tr>
+<tr class="memitem:a3a51c8721f25f011bed154a12b2c451d inherit pro_methods_classAestraUI_1_1NUIComponent" id="r_a3a51c8721f25f011bed154a12b2c451d"><td class="memItemLeft" align="right" valign="top">virtual bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a3a51c8721f25f011bed154a12b2c451d">subtreeContains</a> (const void *candidate) const</td></tr>
+<tr class="memdesc:a3a51c8721f25f011bed154a12b2c451d inherit pro_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">True if <code class="param">candidate</code> is this component or any descendant (tooltip owners are raw pointers).  <br /></td></tr>
+<tr class="inherit_header pro_static_methods_classAestraUI_1_1NUIComponent"><td colspan="2" onclick="javascript:dynsection.toggleInherit('pro_static_methods_classAestraUI_1_1NUIComponent')"><span class="dynarrow"><span class="arrowhead closed"></span></span>Static Protected Member Functions inherited from <a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html">AestraUI::NUIComponent</a></td></tr>
+<tr class="memitem:ac2c83da533c2ef618fb995652127a80c inherit pro_static_methods_classAestraUI_1_1NUIComponent" id="r_ac2c83da533c2ef618fb995652127a80c"><td class="memItemLeft" align="right" valign="top">static bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#ac2c83da533c2ef618fb995652127a80c">popupOverlayPassActive</a> ()</td></tr>
+<tr class="memdesc:ac2c83da533c2ef618fb995652127a80c inherit pro_static_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">True while a root is rendering its tree with an overlay pass to follow: popup widgets must not draw their lists inline now.  <br /></td></tr>
+<tr class="memitem:a7d2d758ab4883cc2fe0bdce711c47e5d inherit pro_static_methods_classAestraUI_1_1NUIComponent" id="r_a7d2d758ab4883cc2fe0bdce711c47e5d"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a7d2d758ab4883cc2fe0bdce711c47e5d">renderOpenPopupOverlays</a> (<a class="el" href="../../db/d50/classNUIRenderer.html">NUIRenderer</a> &amp;renderer, const <a class="el" href="../../dc/dd9/structNUIRect.html">NUIRect</a> &amp;viewport)</td></tr>
+<tr class="memdesc:a7d2d758ab4883cc2fe0bdce711c47e5d inherit pro_static_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">Draw every registered open popup (registration order), clip cleared to the full window before each.  <br /></td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock">
-<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00030">30</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00031">31</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
 </div><a name="doc-constructors" id="doc-constructors"></a><h2 id="header-doc-constructors" class="groupheader">Constructor &amp; Destructor Documentation</h2>
 <a id="a3fd8f3f2017082c5b9a30bc2b1301d44" name="a3fd8f3f2017082c5b9a30bc2b1301d44"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a3fd8f3f2017082c5b9a30bc2b1301d44">&#9670;&#160;</a></span>UnitRow()</h2>
@@ -400,9 +434,9 @@ Additional Inherited Members</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="../../de/d55/UnitRow_8cpp_source.html#l00074">74</a> of file <a class="el" href="../../de/d55/UnitRow_8cpp_source.html">UnitRow.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../de/d55/UnitRow_8cpp_source.html#l00052">52</a> of file <a class="el" href="../../de/d55/UnitRow_8cpp_source.html">UnitRow.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../de/d55/UnitRow_8cpp_source.html#l00080">updateState()</a>.</p>
+<p class="reference">References <a class="el" href="../../de/d55/UnitRow_8cpp_source.html#l00058">updateState()</a>.</p>
 <div id="dynsection-2" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-2-summary" class="dynsummary" style="display:block;">
 </div>
@@ -435,7 +469,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../de/d55/UnitRow_8cpp_source.html#l01566">1566</a> of file <a class="el" href="../../de/d55/UnitRow_8cpp_source.html">UnitRow.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../de/d55/UnitRow_8cpp_source.html#l01521">1521</a> of file <a class="el" href="../../de/d55/UnitRow_8cpp_source.html">UnitRow.cpp</a>.</p>
 
 </div>
 </div>
@@ -463,7 +497,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00200">200</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00208">208</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
 
 </div>
 </div>
@@ -493,7 +527,7 @@ Additional Inherited Members</h2></td></tr>
 <p>Width of one step pad at the current fit/scroll mode, and the 4-step group gap, so lanes line up with the pads. </p>
 <p>The colour this row reads as (its output channel's), for the lanes and strips drawn under it. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00178">178</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00186">186</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
 
 </div>
 </div>
@@ -524,9 +558,9 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Implements <a class="el" href="../../d3/d88/classAestraUI_1_1IDropTarget.html#a96f1742ef992a1c5c8d2514c4dd26657">AestraUI::IDropTarget</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../de/d55/UnitRow_8cpp_source.html#l01671">1671</a> of file <a class="el" href="../../de/d55/UnitRow_8cpp_source.html">UnitRow.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../de/d55/UnitRow_8cpp_source.html#l01623">1623</a> of file <a class="el" href="../../de/d55/UnitRow_8cpp_source.html">UnitRow.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d9/d36/NUIComponent_8h_source.html#l00072">AestraUI::NUIComponent::getBounds()</a>.</p>
+<p class="reference">References <a class="el" href="../../d9/d36/NUIComponent_8h_source.html#l00089">AestraUI::NUIComponent::getBounds()</a>.</p>
 <div id="dynsection-3" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-3-summary" class="dynsummary" style="display:block;">
 </div>
@@ -562,7 +596,7 @@ Additional Inherited Members</h2></td></tr>
 <p>Get the horizontal grid scroll offset. </p>
 <dl class="section return"><dt>Returns</dt><dd>Scroll offset in pixels. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00165">165</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00173">173</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
 
 </div>
 </div>
@@ -592,7 +626,7 @@ Additional Inherited Members</h2></td></tr>
 <p>Get the visible step count for the sequencer section. </p>
 <dl class="section return"><dt>Returns</dt><dd>Number of rendered steps. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00151">151</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00159">159</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
 
 </div>
 </div>
@@ -622,7 +656,7 @@ Additional Inherited Members</h2></td></tr>
 <p>Get the unit identifier represented by this row. </p>
 <dl class="section return"><dt>Returns</dt><dd>Backing unit identifier. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00199">199</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00207">207</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
 
 </div>
 </div>
@@ -652,7 +686,7 @@ Additional Inherited Members</h2></td></tr>
 <p>Where the step pads sit inside the row (the same inset the pads are drawn and hit-tested with). </p>
 <p>The output chip's column at the row's right end (the chip, its 16 px margin, a gap): the grid stops before it. Where the head (stripe, name, M S and the open-lanes key) ends, from the row's left edge. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00169">169</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00177">177</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
 
 </div>
 </div>
@@ -682,7 +716,7 @@ Additional Inherited Members</h2></td></tr>
 <p>Check whether the row is selected. </p>
 <dl class="section return"><dt>Returns</dt><dd>True when the row is selected. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00215">215</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00223">223</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
 
 </div>
 </div>
@@ -718,9 +752,9 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Implements <a class="el" href="../../d3/d88/classAestraUI_1_1IDropTarget.html#aa15505ba354c1931dfdd9a02ba321858">AestraUI::IDropTarget</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../de/d55/UnitRow_8cpp_source.html#l01572">1572</a> of file <a class="el" href="../../de/d55/UnitRow_8cpp_source.html">UnitRow.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../de/d55/UnitRow_8cpp_source.html#l01527">1527</a> of file <a class="el" href="../../de/d55/UnitRow_8cpp_source.html">UnitRow.cpp</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../de/d55/UnitRow_8cpp_source.html#l01603">onDragOver()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../de/d55/UnitRow_8cpp_source.html#l01558">onDragOver()</a>.</p>
 <div id="dynsection-4" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
 <div id="dynsection-4-summary" class="dynsummary" style="display:block;">
 </div>
@@ -757,7 +791,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Implements <a class="el" href="../../d3/d88/classAestraUI_1_1IDropTarget.html#a306ccccae926817614c9c545104bf77e">AestraUI::IDropTarget</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../de/d55/UnitRow_8cpp_source.html#l01607">1607</a> of file <a class="el" href="../../de/d55/UnitRow_8cpp_source.html">UnitRow.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../de/d55/UnitRow_8cpp_source.html#l01562">1562</a> of file <a class="el" href="../../de/d55/UnitRow_8cpp_source.html">UnitRow.cpp</a>.</p>
 
 </div>
 </div>
@@ -793,9 +827,9 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Implements <a class="el" href="../../d3/d88/classAestraUI_1_1IDropTarget.html#a8319ed1c3d74b57348c7f658c555c389">AestraUI::IDropTarget</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../de/d55/UnitRow_8cpp_source.html#l01603">1603</a> of file <a class="el" href="../../de/d55/UnitRow_8cpp_source.html">UnitRow.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../de/d55/UnitRow_8cpp_source.html#l01558">1558</a> of file <a class="el" href="../../de/d55/UnitRow_8cpp_source.html">UnitRow.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../de/d55/UnitRow_8cpp_source.html#l01572">onDragEnter()</a>.</p>
+<p class="reference">References <a class="el" href="../../de/d55/UnitRow_8cpp_source.html#l01527">onDragEnter()</a>.</p>
 <div id="dynsection-5" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-5-summary" class="dynsummary" style="display:block;">
 </div>
@@ -837,9 +871,9 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Implements <a class="el" href="../../d3/d88/classAestraUI_1_1IDropTarget.html#a7a1e8b8b5d72345ca9d76f7ed34ea720">AestraUI::IDropTarget</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../de/d55/UnitRow_8cpp_source.html#l01612">1612</a> of file <a class="el" href="../../de/d55/UnitRow_8cpp_source.html">UnitRow.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../de/d55/UnitRow_8cpp_source.html#l01567">1567</a> of file <a class="el" href="../../de/d55/UnitRow_8cpp_source.html">UnitRow.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00085">m_onPluginDropped</a>, <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00083">m_onSampleDropped</a>, and <a class="el" href="../../de/d55/UnitRow_8cpp_source.html#l00080">updateState()</a>.</p>
+<p class="reference">References <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00086">m_onPluginDropped</a>, <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00084">m_onSampleDropped</a>, and <a class="el" href="../../de/d55/UnitRow_8cpp_source.html#l00058">updateState()</a>.</p>
 <div id="dynsection-6" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-6-summary" class="dynsummary" style="display:block;">
 </div>
@@ -874,7 +908,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Reimplemented from <a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html">AestraUI::NUIComponent</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../de/d55/UnitRow_8cpp_source.html#l01507">1507</a> of file <a class="el" href="../../de/d55/UnitRow_8cpp_source.html">UnitRow.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../de/d55/UnitRow_8cpp_source.html#l01462">1462</a> of file <a class="el" href="../../de/d55/UnitRow_8cpp_source.html">UnitRow.cpp</a>.</p>
 
 </div>
 </div>
@@ -903,7 +937,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Reimplemented from <a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html">AestraUI::NUIComponent</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../de/d55/UnitRow_8cpp_source.html#l00686">686</a> of file <a class="el" href="../../de/d55/UnitRow_8cpp_source.html">UnitRow.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../de/d55/UnitRow_8cpp_source.html#l00640">640</a> of file <a class="el" href="../../de/d55/UnitRow_8cpp_source.html">UnitRow.cpp</a>.</p>
 
 </div>
 </div>
@@ -932,7 +966,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Reimplemented from <a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html">AestraUI::NUIComponent</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../de/d55/UnitRow_8cpp_source.html#l00188">188</a> of file <a class="el" href="../../de/d55/UnitRow_8cpp_source.html">UnitRow.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../de/d55/UnitRow_8cpp_source.html#l00164">164</a> of file <a class="el" href="../../de/d55/UnitRow_8cpp_source.html">UnitRow.cpp</a>.</p>
 
 </div>
 </div>
@@ -965,7 +999,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Reimplemented from <a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html">AestraUI::NUIComponent</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../de/d55/UnitRow_8cpp_source.html#l01684">1684</a> of file <a class="el" href="../../de/d55/UnitRow_8cpp_source.html">UnitRow.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../de/d55/UnitRow_8cpp_source.html#l01636">1636</a> of file <a class="el" href="../../de/d55/UnitRow_8cpp_source.html">UnitRow.cpp</a>.</p>
 
 </div>
 </div>
@@ -992,7 +1026,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00203">203</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00211">211</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
 
 </div>
 </div>
@@ -1021,7 +1055,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>The output by name ("Master", "Drum Bus"), as the row's pill reads it. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00202">202</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00210">210</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
 
 </div>
 </div>
@@ -1050,7 +1084,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>The gap between pads: 3px, closing to 1px when pads are narrow so the pads, not the gaps, carry the beat shading. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00046">46</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00047">47</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
 
 </div>
 </div>
@@ -1077,7 +1111,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00170">170</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00178">178</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
 
 </div>
 </div>
@@ -1098,11 +1132,11 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Route this unit to the first unused mixer insert, creating one when needed. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../de/d55/UnitRow_8cpp_source.html#l01729">1729</a> of file <a class="el" href="../../de/d55/UnitRow_8cpp_source.html">UnitRow.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../de/d55/UnitRow_8cpp_source.html#l01681">1681</a> of file <a class="el" href="../../de/d55/UnitRow_8cpp_source.html">UnitRow.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../de/d55/UnitRow_8cpp_source.html#l00080">updateState()</a>.</p>
+<p class="reference">References <a class="el" href="../../de/d55/UnitRow_8cpp_source.html#l00058">updateState()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../de/d55/UnitRow_8cpp_source.html#l01740">showMixerRoutingMenu()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../de/d55/UnitRow_8cpp_source.html#l01692">showMixerRoutingMenu()</a>.</p>
 <div id="dynsection-7" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-7-summary" class="dynsummary" style="display:block;">
 </div>
@@ -1135,11 +1169,11 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Create a new mixer channel and route this unit to it in one undoable step. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d3/d65/UnitRowRouting_8cpp_source.html#l00013">13</a> of file <a class="el" href="../../d3/d65/UnitRowRouting_8cpp_source.html">UnitRowRouting.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d3/d65/UnitRowRouting_8cpp_source.html#l00029">29</a> of file <a class="el" href="../../d3/d65/UnitRowRouting_8cpp_source.html">UnitRowRouting.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../de/d55/UnitRow_8cpp_source.html#l00080">updateState()</a>.</p>
+<p class="reference">References <a class="el" href="../../de/d55/UnitRow_8cpp_source.html#l00058">updateState()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../de/d55/UnitRow_8cpp_source.html#l01740">showMixerRoutingMenu()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../de/d55/UnitRow_8cpp_source.html#l01692">showMixerRoutingMenu()</a>.</p>
 <div id="dynsection-9" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-9-summary" class="dynsummary" style="display:block;">
 </div>
@@ -1178,7 +1212,7 @@ Additional Inherited Members</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="../../de/d55/UnitRow_8cpp_source.html#l00179">179</a> of file <a class="el" href="../../de/d55/UnitRow_8cpp_source.html">UnitRow.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../de/d55/UnitRow_8cpp_source.html#l00155">155</a> of file <a class="el" href="../../de/d55/UnitRow_8cpp_source.html">UnitRow.cpp</a>.</p>
 
 </div>
 </div>
@@ -1205,7 +1239,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00126">126</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00134">134</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
 
 </div>
 </div>
@@ -1232,7 +1266,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00125">125</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00133">133</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
 
 </div>
 </div>
@@ -1259,7 +1293,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00114">114</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00120">120</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
 
 </div>
 </div>
@@ -1286,7 +1320,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00121">121</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00129">129</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
 
 </div>
 </div>
@@ -1313,7 +1347,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00106">106</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00112">112</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
 
 </div>
 </div>
@@ -1340,12 +1374,12 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00107">107</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00113">113</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
 
 </div>
 </div>
-<a id="aea9a0f505799b8706a15002ce237404c" name="aea9a0f505799b8706a15002ce237404c"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#aea9a0f505799b8706a15002ce237404c">&#9670;&#160;</a></span>setOnDuplicateUnit()</h2>
+<a id="ac951176de2af7e408488fd9cb045fc0a" name="ac951176de2af7e408488fd9cb045fc0a"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ac951176de2af7e408488fd9cb045fc0a">&#9670;&#160;</a></span>setOnDuplicateUnit()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -1356,7 +1390,7 @@ Additional Inherited Members</h2></td></tr>
         <tr>
           <td class="memname">void AestraUI::UnitRow::setOnDuplicateUnit </td>
           <td>(</td>
-          <td class="paramtype">std::function&lt; void(Aestra::Audio::UnitID)&gt;</td>          <td class="paramname"><span class="paramname"><em>cb</em></span></td><td>)</td>
+          <td class="paramtype">std::function&lt; void(Aestra::Audio::UnitID, bool withNotes)&gt;</td>          <td class="paramname"><span class="paramname"><em>cb</em></span></td><td>)</td>
           <td></td>
         </tr>
       </table>
@@ -1367,7 +1401,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00124">124</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00132">132</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
 
 </div>
 </div>
@@ -1394,7 +1428,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00109">109</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00115">115</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
 
 </div>
 </div>
@@ -1429,7 +1463,7 @@ Additional Inherited Members</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00187">187</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00195">195</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
 
 </div>
 </div>
@@ -1458,7 +1492,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>moved to Synth / Drums </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00132">132</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00140">140</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
 
 </div>
 </div>
@@ -1485,7 +1519,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00111">111</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00117">117</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
 
 </div>
 </div>
@@ -1512,7 +1546,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00129">129</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00137">137</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
 
 </div>
 </div>
@@ -1541,7 +1575,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>A short line to tell the user what an action just did ("Created Drum Bus with 3 sounds"): the app shows it as a toast. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00123">123</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00131">131</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
 
 </div>
 </div>
@@ -1568,7 +1602,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00119">119</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00127">127</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
 
 </div>
 </div>
@@ -1595,7 +1629,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00115">115</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00121">121</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
 
 </div>
 </div>
@@ -1622,7 +1656,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00113">113</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00119">119</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
 
 </div>
 </div>
@@ -1649,7 +1683,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00120">120</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00128">128</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
 
 </div>
 </div>
@@ -1676,7 +1710,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00108">108</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00114">114</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
 
 </div>
 </div>
@@ -1703,7 +1737,36 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00110">110</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00116">116</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
+
+</div>
+</div>
+<a id="af5674ccfba8032cc9dc25a69850f7327" name="af5674ccfba8032cc9dc25a69850f7327"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#af5674ccfba8032cc9dc25a69850f7327">&#9670;&#160;</a></span>setOnRestartPlugin()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void AestraUI::UnitRow::setOnRestartPlugin </td>
+          <td>(</td>
+          <td class="paramtype">std::function&lt; void(Aestra::Audio::UnitID)&gt;</td>          <td class="paramname"><span class="paramname"><em>cb</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Called when "Restart" is pressed on a row whose plugin crashed. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00125">125</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
 
 </div>
 </div>
@@ -1730,7 +1793,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00112">112</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00118">118</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
 
 </div>
 </div>
@@ -1759,9 +1822,9 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Callback fired when the row becomes the current selection target. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00210">210</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00218">218</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00096">m_onSelectUnit</a>.</p>
+<p class="reference">References <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00102">m_onSelectUnit</a>.</p>
 
 </div>
 </div>
@@ -1790,7 +1853,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Called when a press on the step grid is released (a pad was pressed and let go on this row). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00117">117</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00123">123</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
 
 </div>
 </div>
@@ -1817,7 +1880,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00233">233</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00241">241</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
 
 </div>
 </div>
@@ -1852,7 +1915,7 @@ Additional Inherited Members</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00157">157</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00165">165</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
 
 </div>
 </div>
@@ -1887,7 +1950,7 @@ Additional Inherited Members</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00208">208</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00216">216</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
 
 </div>
 </div>
@@ -1914,7 +1977,7 @@ Additional Inherited Members</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="../../de/d55/UnitRow_8cpp_source.html#l00174">174</a> of file <a class="el" href="../../de/d55/UnitRow_8cpp_source.html">UnitRow.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../de/d55/UnitRow_8cpp_source.html#l00150">150</a> of file <a class="el" href="../../de/d55/UnitRow_8cpp_source.html">UnitRow.cpp</a>.</p>
 
 </div>
 </div>
@@ -1949,7 +2012,7 @@ Additional Inherited Members</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00223">223</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00231">231</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
 
 </div>
 </div>
@@ -1984,7 +2047,7 @@ Additional Inherited Members</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00194">194</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00202">202</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
 
 </div>
 </div>
@@ -2005,15 +2068,42 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Open the mixer-routing menu for this unit at a screen position. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../de/d55/UnitRow_8cpp_source.html#l01740">1740</a> of file <a class="el" href="../../de/d55/UnitRow_8cpp_source.html">UnitRow.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../de/d55/UnitRow_8cpp_source.html#l01692">1692</a> of file <a class="el" href="../../de/d55/UnitRow_8cpp_source.html">UnitRow.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../de/d55/UnitRow_8cpp_source.html#l01729">routeToFirstFreeMixerChannel()</a>, and <a class="el" href="../../d3/d65/UnitRowRouting_8cpp_source.html#l00013">routeToNewMixerChannel()</a>.</p>
+<p class="reference">References <a class="el" href="../../de/d55/UnitRow_8cpp_source.html#l01681">routeToFirstFreeMixerChannel()</a>, and <a class="el" href="../../d3/d65/UnitRowRouting_8cpp_source.html#l00029">routeToNewMixerChannel()</a>.</p>
 <div id="dynsection-11" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-11-summary" class="dynsummary" style="display:block;">
 </div>
 <div id="dynsection-11-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../da/d6f/classAestraUI_1_1UnitRow_adba0fcfee97479f3ecedc2a209b69bdf_cgraph.svg" width="646" height="126"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
+
+</div>
+</div>
+<a id="a61ce245d9cdea341381a69ebe02fecc1" name="a61ce245d9cdea341381a69ebe02fecc1"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a61ce245d9cdea341381a69ebe02fecc1">&#9670;&#160;</a></span>showPluginStopped()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void AestraUI::UnitRow::showPluginStopped </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00093">93</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
 
 </div>
 </div>
@@ -2040,7 +2130,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00180">180</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00188">188</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
 
 </div>
 </div>
@@ -2067,7 +2157,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00179">179</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00187">187</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
 
 </div>
 </div>
@@ -2094,7 +2184,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00171">171</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00179">179</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
 
 </div>
 </div>
@@ -2115,11 +2205,11 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Refresh cached unit state from the backing managers. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../de/d55/UnitRow_8cpp_source.html#l00080">80</a> of file <a class="el" href="../../de/d55/UnitRow_8cpp_source.html">UnitRow.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../de/d55/UnitRow_8cpp_source.html#l00058">58</a> of file <a class="el" href="../../de/d55/UnitRow_8cpp_source.html">UnitRow.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00078">m_onEditUnit</a>, and <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00094">m_onRenameUnit</a>.</p>
+<p class="reference">References <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00079">m_onEditUnit</a>, and <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00100">m_onRenameUnit</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../de/d55/UnitRow_8cpp_source.html#l01612">onDrop()</a>, <a class="el" href="../../de/d55/UnitRow_8cpp_source.html#l01729">routeToFirstFreeMixerChannel()</a>, <a class="el" href="../../d3/d65/UnitRowRouting_8cpp_source.html#l00013">routeToNewMixerChannel()</a>, and <a class="el" href="../../de/d55/UnitRow_8cpp_source.html#l00074">UnitRow()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../de/d55/UnitRow_8cpp_source.html#l01567">onDrop()</a>, <a class="el" href="../../de/d55/UnitRow_8cpp_source.html#l01681">routeToFirstFreeMixerChannel()</a>, <a class="el" href="../../d3/d65/UnitRowRouting_8cpp_source.html#l00029">routeToNewMixerChannel()</a>, and <a class="el" href="../../de/d55/UnitRow_8cpp_source.html#l00052">UnitRow()</a>.</p>
 <div id="dynsection-12" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
 <div id="dynsection-12-summary" class="dynsummary" style="display:block;">
 </div>
@@ -2150,7 +2240,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00044">44</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00045">45</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
 
 </div>
 </div>
@@ -2166,7 +2256,7 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00102">102</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00108">108</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
 
 </div>
 </div>
@@ -2182,7 +2272,7 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00101">101</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00107">107</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
 
 </div>
 </div>
@@ -2200,7 +2290,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Provides the currently discovered instruments for the row context menu. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00087">87</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00088">88</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
 
 </div>
 </div>
@@ -2216,7 +2306,7 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00097">97</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00103">103</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
 
 </div>
 </div>
@@ -2234,7 +2324,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Callback fired when row dragging begins. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00072">72</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00073">73</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
 
 </div>
 </div>
@@ -2252,25 +2342,25 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Callback fired when the row is dropped at a new index. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00074">74</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00075">75</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
 
 </div>
 </div>
-<a id="a616465a27362f159fe3eb633b99f515c" name="a616465a27362f159fe3eb633b99f515c"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a616465a27362f159fe3eb633b99f515c">&#9670;&#160;</a></span>m_onDuplicateUnit</h2>
+<a id="a3260cf34959f96ad2d55a27f63908363" name="a3260cf34959f96ad2d55a27f63908363"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a3260cf34959f96ad2d55a27f63908363">&#9670;&#160;</a></span>m_onDuplicateUnit</h2>
 
 <div class="memitem">
 <div class="memproto">
       <table class="memname">
         <tr>
-          <td class="memname">std::function&lt;void(Aestra::Audio::UnitID)&gt; AestraUI::UnitRow::m_onDuplicateUnit</td>
+          <td class="memname">std::function&lt;void(Aestra::Audio::UnitID, bool withNotes)&gt; AestraUI::UnitRow::m_onDuplicateUnit</td>
         </tr>
       </table>
 </div><div class="memdoc">
 
 <p>Callback fired when the unit is duplicated via context menu. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00100">100</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00106">106</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
 
 </div>
 </div>
@@ -2288,9 +2378,9 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Callback used to open the unit editor. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00078">78</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00079">79</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../de/d55/UnitRow_8cpp_source.html#l00080">updateState()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../de/d55/UnitRow_8cpp_source.html#l00058">updateState()</a>.</p>
 
 </div>
 </div>
@@ -2306,7 +2396,7 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00104">104</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00110">110</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
 
 </div>
 </div>
@@ -2324,7 +2414,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Callback used to trigger sample loading for the unit. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00081">81</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00082">82</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
 
 </div>
 </div>
@@ -2340,7 +2430,7 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00103">103</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00109">109</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
 
 </div>
 </div>
@@ -2356,7 +2446,7 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00098">98</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00104">104</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
 
 </div>
 </div>
@@ -2374,7 +2464,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Callback used to open the full Piano Roll editor. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00092">92</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00098">98</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
 
 </div>
 </div>
@@ -2392,7 +2482,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Callback fired after the shared pattern backing this row is edited. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00089">89</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00090">90</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
 
 </div>
 </div>
@@ -2410,9 +2500,9 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Callback fired when a plugin identifier is dropped onto the unit. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00085">85</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00086">86</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../de/d55/UnitRow_8cpp_source.html#l01612">onDrop()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../de/d55/UnitRow_8cpp_source.html#l01567">onDrop()</a>.</p>
 
 </div>
 </div>
@@ -2430,9 +2520,9 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Callback fired when the unit name is renamed. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00094">94</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00100">100</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../de/d55/UnitRow_8cpp_source.html#l00080">updateState()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../de/d55/UnitRow_8cpp_source.html#l00058">updateState()</a>.</p>
 
 </div>
 </div>
@@ -2450,7 +2540,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Callback that requests a color picker for the unit. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00076">76</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00077">77</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
 
 </div>
 </div>
@@ -2466,7 +2556,23 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00079">79</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00080">80</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
+
+</div>
+</div>
+<a id="a73214f5d8e0b5280550e7242220c49bc" name="a73214f5d8e0b5280550e7242220c49bc"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a73214f5d8e0b5280550e7242220c49bc">&#9670;&#160;</a></span>m_onRestartPlugin</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">std::function&lt;void(Aestra::Audio::UnitID)&gt; AestraUI::UnitRow::m_onRestartPlugin</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00092">92</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
 
 </div>
 </div>
@@ -2484,9 +2590,9 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Callback fired when a sample path is dropped directly onto the unit. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00083">83</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00084">84</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../de/d55/UnitRow_8cpp_source.html#l01612">onDrop()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../de/d55/UnitRow_8cpp_source.html#l01567">onDrop()</a>.</p>
 
 </div>
 </div>
@@ -2504,9 +2610,9 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Callback fired when the unit is deleted via context menu. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00096">96</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00102">102</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00210">setOnSelectUnit()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00218">setOnSelectUnit()</a>.</p>
 
 </div>
 </div>
@@ -2522,7 +2628,7 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00090">90</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00091">91</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
 
 </div>
 </div>
@@ -2547,7 +2653,7 @@ Additional Inherited Members</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00232">232</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/d3a/UnitRow_8h_source.html#l00240">240</a> of file <a class="el" href="../../d4/d3a/UnitRow_8h_source.html">UnitRow.h</a>.</p>
 
 </div>
 </div>

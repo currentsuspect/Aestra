@@ -1,5 +1,7 @@
 var searchData=
 [
-  ['viewfocus_0',['ViewFocus',['../d3/d28/WorkspaceFocus_8h.html#adcb0a7e988b7d2d5fc5ee5c1bddad1a3',1,'WorkspaceFocus.h']]],
-  ['viewtype_1',['ViewType',['../d8/d94/namespaceAestra.html#a5cc19d9aaf319a0feb06916bbf57b901',1,'Aestra']]]
+  ['tab_0',['Tab',['../d9/d61/structAestra_1_1AuditionHubLayout.html#a42cfe7ad89509ccf9de854ccef5bbd1b',1,'Aestra::AuditionHubLayout']]],
+  ['tabpanelrequest_1',['TabPanelRequest',['../d3/d28/WorkspaceFocus_8h.html#a9ab193754a3ba5f1884d1d825915b933',1,'WorkspaceFocusModel']]],
+  ['transportaction_2',['TransportAction',['../d8/d94/namespaceAestra.html#ade005dd53095367ea07853f7c29f12d4',1,'Aestra']]],
+  ['transportstate_3',['TransportState',['../d8/d94/namespaceAestra.html#a12df7c150b09f8ba4a3ddcba78d9064c',1,'Aestra']]]
 ];

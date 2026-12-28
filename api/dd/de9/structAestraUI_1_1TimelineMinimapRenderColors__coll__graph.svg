@@ -48,14 +48,14 @@
 </g>
 <text xml:space="preserve" text-anchor="start" x="77.75" y="-225.25" font-family="Helvetica,sans-Serif" font-size="10.00" fill="grey">audioTint</text>
 <text xml:space="preserve" text-anchor="start" x="77.75" y="-208.5" font-family="Helvetica,sans-Serif" font-size="10.00" fill="grey">automationTint</text>
-<text xml:space="preserve" text-anchor="start" x="77.75" y="-191.75" font-family="Helvetica,sans-Serif" font-size="10.00" fill="grey">baseline</text>
-<text xml:space="preserve" text-anchor="start" x="77.75" y="-175" font-family="Helvetica,sans-Serif" font-size="10.00" fill="grey">cornerSeparator</text>
-<text xml:space="preserve" text-anchor="start" x="77.75" y="-158.25" font-family="Helvetica,sans-Serif" font-size="10.00" fill="grey">densityTint</text>
-<text xml:space="preserve" text-anchor="start" x="77.75" y="-141.5" font-family="Helvetica,sans-Serif" font-size="10.00" fill="grey">glassBorder</text>
-<text xml:space="preserve" text-anchor="start" x="77.75" y="-124.75" font-family="Helvetica,sans-Serif" font-size="10.00" fill="grey">glassFill</text>
-<text xml:space="preserve" text-anchor="start" x="77.75" y="-108" font-family="Helvetica,sans-Serif" font-size="10.00" fill="grey">loopFill</text>
-<text xml:space="preserve" text-anchor="start" x="77.75" y="-91.25" font-family="Helvetica,sans-Serif" font-size="10.00" fill="grey">midiTint</text>
-<text xml:space="preserve" text-anchor="start" x="77.75" y="-74.5" font-family="Helvetica,sans-Serif" font-size="10.00" fill="grey">playheadBright</text>
+<text xml:space="preserve" text-anchor="start" x="77.75" y="-191.75" font-family="Helvetica,sans-Serif" font-size="10.00" fill="grey">cornerSeparator</text>
+<text xml:space="preserve" text-anchor="start" x="77.75" y="-175" font-family="Helvetica,sans-Serif" font-size="10.00" fill="grey">densityTint</text>
+<text xml:space="preserve" text-anchor="start" x="77.75" y="-158.25" font-family="Helvetica,sans-Serif" font-size="10.00" fill="grey">glassBorder</text>
+<text xml:space="preserve" text-anchor="start" x="77.75" y="-141.5" font-family="Helvetica,sans-Serif" font-size="10.00" fill="grey">glassFill</text>
+<text xml:space="preserve" text-anchor="start" x="77.75" y="-124.75" font-family="Helvetica,sans-Serif" font-size="10.00" fill="grey">loopFill</text>
+<text xml:space="preserve" text-anchor="start" x="77.75" y="-108" font-family="Helvetica,sans-Serif" font-size="10.00" fill="grey">midiTint</text>
+<text xml:space="preserve" text-anchor="start" x="77.75" y="-91.25" font-family="Helvetica,sans-Serif" font-size="10.00" fill="grey">playheadBright</text>
+<text xml:space="preserve" text-anchor="start" x="77.75" y="-74.5" font-family="Helvetica,sans-Serif" font-size="10.00" fill="grey">selectionFill</text>
 <text xml:space="preserve" text-anchor="start" x="77.75" y="-57.75" font-family="Helvetica,sans-Serif" font-size="10.00" fill="grey"> &#160;...</text>
 </g>
 <!-- Node3 -->

@@ -1,6 +1,12 @@
 <map id="AestraUI::EditorKit::drawWell" name="AestraUI::EditorKit::drawWell">
-<area shape="rect" id="Node000001" title="Design Spec, Plugin header (locked): a graph sits in a sunk editorWell with no outline." alt="" coords="5,21,147,66"/>
-<area shape="rect" id="Node000002" href="$d2/d3f/namespaceAestraUI_1_1Depth.html#a272ad9ba2765c43c47e58862f4635dea" title="A sunk well filled with fill (backgroundPrimary when fill is omitted)." alt="" coords="195,29,351,57"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="147,41,182,43,177,43,147,46"/>
-<area shape="poly" id="edge2_Node000002_Node000002" title=" " alt="" coords="239,28,233,20,238,11,251,5,273,3,296,5,310,14,305,14,295,10,273,8,252,10,241,15,239,20,244,30"/>
+<area shape="rect" id="Node000001" title="Design Spec, Plugin header (locked): a graph sits in a sunk editorWell with no outline." alt="" coords="5,48,147,92"/>
+<area shape="rect" id="Node000002" href="$d2/d3f/namespaceAestraUI_1_1Depth.html#a272ad9ba2765c43c47e58862f4635dea" title="A sunk well filled with fill (backgroundPrimary when fill is omitted)." alt="" coords="232,29,388,57"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="146,59,219,53,214,55,147,64"/>
+<area shape="rect" id="Node000003" href="$d2/d3f/namespaceAestraUI_1_1Depth.html#aca917445bf4bb35a59f411b950220159" title="The fixed pane of glass over a read&#45;only display (graphs, VU faces, scopes)." alt="" coords="195,81,426,109"/>
+<area shape="poly" id="edge3_Node000001_Node000003" title=" " alt="" coords="147,75,182,81,176,81,147,80"/>
+<area shape="poly" id="edge2_Node000002_Node000002" title=" " alt="" coords="270,28,264,20,269,11,285,5,310,3,338,5,354,14,349,14,337,10,310,8,286,10,272,15,269,20,275,30"/>
+<area shape="rect" id="Node000004" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#ab99e077d52eac489ddb46baffabcda37" title="Draw a rectangle outline." alt="" coords="474,73,654,118"/>
+<area shape="poly" id="edge4_Node000003_Node000004" title=" " alt="" coords="427,93,461,95,456,95,427,98"/>
+<area shape="rect" id="Node000005" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#a8edd36aab59578f6c121fae6046db289" title="Draw a filled rounded rectangle." alt="" coords="702,73,871,118"/>
+<area shape="poly" id="edge5_Node000004_Node000005" title=" " alt="" coords="655,93,689,95,684,95,655,98"/>
 </map>

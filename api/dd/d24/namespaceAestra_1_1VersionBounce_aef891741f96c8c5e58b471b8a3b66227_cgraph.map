@@ -1,0 +1,6 @@
+<map id="Aestra::VersionBounce::playForPreview" name="Aestra::VersionBounce::playForPreview">
+<area shape="rect" id="Node000001" title="Starts the whole bounce on the preview voice." alt="" coords="5,29,173,74"/>
+<area shape="rect" id="Node000002" href="$d8/d44/classAestra_1_1Audio_1_1PreviewEngine.html#a11b1011ed2f3c6668021965fb0f828c6" title="Play a whole file, decoded on the worker like play(), up to maxSeconds: play() stops at the browser p..." alt="" coords="221,29,433,74"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="173,49,208,51,202,52,173,54"/>
+<area shape="poly" id="edge2_Node000002_Node000002" title=" " alt="" coords="282,27,280,19,288,10,303,5,327,3,353,5,369,14,364,14,351,10,327,8,305,10,291,15,285,21,286,30"/>
+</map>

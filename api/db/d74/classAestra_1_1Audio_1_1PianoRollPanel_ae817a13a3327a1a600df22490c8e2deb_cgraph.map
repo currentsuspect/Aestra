@@ -1,0 +1,11 @@
+<map id="Aestra::Audio::PianoRollPanel::choosePattern" name="Aestra::Audio::PianoRollPanel::choosePattern">
+<area shape="rect" id="Node000001" title="Switch to another pattern, as this panel&#39;s own pattern menu does: saves this one, shows that one,..." alt="" coords="5,52,183,97"/>
+<area shape="rect" id="Node000002" href="$db/d74/classAestra_1_1Audio_1_1PianoRollPanel.html#a4a7cd23bfd85b3c2cafcd34e8a90691b" title="Load a pattern into the piano&#45;roll editor." alt="" coords="456,5,633,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="172,49,230,37,338,27,443,26,438,27,339,32,231,42,174,54"/>
+<area shape="rect" id="Node000003" href="$db/d74/classAestra_1_1Audio_1_1PianoRollPanel.html#ae5851e1275e34b693d6bc2aa8efb9ba7" title="Persist the currently edited notes back to the pattern manager." alt="" coords="456,87,633,131"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="171,95,231,106,339,114,443,115,438,116,338,119,230,112,171,100"/>
+<area shape="rect" id="Node000004" href="$db/d74/classAestra_1_1Audio_1_1PianoRollPanel.html#ad54d0aa6ab8faf7e98408cf3ef5aa773" title="Set the default unit assigned to newly created notes." alt="" coords="231,52,408,97"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="182,72,218,74,212,75,183,77"/>
+<area shape="poly" id="edge4_Node000004_Node000002" title=" " alt="" coords="408,53,438,50,443,49,409,59"/>
+<area shape="poly" id="edge5_Node000004_Node000003" title=" " alt="" coords="408,85,443,93,438,93,408,91"/>
+</map>

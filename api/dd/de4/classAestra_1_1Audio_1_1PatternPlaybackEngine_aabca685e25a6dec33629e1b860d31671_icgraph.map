@@ -1,5 +1,7 @@
 <map id="Aestra::Audio::PatternPlaybackEngine::schedulePatternInstance" name="Aestra::Audio::PatternPlaybackEngine::schedulePatternInstance">
-<area shape="rect" id="Node000001" title="Schedule new pattern instance (non&#45;RT thread)." alt="" coords="275,5,507,50"/>
-<area shape="rect" id="Node000002" href="$dd/de4/classAestra_1_1Audio_1_1PatternPlaybackEngine.html#a12e976086bc55221c1a34567745c06a0" title="Re&#45;place a slot while playing without disturbing what already sounds (non&#45;RT thread)." alt="" coords="5,5,227,50"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="256,28,227,30,227,25,261,28"/>
+<area shape="rect" id="Node000001" title="Schedule new pattern instance (non&#45;RT thread)." alt="" coords="275,40,507,85"/>
+<area shape="rect" id="Node000002" href="$dd/de4/classAestra_1_1Audio_1_1PatternPlaybackEngine.html#afbb257f867fbea807834c5822e956b19" title="Schedule exactly what snapshotInstances() gave, as fresh slots (control thread)." alt="" coords="5,5,227,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="256,46,227,44,227,39,262,45"/>
+<area shape="rect" id="Node000003" href="$dd/de4/classAestra_1_1Audio_1_1PatternPlaybackEngine.html#a12e976086bc55221c1a34567745c06a0" title="Re&#45;place a slot while playing without disturbing what already sounds (non&#45;RT thread)." alt="" coords="5,75,227,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="256,79,228,86,227,80,262,79"/>
 </map>

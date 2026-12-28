@@ -2,6 +2,8 @@
 <area shape="rect" id="Node000001" title="Process audio through the plugin." alt="" coords="5,40,173,85"/>
 <area shape="rect" id="Node000002" href="$d8/db2/classAestra_1_1Audio_1_1InternalPluginBase.html#a4f18baeddc491328b50de64d74e0384c" title="The bypass knob, read the way every plugin reads it." alt="" coords="221,5,427,50"/>
 <area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="172,47,208,44,203,46,173,53"/>
-<area shape="rect" id="Node000003" href="$d8/db2/classAestra_1_1Audio_1_1InternalPluginBase.html#a9aa58c835cb557a83214a51d403b0cfc" title="Relaxed read for a plugin&#39;s own DSP." alt="" coords="221,75,427,119"/>
-<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="173,72,208,79,203,80,173,77"/>
+<area shape="rect" id="Node000004" href="$d8/db2/classAestra_1_1Audio_1_1InternalPluginBase.html#a9aa58c835cb557a83214a51d403b0cfc" title="Relaxed read for a plugin&#39;s own DSP." alt="" coords="221,75,427,119"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="173,72,208,79,203,80,173,77"/>
+<area shape="rect" id="Node000003" href="$d8/db2/classAestra_1_1Audio_1_1InternalPluginBase.html#a5e40386138c6a18931be96d2dd9c42b6" title="The power button in the plugin&#39;s own window is off. The chain glides to the dry sound; see playOnWhil..." alt="" coords="475,5,681,50"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="427,25,462,27,457,28,428,30"/>
 </map>

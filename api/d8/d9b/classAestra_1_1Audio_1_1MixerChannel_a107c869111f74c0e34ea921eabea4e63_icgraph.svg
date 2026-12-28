@@ -47,7 +47,7 @@
   </g>
 </defs>
 <script type="application/ecmascript">
-var viewWidth = 571;
+var viewWidth = 545;
 var viewHeight = 94;
 var sectionId = 'dynsection-4';
 </script>
@@ -59,19 +59,19 @@ var sectionId = 'dynsection-4';
 <g id="Node000001" class="node">
 <title>Node1</title>
 <g id="a_Node000001"><a xlink:title="Access the insert&#45;effect chain.">
-<polygon fill="#999999" stroke="#666666" points="562.5,-59.5 408.5,-59.5 408.5,-26 562.5,-26 562.5,-59.5"/>
-<text xml:space="preserve" text-anchor="start" x="416.5" y="-46" font-family="Helvetica,sans-Serif" font-size="10.00">Aestra::Audio::MixerChannel</text>
-<text xml:space="preserve" text-anchor="middle" x="485.5" y="-33.25" font-family="Helvetica,sans-Serif" font-size="10.00">::getEffectChain</text>
+<polygon fill="#999999" stroke="#666666" points="537,-59.5 383,-59.5 383,-26 537,-26 537,-59.5"/>
+<text xml:space="preserve" text-anchor="start" x="391" y="-46" font-family="Helvetica,sans-Serif" font-size="10.00">Aestra::Audio::MixerChannel</text>
+<text xml:space="preserve" text-anchor="middle" x="460" y="-33.25" font-family="Helvetica,sans-Serif" font-size="10.00">::getEffectChain</text>
 </a>
 </g>
 </g>
 <!-- Node2 -->
 <g id="Node000002" class="node">
 <title>Node2</title>
-<g id="a_Node000002"><a xlink:href="../../db/dbe/classAestra_1_1Audio_1_1CommandRegistry.html#a98f09f72ec0a8d2493880dc6f7b4d081" target="_top" xlink:title="Register every Muse command factory once.">
-<polygon fill="white" stroke="#666666" points="372.5,-85.5 194.5,-85.5 194.5,-52 372.5,-52 372.5,-85.5"/>
-<text xml:space="preserve" text-anchor="start" x="202.5" y="-72" font-family="Helvetica,sans-Serif" font-size="10.00">Aestra::Audio::CommandRegistry</text>
-<text xml:space="preserve" text-anchor="middle" x="283.5" y="-59.25" font-family="Helvetica,sans-Serif" font-size="10.00">::initialize</text>
+<g id="a_Node000002"><a xlink:href="../../db/d60/classAestraContent.html#a9274902c21392bdc5757a71c146978fe" target="_top" xlink:title="Load an effect plugin onto the selected track.">
+<polygon fill="white" stroke="#666666" points="341,-85.5 200.5,-85.5 200.5,-52 341,-52 341,-85.5"/>
+<text xml:space="preserve" text-anchor="start" x="208.5" y="-72" font-family="Helvetica,sans-Serif" font-size="10.00">AestraContent::loadEffect</text>
+<text xml:space="preserve" text-anchor="middle" x="270.75" y="-59.25" font-family="Helvetica,sans-Serif" font-size="10.00">ToSelectedTrack</text>
 </a>
 </g>
 </g>
@@ -79,46 +79,65 @@ var sectionId = 'dynsection-4';
 <g id="edge1_Node000001_Node000002" class="edge">
 <title>Node1&#45;&gt;Node2</title>
 <g id="a_edge1_Node000001_Node000002"><a xlink:title=" ">
-<path fill="none" stroke="#63b8ff" d="M396.62,-54.17C388.77,-55.19 380.82,-56.23 372.96,-57.25"/>
-<polygon fill="#63b8ff" stroke="#63b8ff" points="397.07,-57.65 406.53,-52.89 396.16,-50.7 397.07,-57.65"/>
-</a>
-</g>
-</g>
-<!-- Node3 -->
-<g id="Node000003" class="node">
-<title>Node3</title>
-<g id="a_Node000003"><a xlink:href="../../db/d60/classAestraContent.html#a9274902c21392bdc5757a71c146978fe" target="_top" xlink:title="Load an effect plugin onto the selected track.">
-<polygon fill="white" stroke="#666666" points="353.75,-33.5 213.25,-33.5 213.25,0 353.75,0 353.75,-33.5"/>
-<text xml:space="preserve" text-anchor="start" x="221.25" y="-20" font-family="Helvetica,sans-Serif" font-size="10.00">AestraContent::loadEffect</text>
-<text xml:space="preserve" text-anchor="middle" x="283.5" y="-7.25" font-family="Helvetica,sans-Serif" font-size="10.00">ToSelectedTrack</text>
-</a>
-</g>
-</g>
-<!-- Node1&#45;&gt;Node3 -->
-<g id="edge2_Node000001_Node000003" class="edge">
-<title>Node1&#45;&gt;Node3</title>
-<g id="a_edge2_Node000001_Node000003"><a xlink:title=" ">
-<path fill="none" stroke="#63b8ff" d="M396.68,-31.33C382.41,-29.48 367.8,-27.58 354.04,-25.79"/>
-<polygon fill="#63b8ff" stroke="#63b8ff" points="396.16,-34.8 406.53,-32.61 397.07,-27.85 396.16,-34.8"/>
+<path fill="none" stroke="#63b8ff" d="M371.28,-54.93C361.23,-56.33 351.08,-57.73 341.31,-59.09"/>
+<polygon fill="#63b8ff" stroke="#63b8ff" points="371.65,-58.41 381.07,-53.57 370.68,-51.48 371.65,-58.41"/>
 </a>
 </g>
 </g>
 <!-- Node4 -->
 <g id="Node000004" class="node">
 <title>Node4</title>
-<g id="a_Node000004"><a xlink:href="../../db/d60/classAestraContent.html#af214284a167c0d4485e8c7849733eee2" target="_top" xlink:title="Create the file/plugin/preview/pattern browser panels.">
-<polygon fill="white" stroke="#666666" points="158.5,-33.5 0,-33.5 0,0 158.5,0 158.5,-33.5"/>
-<text xml:space="preserve" text-anchor="start" x="8" y="-20" font-family="Helvetica,sans-Serif" font-size="10.00">AestraContent::setupBrowser</text>
-<text xml:space="preserve" text-anchor="middle" x="79.25" y="-7.25" font-family="Helvetica,sans-Serif" font-size="10.00">Panels</text>
+<g id="a_Node000004"><a xlink:href="../../da/d71/classAestraUI_1_1PluginUIController.html#a2c73acad26d15edd1007bf411d2987cc" target="_top" xlink:title="Open the editor of insert slot on channel channelId (0 = master), the same window a click on the insp...">
+<polygon fill="white" stroke="#666666" points="347,-33.5 194.5,-33.5 194.5,0 347,0 347,-33.5"/>
+<text xml:space="preserve" text-anchor="start" x="202.5" y="-20" font-family="Helvetica,sans-Serif" font-size="10.00">AestraUI::PluginUIController</text>
+<text xml:space="preserve" text-anchor="middle" x="270.75" y="-7.25" font-family="Helvetica,sans-Serif" font-size="10.00">::openInsertEditor</text>
 </a>
 </g>
 </g>
-<!-- Node3&#45;&gt;Node4 -->
-<g id="edge3_Node000003_Node000004" class="edge">
-<title>Node3&#45;&gt;Node4</title>
-<g id="a_edge3_Node000003_Node000004"><a xlink:title=" ">
-<path fill="none" stroke="#63b8ff" d="M201.67,-16.75C187.49,-16.75 172.76,-16.75 158.66,-16.75"/>
-<polygon fill="#63b8ff" stroke="#63b8ff" points="201.38,-20.25 211.38,-16.75 201.38,-13.25 201.38,-20.25"/>
+<!-- Node1&#45;&gt;Node4 -->
+<g id="edge3_Node000001_Node000004" class="edge">
+<title>Node1&#45;&gt;Node4</title>
+<g id="a_edge3_Node000001_Node000004"><a xlink:title=" ">
+<path fill="none" stroke="#63b8ff" d="M371.3,-30.57C363.29,-29.46 355.22,-28.34 347.33,-27.24"/>
+<polygon fill="#63b8ff" stroke="#63b8ff" points="370.68,-34.02 381.07,-31.93 371.65,-27.09 370.68,-34.02"/>
+</a>
+</g>
+</g>
+<!-- Node3 -->
+<g id="Node000003" class="node">
+<title>Node3</title>
+<g id="a_Node000003"><a xlink:href="../../db/d60/classAestraContent.html#af214284a167c0d4485e8c7849733eee2" target="_top" xlink:title="Create the file/plugin/preview/pattern browser panels.">
+<polygon fill="white" stroke="#666666" points="158.5,-85.5 0,-85.5 0,-52 158.5,-52 158.5,-85.5"/>
+<text xml:space="preserve" text-anchor="start" x="8" y="-72" font-family="Helvetica,sans-Serif" font-size="10.00">AestraContent::setupBrowser</text>
+<text xml:space="preserve" text-anchor="middle" x="79.25" y="-59.25" font-family="Helvetica,sans-Serif" font-size="10.00">Panels</text>
+</a>
+</g>
+</g>
+<!-- Node2&#45;&gt;Node3 -->
+<g id="edge2_Node000002_Node000003" class="edge">
+<title>Node2&#45;&gt;Node3</title>
+<g id="a_edge2_Node000002_Node000003"><a xlink:title=" ">
+<path fill="none" stroke="#63b8ff" d="M189.03,-68.75C178.98,-68.75 168.71,-68.75 158.69,-68.75"/>
+<polygon fill="#63b8ff" stroke="#63b8ff" points="188.75,-72.25 198.75,-68.75 188.75,-65.25 188.75,-72.25"/>
+</a>
+</g>
+</g>
+<!-- Node5 -->
+<g id="Node000005" class="node">
+<title>Node5</title>
+<g id="a_Node000005"><a xlink:href="../../da/d71/classAestraUI_1_1PluginUIController.html#a51dc8a35899e9a50cd85ba935c56a6be" target="_top" xlink:title="Bind an EffectChainRack to a mixer channel&#39;s effect chain.">
+<polygon fill="white" stroke="#666666" points="155.5,-33.5 3,-33.5 3,0 155.5,0 155.5,-33.5"/>
+<text xml:space="preserve" text-anchor="start" x="11" y="-20" font-family="Helvetica,sans-Serif" font-size="10.00">AestraUI::PluginUIController</text>
+<text xml:space="preserve" text-anchor="middle" x="79.25" y="-7.25" font-family="Helvetica,sans-Serif" font-size="10.00">::bindEffectRack</text>
+</a>
+</g>
+</g>
+<!-- Node4&#45;&gt;Node5 -->
+<g id="edge4_Node000004_Node000005" class="edge">
+<title>Node4&#45;&gt;Node5</title>
+<g id="a_edge4_Node000004_Node000005"><a xlink:title=" ">
+<path fill="none" stroke="#63b8ff" d="M182.74,-16.75C173.76,-16.75 164.68,-16.75 155.84,-16.75"/>
+<polygon fill="#63b8ff" stroke="#63b8ff" points="182.52,-20.25 192.52,-16.75 182.52,-13.25 182.52,-20.25"/>
 </a>
 </g>
 </g>

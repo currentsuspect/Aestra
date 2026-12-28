@@ -1,5 +1,10 @@
 <map id="AestraUI::UIMixerInsertList::visibleRowCapacity" name="AestraUI::UIMixerInsertList::visibleRowCapacity">
-<area shape="rect" id="Node000001" title="How many insert rows fit in the current bounds (the rest fold into &quot;+N more&quot;)." alt="" coords="249,5,444,50"/>
-<area shape="rect" id="Node000002" href="$dc/dd9/classAestraUI_1_1UIMixerInsertList.html#a615e7abbd3bc9af3b4c99efbac2658e4" title="The rows actually drawn (the &quot;+ insert&quot; row for an empty chain), which can be shorter than the bounds..." alt="" coords="5,5,201,50"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="230,28,201,30,201,25,236,27"/>
+<area shape="rect" id="Node000001" title="How many insert rows fit in the current bounds (the rest fold into &quot;+N more&quot;)." alt="" coords="492,40,687,85"/>
+<area shape="rect" id="Node000002" href="$dc/dd9/classAestraUI_1_1UIMixerInsertList.html#a0ec838e47e1f6c9d44e624cae87e21c3" title="The &quot;+ insert&quot; words (and a few px around them) in the first free row; empty when the chain fills the..." alt="" coords="249,5,444,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="474,46,444,44,444,39,479,46"/>
+<area shape="rect" id="Node000004" href="$dc/dd9/classAestraUI_1_1UIMixerInsertList.html#a615e7abbd3bc9af3b4c99efbac2658e4" title="The rows actually drawn (the &quot;+ insert&quot; row for an empty chain), which can be shorter than the bounds..." alt="" coords="249,75,444,119"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="479,78,445,86,444,80,474,79"/>
+<area shape="rect" id="Node000003" href="$dc/dd9/classAestraUI_1_1UIMixerInsertList.html#a3628f6004d097878371dc7cc71068d8d" title="Where a click counts (owner, 13 Dec 2026): the insert rows that are drawn, and the &quot;+ insert&quot; words i..." alt="" coords="5,40,201,85"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="231,44,202,51,200,46,236,43"/>
+<area shape="poly" id="edge4_Node000004_Node000003" title=" " alt="" coords="230,81,201,79,201,74,236,81"/>
 </map>

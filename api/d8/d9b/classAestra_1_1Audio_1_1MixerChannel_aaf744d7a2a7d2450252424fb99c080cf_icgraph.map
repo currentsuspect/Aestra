@@ -1,9 +1,11 @@
 <map id="Aestra::Audio::MixerChannel::setVolume" name="Aestra::Audio::MixerChannel::setVolume">
-<area shape="rect" id="Node000001" title="Set channel output volume." alt="" coords="240,69,447,109"/>
-<area shape="rect" id="Node000002" href="$d0/d26/classAestra_1_1Audio_1_1SetVolumeCommand.html#a169c9a689b650383cef130c238835356" title="Execute the command (first time)" alt="" coords="5,5,192,45"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="252,68,175,48,176,43,254,63"/>
-<area shape="rect" id="Node000003" href="$d0/d26/classAestra_1_1Audio_1_1SetVolumeCommand.html#a3bd6d8d091fca2defdfb074171ac9307" title="Redo the command (must be explicitly implemented) Implementers should consider: is redo() exactly exe..." alt="" coords="5,69,192,109"/>
-<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="226,92,192,92,192,87,226,87"/>
-<area shape="rect" id="Node000004" href="$d0/d26/classAestra_1_1Audio_1_1SetVolumeCommand.html#a64f75f8d770705ca85bfc53dfcf64712" title="Undo the command." alt="" coords="5,133,192,173"/>
-<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="254,115,176,136,175,131,252,110"/>
+<area shape="rect" id="Node000001" title="Set channel output volume." alt="" coords="460,40,665,85"/>
+<area shape="rect" id="Node000002" href="$d3/d51/classAestra_1_1MixerViewModel.html#ae3a6f146490a79b0d8e6803999484654" title="the same for a fader: previewFader() is forgotten" alt="" coords="233,5,412,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="442,45,413,43,413,38,447,45"/>
+<area shape="rect" id="Node000004" href="$d3/d51/classAestra_1_1MixerViewModel.html#afa1653b6472a5f2e3e0427407c57f5dd" title="Heard at once, no undo step: every move of a drag. End the drag with setFader()." alt="" coords="233,75,412,119"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="447,79,413,87,412,81,442,80"/>
+<area shape="rect" id="Node000003" href="$d3/d51/classAestra_1_1MixerViewModel.html#a46465f6ba853fa47e3ada6e57d7127eb" title="Before a redo: a level still under the mouse goes back." alt="" coords="5,5,185,50"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="215,28,186,30,185,25,220,27"/>
+<area shape="rect" id="Node000005" href="$d3/d51/classAestra_1_1MixerViewModel.html#ae304ac208a6f4664a727a3cbe125b5a1" title="A level still under the mouse becomes an edit, exactly as if it had been let go." alt="" coords="5,75,185,119"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="215,97,185,100,185,94,220,97"/>
 </map>

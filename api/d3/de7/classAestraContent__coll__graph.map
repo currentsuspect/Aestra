@@ -1,25 +1,44 @@
 <map id="AestraContent" name="AestraContent">
-<area shape="rect" id="Node000001" title="Main content area for Aestra." alt="" coords="1047,264,1162,292"/>
-<area shape="rect" id="Node000002" href="$db/d1a/classAestraUI_1_1NUIComponent.html" title="Base class for all UI components in the Aestra UI framework." alt="" coords="633,128,817,156"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="833,129,880,130,930,136,979,148,1025,168,1051,189,1073,215,1100,265,1095,263,1069,218,1048,193,1022,173,977,153,929,141,880,136,834,135"/>
-<area shape="rect" id="Node000003" title=" " alt="" coords="161,5,380,50"/>
-<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="395,15,497,20,550,29,600,44,635,61,667,83,714,128,708,128,663,87,632,66,598,49,548,34,496,25,396,20"/>
-<area shape="rect" id="Node000004" title=" " alt="" coords="191,117,350,162"/>
-<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="365,138,635,140,630,143,366,143"/>
-<area shape="rect" id="Node000005" title=" " alt="" coords="192,196,349,241"/>
-<area shape="poly" id="edge4_Node000002_Node000005" title=" " alt="" coords="364,216,477,210,539,203,598,191,650,174,694,158,698,156,652,179,600,196,539,208,478,215,365,222"/>
-<area shape="rect" id="Node000006" title=" " alt="" coords="706,204,744,232"/>
-<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="760,216,878,223,951,231,1024,245,1074,264,1069,264,1023,250,950,237,877,228,760,221"/>
-<area shape="rect" id="Node000007" title=" " alt="" coords="650,256,801,301"/>
-<area shape="poly" id="edge6_Node000001_Node000007" title=" " alt="" coords="817,276,1050,278,1044,279,817,281"/>
-<area shape="rect" id="Node000008" title=" " alt="" coords="229,264,312,292"/>
-<area shape="poly" id="edge7_Node000007_Node000008" title=" " alt="" coords="328,276,651,276,647,280,328,281"/>
-<area shape="rect" id="Node000009" title=" " alt="" coords="206,320,335,348"/>
-<area shape="poly" id="edge8_Node000007_Node000009" title=" " alt="" coords="349,329,467,321,599,306,652,298,646,299,599,311,468,327,350,334"/>
-<area shape="rect" id="Node000010" title=" " alt="" coords="5,320,44,348"/>
-<area shape="poly" id="edge9_Node000009_Node000010" title=" " alt="" coords="59,332,207,332,205,337,60,337"/>
-<area shape="rect" id="Node000011" title=" " alt="" coords="647,325,804,370"/>
-<area shape="poly" id="edge10_Node000001_Node000011" title=" " alt="" coords="819,338,918,326,1023,306,1068,293,1073,292,1024,311,919,332,820,344"/>
-<area shape="rect" id="Node000012" href="$d6/da2/classAestra_1_1ArsenalEmptyNotice_1_1Tracker.html" title="Once per unit per app session, and never while recording." alt="" coords="623,395,827,439"/>
-<area shape="poly" id="edge11_Node000001_Node000012" title=" " alt="" coords="843,413,934,398,979,384,1022,365,1045,349,1064,329,1092,294,1097,292,1069,333,1048,353,1025,370,981,389,935,403,843,418"/>
+<area shape="rect" id="Node000001" title="Main content area for Aestra." alt="" coords="1436,483,1550,511"/>
+<area shape="rect" id="Node000002" href="$db/d1a/classAestraUI_1_1NUIComponent.html" title="Base class for all UI components in the Aestra UI framework." alt="" coords="1020,149,1204,176"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="1219,171,1270,182,1321,200,1371,224,1414,258,1436,285,1454,315,1477,380,1489,440,1493,485,1489,482,1484,441,1472,381,1449,317,1431,288,1410,262,1368,229,1319,204,1269,187,1220,176"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="543,84,762,129"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="777,104,880,110,985,123,1074,148,1068,149,984,128,879,115,779,109"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="573,196,732,241"/>
+<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="747,229,862,233,924,230,984,220,1041,200,1091,176,1086,178,1043,204,985,225,924,235,862,238,749,234"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="574,15,731,60"/>
+<area shape="poly" id="edge4_Node000002_Node000005" title=" " alt="" coords="746,44,862,63,924,77,985,95,1042,120,1091,148,1085,148,1040,124,983,100,923,82,861,68,747,49"/>
+<area shape="rect" id="Node000006" title=" " alt="" coords="1093,311,1131,339"/>
+<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="1146,317,1201,311,1271,311,1344,322,1380,335,1413,352,1444,382,1467,418,1482,454,1491,484,1486,482,1477,455,1462,420,1440,385,1410,357,1378,340,1343,328,1270,316,1202,316,1147,322"/>
+<area shape="rect" id="Node000007" title=" " alt="" coords="1036,363,1188,408"/>
+<area shape="poly" id="edge6_Node000001_Node000007" title=" " alt="" coords="1203,380,1253,382,1306,389,1361,401,1413,420,1435,433,1454,449,1484,484,1478,482,1450,453,1432,438,1411,425,1359,406,1306,394,1252,387,1204,385"/>
+<area shape="rect" id="Node000008" title=" " alt="" coords="611,265,694,292"/>
+<area shape="poly" id="edge7_Node000007_Node000008" title=" " alt="" coords="709,270,770,268,841,273,916,287,952,300,986,316,995,324,999,333,1003,341,1010,348,1039,366,1033,366,1007,353,999,344,994,335,991,327,983,321,950,305,914,292,841,278,770,273,711,275"/>
+<area shape="rect" id="Node000009" title=" " alt="" coords="589,330,717,358"/>
+<area shape="poly" id="edge8_Node000007_Node000009" title=" " alt="" coords="732,344,851,350,985,361,1038,371,1033,372,984,367,851,355,733,349"/>
+<area shape="rect" id="Node000017" title=" " alt="" coords="1012,432,1212,493"/>
+<area shape="poly" id="edge22_Node000017_Node000009" title=" " alt="" coords="687,364,734,391,787,414,841,428,884,432,928,434,985,440,1014,446,1009,447,984,445,928,440,884,438,840,433,786,419,732,396,687,369"/>
+<area shape="rect" id="Node000010" title=" " alt="" coords="5,362,44,390"/>
+<area shape="poly" id="edge9_Node000009_Node000010" title=" " alt="" coords="57,363,67,360,213,342,358,335,488,334,591,339,586,341,488,340,358,340,213,347,68,365,61,366"/>
+<area shape="rect" id="Node000020" title=" " alt="" coords="152,394,299,422"/>
+<area shape="poly" id="edge21_Node000020_Node000010" title=" " alt="" coords="57,383,68,385,153,399,149,402,67,390,60,388"/>
+<area shape="rect" id="Node000011" href="$dc/d6a/structAestraContent_1_1StatedTempo.html" title=" " alt="" coords="1008,518,1216,546"/>
+<area shape="poly" id="edge10_Node000001_Node000011" title=" " alt="" coords="1231,536,1320,534,1411,524,1457,512,1462,511,1412,529,1320,539,1232,541"/>
+<area shape="rect" id="Node000012" title=" " alt="" coords="610,514,696,542"/>
+<area shape="poly" id="edge11_Node000011_Node000012" title=" " alt="" coords="711,526,1011,530,1005,532,711,531"/>
+<area shape="rect" id="Node000013" title=" " alt="" coords="156,506,295,550"/>
+<area shape="poly" id="edge12_Node000012_Node000013" title=" " alt="" coords="310,525,611,526,607,530,310,531"/>
+<area shape="rect" id="Node000014" title=" " alt="" coords="620,611,685,639"/>
+<area shape="poly" id="edge14_Node000001_Node000014" title=" " alt="" coords="700,625,795,629,924,629,1069,621,1215,602,1315,579,1411,541,1467,513,1472,511,1413,546,1317,584,1216,607,1070,627,924,634,795,634,701,631"/>
+<area shape="poly" id="edge13_Node000011_Node000014" title=" " alt="" coords="701,620,830,609,907,597,984,581,1035,563,1079,547,1084,546,1037,568,985,586,908,602,830,614,702,626"/>
+<area shape="rect" id="Node000015" title=" " alt="" coords="1033,696,1191,741"/>
+<area shape="poly" id="edge15_Node000001_Node000015" title=" " alt="" coords="1206,731,1257,733,1310,728,1363,715,1410,689,1430,671,1447,648,1470,598,1483,548,1489,513,1492,510,1488,549,1475,599,1451,651,1434,674,1413,694,1365,720,1311,733,1257,738,1206,736"/>
+<area shape="rect" id="Node000016" href="$d6/da2/classAestra_1_1ArsenalEmptyNotice_1_1Tracker.html" title="Once per unit per app session, and never while recording." alt="" coords="1010,766,1214,810"/>
+<area shape="poly" id="edge16_Node000001_Node000016" title=" " alt="" coords="1230,806,1277,807,1324,802,1370,788,1410,764,1436,737,1456,704,1471,668,1481,631,1489,561,1491,513,1494,509,1495,561,1486,632,1476,670,1461,706,1441,740,1413,768,1372,793,1325,807,1277,812,1230,811"/>
+<area shape="poly" id="edge17_Node000001_Node000017" title=" " alt="" coords="1228,470,1438,492,1432,492,1228,476"/>
+<area shape="rect" id="Node000018" title=" " alt="" coords="559,446,747,490"/>
+<area shape="poly" id="edge18_Node000017_Node000018" title=" " alt="" coords="762,466,984,465,1014,466,1009,467,984,470,763,471"/>
+<area shape="rect" id="Node000019" href="$de/d54/classAestra_1_1Audio_1_1IPluginInstance.html" title="Abstract plugin instance interface." alt="" coords="118,454,333,482"/>
+<area shape="poly" id="edge19_Node000018_Node000019" title=" " alt="" coords="348,465,560,466,556,469,349,470"/>
+<area shape="poly" id="edge20_Node000018_Node000020" title=" " alt="" coords="314,413,519,439,561,447,555,449,519,444,315,419"/>
 </map>

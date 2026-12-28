@@ -94,20 +94,20 @@ $(function(){initNavTree('d7/dbc/TrackColorPalette_8h_source.html','../../','');
 <div class="contents">
 <div class="fragment"><div class="line"><a id="l00001" name="l00001"></a><span class="lineno">    1</span><span class="preprocessor">#pragma once</span></div>
 <div class="line"><a id="l00002" name="l00002"></a><span class="lineno">    2</span> </div>
-<div class="line"><a id="l00003" name="l00003"></a><span class="lineno">    3</span><span class="preprocessor">#include &quot;../Core/NUITypes.h&quot;</span></div>
-<div class="line"><a id="l00004" name="l00004"></a><span class="lineno">    4</span> </div>
-<div class="line"><a id="l00005" name="l00005"></a><span class="lineno">    5</span><span class="preprocessor">#include &lt;algorithm&gt;</span></div>
-<div class="line"><a id="l00006" name="l00006"></a><span class="lineno">    6</span><span class="preprocessor">#include &lt;cmath&gt;</span></div>
-<div class="line"><a id="l00007" name="l00007"></a><span class="lineno">    7</span><span class="preprocessor">#include &lt;cstddef&gt;</span></div>
-<div class="line"><a id="l00008" name="l00008"></a><span class="lineno">    8</span><span class="preprocessor">#include &lt;cstdint&gt;</span></div>
-<div class="line"><a id="l00009" name="l00009"></a><span class="lineno">    9</span><span class="preprocessor">#include &lt;climits&gt;</span></div>
-<div class="line"><a id="l00010" name="l00010"></a><span class="lineno">   10</span> </div>
-<div class="line"><a id="l00011" name="l00011"></a><span class="lineno">   11</span><span class="keyword">namespace </span>AestraUI {</div>
+<div class="line"><a id="l00003" name="l00003"></a><span class="lineno">    3</span><span class="preprocessor">#include &quot;../Core/NUIOklch.h&quot;</span></div>
+<div class="line"><a id="l00004" name="l00004"></a><span class="lineno">    4</span><span class="preprocessor">#include &quot;../Core/NUITypes.h&quot;</span></div>
+<div class="line"><a id="l00005" name="l00005"></a><span class="lineno">    5</span> </div>
+<div class="line"><a id="l00006" name="l00006"></a><span class="lineno">    6</span><span class="preprocessor">#include &lt;algorithm&gt;</span></div>
+<div class="line"><a id="l00007" name="l00007"></a><span class="lineno">    7</span><span class="preprocessor">#include &lt;cmath&gt;</span></div>
+<div class="line"><a id="l00008" name="l00008"></a><span class="lineno">    8</span><span class="preprocessor">#include &lt;unordered_map&gt;</span></div>
+<div class="line"><a id="l00009" name="l00009"></a><span class="lineno">    9</span><span class="preprocessor">#include &lt;cstddef&gt;</span></div>
+<div class="line"><a id="l00010" name="l00010"></a><span class="lineno">   10</span><span class="preprocessor">#include &lt;cstdint&gt;</span></div>
+<div class="line"><a id="l00011" name="l00011"></a><span class="lineno">   11</span><span class="preprocessor">#include &lt;climits&gt;</span></div>
 <div class="line"><a id="l00012" name="l00012"></a><span class="lineno">   12</span> </div>
-<div class="line"><a id="l00013" name="l00013"></a><span class="lineno">   13</span><span class="comment">// Ember palette (2026-09-29), re-hued for Ink (21 Nov 2026). Identity hues at one OKLCH lightness (L 0.73), each at</span></div>
-<div class="line"><a id="l00014" name="l00014"></a><span class="lineno">   14</span><span class="comment">// the largest chroma (up to 0.18) sRGB can hold. Designed for the clip contract below: every body is scaled down to</span></div>
-<div class="line"><a id="l00015" name="l00015"></a><span class="lineno">   15</span><span class="comment">// kClipBodyLuminanceCeiling, and hues chosen this way land as distinct, saturated tones there instead of browns and</span></div>
-<div class="line"><a id="l00016" name="l00016"></a><span class="lineno">   16</span><span class="comment">// olives.</span></div>
+<div class="line"><a id="l00013" name="l00013"></a><span class="lineno">   13</span><span class="keyword">namespace </span>AestraUI {</div>
+<div class="line"><a id="l00014" name="l00014"></a><span class="lineno">   14</span> </div>
+<div class="line"><a id="l00015" name="l00015"></a><span class="lineno">   15</span><span class="comment">// Ember palette (2026-09-29), re-hued for Ink (21 Nov 2026). Identity hues at one OKLCH lightness (L 0.73), each at</span></div>
+<div class="line"><a id="l00016" name="l00016"></a><span class="lineno">   16</span><span class="comment">// the largest chroma (up to 0.18) sRGB can hold: the band and the notes carry them, the clip body only a tint.</span></div>
 <div class="line"><a id="l00017" name="l00017"></a><span class="lineno">   17</span><span class="comment">//</span></div>
 <div class="line"><a id="l00018" name="l00018"></a><span class="lineno">   18</span><span class="comment">// Violet now means &quot;selected&quot; and &quot;the playhead&quot; (the Ink theme&#39;s primary, hue ~295 in OKLCH), so no unit, track or</span></div>
 <div class="line"><a id="l00019" name="l00019"></a><span class="lineno">   19</span><span class="comment">// route may be coloured from the violet family (hue 255-300). Purple (1) and Indigo (7) were that. A saved project</span></div>
@@ -164,126 +164,142 @@ $(function(){initNavTree('d7/dbc/TrackColorPalette_8h_source.html','../../','');
 <div class="line"><a id="l00092" name="l00092"></a><span class="lineno">   92</span>}</div>
 <div class="line"><a id="l00093" name="l00093"></a><span class="lineno">   93</span> </div>
 <div class="line"><a id="l00094" name="l00094"></a><span class="lineno">   94</span><span class="comment">// ---------------------------------------------------------------------------</span></div>
-<div class="line"><a id="l00095" name="l00095"></a><span class="lineno">   95</span><span class="comment">// Clip colour contract</span></div>
+<div class="line"><a id="l00095" name="l00095"></a><span class="lineno">   95</span><span class="comment">// Track identity</span></div>
 <div class="line"><a id="l00096" name="l00096"></a><span class="lineno">   96</span><span class="comment">//</span></div>
-<div class="line"><a id="l00097" name="l00097"></a><span class="lineno">   97</span><span class="comment">// A clip is a flat, opaque surface in its identity hue — the same hue the mixer</span></div>
-<div class="line"><a id="l00098" name="l00098"></a><span class="lineno">   98</span><span class="comment">// strips paint — with its content (waveform, notes, label) drawn as a LIGHT ink</span></div>
-<div class="line"><a id="l00099" name="l00099"></a><span class="lineno">   99</span><span class="comment">// on top. Owner direction 2026-09-19 (spec 2 §1): foreground legibility is</span></div>
-<div class="line"><a id="l00100" name="l00100"></a><span class="lineno">  100</span><span class="comment">// separated from routing identity. Routing colour still decides the hue; it no</span></div>
-<div class="line"><a id="l00101" name="l00101"></a><span class="lineno">  101</span><span class="comment">// longer decides whether the foreground comes out light or dark.</span></div>
-<div class="line"><a id="l00102" name="l00102"></a><span class="lineno">  102</span><span class="comment">//</span></div>
-<div class="line"><a id="l00103" name="l00103"></a><span class="lineno">  103</span><span class="comment">// The previous contract derived ink by deepening the hue toward black and picked</span></div>
-<div class="line"><a id="l00104" name="l00104"></a><span class="lineno">  104</span><span class="comment">// label colour per hue by luminance. That made a routed clip&#39;s foreground flip</span></div>
-<div class="line"><a id="l00105" name="l00105"></a><span class="lineno">  105</span><span class="comment">// between near-black and near-white depending on which channel it fed, and on</span></div>
-<div class="line"><a id="l00106" name="l00106"></a><span class="lineno">  106</span><span class="comment">// the dark hues (purple, indigo) the near-black ink sat on a near-black body.</span></div>
-<div class="line"><a id="l00107" name="l00107"></a><span class="lineno">  107</span><span class="comment">//</span></div>
-<div class="line"><a id="l00108" name="l00108"></a><span class="lineno">  108</span><span class="comment">// The rule now has two halves that only work together:</span></div>
-<div class="line"><a id="l00109" name="l00109"></a><span class="lineno">  109</span><span class="comment">//</span></div>
-<div class="line"><a id="l00110" name="l00110"></a><span class="lineno">  110</span><span class="comment">//   1. Every body is capped to one luminance ceiling. Hue and saturation are</span></div>
-<div class="line"><a id="l00111" name="l00111"></a><span class="lineno">  111</span><span class="comment">//      untouched (one scalar multiplies all three channels), so a clip still</span></div>
-<div class="line"><a id="l00112" name="l00112"></a><span class="lineno">  112</span><span class="comment">//      reads as its channel&#39;s colour — it is simply never bright enough to</span></div>
-<div class="line"><a id="l00113" name="l00113"></a><span class="lineno">  113</span><span class="comment">//      swallow a light foreground.</span></div>
-<div class="line"><a id="l00114" name="l00114"></a><span class="lineno">  114</span><span class="comment">//   2. Every foreground is lifted toward white from the surface it sits on, so</span></div>
-<div class="line"><a id="l00115" name="l00115"></a><span class="lineno">  115</span><span class="comment">//      label and waveform belong to one family instead of being independently</span></div>
-<div class="line"><a id="l00116" name="l00116"></a><span class="lineno">  116</span><span class="comment">//      chosen colours.</span></div>
-<div class="line"><a id="l00117" name="l00117"></a><span class="lineno">  117</span><span class="comment">//</span></div>
-<div class="line"><a id="l00118" name="l00118"></a><span class="lineno">  118</span><span class="comment">// Body and ink live here together because what matters is the *gap* between them</span></div>
-<div class="line"><a id="l00119" name="l00119"></a><span class="lineno">  119</span><span class="comment">// and its direction; separate the two derivations and a later edit can quietly</span></div>
-<div class="line"><a id="l00120" name="l00120"></a><span class="lineno">  120</span><span class="comment">// collapse or invert it. TimelineClipContrastTest guards both.</span></div>
-<div class="line"><a id="l00121" name="l00121"></a><span class="lineno">  121</span><span class="comment">// ---------------------------------------------------------------------------</span></div>
-<div class="line"><a id="l00122" name="l00122"></a><span class="lineno">  122</span></div>
-<div class="line"><a id="l00124" name="l00124"></a><span class="lineno">  124</span><span class="keyword">inline</span> <span class="keywordtype">float</span> clipRelativeLuminance(<span class="keyword">const</span> <a class="code hl_struct" href="../../d2/d25/structAestraUI_1_1NUIColor.html">NUIColor</a>&amp; color) {</div>
-<div class="line"><a id="l00125" name="l00125"></a><span class="lineno">  125</span>    <span class="keyword">const</span> <span class="keyword">auto</span> channel = [](<span class="keywordtype">float</span> v) {</div>
-<div class="line"><a id="l00126" name="l00126"></a><span class="lineno">  126</span>        v = std::clamp(v, 0.0f, 1.0f);</div>
-<div class="line"><a id="l00127" name="l00127"></a><span class="lineno">  127</span>        <span class="keywordflow">return</span> (v &lt;= 0.03928f) ? (v / 12.92f) : std::pow((v + 0.055f) / 1.055f, 2.4f);</div>
-<div class="line"><a id="l00128" name="l00128"></a><span class="lineno">  128</span>    };</div>
-<div class="line"><a id="l00129" name="l00129"></a><span class="lineno">  129</span>    <span class="keywordflow">return</span> 0.2126f * channel(color.r) + 0.7152f * channel(color.g) + 0.0722f * channel(color.b);</div>
-<div class="line"><a id="l00130" name="l00130"></a><span class="lineno">  130</span>}</div>
-<div class="line"><a id="l00131" name="l00131"></a><span class="lineno">  131</span></div>
-<div class="line"><a id="l00143" name="l00143"></a><span class="lineno">  143</span><span class="keyword">inline</span> <span class="keyword">constexpr</span> <span class="keywordtype">float</span> kClipBodyLuminanceCeiling = 0.03f;</div>
-<div class="line"><a id="l00144" name="l00144"></a><span class="lineno">  144</span></div>
-<div class="line"><a id="l00146" name="l00146"></a><span class="lineno">  146</span><span class="keyword">inline</span> <span class="keyword">constexpr</span> <span class="keywordtype">float</span> kClipSelectionLift = 1.06f;</div>
-<div class="line"><a id="l00147" name="l00147"></a><span class="lineno">  147</span></div>
-<div class="line"><a id="l00156" name="l00156"></a><span class="lineno">  156</span><span class="keyword">inline</span> <a class="code hl_struct" href="../../d2/d25/structAestraUI_1_1NUIColor.html">NUIColor</a> capClipLuminance(<span class="keyword">const</span> <a class="code hl_struct" href="../../d2/d25/structAestraUI_1_1NUIColor.html">NUIColor</a>&amp; color, <span class="keywordtype">float</span> ceiling) {</div>
-<div class="line"><a id="l00157" name="l00157"></a><span class="lineno">  157</span>    <span class="keywordflow">if</span> (clipRelativeLuminance(color) &lt;= ceiling) {</div>
-<div class="line"><a id="l00158" name="l00158"></a><span class="lineno">  158</span>        <span class="keywordflow">return</span> color;</div>
-<div class="line"><a id="l00159" name="l00159"></a><span class="lineno">  159</span>    }</div>
-<div class="line"><a id="l00160" name="l00160"></a><span class="lineno">  160</span>    <span class="keyword">const</span> <span class="keyword">auto</span> scaled = [&amp;color](<span class="keywordtype">float</span> k) {</div>
-<div class="line"><a id="l00161" name="l00161"></a><span class="lineno">  161</span>        <span class="keywordflow">return</span> <a class="code hl_struct" href="../../d2/d25/structAestraUI_1_1NUIColor.html">NUIColor</a>(color.r * k, color.g * k, color.b * k, color.a);</div>
-<div class="line"><a id="l00162" name="l00162"></a><span class="lineno">  162</span>    };</div>
-<div class="line"><a id="l00163" name="l00163"></a><span class="lineno">  163</span>    <span class="keywordtype">float</span> lo = 0.0f;</div>
-<div class="line"><a id="l00164" name="l00164"></a><span class="lineno">  164</span>    <span class="keywordtype">float</span> hi = 1.0f;</div>
-<div class="line"><a id="l00165" name="l00165"></a><span class="lineno">  165</span>    <span class="keywordflow">for</span> (<span class="keywordtype">int</span> i = 0; i &lt; 14; ++i) {</div>
-<div class="line"><a id="l00166" name="l00166"></a><span class="lineno">  166</span>        <span class="keyword">const</span> <span class="keywordtype">float</span> mid = (lo + hi) * 0.5f;</div>
-<div class="line"><a id="l00167" name="l00167"></a><span class="lineno">  167</span>        <span class="keywordflow">if</span> (clipRelativeLuminance(scaled(mid)) &gt; ceiling) {</div>
-<div class="line"><a id="l00168" name="l00168"></a><span class="lineno">  168</span>            hi = mid;</div>
-<div class="line"><a id="l00169" name="l00169"></a><span class="lineno">  169</span>        } <span class="keywordflow">else</span> {</div>
-<div class="line"><a id="l00170" name="l00170"></a><span class="lineno">  170</span>            lo = mid;</div>
-<div class="line"><a id="l00171" name="l00171"></a><span class="lineno">  171</span>        }</div>
-<div class="line"><a id="l00172" name="l00172"></a><span class="lineno">  172</span>    }</div>
-<div class="line"><a id="l00173" name="l00173"></a><span class="lineno">  173</span>    <span class="keywordflow">return</span> scaled(lo);</div>
-<div class="line"><a id="l00174" name="l00174"></a><span class="lineno">  174</span>}</div>
-<div class="line"><a id="l00175" name="l00175"></a><span class="lineno">  175</span></div>
-<div class="line"><a id="l00177" name="l00177"></a><span class="lineno">  177</span><span class="keyword">inline</span> <a class="code hl_struct" href="../../d2/d25/structAestraUI_1_1NUIColor.html">NUIColor</a> clipBodyTone(<span class="keyword">const</span> <a class="code hl_struct" href="../../d2/d25/structAestraUI_1_1NUIColor.html">NUIColor</a>&amp; identity, <span class="keywordtype">bool</span> selected) {</div>
-<div class="line"><a id="l00178" name="l00178"></a><span class="lineno">  178</span>    <span class="keyword">const</span> <a class="code hl_struct" href="../../d2/d25/structAestraUI_1_1NUIColor.html">NUIColor</a> capped =</div>
-<div class="line"><a id="l00179" name="l00179"></a><span class="lineno">  179</span>        capClipLuminance(<a class="code hl_struct" href="../../d2/d25/structAestraUI_1_1NUIColor.html">NUIColor</a>(identity.r, identity.g, identity.b, 1.0f), kClipBodyLuminanceCeiling);</div>
-<div class="line"><a id="l00180" name="l00180"></a><span class="lineno">  180</span>    <span class="keywordflow">return</span> selected ? restrainDawColor(capped, kClipSelectionLift, 1.0f, 1.0f) : capped;</div>
-<div class="line"><a id="l00181" name="l00181"></a><span class="lineno">  181</span>}</div>
-<div class="line"><a id="l00182" name="l00182"></a><span class="lineno">  182</span></div>
-<div class="line"><a id="l00187" name="l00187"></a><span class="lineno">  187</span><span class="keyword">inline</span> <a class="code hl_struct" href="../../d2/d25/structAestraUI_1_1NUIColor.html">NUIColor</a> waveformTintTone(<span class="keyword">const</span> <a class="code hl_struct" href="../../d2/d25/structAestraUI_1_1NUIColor.html">NUIColor</a>&amp; identity, <span class="keywordtype">bool</span> selected) {</div>
-<div class="line"><a id="l00188" name="l00188"></a><span class="lineno">  188</span>    <span class="keyword">const</span> <a class="code hl_struct" href="../../d2/d25/structAestraUI_1_1NUIColor.html">NUIColor</a> hue(identity.r, identity.g, identity.b, 1.0f);</div>
-<div class="line"><a id="l00189" name="l00189"></a><span class="lineno">  189</span>    <span class="keywordflow">return</span> selected ? restrainDawColor(hue, kClipSelectionLift, 1.0f, 1.0f) : hue;</div>
-<div class="line"><a id="l00190" name="l00190"></a><span class="lineno">  190</span>}</div>
-<div class="line"><a id="l00191" name="l00191"></a><span class="lineno">  191</span></div>
-<div class="line"><a id="l00193" name="l00193"></a><span class="lineno">  193</span><span class="keyword">inline</span> <a class="code hl_struct" href="../../d2/d25/structAestraUI_1_1NUIColor.html">NUIColor</a> liftClipInk(<span class="keyword">const</span> <a class="code hl_struct" href="../../d2/d25/structAestraUI_1_1NUIColor.html">NUIColor</a>&amp; surface, <span class="keywordtype">float</span> amount) {</div>
-<div class="line"><a id="l00194" name="l00194"></a><span class="lineno">  194</span>    <span class="keywordflow">return</span> NUIColor::lerp(<a class="code hl_struct" href="../../d2/d25/structAestraUI_1_1NUIColor.html">NUIColor</a>(surface.r, surface.g, surface.b, 1.0f), <a class="code hl_struct" href="../../d2/d25/structAestraUI_1_1NUIColor.html">NUIColor</a>(1.0f, 1.0f, 1.0f, 1.0f),</div>
-<div class="line"><a id="l00195" name="l00195"></a><span class="lineno">  195</span>                          std::clamp(amount, 0.0f, 1.0f));</div>
-<div class="line"><a id="l00196" name="l00196"></a><span class="lineno">  196</span>}</div>
-<div class="line"><a id="l00197" name="l00197"></a><span class="lineno">  197</span></div>
-<div class="line"><a id="l00199" name="l00199"></a><span class="lineno">  199</span><span class="keyword">inline</span> <span class="keyword">constexpr</span> <span class="keywordtype">float</span> kClipContentInkLift = 0.42f;</div>
-<div class="line"><a id="l00200" name="l00200"></a><span class="lineno">  200</span></div>
-<div class="line"><a id="l00202" name="l00202"></a><span class="lineno">  202</span><span class="keyword">inline</span> <span class="keyword">constexpr</span> <span class="keywordtype">float</span> kClipLabelInkLift = 0.94f;</div>
-<div class="line"><a id="l00203" name="l00203"></a><span class="lineno">  203</span></div>
-<div class="line"><a id="l00205" name="l00205"></a><span class="lineno">  205</span><span class="keyword">inline</span> <a class="code hl_struct" href="../../d2/d25/structAestraUI_1_1NUIColor.html">NUIColor</a> waveformInkTone(<span class="keyword">const</span> <a class="code hl_struct" href="../../d2/d25/structAestraUI_1_1NUIColor.html">NUIColor</a>&amp; identity, <span class="keywordtype">bool</span> selected) {</div>
-<div class="line"><a id="l00206" name="l00206"></a><span class="lineno">  206</span>    <span class="keywordflow">return</span> liftClipInk(waveformTintTone(identity, selected), kClipContentInkLift);</div>
+<div class="line"><a id="l00097" name="l00097"></a><span class="lineno">   97</span><span class="comment">// A lane is born white (no colour of its own) and its mixer channel is handed a palette entry. The timeline shows</span></div>
+<div class="line"><a id="l00098" name="l00098"></a><span class="lineno">   98</span><span class="comment">// such a lane in its channel&#39;s colour, so the track, its strip and its Arsenal rows agree. It must never fall back to</span></div>
+<div class="line"><a id="l00099" name="l00099"></a><span class="lineno">   99</span><span class="comment">// a theme colour: violet means &quot;selected&quot;, and a whole track drawn in it looked selected and hid its clip names.</span></div>
+<div class="line"><a id="l00100" name="l00100"></a><span class="lineno">  100</span><span class="comment">// ---------------------------------------------------------------------------</span></div>
+<div class="line"><a id="l00101" name="l00101"></a><span class="lineno">  101</span></div>
+<div class="line"><a id="l00103" name="l00103"></a><span class="lineno">  103</span><span class="keyword">inline</span> <span class="keywordtype">bool</span> isUnsetTrackColor(uint32_t argb) {</div>
+<div class="line"><a id="l00104" name="l00104"></a><span class="lineno">  104</span>    <span class="keyword">const</span> <span class="keywordtype">int</span> r = <span class="keyword">static_cast&lt;</span><span class="keywordtype">int</span><span class="keyword">&gt;</span>((argb &gt;&gt; 16) &amp; 0xFF), g = <span class="keyword">static_cast&lt;</span><span class="keywordtype">int</span><span class="keyword">&gt;</span>((argb &gt;&gt; 8) &amp; 0xFF), b = <span class="keyword">static_cast&lt;</span><span class="keywordtype">int</span><span class="keyword">&gt;</span>(argb &amp; 0xFF);</div>
+<div class="line"><a id="l00105" name="l00105"></a><span class="lineno">  105</span>    <span class="keywordflow">return</span> std::max({r, g, b}) - std::min({r, g, b}) &lt; 16;</div>
+<div class="line"><a id="l00106" name="l00106"></a><span class="lineno">  106</span>}</div>
+<div class="line"><a id="l00107" name="l00107"></a><span class="lineno">  107</span> </div>
+<div class="line"><a id="l00108" name="l00108"></a><span class="lineno">  108</span><span class="comment">// ---------------------------------------------------------------------------</span></div>
+<div class="line"><a id="l00109" name="l00109"></a><span class="lineno">  109</span><span class="comment">// Clip colour contract</span></div>
+<div class="line"><a id="l00110" name="l00110"></a><span class="lineno">  110</span><span class="comment">//</span></div>
+<div class="line"><a id="l00111" name="l00111"></a><span class="lineno">  111</span><span class="comment">// Quiet clips (owner, 27 Dec 2026: &quot;reduces the too much color issue&quot;). The header band carries the track&#39;s full hue and</span></div>
+<div class="line"><a id="l00112" name="l00112"></a><span class="lineno">  112</span><span class="comment">// the notes or waveform carry it again; the body between them is only a faint tint of it, just enough to show where the</span></div>
+<div class="line"><a id="l00113" name="l00113"></a><span class="lineno">  113</span><span class="comment">// clip is. The big fills this replaces (deep tints on dark, rich mid-tones on light) turned gold to olive and orange to</span></div>
+<div class="line"><a id="l00114" name="l00114"></a><span class="lineno">  114</span><span class="comment">// brown, and red and pink were loud on light.</span></div>
+<div class="line"><a id="l00115" name="l00115"></a><span class="lineno">  115</span><span class="comment">//</span></div>
+<div class="line"><a id="l00116" name="l00116"></a><span class="lineno">  116</span><span class="comment">// So in both modes the colour is in the content, never in the fill, and the content is far enough from the body in</span></div>
+<div class="line"><a id="l00117" name="l00117"></a><span class="lineno">  117</span><span class="comment">// lightness to read: lighter than it on dark, deeper than it on light. Body and ink are worked out here together, by</span></div>
+<div class="line"><a id="l00118" name="l00118"></a><span class="lineno">  118</span><span class="comment">// how they look (NUIOklch.h), because what matters is the gap between them; TimelineClipContrastTest guards it.</span></div>
+<div class="line"><a id="l00119" name="l00119"></a><span class="lineno">  119</span><span class="comment">// ---------------------------------------------------------------------------</span></div>
+<div class="line"><a id="l00120" name="l00120"></a><span class="lineno">  120</span></div>
+<div class="line"><a id="l00122" name="l00122"></a><span class="lineno">  122</span><span class="keyword">inline</span> <span class="keywordtype">float</span> clipRelativeLuminance(<span class="keyword">const</span> <a class="code hl_struct" href="../../d2/d25/structAestraUI_1_1NUIColor.html">NUIColor</a>&amp; color) {</div>
+<div class="line"><a id="l00123" name="l00123"></a><span class="lineno">  123</span>    <span class="keyword">const</span> <span class="keyword">auto</span> channel = [](<span class="keywordtype">float</span> v) {</div>
+<div class="line"><a id="l00124" name="l00124"></a><span class="lineno">  124</span>        v = std::clamp(v, 0.0f, 1.0f);</div>
+<div class="line"><a id="l00125" name="l00125"></a><span class="lineno">  125</span>        <span class="keywordflow">return</span> (v &lt;= 0.03928f) ? (v / 12.92f) : std::pow((v + 0.055f) / 1.055f, 2.4f);</div>
+<div class="line"><a id="l00126" name="l00126"></a><span class="lineno">  126</span>    };</div>
+<div class="line"><a id="l00127" name="l00127"></a><span class="lineno">  127</span>    <span class="keywordflow">return</span> 0.2126f * channel(color.r) + 0.7152f * channel(color.g) + 0.0722f * channel(color.b);</div>
+<div class="line"><a id="l00128" name="l00128"></a><span class="lineno">  128</span>}</div>
+<div class="line"><a id="l00129" name="l00129"></a><span class="lineno">  129</span></div>
+<div class="line"><a id="l00131" name="l00131"></a><span class="lineno">  131</span><span class="keyword">inline</span> <span class="keyword">constexpr</span> <span class="keywordtype">float</span> kClipBodyLuminanceCeilingLight = 0.165f;</div>
+<div class="line"><a id="l00132" name="l00132"></a><span class="lineno">  132</span></div>
+<div class="line"><a id="l00134" name="l00134"></a><span class="lineno">  134</span><span class="keyword">inline</span> <a class="code hl_struct" href="../../d2/d25/structAestraUI_1_1NUIColor.html">NUIColor</a> hueAt(<span class="keyword">const</span> <a class="code hl_struct" href="../../d2/d25/structAestraUI_1_1NUIColor.html">NUIColor</a>&amp; <span class="keywordtype">id</span>, <span class="keywordtype">float</span> L, <span class="keywordtype">float</span> C) {</div>
+<div class="line"><a id="l00135" name="l00135"></a><span class="lineno">  135</span>    <span class="keyword">const</span> <span class="keyword">auto</span> toLinear = [](<span class="keywordtype">float</span> v) { <span class="keywordflow">return</span> v &lt;= 0.04045f ? v / 12.92f : std::pow((v + 0.055f) / 1.055f, 2.4f); };</div>
+<div class="line"><a id="l00136" name="l00136"></a><span class="lineno">  136</span>    <span class="keyword">const</span> <span class="keyword">auto</span> toGamma = [](<span class="keywordtype">float</span> v) {</div>
+<div class="line"><a id="l00137" name="l00137"></a><span class="lineno">  137</span>        v = std::clamp(v, 0.0f, 1.0f);</div>
+<div class="line"><a id="l00138" name="l00138"></a><span class="lineno">  138</span>        <span class="keywordflow">return</span> v &lt;= 0.0031308f ? v * 12.92f : 1.055f * std::pow(v, 1.0f / 2.4f) - 0.055f;</div>
+<div class="line"><a id="l00139" name="l00139"></a><span class="lineno">  139</span>    };</div>
+<div class="line"><a id="l00140" name="l00140"></a><span class="lineno">  140</span>    <span class="keyword">const</span> <span class="keywordtype">float</span> r = toLinear(<span class="keywordtype">id</span>.r), g = toLinear(<span class="keywordtype">id</span>.g), b = toLinear(<span class="keywordtype">id</span>.b);</div>
+<div class="line"><a id="l00141" name="l00141"></a><span class="lineno">  141</span>    <span class="keyword">const</span> <span class="keywordtype">float</span> l = std::cbrt(0.4122214708f * r + 0.5363325363f * g + 0.0514459929f * b);</div>
+<div class="line"><a id="l00142" name="l00142"></a><span class="lineno">  142</span>    <span class="keyword">const</span> <span class="keywordtype">float</span> m = std::cbrt(0.2119034982f * r + 0.6806995451f * g + 0.1073969566f * b);</div>
+<div class="line"><a id="l00143" name="l00143"></a><span class="lineno">  143</span>    <span class="keyword">const</span> <span class="keywordtype">float</span> s = std::cbrt(0.0883024619f * r + 0.2817188376f * g + 0.6299787005f * b);</div>
+<div class="line"><a id="l00144" name="l00144"></a><span class="lineno">  144</span>    <span class="keyword">const</span> <span class="keywordtype">float</span> hueA = 1.9779984951f * l - 2.4285922050f * m + 0.4505937099f * s;</div>
+<div class="line"><a id="l00145" name="l00145"></a><span class="lineno">  145</span>    <span class="keyword">const</span> <span class="keywordtype">float</span> hueB = 0.0259040371f * l + 0.7827717662f * m - 0.8086757660f * s;</div>
+<div class="line"><a id="l00146" name="l00146"></a><span class="lineno">  146</span>    <span class="keyword">const</span> <span class="keywordtype">float</span> have = std::sqrt(hueA * hueA + hueB * hueB);</div>
+<div class="line"><a id="l00147" name="l00147"></a><span class="lineno">  147</span>    <span class="keywordflow">for</span> (<span class="keywordtype">float</span> c = have &gt; 1e-4f ? C : 0.0f;; c = std::max(0.0f, c - 0.001f)) {</div>
+<div class="line"><a id="l00148" name="l00148"></a><span class="lineno">  148</span>        <span class="keyword">const</span> <span class="keywordtype">float</span> a = have &gt; 1e-4f ? hueA / have * c : 0.0f, bb = have &gt; 1e-4f ? hueB / have * c : 0.0f;</div>
+<div class="line"><a id="l00149" name="l00149"></a><span class="lineno">  149</span>        <span class="keyword">const</span> <span class="keywordtype">float</span> l3 = std::pow(L + 0.3963377774f * a + 0.2158037573f * bb, 3.0f);</div>
+<div class="line"><a id="l00150" name="l00150"></a><span class="lineno">  150</span>        <span class="keyword">const</span> <span class="keywordtype">float</span> m3 = std::pow(L - 0.1055613458f * a - 0.0638541728f * bb, 3.0f);</div>
+<div class="line"><a id="l00151" name="l00151"></a><span class="lineno">  151</span>        <span class="keyword">const</span> <span class="keywordtype">float</span> s3 = std::pow(L - 0.0894841775f * a - 1.2914855480f * bb, 3.0f);</div>
+<div class="line"><a id="l00152" name="l00152"></a><span class="lineno">  152</span>        <span class="keyword">const</span> <span class="keywordtype">float</span> red = 4.0767416621f * l3 - 3.3077115913f * m3 + 0.2309699292f * s3;</div>
+<div class="line"><a id="l00153" name="l00153"></a><span class="lineno">  153</span>        <span class="keyword">const</span> <span class="keywordtype">float</span> green = -1.2684380046f * l3 + 2.6097574011f * m3 - 0.3413193965f * s3;</div>
+<div class="line"><a id="l00154" name="l00154"></a><span class="lineno">  154</span>        <span class="keyword">const</span> <span class="keywordtype">float</span> blue = -0.0041960863f * l3 - 0.7034186147f * m3 + 1.7076147010f * s3;</div>
+<div class="line"><a id="l00155" name="l00155"></a><span class="lineno">  155</span>        <span class="keywordflow">if</span> (c &lt;= 0.0f || (std::min({red, green, blue}) &gt;= -0.0005f &amp;&amp; std::max({red, green, blue}) &lt;= 1.0005f))</div>
+<div class="line"><a id="l00156" name="l00156"></a><span class="lineno">  156</span>            <span class="keywordflow">return</span> <a class="code hl_struct" href="../../d2/d25/structAestraUI_1_1NUIColor.html">NUIColor</a>(toGamma(red), toGamma(green), toGamma(blue), 1.0f);</div>
+<div class="line"><a id="l00157" name="l00157"></a><span class="lineno">  157</span>    }</div>
+<div class="line"><a id="l00158" name="l00158"></a><span class="lineno">  158</span>}</div>
+<div class="line"><a id="l00159" name="l00159"></a><span class="lineno">  159</span></div>
+<div class="line"><a id="l00166" name="l00166"></a><span class="lineno">  166</span><span class="keyword">inline</span> <a class="code hl_struct" href="../../d2/d25/structAestraUI_1_1NUIColor.html">NUIColor</a> lightClipBody(<span class="keyword">const</span> <a class="code hl_struct" href="../../d2/d25/structAestraUI_1_1NUIColor.html">NUIColor</a>&amp; identity) {</div>
+<div class="line"><a id="l00167" name="l00167"></a><span class="lineno">  167</span>    <span class="keyword">static</span> <span class="keyword">thread_local</span> std::unordered_map&lt;uint32_t, NUIColor&gt; known;</div>
+<div class="line"><a id="l00168" name="l00168"></a><span class="lineno">  168</span>    <span class="keyword">const</span> <span class="keyword">auto</span> <span class="keywordtype">byte</span> = [](<span class="keywordtype">float</span> v) { <span class="keywordflow">return</span> <span class="keyword">static_cast&lt;</span>uint32_t<span class="keyword">&gt;</span>(std::lround(std::clamp(v, 0.0f, 1.0f) * 255.0f)); };</div>
+<div class="line"><a id="l00169" name="l00169"></a><span class="lineno">  169</span>    <span class="keyword">const</span> uint32_t key = (byte(identity.r) &lt;&lt; 16) | (<span class="keywordtype">byte</span>(identity.g) &lt;&lt; 8) | byte(identity.b);</div>
+<div class="line"><a id="l00170" name="l00170"></a><span class="lineno">  170</span>    <span class="keywordflow">if</span> (<span class="keyword">const</span> <span class="keyword">auto</span> it = known.find(key); it != known.end()) <span class="keywordflow">return</span> it-&gt;second;</div>
+<div class="line"><a id="l00171" name="l00171"></a><span class="lineno">  171</span>    <span class="keywordtype">float</span> L = 0.58f;</div>
+<div class="line"><a id="l00172" name="l00172"></a><span class="lineno">  172</span>    <a class="code hl_struct" href="../../d2/d25/structAestraUI_1_1NUIColor.html">NUIColor</a> body = hueAt(identity, L, 0.20f);</div>
+<div class="line"><a id="l00173" name="l00173"></a><span class="lineno">  173</span>    <span class="keywordflow">while</span> (clipRelativeLuminance(body) &gt; kClipBodyLuminanceCeilingLight &amp;&amp; L &gt; 0.30f) body = hueAt(identity, L -= 0.005f, 0.20f);</div>
+<div class="line"><a id="l00174" name="l00174"></a><span class="lineno">  174</span>    <span class="keywordflow">if</span> (known.size() &gt; 512) known.clear(); <span class="comment">// a colour picker being dragged must not grow it without end</span></div>
+<div class="line"><a id="l00175" name="l00175"></a><span class="lineno">  175</span>    <span class="keywordflow">return</span> known.emplace(key, body).first-&gt;second;</div>
+<div class="line"><a id="l00176" name="l00176"></a><span class="lineno">  176</span>}</div>
+<div class="line"><a id="l00177" name="l00177"></a><span class="lineno">  177</span></div>
+<div class="line"><a id="l00179" name="l00179"></a><span class="lineno">  179</span><span class="keyword">inline</span> <a class="code hl_struct" href="../../d2/d25/structAestraUI_1_1NUIColor.html">NUIColor</a> clipTone(<span class="keyword">const</span> <a class="code hl_struct" href="../../d2/d25/structAestraUI_1_1NUIColor.html">NUIColor</a>&amp; identity, <span class="keywordtype">float</span> lightness, <span class="keywordtype">float</span> chroma) {</div>
+<div class="line"><a id="l00180" name="l00180"></a><span class="lineno">  180</span>    <span class="keyword">static</span> <span class="keyword">thread_local</span> std::unordered_map&lt;uint64_t, NUIColor&gt; known;</div>
+<div class="line"><a id="l00181" name="l00181"></a><span class="lineno">  181</span>    <span class="keyword">const</span> <span class="keyword">auto</span> step = [](<span class="keywordtype">float</span> v) { <span class="keywordflow">return</span> <span class="keyword">static_cast&lt;</span>uint64_t<span class="keyword">&gt;</span>(std::lround(std::clamp(v, 0.0f, 1.0f) * 255.0f)); };</div>
+<div class="line"><a id="l00182" name="l00182"></a><span class="lineno">  182</span>    <span class="keyword">const</span> uint64_t key = step(identity.r) &lt;&lt; 32 | step(identity.g) &lt;&lt; 24 | step(identity.b) &lt;&lt; 16 | step(lightness) &lt;&lt; 8 | step(chroma);</div>
+<div class="line"><a id="l00183" name="l00183"></a><span class="lineno">  183</span>    <span class="keywordflow">if</span> (<span class="keyword">const</span> <span class="keyword">auto</span> it = known.find(key); it != known.end()) <span class="keywordflow">return</span> it-&gt;second;</div>
+<div class="line"><a id="l00184" name="l00184"></a><span class="lineno">  184</span>    <a class="code hl_struct" href="../../d8/ded/structAestraUI_1_1Oklch.html">Oklch</a> tone = toOklch(identity);</div>
+<div class="line"><a id="l00185" name="l00185"></a><span class="lineno">  185</span>    <span class="keywordflow">if</span> (tone.c &lt; 0.02f) chroma = 0.0f; <span class="comment">// a grey track stays grey</span></div>
+<div class="line"><a id="l00186" name="l00186"></a><span class="lineno">  186</span>    <span class="comment">// Yellow made deeper goes olive; a paint would turn toward orange, so this does.</span></div>
+<div class="line"><a id="l00187" name="l00187"></a><span class="lineno">  187</span>    <span class="keyword">constexpr</span> <span class="keywordtype">float</span> kDeg = 3.14159265f / 180.0f;</div>
+<div class="line"><a id="l00188" name="l00188"></a><span class="lineno">  188</span>    <span class="keywordflow">if</span> (lightness &lt; 0.6f &amp;&amp; tone.h &gt; 80.0f * kDeg &amp;&amp; tone.h &lt; 105.0f * kDeg) tone.h -= 12.0f * kDeg;</div>
+<div class="line"><a id="l00189" name="l00189"></a><span class="lineno">  189</span>    <span class="keywordflow">if</span> (known.size() &gt; 512) known.clear(); <span class="comment">// a colour picker being dragged must not grow it without end</span></div>
+<div class="line"><a id="l00190" name="l00190"></a><span class="lineno">  190</span>    <span class="keywordflow">return</span> known.emplace(key, fromOklch({lightness, chroma, tone.h})).first-&gt;second;</div>
+<div class="line"><a id="l00191" name="l00191"></a><span class="lineno">  191</span>}</div>
+<div class="line"><a id="l00192" name="l00192"></a><span class="lineno">  192</span></div>
+<div class="line"><a id="l00194" name="l00194"></a><span class="lineno">  194</span><span class="keyword">inline</span> <a class="code hl_struct" href="../../d2/d25/structAestraUI_1_1NUIColor.html">NUIColor</a> clipBodyTone(<span class="keyword">const</span> <a class="code hl_struct" href="../../d2/d25/structAestraUI_1_1NUIColor.html">NUIColor</a>&amp; identity, <span class="keywordtype">bool</span> selected, <span class="keywordtype">bool</span> lightMode = <span class="keyword">false</span>) {</div>
+<div class="line"><a id="l00195" name="l00195"></a><span class="lineno">  195</span>    <span class="keywordflow">if</span> (lightMode) <span class="keywordflow">return</span> selected ? clipTone(identity, 0.87f, 0.075f) : clipTone(identity, 0.925f, 0.045f);</div>
+<div class="line"><a id="l00196" name="l00196"></a><span class="lineno">  196</span>    <span class="keywordflow">return</span> selected ? clipTone(identity, 0.33f, 0.05f) : clipTone(identity, 0.265f, 0.028f);</div>
+<div class="line"><a id="l00197" name="l00197"></a><span class="lineno">  197</span>}</div>
+<div class="line"><a id="l00198" name="l00198"></a><span class="lineno">  198</span></div>
+<div class="line"><a id="l00200" name="l00200"></a><span class="lineno">  200</span><span class="keyword">inline</span> <a class="code hl_struct" href="../../d2/d25/structAestraUI_1_1NUIColor.html">NUIColor</a> waveformTintTone(<span class="keyword">const</span> <a class="code hl_struct" href="../../d2/d25/structAestraUI_1_1NUIColor.html">NUIColor</a>&amp; identity) { <span class="keywordflow">return</span> identity.withAlpha(1.0f); }</div>
+<div class="line"><a id="l00201" name="l00201"></a><span class="lineno">  201</span></div>
+<div class="line"><a id="l00204" name="l00204"></a><span class="lineno">  204</span><span class="keyword">inline</span> <a class="code hl_struct" href="../../d2/d25/structAestraUI_1_1NUIColor.html">NUIColor</a> waveformInkTone(<span class="keyword">const</span> <a class="code hl_struct" href="../../d2/d25/structAestraUI_1_1NUIColor.html">NUIColor</a>&amp; identity, <span class="keywordtype">bool</span> selected, <span class="keywordtype">bool</span> lightMode = <span class="keyword">false</span>) {</div>
+<div class="line"><a id="l00205" name="l00205"></a><span class="lineno">  205</span>    <span class="keywordflow">if</span> (lightMode) <span class="keywordflow">return</span> clipTone(identity, selected ? 0.44f : 0.50f, 0.17f);</div>
+<div class="line"><a id="l00206" name="l00206"></a><span class="lineno">  206</span>    <span class="keywordflow">return</span> clipTone(identity, selected ? 0.85f : 0.78f, 0.18f);</div>
 <div class="line"><a id="l00207" name="l00207"></a><span class="lineno">  207</span>}</div>
-<div class="line"><a id="l00208" name="l00208"></a><span class="lineno">  208</span></div>
-<div class="line"><a id="l00217" name="l00217"></a><span class="lineno">  217</span><span class="keyword">inline</span> <a class="code hl_struct" href="../../d2/d25/structAestraUI_1_1NUIColor.html">NUIColor</a> clipForegroundInk(<span class="keyword">const</span> <a class="code hl_struct" href="../../d2/d25/structAestraUI_1_1NUIColor.html">NUIColor</a>&amp; surface, <span class="keywordtype">float</span> alpha) {</div>
-<div class="line"><a id="l00218" name="l00218"></a><span class="lineno">  218</span>    <span class="keywordflow">return</span> liftClipInk(surface, kClipLabelInkLift).withAlpha(alpha);</div>
-<div class="line"><a id="l00219" name="l00219"></a><span class="lineno">  219</span>}</div>
-<div class="line"><a id="l00220" name="l00220"></a><span class="lineno">  220</span> </div>
-<div class="line"><a id="l00221" name="l00221"></a><span class="lineno">  221</span><span class="keyword">inline</span> <span class="keywordtype">int</span> nearestPaletteIndex(uint32_t argb) {</div>
-<div class="line"><a id="l00222" name="l00222"></a><span class="lineno">  222</span>    <span class="keywordflow">if</span> (argb == 0) <span class="keywordflow">return</span> -1;</div>
-<div class="line"><a id="l00223" name="l00223"></a><span class="lineno">  223</span>    <span class="keywordtype">int</span> best = 0;</div>
-<div class="line"><a id="l00224" name="l00224"></a><span class="lineno">  224</span>    <span class="keywordtype">int</span> bestDist = INT_MAX;</div>
-<div class="line"><a id="l00225" name="l00225"></a><span class="lineno">  225</span>    <span class="keyword">auto</span> parseARGB = [](uint32_t c, <span class="keywordtype">int</span>&amp; r, <span class="keywordtype">int</span>&amp; g, <span class="keywordtype">int</span>&amp; b) {</div>
-<div class="line"><a id="l00226" name="l00226"></a><span class="lineno">  226</span>        r = (c &gt;&gt; 16) &amp; 0xFF;</div>
-<div class="line"><a id="l00227" name="l00227"></a><span class="lineno">  227</span>        g = (c &gt;&gt; 8) &amp; 0xFF;</div>
-<div class="line"><a id="l00228" name="l00228"></a><span class="lineno">  228</span>        b = c &amp; 0xFF;</div>
-<div class="line"><a id="l00229" name="l00229"></a><span class="lineno">  229</span>    };</div>
-<div class="line"><a id="l00230" name="l00230"></a><span class="lineno">  230</span>    <span class="keywordtype">int</span> r0, g0, b0;</div>
-<div class="line"><a id="l00231" name="l00231"></a><span class="lineno">  231</span>    parseARGB(argb, r0, g0, b0);</div>
-<div class="line"><a id="l00232" name="l00232"></a><span class="lineno">  232</span>    <span class="keywordflow">for</span> (<span class="keywordtype">int</span> i = 0; i &lt; PALETTE_SIZE; ++i) {</div>
-<div class="line"><a id="l00233" name="l00233"></a><span class="lineno">  233</span>        <span class="keywordtype">int</span> r, g, b;</div>
-<div class="line"><a id="l00234" name="l00234"></a><span class="lineno">  234</span>        parseARGB(TRACK_PALETTE[i], r, g, b);</div>
-<div class="line"><a id="l00235" name="l00235"></a><span class="lineno">  235</span>        <span class="keywordtype">int</span> dr = r - r0, dg = g - g0, db = b - b0;</div>
-<div class="line"><a id="l00236" name="l00236"></a><span class="lineno">  236</span>        <span class="keywordtype">int</span> dist = dr * dr + dg * dg + db * db;</div>
-<div class="line"><a id="l00237" name="l00237"></a><span class="lineno">  237</span>        <span class="keywordflow">if</span> (dist &lt; bestDist) {</div>
-<div class="line"><a id="l00238" name="l00238"></a><span class="lineno">  238</span>            bestDist = dist;</div>
-<div class="line"><a id="l00239" name="l00239"></a><span class="lineno">  239</span>            best = i;</div>
-<div class="line"><a id="l00240" name="l00240"></a><span class="lineno">  240</span>        }</div>
-<div class="line"><a id="l00241" name="l00241"></a><span class="lineno">  241</span>    }</div>
-<div class="line"><a id="l00242" name="l00242"></a><span class="lineno">  242</span>    <span class="keywordflow">return</span> (bestDist &lt; 5000) ? best : -1;</div>
-<div class="line"><a id="l00243" name="l00243"></a><span class="lineno">  243</span>}</div>
-<div class="line"><a id="l00244" name="l00244"></a><span class="lineno">  244</span></div>
-<div class="line"><a id="l00248" name="l00248"></a><span class="lineno">  248</span><span class="keyword">inline</span> <span class="keywordtype">int</span> resolveTrackColorIndex(<span class="keywordtype">int</span> savedIndex, uint32_t argb, <span class="keywordtype">size_t</span> slot) {</div>
-<div class="line"><a id="l00249" name="l00249"></a><span class="lineno">  249</span>    <span class="keywordflow">if</span> (savedIndex &gt;= 0 &amp;&amp; savedIndex &lt; PALETTE_SIZE) <span class="keywordflow">return</span> savedIndex;</div>
-<div class="line"><a id="l00250" name="l00250"></a><span class="lineno">  250</span>    <span class="keyword">const</span> <span class="keywordtype">int</span> nearest = nearestPaletteIndex(argb);</div>
-<div class="line"><a id="l00251" name="l00251"></a><span class="lineno">  251</span>    <span class="keywordflow">return</span> nearest &gt;= 0 ? nearest : assignablePaletteIndex(slot);</div>
-<div class="line"><a id="l00252" name="l00252"></a><span class="lineno">  252</span>}</div>
-<div class="line"><a id="l00253" name="l00253"></a><span class="lineno">  253</span> </div>
-<div class="line"><a id="l00254" name="l00254"></a><span class="lineno">  254</span>} <span class="comment">// namespace AestraUI</span></div>
+<div class="line"><a id="l00208" name="l00208"></a><span class="lineno">  208</span> </div>
+<div class="line"><a id="l00209" name="l00209"></a><span class="lineno">  209</span><span class="keyword">inline</span> <span class="keywordtype">int</span> nearestPaletteIndex(uint32_t argb) {</div>
+<div class="line"><a id="l00210" name="l00210"></a><span class="lineno">  210</span>    <span class="keywordflow">if</span> (argb == 0) <span class="keywordflow">return</span> -1;</div>
+<div class="line"><a id="l00211" name="l00211"></a><span class="lineno">  211</span>    <span class="keywordtype">int</span> best = 0;</div>
+<div class="line"><a id="l00212" name="l00212"></a><span class="lineno">  212</span>    <span class="keywordtype">int</span> bestDist = INT_MAX;</div>
+<div class="line"><a id="l00213" name="l00213"></a><span class="lineno">  213</span>    <span class="keyword">auto</span> parseARGB = [](uint32_t c, <span class="keywordtype">int</span>&amp; r, <span class="keywordtype">int</span>&amp; g, <span class="keywordtype">int</span>&amp; b) {</div>
+<div class="line"><a id="l00214" name="l00214"></a><span class="lineno">  214</span>        r = (c &gt;&gt; 16) &amp; 0xFF;</div>
+<div class="line"><a id="l00215" name="l00215"></a><span class="lineno">  215</span>        g = (c &gt;&gt; 8) &amp; 0xFF;</div>
+<div class="line"><a id="l00216" name="l00216"></a><span class="lineno">  216</span>        b = c &amp; 0xFF;</div>
+<div class="line"><a id="l00217" name="l00217"></a><span class="lineno">  217</span>    };</div>
+<div class="line"><a id="l00218" name="l00218"></a><span class="lineno">  218</span>    <span class="keywordtype">int</span> r0, g0, b0;</div>
+<div class="line"><a id="l00219" name="l00219"></a><span class="lineno">  219</span>    parseARGB(argb, r0, g0, b0);</div>
+<div class="line"><a id="l00220" name="l00220"></a><span class="lineno">  220</span>    <span class="keywordflow">for</span> (<span class="keywordtype">int</span> i = 0; i &lt; PALETTE_SIZE; ++i) {</div>
+<div class="line"><a id="l00221" name="l00221"></a><span class="lineno">  221</span>        <span class="keywordtype">int</span> r, g, b;</div>
+<div class="line"><a id="l00222" name="l00222"></a><span class="lineno">  222</span>        parseARGB(TRACK_PALETTE[i], r, g, b);</div>
+<div class="line"><a id="l00223" name="l00223"></a><span class="lineno">  223</span>        <span class="keywordtype">int</span> dr = r - r0, dg = g - g0, db = b - b0;</div>
+<div class="line"><a id="l00224" name="l00224"></a><span class="lineno">  224</span>        <span class="keywordtype">int</span> dist = dr * dr + dg * dg + db * db;</div>
+<div class="line"><a id="l00225" name="l00225"></a><span class="lineno">  225</span>        <span class="keywordflow">if</span> (dist &lt; bestDist) {</div>
+<div class="line"><a id="l00226" name="l00226"></a><span class="lineno">  226</span>            bestDist = dist;</div>
+<div class="line"><a id="l00227" name="l00227"></a><span class="lineno">  227</span>            best = i;</div>
+<div class="line"><a id="l00228" name="l00228"></a><span class="lineno">  228</span>        }</div>
+<div class="line"><a id="l00229" name="l00229"></a><span class="lineno">  229</span>    }</div>
+<div class="line"><a id="l00230" name="l00230"></a><span class="lineno">  230</span>    <span class="keywordflow">return</span> (bestDist &lt; 5000) ? best : -1;</div>
+<div class="line"><a id="l00231" name="l00231"></a><span class="lineno">  231</span>}</div>
+<div class="line"><a id="l00232" name="l00232"></a><span class="lineno">  232</span></div>
+<div class="line"><a id="l00236" name="l00236"></a><span class="lineno">  236</span><span class="keyword">inline</span> <span class="keywordtype">int</span> resolveTrackColorIndex(<span class="keywordtype">int</span> savedIndex, uint32_t argb, <span class="keywordtype">size_t</span> slot) {</div>
+<div class="line"><a id="l00237" name="l00237"></a><span class="lineno">  237</span>    <span class="keywordflow">if</span> (savedIndex &gt;= 0 &amp;&amp; savedIndex &lt; PALETTE_SIZE) <span class="keywordflow">return</span> savedIndex;</div>
+<div class="line"><a id="l00238" name="l00238"></a><span class="lineno">  238</span>    <span class="keyword">const</span> <span class="keywordtype">int</span> nearest = nearestPaletteIndex(argb);</div>
+<div class="line"><a id="l00239" name="l00239"></a><span class="lineno">  239</span>    <span class="keywordflow">return</span> nearest &gt;= 0 ? nearest : assignablePaletteIndex(slot);</div>
+<div class="line"><a id="l00240" name="l00240"></a><span class="lineno">  240</span>}</div>
+<div class="line"><a id="l00241" name="l00241"></a><span class="lineno">  241</span></div>
+<div class="line"><a id="l00243" name="l00243"></a><span class="lineno">  243</span><span class="keyword">inline</span> uint32_t laneIdentityARGB(uint32_t laneArgb, <span class="keywordtype">int</span> channelIndex, uint32_t channelArgb, <span class="keywordtype">size_t</span> position) {</div>
+<div class="line"><a id="l00244" name="l00244"></a><span class="lineno">  244</span>    <span class="keywordflow">return</span> isUnsetTrackColor(laneArgb) ? paletteIndexToARGB(resolveTrackColorIndex(channelIndex, channelArgb, position)) : laneArgb;</div>
+<div class="line"><a id="l00245" name="l00245"></a><span class="lineno">  245</span>}</div>
+<div class="line"><a id="l00246" name="l00246"></a><span class="lineno">  246</span> </div>
+<div class="line"><a id="l00247" name="l00247"></a><span class="lineno">  247</span>} <span class="comment">// namespace AestraUI</span></div>
 <div class="ttc" id="astructAestraUI_1_1NUIColor_html"><div class="ttname"><a href="../../d2/d25/structAestraUI_1_1NUIColor.html">AestraUI::NUIColor</a></div><div class="ttdef"><b>Definition</b> <a href="../../dc/d90/NUITypes_8h_source.html#l00098">NUITypes.h:98</a></div></div>
+<div class="ttc" id="astructAestraUI_1_1Oklch_html"><div class="ttname"><a href="../../d8/ded/structAestraUI_1_1Oklch.html">AestraUI::Oklch</a></div><div class="ttdoc">Colour by how it looks: lightness (0-1), chroma (how colourful) and hue.</div><div class="ttdef"><b>Definition</b> <a href="../../de/de8/NUIOklch_8h_source.html#l00013">NUIOklch.h:13</a></div></div>
 </div><!-- fragment --></div><!-- contents -->
 </div><!-- doc-content -->
 </div><!-- container -->

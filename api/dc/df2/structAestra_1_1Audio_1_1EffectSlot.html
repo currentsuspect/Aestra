@@ -127,12 +127,14 @@ Public Attributes</h2></td></tr>
 <tr class="memitem:a3d7f900a2ff015e0614a3b3190bd3fbd" id="r_a3d7f900a2ff015e0614a3b3190bd3fbd"><td class="memItemLeft" align="right" valign="top">std::vector&lt; uint8_t &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a3d7f900a2ff015e0614a3b3190bd3fbd">missingPluginState</a></td></tr>
 <tr class="memitem:a9a68a85a370b313fbe60003d05e4098b" id="r_a9a68a85a370b313fbe60003d05e4098b"><td class="memItemLeft" align="right" valign="top">std::vector&lt; uint8_t &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a9a68a85a370b313fbe60003d05e4098b">lastGoodPluginState</a></td></tr>
 <tr class="memitem:ab0021dce436633a35add8a601c42d908" id="r_ab0021dce436633a35add8a601c42d908"><td class="memItemLeft" align="right" valign="top">uint64_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ab0021dce436633a35add8a601c42d908">lastGoodInstanceId</a> {0}</td></tr>
+<tr class="memitem:a5551976fc46b93fec534c6718ce1bc87" id="r_a5551976fc46b93fec534c6718ce1bc87"><td class="memItemLeft" align="right" valign="top">uint64_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a5551976fc46b93fec534c6718ce1bc87">lastGoodReading</a> {0}</td></tr>
+<tr class="memdesc:a5551976fc46b93fec534c6718ce1bc87"><td class="mdescLeft">&#160;</td><td class="mdescRight">when it was read (nextPluginReading)  <br /></td></tr>
 <tr class="memitem:a9457f13913977f910693f0647223dfac" id="r_a9457f13913977f910693f0647223dfac"><td class="memItemLeft" align="right" valign="top">uint64_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a9457f13913977f910693f0647223dfac">instanceId</a> {0}</td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>Single slot in an effect chain. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../df/d60/EffectChain_8h_source.html#l00033">33</a> of file <a class="el" href="../../df/d60/EffectChain_8h_source.html">EffectChain.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/d60/EffectChain_8h_source.html#l00035">35</a> of file <a class="el" href="../../df/d60/EffectChain_8h_source.html">EffectChain.h</a>.</p>
 </div><a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">Member Function Documentation</h2>
 <a id="a16b36faa7e8f063126315b2f08bd0010" name="a16b36faa7e8f063126315b2f08bd0010"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a16b36faa7e8f063126315b2f08bd0010">&#9670;&#160;</a></span>clearMissingPlugin()</h2>
@@ -157,7 +159,7 @@ Public Attributes</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../df/d60/EffectChain_8h_source.html#l00097">97</a> of file <a class="el" href="../../df/d60/EffectChain_8h_source.html">EffectChain.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/d60/EffectChain_8h_source.html#l00100">100</a> of file <a class="el" href="../../df/d60/EffectChain_8h_source.html">EffectChain.h</a>.</p>
 
 </div>
 </div>
@@ -186,9 +188,9 @@ Public Attributes</h2></td></tr>
 
 <p>Does this slot hold a retained record for a plugin that would not load? </p>
 
-<p class="definition">Definition at line <a class="el" href="../../df/d60/EffectChain_8h_source.html#l00071">71</a> of file <a class="el" href="../../df/d60/EffectChain_8h_source.html">EffectChain.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/d60/EffectChain_8h_source.html#l00074">74</a> of file <a class="el" href="../../df/d60/EffectChain_8h_source.html">EffectChain.h</a>.</p>
 
-<p class="reference">References <a class="el" href="../../df/d60/EffectChain_8h_source.html#l00034">plugin</a>.</p>
+<p class="reference">References <a class="el" href="../../df/d60/EffectChain_8h_source.html#l00036">plugin</a>.</p>
 
 </div>
 </div>
@@ -217,9 +219,9 @@ Public Attributes</h2></td></tr>
 
 <p>RT predicate: is there a plugin to process here? Placeholders answer true. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../df/d60/EffectChain_8h_source.html#l00068">68</a> of file <a class="el" href="../../df/d60/EffectChain_8h_source.html">EffectChain.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/d60/EffectChain_8h_source.html#l00071">71</a> of file <a class="el" href="../../df/d60/EffectChain_8h_source.html">EffectChain.h</a>.</p>
 
-<p class="reference">References <a class="el" href="../../df/d60/EffectChain_8h_source.html#l00034">plugin</a>.</p>
+<p class="reference">References <a class="el" href="../../df/d60/EffectChain_8h_source.html#l00036">plugin</a>.</p>
 
 </div>
 </div>
@@ -249,9 +251,9 @@ Public Attributes</h2></td></tr>
 <p>Is this slot spoken for — by a live plugin or by a retained placeholder? </p>
 <p>This, not <a class="el" href="#a0ee83ff072ad2b90792ddd34d49fe04c" title="RT predicate: is there a plugin to process here? Placeholders answer true.">isEmpty()</a>, is what "can I put a plugin here" should ask. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../df/d60/EffectChain_8h_source.html#l00075">75</a> of file <a class="el" href="../../df/d60/EffectChain_8h_source.html">EffectChain.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/d60/EffectChain_8h_source.html#l00078">78</a> of file <a class="el" href="../../df/d60/EffectChain_8h_source.html">EffectChain.h</a>.</p>
 
-<p class="reference">References <a class="el" href="../../df/d60/EffectChain_8h_source.html#l00034">plugin</a>.</p>
+<p class="reference">References <a class="el" href="../../df/d60/EffectChain_8h_source.html#l00036">plugin</a>.</p>
 
 </div>
 </div>
@@ -270,7 +272,7 @@ Public Attributes</h2></td></tr>
 
 <p>Bypass this slot. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../df/d60/EffectChain_8h_source.html#l00035">35</a> of file <a class="el" href="../../df/d60/EffectChain_8h_source.html">EffectChain.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/d60/EffectChain_8h_source.html#l00037">37</a> of file <a class="el" href="../../df/d60/EffectChain_8h_source.html">EffectChain.h</a>.</p>
 
 </div>
 </div>
@@ -288,7 +290,7 @@ Public Attributes</h2></td></tr>
 
 <p>0.0 = dry only, 1.0 = wet only </p>
 
-<p class="definition">Definition at line <a class="el" href="../../df/d60/EffectChain_8h_source.html#l00036">36</a> of file <a class="el" href="../../df/d60/EffectChain_8h_source.html">EffectChain.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/d60/EffectChain_8h_source.html#l00038">38</a> of file <a class="el" href="../../df/d60/EffectChain_8h_source.html">EffectChain.h</a>.</p>
 
 </div>
 </div>
@@ -304,7 +306,7 @@ Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../df/d60/EffectChain_8h_source.html#l00037">37</a> of file <a class="el" href="../../df/d60/EffectChain_8h_source.html">EffectChain.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/d60/EffectChain_8h_source.html#l00039">39</a> of file <a class="el" href="../../df/d60/EffectChain_8h_source.html">EffectChain.h</a>.</p>
 
 </div>
 </div>
@@ -320,7 +322,7 @@ Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../df/d60/EffectChain_8h_source.html#l00095">95</a> of file <a class="el" href="../../df/d60/EffectChain_8h_source.html">EffectChain.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/d60/EffectChain_8h_source.html#l00098">98</a> of file <a class="el" href="../../df/d60/EffectChain_8h_source.html">EffectChain.h</a>.</p>
 
 </div>
 </div>
@@ -344,7 +346,7 @@ Public Attributes</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../df/d60/EffectChain_8h_source.html#l00065">65</a> of file <a class="el" href="../../df/d60/EffectChain_8h_source.html">EffectChain.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/d60/EffectChain_8h_source.html#l00067">67</a> of file <a class="el" href="../../df/d60/EffectChain_8h_source.html">EffectChain.h</a>.</p>
 
 </div>
 </div>
@@ -368,7 +370,33 @@ Public Attributes</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../df/d60/EffectChain_8h_source.html#l00064">64</a> of file <a class="el" href="../../df/d60/EffectChain_8h_source.html">EffectChain.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/d60/EffectChain_8h_source.html#l00066">66</a> of file <a class="el" href="../../df/d60/EffectChain_8h_source.html">EffectChain.h</a>.</p>
+
+</div>
+</div>
+<a id="a5551976fc46b93fec534c6718ce1bc87" name="a5551976fc46b93fec534c6718ce1bc87"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a5551976fc46b93fec534c6718ce1bc87">&#9670;&#160;</a></span>lastGoodReading</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">uint64_t Aestra::Audio::EffectSlot::lastGoodReading {0}</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel mutable">mutable</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>when it was read (nextPluginReading) </p>
+
+<p class="definition">Definition at line <a class="el" href="../../df/d60/EffectChain_8h_source.html#l00068">68</a> of file <a class="el" href="../../df/d60/EffectChain_8h_source.html">EffectChain.h</a>.</p>
 
 </div>
 </div>
@@ -384,7 +412,7 @@ Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../df/d60/EffectChain_8h_source.html#l00050">50</a> of file <a class="el" href="../../df/d60/EffectChain_8h_source.html">EffectChain.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/d60/EffectChain_8h_source.html#l00052">52</a> of file <a class="el" href="../../df/d60/EffectChain_8h_source.html">EffectChain.h</a>.</p>
 
 </div>
 </div>
@@ -400,7 +428,7 @@ Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../df/d60/EffectChain_8h_source.html#l00051">51</a> of file <a class="el" href="../../df/d60/EffectChain_8h_source.html">EffectChain.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/d60/EffectChain_8h_source.html#l00053">53</a> of file <a class="el" href="../../df/d60/EffectChain_8h_source.html">EffectChain.h</a>.</p>
 
 </div>
 </div>
@@ -418,9 +446,9 @@ Public Attributes</h2></td></tr>
 
 <p>Plugin instance (nullptr = empty or missing). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../df/d60/EffectChain_8h_source.html#l00034">34</a> of file <a class="el" href="../../df/d60/EffectChain_8h_source.html">EffectChain.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/d60/EffectChain_8h_source.html#l00036">36</a> of file <a class="el" href="../../df/d60/EffectChain_8h_source.html">EffectChain.h</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../df/d60/EffectChain_8h_source.html#l00573">Aestra::Audio::EffectChainSnapshot::EffectChainSnapshot()</a>, <a class="el" href="../../df/d60/EffectChain_8h_source.html#l00071">hasMissingPlugin()</a>, <a class="el" href="../../df/d60/EffectChain_8h_source.html#l00068">isEmpty()</a>, and <a class="el" href="../../df/d60/EffectChain_8h_source.html#l00075">isOccupied()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../df/d60/EffectChain_8h_source.html#l00607">Aestra::Audio::EffectChainSnapshot::EffectChainSnapshot()</a>, <a class="el" href="../../df/d60/EffectChain_8h_source.html#l00074">hasMissingPlugin()</a>, <a class="el" href="../../df/d60/EffectChain_8h_source.html#l00071">isEmpty()</a>, and <a class="el" href="../../df/d60/EffectChain_8h_source.html#l00078">isOccupied()</a>.</p>
 
 </div>
 </div>

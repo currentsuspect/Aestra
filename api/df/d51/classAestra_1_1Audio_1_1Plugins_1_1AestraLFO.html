@@ -102,7 +102,7 @@ $(function(){initNavTree('df/d51/classAestra_1_1Audio_1_1Plugins_1_1AestraLFO.ht
 <div id="dynsection-1-summary" class="dynsummary" style="display:block;">
 </div>
 <div id="dynsection-1-content" class="dyncontent" style="display:none;">
-<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d2/d8e/classAestra_1_1Audio_1_1Plugins_1_1AestraLFO__coll__graph.svg" width="100%" height="541"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
+<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d2/d8e/classAestra_1_1Audio_1_1Plugins_1_1AestraLFO__coll__graph.svg" width="100%" height="558"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
 <center><span class="legend">[<a target="top" href="../../graph_legend.html">legend</a>]</span></center></div>
 <table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pub-types" class="groupheader"><a id="pub-types" name="pub-types"></a>
@@ -194,6 +194,8 @@ Public Member Functions</h2></td></tr>
 <tr class="memdesc:a2099ca78159b08568c3228b1003d411a"><td class="mdescLeft">&#160;</td><td class="mdescRight">Get tail length in samples (for effects like reverb).  <br /></td></tr>
 <tr class="memitem:ab09f07fec0a843ebcf91793b67143ca0" id="r_ab09f07fec0a843ebcf91793b67143ca0"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ab09f07fec0a843ebcf91793b67143ca0">setInfo</a> (const <a class="el" href="../../d3/d65/structAestra_1_1Audio_1_1PluginInfo.html">PluginInfo</a> &amp;info)</td></tr>
 <tr class="memitem:a653b2c97d677718b15788f5d0e5dcc96" id="r_a653b2c97d677718b15788f5d0e5dcc96"><td class="memItemLeft" align="right" valign="top">float&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a653b2c97d677718b15788f5d0e5dcc96">getLfoLevel</a> () const</td></tr>
+<tr class="memitem:a6577e8aea984dd81012495257b30b952" id="r_a6577e8aea984dd81012495257b30b952"><td class="memItemLeft" align="right" valign="top">float&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a6577e8aea984dd81012495257b30b952">getCyclePhase</a> () const</td></tr>
+<tr class="memdesc:a6577e8aea984dd81012495257b30b952"><td class="mdescLeft">&#160;</td><td class="mdescRight">Where the wave is in its cycle now, 0..1, with Phase already in it.  <br /></td></tr>
 <tr class="inherit_header pub_methods_classAestra_1_1Audio_1_1InternalPluginBase"><td colspan="2" onclick="javascript:dynsection.toggleInherit('pub_methods_classAestra_1_1Audio_1_1InternalPluginBase')"><span class="dynarrow"><span class="arrowhead closed"></span></span>Public Member Functions inherited from <a class="el" href="../../d8/db2/classAestra_1_1Audio_1_1InternalPluginBase.html">Aestra::Audio::InternalPluginBase</a></td></tr>
 <tr class="memitem:a2e301b64b16ed67a488e198646eef78c inherit pub_methods_classAestra_1_1Audio_1_1InternalPluginBase" id="r_a2e301b64b16ed67a488e198646eef78c"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../d8/db2/classAestra_1_1Audio_1_1InternalPluginBase.html#a2e301b64b16ed67a488e198646eef78c">seedDefaults</a> ()</td></tr>
 <tr class="memdesc:a2e301b64b16ed67a488e198646eef78c inherit pub_methods_classAestra_1_1Audio_1_1InternalPluginBase"><td class="mdescLeft">&#160;</td><td class="mdescRight">Writes the table's defaults into storage.  <br /></td></tr>
@@ -217,6 +219,8 @@ Public Member Functions</h2></td></tr>
 <tr class="memdesc:abfa518adbc4541a87b4dece4c8299e6c inherit pub_methods_classAestra_1_1Audio_1_1InternalPluginBase"><td class="mdescLeft">&#160;</td><td class="mdescRight">The blob is keyed: {magic, version=2, count, (paramId, value) * count}.  <br /></td></tr>
 <tr class="memitem:a551820afa00ce157be395b081b65335f inherit pub_methods_classAestra_1_1Audio_1_1InternalPluginBase" id="r_a551820afa00ce157be395b081b65335f"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../d8/db2/classAestra_1_1Audio_1_1InternalPluginBase.html#a551820afa00ce157be395b081b65335f">loadState</a> (const std::vector&lt; uint8_t &gt; &amp;state) override</td></tr>
 <tr class="memdesc:a551820afa00ce157be395b081b65335f inherit pub_methods_classAestra_1_1Audio_1_1InternalPluginBase"><td class="mdescLeft">&#160;</td><td class="mdescRight">Reads a keyed v2 blob, applying by id rather than by position.  <br /></td></tr>
+<tr class="memitem:a14251af313036c7d6a6210855180c447 inherit pub_methods_classAestra_1_1Audio_1_1InternalPluginBase" id="r_a14251af313036c7d6a6210855180c447"><td class="memItemLeft" align="right" valign="top"><a class="el" href="../../de/dcc/classAestra_1_1Audio_1_1PluginPictureFeed.html">PluginPictureFeed</a> *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../d8/db2/classAestra_1_1Audio_1_1InternalPluginBase.html#a14251af313036c7d6a6210855180c447">pictureFeed</a> () noexcept override</td></tr>
+<tr class="memdesc:a14251af313036c7d6a6210855180c447 inherit pub_methods_classAestra_1_1Audio_1_1InternalPluginBase"><td class="mdescLeft">&#160;</td><td class="mdescRight">Where the effect chain leaves this plugin's sound for its editor's picture; null when it draws none.  <br /></td></tr>
 <tr class="memitem:a7fc923e2800cc1bf077fe690542177e5 inherit pub_methods_classAestra_1_1Audio_1_1InternalPluginBase" id="r_a7fc923e2800cc1bf077fe690542177e5"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../d8/db2/classAestra_1_1Audio_1_1InternalPluginBase.html#a7fc923e2800cc1bf077fe690542177e5">hasEditor</a> () const override</td></tr>
 <tr class="memdesc:a7fc923e2800cc1bf077fe690542177e5 inherit pub_methods_classAestra_1_1Audio_1_1InternalPluginBase"><td class="mdescLeft">&#160;</td><td class="mdescRight">Check if plugin has a graphical editor.  <br /></td></tr>
 <tr class="memitem:a41d7acd7a554ca469d417d2ec18787d9 inherit pub_methods_classAestra_1_1Audio_1_1InternalPluginBase" id="r_a41d7acd7a554ca469d417d2ec18787d9"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../d8/db2/classAestra_1_1Audio_1_1InternalPluginBase.html#a41d7acd7a554ca469d417d2ec18787d9">openEditor</a> (void *) override</td></tr>
@@ -239,11 +243,23 @@ Public Member Functions</h2></td></tr>
 <tr class="memdesc:a6f2e14d773614bda04f3d15a9619a335 inherit pub_methods_classAestra_1_1Audio_1_1InternalPluginBase"><td class="mdescLeft">&#160;</td><td class="mdescRight">Check if plugin was bypassed by the watchdog.  <br /></td></tr>
 <tr class="memitem:aa2f172712d45fc8e2945fd223ceddb73 inherit pub_methods_classAestra_1_1Audio_1_1InternalPluginBase" id="r_aa2f172712d45fc8e2945fd223ceddb73"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../d8/db2/classAestra_1_1Audio_1_1InternalPluginBase.html#aa2f172712d45fc8e2945fd223ceddb73">isCrashed</a> () const override</td></tr>
 <tr class="memdesc:aa2f172712d45fc8e2945fd223ceddb73 inherit pub_methods_classAestra_1_1Audio_1_1InternalPluginBase"><td class="mdescLeft">&#160;</td><td class="mdescRight">Check if plugin has crashed (fatal exception caught).  <br /></td></tr>
+<tr class="memitem:a5e40386138c6a18931be96d2dd9c42b6 inherit pub_methods_classAestra_1_1Audio_1_1InternalPluginBase" id="r_a5e40386138c6a18931be96d2dd9c42b6"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../d8/db2/classAestra_1_1Audio_1_1InternalPluginBase.html#a5e40386138c6a18931be96d2dd9c42b6">isSwitchedOff</a> () const noexcept override</td></tr>
+<tr class="memdesc:a5e40386138c6a18931be96d2dd9c42b6 inherit pub_methods_classAestra_1_1Audio_1_1InternalPluginBase"><td class="mdescLeft">&#160;</td><td class="mdescRight">The power button in the plugin's own window is off. The chain glides to the dry sound; see <a class="el" href="../../d8/db2/classAestra_1_1Audio_1_1InternalPluginBase.html#ad2840da45bdc431bea0ca2015df13d8f" title="Audio thread. While on, process() plays as if switched on: the chain mixes its sound out.">playOnWhileOff()</a>.  <br /></td></tr>
+<tr class="memitem:ad2840da45bdc431bea0ca2015df13d8f inherit pub_methods_classAestra_1_1Audio_1_1InternalPluginBase" id="r_ad2840da45bdc431bea0ca2015df13d8f"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../d8/db2/classAestra_1_1Audio_1_1InternalPluginBase.html#ad2840da45bdc431bea0ca2015df13d8f">playOnWhileOff</a> (bool on) noexcept override</td></tr>
+<tr class="memdesc:ad2840da45bdc431bea0ca2015df13d8f inherit pub_methods_classAestra_1_1Audio_1_1InternalPluginBase"><td class="mdescLeft">&#160;</td><td class="mdescRight">Audio thread. While <code class="param">on</code>, <a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html#ad68239e36c4c06b2f56e9ef03c6efb99" title="Process audio through the plugin.">process()</a> plays as if switched on: the chain mixes its sound out.  <br /></td></tr>
 <tr class="inherit_header pub_methods_classAestra_1_1Audio_1_1IPluginInstance"><td colspan="2" onclick="javascript:dynsection.toggleInherit('pub_methods_classAestra_1_1Audio_1_1IPluginInstance')"><span class="dynarrow"><span class="arrowhead closed"></span></span>Public Member Functions inherited from <a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html">Aestra::Audio::IPluginInstance</a></td></tr>
+<tr class="memitem:a9d12c91c1896fa49d336d0e8f0cec609 inherit pub_methods_classAestra_1_1Audio_1_1IPluginInstance" id="r_a9d12c91c1896fa49d336d0e8f0cec609"><td class="memItemLeft" align="right" valign="top">virtual float&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html#a9d12c91c1896fa49d336d0e8f0cec609">getParameterApproximate</a> (uint32_t id) const</td></tr>
+<tr class="memitem:ad20f5f89641a0552252ca460cd6422df inherit pub_methods_classAestra_1_1Audio_1_1IPluginInstance" id="r_ad20f5f89641a0552252ca460cd6422df"><td class="memItemLeft" align="right" valign="top">virtual bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html#ad20f5f89641a0552252ca460cd6422df">isOutOfProcess</a> () const noexcept</td></tr>
+<tr class="memitem:aee51c08d0d631dede314a0882eb49edc inherit pub_methods_classAestra_1_1Audio_1_1IPluginInstance" id="r_aee51c08d0d631dede314a0882eb49edc"><td class="memItemLeft" align="right" valign="top">virtual bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html#aee51c08d0d631dede314a0882eb49edc">isStillLoading</a> () const noexcept</td></tr>
+<tr class="memdesc:aee51c08d0d631dede314a0882eb49edc inherit pub_methods_classAestra_1_1Audio_1_1IPluginInstance"><td class="mdescLeft">&#160;</td><td class="mdescRight">Its saved sound is still loading (a sampler reading samples): it is silent until that is done.  <br /></td></tr>
+<tr class="memitem:a15221c9827aeac97958f626ff5b119e3 inherit pub_methods_classAestra_1_1Audio_1_1IPluginInstance" id="r_a15221c9827aeac97958f626ff5b119e3"><td class="memItemLeft" align="right" valign="top">virtual bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html#a15221c9827aeac97958f626ff5b119e3">pansNotesTogether</a> () const noexcept</td></tr>
+<tr class="memdesc:a15221c9827aeac97958f626ff5b119e3 inherit pub_methods_classAestra_1_1Audio_1_1IPluginInstance"><td class="mdescLeft">&#160;</td><td class="mdescRight">True when a note's own pan moves the plugin's whole output, because the plugin says it cannot pan one note.  <br /></td></tr>
 <tr class="memitem:a45f89a2d56a341088517770a956d90f2 inherit pub_methods_classAestra_1_1Audio_1_1IPluginInstance" id="r_a45f89a2d56a341088517770a956d90f2"><td class="memItemLeft" align="right" valign="top">virtual bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html#a45f89a2d56a341088517770a956d90f2">describeParameterText</a> (uint32_t, <a class="el" href="../../dd/d54/structAestra_1_1Audio_1_1ParameterTextInfo.html">ParameterTextInfo</a> &amp;) const</td></tr>
 <tr class="memdesc:a45f89a2d56a341088517770a956d90f2 inherit pub_methods_classAestra_1_1Audio_1_1IPluginInstance"><td class="mdescLeft">&#160;</td><td class="mdescRight">Describe how a parameter's 0..1 value maps to the unit it displays in.  <br /></td></tr>
 <tr class="memitem:abebcdd80eb3b0fd949ed8363090de9bd inherit pub_methods_classAestra_1_1Audio_1_1IPluginInstance" id="r_abebcdd80eb3b0fd949ed8363090de9bd"><td class="memItemLeft" align="right" valign="top">virtual bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html#abebcdd80eb3b0fd949ed8363090de9bd">parseParameterText</a> (uint32_t, const std::string &amp;, float &amp;, std::string &amp;) const</td></tr>
 <tr class="memdesc:abebcdd80eb3b0fd949ed8363090de9bd inherit pub_methods_classAestra_1_1Audio_1_1IPluginInstance"><td class="mdescLeft">&#160;</td><td class="mdescRight">Read a value written in the parameter's own unit, as normalized 0..1.  <br /></td></tr>
+<tr class="memitem:ab5be18f53e7b7ac1b931c1e184d0020c inherit pub_methods_classAestra_1_1Audio_1_1IPluginInstance" id="r_ab5be18f53e7b7ac1b931c1e184d0020c"><td class="memItemLeft" align="right" valign="top">virtual bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html#ab5be18f53e7b7ac1b931c1e184d0020c">saveStateWithResult</a> (std::vector&lt; uint8_t &gt; &amp;outState) const</td></tr>
+<tr class="memdesc:ab5be18f53e7b7ac1b931c1e184d0020c inherit pub_methods_classAestra_1_1Audio_1_1IPluginInstance"><td class="mdescLeft">&#160;</td><td class="mdescRight"><a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html#a8c7d2dc9a6e2ccb6f56202a0fdbeab5c" title="Save plugin state to binary data.">saveState()</a> that can tell a failed capture from a genuinely empty state.  <br /></td></tr>
 <tr class="memitem:aa31a55f7d6636219b307170826b91fd9 inherit pub_methods_classAestra_1_1Audio_1_1IPluginInstance" id="r_aa31a55f7d6636219b307170826b91fd9"><td class="memItemLeft" align="right" valign="top">virtual bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html#aa31a55f7d6636219b307170826b91fd9">ownsEditorWindow</a> () const</td></tr>
 <tr class="memdesc:aa31a55f7d6636219b307170826b91fd9 inherit pub_methods_classAestra_1_1Audio_1_1IPluginInstance"><td class="mdescLeft">&#160;</td><td class="mdescRight">Whether the plugin makes its own top-level window (the sandbox helper does), so the app must not make one to embed it in.  <br /></td></tr>
 <tr class="memitem:ad02553998e936a53105dd602a28597f3 inherit pub_methods_classAestra_1_1Audio_1_1IPluginInstance" id="r_ad02553998e936a53105dd602a28597f3"><td class="memItemLeft" align="right" valign="top">virtual bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html#ad02553998e936a53105dd602a28597f3">raiseEditor</a> ()</td></tr>
@@ -387,7 +403,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Implements <a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html#a8c5884486cf915aecc040ed47579f137">Aestra::Audio::IPluginInstance</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../da/dcc/AestraLFO_8h_source.html#l00091">91</a> of file <a class="el" href="../../da/dcc/AestraLFO_8h_source.html">AestraLFO.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../da/dcc/AestraLFO_8h_source.html#l00092">92</a> of file <a class="el" href="../../da/dcc/AestraLFO_8h_source.html">AestraLFO.h</a>.</p>
 
 </div>
 </div>
@@ -418,7 +434,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Implements <a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html#ae8873fee63c09979fd8235b66cf82b74">Aestra::Audio::IPluginInstance</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../da/dcc/AestraLFO_8h_source.html#l00097">97</a> of file <a class="el" href="../../da/dcc/AestraLFO_8h_source.html">AestraLFO.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../da/dcc/AestraLFO_8h_source.html#l00098">98</a> of file <a class="el" href="../../da/dcc/AestraLFO_8h_source.html">AestraLFO.h</a>.</p>
 
 </div>
 </div>
@@ -445,7 +461,36 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../da/dcc/AestraLFO_8h_source.html#l00101">101</a> of file <a class="el" href="../../da/dcc/AestraLFO_8h_source.html">AestraLFO.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../da/dcc/AestraLFO_8h_source.html#l00102">102</a> of file <a class="el" href="../../da/dcc/AestraLFO_8h_source.html">AestraLFO.h</a>.</p>
+
+</div>
+</div>
+<a id="a6577e8aea984dd81012495257b30b952" name="a6577e8aea984dd81012495257b30b952"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a6577e8aea984dd81012495257b30b952">&#9670;&#160;</a></span>getCyclePhase()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">float Aestra::Audio::Plugins::AestraLFO::getCyclePhase </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Where the wave is in its cycle now, 0..1, with Phase already in it. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../da/dcc/AestraLFO_8h_source.html#l00381">381</a> of file <a class="el" href="../../da/dcc/AestraLFO_8h_source.html">AestraLFO.h</a>.</p>
 
 </div>
 </div>
@@ -477,7 +522,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Implements <a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html#a4e9c8e50888e323296ad29ce7465b030">Aestra::Audio::IPluginInstance</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../da/dcc/AestraLFO_8h_source.html#l00362">362</a> of file <a class="el" href="../../da/dcc/AestraLFO_8h_source.html">AestraLFO.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../da/dcc/AestraLFO_8h_source.html#l00364">364</a> of file <a class="el" href="../../da/dcc/AestraLFO_8h_source.html">AestraLFO.h</a>.</p>
 
 </div>
 </div>
@@ -508,7 +553,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Implements <a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html#a0416678fedc43a77f2e208d999559acb">Aestra::Audio::IPluginInstance</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../da/dcc/AestraLFO_8h_source.html#l00364">364</a> of file <a class="el" href="../../da/dcc/AestraLFO_8h_source.html">AestraLFO.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../da/dcc/AestraLFO_8h_source.html#l00366">366</a> of file <a class="el" href="../../da/dcc/AestraLFO_8h_source.html">AestraLFO.h</a>.</p>
 
 </div>
 </div>
@@ -539,7 +584,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Implements <a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html#ab213ce811c289ca2c97d1135cc5f2785">Aestra::Audio::IPluginInstance</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../da/dcc/AestraLFO_8h_source.html#l00365">365</a> of file <a class="el" href="../../da/dcc/AestraLFO_8h_source.html">AestraLFO.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../da/dcc/AestraLFO_8h_source.html#l00367">367</a> of file <a class="el" href="../../da/dcc/AestraLFO_8h_source.html">AestraLFO.h</a>.</p>
 
 </div>
 </div>
@@ -566,7 +611,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../da/dcc/AestraLFO_8h_source.html#l00377">377</a> of file <a class="el" href="../../da/dcc/AestraLFO_8h_source.html">AestraLFO.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../da/dcc/AestraLFO_8h_source.html#l00379">379</a> of file <a class="el" href="../../da/dcc/AestraLFO_8h_source.html">AestraLFO.h</a>.</p>
 
 </div>
 </div>
@@ -604,9 +649,9 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Implements <a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html#a93980dfb9c9c5baf9830e57bda018067">Aestra::Audio::IPluginInstance</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../da/dcc/AestraLFO_8h_source.html#l00309">309</a> of file <a class="el" href="../../da/dcc/AestraLFO_8h_source.html">AestraLFO.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../da/dcc/AestraLFO_8h_source.html#l00311">311</a> of file <a class="el" href="../../da/dcc/AestraLFO_8h_source.html">AestraLFO.h</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d9/d40/InternalPluginBase_8h_source.html#l00202">Aestra::Audio::InternalPluginBase::getParameter()</a>.</p>
+<p class="reference">References <a class="el" href="../../d9/d40/InternalPluginBase_8h_source.html#l00205">Aestra::Audio::InternalPluginBase::getParameter()</a>.</p>
 <div id="dynsection-2" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-2-summary" class="dynsummary" style="display:block;">
 </div>
@@ -643,7 +688,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Implements <a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html#ae30ed96e97c3ee9f6e0b67ca02456c30">Aestra::Audio::IPluginInstance</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../da/dcc/AestraLFO_8h_source.html#l00366">366</a> of file <a class="el" href="../../da/dcc/AestraLFO_8h_source.html">AestraLFO.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../da/dcc/AestraLFO_8h_source.html#l00368">368</a> of file <a class="el" href="../../da/dcc/AestraLFO_8h_source.html">AestraLFO.h</a>.</p>
 
 </div>
 </div>
@@ -674,7 +719,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Implements <a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html#a3493c6f26130010549f41db956f476f7">Aestra::Audio::IPluginInstance</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../da/dcc/AestraLFO_8h_source.html#l00361">361</a> of file <a class="el" href="../../da/dcc/AestraLFO_8h_source.html">AestraLFO.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../da/dcc/AestraLFO_8h_source.html#l00363">363</a> of file <a class="el" href="../../da/dcc/AestraLFO_8h_source.html">AestraLFO.h</a>.</p>
 
 </div>
 </div>
@@ -719,12 +764,12 @@ Additional Inherited Members</h2></td></tr>
 
 <p class="definition">Definition at line <a class="el" href="../../da/dcc/AestraLFO_8h_source.html#l00080">80</a> of file <a class="el" href="../../da/dcc/AestraLFO_8h_source.html">AestraLFO.h</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d9/d40/InternalPluginBase_8h_source.html#l00431">Aestra::Audio::InternalPluginBase::seedDefaultsOnce()</a>.</p>
+<p class="reference">References <a class="el" href="../../d9/d40/InternalPluginBase_8h_source.html#l00401">Aestra::Audio::InternalPluginBase::pictureFeed()</a>, and <a class="el" href="../../d9/d40/InternalPluginBase_8h_source.html#l00436">Aestra::Audio::InternalPluginBase::seedDefaultsOnce()</a>.</p>
 <div id="dynsection-3" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-3-summary" class="dynsummary" style="display:block;">
 </div>
 <div id="dynsection-3-content" class="dyncontent" style="display:none;">
-<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../df/d51/classAestra_1_1Audio_1_1Plugins_1_1AestraLFO_a2f7a9e5e0b094e39e13d27126a34260e_cgraph.svg" width="100%" height="300"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
+<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../df/d51/classAestra_1_1Audio_1_1Plugins_1_1AestraLFO_a2f7a9e5e0b094e39e13d27126a34260e_cgraph.svg" width="100%" height="394"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
 </div>
 
 </div>
@@ -756,7 +801,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Implements <a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html#aaf189f5b44c01bf9af82e3e4cc389449">Aestra::Audio::IPluginInstance</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../da/dcc/AestraLFO_8h_source.html#l00098">98</a> of file <a class="el" href="../../da/dcc/AestraLFO_8h_source.html">AestraLFO.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../da/dcc/AestraLFO_8h_source.html#l00099">99</a> of file <a class="el" href="../../da/dcc/AestraLFO_8h_source.html">AestraLFO.h</a>.</p>
 
 </div>
 </div>
@@ -783,7 +828,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../da/dcc/AestraLFO_8h_source.html#l00393">393</a> of file <a class="el" href="../../da/dcc/AestraLFO_8h_source.html">AestraLFO.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../da/dcc/AestraLFO_8h_source.html#l00397">397</a> of file <a class="el" href="../../da/dcc/AestraLFO_8h_source.html">AestraLFO.h</a>.</p>
 
 </div>
 </div>
@@ -810,7 +855,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../da/dcc/AestraLFO_8h_source.html#l00403">403</a> of file <a class="el" href="../../da/dcc/AestraLFO_8h_source.html">AestraLFO.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../da/dcc/AestraLFO_8h_source.html#l00407">407</a> of file <a class="el" href="../../da/dcc/AestraLFO_8h_source.html">AestraLFO.h</a>.</p>
 
 </div>
 </div>
@@ -837,7 +882,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../da/dcc/AestraLFO_8h_source.html#l00405">405</a> of file <a class="el" href="../../da/dcc/AestraLFO_8h_source.html">AestraLFO.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../da/dcc/AestraLFO_8h_source.html#l00409">409</a> of file <a class="el" href="../../da/dcc/AestraLFO_8h_source.html">AestraLFO.h</a>.</p>
 
 </div>
 </div>
@@ -864,7 +909,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../da/dcc/AestraLFO_8h_source.html#l00445">445</a> of file <a class="el" href="../../da/dcc/AestraLFO_8h_source.html">AestraLFO.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../da/dcc/AestraLFO_8h_source.html#l00449">449</a> of file <a class="el" href="../../da/dcc/AestraLFO_8h_source.html">AestraLFO.h</a>.</p>
 
 </div>
 </div>
@@ -893,9 +938,9 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Division length in beats (quarter notes), matching <a class="el" href="../../dc/de5/classAestra_1_1Audio_1_1Plugins_1_1AestraDelay.html">AestraDelay</a>'s table. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../da/dcc/AestraLFO_8h_source.html#l00412">412</a> of file <a class="el" href="../../da/dcc/AestraLFO_8h_source.html">AestraLFO.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../da/dcc/AestraLFO_8h_source.html#l00416">416</a> of file <a class="el" href="../../da/dcc/AestraLFO_8h_source.html">AestraLFO.h</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../da/dcc/AestraLFO_8h_source.html#l00103">process()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../da/dcc/AestraLFO_8h_source.html#l00104">process()</a>.</p>
 <div id="dynsection-4" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
 <div id="dynsection-4-summary" class="dynsummary" style="display:block;">
 </div>
@@ -928,7 +973,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../da/dcc/AestraLFO_8h_source.html#l00409">409</a> of file <a class="el" href="../../da/dcc/AestraLFO_8h_source.html">AestraLFO.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../da/dcc/AestraLFO_8h_source.html#l00413">413</a> of file <a class="el" href="../../da/dcc/AestraLFO_8h_source.html">AestraLFO.h</a>.</p>
 
 </div>
 </div>
@@ -959,7 +1004,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Implements <a class="el" href="../../d8/db2/classAestra_1_1Audio_1_1InternalPluginBase.html#a7dec060338b713ecd42311bc7439b820">Aestra::Audio::InternalPluginBase</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../da/dcc/AestraLFO_8h_source.html#l00305">305</a> of file <a class="el" href="../../da/dcc/AestraLFO_8h_source.html">AestraLFO.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../da/dcc/AestraLFO_8h_source.html#l00307">307</a> of file <a class="el" href="../../da/dcc/AestraLFO_8h_source.html">AestraLFO.h</a>.</p>
 
 </div>
 </div>
@@ -990,7 +1035,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Implements <a class="el" href="../../d8/db2/classAestra_1_1Audio_1_1InternalPluginBase.html#a853525e44b013bf858624c0683d2dfac">Aestra::Audio::InternalPluginBase</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../da/dcc/AestraLFO_8h_source.html#l00304">304</a> of file <a class="el" href="../../da/dcc/AestraLFO_8h_source.html">AestraLFO.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../da/dcc/AestraLFO_8h_source.html#l00306">306</a> of file <a class="el" href="../../da/dcc/AestraLFO_8h_source.html">AestraLFO.h</a>.</p>
 
 </div>
 </div>
@@ -1067,14 +1112,14 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Implements <a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html#ad68239e36c4c06b2f56e9ef03c6efb99">Aestra::Audio::IPluginInstance</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../da/dcc/AestraLFO_8h_source.html#l00103">103</a> of file <a class="el" href="../../da/dcc/AestraLFO_8h_source.html">AestraLFO.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../da/dcc/AestraLFO_8h_source.html#l00104">104</a> of file <a class="el" href="../../da/dcc/AestraLFO_8h_source.html">AestraLFO.h</a>.</p>
 
-<p class="reference">References <a class="el" href="../../dc/d3a/RealtimeThreadGuard_8h_source.html#l00161">AESTRA_RT_NONBLOCKING</a>, <a class="el" href="../../d9/d40/InternalPluginBase_8h_source.html#l00202">Aestra::Audio::InternalPluginBase::getParameter()</a>, <a class="el" href="../../d9/d40/InternalPluginBase_8h_source.html#l00441">Aestra::Audio::InternalPluginBase::isBypassed()</a>, <a class="el" href="../../da/dcc/AestraLFO_8h_source.html#l00412">noteDivisionMultiplier()</a>, and <a class="el" href="../../d9/d40/InternalPluginBase_8h_source.html#l00438">Aestra::Audio::InternalPluginBase::paramValue()</a>.</p>
+<p class="reference">References <a class="el" href="../../dc/d3a/RealtimeThreadGuard_8h_source.html#l00161">AESTRA_RT_NONBLOCKING</a>, <a class="el" href="../../d9/d40/InternalPluginBase_8h_source.html#l00205">Aestra::Audio::InternalPluginBase::getParameter()</a>, <a class="el" href="../../d9/d40/InternalPluginBase_8h_source.html#l00446">Aestra::Audio::InternalPluginBase::isBypassed()</a>, <a class="el" href="../../da/dcc/AestraLFO_8h_source.html#l00416">noteDivisionMultiplier()</a>, and <a class="el" href="../../d9/d40/InternalPluginBase_8h_source.html#l00443">Aestra::Audio::InternalPluginBase::paramValue()</a>.</p>
 <div id="dynsection-5" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-5-summary" class="dynsummary" style="display:block;">
 </div>
 <div id="dynsection-5-content" class="dyncontent" style="display:none;">
-<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../df/d51/classAestra_1_1Audio_1_1Plugins_1_1AestraLFO_a2330d1a7738747a75f894ceb2e973a94_cgraph.svg" width="471" height="264"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../df/d51/classAestra_1_1Audio_1_1Plugins_1_1AestraLFO_a2330d1a7738747a75f894ceb2e973a94_cgraph.svg" width="100%" height="498"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
 </div>
 
 </div>
@@ -1102,7 +1147,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../da/dcc/AestraLFO_8h_source.html#l00380">380</a> of file <a class="el" href="../../da/dcc/AestraLFO_8h_source.html">AestraLFO.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../da/dcc/AestraLFO_8h_source.html#l00384">384</a> of file <a class="el" href="../../da/dcc/AestraLFO_8h_source.html">AestraLFO.h</a>.</p>
 
 </div>
 </div>
@@ -1129,7 +1174,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../da/dcc/AestraLFO_8h_source.html#l00100">100</a> of file <a class="el" href="../../da/dcc/AestraLFO_8h_source.html">AestraLFO.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../da/dcc/AestraLFO_8h_source.html#l00101">101</a> of file <a class="el" href="../../da/dcc/AestraLFO_8h_source.html">AestraLFO.h</a>.</p>
 
 </div>
 </div>
@@ -1156,7 +1201,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../da/dcc/AestraLFO_8h_source.html#l00374">374</a> of file <a class="el" href="../../da/dcc/AestraLFO_8h_source.html">AestraLFO.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../da/dcc/AestraLFO_8h_source.html#l00376">376</a> of file <a class="el" href="../../da/dcc/AestraLFO_8h_source.html">AestraLFO.h</a>.</p>
 
 </div>
 </div>
@@ -1187,7 +1232,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Implements <a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html#afbdcfe0566bdc5d54de9cc4c3f82e0c7">Aestra::Audio::IPluginInstance</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../da/dcc/AestraLFO_8h_source.html#l00089">89</a> of file <a class="el" href="../../da/dcc/AestraLFO_8h_source.html">AestraLFO.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../da/dcc/AestraLFO_8h_source.html#l00090">90</a> of file <a class="el" href="../../da/dcc/AestraLFO_8h_source.html">AestraLFO.h</a>.</p>
 
 </div>
 </div>
@@ -1214,7 +1259,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../da/dcc/AestraLFO_8h_source.html#l00385">385</a> of file <a class="el" href="../../da/dcc/AestraLFO_8h_source.html">AestraLFO.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../da/dcc/AestraLFO_8h_source.html#l00389">389</a> of file <a class="el" href="../../da/dcc/AestraLFO_8h_source.html">AestraLFO.h</a>.</p>
 
 </div>
 </div>
@@ -1246,7 +1291,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Implements <a class="el" href="../../d8/db2/classAestra_1_1Audio_1_1InternalPluginBase.html#abd1a758de5cf5298a30d9b56c5790f4e">Aestra::Audio::InternalPluginBase</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../da/dcc/AestraLFO_8h_source.html#l00307">307</a> of file <a class="el" href="../../da/dcc/AestraLFO_8h_source.html">AestraLFO.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../da/dcc/AestraLFO_8h_source.html#l00309">309</a> of file <a class="el" href="../../da/dcc/AestraLFO_8h_source.html">AestraLFO.h</a>.</p>
 
 </div>
 </div>
@@ -1273,7 +1318,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../da/dcc/AestraLFO_8h_source.html#l00387">387</a> of file <a class="el" href="../../da/dcc/AestraLFO_8h_source.html">AestraLFO.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../da/dcc/AestraLFO_8h_source.html#l00391">391</a> of file <a class="el" href="../../da/dcc/AestraLFO_8h_source.html">AestraLFO.h</a>.</p>
 
 </div>
 </div>
@@ -1300,7 +1345,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../da/dcc/AestraLFO_8h_source.html#l00397">397</a> of file <a class="el" href="../../da/dcc/AestraLFO_8h_source.html">AestraLFO.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../da/dcc/AestraLFO_8h_source.html#l00401">401</a> of file <a class="el" href="../../da/dcc/AestraLFO_8h_source.html">AestraLFO.h</a>.</p>
 
 </div>
 </div>
@@ -1384,7 +1429,7 @@ Additional Inherited Members</h2></td></tr>
 <div class="line">        {kBypass, <span class="stringliteral">&quot;Bypass&quot;</span>, <span class="stringliteral">&quot;BYP&quot;</span>, <span class="stringliteral">&quot;&quot;</span>, 0.0f, 0.0f, 1.0f, <span class="keyword">true</span>, <span class="keyword">true</span>, <span class="keyword">false</span>, 1},</div>
 <div class="line">    }</div>
 </div><!-- fragment -->
-<p class="definition">Definition at line <a class="el" href="../../da/dcc/AestraLFO_8h_source.html#l00292">292</a> of file <a class="el" href="../../da/dcc/AestraLFO_8h_source.html">AestraLFO.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../da/dcc/AestraLFO_8h_source.html#l00294">294</a> of file <a class="el" href="../../da/dcc/AestraLFO_8h_source.html">AestraLFO.h</a>.</p>
 
 </div>
 </div>

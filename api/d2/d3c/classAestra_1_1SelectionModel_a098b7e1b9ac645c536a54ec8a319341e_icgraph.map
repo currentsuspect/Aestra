@@ -1,0 +1,5 @@
+<map id="Aestra::SelectionModel::affectedKeys" name="Aestra::SelectionModel::affectedKeys">
+<area shape="rect" id="Node000001" title="What must repaint for change: ids whose selected state flipped, plus a primary that moved." alt="" coords="207,5,378,50"/>
+<area shape="rect" id="Node000002" href="$d8/d94/namespaceAestra.html#ae6fa7e76e3db8c553a46aefe0262f4dd" title="The rectangles of surface that change made stale: one per affected id this surface owns and has on sc..." alt="" coords="5,14,159,42"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="189,28,159,30,159,25,194,27"/>
+</map>

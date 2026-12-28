@@ -1,0 +1,21 @@
+<map id="Aestra::MainThreadQueue" name="Aestra::MainThreadQueue">
+<area shape="rect" id="Node000001" title="Main&#45;thread task queue (worker → UI hop)." alt="" coords="220,347,410,374"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="5,215,97,243"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="79,250,130,286,190,320,259,346,253,346,188,325,127,291,78,255"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="120,207,307,251"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="237,262,282,321,304,347,299,345,278,324,235,266"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="34,106,172,134"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="118,144,147,181,177,206,172,207,143,185,117,150"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="196,106,324,134"/>
+<area shape="poly" id="edge4_Node000003_Node000005" title=" " alt="" coords="236,143,229,159,221,183,217,208,212,205,216,182,224,156,233,148"/>
+<area shape="rect" id="Node000006" title=" " alt="" coords="317,5,356,33"/>
+<area shape="poly" id="edge5_Node000005_Node000006" title=" " alt="" coords="315,42,304,59,270,107,266,104,300,55,311,46"/>
+<area shape="rect" id="Node000009" title=" " alt="" coords="349,106,481,134"/>
+<area shape="poly" id="edge10_Node000009_Node000006" title=" " alt="" coords="360,42,373,55,409,106,404,105,369,59,360,47"/>
+<area shape="rect" id="Node000007" title=" " alt="" coords="520,106,569,134"/>
+<area shape="poly" id="edge6_Node000001_Node000007" title=" " alt="" coords="550,147,552,188,548,236,534,284,522,306,506,325,490,334,468,342,411,353,410,348,466,337,488,329,503,321,518,303,530,282,543,235,547,188,546,151"/>
+<area shape="rect" id="Node000008" title=" " alt="" coords="340,215,492,243"/>
+<area shape="poly" id="edge8_Node000008_Node000007" title=" " alt="" coords="525,144,486,185,440,217,437,212,483,181,521,147"/>
+<area shape="poly" id="edge7_Node000001_Node000008" title=" " alt="" coords="399,254,327,348,324,344,394,256"/>
+<area shape="poly" id="edge9_Node000008_Node000009" title=" " alt="" coords="417,147,419,216,414,213,414,151"/>
+</map>

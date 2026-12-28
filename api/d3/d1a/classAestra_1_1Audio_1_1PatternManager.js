@@ -2,7 +2,7 @@ var classAestra_1_1Audio_1_1PatternManager =
 [
     [ "PatternManager", "d3/d1a/classAestra_1_1Audio_1_1PatternManager.html#ad638042a9cdc021bc5a7dbfb16a57adf", null ],
     [ "adoptPattern", "d3/d1a/classAestra_1_1Audio_1_1PatternManager.html#add9ec9aeba87d59c6840e95e6400b953", null ],
-    [ "applyPatch", "d3/d1a/classAestra_1_1Audio_1_1PatternManager.html#abee9e6cbed1f10357d030516169e842d", null ],
+    [ "applyPatch", "d3/d1a/classAestra_1_1Audio_1_1PatternManager.html#a702f4fc8679df779d65a01cee424bbc2", null ],
     [ "clear", "d3/d1a/classAestra_1_1Audio_1_1PatternManager.html#ac6d9faa843ffc3f2530199a596662ce4", null ],
     [ "clonePattern", "d3/d1a/classAestra_1_1Audio_1_1PatternManager.html#af099c463dfaefc7d884bb200b597b537", null ],
     [ "createAudioPattern", "d3/d1a/classAestra_1_1Audio_1_1PatternManager.html#a4213fb303f26d646b6b418b203723e31", null ],
@@ -19,6 +19,7 @@ var classAestra_1_1Audio_1_1PatternManager =
     [ "reinsertPattern", "d3/d1a/classAestra_1_1Audio_1_1PatternManager.html#a72a2dd4a0e71f33f0303d44664ccbf14", null ],
     [ "removePattern", "d3/d1a/classAestra_1_1Audio_1_1PatternManager.html#a3a1d672ebf49406d5632092445c14d7d", null ],
     [ "resetMixerChannel", "d3/d1a/classAestra_1_1Audio_1_1PatternManager.html#a23822b02fba150635b0753a21e27491b", null ],
+    [ "restorePattern", "d3/d1a/classAestra_1_1Audio_1_1PatternManager.html#a668a0cb812b8aa31a3d747bc40f79330", null ],
     [ "setPatternMixerChannel", "d3/d1a/classAestra_1_1Audio_1_1PatternManager.html#a054ad8e9a176915d83d883854fa19d5c", null ],
     [ "validateMixerChannels", "d3/d1a/classAestra_1_1Audio_1_1PatternManager.html#a0a3034855460c1b4bcbecf814b696b05", null ]
 ];

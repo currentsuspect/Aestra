@@ -47,9 +47,9 @@
   </g>
 </defs>
 <script type="application/ecmascript">
-var viewWidth = 535;
+var viewWidth = 589;
 var viewHeight = 236;
-var sectionId = 'dynsection-6';
+var sectionId = 'dynsection-9';
 </script>
 <script type="application/ecmascript" xlink:href="../../svg.min.js"/>
 <svg id="graph" class="graph">
@@ -59,9 +59,9 @@ var sectionId = 'dynsection-6';
 <g id="Node000001" class="node">
 <title>Node1</title>
 <g id="a_Node000001"><a xlink:title="Get a mutable lane by identifier.">
-<polygon fill="#999999" stroke="#666666" points="526.5,-124.12 373.25,-124.12 373.25,-90.62 526.5,-90.62 526.5,-124.12"/>
-<text xml:space="preserve" text-anchor="start" x="381.25" y="-110.62" font-family="Helvetica,sans-Serif" font-size="10.00">Aestra::Audio::PlaylistModel</text>
-<text xml:space="preserve" text-anchor="middle" x="449.88" y="-97.88" font-family="Helvetica,sans-Serif" font-size="10.00">::getLane</text>
+<polygon fill="#999999" stroke="#666666" points="581.25,-124.12 428,-124.12 428,-90.62 581.25,-90.62 581.25,-124.12"/>
+<text xml:space="preserve" text-anchor="start" x="436" y="-110.62" font-family="Helvetica,sans-Serif" font-size="10.00">Aestra::Audio::PlaylistModel</text>
+<text xml:space="preserve" text-anchor="middle" x="504.62" y="-97.88" font-family="Helvetica,sans-Serif" font-size="10.00">::getLane</text>
 </a>
 </g>
 </g>
@@ -69,9 +69,9 @@ var sectionId = 'dynsection-6';
 <g id="Node000002" class="node">
 <title>Node2</title>
 <g id="a_Node000002"><a xlink:href="../../d5/dbf/classAestra_1_1Audio_1_1RemoveTrackCommand.html#a0a0233b6d19a131f7c7b1d95fa20dd6e" target="_top" xlink:title="How many clips the row&#39;s lanes hold (the menu asks before deleting a track that has any).">
-<polygon fill="white" stroke="#666666" points="324.88,-228.12 171.62,-228.12 171.62,-194.62 324.88,-194.62 324.88,-228.12"/>
-<text xml:space="preserve" text-anchor="start" x="179.62" y="-214.62" font-family="Helvetica,sans-Serif" font-size="10.00">Aestra::Audio::RemoveTrack</text>
-<text xml:space="preserve" text-anchor="middle" x="248.25" y="-201.88" font-family="Helvetica,sans-Serif" font-size="10.00">Command::clipCount</text>
+<polygon fill="white" stroke="#666666" points="379.62,-228.12 226.38,-228.12 226.38,-194.62 379.62,-194.62 379.62,-228.12"/>
+<text xml:space="preserve" text-anchor="start" x="234.38" y="-214.62" font-family="Helvetica,sans-Serif" font-size="10.00">Aestra::Audio::RemoveTrack</text>
+<text xml:space="preserve" text-anchor="middle" x="303" y="-201.88" font-family="Helvetica,sans-Serif" font-size="10.00">Command::clipCount</text>
 </a>
 </g>
 </g>
@@ -79,8 +79,8 @@ var sectionId = 'dynsection-6';
 <g id="edge1_Node000001_Node000002" class="edge">
 <title>Node1&#45;&gt;Node2</title>
 <g id="a_edge1_Node000001_Node000002"><a xlink:title=" ">
-<path fill="none" stroke="#63b8ff" d="M419.77,-131.66C398.15,-148.69 367.31,-170.91 337.25,-185.38 330.5,-188.62 323.27,-191.55 315.95,-194.18"/>
-<polygon fill="#63b8ff" stroke="#63b8ff" points="421.94,-134.41 427.55,-125.43 417.56,-128.95 421.94,-134.41"/>
+<path fill="none" stroke="#63b8ff" d="M474.52,-131.66C452.9,-148.69 422.06,-170.91 392,-185.38 385.25,-188.62 378.02,-191.55 370.7,-194.18"/>
+<polygon fill="#63b8ff" stroke="#63b8ff" points="476.69,-134.41 482.3,-125.43 472.31,-128.95 476.69,-134.41"/>
 </a>
 </g>
 </g>
@@ -88,9 +88,9 @@ var sectionId = 'dynsection-6';
 <g id="Node000003" class="node">
 <title>Node3</title>
 <g id="a_Node000003"><a xlink:href="../../d6/dd9/classAestra_1_1Audio_1_1RenameCommand.html#a5538e628023d58a395736e196cf3629b" target="_top" xlink:title="Rename mixer channel channelId; tracks routed to it that carried its name follow.">
-<polygon fill="white" stroke="#666666" points="337.25,-176.12 159.25,-176.12 159.25,-142.62 337.25,-142.62 337.25,-176.12"/>
-<text xml:space="preserve" text-anchor="start" x="167.25" y="-162.62" font-family="Helvetica,sans-Serif" font-size="10.00">Aestra::Audio::RenameCommand</text>
-<text xml:space="preserve" text-anchor="middle" x="248.25" y="-149.88" font-family="Helvetica,sans-Serif" font-size="10.00">::forChannel</text>
+<polygon fill="white" stroke="#666666" points="392,-176.12 214,-176.12 214,-142.62 392,-142.62 392,-176.12"/>
+<text xml:space="preserve" text-anchor="start" x="222" y="-162.62" font-family="Helvetica,sans-Serif" font-size="10.00">Aestra::Audio::RenameCommand</text>
+<text xml:space="preserve" text-anchor="middle" x="303" y="-149.88" font-family="Helvetica,sans-Serif" font-size="10.00">::forChannel</text>
 </a>
 </g>
 </g>
@@ -98,8 +98,8 @@ var sectionId = 'dynsection-6';
 <g id="edge2_Node000001_Node000003" class="edge">
 <title>Node1&#45;&gt;Node3</title>
 <g id="a_edge2_Node000001_Node000003"><a xlink:title=" ">
-<path fill="none" stroke="#63b8ff" d="M371.58,-127.51C352.98,-132.35 333.29,-137.48 315.27,-142.18"/>
-<polygon fill="#63b8ff" stroke="#63b8ff" points="372.42,-130.91 381.22,-125 370.66,-124.13 372.42,-130.91"/>
+<path fill="none" stroke="#63b8ff" d="M426.33,-127.51C407.73,-132.35 388.04,-137.48 370.02,-142.18"/>
+<polygon fill="#63b8ff" stroke="#63b8ff" points="427.17,-130.91 435.97,-125 425.41,-124.13 427.17,-130.91"/>
 </a>
 </g>
 </g>
@@ -107,9 +107,9 @@ var sectionId = 'dynsection-6';
 <g id="Node000004" class="node">
 <title>Node4</title>
 <g id="a_Node000004"><a xlink:href="../../d6/dd9/classAestra_1_1Audio_1_1RenameCommand.html#a513111f290fe09f56794dea9e78806f6" target="_top" xlink:title="Rename the row whose lane is rowLane (any lane of the track).">
-<polygon fill="white" stroke="#666666" points="337.25,-124.12 159.25,-124.12 159.25,-90.62 337.25,-90.62 337.25,-124.12"/>
-<text xml:space="preserve" text-anchor="start" x="167.25" y="-110.62" font-family="Helvetica,sans-Serif" font-size="10.00">Aestra::Audio::RenameCommand</text>
-<text xml:space="preserve" text-anchor="middle" x="248.25" y="-97.88" font-family="Helvetica,sans-Serif" font-size="10.00">::forTrack</text>
+<polygon fill="white" stroke="#666666" points="392,-124.12 214,-124.12 214,-90.62 392,-90.62 392,-124.12"/>
+<text xml:space="preserve" text-anchor="start" x="222" y="-110.62" font-family="Helvetica,sans-Serif" font-size="10.00">Aestra::Audio::RenameCommand</text>
+<text xml:space="preserve" text-anchor="middle" x="303" y="-97.88" font-family="Helvetica,sans-Serif" font-size="10.00">::forTrack</text>
 </a>
 </g>
 </g>
@@ -117,36 +117,18 @@ var sectionId = 'dynsection-6';
 <g id="edge3_Node000001_Node000004" class="edge">
 <title>Node1&#45;&gt;Node4</title>
 <g id="a_edge3_Node000001_Node000004"><a xlink:title=" ">
-<path fill="none" stroke="#63b8ff" d="M361.32,-107.38C353.4,-107.38 345.37,-107.38 337.44,-107.38"/>
-<polygon fill="#63b8ff" stroke="#63b8ff" points="361.32,-110.88 371.32,-107.38 361.32,-103.88 361.32,-110.88"/>
-</a>
-</g>
-</g>
-<!-- Node5 -->
-<g id="Node000005" class="node">
-<title>Node5</title>
-<g id="a_Node000005"><a xlink:href="../../dc/de6/classAestra_1_1Audio_1_1AutomationClipLayer.html#a5fe480387a1a617726e94769d8ba3d5b" target="_top" xlink:title="True when the layer took the event. editedCurve is set to the curve the user touched,...">
-<polygon fill="white" stroke="#666666" points="320.38,-72.12 176.12,-72.12 176.12,-38.62 320.38,-38.62 320.38,-72.12"/>
-<text xml:space="preserve" text-anchor="start" x="184.12" y="-58.62" font-family="Helvetica,sans-Serif" font-size="10.00">Aestra::Audio::Automation</text>
-<text xml:space="preserve" text-anchor="middle" x="248.25" y="-45.88" font-family="Helvetica,sans-Serif" font-size="10.00">ClipLayer::onMouse</text>
-</a>
-</g>
-</g>
-<!-- Node1&#45;&gt;Node5 -->
-<g id="edge4_Node000001_Node000005" class="edge">
-<title>Node1&#45;&gt;Node5</title>
-<g id="a_edge4_Node000001_Node000005"><a xlink:title=" ">
-<path fill="none" stroke="#63b8ff" d="M371.58,-87.24C352.98,-82.4 333.29,-77.27 315.27,-72.57"/>
-<polygon fill="#63b8ff" stroke="#63b8ff" points="370.66,-90.62 381.22,-89.75 372.42,-83.84 370.66,-90.62"/>
+<path fill="none" stroke="#63b8ff" d="M416.07,-107.38C408.15,-107.38 400.12,-107.38 392.19,-107.38"/>
+<polygon fill="#63b8ff" stroke="#63b8ff" points="416.07,-110.88 426.07,-107.38 416.07,-103.88 416.07,-110.88"/>
 </a>
 </g>
 </g>
 <!-- Node6 -->
 <g id="Node000006" class="node">
 <title>Node6</title>
-<g id="a_Node000006"><a xlink:href="../../da/d25/namespaceAestra_1_1BringOver.html#ad57da864877180c24fb0bdc51750c705" target="_top" xlink:title="What other has that current could take, compared by name.">
-<polygon fill="white" stroke="#666666" points="312.88,-20.75 183.62,-20.75 183.62,0 312.88,0 312.88,-20.75"/>
-<text xml:space="preserve" text-anchor="middle" x="248.25" y="-7.25" font-family="Helvetica,sans-Serif" font-size="10.00">Aestra::BringOver::plan</text>
+<g id="a_Node000006"><a xlink:href="../../dc/de6/classAestra_1_1Audio_1_1AutomationClipLayer.html#a5fe480387a1a617726e94769d8ba3d5b" target="_top" xlink:title="True when the layer took the event. editedCurve is set to the curve the user touched,...">
+<polygon fill="white" stroke="#666666" points="375.12,-72.12 230.88,-72.12 230.88,-38.62 375.12,-38.62 375.12,-72.12"/>
+<text xml:space="preserve" text-anchor="start" x="238.88" y="-58.62" font-family="Helvetica,sans-Serif" font-size="10.00">Aestra::Audio::Automation</text>
+<text xml:space="preserve" text-anchor="middle" x="303" y="-45.88" font-family="Helvetica,sans-Serif" font-size="10.00">ClipLayer::onMouse</text>
 </a>
 </g>
 </g>
@@ -154,26 +136,63 @@ var sectionId = 'dynsection-6';
 <g id="edge5_Node000001_Node000006" class="edge">
 <title>Node1&#45;&gt;Node6</title>
 <g id="a_edge5_Node000001_Node000006"><a xlink:title=" ">
-<path fill="none" stroke="#63b8ff" d="M421.17,-83.28C399.66,-65.8 368.35,-42.94 337.25,-29.38 329.66,-26.06 321.44,-23.31 313.17,-21.02"/>
-<polygon fill="#63b8ff" stroke="#63b8ff" points="418.66,-85.75 428.59,-89.43 423.12,-80.36 418.66,-85.75"/>
+<path fill="none" stroke="#63b8ff" d="M426.33,-87.24C407.73,-82.4 388.04,-77.27 370.02,-72.57"/>
+<polygon fill="#63b8ff" stroke="#63b8ff" points="425.41,-90.62 435.97,-89.75 427.17,-83.84 425.41,-90.62"/>
 </a>
 </g>
 </g>
 <!-- Node7 -->
 <g id="Node000007" class="node">
 <title>Node7</title>
-<g id="a_Node000007"><a xlink:href="../../d8/d94/namespaceAestra.html#aaf0e6915c00569f7145d2073f3ac8509" target="_top" xlink:title="Bring over: read another version&#39;s snapshot into a scratch project and offer what it has; confirming ...">
-<polygon fill="white" stroke="#666666" points="123.25,-20.75 0,-20.75 0,0 123.25,0 123.25,-20.75"/>
-<text xml:space="preserve" text-anchor="middle" x="61.62" y="-7.25" font-family="Helvetica,sans-Serif" font-size="10.00">Aestra::wireBringOver</text>
+<g id="a_Node000007"><a xlink:href="../../da/d25/namespaceAestra_1_1BringOver.html#ad57da864877180c24fb0bdc51750c705" target="_top" xlink:title="What other has that current could take, compared by name.">
+<polygon fill="white" stroke="#666666" points="367.62,-20.75 238.38,-20.75 238.38,0 367.62,0 367.62,-20.75"/>
+<text xml:space="preserve" text-anchor="middle" x="303" y="-7.25" font-family="Helvetica,sans-Serif" font-size="10.00">Aestra::BringOver::plan</text>
 </a>
 </g>
 </g>
-<!-- Node6&#45;&gt;Node7 -->
-<g id="edge6_Node000006_Node000007" class="edge">
-<title>Node6&#45;&gt;Node7</title>
-<g id="a_edge6_Node000006_Node000007"><a xlink:title=" ">
-<path fill="none" stroke="#63b8ff" d="M172.13,-10.38C155.94,-10.38 139.02,-10.38 123.46,-10.38"/>
-<polygon fill="#63b8ff" stroke="#63b8ff" points="171.68,-13.88 181.68,-10.38 171.68,-6.88 171.68,-13.88"/>
+<!-- Node1&#45;&gt;Node7 -->
+<g id="edge6_Node000001_Node000007" class="edge">
+<title>Node1&#45;&gt;Node7</title>
+<g id="a_edge6_Node000001_Node000007"><a xlink:title=" ">
+<path fill="none" stroke="#63b8ff" d="M475.92,-83.28C454.41,-65.8 423.1,-42.94 392,-29.38 384.41,-26.06 376.19,-23.31 367.92,-21.02"/>
+<polygon fill="#63b8ff" stroke="#63b8ff" points="473.41,-85.75 483.34,-89.43 477.87,-80.36 473.41,-85.75"/>
+</a>
+</g>
+</g>
+<!-- Node5 -->
+<g id="Node000005" class="node">
+<title>Node5</title>
+<g id="a_Node000005"><a xlink:href="../../db/dbe/classAestra_1_1Audio_1_1CommandRegistry.html#a98f09f72ec0a8d2493880dc6f7b4d081" target="_top" xlink:title="Register every Muse command factory once.">
+<polygon fill="white" stroke="#666666" points="178,-124.12 0,-124.12 0,-90.62 178,-90.62 178,-124.12"/>
+<text xml:space="preserve" text-anchor="start" x="8" y="-110.62" font-family="Helvetica,sans-Serif" font-size="10.00">Aestra::Audio::CommandRegistry</text>
+<text xml:space="preserve" text-anchor="middle" x="89" y="-97.88" font-family="Helvetica,sans-Serif" font-size="10.00">::initialize</text>
+</a>
+</g>
+</g>
+<!-- Node4&#45;&gt;Node5 -->
+<g id="edge4_Node000004_Node000005" class="edge">
+<title>Node4&#45;&gt;Node5</title>
+<g id="a_edge4_Node000004_Node000005"><a xlink:title=" ">
+<path fill="none" stroke="#63b8ff" d="M202.31,-107.38C194.27,-107.38 186.18,-107.38 178.23,-107.38"/>
+<polygon fill="#63b8ff" stroke="#63b8ff" points="202.11,-110.88 212.11,-107.38 202.11,-103.88 202.11,-110.88"/>
+</a>
+</g>
+</g>
+<!-- Node8 -->
+<g id="Node000008" class="node">
+<title>Node8</title>
+<g id="a_Node000008"><a xlink:href="../../d8/d94/namespaceAestra.html#aaf0e6915c00569f7145d2073f3ac8509" target="_top" xlink:title="Bring over: read another version&#39;s snapshot into a scratch project and offer what it has; confirming ...">
+<polygon fill="white" stroke="#666666" points="150.62,-20.75 27.38,-20.75 27.38,0 150.62,0 150.62,-20.75"/>
+<text xml:space="preserve" text-anchor="middle" x="89" y="-7.25" font-family="Helvetica,sans-Serif" font-size="10.00">Aestra::wireBringOver</text>
+</a>
+</g>
+</g>
+<!-- Node7&#45;&gt;Node8 -->
+<g id="edge7_Node000007_Node000008" class="edge">
+<title>Node7&#45;&gt;Node8</title>
+<g id="a_edge7_Node000007_Node000008"><a xlink:title=" ">
+<path fill="none" stroke="#63b8ff" d="M226.86,-10.38C201.95,-10.38 174.55,-10.38 150.86,-10.38"/>
+<polygon fill="#63b8ff" stroke="#63b8ff" points="226.59,-13.88 236.59,-10.38 226.59,-6.88 226.59,-13.88"/>
 </a>
 </g>
 </g>

@@ -1,0 +1,7 @@
+<map id="Aestra::Audio::LiveNoteStamps::Place" name="Aestra::Audio::LiveNoteStamps::Place">
+<area shape="rect" id="Node000001" title="Where the song is: the beat, and how many times the loop had gone round by then. Always from one mome..." alt="" coords="5,106,229,151"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="38,5,103,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="84,45,110,105,105,105,80,49"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="126,5,201,33"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="154,46,129,107,124,104,150,48"/>
+</map>

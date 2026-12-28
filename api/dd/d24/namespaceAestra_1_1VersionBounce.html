@@ -119,12 +119,16 @@ Functions</h2></td></tr>
 <tr class="memdesc:a1b32867b531984398b673ac63472568f"><td class="mdescLeft">&#160;</td><td class="mdescRight"><a class="el" href="#a5711b404be2638285b59136ff0d4680c" title="The project&#39;s mix, rendered; false when there is nothing to bounce.">Render</a> and write a version's bounce (the WAV and its card info) without recording it on the version: the part a worker thread can do.  <br /></td></tr>
 <tr class="memitem:a98e434ee88cad8b00e690e43572e54f0" id="r_a98e434ee88cad8b00e690e43572e54f0"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a98e434ee88cad8b00e690e43572e54f0">bounceVersion</a> (const std::string &amp;projectPath, const std::string &amp;takeId, const <a class="el" href="#a5711b404be2638285b59136ff0d4680c">Render</a> &amp;render, const <a class="el" href="#ab552749bc060f115d23d6a0081bc4a93">Measure</a> &amp;measure)</td></tr>
 <tr class="memdesc:a98e434ee88cad8b00e690e43572e54f0"><td class="mdescLeft">&#160;</td><td class="mdescRight">Bounce a saved version: render, write the WAV and its card info, and record the file on the version.  <br /></td></tr>
+<tr class="memitem:aef891741f96c8c5e58b471b8a3b66227" id="r_aef891741f96c8c5e58b471b8a3b66227"><td class="memItemLeft" align="right" valign="top">Audio::PreviewResult&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aef891741f96c8c5e58b471b8a3b66227">playForPreview</a> (<a class="el" href="../../d8/d44/classAestra_1_1Audio_1_1PreviewEngine.html">Audio::PreviewEngine</a> &amp;engine, const std::string &amp;wavPath)</td></tr>
+<tr class="memdesc:aef891741f96c8c5e58b471b8a3b66227"><td class="mdescLeft">&#160;</td><td class="mdescRight">Starts the whole bounce on the preview voice.  <br /></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-var-members" class="groupheader"><a id="var-members" name="var-members"></a>
 Variables</h2></td></tr>
 <tr class="memitem:a3481d3b72bdace700180d667007c7af6" id="r_a3481d3b72bdace700180d667007c7af6"><td class="memItemLeft" align="right" valign="top">constexpr int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a3481d3b72bdace700180d667007c7af6">kBars</a> = 72</td></tr>
 <tr class="memitem:adeb43e784630b675ca49165988c8d752" id="r_adeb43e784630b675ca49165988c8d752"><td class="memItemLeft" align="right" valign="top">constexpr double&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#adeb43e784630b675ca49165988c8d752">kMaxSeconds</a> = 600.0</td></tr>
 <tr class="memdesc:adeb43e784630b675ca49165988c8d752"><td class="mdescLeft">&#160;</td><td class="mdescRight">a longer project is not bounced: the file would be huge  <br /></td></tr>
+<tr class="memitem:a52ec18d7686c70441a3b14eb18d4e3f0" id="r_a52ec18d7686c70441a3b14eb18d4e3f0"><td class="memItemLeft" align="right" valign="top">constexpr float&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a52ec18d7686c70441a3b14eb18d4e3f0">kPreviewGainDb</a> = 0.0f</td></tr>
+<tr class="memdesc:a52ec18d7686c70441a3b14eb18d4e3f0"><td class="mdescLeft">&#160;</td><td class="mdescRight">The bounce is heard as it was rendered: its loudness is what the card shows, so no preview trim is added.  <br /></td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>A bounce is the version rendered to a small WAV beside its snapshot, with a sidecar of what the card needs. </p>
@@ -209,14 +213,14 @@ Variables</h2></td></tr>
 
 <p class="definition">Definition at line <a class="el" href="../../d4/df2/VersionBounce_8h_source.html#l00128">128</a> of file <a class="el" href="../../d4/df2/VersionBounce_8h_source.html">VersionBounce.h</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00066">TakeManager::Result::ok</a>, <a class="el" href="../../dd/d14/TakeManager_8cpp_source.html#l00585">TakeManager::setVersionBounce()</a>, and <a class="el" href="../../d4/df2/VersionBounce_8h_source.html#l00106">writeBounce()</a>.</p>
+<p class="reference">References <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00066">TakeManager::Result::ok</a>, <a class="el" href="../../dd/d14/TakeManager_8cpp_source.html#l00592">TakeManager::setVersionBounce()</a>, and <a class="el" href="../../d4/df2/VersionBounce_8h_source.html#l00106">writeBounce()</a>.</p>
 
 <p class="reference">Referenced by <a class="el" href="../../d2/db3/VersionsPanelWiring_8h_source.html#l00056">Aestra::bounceSavedVersion()</a>.</p>
 <div id="dynsection-0" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-0-summary" class="dynsummary" style="display:block;">
 </div>
 <div id="dynsection-0-content" class="dyncontent" style="display:none;">
-<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../dd/d24/namespaceAestra_1_1VersionBounce_a98e434ee88cad8b00e690e43572e54f0_cgraph.svg" width="100%" height="522"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
+<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../dd/d24/namespaceAestra_1_1VersionBounce_a98e434ee88cad8b00e690e43572e54f0_cgraph.svg" width="100%" height="477"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
 </div>
 <div id="dynsection-1" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
 <div id="dynsection-1-summary" class="dynsummary" style="display:block;">
@@ -308,6 +312,14 @@ Variables</h2></td></tr>
 
 <p class="definition">Definition at line <a class="el" href="../../d4/df2/VersionBounce_8h_source.html#l00092">92</a> of file <a class="el" href="../../d4/df2/VersionBounce_8h_source.html">VersionBounce.h</a>.</p>
 
+<p class="reference">Referenced by <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00699">Aestra::Audio::TakesPanel::renderContent()</a>.</p>
+<div id="dynsection-2" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-2-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-2-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../dd/d24/namespaceAestra_1_1VersionBounce_ae900414127275e0210556526473f8c8a_icgraph.svg" width="414" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
+
 </div>
 </div>
 <a id="aa0a26d7ca91a6a1e23b5494cd8a1156d" name="aa0a26d7ca91a6a1e23b5494cd8a1156d"></a>
@@ -347,11 +359,61 @@ Variables</h2></td></tr>
 <p class="definition">Definition at line <a class="el" href="../../d4/df2/VersionBounce_8h_source.html#l00038">38</a> of file <a class="el" href="../../d4/df2/VersionBounce_8h_source.html">VersionBounce.h</a>.</p>
 
 <p class="reference">Referenced by <a class="el" href="../../d4/df2/VersionBounce_8h_source.html#l00106">writeBounce()</a>.</p>
-<div id="dynsection-2" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-2-summary" class="dynsummary" style="display:block;">
+<div id="dynsection-3" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-3-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-2-content" class="dyncontent" style="display:none;">
+<div id="dynsection-3-content" class="dyncontent" style="display:none;">
 <div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../dd/d24/namespaceAestra_1_1VersionBounce_aa0a26d7ca91a6a1e23b5494cd8a1156d_icgraph.svg" width="100%" height="300"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
+</div>
+
+</div>
+</div>
+<a id="aef891741f96c8c5e58b471b8a3b66227" name="aef891741f96c8c5e58b471b8a3b66227"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aef891741f96c8c5e58b471b8a3b66227">&#9670;&#160;</a></span>playForPreview()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">Audio::PreviewResult Aestra::VersionBounce::playForPreview </td>
+          <td>(</td>
+          <td class="paramtype"><a class="el" href="../../d8/d44/classAestra_1_1Audio_1_1PreviewEngine.html">Audio::PreviewEngine</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>engine</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const std::string &amp;</td>          <td class="paramname"><span class="paramname"><em>wavPath</em></span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Starts the whole bounce on the preview voice. </p>
+<p>It decodes on the engine's worker, so a ten-minute bounce never holds up the screen, and it plays to its end: a browser preview stops at 60 seconds, a bounce runs up to kMaxSeconds. Pending while it decodes; Failed for an empty path. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../dc/df6/VersionBouncePreview_8h_source.html#l00023">23</a> of file <a class="el" href="../../dc/df6/VersionBouncePreview_8h_source.html">VersionBouncePreview.h</a>.</p>
+
+<p class="reference">References <a class="el" href="../../d4/df2/VersionBounce_8h_source.html#l00035">kMaxSeconds</a>, <a class="el" href="../../dc/df6/VersionBouncePreview_8h_source.html#l00018">kPreviewGainDb</a>, and <a class="el" href="../../d4/dff/PreviewEngine_8cpp_source.html#l00275">Aestra::Audio::PreviewEngine::playWhole()</a>.</p>
+
+<p class="reference">Referenced by <a class="el" href="../../d3/d93/AestraContentBounce_8cpp_source.html#l00134">AestraContent::togglePreviewFile()</a>.</p>
+<div id="dynsection-4" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-4-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-4-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../dd/d24/namespaceAestra_1_1VersionBounce_aef891741f96c8c5e58b471b8a3b66227_cgraph.svg" width="439" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
+<div id="dynsection-5" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-5-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-5-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../dd/d24/namespaceAestra_1_1VersionBounce_aef891741f96c8c5e58b471b8a3b66227_icgraph.svg" width="464" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
 </div>
@@ -432,16 +494,16 @@ Variables</h2></td></tr>
 <p class="reference">References <a class="el" href="../../dd/d14/TakeManager_8cpp_source.html#l00272">TakeManager::getTakesDirectory()</a>, <a class="el" href="../../d4/df2/VersionBounce_8h_source.html#l00035">kMaxSeconds</a>, <a class="el" href="../../d4/df2/VersionBounce_8h_source.html#l00038">peaks()</a>, <a class="el" href="../../d4/df2/VersionBounce_8h_source.html#l00025">Aestra::VersionBounceInfo::peaks</a>, and <a class="el" href="../../d4/df2/VersionBounce_8h_source.html#l00052">writeWav16()</a>.</p>
 
 <p class="reference">Referenced by <a class="el" href="../../d4/df2/VersionBounce_8h_source.html#l00128">bounceVersion()</a>.</p>
-<div id="dynsection-3" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-3-summary" class="dynsummary" style="display:block;">
+<div id="dynsection-6" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-6-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-3-content" class="dyncontent" style="display:none;">
+<div id="dynsection-6-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../dd/d24/namespaceAestra_1_1VersionBounce_a1b32867b531984398b673ac63472568f_cgraph.svg" width="459" height="176"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
-<div id="dynsection-4" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-4-summary" class="dynsummary" style="display:block;">
+<div id="dynsection-7" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-7-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-4-content" class="dyncontent" style="display:none;">
+<div id="dynsection-7-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../dd/d24/namespaceAestra_1_1VersionBounce_a1b32867b531984398b673ac63472568f_icgraph.svg" width="648" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
@@ -520,10 +582,10 @@ Variables</h2></td></tr>
 <p class="definition">Definition at line <a class="el" href="../../d4/df2/VersionBounce_8h_source.html#l00052">52</a> of file <a class="el" href="../../d4/df2/VersionBounce_8h_source.html">VersionBounce.h</a>.</p>
 
 <p class="reference">Referenced by <a class="el" href="../../d4/df2/VersionBounce_8h_source.html#l00106">writeBounce()</a>.</p>
-<div id="dynsection-5" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-5-summary" class="dynsummary" style="display:block;">
+<div id="dynsection-8" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-8-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-5-content" class="dyncontent" style="display:none;">
+<div id="dynsection-8-content" class="dyncontent" style="display:none;">
 <div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../dd/d24/namespaceAestra_1_1VersionBounce_a1bb0afb0bf5ff01a9be57190c2959004_icgraph.svg" width="100%" height="300"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
 </div>
 
@@ -578,7 +640,35 @@ Variables</h2></td></tr>
 
 <p class="definition">Definition at line <a class="el" href="../../d4/df2/VersionBounce_8h_source.html#l00035">35</a> of file <a class="el" href="../../d4/df2/VersionBounce_8h_source.html">VersionBounce.h</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d4/df2/VersionBounce_8h_source.html#l00106">writeBounce()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../dc/df6/VersionBouncePreview_8h_source.html#l00023">playForPreview()</a>, and <a class="el" href="../../d4/df2/VersionBounce_8h_source.html#l00106">writeBounce()</a>.</p>
+
+</div>
+</div>
+<a id="a52ec18d7686c70441a3b14eb18d4e3f0" name="a52ec18d7686c70441a3b14eb18d4e3f0"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a52ec18d7686c70441a3b14eb18d4e3f0">&#9670;&#160;</a></span>kPreviewGainDb</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">float Aestra::VersionBounce::kPreviewGainDb = 0.0f</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel constexpr">constexpr</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>The bounce is heard as it was rendered: its loudness is what the card shows, so no preview trim is added. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../dc/df6/VersionBouncePreview_8h_source.html#l00018">18</a> of file <a class="el" href="../../dc/df6/VersionBouncePreview_8h_source.html">VersionBouncePreview.h</a>.</p>
+
+<p class="reference">Referenced by <a class="el" href="../../dc/df6/VersionBouncePreview_8h_source.html#l00023">playForPreview()</a>.</p>
 
 </div>
 </div>

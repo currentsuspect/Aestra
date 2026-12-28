@@ -10,6 +10,7 @@ var dir_c738a77f80ec3ff27e73bf2670ab69e2 =
     [ "MiniAudioDecoder.h", "dc/deb/MiniAudioDecoder_8h_source.html", null ],
     [ "OfflineRenderHarness.h", "d7/d49/OfflineRenderHarness_8h_source.html", null ],
     [ "PathUtils.h", "d4/dc5/PathUtils_8h.html", "d4/dc5/PathUtils_8h" ],
+    [ "ProjectAssetDecode.h", "d6/db7/ProjectAssetDecode_8h_source.html", null ],
     [ "SamplePool.h", "db/d2e/SamplePool_8h_source.html", null ],
     [ "StemExport.h", "d2/dff/StemExport_8h_source.html", null ],
     [ "StreamingDecoder.h", "d0/d32/StreamingDecoder_8h_source.html", null ],

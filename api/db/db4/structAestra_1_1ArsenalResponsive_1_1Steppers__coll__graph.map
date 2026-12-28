@@ -1,0 +1,7 @@
+<map id="Aestra::ArsenalResponsive::Steppers" name="Aestra::ArsenalResponsive::Steppers">
+<area shape="rect" id="Node000001" title="The bars and steps pills. Wide: &quot;2 bars&quot; / &quot;32 steps&quot; with the unit words. Narrow (the head under 262..." alt="" coords="5,173,201,218"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="40,5,89,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="60,46,59,96,61,123,68,148,83,172,77,173,63,150,56,124,54,96,58,51"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="116,5,167,33"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="138,48,110,174,105,172,133,49"/>
+</map>

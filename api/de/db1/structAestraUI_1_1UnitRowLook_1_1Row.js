@@ -9,6 +9,9 @@ var structAestraUI_1_1UnitRowLook_1_1Row =
     [ "kind", "de/db1/structAestraUI_1_1UnitRowLook_1_1Row.html#a567999b62ac85f870a197cde88d3867c", null ],
     [ "kindGuess", "de/db1/structAestraUI_1_1UnitRowLook_1_1Row.html#a1c3672ae7fb5a9d02e72c27ccccff918", null ],
     [ "lit", "de/db1/structAestraUI_1_1UnitRowLook_1_1Row.html#a1fd6b34a52ada5cae66e548152d21ef1", null ],
+    [ "muteFill", "de/db1/structAestraUI_1_1UnitRowLook_1_1Row.html#ad2ba9d422287640948787669111c8ea3", null ],
     [ "name", "de/db1/structAestraUI_1_1UnitRowLook_1_1Row.html#ac2070ac38a3df18bb8fa7641c02b3ea5", null ],
+    [ "soloFill", "de/db1/structAestraUI_1_1UnitRowLook_1_1Row.html#a9fadcf2cbe4b7c3abb143cf16f906ddf", null ],
+    [ "soloLabel", "de/db1/structAestraUI_1_1UnitRowLook_1_1Row.html#a21e80d3e8f99ed51df19701439ca6cc0", null ],
     [ "stripRing", "de/db1/structAestraUI_1_1UnitRowLook_1_1Row.html#a4378063bf6031b477240c2715fec8c10", null ]
 ];

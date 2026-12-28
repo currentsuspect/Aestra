@@ -1,5 +1,5 @@
 <map id="Aestra::Audio::AudioEngine::setLoopRegion" name="Aestra::Audio::AudioEngine::setLoopRegion">
-<area shape="rect" id="Node000001" title="Set the loop region in beats." alt="" coords="247,5,445,45"/>
-<area shape="rect" id="Node000002" href="$db/d60/classAestraContent.html#adde34f69a39cdca3682dc5fbcb183c98" title="Create TrackManagerUI and wire its toggles, loop and audition callbacks." alt="" coords="5,5,199,45"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="233,28,199,28,199,23,233,23"/>
+<area shape="rect" id="Node000001" title="Set the loop region in beats." alt="" coords="288,5,485,50"/>
+<area shape="rect" id="Node000002" href="$d6/de1/classAestra_1_1Audio_1_1PlaybackContextController.html#a3cca89dfdf9101880b1381d50d994b35" title="Restore a saved timeline loop exactly, including a disabled one." alt="" coords="5,5,240,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="269,28,240,30,240,25,274,28"/>
 </map>

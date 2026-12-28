@@ -1,0 +1,4 @@
+<map id="Aestra::Audio::PreviewEngine::getBufferPosition" name="Aestra::Audio::PreviewEngine::getBufferPosition">
+<area shape="rect" id="Node000001" title="Where in its buffer the voice is, in seconds: wraps with a loop (the clip editor&#39;s playhead)." alt="" coords="5,29,218,74"/>
+<area shape="poly" id="edge1_Node000001_Node000001" title=" " alt="" coords="144,14,133,10,111,8,92,10,80,15,75,21,76,30,71,28,69,19,76,10,91,5,112,3,135,5,150,14"/>
+</map>

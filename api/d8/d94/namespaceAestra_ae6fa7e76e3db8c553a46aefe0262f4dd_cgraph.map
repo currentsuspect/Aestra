@@ -1,0 +1,9 @@
+<map id="Aestra::repaintRects" name="Aestra::repaintRects">
+<area shape="rect" id="Node000001" title="The rectangles of surface that change made stale: one per affected id this surface owns and has on sc..." alt="" coords="5,83,159,111"/>
+<area shape="rect" id="Node000002" href="$d2/d3c/classAestra_1_1SelectionModel.html#a098b7e1b9ac645c536a54ec8a319341e" title="What must repaint for change: ids whose selected state flipped, plus a primary that moved." alt="" coords="213,5,384,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="127,80,214,54,210,57,129,85"/>
+<area shape="rect" id="Node000003" href="$d1/d9d/classAestra_1_1ISelectionSurface.html#a10cbeb7e24e73c44eee6aa0415b92bd7" title="Where the item with this stable domain id is drawn, in the surface&#39;s own window coordinates; nothing ..." alt="" coords="207,75,391,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="158,94,193,96,188,98,159,100"/>
+<area shape="rect" id="Node000004" href="$d1/d9d/classAestra_1_1ISelectionSurface.html#a756ba0eecfe6ab587c2473fad6d5156b" title="Which surface this is. A surface only ever answers for its own ids." alt="" coords="207,144,391,189"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="128,109,215,138,210,140,127,114"/>
+</map>

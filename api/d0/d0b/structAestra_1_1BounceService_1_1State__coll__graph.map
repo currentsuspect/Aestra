@@ -1,0 +1,36 @@
+<map id="Aestra::BounceService::State" name="Aestra::BounceService::State">
+<area shape="rect" id="Node000001" title=" " alt="" coords="900,495,1068,539"/>
+<area shape="rect" id="Node000002" href="$d6/d40/structAestra_1_1BounceServiceHooks.html" title=" " alt="" coords="580,260,788,288"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="716,296,957,494,952,494,714,301"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="236,280,398,325"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="413,303,484,303,556,298,628,288,623,290,556,303,484,308,415,308"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="237,349,398,410"/>
+<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="413,366,484,353,555,334,611,311,661,287,657,290,613,316,557,339,485,358,415,371"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="239,435,396,479"/>
+<area shape="poly" id="edge4_Node000002_Node000005" title=" " alt="" coords="410,441,483,422,520,408,555,392,591,367,623,338,670,290,674,287,627,342,594,371,557,396,522,413,485,427,412,446"/>
+<area shape="rect" id="Node000006" title=" " alt="" coords="225,5,410,50"/>
+<area shape="poly" id="edge5_Node000002_Node000006" title=" " alt="" coords="424,43,493,65,527,81,558,100,600,139,635,184,662,226,679,260,674,259,657,229,631,187,596,142,554,104,524,86,491,70,425,48"/>
+<area shape="rect" id="Node000007" title=" " alt="" coords="224,74,411,152"/>
+<area shape="poly" id="edge6_Node000002_Node000007" title=" " alt="" coords="425,127,493,144,557,169,592,190,624,214,672,260,667,260,620,218,589,194,555,174,491,149,427,132"/>
+<area shape="rect" id="Node000008" href="$d8/dd0/classAestra_1_1MuseRenderOffload.html" title=" " alt="" coords="218,176,417,204"/>
+<area shape="poly" id="edge7_Node000002_Node000008" title=" " alt="" coords="431,198,495,207,557,221,609,238,655,260,650,260,607,243,555,226,494,213,433,203"/>
+<area shape="rect" id="Node000009" title=" " alt="" coords="274,228,360,256"/>
+<area shape="poly" id="edge8_Node000002_Node000009" title=" " alt="" coords="376,245,582,264,577,267,377,250"/>
+<area shape="rect" id="Node000010" title=" " alt="" coords="5,220,144,265"/>
+<area shape="poly" id="edge9_Node000009_Node000010" title=" " alt="" coords="158,240,276,241,272,244,160,245"/>
+<area shape="rect" id="Node000011" href="$d9/d0a/classAestra_1_1ClipJobBoard.html" title=" " alt="" coords="607,475,761,503"/>
+<area shape="poly" id="edge10_Node000001_Node000011" title=" " alt="" coords="777,495,903,509,897,510,777,500"/>
+<area shape="rect" id="Node000012" title=" " alt="" coords="608,531,760,559"/>
+<area shape="poly" id="edge11_Node000001_Node000012" title=" " alt="" coords="776,541,876,534,902,533,897,534,877,539,776,546"/>
+<area shape="rect" id="Node000013" title=" " alt="" coords="293,503,342,531"/>
+<area shape="poly" id="edge12_Node000012_Node000013" title=" " alt="" coords="358,517,610,538,605,541,358,523"/>
+<area shape="rect" id="Node000014" title=" " alt="" coords="251,587,384,615"/>
+<area shape="poly" id="edge13_Node000012_Node000014" title=" " alt="" coords="398,587,556,563,610,557,605,558,556,569,399,592"/>
+<area shape="rect" id="Node000016" title=" " alt="" coords="592,615,776,643"/>
+<area shape="poly" id="edge17_Node000016_Node000014" title=" " alt="" coords="389,616,441,625,518,630,595,633,589,633,518,635,441,630,389,621"/>
+<area shape="rect" id="Node000015" title=" " alt="" coords="55,587,94,615"/>
+<area shape="poly" id="edge14_Node000014_Node000015" title=" " alt="" coords="109,598,252,599,249,603,110,604"/>
+<area shape="poly" id="edge15_Node000001_Node000016" title=" " alt="" coords="760,608,817,591,875,570,941,541,946,539,877,575,818,596,761,613"/>
+<area shape="rect" id="Node000017" title=" " alt="" coords="277,671,358,699"/>
+<area shape="poly" id="edge16_Node000016_Node000017" title=" " alt="" coords="373,680,459,674,556,661,635,644,640,643,556,666,459,679,373,685"/>
+</map>

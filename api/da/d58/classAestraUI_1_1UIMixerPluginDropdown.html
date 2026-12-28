@@ -118,11 +118,17 @@ Classes</h2></td></tr>
 <tr class="heading"><td colspan="2"><h2 id="header-pub-methods" class="groupheader"><a id="pub-methods" name="pub-methods"></a>
 Public Member Functions</h2></td></tr>
 <tr class="memitem:ad5c8bd63c38e129a846b5fb4e094cb7e" id="r_ad5c8bd63c38e129a846b5fb4e094cb7e"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ad5c8bd63c38e129a846b5fb4e094cb7e">onRender</a> (<a class="el" href="../../db/d50/classNUIRenderer.html">NUIRenderer</a> &amp;renderer) override</td></tr>
+<tr class="memitem:a5ea0ce4c3399ccd612768e68637e22dc" id="r_a5ea0ce4c3399ccd612768e68637e22dc"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a5ea0ce4c3399ccd612768e68637e22dc">renderPopupOverlay</a> (<a class="el" href="../../db/d50/classNUIRenderer.html">NUIRenderer</a> &amp;renderer) override</td></tr>
+<tr class="memdesc:a5ea0ce4c3399ccd612768e68637e22dc"><td class="mdescLeft">&#160;</td><td class="mdescRight">Draw this component's open popup in the root overlay pass.  <br /></td></tr>
+<tr class="memitem:a495cf39556fbf80b1bb5d042f829b134" id="r_a495cf39556fbf80b1bb5d042f829b134"><td class="memItemLeft" align="right" valign="top"><a class="el" href="../../dc/dd9/structNUIRect.html">NUIRect</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a495cf39556fbf80b1bb5d042f829b134">popupOverlayBounds</a> () const override</td></tr>
+<tr class="memdesc:a495cf39556fbf80b1bb5d042f829b134"><td class="mdescLeft">&#160;</td><td class="mdescRight">Screen bounds of the open popup for root input routing; empty = the component's popup takes no priority input (or none is open).  <br /></td></tr>
 <tr class="memitem:a3b76f77d69ef64a3a18e3b7f779908d0" id="r_a3b76f77d69ef64a3a18e3b7f779908d0"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a3b76f77d69ef64a3a18e3b7f779908d0">onThemeChanged</a> (const <a class="el" href="../../d1/d57/structAestraUI_1_1NUIThemeProperties.html">NUIThemeProperties</a> &amp;theme) override</td></tr>
 <tr class="memdesc:a3b76f77d69ef64a3a18e3b7f779908d0"><td class="mdescLeft">&#160;</td><td class="mdescRight">Refresh cached theme state, then propagate the change to descendants.  <br /></td></tr>
 <tr class="memitem:a3d16dd92958126de50d9907b729e58c5" id="r_a3d16dd92958126de50d9907b729e58c5"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a3d16dd92958126de50d9907b729e58c5">onMouseEvent</a> (const <a class="el" href="../../db/d1d/structAestraUI_1_1NUIMouseEvent.html">NUIMouseEvent</a> &amp;event) override</td></tr>
 <tr class="memitem:a1dcd62666ea4433b47f52e8fc5bf62dc" id="r_a1dcd62666ea4433b47f52e8fc5bf62dc"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a1dcd62666ea4433b47f52e8fc5bf62dc">onKeyEvent</a> (const <a class="el" href="../../dd/d88/structAestraUI_1_1NUIKeyEvent.html">NUIKeyEvent</a> &amp;event) override</td></tr>
 <tr class="memitem:aec207a166e575adc9b765b4ebc73f8ce" id="r_aec207a166e575adc9b765b4ebc73f8ce"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aec207a166e575adc9b765b4ebc73f8ce">showAt</a> (const <a class="el" href="../../dc/dd9/structNUIRect.html">NUIRect</a> &amp;triggerRect, float panelBottomY, float panelTopY=0.0f)</td></tr>
+<tr class="memitem:a6e8443cbf55809e1f1dfb8d275a0f19e" id="r_a6e8443cbf55809e1f1dfb8d275a0f19e"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a6e8443cbf55809e1f1dfb8d275a0f19e">showBeside</a> (const <a class="el" href="../../dc/dd9/structNUIRect.html">NUIRect</a> &amp;triggerRect, float viewTopY, float viewBottomY)</td></tr>
+<tr class="memdesc:a6e8443cbf55809e1f1dfb8d275a0f19e"><td class="mdescLeft">&#160;</td><td class="mdescRight">Open beside the trigger (the inspector's "Add an effect"): x as given, the top lined up with the trigger and slid up only as far as the view's bottom needs (PopupPlacement::besideY).  <br /></td></tr>
 <tr class="memitem:ace3541f2fd26bbe801b2269a641d8f3b" id="r_ace3541f2fd26bbe801b2269a641d8f3b"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ace3541f2fd26bbe801b2269a641d8f3b">hide</a> ()</td></tr>
 <tr class="memitem:aa33fdd0baa1da64a3fd455208db9c5a3" id="r_aa33fdd0baa1da64a3fd455208db9c5a3"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aa33fdd0baa1da64a3fd455208db9c5a3">moveSelection</a> (int direction)</td></tr>
 <tr class="memdesc:aa33fdd0baa1da64a3fd455208db9c5a3"><td class="mdescLeft">&#160;</td><td class="mdescRight">Move the selection through the plugin rows (section headers and the hint are skipped); clamped at the ends.  <br /></td></tr>
@@ -188,6 +194,8 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:a76d568c56929af5e9cdcc2c43bfe36e0 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a76d568c56929af5e9cdcc2c43bfe36e0"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a76d568c56929af5e9cdcc2c43bfe36e0">isHitTestVisible</a> () const</td></tr>
 <tr class="memitem:a7c3d3fa7e11af3bb803848e4e18382c1 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a7c3d3fa7e11af3bb803848e4e18382c1"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a7c3d3fa7e11af3bb803848e4e18382c1">setDropPassThrough</a> (bool passThrough)</td></tr>
 <tr class="memitem:a6adc8ea2f3d9b1514bc152e938a820a8 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a6adc8ea2f3d9b1514bc152e938a820a8"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a6adc8ea2f3d9b1514bc152e938a820a8">isDropPassThrough</a> () const</td></tr>
+<tr class="memitem:a767f68c8b09d187f980e835d480530a0 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a767f68c8b09d187f980e835d480530a0"><td class="memItemLeft" align="right" valign="top">virtual bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a767f68c8b09d187f980e835d480530a0">letsDropThroughAt</a> (const <a class="el" href="../../d5/d6f/structNUIPoint.html">NUIPoint</a> &amp;) const</td></tr>
+<tr class="memdesc:a767f68c8b09d187f980e835d480530a0 inherit pub_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">Whether a drop at <code class="param">position</code> goes to what is behind this. A panel showing only a part of itself says no there.  <br /></td></tr>
 <tr class="memitem:aafea3def5ff88c5327bd968901fa3499 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_aafea3def5ff88c5327bd968901fa3499"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#aafea3def5ff88c5327bd968901fa3499">setHovered</a> (bool hovered)</td></tr>
 <tr class="memitem:ac486721abeab2f7382ca16c677d91946 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_ac486721abeab2f7382ca16c677d91946"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#ac486721abeab2f7382ca16c677d91946">isHovered</a> () const</td></tr>
 <tr class="memitem:a7806b54a705431aef593d17880b2c0ec inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a7806b54a705431aef593d17880b2c0ec"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a7806b54a705431aef593d17880b2c0ec">setId</a> (const std::string &amp;id)</td></tr>
@@ -208,6 +216,12 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:ae8ca4f2306a0d6ff0fbffb261b1c436a inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_ae8ca4f2306a0d6ff0fbffb261b1c436a"><td class="memItemLeft" align="right" valign="top">std::shared_ptr&lt; <a class="el" href="../../d6/d1b/classAestraUI_1_1NUITheme.html">NUITheme</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#ae8ca4f2306a0d6ff0fbffb261b1c436a">getTheme</a> () const</td></tr>
 <tr class="memitem:a4dfebf2bb36a871ef2a71e683cc1b01a inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a4dfebf2bb36a871ef2a71e683cc1b01a"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a4dfebf2bb36a871ef2a71e683cc1b01a">setTooltip</a> (const std::string &amp;text)</td></tr>
 <tr class="memitem:a1d87d5d3062bbbbab05b21752e5c2f4d inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a1d87d5d3062bbbbab05b21752e5c2f4d"><td class="memItemLeft" align="right" valign="top">std::string&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a1d87d5d3062bbbbab05b21752e5c2f4d">getTooltip</a> () const</td></tr>
+<tr class="memitem:ae79b38e53546ce264114dd34446bed8d inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_ae79b38e53546ce264114dd34446bed8d"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#ae79b38e53546ce264114dd34446bed8d">hideHintsWithin</a> ()</td></tr>
+<tr class="memdesc:ae79b38e53546ce264114dd34446bed8d inherit pub_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">the hint on screen, if this control or anything inside it put it there  <br /></td></tr>
+<tr class="memitem:af952f5593bc52273da7382c49eec58b0 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_af952f5593bc52273da7382c49eec58b0"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#af952f5593bc52273da7382c49eec58b0">showHints</a> (const <a class="el" href="../../db/d1d/structAestraUI_1_1NUIMouseEvent.html">NUIMouseEvent</a> &amp;event, std::initializer_list&lt; <a class="el" href="../../d6/d2e/structAestraUI_1_1NUIComponent_1_1Hint.html">Hint</a> &gt; hints)</td></tr>
+<tr class="memdesc:af952f5593bc52273da7382c49eec58b0 inherit pub_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">For a component that draws several controls itself: call it with every mouse event.  <br /></td></tr>
+<tr class="memitem:a8a8c321940297f7740504e84d7fa1fa4 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a8a8c321940297f7740504e84d7fa1fa4"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a8a8c321940297f7740504e84d7fa1fa4">showHints</a> (const <a class="el" href="../../db/d1d/structAestraUI_1_1NUIMouseEvent.html">NUIMouseEvent</a> &amp;event, const std::vector&lt; <a class="el" href="../../d6/d2e/structAestraUI_1_1NUIComponent_1_1Hint.html">Hint</a> &gt; &amp;hints)</td></tr>
+<tr class="memitem:acddd3931b146073a386e5aaa16982672 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_acddd3931b146073a386e5aaa16982672"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#acddd3931b146073a386e5aaa16982672">showHints</a> (const <a class="el" href="../../db/d1d/structAestraUI_1_1NUIMouseEvent.html">NUIMouseEvent</a> &amp;event, const <a class="el" href="../../d6/d2e/structAestraUI_1_1NUIComponent_1_1Hint.html">Hint</a> *hints, size_t count)</td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pub-attribs" class="groupheader"><a id="pub-attribs" name="pub-attribs"></a>
 Public Attributes</h2></td></tr>
@@ -249,6 +263,10 @@ Additional Inherited Members</h2></td></tr>
 <tr class="memitem:a1f583fe21c1d8c1c4269668f2179d68a inherit pub_static_methods_classAestraUI_1_1NUIComponent" id="r_a1f583fe21c1d8c1c4269668f2179d68a"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a1f583fe21c1d8c1c4269668f2179d68a">hideRemoteTooltip</a> (const void *owner=nullptr)</td></tr>
 <tr class="memitem:a1ff31fa2ee1481d8446cd8dbed1ae22a inherit pub_static_methods_classAestraUI_1_1NUIComponent" id="r_a1ff31fa2ee1481d8446cd8dbed1ae22a"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a1ff31fa2ee1481d8446cd8dbed1ae22a">setPopupOpen</a> (const void *popup, bool open)</td></tr>
 <tr class="memdesc:a1ff31fa2ee1481d8446cd8dbed1ae22a inherit pub_static_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">A dropdown, menu or picker tells the tooltip system it is open (or closed).  <br /></td></tr>
+<tr class="memitem:a5a6e98e086c4c4c8dcea66f22e89e538 inherit pub_static_methods_classAestraUI_1_1NUIComponent" id="r_a5a6e98e086c4c4c8dcea66f22e89e538"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a5a6e98e086c4c4c8dcea66f22e89e538">setPopupOverlayOpen</a> (NUIComponent *popup, bool open)</td></tr>
+<tr class="memdesc:a5a6e98e086c4c4c8dcea66f22e89e538 inherit pub_static_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">Like setPopupOpen, plus register the component for the root popup overlay pass: its renderPopupOverlay runs after the whole tree and its popupOverlayBounds takes input priority while open.  <br /></td></tr>
+<tr class="memitem:a1bbaed2606271a3adb2cb5a53956b7c1 inherit pub_static_methods_classAestraUI_1_1NUIComponent" id="r_a1bbaed2606271a3adb2cb5a53956b7c1"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a1bbaed2606271a3adb2cb5a53956b7c1">setPopupOverlayPaintSuspended</a> (bool suspended)</td></tr>
+<tr class="memdesc:a1bbaed2606271a3adb2cb5a53956b7c1 inherit pub_static_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">Suspend/resume overlay painting (registration and input routing are unaffected).  <br /></td></tr>
 <tr class="memitem:a27d88f3457d0d2829a6926a54537e397 inherit pub_static_methods_classAestraUI_1_1NUIComponent" id="r_a27d88f3457d0d2829a6926a54537e397"><td class="memItemLeft" align="right" valign="top">static bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a27d88f3457d0d2829a6926a54537e397">isAnyPopupOpen</a> ()</td></tr>
 <tr class="memitem:ac48c836258df2124192f9587f13c136a inherit pub_static_methods_classAestraUI_1_1NUIComponent" id="r_ac48c836258df2124192f9587f13c136a"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#ac48c836258df2124192f9587f13c136a">renderGlobalTooltip</a> (<a class="el" href="../../db/d50/classNUIRenderer.html">NUIRenderer</a> &amp;renderer, const <a class="el" href="../../dc/dd9/structNUIRect.html">NUIRect</a> &amp;viewport={})</td></tr>
 <tr class="memitem:ab9c91dd10381dda1138303ef088c0237 inherit pub_static_methods_classAestraUI_1_1NUIComponent" id="r_ab9c91dd10381dda1138303ef088c0237"><td class="memItemLeft" align="right" valign="top">static <a class="el" href="../../dc/d46/structAestraUI_1_1NUIComponent_1_1TooltipParts.html">TooltipParts</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#ab9c91dd10381dda1138303ef088c0237">splitTooltipShortcut</a> (const std::string &amp;text)</td></tr>
@@ -270,9 +288,18 @@ Additional Inherited Members</h2></td></tr>
 <tr class="inherit_header pro_methods_classAestraUI_1_1NUIComponent"><td colspan="2" onclick="javascript:dynsection.toggleInherit('pro_methods_classAestraUI_1_1NUIComponent')"><span class="dynarrow"><span class="arrowhead closed"></span></span>Protected Member Functions inherited from <a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html">AestraUI::NUIComponent</a></td></tr>
 <tr class="memitem:a7d834e4ee301d988747826cb43c5d516 inherit pro_methods_classAestraUI_1_1NUIComponent" id="r_a7d834e4ee301d988747826cb43c5d516"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a7d834e4ee301d988747826cb43c5d516">keepAlwaysOnTopLast</a> ()</td></tr>
 <tr class="memitem:a072f590913f5820f1a345cac1e72ffbd inherit pro_methods_classAestraUI_1_1NUIComponent" id="r_a072f590913f5820f1a345cac1e72ffbd"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a072f590913f5820f1a345cac1e72ffbd">renderChildren</a> (<a class="el" href="../../db/d50/classNUIRenderer.html">NUIRenderer</a> &amp;renderer)</td></tr>
+<tr class="memitem:ae1f6acddfde0100887e41cc9b688e464 inherit pro_methods_classAestraUI_1_1NUIComponent" id="r_ae1f6acddfde0100887e41cc9b688e464"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#ae1f6acddfde0100887e41cc9b688e464">renderChildrenWithPopupOverlay</a> (<a class="el" href="../../db/d50/classNUIRenderer.html">NUIRenderer</a> &amp;renderer)</td></tr>
+<tr class="memdesc:ae1f6acddfde0100887e41cc9b688e464 inherit pro_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">Render the children, then run the popup overlay pass.  <br /></td></tr>
 <tr class="memitem:a0dbd9353a71142e2073f6f840b9a9eb4 inherit pro_methods_classAestraUI_1_1NUIComponent" id="r_a0dbd9353a71142e2073f6f840b9a9eb4"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a0dbd9353a71142e2073f6f840b9a9eb4">updateChildren</a> (double deltaTime)</td></tr>
 <tr class="memitem:a28e713b2d80fe90aae6daae79ce64b82 inherit pro_methods_classAestraUI_1_1NUIComponent" id="r_a28e713b2d80fe90aae6daae79ce64b82"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a28e713b2d80fe90aae6daae79ce64b82">containsPoint</a> (const <a class="el" href="../../d5/d6f/structNUIPoint.html">NUIPoint</a> &amp;point) const</td></tr>
 <tr class="memitem:abf059afa666d75cf18a368f713fea011 inherit pro_methods_classAestraUI_1_1NUIComponent" id="r_abf059afa666d75cf18a368f713fea011"><td class="memItemLeft" align="right" valign="top">std::shared_ptr&lt; NUIComponent &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#abf059afa666d75cf18a368f713fea011">findChildAt</a> (const <a class="el" href="../../d5/d6f/structNUIPoint.html">NUIPoint</a> &amp;point)</td></tr>
+<tr class="memitem:a3a51c8721f25f011bed154a12b2c451d inherit pro_methods_classAestraUI_1_1NUIComponent" id="r_a3a51c8721f25f011bed154a12b2c451d"><td class="memItemLeft" align="right" valign="top">virtual bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a3a51c8721f25f011bed154a12b2c451d">subtreeContains</a> (const void *candidate) const</td></tr>
+<tr class="memdesc:a3a51c8721f25f011bed154a12b2c451d inherit pro_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">True if <code class="param">candidate</code> is this component or any descendant (tooltip owners are raw pointers).  <br /></td></tr>
+<tr class="inherit_header pro_static_methods_classAestraUI_1_1NUIComponent"><td colspan="2" onclick="javascript:dynsection.toggleInherit('pro_static_methods_classAestraUI_1_1NUIComponent')"><span class="dynarrow"><span class="arrowhead closed"></span></span>Static Protected Member Functions inherited from <a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html">AestraUI::NUIComponent</a></td></tr>
+<tr class="memitem:ac2c83da533c2ef618fb995652127a80c inherit pro_static_methods_classAestraUI_1_1NUIComponent" id="r_ac2c83da533c2ef618fb995652127a80c"><td class="memItemLeft" align="right" valign="top">static bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#ac2c83da533c2ef618fb995652127a80c">popupOverlayPassActive</a> ()</td></tr>
+<tr class="memdesc:ac2c83da533c2ef618fb995652127a80c inherit pro_static_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">True while a root is rendering its tree with an overlay pass to follow: popup widgets must not draw their lists inline now.  <br /></td></tr>
+<tr class="memitem:a7d2d758ab4883cc2fe0bdce711c47e5d inherit pro_static_methods_classAestraUI_1_1NUIComponent" id="r_a7d2d758ab4883cc2fe0bdce711c47e5d"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a7d2d758ab4883cc2fe0bdce711c47e5d">renderOpenPopupOverlays</a> (<a class="el" href="../../db/d50/classNUIRenderer.html">NUIRenderer</a> &amp;renderer, const <a class="el" href="../../dc/dd9/structNUIRect.html">NUIRect</a> &amp;viewport)</td></tr>
+<tr class="memdesc:a7d2d758ab4883cc2fe0bdce711c47e5d inherit pro_static_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">Draw every registered open popup (registration order), clip cleared to the full window before each.  <br /></td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>The Palette plugin finder, anchored to a mixer "+ insert". </p>
@@ -295,7 +322,7 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d6/d5b/UIMixerPluginDropdown_8cpp_source.html#l00028">28</a> of file <a class="el" href="../../d6/d5b/UIMixerPluginDropdown_8cpp_source.html">UIMixerPluginDropdown.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d6/d5b/UIMixerPluginDropdown_8cpp_source.html#l00029">29</a> of file <a class="el" href="../../d6/d5b/UIMixerPluginDropdown_8cpp_source.html">UIMixerPluginDropdown.cpp</a>.</p>
 
 </div>
 </div>
@@ -317,7 +344,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Insert the selected plugin (same as a click). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d6/d5b/UIMixerPluginDropdown_8cpp_source.html#l00167">167</a> of file <a class="el" href="../../d6/d5b/UIMixerPluginDropdown_8cpp_source.html">UIMixerPluginDropdown.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d6/d5b/UIMixerPluginDropdown_8cpp_source.html#l00182">182</a> of file <a class="el" href="../../d6/d5b/UIMixerPluginDropdown_8cpp_source.html">UIMixerPluginDropdown.cpp</a>.</p>
 
 </div>
 </div>
@@ -346,7 +373,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>What the finder lists now, for tests and hosts. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d2/dc0/UIMixerPluginDropdown_8h_source.html#l00091">91</a> of file <a class="el" href="../../d2/dc0/UIMixerPluginDropdown_8h_source.html">UIMixerPluginDropdown.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d2/dc0/UIMixerPluginDropdown_8h_source.html#l00096">96</a> of file <a class="el" href="../../d2/dc0/UIMixerPluginDropdown_8h_source.html">UIMixerPluginDropdown.h</a>.</p>
 
 </div>
 </div>
@@ -365,7 +392,7 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d6/d5b/UIMixerPluginDropdown_8cpp_source.html#l00134">134</a> of file <a class="el" href="../../d6/d5b/UIMixerPluginDropdown_8cpp_source.html">UIMixerPluginDropdown.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d6/d5b/UIMixerPluginDropdown_8cpp_source.html#l00149">149</a> of file <a class="el" href="../../d6/d5b/UIMixerPluginDropdown_8cpp_source.html">UIMixerPluginDropdown.cpp</a>.</p>
 
 </div>
 </div>
@@ -392,7 +419,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d2/dc0/UIMixerPluginDropdown_8h_source.html#l00053">53</a> of file <a class="el" href="../../d2/dc0/UIMixerPluginDropdown_8h_source.html">UIMixerPluginDropdown.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d2/dc0/UIMixerPluginDropdown_8h_source.html#l00058">58</a> of file <a class="el" href="../../d2/dc0/UIMixerPluginDropdown_8h_source.html">UIMixerPluginDropdown.h</a>.</p>
 
 </div>
 </div>
@@ -413,7 +440,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Move the selection through the plugin rows (section headers and the hint are skipped); clamped at the ends. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d6/d5b/UIMixerPluginDropdown_8cpp_source.html#l00151">151</a> of file <a class="el" href="../../d6/d5b/UIMixerPluginDropdown_8cpp_source.html">UIMixerPluginDropdown.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d6/d5b/UIMixerPluginDropdown_8cpp_source.html#l00166">166</a> of file <a class="el" href="../../d6/d5b/UIMixerPluginDropdown_8cpp_source.html">UIMixerPluginDropdown.cpp</a>.</p>
 
 </div>
 </div>
@@ -434,7 +461,15 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Nothing to list for this search (or no effects at all): the finder offers a scan. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d6/d5b/UIMixerPluginDropdown_8cpp_source.html#l00190">190</a> of file <a class="el" href="../../d6/d5b/UIMixerPluginDropdown_8cpp_source.html">UIMixerPluginDropdown.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d6/d5b/UIMixerPluginDropdown_8cpp_source.html#l00205">205</a> of file <a class="el" href="../../d6/d5b/UIMixerPluginDropdown_8cpp_source.html">UIMixerPluginDropdown.cpp</a>.</p>
+
+<p class="reference">Referenced by <a class="el" href="../../d6/d5b/UIMixerPluginDropdown_8cpp_source.html#l00362">renderPopupOverlay()</a>.</p>
+<div id="dynsection-2" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-2-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-2-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../da/d58/classAestraUI_1_1UIMixerPluginDropdown_a6ef6523f473575da66346702d071078b_icgraph.svg" width="542" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
 
 </div>
 </div>
@@ -463,7 +498,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Reimplemented from <a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html">AestraUI::NUIComponent</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../d6/d5b/UIMixerPluginDropdown_8cpp_source.html#l00493">493</a> of file <a class="el" href="../../d6/d5b/UIMixerPluginDropdown_8cpp_source.html">UIMixerPluginDropdown.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d6/d5b/UIMixerPluginDropdown_8cpp_source.html#l00520">520</a> of file <a class="el" href="../../d6/d5b/UIMixerPluginDropdown_8cpp_source.html">UIMixerPluginDropdown.cpp</a>.</p>
 
 </div>
 </div>
@@ -492,7 +527,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Reimplemented from <a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html">AestraUI::NUIComponent</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../d6/d5b/UIMixerPluginDropdown_8cpp_source.html#l00427">427</a> of file <a class="el" href="../../d6/d5b/UIMixerPluginDropdown_8cpp_source.html">UIMixerPluginDropdown.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d6/d5b/UIMixerPluginDropdown_8cpp_source.html#l00454">454</a> of file <a class="el" href="../../d6/d5b/UIMixerPluginDropdown_8cpp_source.html">UIMixerPluginDropdown.cpp</a>.</p>
 
 </div>
 </div>
@@ -521,7 +556,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Reimplemented from <a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html">AestraUI::NUIComponent</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../d6/d5b/UIMixerPluginDropdown_8cpp_source.html#l00339">339</a> of file <a class="el" href="../../d6/d5b/UIMixerPluginDropdown_8cpp_source.html">UIMixerPluginDropdown.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d6/d5b/UIMixerPluginDropdown_8cpp_source.html#l00354">354</a> of file <a class="el" href="../../d6/d5b/UIMixerPluginDropdown_8cpp_source.html">UIMixerPluginDropdown.cpp</a>.</p>
 
 </div>
 </div>
@@ -552,14 +587,93 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Reimplemented from <a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a4685e1bd30fd0f50650effa1ac46b41c">AestraUI::NUIComponent</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../d2/dc0/UIMixerPluginDropdown_8h_source.html#l00035">35</a> of file <a class="el" href="../../d2/dc0/UIMixerPluginDropdown_8h_source.html">UIMixerPluginDropdown.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d2/dc0/UIMixerPluginDropdown_8h_source.html#l00037">37</a> of file <a class="el" href="../../d2/dc0/UIMixerPluginDropdown_8h_source.html">UIMixerPluginDropdown.h</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d6/dbb/NUIComponent_8cpp_source.html#l00645">AestraUI::NUIComponent::onThemeChanged()</a>.</p>
-<div id="dynsection-2" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-2-summary" class="dynsummary" style="display:block;">
+<p class="reference">References <a class="el" href="../../d6/dbb/NUIComponent_8cpp_source.html#l00742">AestraUI::NUIComponent::onThemeChanged()</a>.</p>
+<div id="dynsection-3" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-3-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-2-content" class="dyncontent" style="display:none;">
+<div id="dynsection-3-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../da/d58/classAestraUI_1_1UIMixerPluginDropdown_a3b76f77d69ef64a3a18e3b7f779908d0_cgraph.svg" width="484" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
+
+</div>
+</div>
+<a id="a495cf39556fbf80b1bb5d042f829b134" name="a495cf39556fbf80b1bb5d042f829b134"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a495cf39556fbf80b1bb5d042f829b134">&#9670;&#160;</a></span>popupOverlayBounds()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="../../dc/dd9/structNUIRect.html">NUIRect</a> AestraUI::UIMixerPluginDropdown::popupOverlayBounds </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel override">override</span><span class="mlabel virtual">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Screen bounds of the open popup for root input routing; empty = the component's popup takes no priority input (or none is open). </p>
+
+<p>Reimplemented from <a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#af5c514c4f128fca82d0273881fa49a29">AestraUI::NUIComponent</a>.</p>
+
+<p class="definition">Definition at line <a class="el" href="../../d6/d5b/UIMixerPluginDropdown_8cpp_source.html#l00450">450</a> of file <a class="el" href="../../d6/d5b/UIMixerPluginDropdown_8cpp_source.html">UIMixerPluginDropdown.cpp</a>.</p>
+
+<p class="reference">References <a class="el" href="../../d9/d36/NUIComponent_8h_source.html#l00089">AestraUI::NUIComponent::getBounds()</a>.</p>
+<div id="dynsection-4" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-4-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-4-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../da/d58/classAestraUI_1_1UIMixerPluginDropdown_a495cf39556fbf80b1bb5d042f829b134_cgraph.svg" width="484" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
+
+</div>
+</div>
+<a id="a5ea0ce4c3399ccd612768e68637e22dc" name="a5ea0ce4c3399ccd612768e68637e22dc"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a5ea0ce4c3399ccd612768e68637e22dc">&#9670;&#160;</a></span>renderPopupOverlay()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void AestraUI::UIMixerPluginDropdown::renderPopupOverlay </td>
+          <td>(</td>
+          <td class="paramtype"><a class="el" href="../../db/d50/classNUIRenderer.html">NUIRenderer</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>renderer</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel override">override</span><span class="mlabel virtual">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Draw this component's open popup in the root overlay pass. </p>
+<p>The root runs the pass after the whole tree (see renderChildrenWithPopupOverlay), with the clip reset to the full window, so an open list draws above every panel instead of being covered by a later sibling of one of its ancestors. Only components registered via setPopupOverlayOpen are called. During the tree pass itself the pass flag is up (popupOverlayPassActive), so widgets skip their inline popup draw; renders that never start at a root (offscreen caches, standalone tests) keep the inline behaviour. </p>
+
+<p>Reimplemented from <a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a14325a63766beb12ef93cf90a1533298">AestraUI::NUIComponent</a>.</p>
+
+<p class="definition">Definition at line <a class="el" href="../../d6/d5b/UIMixerPluginDropdown_8cpp_source.html#l00362">362</a> of file <a class="el" href="../../d6/d5b/UIMixerPluginDropdown_8cpp_source.html">UIMixerPluginDropdown.cpp</a>.</p>
+
+<p class="reference">References <a class="el" href="../../d8/d1c/classAestraUI_1_1NUIRenderer.html#a54f60f3fc2af410bce11eee76e28cc36">AestraUI::NUIRenderer::clearClipRect()</a>, <a class="el" href="../../d8/d1c/classAestraUI_1_1NUIRenderer.html#a8287a2b8a0d43d3eb03d7354121b4a95">AestraUI::NUIRenderer::drawLine()</a>, <a class="el" href="../../d8/d1c/classAestraUI_1_1NUIRenderer.html#a91ed36d4b7fbb90f1d98f0a116b6debc">AestraUI::NUIRenderer::drawText()</a>, <a class="el" href="../../d8/d1c/classAestraUI_1_1NUIRenderer.html#aa89fb8461f9b876452eee397232544bf">AestraUI::NUIRenderer::drawTextCentered()</a>, <a class="el" href="../../d8/d1c/classAestraUI_1_1NUIRenderer.html#a316c06990c4cb6f5a13fd7de95bca7a4">AestraUI::NUIRenderer::fillRect()</a>, <a class="el" href="../../d8/d1c/classAestraUI_1_1NUIRenderer.html#a8edd36aab59578f6c121fae6046db289">AestraUI::NUIRenderer::fillRoundedRect()</a>, <a class="el" href="../../d9/d36/NUIComponent_8h_source.html#l00089">AestraUI::NUIComponent::getBounds()</a>, <a class="el" href="../../d8/d1c/classAestraUI_1_1NUIRenderer.html#abe394d6a3fb11601766324bcd8793ac3">AestraUI::NUIRenderer::measureText()</a>, <a class="el" href="../../d6/d5b/UIMixerPluginDropdown_8cpp_source.html#l00205">offersScan()</a>, and <a class="el" href="../../d8/d1c/classAestraUI_1_1NUIRenderer.html#a8ca30417ddb0b0523e3d9e9ba3eaefdf">AestraUI::NUIRenderer::strokeRoundedRect()</a>.</p>
+<div id="dynsection-5" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-5-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-5-content" class="dyncontent" style="display:none;">
+<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../da/d58/classAestraUI_1_1UIMixerPluginDropdown_a5ea0ce4c3399ccd612768e68637e22dc_cgraph.svg" width="100%" height="600"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
 </div>
 
 </div>
@@ -581,7 +695,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Ask for a scan, unless one is running. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d6/d5b/UIMixerPluginDropdown_8cpp_source.html#l00199">199</a> of file <a class="el" href="../../d6/d5b/UIMixerPluginDropdown_8cpp_source.html">UIMixerPluginDropdown.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d6/d5b/UIMixerPluginDropdown_8cpp_source.html#l00214">214</a> of file <a class="el" href="../../d6/d5b/UIMixerPluginDropdown_8cpp_source.html">UIMixerPluginDropdown.cpp</a>.</p>
 
 </div>
 </div>
@@ -608,7 +722,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d2/dc0/UIMixerPluginDropdown_8h_source.html#l00092">92</a> of file <a class="el" href="../../d2/dc0/UIMixerPluginDropdown_8h_source.html">UIMixerPluginDropdown.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d2/dc0/UIMixerPluginDropdown_8h_source.html#l00097">97</a> of file <a class="el" href="../../d2/dc0/UIMixerPluginDropdown_8h_source.html">UIMixerPluginDropdown.h</a>.</p>
 
 </div>
 </div>
@@ -637,7 +751,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Where the scan offer was last drawn (empty when none), for tests. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d2/dc0/UIMixerPluginDropdown_8h_source.html#l00095">95</a> of file <a class="el" href="../../d2/dc0/UIMixerPluginDropdown_8h_source.html">UIMixerPluginDropdown.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d2/dc0/UIMixerPluginDropdown_8h_source.html#l00100">100</a> of file <a class="el" href="../../d2/dc0/UIMixerPluginDropdown_8h_source.html">UIMixerPluginDropdown.h</a>.</p>
 
 </div>
 </div>
@@ -664,7 +778,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d2/dc0/UIMixerPluginDropdown_8h_source.html#l00075">75</a> of file <a class="el" href="../../d2/dc0/UIMixerPluginDropdown_8h_source.html">UIMixerPluginDropdown.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d2/dc0/UIMixerPluginDropdown_8h_source.html#l00080">80</a> of file <a class="el" href="../../d2/dc0/UIMixerPluginDropdown_8h_source.html">UIMixerPluginDropdown.h</a>.</p>
 
 </div>
 </div>
@@ -691,7 +805,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d2/dc0/UIMixerPluginDropdown_8h_source.html#l00093">93</a> of file <a class="el" href="../../d2/dc0/UIMixerPluginDropdown_8h_source.html">UIMixerPluginDropdown.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d2/dc0/UIMixerPluginDropdown_8h_source.html#l00098">98</a> of file <a class="el" href="../../d2/dc0/UIMixerPluginDropdown_8h_source.html">UIMixerPluginDropdown.h</a>.</p>
 
 </div>
 </div>
@@ -718,7 +832,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d2/dc0/UIMixerPluginDropdown_8h_source.html#l00088">88</a> of file <a class="el" href="../../d2/dc0/UIMixerPluginDropdown_8h_source.html">UIMixerPluginDropdown.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d2/dc0/UIMixerPluginDropdown_8h_source.html#l00093">93</a> of file <a class="el" href="../../d2/dc0/UIMixerPluginDropdown_8h_source.html">UIMixerPluginDropdown.h</a>.</p>
 
 </div>
 </div>
@@ -739,7 +853,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Replace the catalog (app layer injects from the plugin scanner: internal registry + VST3/CLAP). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d6/d5b/UIMixerPluginDropdown_8cpp_source.html#l00071">71</a> of file <a class="el" href="../../d6/d5b/UIMixerPluginDropdown_8cpp_source.html">UIMixerPluginDropdown.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d6/d5b/UIMixerPluginDropdown_8cpp_source.html#l00072">72</a> of file <a class="el" href="../../d6/d5b/UIMixerPluginDropdown_8cpp_source.html">UIMixerPluginDropdown.cpp</a>.</p>
 
 </div>
 </div>
@@ -766,7 +880,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d2/dc0/UIMixerPluginDropdown_8h_source.html#l00069">69</a> of file <a class="el" href="../../d2/dc0/UIMixerPluginDropdown_8h_source.html">UIMixerPluginDropdown.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d2/dc0/UIMixerPluginDropdown_8h_source.html#l00074">74</a> of file <a class="el" href="../../d2/dc0/UIMixerPluginDropdown_8h_source.html">UIMixerPluginDropdown.h</a>.</p>
 
 </div>
 </div>
@@ -794,7 +908,37 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d6/d5b/UIMixerPluginDropdown_8cpp_source.html#l00091">91</a> of file <a class="el" href="../../d6/d5b/UIMixerPluginDropdown_8cpp_source.html">UIMixerPluginDropdown.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d6/d5b/UIMixerPluginDropdown_8cpp_source.html#l00092">92</a> of file <a class="el" href="../../d6/d5b/UIMixerPluginDropdown_8cpp_source.html">UIMixerPluginDropdown.cpp</a>.</p>
+
+</div>
+</div>
+<a id="a6e8443cbf55809e1f1dfb8d275a0f19e" name="a6e8443cbf55809e1f1dfb8d275a0f19e"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a6e8443cbf55809e1f1dfb8d275a0f19e">&#9670;&#160;</a></span>showBeside()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">void AestraUI::UIMixerPluginDropdown::showBeside </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="../../dc/dd9/structNUIRect.html">NUIRect</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>triggerRect</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">float</td>          <td class="paramname"><span class="paramname"><em>viewTopY</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">float</td>          <td class="paramname"><span class="paramname"><em>viewBottomY</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Open beside the trigger (the inspector's "Add an effect"): x as given, the top lined up with the trigger and slid up only as far as the view's bottom needs (PopupPlacement::besideY). </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d6/d5b/UIMixerPluginDropdown_8cpp_source.html#l00123">123</a> of file <a class="el" href="../../d6/d5b/UIMixerPluginDropdown_8cpp_source.html">UIMixerPluginDropdown.cpp</a>.</p>
 
 </div>
 </div>
@@ -861,7 +1005,7 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d2/dc0/UIMixerPluginDropdown_8h_source.html#l00058">58</a> of file <a class="el" href="../../d2/dc0/UIMixerPluginDropdown_8h_source.html">UIMixerPluginDropdown.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d2/dc0/UIMixerPluginDropdown_8h_source.html#l00063">63</a> of file <a class="el" href="../../d2/dc0/UIMixerPluginDropdown_8h_source.html">UIMixerPluginDropdown.h</a>.</p>
 
 </div>
 </div>
@@ -877,7 +1021,7 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d2/dc0/UIMixerPluginDropdown_8h_source.html#l00064">64</a> of file <a class="el" href="../../d2/dc0/UIMixerPluginDropdown_8h_source.html">UIMixerPluginDropdown.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d2/dc0/UIMixerPluginDropdown_8h_source.html#l00069">69</a> of file <a class="el" href="../../d2/dc0/UIMixerPluginDropdown_8h_source.html">UIMixerPluginDropdown.h</a>.</p>
 
 </div>
 </div>
@@ -893,7 +1037,7 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d2/dc0/UIMixerPluginDropdown_8h_source.html#l00056">56</a> of file <a class="el" href="../../d2/dc0/UIMixerPluginDropdown_8h_source.html">UIMixerPluginDropdown.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d2/dc0/UIMixerPluginDropdown_8h_source.html#l00061">61</a> of file <a class="el" href="../../d2/dc0/UIMixerPluginDropdown_8h_source.html">UIMixerPluginDropdown.h</a>.</p>
 
 </div>
 </div>
@@ -909,7 +1053,7 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d2/dc0/UIMixerPluginDropdown_8h_source.html#l00062">62</a> of file <a class="el" href="../../d2/dc0/UIMixerPluginDropdown_8h_source.html">UIMixerPluginDropdown.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d2/dc0/UIMixerPluginDropdown_8h_source.html#l00067">67</a> of file <a class="el" href="../../d2/dc0/UIMixerPluginDropdown_8h_source.html">UIMixerPluginDropdown.h</a>.</p>
 
 </div>
 </div>
@@ -925,7 +1069,7 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d2/dc0/UIMixerPluginDropdown_8h_source.html#l00067">67</a> of file <a class="el" href="../../d2/dc0/UIMixerPluginDropdown_8h_source.html">UIMixerPluginDropdown.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d2/dc0/UIMixerPluginDropdown_8h_source.html#l00072">72</a> of file <a class="el" href="../../d2/dc0/UIMixerPluginDropdown_8h_source.html">UIMixerPluginDropdown.h</a>.</p>
 
 </div>
 </div>

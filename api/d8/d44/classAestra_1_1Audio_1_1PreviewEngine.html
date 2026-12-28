@@ -105,6 +105,12 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:a8bb5bacc4c32ca37245732f1b89082a0" id="r_a8bb5bacc4c32ca37245732f1b89082a0"><td class="memItemLeft" align="right" valign="top"><a id="a8bb5bacc4c32ca37245732f1b89082a0" name="a8bb5bacc4c32ca37245732f1b89082a0"></a>
 PreviewEngine &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>operator=</b> (const PreviewEngine &amp;)=delete</td></tr>
 <tr class="memitem:af1b1b064411ee6c39480d1fab38646ba" id="r_af1b1b064411ee6c39480d1fab38646ba"><td class="memItemLeft" align="right" valign="top">PreviewResult&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#af1b1b064411ee6c39480d1fab38646ba">play</a> (const std::string &amp;path, float gainDb=-6.0f, double maxSeconds=30.0, float playbackRate=1.0f)</td></tr>
+<tr class="memitem:ac8178fe40658fe231c197ae4f1e60123" id="r_ac8178fe40658fe231c197ae4f1e60123"><td class="memItemLeft" align="right" valign="top">PreviewResult&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ac8178fe40658fe231c197ae4f1e60123">playInTime</a> (const std::string &amp;path, float gainDb, double maxSeconds, double stretch)</td></tr>
+<tr class="memdesc:ac8178fe40658fe231c197ae4f1e60123"><td class="mdescLeft">&#160;</td><td class="mdescRight">play(), but <code class="param">stretch</code> times as fast at the same pitch, and while the song plays it comes in on the next bar.  <br /></td></tr>
+<tr class="memitem:a11b1011ed2f3c6668021965fb0f828c6" id="r_a11b1011ed2f3c6668021965fb0f828c6"><td class="memItemLeft" align="right" valign="top">PreviewResult&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a11b1011ed2f3c6668021965fb0f828c6">playWhole</a> (const std::string &amp;path, float gainDb, double maxSeconds)</td></tr>
+<tr class="memdesc:a11b1011ed2f3c6668021965fb0f828c6"><td class="mdescLeft">&#160;</td><td class="mdescRight">Play a whole file, decoded on the worker like play(), up to <code class="param">maxSeconds:</code> play() stops at the browser preview's 60 seconds, and a version's bounce runs up to ten minutes.  <br /></td></tr>
+<tr class="memitem:a17ab75a80ef78ce5838678868cacf82d" id="r_a17ab75a80ef78ce5838678868cacf82d"><td class="memItemLeft" align="right" valign="top">PreviewResult&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a17ab75a80ef78ce5838678868cacf82d">playBuffer</a> (std::shared_ptr&lt; <a class="el" href="../../d1/d57/structAestra_1_1Audio_1_1AudioBuffer.html">AudioBuffer</a> &gt; buffer, const std::string &amp;label, float gainDb, double startSeconds, bool loop)</td></tr>
+<tr class="memdesc:a17ab75a80ef78ce5838678868cacf82d"><td class="mdescLeft">&#160;</td><td class="mdescRight">Play audio already in memory (the clip editor's pieces) from <code class="param">startSeconds</code>, looping when <code class="param">loop</code>.  <br /></td></tr>
 <tr class="memitem:aaf7b42201075116dfa0836f0040e8218" id="r_aaf7b42201075116dfa0836f0040e8218"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aaf7b42201075116dfa0836f0040e8218">stop</a> ()</td></tr>
 <tr class="memitem:a3f3290cf430194ea24978241203238b7" id="r_a3f3290cf430194ea24978241203238b7"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a3f3290cf430194ea24978241203238b7">seek</a> (double seconds)</td></tr>
 <tr class="memitem:a70f413a6044965f1c04a808ca28d2392" id="r_a70f413a6044965f1c04a808ca28d2392"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a70f413a6044965f1c04a808ca28d2392">setOutputSampleRate</a> (double sr)</td></tr>
@@ -116,10 +122,18 @@ PreviewEngine &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>operat
 <tr class="memdesc:ad24191481ab68037205df5121f90ac80"><td class="mdescLeft">&#160;</td><td class="mdescRight">Called from the audio callback (preview ducking), so it must not touch a shared_ptr (#939).  <br /></td></tr>
 <tr class="memitem:a82aded29b04c7b720defc8ee636abc04" id="r_a82aded29b04c7b720defc8ee636abc04"><td class="memItemLeft" align="right" valign="top">float&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a82aded29b04c7b720defc8ee636abc04">getLastOutputPeak</a> () const</td></tr>
 <tr class="memitem:ac3ba1b614382cb5c10f495b9af242df0" id="r_ac3ba1b614382cb5c10f495b9af242df0"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ac3ba1b614382cb5c10f495b9af242df0">isBufferReady</a> () const</td></tr>
+<tr class="memitem:a461ad0ba3cbf12242df25698864c3b90" id="r_a461ad0ba3cbf12242df25698864c3b90"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a461ad0ba3cbf12242df25698864c3b90">setBeforePublishHookForTesting</a> (std::function&lt; void()&gt; hook)</td></tr>
+<tr class="memdesc:a461ad0ba3cbf12242df25698864c3b90"><td class="mdescLeft">&#160;</td><td class="mdescRight">Tests only: runs on the decode worker after a decode has passed its last check and just before it publishes, so a test can stop the preview at exactly that point.  <br /></td></tr>
+<tr class="memitem:a56c23ddaa6d26304117e1c9317d6546a" id="r_a56c23ddaa6d26304117e1c9317d6546a"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a56c23ddaa6d26304117e1c9317d6546a">setAfterPublishAttemptHookForTesting</a> (std::function&lt; void(bool published)&gt; hook)</td></tr>
+<tr class="memdesc:a56c23ddaa6d26304117e1c9317d6546a"><td class="mdescLeft">&#160;</td><td class="mdescRight">Runs once the decode has tried to make its sound playable: <code class="param">published</code> is true when it did, false when a stop had already cancelled it.  <br /></td></tr>
+<tr class="memitem:abae55d0a6878db7f83619cc1ae75288f" id="r_abae55d0a6878db7f83619cc1ae75288f"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#abae55d0a6878db7f83619cc1ae75288f">activeVoiceHoldsBufferForTesting</a> () const</td></tr>
+<tr class="memdesc:abae55d0a6878db7f83619cc1ae75288f"><td class="mdescLeft">&#160;</td><td class="mdescRight">Tests only: whether the current voice still holds a decoded buffer.  <br /></td></tr>
 <tr class="memitem:aa5121c0e0eed8ae77e1f682ce3dbb3c6" id="r_aa5121c0e0eed8ae77e1f682ce3dbb3c6"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aa5121c0e0eed8ae77e1f682ce3dbb3c6">setOnComplete</a> (std::function&lt; void(const std::string &amp;path)&gt; callback)</td></tr>
 <tr class="memitem:aab314643fd18ed8973917cbcb1d9c840" id="r_aab314643fd18ed8973917cbcb1d9c840"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aab314643fd18ed8973917cbcb1d9c840">setGlobalPreviewVolume</a> (float gainDb)</td></tr>
 <tr class="memitem:a202afcdc83d049df35a367fcae396c5b" id="r_a202afcdc83d049df35a367fcae396c5b"><td class="memItemLeft" align="right" valign="top">float&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a202afcdc83d049df35a367fcae396c5b">getGlobalPreviewVolume</a> () const</td></tr>
 <tr class="memitem:ad1759b824214fcba60639a1771ed2804" id="r_ad1759b824214fcba60639a1771ed2804"><td class="memItemLeft" align="right" valign="top">double&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ad1759b824214fcba60639a1771ed2804">getPlaybackPosition</a> () const</td></tr>
+<tr class="memitem:a902a1e498a172c2268c27b2dea5c94a8" id="r_a902a1e498a172c2268c27b2dea5c94a8"><td class="memItemLeft" align="right" valign="top">double&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a902a1e498a172c2268c27b2dea5c94a8">getBufferPosition</a> () const</td></tr>
+<tr class="memdesc:a902a1e498a172c2268c27b2dea5c94a8"><td class="mdescLeft">&#160;</td><td class="mdescRight">Where in its buffer the voice is, in seconds: wraps with a loop (the clip editor's playhead).  <br /></td></tr>
 <tr class="memitem:a3f9b6ede0f3c68d0d95d098ef86a02b7" id="r_a3f9b6ede0f3c68d0d95d098ef86a02b7"><td class="memItemLeft" align="right" valign="top">double&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a3f9b6ede0f3c68d0d95d098ef86a02b7">getDuration</a> () const</td></tr>
 <tr class="memitem:ad368d9293ddff4e8426fee227ffa69d6" id="r_ad368d9293ddff4e8426fee227ffa69d6"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ad368d9293ddff4e8426fee227ffa69d6">handleDeferredCompletion</a> ()</td></tr>
 <tr class="memitem:ac9e8eef135a15e277e468fecea0e1ca9" id="r_ac9e8eef135a15e277e468fecea0e1ca9"><td class="memItemLeft" align="right" valign="top">float&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ac9e8eef135a15e277e468fecea0e1ca9">getCurrentPlaybackRate</a> () const</td></tr>
@@ -128,7 +142,7 @@ PreviewEngine &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>operat
 <div class="textblock"><p>Handles file auditioning and previewing. </p>
 <p>Manages asynchronous decoding, sample rate conversion, and playback of audio files for browser preview and scrubbing. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d6/d1a/PreviewEngine_8h_source.html#l00033">33</a> of file <a class="el" href="../../d6/d1a/PreviewEngine_8h_source.html">PreviewEngine.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d6/d1a/PreviewEngine_8h_source.html#l00034">34</a> of file <a class="el" href="../../d6/d1a/PreviewEngine_8h_source.html">PreviewEngine.h</a>.</p>
 </div><a name="doc-constructors" id="doc-constructors"></a><h2 id="header-doc-constructors" class="groupheader">Constructor &amp; Destructor Documentation</h2>
 <a id="a5bc250c2f782756c0343b5eff39008ac" name="a5bc250c2f782756c0343b5eff39008ac"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a5bc250c2f782756c0343b5eff39008ac">&#9670;&#160;</a></span>PreviewEngine()</h2>
@@ -145,7 +159,7 @@ PreviewEngine &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>operat
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d4/dff/PreviewEngine_8cpp_source.html#l00039">39</a> of file <a class="el" href="../../d4/dff/PreviewEngine_8cpp_source.html">PreviewEngine.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/dff/PreviewEngine_8cpp_source.html#l00043">43</a> of file <a class="el" href="../../d4/dff/PreviewEngine_8cpp_source.html">PreviewEngine.cpp</a>.</p>
 
 </div>
 </div>
@@ -164,11 +178,85 @@ PreviewEngine &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>operat
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d4/dff/PreviewEngine_8cpp_source.html#l00047">47</a> of file <a class="el" href="../../d4/dff/PreviewEngine_8cpp_source.html">PreviewEngine.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/dff/PreviewEngine_8cpp_source.html#l00051">51</a> of file <a class="el" href="../../d4/dff/PreviewEngine_8cpp_source.html">PreviewEngine.cpp</a>.</p>
 
 </div>
 </div>
 <a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">Member Function Documentation</h2>
+<a id="abae55d0a6878db7f83619cc1ae75288f" name="abae55d0a6878db7f83619cc1ae75288f"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#abae55d0a6878db7f83619cc1ae75288f">&#9670;&#160;</a></span>activeVoiceHoldsBufferForTesting()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool Aestra::Audio::PreviewEngine::activeVoiceHoldsBufferForTesting </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Tests only: whether the current voice still holds a decoded buffer. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d4/dff/PreviewEngine_8cpp_source.html#l00785">785</a> of file <a class="el" href="../../d4/dff/PreviewEngine_8cpp_source.html">PreviewEngine.cpp</a>.</p>
+
+<p class="reference">References <a class="el" href="../../d4/dff/PreviewEngine_8cpp_source.html#l00785">activeVoiceHoldsBufferForTesting()</a>.</p>
+
+<p class="reference">Referenced by <a class="el" href="../../d4/dff/PreviewEngine_8cpp_source.html#l00785">activeVoiceHoldsBufferForTesting()</a>.</p>
+<div id="dynsection-0" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-0-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-0-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d8/d44/classAestra_1_1Audio_1_1PreviewEngine_abae55d0a6878db7f83619cc1ae75288f_cgraph.svg" width="258" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
+<div id="dynsection-1" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-1-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-1-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d8/d44/classAestra_1_1Audio_1_1PreviewEngine_abae55d0a6878db7f83619cc1ae75288f_icgraph.svg" width="258" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
+
+</div>
+</div>
+<a id="a902a1e498a172c2268c27b2dea5c94a8" name="a902a1e498a172c2268c27b2dea5c94a8"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a902a1e498a172c2268c27b2dea5c94a8">&#9670;&#160;</a></span>getBufferPosition()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">double Aestra::Audio::PreviewEngine::getBufferPosition </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Where in its buffer the voice is, in seconds: wraps with a loop (the clip editor's playhead). </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d4/dff/PreviewEngine_8cpp_source.html#l00824">824</a> of file <a class="el" href="../../d4/dff/PreviewEngine_8cpp_source.html">PreviewEngine.cpp</a>.</p>
+
+<p class="reference">References <a class="el" href="../../d4/dff/PreviewEngine_8cpp_source.html#l00824">getBufferPosition()</a>.</p>
+
+<p class="reference">Referenced by <a class="el" href="../../d4/dff/PreviewEngine_8cpp_source.html#l00824">getBufferPosition()</a>.</p>
+<div id="dynsection-2" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-2-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-2-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d8/d44/classAestra_1_1Audio_1_1PreviewEngine_a902a1e498a172c2268c27b2dea5c94a8_cgraph.svg" width="223" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
+<div id="dynsection-3" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-3-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-3-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d8/d44/classAestra_1_1Audio_1_1PreviewEngine_a902a1e498a172c2268c27b2dea5c94a8_icgraph.svg" width="223" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
+
+</div>
+</div>
 <a id="ac9e8eef135a15e277e468fecea0e1ca9" name="ac9e8eef135a15e277e468fecea0e1ca9"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#ac9e8eef135a15e277e468fecea0e1ca9">&#9670;&#160;</a></span>getCurrentPlaybackRate()</h2>
 
@@ -192,7 +280,7 @@ PreviewEngine &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>operat
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d6/d1a/PreviewEngine_8h_source.html#l00071">71</a> of file <a class="el" href="../../d6/d1a/PreviewEngine_8h_source.html">PreviewEngine.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d6/d1a/PreviewEngine_8h_source.html#l00092">92</a> of file <a class="el" href="../../d6/d1a/PreviewEngine_8h_source.html">PreviewEngine.h</a>.</p>
 
 </div>
 </div>
@@ -211,7 +299,7 @@ PreviewEngine &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>operat
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d4/dff/PreviewEngine_8cpp_source.html#l00660">660</a> of file <a class="el" href="../../d4/dff/PreviewEngine_8cpp_source.html">PreviewEngine.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/dff/PreviewEngine_8cpp_source.html#l00830">830</a> of file <a class="el" href="../../d4/dff/PreviewEngine_8cpp_source.html">PreviewEngine.cpp</a>.</p>
 
 </div>
 </div>
@@ -230,7 +318,7 @@ PreviewEngine &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>operat
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d4/dff/PreviewEngine_8cpp_source.html#l00644">644</a> of file <a class="el" href="../../d4/dff/PreviewEngine_8cpp_source.html">PreviewEngine.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/dff/PreviewEngine_8cpp_source.html#l00808">808</a> of file <a class="el" href="../../d4/dff/PreviewEngine_8cpp_source.html">PreviewEngine.cpp</a>.</p>
 
 </div>
 </div>
@@ -257,7 +345,7 @@ PreviewEngine &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>operat
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d6/d1a/PreviewEngine_8h_source.html#l00063">63</a> of file <a class="el" href="../../d6/d1a/PreviewEngine_8h_source.html">PreviewEngine.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d6/d1a/PreviewEngine_8h_source.html#l00074">74</a> of file <a class="el" href="../../d6/d1a/PreviewEngine_8h_source.html">PreviewEngine.h</a>.</p>
 
 </div>
 </div>
@@ -276,7 +364,7 @@ PreviewEngine &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>operat
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d4/dff/PreviewEngine_8cpp_source.html#l00655">655</a> of file <a class="el" href="../../d4/dff/PreviewEngine_8cpp_source.html">PreviewEngine.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/dff/PreviewEngine_8cpp_source.html#l00819">819</a> of file <a class="el" href="../../d4/dff/PreviewEngine_8cpp_source.html">PreviewEngine.cpp</a>.</p>
 
 </div>
 </div>
@@ -295,7 +383,7 @@ PreviewEngine &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>operat
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d4/dff/PreviewEngine_8cpp_source.html#l00665">665</a> of file <a class="el" href="../../d4/dff/PreviewEngine_8cpp_source.html">PreviewEngine.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/dff/PreviewEngine_8cpp_source.html#l00835">835</a> of file <a class="el" href="../../d4/dff/PreviewEngine_8cpp_source.html">PreviewEngine.cpp</a>.</p>
 
 </div>
 </div>
@@ -324,21 +412,21 @@ PreviewEngine &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>operat
 
 <p>Called from the audio callback (preview ducking), so it must not touch a shared_ptr (#939). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d4/dff/PreviewEngine_8cpp_source.html#l00627">627</a> of file <a class="el" href="../../d4/dff/PreviewEngine_8cpp_source.html">PreviewEngine.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/dff/PreviewEngine_8cpp_source.html#l00776">776</a> of file <a class="el" href="../../d4/dff/PreviewEngine_8cpp_source.html">PreviewEngine.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../dc/d3a/RealtimeThreadGuard_8h_source.html#l00161">AESTRA_RT_NONBLOCKING</a>, and <a class="el" href="../../d4/dff/PreviewEngine_8cpp_source.html#l00627">isAudiblyPlaying()</a>.</p>
+<p class="reference">References <a class="el" href="../../dc/d3a/RealtimeThreadGuard_8h_source.html#l00161">AESTRA_RT_NONBLOCKING</a>, and <a class="el" href="../../d4/dff/PreviewEngine_8cpp_source.html#l00776">isAudiblyPlaying()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d4/dff/PreviewEngine_8cpp_source.html#l00627">isAudiblyPlaying()</a>.</p>
-<div id="dynsection-0" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-0-summary" class="dynsummary" style="display:block;">
+<p class="reference">Referenced by <a class="el" href="../../d4/dff/PreviewEngine_8cpp_source.html#l00776">isAudiblyPlaying()</a>.</p>
+<div id="dynsection-4" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-4-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-0-content" class="dyncontent" style="display:none;">
+<div id="dynsection-4-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d8/d44/classAestra_1_1Audio_1_1PreviewEngine_ad24191481ab68037205df5121f90ac80_cgraph.svg" width="223" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
-<div id="dynsection-1" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-1-summary" class="dynsummary" style="display:block;">
+<div id="dynsection-5" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-5-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-1-content" class="dyncontent" style="display:none;">
+<div id="dynsection-5-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d8/d44/classAestra_1_1Audio_1_1PreviewEngine_ad24191481ab68037205df5121f90ac80_icgraph.svg" width="223" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
@@ -359,7 +447,7 @@ PreviewEngine &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>operat
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d4/dff/PreviewEngine_8cpp_source.html#l00631">631</a> of file <a class="el" href="../../d4/dff/PreviewEngine_8cpp_source.html">PreviewEngine.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/dff/PreviewEngine_8cpp_source.html#l00795">795</a> of file <a class="el" href="../../d4/dff/PreviewEngine_8cpp_source.html">PreviewEngine.cpp</a>.</p>
 
 </div>
 </div>
@@ -378,7 +466,7 @@ PreviewEngine &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>operat
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d4/dff/PreviewEngine_8cpp_source.html#l00620">620</a> of file <a class="el" href="../../d4/dff/PreviewEngine_8cpp_source.html">PreviewEngine.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/dff/PreviewEngine_8cpp_source.html#l00769">769</a> of file <a class="el" href="../../d4/dff/PreviewEngine_8cpp_source.html">PreviewEngine.cpp</a>.</p>
 
 </div>
 </div>
@@ -411,7 +499,162 @@ PreviewEngine &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>operat
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d4/dff/PreviewEngine_8cpp_source.html#l00200">200</a> of file <a class="el" href="../../d4/dff/PreviewEngine_8cpp_source.html">PreviewEngine.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/dff/PreviewEngine_8cpp_source.html#l00267">267</a> of file <a class="el" href="../../d4/dff/PreviewEngine_8cpp_source.html">PreviewEngine.cpp</a>.</p>
+
+</div>
+</div>
+<a id="a17ab75a80ef78ce5838678868cacf82d" name="a17ab75a80ef78ce5838678868cacf82d"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a17ab75a80ef78ce5838678868cacf82d">&#9670;&#160;</a></span>playBuffer()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">PreviewResult Aestra::Audio::PreviewEngine::playBuffer </td>
+          <td>(</td>
+          <td class="paramtype">std::shared_ptr&lt; <a class="el" href="../../d1/d57/structAestra_1_1Audio_1_1AudioBuffer.html">AudioBuffer</a> &gt;</td>          <td class="paramname"><span class="paramname"><em>buffer</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const std::string &amp;</td>          <td class="paramname"><span class="paramname"><em>label</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">float</td>          <td class="paramname"><span class="paramname"><em>gainDb</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">double</td>          <td class="paramname"><span class="paramname"><em>startSeconds</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">bool</td>          <td class="paramname"><span class="paramname"><em>loop</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Play audio already in memory (the clip editor's pieces) from <code class="param">startSeconds</code>, looping when <code class="param">loop</code>. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d4/dff/PreviewEngine_8cpp_source.html#l00318">318</a> of file <a class="el" href="../../d4/dff/PreviewEngine_8cpp_source.html">PreviewEngine.cpp</a>.</p>
+
+<p class="reference">References <a class="el" href="../../d4/dff/PreviewEngine_8cpp_source.html#l00318">playBuffer()</a>.</p>
+
+<p class="reference">Referenced by <a class="el" href="../../d4/dff/PreviewEngine_8cpp_source.html#l00318">playBuffer()</a>.</p>
+<div id="dynsection-6" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-6-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-6-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d8/d44/classAestra_1_1Audio_1_1PreviewEngine_a17ab75a80ef78ce5838678868cacf82d_cgraph.svg" width="223" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
+<div id="dynsection-7" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-7-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-7-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d8/d44/classAestra_1_1Audio_1_1PreviewEngine_a17ab75a80ef78ce5838678868cacf82d_icgraph.svg" width="223" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
+
+</div>
+</div>
+<a id="ac8178fe40658fe231c197ae4f1e60123" name="ac8178fe40658fe231c197ae4f1e60123"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ac8178fe40658fe231c197ae4f1e60123">&#9670;&#160;</a></span>playInTime()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">PreviewResult Aestra::Audio::PreviewEngine::playInTime </td>
+          <td>(</td>
+          <td class="paramtype">const std::string &amp;</td>          <td class="paramname"><span class="paramname"><em>path</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">float</td>          <td class="paramname"><span class="paramname"><em>gainDb</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">double</td>          <td class="paramname"><span class="paramname"><em>maxSeconds</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">double</td>          <td class="paramname"><span class="paramname"><em>stretch</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>play(), but <code class="param">stretch</code> times as fast at the same pitch, and while the song plays it comes in on the next bar. </p>
+<p>With the song stopped it starts at once. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d4/dff/PreviewEngine_8cpp_source.html#l00271">271</a> of file <a class="el" href="../../d4/dff/PreviewEngine_8cpp_source.html">PreviewEngine.cpp</a>.</p>
+
+<p class="reference">References <a class="el" href="../../d4/dff/PreviewEngine_8cpp_source.html#l00271">playInTime()</a>.</p>
+
+<p class="reference">Referenced by <a class="el" href="../../d4/dff/PreviewEngine_8cpp_source.html#l00271">playInTime()</a>.</p>
+<div id="dynsection-8" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-8-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-8-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d8/d44/classAestra_1_1Audio_1_1PreviewEngine_ac8178fe40658fe231c197ae4f1e60123_cgraph.svg" width="223" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
+<div id="dynsection-9" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-9-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-9-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d8/d44/classAestra_1_1Audio_1_1PreviewEngine_ac8178fe40658fe231c197ae4f1e60123_icgraph.svg" width="223" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
+
+</div>
+</div>
+<a id="a11b1011ed2f3c6668021965fb0f828c6" name="a11b1011ed2f3c6668021965fb0f828c6"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a11b1011ed2f3c6668021965fb0f828c6">&#9670;&#160;</a></span>playWhole()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">PreviewResult Aestra::Audio::PreviewEngine::playWhole </td>
+          <td>(</td>
+          <td class="paramtype">const std::string &amp;</td>          <td class="paramname"><span class="paramname"><em>path</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">float</td>          <td class="paramname"><span class="paramname"><em>gainDb</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">double</td>          <td class="paramname"><span class="paramname"><em>maxSeconds</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Play a whole file, decoded on the worker like play(), up to <code class="param">maxSeconds:</code> play() stops at the browser preview's 60 seconds, and a version's bounce runs up to ten minutes. </p>
+<p>Pending while it decodes; Failed when <code class="param">path</code> is empty or <code class="param">maxSeconds</code> is not a positive length. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d4/dff/PreviewEngine_8cpp_source.html#l00275">275</a> of file <a class="el" href="../../d4/dff/PreviewEngine_8cpp_source.html">PreviewEngine.cpp</a>.</p>
+
+<p class="reference">References <a class="el" href="../../d4/dff/PreviewEngine_8cpp_source.html#l00275">playWhole()</a>.</p>
+
+<p class="reference">Referenced by <a class="el" href="../../dc/df6/VersionBouncePreview_8h_source.html#l00023">Aestra::VersionBounce::playForPreview()</a>, and <a class="el" href="../../d4/dff/PreviewEngine_8cpp_source.html#l00275">playWhole()</a>.</p>
+<div id="dynsection-10" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-10-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-10-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d8/d44/classAestra_1_1Audio_1_1PreviewEngine_a11b1011ed2f3c6668021965fb0f828c6_cgraph.svg" width="223" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
+<div id="dynsection-11" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-11-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-11-content" class="dyncontent" style="display:none;">
+<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d8/d44/classAestra_1_1Audio_1_1PreviewEngine_a11b1011ed2f3c6668021965fb0f828c6_icgraph.svg" width="100%" height="300"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
+</div>
 
 </div>
 </div>
@@ -434,7 +677,7 @@ PreviewEngine &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>operat
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d4/dff/PreviewEngine_8cpp_source.html#l00248">248</a> of file <a class="el" href="../../d4/dff/PreviewEngine_8cpp_source.html">PreviewEngine.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/dff/PreviewEngine_8cpp_source.html#l00363">363</a> of file <a class="el" href="../../d4/dff/PreviewEngine_8cpp_source.html">PreviewEngine.cpp</a>.</p>
 
 </div>
 </div>
@@ -473,21 +716,21 @@ PreviewEngine &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>operat
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="../../d4/dff/PreviewEngine_8cpp_source.html#l00252">252</a> of file <a class="el" href="../../d4/dff/PreviewEngine_8cpp_source.html">PreviewEngine.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/dff/PreviewEngine_8cpp_source.html#l00367">367</a> of file <a class="el" href="../../d4/dff/PreviewEngine_8cpp_source.html">PreviewEngine.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d4/dff/PreviewEngine_8cpp_source.html#l00252">processRealtime()</a>.</p>
+<p class="reference">References <a class="el" href="../../d4/dff/PreviewEngine_8cpp_source.html#l00367">processRealtime()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d4/dff/PreviewEngine_8cpp_source.html#l00252">processRealtime()</a>.</p>
-<div id="dynsection-2" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-2-summary" class="dynsummary" style="display:block;">
+<p class="reference">Referenced by <a class="el" href="../../d4/dff/PreviewEngine_8cpp_source.html#l00367">processRealtime()</a>.</p>
+<div id="dynsection-12" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-12-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-2-content" class="dyncontent" style="display:none;">
+<div id="dynsection-12-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d8/d44/classAestra_1_1Audio_1_1PreviewEngine_a57280a19eee903ea2e5abd0bfaffc6c3_cgraph.svg" width="223" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
-<div id="dynsection-3" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-3-summary" class="dynsummary" style="display:block;">
+<div id="dynsection-13" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-13-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-3-content" class="dyncontent" style="display:none;">
+<div id="dynsection-13-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d8/d44/classAestra_1_1Audio_1_1PreviewEngine_a57280a19eee903ea2e5abd0bfaffc6c3_icgraph.svg" width="223" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
@@ -508,7 +751,81 @@ PreviewEngine &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>operat
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d4/dff/PreviewEngine_8cpp_source.html#l00648">648</a> of file <a class="el" href="../../d4/dff/PreviewEngine_8cpp_source.html">PreviewEngine.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/dff/PreviewEngine_8cpp_source.html#l00812">812</a> of file <a class="el" href="../../d4/dff/PreviewEngine_8cpp_source.html">PreviewEngine.cpp</a>.</p>
+
+</div>
+</div>
+<a id="a56c23ddaa6d26304117e1c9317d6546a" name="a56c23ddaa6d26304117e1c9317d6546a"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a56c23ddaa6d26304117e1c9317d6546a">&#9670;&#160;</a></span>setAfterPublishAttemptHookForTesting()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">void Aestra::Audio::PreviewEngine::setAfterPublishAttemptHookForTesting </td>
+          <td>(</td>
+          <td class="paramtype">std::function&lt; void(bool published)&gt;</td>          <td class="paramname"><span class="paramname"><em>hook</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Runs once the decode has tried to make its sound playable: <code class="param">published</code> is true when it did, false when a stop had already cancelled it. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d4/dff/PreviewEngine_8cpp_source.html#l00790">790</a> of file <a class="el" href="../../d4/dff/PreviewEngine_8cpp_source.html">PreviewEngine.cpp</a>.</p>
+
+<p class="reference">References <a class="el" href="../../d4/dff/PreviewEngine_8cpp_source.html#l00790">setAfterPublishAttemptHookForTesting()</a>.</p>
+
+<p class="reference">Referenced by <a class="el" href="../../d4/dff/PreviewEngine_8cpp_source.html#l00790">setAfterPublishAttemptHookForTesting()</a>.</p>
+<div id="dynsection-14" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-14-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-14-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d8/d44/classAestra_1_1Audio_1_1PreviewEngine_a56c23ddaa6d26304117e1c9317d6546a_cgraph.svg" width="291" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
+<div id="dynsection-15" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-15-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-15-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d8/d44/classAestra_1_1Audio_1_1PreviewEngine_a56c23ddaa6d26304117e1c9317d6546a_icgraph.svg" width="291" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
+
+</div>
+</div>
+<a id="a461ad0ba3cbf12242df25698864c3b90" name="a461ad0ba3cbf12242df25698864c3b90"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a461ad0ba3cbf12242df25698864c3b90">&#9670;&#160;</a></span>setBeforePublishHookForTesting()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">void Aestra::Audio::PreviewEngine::setBeforePublishHookForTesting </td>
+          <td>(</td>
+          <td class="paramtype">std::function&lt; void()&gt;</td>          <td class="paramname"><span class="paramname"><em>hook</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Tests only: runs on the decode worker after a decode has passed its last check and just before it publishes, so a test can stop the preview at exactly that point. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d4/dff/PreviewEngine_8cpp_source.html#l00780">780</a> of file <a class="el" href="../../d4/dff/PreviewEngine_8cpp_source.html">PreviewEngine.cpp</a>.</p>
+
+<p class="reference">References <a class="el" href="../../d4/dff/PreviewEngine_8cpp_source.html#l00780">setBeforePublishHookForTesting()</a>.</p>
+
+<p class="reference">Referenced by <a class="el" href="../../d4/dff/PreviewEngine_8cpp_source.html#l00780">setBeforePublishHookForTesting()</a>.</p>
+<div id="dynsection-16" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-16-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-16-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d8/d44/classAestra_1_1Audio_1_1PreviewEngine_a461ad0ba3cbf12242df25698864c3b90_cgraph.svg" width="251" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
+<div id="dynsection-17" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-17-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-17-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d8/d44/classAestra_1_1Audio_1_1PreviewEngine_a461ad0ba3cbf12242df25698864c3b90_icgraph.svg" width="251" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
 
 </div>
 </div>
@@ -527,7 +844,7 @@ PreviewEngine &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>operat
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d4/dff/PreviewEngine_8cpp_source.html#l00640">640</a> of file <a class="el" href="../../d4/dff/PreviewEngine_8cpp_source.html">PreviewEngine.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/dff/PreviewEngine_8cpp_source.html#l00804">804</a> of file <a class="el" href="../../d4/dff/PreviewEngine_8cpp_source.html">PreviewEngine.cpp</a>.</p>
 
 </div>
 </div>
@@ -546,7 +863,7 @@ PreviewEngine &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>operat
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d4/dff/PreviewEngine_8cpp_source.html#l00636">636</a> of file <a class="el" href="../../d4/dff/PreviewEngine_8cpp_source.html">PreviewEngine.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/dff/PreviewEngine_8cpp_source.html#l00800">800</a> of file <a class="el" href="../../d4/dff/PreviewEngine_8cpp_source.html">PreviewEngine.cpp</a>.</p>
 
 </div>
 </div>
@@ -565,7 +882,7 @@ PreviewEngine &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>operat
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d4/dff/PreviewEngine_8cpp_source.html#l00242">242</a> of file <a class="el" href="../../d4/dff/PreviewEngine_8cpp_source.html">PreviewEngine.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/dff/PreviewEngine_8cpp_source.html#l00357">357</a> of file <a class="el" href="../../d4/dff/PreviewEngine_8cpp_source.html">PreviewEngine.cpp</a>.</p>
 
 </div>
 </div>
@@ -584,7 +901,7 @@ PreviewEngine &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>operat
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d4/dff/PreviewEngine_8cpp_source.html#l00232">232</a> of file <a class="el" href="../../d4/dff/PreviewEngine_8cpp_source.html">PreviewEngine.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/dff/PreviewEngine_8cpp_source.html#l00329">329</a> of file <a class="el" href="../../d4/dff/PreviewEngine_8cpp_source.html">PreviewEngine.cpp</a>.</p>
 
 </div>
 </div>

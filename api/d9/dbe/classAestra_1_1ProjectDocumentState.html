@@ -115,6 +115,7 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:a68aa6b3060ca2e8bbcef9215dc0d56c3" id="r_a68aa6b3060ca2e8bbcef9215dc0d56c3"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a68aa6b3060ca2e8bbcef9215dc0d56c3">adoptCanonical</a> (std::string canonicalPath)</td></tr>
 <tr class="memitem:a688f22392d9a4757cb4e197107d6b67c" id="r_a688f22392d9a4757cb4e197107d6b67c"><td class="memItemLeft" align="right" valign="top">const std::string &amp;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a688f22392d9a4757cb4e197107d6b67c">canonicalPath</a> () const</td></tr>
 <tr class="memitem:a5a0e8aa7f536c732bc0d8841e6030d3a" id="r_a5a0e8aa7f536c732bc0d8841e6030d3a"><td class="memItemLeft" align="right" valign="top">const std::string &amp;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a5a0e8aa7f536c732bc0d8841e6030d3a">autosavePath</a> () const</td></tr>
+<tr class="memitem:a173ff1d7d90a89b1124e2e58a7deb73e" id="r_a173ff1d7d90a89b1124e2e58a7deb73e"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a173ff1d7d90a89b1124e2e58a7deb73e">setAutosavePath</a> (std::string path)</td></tr>
 <tr class="memitem:a9edf37761a862cc75d1abb79788aef2a" id="r_a9edf37761a862cc75d1abb79788aef2a"><td class="memItemLeft" align="right" valign="top">const std::string &amp;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a9edf37761a862cc75d1abb79788aef2a">recoveryPath</a> () const</td></tr>
 <tr class="memitem:a2c6e8c266c02bd6421669a89437f184a" id="r_a2c6e8c266c02bd6421669a89437f184a"><td class="memItemLeft" align="right" valign="top">const std::string &amp;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a2c6e8c266c02bd6421669a89437f184a">snapshotPath</a> () const</td></tr>
 <tr class="memitem:a00745f8e21a0bb6bef36a513bad87ee4" id="r_a00745f8e21a0bb6bef36a513bad87ee4"><td class="memItemLeft" align="right" valign="top">SourceKind&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a00745f8e21a0bb6bef36a513bad87ee4">sourceKind</a> () const</td></tr>
@@ -128,12 +129,17 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:a79b5dbf6255eb184c297d9fd39de26bc" id="r_a79b5dbf6255eb184c297d9fd39de26bc"><td class="memItemLeft" align="right" valign="top">std::string&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a79b5dbf6255eb184c297d9fd39de26bc">statusNote</a> () const</td></tr>
 <tr class="memdesc:a79b5dbf6255eb184c297d9fd39de26bc"><td class="mdescLeft">&#160;</td><td class="mdescRight">A document condition worth stating instead of Saved/Unsaved, or empty.  <br /></td></tr>
 <tr class="memitem:a2c7b1e5bf9c28a597504624a6d66af79" id="r_a2c7b1e5bf9c28a597504624a6d66af79"><td class="memItemLeft" align="right" valign="top">std::string&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a2c7b1e5bf9c28a597504624a6d66af79">windowTitle</a> () const</td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-pub-static-methods" class="groupheader"><a id="pub-static-methods" name="pub-static-methods"></a>
+Static Public Member Functions</h2></td></tr>
+<tr class="memitem:af354e3e1dae6b5c77dd9cf514fce7683" id="r_af354e3e1dae6b5c77dd9cf514fce7683"><td class="memItemLeft" align="right" valign="top">static std::string&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#af354e3e1dae6b5c77dd9cf514fce7683">autosavePathForProject</a> (const std::string &amp;autosavesRoot, const std::string &amp;canonicalPath)</td></tr>
+<tr class="memitem:abad346d0971be41af2b27c25702cde8c" id="r_abad346d0971be41af2b27c25702cde8c"><td class="memItemLeft" align="right" valign="top">static std::string&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#abad346d0971be41af2b27c25702cde8c">autosavePathForUntitled</a> (const std::string &amp;autosavesRoot, const std::string &amp;sessionToken, uint64_t untitledIndex)</td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>Tracks the distinct file identities involved in one editing session. </p>
 <p>The canonical path is the only path targeted by an ordinary Save. Autosave, recovery, and snapshot paths are sources of session state, never implicit canonical documents. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../db/db5/ProjectDocumentState_8h_source.html#l00016">16</a> of file <a class="el" href="../../db/db5/ProjectDocumentState_8h_source.html">ProjectDocumentState.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../db/db5/ProjectDocumentState_8h_source.html#l00020">20</a> of file <a class="el" href="../../db/db5/ProjectDocumentState_8h_source.html">ProjectDocumentState.h</a>.</p>
 </div><a name="doc-enum-members" id="doc-enum-members"></a><h2 id="header-doc-enum-members" class="groupheader">Member Enumeration Documentation</h2>
 <a id="ac21d66fe9aa8d7e6cedbdccf20b13dfc" name="ac21d66fe9aa8d7e6cedbdccf20b13dfc"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#ac21d66fe9aa8d7e6cedbdccf20b13dfc">&#9670;&#160;</a></span>SourceKind</h2>
@@ -155,7 +161,7 @@ Public Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../db/db5/ProjectDocumentState_8h_source.html#l00018">18</a> of file <a class="el" href="../../db/db5/ProjectDocumentState_8h_source.html">ProjectDocumentState.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../db/db5/ProjectDocumentState_8h_source.html#l00022">22</a> of file <a class="el" href="../../db/db5/ProjectDocumentState_8h_source.html">ProjectDocumentState.h</a>.</p>
 
 </div>
 </div>
@@ -183,7 +189,7 @@ Public Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../db/db5/ProjectDocumentState_8h_source.html#l00053">53</a> of file <a class="el" href="../../db/db5/ProjectDocumentState_8h_source.html">ProjectDocumentState.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../db/db5/ProjectDocumentState_8h_source.html#l00057">57</a> of file <a class="el" href="../../db/db5/ProjectDocumentState_8h_source.html">ProjectDocumentState.h</a>.</p>
 
 </div>
 </div>
@@ -210,7 +216,74 @@ Public Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../db/db5/ProjectDocumentState_8h_source.html#l00062">62</a> of file <a class="el" href="../../db/db5/ProjectDocumentState_8h_source.html">ProjectDocumentState.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../db/db5/ProjectDocumentState_8h_source.html#l00066">66</a> of file <a class="el" href="../../db/db5/ProjectDocumentState_8h_source.html">ProjectDocumentState.h</a>.</p>
+
+</div>
+</div>
+<a id="af354e3e1dae6b5c77dd9cf514fce7683" name="af354e3e1dae6b5c77dd9cf514fce7683"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#af354e3e1dae6b5c77dd9cf514fce7683">&#9670;&#160;</a></span>autosavePathForProject()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">std::string Aestra::ProjectDocumentState::autosavePathForProject </td>
+          <td>(</td>
+          <td class="paramtype">const std::string &amp;</td>          <td class="paramname"><span class="paramname"><em>autosavesRoot</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const std::string &amp;</td>          <td class="paramname"><span class="paramname"><em>canonicalPath</em></span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="../../db/db5/ProjectDocumentState_8h_source.html#l00069">69</a> of file <a class="el" href="../../db/db5/ProjectDocumentState_8h_source.html">ProjectDocumentState.h</a>.</p>
+
+</div>
+</div>
+<a id="abad346d0971be41af2b27c25702cde8c" name="abad346d0971be41af2b27c25702cde8c"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#abad346d0971be41af2b27c25702cde8c">&#9670;&#160;</a></span>autosavePathForUntitled()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">std::string Aestra::ProjectDocumentState::autosavePathForUntitled </td>
+          <td>(</td>
+          <td class="paramtype">const std::string &amp;</td>          <td class="paramname"><span class="paramname"><em>autosavesRoot</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const std::string &amp;</td>          <td class="paramname"><span class="paramname"><em>sessionToken</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">uint64_t</td>          <td class="paramname"><span class="paramname"><em>untitledIndex</em></span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="../../db/db5/ProjectDocumentState_8h_source.html#l00100">100</a> of file <a class="el" href="../../db/db5/ProjectDocumentState_8h_source.html">ProjectDocumentState.h</a>.</p>
 
 </div>
 </div>
@@ -237,7 +310,7 @@ Public Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../db/db5/ProjectDocumentState_8h_source.html#l00061">61</a> of file <a class="el" href="../../db/db5/ProjectDocumentState_8h_source.html">ProjectDocumentState.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../db/db5/ProjectDocumentState_8h_source.html#l00065">65</a> of file <a class="el" href="../../db/db5/ProjectDocumentState_8h_source.html">ProjectDocumentState.h</a>.</p>
 
 </div>
 </div>
@@ -266,7 +339,7 @@ Public Member Functions</h2></td></tr>
 
 <p>The project as people name it: the file's stem, or "Untitled". </p>
 
-<p class="definition">Definition at line <a class="el" href="../../db/db5/ProjectDocumentState_8h_source.html#l00073">73</a> of file <a class="el" href="../../db/db5/ProjectDocumentState_8h_source.html">ProjectDocumentState.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../db/db5/ProjectDocumentState_8h_source.html#l00127">127</a> of file <a class="el" href="../../db/db5/ProjectDocumentState_8h_source.html">ProjectDocumentState.h</a>.</p>
 
 </div>
 </div>
@@ -293,7 +366,7 @@ Public Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../db/db5/ProjectDocumentState_8h_source.html#l00068">68</a> of file <a class="el" href="../../db/db5/ProjectDocumentState_8h_source.html">ProjectDocumentState.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../db/db5/ProjectDocumentState_8h_source.html#l00122">122</a> of file <a class="el" href="../../db/db5/ProjectDocumentState_8h_source.html">ProjectDocumentState.h</a>.</p>
 
 </div>
 </div>
@@ -320,7 +393,7 @@ Public Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../db/db5/ProjectDocumentState_8h_source.html#l00069">69</a> of file <a class="el" href="../../db/db5/ProjectDocumentState_8h_source.html">ProjectDocumentState.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../db/db5/ProjectDocumentState_8h_source.html#l00123">123</a> of file <a class="el" href="../../db/db5/ProjectDocumentState_8h_source.html">ProjectDocumentState.h</a>.</p>
 
 </div>
 </div>
@@ -347,7 +420,7 @@ Public Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../db/db5/ProjectDocumentState_8h_source.html#l00070">70</a> of file <a class="el" href="../../db/db5/ProjectDocumentState_8h_source.html">ProjectDocumentState.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../db/db5/ProjectDocumentState_8h_source.html#l00124">124</a> of file <a class="el" href="../../db/db5/ProjectDocumentState_8h_source.html">ProjectDocumentState.h</a>.</p>
 
 </div>
 </div>
@@ -374,7 +447,7 @@ Public Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../db/db5/ProjectDocumentState_8h_source.html#l00029">29</a> of file <a class="el" href="../../db/db5/ProjectDocumentState_8h_source.html">ProjectDocumentState.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../db/db5/ProjectDocumentState_8h_source.html#l00033">33</a> of file <a class="el" href="../../db/db5/ProjectDocumentState_8h_source.html">ProjectDocumentState.h</a>.</p>
 
 </div>
 </div>
@@ -401,7 +474,7 @@ Public Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../db/db5/ProjectDocumentState_8h_source.html#l00066">66</a> of file <a class="el" href="../../db/db5/ProjectDocumentState_8h_source.html">ProjectDocumentState.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../db/db5/ProjectDocumentState_8h_source.html#l00120">120</a> of file <a class="el" href="../../db/db5/ProjectDocumentState_8h_source.html">ProjectDocumentState.h</a>.</p>
 
 </div>
 </div>
@@ -432,7 +505,7 @@ Public Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../db/db5/ProjectDocumentState_8h_source.html#l00037">37</a> of file <a class="el" href="../../db/db5/ProjectDocumentState_8h_source.html">ProjectDocumentState.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../db/db5/ProjectDocumentState_8h_source.html#l00041">41</a> of file <a class="el" href="../../db/db5/ProjectDocumentState_8h_source.html">ProjectDocumentState.h</a>.</p>
 
 </div>
 </div>
@@ -459,7 +532,7 @@ Public Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../db/db5/ProjectDocumentState_8h_source.html#l00063">63</a> of file <a class="el" href="../../db/db5/ProjectDocumentState_8h_source.html">ProjectDocumentState.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../db/db5/ProjectDocumentState_8h_source.html#l00117">117</a> of file <a class="el" href="../../db/db5/ProjectDocumentState_8h_source.html">ProjectDocumentState.h</a>.</p>
 
 </div>
 </div>
@@ -486,7 +559,7 @@ Public Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../db/db5/ProjectDocumentState_8h_source.html#l00067">67</a> of file <a class="el" href="../../db/db5/ProjectDocumentState_8h_source.html">ProjectDocumentState.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../db/db5/ProjectDocumentState_8h_source.html#l00121">121</a> of file <a class="el" href="../../db/db5/ProjectDocumentState_8h_source.html">ProjectDocumentState.h</a>.</p>
 
 </div>
 </div>
@@ -517,7 +590,34 @@ Public Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../db/db5/ProjectDocumentState_8h_source.html#l00045">45</a> of file <a class="el" href="../../db/db5/ProjectDocumentState_8h_source.html">ProjectDocumentState.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../db/db5/ProjectDocumentState_8h_source.html#l00049">49</a> of file <a class="el" href="../../db/db5/ProjectDocumentState_8h_source.html">ProjectDocumentState.h</a>.</p>
+
+</div>
+</div>
+<a id="a173ff1d7d90a89b1124e2e58a7deb73e" name="a173ff1d7d90a89b1124e2e58a7deb73e"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a173ff1d7d90a89b1124e2e58a7deb73e">&#9670;&#160;</a></span>setAutosavePath()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void Aestra::ProjectDocumentState::setAutosavePath </td>
+          <td>(</td>
+          <td class="paramtype">std::string</td>          <td class="paramname"><span class="paramname"><em>path</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="../../db/db5/ProjectDocumentState_8h_source.html#l00067">67</a> of file <a class="el" href="../../db/db5/ProjectDocumentState_8h_source.html">ProjectDocumentState.h</a>.</p>
 
 </div>
 </div>
@@ -544,7 +644,7 @@ Public Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../db/db5/ProjectDocumentState_8h_source.html#l00064">64</a> of file <a class="el" href="../../db/db5/ProjectDocumentState_8h_source.html">ProjectDocumentState.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../db/db5/ProjectDocumentState_8h_source.html#l00118">118</a> of file <a class="el" href="../../db/db5/ProjectDocumentState_8h_source.html">ProjectDocumentState.h</a>.</p>
 
 </div>
 </div>
@@ -571,7 +671,7 @@ Public Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../db/db5/ProjectDocumentState_8h_source.html#l00065">65</a> of file <a class="el" href="../../db/db5/ProjectDocumentState_8h_source.html">ProjectDocumentState.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../db/db5/ProjectDocumentState_8h_source.html#l00119">119</a> of file <a class="el" href="../../db/db5/ProjectDocumentState_8h_source.html">ProjectDocumentState.h</a>.</p>
 
 </div>
 </div>
@@ -598,7 +698,7 @@ Public Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../db/db5/ProjectDocumentState_8h_source.html#l00020">20</a> of file <a class="el" href="../../db/db5/ProjectDocumentState_8h_source.html">ProjectDocumentState.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../db/db5/ProjectDocumentState_8h_source.html#l00024">24</a> of file <a class="el" href="../../db/db5/ProjectDocumentState_8h_source.html">ProjectDocumentState.h</a>.</p>
 
 </div>
 </div>
@@ -627,7 +727,7 @@ Public Member Functions</h2></td></tr>
 
 <p>A document condition worth stating instead of Saved/Unsaved, or empty. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../db/db5/ProjectDocumentState_8h_source.html#l00083">83</a> of file <a class="el" href="../../db/db5/ProjectDocumentState_8h_source.html">ProjectDocumentState.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../db/db5/ProjectDocumentState_8h_source.html#l00137">137</a> of file <a class="el" href="../../db/db5/ProjectDocumentState_8h_source.html">ProjectDocumentState.h</a>.</p>
 
 </div>
 </div>
@@ -654,7 +754,7 @@ Public Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../db/db5/ProjectDocumentState_8h_source.html#l00090">90</a> of file <a class="el" href="../../db/db5/ProjectDocumentState_8h_source.html">ProjectDocumentState.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../db/db5/ProjectDocumentState_8h_source.html#l00144">144</a> of file <a class="el" href="../../db/db5/ProjectDocumentState_8h_source.html">ProjectDocumentState.h</a>.</p>
 
 </div>
 </div>

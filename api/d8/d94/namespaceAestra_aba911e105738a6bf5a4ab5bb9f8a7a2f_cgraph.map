@@ -1,5 +1,5 @@
 <map id="Aestra::drawArsenalStepper" name="Aestra::drawArsenalStepper">
-<area shape="rect" id="Node000001" title="A length control as the locked board draws it: one sunk pill (fully rounded, no outline) with the val..." alt="" coords="5,60,208,88"/>
+<area shape="rect" id="Node000001" title="A length control as the locked board draws it: one sunk well (no outline) with the value in the middl..." alt="" coords="5,60,208,88"/>
 <area shape="rect" id="Node000002" href="$d2/d3f/namespaceAestraUI_1_1Depth.html#a272ad9ba2765c43c47e58862f4635dea" title="A sunk well filled with fill (backgroundPrimary when fill is omitted)." alt="" coords="262,29,418,57"/>
 <area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="207,58,249,55,244,56,209,63"/>
 <area shape="rect" id="Node000003" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#aa89fb8461f9b876452eee397232544bf" title="Draw text centered within a rectangle." alt="" coords="256,81,424,126"/>

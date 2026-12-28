@@ -1,0 +1,14 @@
+<map id="Aestra::Albums::FileLink" name="Aestra::Albums::FileLink">
+<area shape="rect" id="Node000001" title="Any other file linked to a song or the album: a mix export, a stem, a PDF." alt="" coords="233,365,412,393"/>
+<area shape="rect" id="Node000002" href="$de/dec/structAestra_1_1Albums_1_1PathLink.html" title="Where a linked file was when it was linked: relative to the album folder, absolute,..." alt="" coords="116,254,300,282"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="234,290,311,364,306,365,231,295"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="31,99,118,127"/>
+<area shape="poly" id="edge5_Node000001_Node000003" title=" " alt="" coords="63,144,56,175,50,214,52,255,57,273,67,290,101,324,142,347,188,362,236,373,230,373,187,367,140,352,97,328,63,294,53,275,47,256,44,214,51,174,64,139"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="97,136,199,253,194,255,95,141"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="5,5,144,50"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="75,63,77,99,72,99,74,68"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="324,254,398,282"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="354,295,329,367,325,363,349,298"/>
+<area shape="rect" id="Node000006" href="$df/dee/classAestra_1_1JSON.html" title=" " alt="" coords="423,254,526,282"/>
+<area shape="poly" id="edge6_Node000001_Node000006" title=" " alt="" coords="450,291,385,343,347,367,345,362,382,339,445,293"/>
+</map>

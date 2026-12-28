@@ -118,10 +118,11 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:ad57352938b9878bb97e982f91b51521e" id="r_ad57352938b9878bb97e982f91b51521e"><td class="memItemLeft" align="right" valign="top">Hit&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ad57352938b9878bb97e982f91b51521e">hitTest</a> (const <a class="el" href="../../da/d4e/structAestraUI_1_1NUIRect.html">AestraUI::NUIRect</a> &amp;r, const <a class="el" href="../../dd/d25/structAestraUI_1_1NUIPoint.html">AestraUI::NUIPoint</a> &amp;p) const</td></tr>
 <tr class="memitem:a76c055f3900a810139189a6a3f95d176" id="r_a76c055f3900a810139189a6a3f95d176"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a76c055f3900a810139189a6a3f95d176">follow</a> (const std::string &amp;path)</td></tr>
 <tr class="memdesc:a76c055f3900a810139189a6a3f95d176"><td class="mdescLeft">&#160;</td><td class="mdescRight">Refresh the folder listing when the unit's sound changes (a scan only on a new path).  <br /></td></tr>
-<tr class="memitem:ab3bacbbfcd9b0d942ba57b41f9c7d686" id="r_ab3bacbbfcd9b0d942ba57b41f9c7d686"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ab3bacbbfcd9b0d942ba57b41f9c7d686">useList</a> (const std::string &amp;setName, std::vector&lt; std::string &gt; files)</td></tr>
-<tr class="memdesc:ab3bacbbfcd9b0d942ba57b41f9c7d686"><td class="mdescLeft">&#160;</td><td class="mdescRight">Walk <code class="param">files</code> (a sound set) instead of the sound's own folder, until <a class="el" href="#a034224d2fd06496ea9c16e34105e1685" title="Back to the sound&#39;s own folder.">useFolder()</a>.  <br /></td></tr>
+<tr class="memitem:a685e9bc48586b7bc3cf17d3b363c0e8c" id="r_a685e9bc48586b7bc3cf17d3b363c0e8c"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a685e9bc48586b7bc3cf17d3b363c0e8c">useList</a> (const std::string &amp;setName, std::vector&lt; std::string &gt; files, bool kit=false)</td></tr>
+<tr class="memdesc:a685e9bc48586b7bc3cf17d3b363c0e8c"><td class="mdescLeft">&#160;</td><td class="mdescRight">Walk <code class="param">files</code> (a sound set, or with <code class="param">kit</code> a folder of sounds loaded into the unit) instead of the sound's own folder, until <a class="el" href="#a034224d2fd06496ea9c16e34105e1685" title="Back to the sound&#39;s own folder.">useFolder()</a>.  <br /></td></tr>
 <tr class="memitem:a034224d2fd06496ea9c16e34105e1685" id="r_a034224d2fd06496ea9c16e34105e1685"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a034224d2fd06496ea9c16e34105e1685">useFolder</a> ()</td></tr>
 <tr class="memdesc:a034224d2fd06496ea9c16e34105e1685"><td class="mdescLeft">&#160;</td><td class="mdescRight">Back to the sound's own folder.  <br /></td></tr>
+<tr class="memitem:a1ad2478624b5821172ab61733f5cd1c3" id="r_a1ad2478624b5821172ab61733f5cd1c3"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a1ad2478624b5821172ab61733f5cd1c3">isKit</a> () const</td></tr>
 <tr class="memitem:a3575c8f19f2c7b79f7bed4e78d8b649f" id="r_a3575c8f19f2c7b79f7bed4e78d8b649f"><td class="memItemLeft" align="right" valign="top">const std::string &amp;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a3575c8f19f2c7b79f7bed4e78d8b649f">setName</a> () const</td></tr>
 <tr class="memitem:a89d9d5c9cdda0fa9e568ee26d86046b7" id="r_a89d9d5c9cdda0fa9e568ee26d86046b7"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a89d9d5c9cdda0fa9e568ee26d86046b7">isSet</a> () const</td></tr>
 <tr class="memitem:af28e730da64c6e2d57c68659958cb091" id="r_af28e730da64c6e2d57c68659958cb091"><td class="memItemLeft" align="right" valign="top">const std::vector&lt; std::string &gt; &amp;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#af28e730da64c6e2d57c68659958cb091">list</a> () const</td></tr>
@@ -237,7 +238,7 @@ Static Public Attributes</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dd/d42/ArsenalSoundStrip_8h_source.html#l00105">105</a> of file <a class="el" href="../../dd/d42/ArsenalSoundStrip_8h_source.html">ArsenalSoundStrip.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/d42/ArsenalSoundStrip_8h_source.html#l00106">106</a> of file <a class="el" href="../../dd/d42/ArsenalSoundStrip_8h_source.html">ArsenalSoundStrip.h</a>.</p>
 
 </div>
 </div>
@@ -332,7 +333,7 @@ Static Public Attributes</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dd/d42/ArsenalSoundStrip_8h_source.html#l00102">102</a> of file <a class="el" href="../../dd/d42/ArsenalSoundStrip_8h_source.html">ArsenalSoundStrip.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/d42/ArsenalSoundStrip_8h_source.html#l00103">103</a> of file <a class="el" href="../../dd/d42/ArsenalSoundStrip_8h_source.html">ArsenalSoundStrip.h</a>.</p>
 
 </div>
 </div>
@@ -404,6 +405,33 @@ Static Public Attributes</h2></td></tr>
 
 </div>
 </div>
+<a id="a1ad2478624b5821172ab61733f5cd1c3" name="a1ad2478624b5821172ab61733f5cd1c3"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a1ad2478624b5821172ab61733f5cd1c3">&#9670;&#160;</a></span>isKit()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool Aestra::ArsenalSoundStrip::isKit </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="../../dd/d42/ArsenalSoundStrip_8h_source.html#l00099">99</a> of file <a class="el" href="../../dd/d42/ArsenalSoundStrip_8h_source.html">ArsenalSoundStrip.h</a>.</p>
+
+</div>
+</div>
 <a id="a89d9d5c9cdda0fa9e568ee26d86046b7" name="a89d9d5c9cdda0fa9e568ee26d86046b7"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a89d9d5c9cdda0fa9e568ee26d86046b7">&#9670;&#160;</a></span>isSet()</h2>
 
@@ -427,7 +455,7 @@ Static Public Attributes</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dd/d42/ArsenalSoundStrip_8h_source.html#l00100">100</a> of file <a class="el" href="../../dd/d42/ArsenalSoundStrip_8h_source.html">ArsenalSoundStrip.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/d42/ArsenalSoundStrip_8h_source.html#l00101">101</a> of file <a class="el" href="../../dd/d42/ArsenalSoundStrip_8h_source.html">ArsenalSoundStrip.h</a>.</p>
 
 </div>
 </div>
@@ -454,7 +482,7 @@ Static Public Attributes</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dd/d42/ArsenalSoundStrip_8h_source.html#l00101">101</a> of file <a class="el" href="../../dd/d42/ArsenalSoundStrip_8h_source.html">ArsenalSoundStrip.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/d42/ArsenalSoundStrip_8h_source.html#l00102">102</a> of file <a class="el" href="../../dd/d42/ArsenalSoundStrip_8h_source.html">ArsenalSoundStrip.h</a>.</p>
 
 </div>
 </div>
@@ -481,7 +509,7 @@ Static Public Attributes</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dd/d42/ArsenalSoundStrip_8h_source.html#l00103">103</a> of file <a class="el" href="../../dd/d42/ArsenalSoundStrip_8h_source.html">ArsenalSoundStrip.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/d42/ArsenalSoundStrip_8h_source.html#l00104">104</a> of file <a class="el" href="../../dd/d42/ArsenalSoundStrip_8h_source.html">ArsenalSoundStrip.h</a>.</p>
 
 </div>
 </div>
@@ -562,7 +590,7 @@ Static Public Attributes</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dd/d42/ArsenalSoundStrip_8h_source.html#l00099">99</a> of file <a class="el" href="../../dd/d42/ArsenalSoundStrip_8h_source.html">ArsenalSoundStrip.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/d42/ArsenalSoundStrip_8h_source.html#l00100">100</a> of file <a class="el" href="../../dd/d42/ArsenalSoundStrip_8h_source.html">ArsenalSoundStrip.h</a>.</p>
 
 </div>
 </div>
@@ -676,8 +704,8 @@ Static Public Attributes</h2></td></tr>
 
 </div>
 </div>
-<a id="ab3bacbbfcd9b0d942ba57b41f9c7d686" name="ab3bacbbfcd9b0d942ba57b41f9c7d686"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#ab3bacbbfcd9b0d942ba57b41f9c7d686">&#9670;&#160;</a></span>useList()</h2>
+<a id="a685e9bc48586b7bc3cf17d3b363c0e8c" name="a685e9bc48586b7bc3cf17d3b363c0e8c"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a685e9bc48586b7bc3cf17d3b363c0e8c">&#9670;&#160;</a></span>useList()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -693,7 +721,12 @@ Static Public Attributes</h2></td></tr>
         <tr>
           <td class="paramkey"></td>
           <td></td>
-          <td class="paramtype">std::vector&lt; std::string &gt;</td>          <td class="paramname"><span class="paramname"><em>files</em></span>&#160;)</td>
+          <td class="paramtype">std::vector&lt; std::string &gt;</td>          <td class="paramname"><span class="paramname"><em>files</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">bool</td>          <td class="paramname"><span class="paramname"><em>kit</em></span><span class="paramdefsep"> = </span><span class="paramdefval">false</span>&#160;)</td>
         </tr>
       </table>
   </td>
@@ -703,7 +736,7 @@ Static Public Attributes</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p>Walk <code class="param">files</code> (a sound set) instead of the sound's own folder, until <a class="el" href="#a034224d2fd06496ea9c16e34105e1685" title="Back to the sound&#39;s own folder.">useFolder()</a>. </p>
+<p>Walk <code class="param">files</code> (a sound set, or with <code class="param">kit</code> a folder of sounds loaded into the unit) instead of the sound's own folder, until <a class="el" href="#a034224d2fd06496ea9c16e34105e1685" title="Back to the sound&#39;s own folder.">useFolder()</a>. </p>
 
 <p class="definition">Definition at line <a class="el" href="../../dd/d42/ArsenalSoundStrip_8h_source.html#l00096">96</a> of file <a class="el" href="../../dd/d42/ArsenalSoundStrip_8h_source.html">ArsenalSoundStrip.h</a>.</p>
 
@@ -712,7 +745,7 @@ Static Public Attributes</h2></td></tr>
 <div id="dynsection-4-summary" class="dynsummary" style="display:block;">
 </div>
 <div id="dynsection-4-content" class="dyncontent" style="display:none;">
-<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../df/d43/classAestra_1_1ArsenalSoundStrip_ab3bacbbfcd9b0d942ba57b41f9c7d686_cgraph.svg" width="440" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../df/d43/classAestra_1_1ArsenalSoundStrip_a685e9bc48586b7bc3cf17d3b363c0e8c_cgraph.svg" width="440" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
 </div>

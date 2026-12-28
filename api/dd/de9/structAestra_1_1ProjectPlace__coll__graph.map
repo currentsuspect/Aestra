@@ -1,0 +1,13 @@
+<map id="Aestra::ProjectPlace" name="Aestra::ProjectPlace">
+<area shape="rect" id="Node000001" title="A place the dialog lists on its left: Recent, or a folder that holds projects." alt="" coords="130,200,281,228"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="31,99,118,127"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="87,138,100,158,115,174,135,187,159,199,154,200,133,192,112,178,96,161,86,144"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="5,5,144,50"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="75,63,77,99,72,98,74,68"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="141,99,192,127"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="165,140,167,159,171,175,190,200,185,199,166,177,161,160,162,145"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="225,99,263,127"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="235,140,212,201,208,198,231,143"/>
+<area shape="rect" id="Node000006" title=" " alt="" coords="294,99,343,127"/>
+<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="308,139,296,161,280,178,242,202,240,197,277,174,292,157,303,142"/>
+</map>

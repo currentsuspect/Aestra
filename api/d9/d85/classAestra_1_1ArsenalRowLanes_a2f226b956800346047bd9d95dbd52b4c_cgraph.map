@@ -1,11 +1,13 @@
 <map id="Aestra::ArsenalRowLanes::draw" name="Aestra::ArsenalRowLanes::draw">
-<area shape="rect" id="Node000001" title="Carets on every visible row and the lanes under the open ones." alt="" coords="5,109,192,154"/>
-<area shape="rect" id="Node000002" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#a54f60f3fc2af410bce11eee76e28cc36" title="Clear the clip rectangle." alt="" coords="259,5,428,50"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="141,107,239,60,259,54,254,57,241,65,143,111"/>
-<area shape="rect" id="Node000003" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#a8287a2b8a0d43d3eb03d7354121b4a95" title="Draw a line." alt="" coords="259,75,428,119"/>
-<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="191,116,246,110,242,112,193,121"/>
-<area shape="rect" id="Node000004" href="$d4/d49/classAestra_1_1Audio_1_1UnitManager.html#a337860946234910b96f53b802d0c21d0" title="Get a mutable unit by identifier." alt="" coords="243,144,444,189"/>
-<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="192,142,230,149,225,151,192,148"/>
-<area shape="rect" id="Node000005" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#ae644fa1ba9f25586fd7d597ed08d651f" title="Get the unit manager (Arsenal)." alt="" coords="240,213,447,258"/>
-<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="143,152,241,199,259,208,254,207,239,203,141,157"/>
+<area shape="rect" id="Node000001" title="Carets on every visible row and the lanes under the open ones." alt="" coords="5,144,192,189"/>
+<area shape="rect" id="Node000002" href="$d9/d85/classAestra_1_1ArsenalRowLanes.html#a4b99e1532d6d2be602b390923f86dbf3" title="The open&#45;lanes key: a 20 px key after S at the end of the row&#39;s head, centred on the row." alt="" coords="250,5,436,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="124,141,175,100,238,60,254,55,249,58,241,65,178,105,127,145"/>
+<area shape="rect" id="Node000003" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#a54f60f3fc2af410bce11eee76e28cc36" title="Clear the clip rectangle." alt="" coords="259,75,428,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="179,141,250,122,245,126,181,146"/>
+<area shape="rect" id="Node000004" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#a8287a2b8a0d43d3eb03d7354121b4a95" title="Draw a line." alt="" coords="259,144,428,189"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="191,164,246,165,241,167,193,169"/>
+<area shape="rect" id="Node000005" href="$d4/d49/classAestra_1_1Audio_1_1UnitManager.html#a337860946234910b96f53b802d0c21d0" title="Get a mutable unit by identifier." alt="" coords="243,213,444,258"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="180,187,250,208,245,210,180,192"/>
+<area shape="rect" id="Node000006" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#ae644fa1ba9f25586fd7d597ed08d651f" title="Get the unit manager (Arsenal)." alt="" coords="240,283,447,327"/>
+<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="126,187,178,228,241,268,254,276,249,276,238,273,175,232,125,192"/>
 </map>

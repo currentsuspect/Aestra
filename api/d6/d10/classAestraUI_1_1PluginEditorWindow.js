@@ -9,7 +9,7 @@ var classAestraUI_1_1PluginEditorWindow =
     [ "getPluginInstance", "d6/d10/classAestraUI_1_1PluginEditorWindow.html#a7ed3f537382e13f4fcd1380b007ca9fd", null ],
     [ "getPosition", "d6/d10/classAestraUI_1_1PluginEditorWindow.html#a60e44fcfb5d8a9ab7c31f63e97572140", null ],
     [ "isOpen", "d6/d10/classAestraUI_1_1PluginEditorWindow.html#a1146364e73bdb321f7738b7787f35450", null ],
-    [ "open", "d6/d10/classAestraUI_1_1PluginEditorWindow.html#a4885dadf0e32a37fce5112302587ec3b", null ],
+    [ "open", "d6/d10/classAestraUI_1_1PluginEditorWindow.html#a2caa247cbbd0ade7cee535ccb7b6c60c", null ],
     [ "setOnClose", "d6/d10/classAestraUI_1_1PluginEditorWindow.html#ad0fd0cbb44de1e4ea27090ff643935e8", null ],
     [ "setPosition", "d6/d10/classAestraUI_1_1PluginEditorWindow.html#a72155a37cc87c39751d5da09b6812c6c", null ]
 ];

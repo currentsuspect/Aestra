@@ -1,0 +1,6 @@
+<map id="Aestra::Audio::TimeRangeCommand::execute" name="Aestra::Audio::TimeRangeCommand::execute">
+<area shape="rect" id="Node000001" title="Execute the command (first time)." alt="" coords="5,29,196,74"/>
+<area shape="poly" id="edge1_Node000001_Node000001" title=" " alt="" coords="55,28,54,19,61,10,77,5,101,3,126,5,143,14,138,14,125,10,100,8,78,10,64,15,59,21,60,29"/>
+<area shape="rect" id="Node000002" href="$da/d58/classAestra_1_1Audio_1_1TimeRangeCommand.html#aef5a3f8fa2ee17aa93476746db5e5c9b" title="Redo the command (must be explicitly implemented) Implementers should consider: is redo() exactly exe..." alt="" coords="244,29,434,74"/>
+<area shape="poly" id="edge2_Node000001_Node000002" title=" " alt="" coords="196,49,231,51,226,52,196,54"/>
+</map>

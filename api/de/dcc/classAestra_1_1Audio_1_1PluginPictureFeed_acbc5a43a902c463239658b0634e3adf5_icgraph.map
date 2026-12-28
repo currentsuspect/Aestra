@@ -1,0 +1,6 @@
+<map id="Aestra::Audio::PluginPictureFeed::read" name="Aestra::Audio::PluginPictureFeed::read">
+<area shape="rect" id="Node000001" title="Copies the count frames ending just before end. False when they are not (or no longer) held." alt="" coords="195,29,396,74"/>
+<area shape="rect" id="Node000002" href="$d8/d10/namespaceAestraUI_1_1EditorKit.html#acc3398bf640adc2cbe04669a438784c5" title="Mono sum of the newest count frames of one side of the plugin, delay frames back." alt="" coords="5,29,147,74"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="177,52,147,54,147,49,182,51"/>
+<area shape="poly" id="edge2_Node000002_Node000002" title=" " alt="" coords="110,15,98,10,76,8,56,10,43,15,38,21,39,29,34,28,33,19,40,10,54,5,76,3,100,5,115,14"/>
+</map>

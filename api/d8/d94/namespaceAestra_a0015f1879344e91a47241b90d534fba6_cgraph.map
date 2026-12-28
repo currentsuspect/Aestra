@@ -1,0 +1,9 @@
+<map id="Aestra::discoverPlaces" name="Aestra::discoverPlaces">
+<area shape="rect" id="Node000001" title="Where the projects are, found by looking: Recent, the Aestra folder, its subfolders (two levels) that..." alt="" coords="5,57,174,85"/>
+<area shape="rect" id="Node000002" href="$d8/d94/namespaceAestra.html#a9fc9db961ac67cad0ce26a37d34f035f" title="Kept beside a project and part of it, never a row: X.takes and X.history folders, X...." alt="" coords="222,5,397,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="151,54,235,36,230,38,152,59"/>
+<area shape="rect" id="Node000003" href="$d8/d94/namespaceAestra.html#a08fc12dfada54b474eea6aa6909f18b1" title="folder as a person reads it, relative to home where it can be: &quot;Documents › Aestra&quot;." alt="" coords="230,57,388,85"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="174,69,217,71,212,72,175,74"/>
+<area shape="rect" id="Node000004" href="$d8/d94/namespaceAestra.html#a251a91f31641a1eb8c07fa6d42061875" title="Recent project paths that still exist, in the order given; non&#45;existent and empty dropped." alt="" coords="236,109,383,137"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="152,83,235,104,230,106,151,88"/>
+</map>

@@ -1,0 +1,11 @@
+<map id="Aestra::Audio::JournalCodec::Frame" name="Aestra::Audio::JournalCodec::Frame">
+<area shape="rect" id="Node000001" title=" " alt="" coords="15,245,216,289"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="5,99,55,127"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="39,139,55,179,76,219,95,244,90,244,72,222,51,181,38,145"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="78,99,152,127"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="118,141,118,245,113,244,113,144"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="176,99,262,127"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="219,141,211,183,202,203,191,222,164,246,161,242,187,219,198,201,205,181,215,145"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="150,5,288,50"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="221,63,222,100,217,98,218,68"/>
+</map>

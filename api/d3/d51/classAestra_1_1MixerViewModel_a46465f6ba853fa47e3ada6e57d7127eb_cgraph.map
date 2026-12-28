@@ -1,0 +1,14 @@
+<map id="Aestra::MixerViewModel::dropDrags" name="Aestra::MixerViewModel::dropDrags">
+<area shape="rect" id="Node000001" title="Before a redo: a level still under the mouse goes back." alt="" coords="5,62,185,106"/>
+<area shape="rect" id="Node000002" href="$d3/d51/classAestra_1_1MixerViewModel.html#ae3a6f146490a79b0d8e6803999484654" title="the same for a fader: previewFader() is forgotten" alt="" coords="233,27,412,72"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="185,68,220,64,215,66,186,73"/>
+<area shape="rect" id="Node000005" href="$d3/d51/classAestra_1_1MixerViewModel.html#acceb31c282eff809f7587d41c310a3f2" title="Drops the drag: the exact level it began at comes back, and it is not an edit." alt="" coords="233,96,412,141"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="185,95,220,102,214,103,185,100"/>
+<area shape="rect" id="Node000003" href="$d3/d51/classAestra_1_1MixerViewModel.html#ac43c7f0354f795c8fdf0834c1bd3a0ba" title="Get channel by ID." alt="" coords="713,32,893,77"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="399,24,460,12,563,3,608,5,666,12,725,27,720,27,665,17,608,10,563,8,460,17,400,29"/>
+<area shape="rect" id="Node000004" href="$d8/d9b/classAestra_1_1Audio_1_1MixerChannel.html#aaf744d7a2a7d2450252424fb99c080cf" title="Set channel output volume." alt="" coords="460,27,665,72"/>
+<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="412,47,447,49,442,50,413,52"/>
+<area shape="rect" id="Node000006" href="$d3/d51/classAestra_1_1MixerViewModel.html#ab7fba610ec0c2b2f2a44e55e2014f6da" title="One undo step. After previewSendLevel() calls for the same send, that step goes back to before the fi..." alt="" coords="473,96,652,141"/>
+<area shape="poly" id="edge5_Node000005_Node000006" title=" " alt="" coords="412,116,460,118,455,119,413,121"/>
+<area shape="poly" id="edge6_Node000006_Node000003" title=" " alt="" coords="649,93,699,82,704,81,650,98"/>
+</map>

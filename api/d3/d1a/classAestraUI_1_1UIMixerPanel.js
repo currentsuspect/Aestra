@@ -26,7 +26,9 @@ var classAestraUI_1_1UIMixerPanel =
     [ "onAddChannelRequested", "d3/d1a/classAestraUI_1_1UIMixerPanel.html#af755c069a084ab8e0917d38898880bc1", null ],
     [ "onBrowseAllPlugins", "d3/d1a/classAestraUI_1_1UIMixerPanel.html#a3cc7292214f906d0a92389b9d20364ee", null ],
     [ "onCatalogRefresh", "d3/d1a/classAestraUI_1_1UIMixerPanel.html#ad0f673767f5acbcd5cf0baec40dcd746", null ],
+    [ "onDeleteChannelRequested", "d3/d1a/classAestraUI_1_1UIMixerPanel.html#ae5a9f6b71e09a11dad47342b5e936554", null ],
     [ "onInspectorPreferenceChanged", "d3/d1a/classAestraUI_1_1UIMixerPanel.html#a4983d0ade66c0dc3ff46af6934eb00e1", null ],
+    [ "onOpenInsertEditor", "d3/d1a/classAestraUI_1_1UIMixerPanel.html#a9589d4ab0a260e030e429788be67d64c", null ],
     [ "onScanPlugins", "d3/d1a/classAestraUI_1_1UIMixerPanel.html#a3fdc17ed9f7f8bab1aac19c1c3096a3c", null ],
     [ "onViewPreferencesChanged", "d3/d1a/classAestraUI_1_1UIMixerPanel.html#a9c04bdbe25ac8d85df931f452845368d", null ]
 ];

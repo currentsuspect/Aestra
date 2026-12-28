@@ -3,6 +3,7 @@ var dir_4c0f98f8bb3708ee418030e480a45ddc =
     [ "Analysis", "dir_1ba63d2ff85dbaa85241b7c951b5d7cc.html", "dir_1ba63d2ff85dbaa85241b7c951b5d7cc" ],
     [ "Commands", "dir_c76bf9a03c7d6ea926c10f53d1056c8f.html", "dir_c76bf9a03c7d6ea926c10f53d1056c8f" ],
     [ "Core", "dir_db235444803ffc97859c06a0777936bc.html", "dir_db235444803ffc97859c06a0777936bc" ],
+    [ "Denoise", "dir_b02a9d716c0435b947d1fb74e795c3bd.html", "dir_b02a9d716c0435b947d1fb74e795c3bd" ],
     [ "Drivers", "dir_b699d69d727c8585ce3386480b869459.html", "dir_b699d69d727c8585ce3386480b869459" ],
     [ "DSP", "dir_f7f9b73c4e5bed6a39f26c9950dc2718.html", "dir_f7f9b73c4e5bed6a39f26c9950dc2718" ],
     [ "Harmony", "dir_b45911270dbfaace4cc7778cf6b3a46b.html", "dir_b45911270dbfaace4cc7778cf6b3a46b" ],

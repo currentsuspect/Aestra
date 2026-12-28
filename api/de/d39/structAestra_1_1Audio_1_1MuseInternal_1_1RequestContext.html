@@ -101,7 +101,7 @@ $(function(){initNavTree('de/d39/structAestra_1_1Audio_1_1MuseInternal_1_1Reques
 <div id="dynsection-0-summary" class="dynsummary" style="display:block;">
 </div>
 <div id="dynsection-0-content" class="dyncontent" style="display:none;">
-<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../df/d9e/structAestra_1_1Audio_1_1MuseInternal_1_1RequestContext__coll__graph.svg" width="100%" height="545"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
+<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../df/d9e/structAestra_1_1Audio_1_1MuseInternal_1_1RequestContext__coll__graph.svg" width="100%" height="600"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
 <center><span class="legend">[<a target="top" href="../../graph_legend.html">legend</a>]</span></center></div>
 <table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pub-attribs" class="groupheader"><a id="pub-attribs" name="pub-attribs"></a>
@@ -112,12 +112,16 @@ Public Attributes</h2></td></tr>
 <tr class="memitem:a79d97c28a846b1d2160757366026a024" id="r_a79d97c28a846b1d2160757366026a024"><td class="memItemLeft" align="right" valign="top"><a class="el" href="../../de/dca/classAestra_1_1Audio_1_1TrackManager.html">TrackManager</a> *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a79d97c28a846b1d2160757366026a024">trackManager</a> = nullptr</td></tr>
 <tr class="memitem:a66613664d0fdd524619bd057339ecd3e" id="r_a66613664d0fdd524619bd057339ecd3e"><td class="memItemLeft" align="right" valign="top"><a class="el" href="../../d8/d20/classAestra_1_1Audio_1_1AudioEngine.html">AudioEngine</a> *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a66613664d0fdd524619bd057339ecd3e">engine</a> = nullptr</td></tr>
 <tr class="memitem:affa5165845dea31d39ab3eb81d103724" id="r_affa5165845dea31d39ab3eb81d103724"><td class="memItemLeft" align="right" valign="top">const std::optional&lt; <a class="el" href="../../d8/d5a/classJSON.html">JSON</a> &gt; *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#affa5165845dea31d39ab3eb81d103724">projectLoadReport</a> = nullptr</td></tr>
+<tr class="memitem:a6b15a241f7ee9d3a1941bff0d37aa8df" id="r_a6b15a241f7ee9d3a1941bff0d37aa8df"><td class="memItemLeft" align="right" valign="top">const std::function&lt; void(float)&gt; *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a6b15a241f7ee9d3a1941bff0d37aa8df">progressSink</a> = nullptr</td></tr>
+<tr class="memdesc:a6b15a241f7ee9d3a1941bff0d37aa8df"><td class="mdescLeft">&#160;</td><td class="mdescRight">long renders report 0..1 here  <br /></td></tr>
+<tr class="memitem:acdeec51c2f9a0a42ec2970bea9854d2d" id="r_acdeec51c2f9a0a42ec2970bea9854d2d"><td class="memItemLeft" align="right" valign="top">const std::function&lt; bool(const std::string &amp;)&gt; *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#acdeec51c2f9a0a42ec2970bea9854d2d">hasDeferredVerb</a> = nullptr</td></tr>
+<tr class="memdesc:acdeec51c2f9a0a42ec2970bea9854d2d"><td class="mdescLeft">&#160;</td><td class="mdescRight">app-registered async verbs (batch guard)  <br /></td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>Everything a family handler is allowed to see of a request. </p>
 <p>A narrow struct rather than a <a class="el" href="../../da/dfd/classAestra_1_1Audio_1_1MuseService.html" title="Muse&#39;s structured machine interface: one JSON request in, one JSON response out.">MuseService</a>&amp; on purpose: the families have no route to the service's other private state, so that is structural instead of a matter of whoever remembers not to. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d7/d94/MuseServiceInternal_8h_source.html#l00063">63</a> of file <a class="el" href="../../d7/d94/MuseServiceInternal_8h_source.html">MuseServiceInternal.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d7/d94/MuseServiceInternal_8h_source.html#l00064">64</a> of file <a class="el" href="../../d7/d94/MuseServiceInternal_8h_source.html">MuseServiceInternal.h</a>.</p>
 </div><a name="doc-variable-members" id="doc-variable-members"></a><h2 id="header-doc-variable-members" class="groupheader">Member Data Documentation</h2>
 <a id="a66613664d0fdd524619bd057339ecd3e" name="a66613664d0fdd524619bd057339ecd3e"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a66613664d0fdd524619bd057339ecd3e">&#9670;&#160;</a></span>engine</h2>
@@ -131,7 +135,25 @@ Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d7/d94/MuseServiceInternal_8h_source.html#l00068">68</a> of file <a class="el" href="../../d7/d94/MuseServiceInternal_8h_source.html">MuseServiceInternal.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d7/d94/MuseServiceInternal_8h_source.html#l00069">69</a> of file <a class="el" href="../../d7/d94/MuseServiceInternal_8h_source.html">MuseServiceInternal.h</a>.</p>
+
+</div>
+</div>
+<a id="acdeec51c2f9a0a42ec2970bea9854d2d" name="acdeec51c2f9a0a42ec2970bea9854d2d"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#acdeec51c2f9a0a42ec2970bea9854d2d">&#9670;&#160;</a></span>hasDeferredVerb</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">const std::function&lt;bool(const std::string&amp;)&gt;* Aestra::Audio::MuseInternal::RequestContext::hasDeferredVerb = nullptr</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>app-registered async verbs (batch guard) </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d7/d94/MuseServiceInternal_8h_source.html#l00072">72</a> of file <a class="el" href="../../d7/d94/MuseServiceInternal_8h_source.html">MuseServiceInternal.h</a>.</p>
 
 </div>
 </div>
@@ -147,7 +169,25 @@ Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d7/d94/MuseServiceInternal_8h_source.html#l00064">64</a> of file <a class="el" href="../../d7/d94/MuseServiceInternal_8h_source.html">MuseServiceInternal.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d7/d94/MuseServiceInternal_8h_source.html#l00065">65</a> of file <a class="el" href="../../d7/d94/MuseServiceInternal_8h_source.html">MuseServiceInternal.h</a>.</p>
+
+</div>
+</div>
+<a id="a6b15a241f7ee9d3a1941bff0d37aa8df" name="a6b15a241f7ee9d3a1941bff0d37aa8df"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a6b15a241f7ee9d3a1941bff0d37aa8df">&#9670;&#160;</a></span>progressSink</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">const std::function&lt;void(float)&gt;* Aestra::Audio::MuseInternal::RequestContext::progressSink = nullptr</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>long renders report 0..1 here </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d7/d94/MuseServiceInternal_8h_source.html#l00071">71</a> of file <a class="el" href="../../d7/d94/MuseServiceInternal_8h_source.html">MuseServiceInternal.h</a>.</p>
 
 </div>
 </div>
@@ -163,7 +203,7 @@ Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d7/d94/MuseServiceInternal_8h_source.html#l00069">69</a> of file <a class="el" href="../../d7/d94/MuseServiceInternal_8h_source.html">MuseServiceInternal.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d7/d94/MuseServiceInternal_8h_source.html#l00070">70</a> of file <a class="el" href="../../d7/d94/MuseServiceInternal_8h_source.html">MuseServiceInternal.h</a>.</p>
 
 </div>
 </div>
@@ -179,7 +219,7 @@ Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d7/d94/MuseServiceInternal_8h_source.html#l00066">66</a> of file <a class="el" href="../../d7/d94/MuseServiceInternal_8h_source.html">MuseServiceInternal.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d7/d94/MuseServiceInternal_8h_source.html#l00067">67</a> of file <a class="el" href="../../d7/d94/MuseServiceInternal_8h_source.html">MuseServiceInternal.h</a>.</p>
 
 </div>
 </div>
@@ -195,7 +235,7 @@ Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d7/d94/MuseServiceInternal_8h_source.html#l00067">67</a> of file <a class="el" href="../../d7/d94/MuseServiceInternal_8h_source.html">MuseServiceInternal.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d7/d94/MuseServiceInternal_8h_source.html#l00068">68</a> of file <a class="el" href="../../d7/d94/MuseServiceInternal_8h_source.html">MuseServiceInternal.h</a>.</p>
 
 </div>
 </div>
@@ -211,7 +251,7 @@ Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d7/d94/MuseServiceInternal_8h_source.html#l00065">65</a> of file <a class="el" href="../../d7/d94/MuseServiceInternal_8h_source.html">MuseServiceInternal.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d7/d94/MuseServiceInternal_8h_source.html#l00066">66</a> of file <a class="el" href="../../d7/d94/MuseServiceInternal_8h_source.html">MuseServiceInternal.h</a>.</p>
 
 </div>
 </div>

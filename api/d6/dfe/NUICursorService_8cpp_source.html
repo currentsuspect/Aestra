@@ -95,124 +95,161 @@ $(function(){initNavTree('d6/dfe/NUICursorService_8cpp_source.html','../../','')
 <div class="fragment"><div class="line"><a id="l00001" name="l00001"></a><span class="lineno">    1</span><span class="comment">// © 2026 Aestra Studios — All Rights Reserved. Licensed for personal &amp; educational use only.</span></div>
 <div class="line"><a id="l00002" name="l00002"></a><span class="lineno">    2</span><span class="preprocessor">#include &quot;<a class="code" href="../../dc/d15/NUICursorService_8h.html">NUICursorService.h</a>&quot;</span></div>
 <div class="line"><a id="l00003" name="l00003"></a><span class="lineno">    3</span> </div>
-<div class="line"><a id="l00004" name="l00004"></a><span class="lineno">    4</span><span class="keyword">namespace </span>AestraUI {</div>
+<div class="line"><a id="l00004" name="l00004"></a><span class="lineno">    4</span><span class="preprocessor">#include &quot;../../AestraCore/include/AestraLog.h&quot;</span></div>
 <div class="line"><a id="l00005" name="l00005"></a><span class="lineno">    5</span> </div>
-<div class="foldopen" id="foldopen00006" data-start="{" data-end="}">
-<div class="line"><a id="l00006" name="l00006"></a><span class="lineno"><a class="line" href="../../d0/d89/classAestraUI_1_1NUICursorService.html#a755ba488ab7248d607fde0790ed61d54">    6</a></span><span class="keywordtype">bool</span> <a class="code hl_function" href="../../d0/d89/classAestraUI_1_1NUICursorService.html#a755ba488ab7248d607fde0790ed61d54">NUICursorService::beginDragCapture</a>(<a class="code hl_enumeration" href="../../dc/d15/NUICursorService_8h.html#a5a4a7cc03777f041adeac66d57a47fcf">NUICursorRestorePolicy</a> policy, <span class="keywordtype">int</span> grabOriginX, <span class="keywordtype">int</span> grabOriginY) {</div>
-<div class="line"><a id="l00007" name="l00007"></a><span class="lineno">    7</span>    <span class="keywordflow">if</span> (m_inTransition) {</div>
-<div class="line"><a id="l00008" name="l00008"></a><span class="lineno">    8</span>        <span class="comment">// A host callback fired during end/cancel tried to start a new capture</span></div>
-<div class="line"><a id="l00009" name="l00009"></a><span class="lineno">    9</span>        <span class="comment">// before the old one reached idle. Refuse: interleaving hide/show/grab</span></div>
-<div class="line"><a id="l00010" name="l00010"></a><span class="lineno">   10</span>        <span class="comment">// sequences would corrupt both captures&#39; host state.</span></div>
-<div class="line"><a id="l00011" name="l00011"></a><span class="lineno">   11</span>        <span class="keywordflow">return</span> <span class="keyword">false</span>;</div>
-<div class="line"><a id="l00012" name="l00012"></a><span class="lineno">   12</span>    }</div>
-<div class="line"><a id="l00013" name="l00013"></a><span class="lineno">   13</span>    <span class="keywordflow">if</span> (m_captured) {</div>
-<div class="line"><a id="l00014" name="l00014"></a><span class="lineno">   14</span>        <span class="comment">// A begin while captured means a release event was lost (focus churn,</span></div>
-<div class="line"><a id="l00015" name="l00015"></a><span class="lineno">   15</span>        <span class="comment">// popup, teardown). Recover instead of wedging: restore visibility at</span></div>
-<div class="line"><a id="l00016" name="l00016"></a><span class="lineno">   16</span>        <span class="comment">// the platform&#39;s current position, then start the new capture.</span></div>
-<div class="line"><a id="l00017" name="l00017"></a><span class="lineno">   17</span>        <a class="code hl_function" href="../../d0/d89/classAestraUI_1_1NUICursorService.html#a416b1ff3dc3397dad992422f30397cac">cancelDragCapture</a>();</div>
-<div class="line"><a id="l00018" name="l00018"></a><span class="lineno">   18</span>    }</div>
-<div class="line"><a id="l00019" name="l00019"></a><span class="lineno">   19</span>    m_policy = policy;</div>
-<div class="line"><a id="l00020" name="l00020"></a><span class="lineno">   20</span>    m_grabOriginX = grabOriginX;</div>
-<div class="line"><a id="l00021" name="l00021"></a><span class="lineno">   21</span>    m_grabOriginY = grabOriginY;</div>
-<div class="line"><a id="l00022" name="l00022"></a><span class="lineno">   22</span>    m_captured = <span class="keyword">true</span>;</div>
-<div class="line"><a id="l00023" name="l00023"></a><span class="lineno">   23</span> </div>
-<div class="line"><a id="l00024" name="l00024"></a><span class="lineno">   24</span>    m_lastPhysX = grabOriginX;</div>
-<div class="line"><a id="l00025" name="l00025"></a><span class="lineno">   25</span>    m_lastPhysY = grabOriginY;</div>
-<div class="line"><a id="l00026" name="l00026"></a><span class="lineno">   26</span>    m_expectRecenterEvent = <span class="keyword">false</span>;</div>
-<div class="line"><a id="l00027" name="l00027"></a><span class="lineno">   27</span> </div>
-<div class="line"><a id="l00028" name="l00028"></a><span class="lineno">   28</span>    m_host.hostHideCursor();</div>
-<div class="line"><a id="l00029" name="l00029"></a><span class="lineno">   29</span>    <span class="comment">// Confine the pointer for the duration of the capture: on native Wayland a</span></div>
-<div class="line"><a id="l00030" name="l00030"></a><span class="lineno">   30</span>    <span class="comment">// warp is a silent no-op once the (hidden) pointer drifts out of the</span></div>
-<div class="line"><a id="l00031" name="l00031"></a><span class="lineno">   31</span>    <span class="comment">// window and loses focus — the grab keeps the release-warp valid.</span></div>
-<div class="line"><a id="l00032" name="l00032"></a><span class="lineno">   32</span>    m_host.hostSetPointerGrab(<span class="keyword">true</span>);</div>
-<div class="line"><a id="l00033" name="l00033"></a><span class="lineno">   33</span>    <span class="keywordflow">return</span> <span class="keyword">true</span>;</div>
-<div class="line"><a id="l00034" name="l00034"></a><span class="lineno">   34</span>}</div>
+<div class="line"><a id="l00006" name="l00006"></a><span class="lineno">    6</span><span class="preprocessor">#include &lt;cstdlib&gt;</span></div>
+<div class="line"><a id="l00007" name="l00007"></a><span class="lineno">    7</span><span class="preprocessor">#include &lt;string&gt;</span></div>
+<div class="line"><a id="l00008" name="l00008"></a><span class="lineno">    8</span> </div>
+<div class="line"><a id="l00009" name="l00009"></a><span class="lineno">    9</span><span class="keyword">namespace </span>AestraUI {</div>
+<div class="line"><a id="l00010" name="l00010"></a><span class="lineno">   10</span> </div>
+<div class="line"><a id="l00011" name="l00011"></a><span class="lineno">   11</span><span class="keyword">namespace </span>{</div>
+<div class="line"><a id="l00012" name="l00012"></a><span class="lineno">   12</span><span class="comment">// AESTRA_CURSOR_TRACE=1 logs every capture step: what the pointer reported, whether the recenter warp landed, and</span></div>
+<div class="line"><a id="l00013" name="l00013"></a><span class="lineno">   13</span><span class="comment">// where the release warp went. Off by default; for chasing knob-drag cursor behaviour on a given platform.</span></div>
+<div class="line"><a id="l00014" name="l00014"></a><span class="lineno">   14</span><span class="keywordtype">bool</span> cursorTrace() {</div>
+<div class="line"><a id="l00015" name="l00015"></a><span class="lineno">   15</span>    <span class="keyword">static</span> <span class="keyword">const</span> <span class="keywordtype">bool</span> on = [] { <span class="keyword">const</span> <span class="keywordtype">char</span>* v = std::getenv(<span class="stringliteral">&quot;AESTRA_CURSOR_TRACE&quot;</span>); <span class="keywordflow">return</span> v &amp;&amp; v[0] == <span class="charliteral">&#39;1&#39;</span>; }();</div>
+<div class="line"><a id="l00016" name="l00016"></a><span class="lineno">   16</span>    <span class="keywordflow">return</span> on;</div>
+<div class="line"><a id="l00017" name="l00017"></a><span class="lineno">   17</span>}</div>
+<div class="line"><a id="l00018" name="l00018"></a><span class="lineno">   18</span><span class="keywordtype">void</span> trace(<span class="keyword">const</span> std::string&amp; line) {</div>
+<div class="line"><a id="l00019" name="l00019"></a><span class="lineno">   19</span>    <span class="keywordflow">if</span> (cursorTrace()) AESTRA_LOG_INFO(<span class="stringliteral">&quot;[CursorTrace] &quot;</span> + line);</div>
+<div class="line"><a id="l00020" name="l00020"></a><span class="lineno">   20</span>}</div>
+<div class="line"><a id="l00021" name="l00021"></a><span class="lineno">   21</span>} <span class="comment">// namespace</span></div>
+<div class="line"><a id="l00022" name="l00022"></a><span class="lineno">   22</span> </div>
+<div class="line"><a id="l00023" name="l00023"></a><span class="lineno">   23</span><span class="keywordtype">bool</span> cursorTraceEnabled() { <span class="keywordflow">return</span> cursorTrace(); }</div>
+<div class="line"><a id="l00024" name="l00024"></a><span class="lineno">   24</span> </div>
+<div class="foldopen" id="foldopen00025" data-start="{" data-end="}">
+<div class="line"><a id="l00025" name="l00025"></a><span class="lineno"><a class="line" href="../../d0/d89/classAestraUI_1_1NUICursorService.html#a755ba488ab7248d607fde0790ed61d54">   25</a></span><span class="keywordtype">bool</span> <a class="code hl_function" href="../../d0/d89/classAestraUI_1_1NUICursorService.html#a755ba488ab7248d607fde0790ed61d54">NUICursorService::beginDragCapture</a>(<a class="code hl_enumeration" href="../../dc/d15/NUICursorService_8h.html#a5a4a7cc03777f041adeac66d57a47fcf">NUICursorRestorePolicy</a> policy, <span class="keywordtype">int</span> grabOriginX, <span class="keywordtype">int</span> grabOriginY) {</div>
+<div class="line"><a id="l00026" name="l00026"></a><span class="lineno">   26</span>    <span class="keywordflow">if</span> (m_inTransition) {</div>
+<div class="line"><a id="l00027" name="l00027"></a><span class="lineno">   27</span>        <span class="comment">// A host callback fired during end/cancel tried to start a new capture</span></div>
+<div class="line"><a id="l00028" name="l00028"></a><span class="lineno">   28</span>        <span class="comment">// before the old one reached idle. Refuse: interleaving hide/show/grab</span></div>
+<div class="line"><a id="l00029" name="l00029"></a><span class="lineno">   29</span>        <span class="comment">// sequences would corrupt both captures&#39; host state.</span></div>
+<div class="line"><a id="l00030" name="l00030"></a><span class="lineno">   30</span>        <span class="keywordflow">return</span> <span class="keyword">false</span>;</div>
+<div class="line"><a id="l00031" name="l00031"></a><span class="lineno">   31</span>    }</div>
+<div class="line"><a id="l00032" name="l00032"></a><span class="lineno">   32</span>    <span class="keywordflow">if</span> (m_captured) {</div>
+<div class="line"><a id="l00033" name="l00033"></a><span class="lineno">   33</span>        <span class="comment">// A begin while captured means a release event was lost (focus churn,</span></div>
+<div class="line"><a id="l00034" name="l00034"></a><span class="lineno">   34</span>        <span class="comment">// popup, teardown). Recover instead of wedging: restore visibility at</span></div>
+<div class="line"><a id="l00035" name="l00035"></a><span class="lineno">   35</span>        <span class="comment">// the platform&#39;s current position, then start the new capture.</span></div>
+<div class="line"><a id="l00036" name="l00036"></a><span class="lineno">   36</span>        <a class="code hl_function" href="../../d0/d89/classAestraUI_1_1NUICursorService.html#a416b1ff3dc3397dad992422f30397cac">cancelDragCapture</a>();</div>
+<div class="line"><a id="l00037" name="l00037"></a><span class="lineno">   37</span>    }</div>
+<div class="line"><a id="l00038" name="l00038"></a><span class="lineno">   38</span>    m_policy = policy;</div>
+<div class="line"><a id="l00039" name="l00039"></a><span class="lineno">   39</span>    m_grabOriginX = grabOriginX;</div>
+<div class="line"><a id="l00040" name="l00040"></a><span class="lineno">   40</span>    m_grabOriginY = grabOriginY;</div>
+<div class="line"><a id="l00041" name="l00041"></a><span class="lineno">   41</span>    trace(<span class="stringliteral">&quot;begin anchor=&quot;</span> + std::to_string(grabOriginX) + <span class="stringliteral">&quot;,&quot;</span> + std::to_string(grabOriginY) +</div>
+<div class="line"><a id="l00042" name="l00042"></a><span class="lineno">   42</span>          <span class="stringliteral">&quot; policy=&quot;</span> + std::to_string(<span class="keyword">static_cast&lt;</span><span class="keywordtype">int</span><span class="keyword">&gt;</span>(policy)));</div>
+<div class="line"><a id="l00043" name="l00043"></a><span class="lineno">   43</span>    m_captured = <span class="keyword">true</span>;</div>
+<div class="line"><a id="l00044" name="l00044"></a><span class="lineno">   44</span> </div>
+<div class="line"><a id="l00045" name="l00045"></a><span class="lineno">   45</span>    m_lastPhysX = grabOriginX;</div>
+<div class="line"><a id="l00046" name="l00046"></a><span class="lineno">   46</span>    m_lastPhysY = grabOriginY;</div>
+<div class="line"><a id="l00047" name="l00047"></a><span class="lineno">   47</span>    m_expectRecenterEvent = <span class="keyword">false</span>;</div>
+<div class="line"><a id="l00048" name="l00048"></a><span class="lineno">   48</span> </div>
+<div class="line"><a id="l00049" name="l00049"></a><span class="lineno">   49</span>    m_host.hostHideCursor();</div>
+<div class="line"><a id="l00050" name="l00050"></a><span class="lineno">   50</span>    <span class="comment">// Confine the pointer for the duration of the capture: on native Wayland a</span></div>
+<div class="line"><a id="l00051" name="l00051"></a><span class="lineno">   51</span>    <span class="comment">// warp is a silent no-op once the (hidden) pointer drifts out of the</span></div>
+<div class="line"><a id="l00052" name="l00052"></a><span class="lineno">   52</span>    <span class="comment">// window and loses focus — the grab keeps the release-warp valid.</span></div>
+<div class="line"><a id="l00053" name="l00053"></a><span class="lineno">   53</span>    m_host.hostSetPointerGrab(<span class="keyword">true</span>);</div>
+<div class="line"><a id="l00054" name="l00054"></a><span class="lineno">   54</span>    <span class="keywordflow">return</span> <span class="keyword">true</span>;</div>
+<div class="line"><a id="l00055" name="l00055"></a><span class="lineno">   55</span>}</div>
 </div>
-<div class="line"><a id="l00035" name="l00035"></a><span class="lineno">   35</span> </div>
-<div class="foldopen" id="foldopen00036" data-start="{" data-end="}">
-<div class="line"><a id="l00036" name="l00036"></a><span class="lineno"><a class="line" href="../../d0/d89/classAestraUI_1_1NUICursorService.html#a962d793e59962582ec3e684a8dd18cf4">   36</a></span><span class="keywordtype">void</span> <a class="code hl_function" href="../../d0/d89/classAestraUI_1_1NUICursorService.html#a962d793e59962582ec3e684a8dd18cf4">NUICursorService::endDragCapture</a>(<span class="keywordtype">int</span> restoreX, <span class="keywordtype">int</span> restoreY) {</div>
-<div class="line"><a id="l00037" name="l00037"></a><span class="lineno">   37</span>    <span class="keywordflow">if</span> (!m_captured) {</div>
-<div class="line"><a id="l00038" name="l00038"></a><span class="lineno">   38</span>        <span class="keywordflow">return</span>;</div>
-<div class="line"><a id="l00039" name="l00039"></a><span class="lineno">   39</span>    }</div>
-<div class="line"><a id="l00040" name="l00040"></a><span class="lineno">   40</span>    m_captured = <span class="keyword">false</span>;</div>
-<div class="line"><a id="l00041" name="l00041"></a><span class="lineno">   41</span>    m_inTransition = <span class="keyword">true</span>;</div>
-<div class="line"><a id="l00042" name="l00042"></a><span class="lineno">   42</span> </div>
-<div class="line"><a id="l00043" name="l00043"></a><span class="lineno">   43</span>    <span class="keyword">const</span> <span class="keywordtype">int</span> x = (m_policy == <a class="code hl_enumvalue" href="../../dc/d15/NUICursorService_8h.html#a5a4a7cc03777f041adeac66d57a47fcfaa5429e3e0623005bda450c8b6e5b3c61">NUICursorRestorePolicy::GrabOrigin</a>) ? m_grabOriginX : restoreX;</div>
-<div class="line"><a id="l00044" name="l00044"></a><span class="lineno">   44</span>    <span class="keyword">const</span> <span class="keywordtype">int</span> y = (m_policy == <a class="code hl_enumvalue" href="../../dc/d15/NUICursorService_8h.html#a5a4a7cc03777f041adeac66d57a47fcfaa5429e3e0623005bda450c8b6e5b3c61">NUICursorRestorePolicy::GrabOrigin</a>) ? m_grabOriginY : restoreY;</div>
-<div class="line"><a id="l00045" name="l00045"></a><span class="lineno">   45</span> </div>
-<div class="line"><a id="l00046" name="l00046"></a><span class="lineno">   46</span>    <span class="comment">// Order matters: warp while still hidden so the cursor never renders a</span></div>
-<div class="line"><a id="l00047" name="l00047"></a><span class="lineno">   47</span>    <span class="comment">// frame at the drifted pre-warp position, then unhide, then release the</span></div>
-<div class="line"><a id="l00048" name="l00048"></a><span class="lineno">   48</span>    <span class="comment">// grab (releasing first would let the warp race the un-confinement).</span></div>
-<div class="line"><a id="l00049" name="l00049"></a><span class="lineno">   49</span>    m_host.hostWarpCursor(x, y);</div>
-<div class="line"><a id="l00050" name="l00050"></a><span class="lineno">   50</span>    m_host.hostShowCursor();</div>
-<div class="line"><a id="l00051" name="l00051"></a><span class="lineno">   51</span>    m_host.hostSetPointerGrab(<span class="keyword">false</span>);</div>
-<div class="line"><a id="l00052" name="l00052"></a><span class="lineno">   52</span>    m_inTransition = <span class="keyword">false</span>;</div>
-<div class="line"><a id="l00053" name="l00053"></a><span class="lineno">   53</span>}</div>
+<div class="line"><a id="l00056" name="l00056"></a><span class="lineno">   56</span> </div>
+<div class="foldopen" id="foldopen00057" data-start="{" data-end="}">
+<div class="line"><a id="l00057" name="l00057"></a><span class="lineno"><a class="line" href="../../d0/d89/classAestraUI_1_1NUICursorService.html#a962d793e59962582ec3e684a8dd18cf4">   57</a></span><span class="keywordtype">void</span> <a class="code hl_function" href="../../d0/d89/classAestraUI_1_1NUICursorService.html#a962d793e59962582ec3e684a8dd18cf4">NUICursorService::endDragCapture</a>(<span class="keywordtype">int</span> restoreX, <span class="keywordtype">int</span> restoreY) {</div>
+<div class="line"><a id="l00058" name="l00058"></a><span class="lineno">   58</span>    <span class="keywordflow">if</span> (!m_captured) {</div>
+<div class="line"><a id="l00059" name="l00059"></a><span class="lineno">   59</span>        <span class="keywordflow">return</span>;</div>
+<div class="line"><a id="l00060" name="l00060"></a><span class="lineno">   60</span>    }</div>
+<div class="line"><a id="l00061" name="l00061"></a><span class="lineno">   61</span>    m_captured = <span class="keyword">false</span>;</div>
+<div class="line"><a id="l00062" name="l00062"></a><span class="lineno">   62</span>    m_inTransition = <span class="keyword">true</span>;</div>
+<div class="line"><a id="l00063" name="l00063"></a><span class="lineno">   63</span> </div>
+<div class="line"><a id="l00064" name="l00064"></a><span class="lineno">   64</span>    <span class="keyword">const</span> <span class="keywordtype">int</span> x = (m_policy == <a class="code hl_enumvalue" href="../../dc/d15/NUICursorService_8h.html#a5a4a7cc03777f041adeac66d57a47fcfaa5429e3e0623005bda450c8b6e5b3c61">NUICursorRestorePolicy::GrabOrigin</a>) ? m_grabOriginX : restoreX;</div>
+<div class="line"><a id="l00065" name="l00065"></a><span class="lineno">   65</span>    <span class="keyword">const</span> <span class="keywordtype">int</span> y = (m_policy == <a class="code hl_enumvalue" href="../../dc/d15/NUICursorService_8h.html#a5a4a7cc03777f041adeac66d57a47fcfaa5429e3e0623005bda450c8b6e5b3c61">NUICursorRestorePolicy::GrabOrigin</a>) ? m_grabOriginY : restoreY;</div>
+<div class="line"><a id="l00066" name="l00066"></a><span class="lineno">   66</span> </div>
+<div class="line"><a id="l00067" name="l00067"></a><span class="lineno">   67</span>    <span class="comment">// Order matters: warp while still hidden so the cursor never renders a</span></div>
+<div class="line"><a id="l00068" name="l00068"></a><span class="lineno">   68</span>    <span class="comment">// frame at the drifted pre-warp position, then unhide, then release the</span></div>
+<div class="line"><a id="l00069" name="l00069"></a><span class="lineno">   69</span>    <span class="comment">// grab (releasing first would let the warp race the un-confinement).</span></div>
+<div class="line"><a id="l00070" name="l00070"></a><span class="lineno">   70</span>    trace(<span class="stringliteral">&quot;end warp-to=&quot;</span> + std::to_string(x) + <span class="stringliteral">&quot;,&quot;</span> + std::to_string(y) + <span class="stringliteral">&quot; last-phys=&quot;</span> + std::to_string(m_lastPhysX) +</div>
+<div class="line"><a id="l00071" name="l00071"></a><span class="lineno">   71</span>          <span class="stringliteral">&quot;,&quot;</span> + std::to_string(m_lastPhysY));</div>
+<div class="line"><a id="l00072" name="l00072"></a><span class="lineno">   72</span>    m_host.hostWarpCursor(x, y);</div>
+<div class="line"><a id="l00073" name="l00073"></a><span class="lineno">   73</span>    m_host.hostShowCursor();</div>
+<div class="line"><a id="l00074" name="l00074"></a><span class="lineno">   74</span>    m_host.hostSetPointerGrab(<span class="keyword">false</span>);</div>
+<div class="line"><a id="l00075" name="l00075"></a><span class="lineno">   75</span>    m_inTransition = <span class="keyword">false</span>;</div>
+<div class="line"><a id="l00076" name="l00076"></a><span class="lineno">   76</span>}</div>
 </div>
-<div class="line"><a id="l00054" name="l00054"></a><span class="lineno">   54</span> </div>
-<div class="foldopen" id="foldopen00055" data-start="{" data-end="}">
-<div class="line"><a id="l00055" name="l00055"></a><span class="lineno"><a class="line" href="../../d0/d89/classAestraUI_1_1NUICursorService.html#a416b1ff3dc3397dad992422f30397cac">   55</a></span><span class="keywordtype">void</span> <a class="code hl_function" href="../../d0/d89/classAestraUI_1_1NUICursorService.html#a416b1ff3dc3397dad992422f30397cac">NUICursorService::cancelDragCapture</a>() {</div>
-<div class="line"><a id="l00056" name="l00056"></a><span class="lineno">   56</span>    <span class="keywordflow">if</span> (!m_captured) {</div>
-<div class="line"><a id="l00057" name="l00057"></a><span class="lineno">   57</span>        <span class="keywordflow">return</span>;</div>
-<div class="line"><a id="l00058" name="l00058"></a><span class="lineno">   58</span>    }</div>
-<div class="line"><a id="l00059" name="l00059"></a><span class="lineno">   59</span>    m_captured = <span class="keyword">false</span>;</div>
-<div class="line"><a id="l00060" name="l00060"></a><span class="lineno">   60</span>    m_inTransition = <span class="keyword">true</span>;</div>
-<div class="line"><a id="l00061" name="l00061"></a><span class="lineno">   61</span>    <span class="comment">// No warp: a cancel means the warp target may no longer be valid (focus</span></div>
-<div class="line"><a id="l00062" name="l00062"></a><span class="lineno">   62</span>    <span class="comment">// gone, window hidden). Just make the cursor visible wherever it is.</span></div>
-<div class="line"><a id="l00063" name="l00063"></a><span class="lineno">   63</span>    m_host.hostShowCursor();</div>
-<div class="line"><a id="l00064" name="l00064"></a><span class="lineno">   64</span>    m_host.hostSetPointerGrab(<span class="keyword">false</span>);</div>
-<div class="line"><a id="l00065" name="l00065"></a><span class="lineno">   65</span>    m_inTransition = <span class="keyword">false</span>;</div>
-<div class="line"><a id="l00066" name="l00066"></a><span class="lineno">   66</span>}</div>
+<div class="line"><a id="l00077" name="l00077"></a><span class="lineno">   77</span> </div>
+<div class="foldopen" id="foldopen00078" data-start="{" data-end="}">
+<div class="line"><a id="l00078" name="l00078"></a><span class="lineno"><a class="line" href="../../d0/d89/classAestraUI_1_1NUICursorService.html#a416b1ff3dc3397dad992422f30397cac">   78</a></span><span class="keywordtype">void</span> <a class="code hl_function" href="../../d0/d89/classAestraUI_1_1NUICursorService.html#a416b1ff3dc3397dad992422f30397cac">NUICursorService::cancelDragCapture</a>() {</div>
+<div class="line"><a id="l00079" name="l00079"></a><span class="lineno">   79</span>    <span class="keywordflow">if</span> (!m_captured) {</div>
+<div class="line"><a id="l00080" name="l00080"></a><span class="lineno">   80</span>        <span class="keywordflow">return</span>;</div>
+<div class="line"><a id="l00081" name="l00081"></a><span class="lineno">   81</span>    }</div>
+<div class="line"><a id="l00082" name="l00082"></a><span class="lineno">   82</span>    m_captured = <span class="keyword">false</span>;</div>
+<div class="line"><a id="l00083" name="l00083"></a><span class="lineno">   83</span>    m_inTransition = <span class="keyword">true</span>;</div>
+<div class="line"><a id="l00084" name="l00084"></a><span class="lineno">   84</span>    <span class="comment">// No warp: a cancel means the warp target may no longer be valid (focus</span></div>
+<div class="line"><a id="l00085" name="l00085"></a><span class="lineno">   85</span>    <span class="comment">// gone, window hidden). Just make the cursor visible wherever it is.</span></div>
+<div class="line"><a id="l00086" name="l00086"></a><span class="lineno">   86</span>    m_host.hostShowCursor();</div>
+<div class="line"><a id="l00087" name="l00087"></a><span class="lineno">   87</span>    m_host.hostSetPointerGrab(<span class="keyword">false</span>);</div>
+<div class="line"><a id="l00088" name="l00088"></a><span class="lineno">   88</span>    m_inTransition = <span class="keyword">false</span>;</div>
+<div class="line"><a id="l00089" name="l00089"></a><span class="lineno">   89</span>}</div>
 </div>
-<div class="line"><a id="l00067" name="l00067"></a><span class="lineno">   67</span> </div>
-<div class="foldopen" id="foldopen00068" data-start="{" data-end="}">
-<div class="line"><a id="l00068" name="l00068"></a><span class="lineno"><a class="line" href="../../d0/d89/classAestraUI_1_1NUICursorService.html#a8eed5c414b698d4c5ad042d938951aa5">   68</a></span><a class="code hl_struct" href="../../d9/de7/structAestraUI_1_1NUICursorService_1_1Delta.html">NUICursorService::Delta</a> <a class="code hl_function" href="../../d0/d89/classAestraUI_1_1NUICursorService.html#a8eed5c414b698d4c5ad042d938951aa5">NUICursorService::feedPhysicalMotion</a>(<span class="keywordtype">int</span> physX, <span class="keywordtype">int</span> physY) {</div>
-<div class="line"><a id="l00069" name="l00069"></a><span class="lineno">   69</span>    <span class="keywordflow">if</span> (!m_captured) {</div>
-<div class="line"><a id="l00070" name="l00070"></a><span class="lineno">   70</span>        <span class="keywordflow">return</span> {};</div>
-<div class="line"><a id="l00071" name="l00071"></a><span class="lineno">   71</span>    }</div>
-<div class="line"><a id="l00072" name="l00072"></a><span class="lineno">   72</span>    <span class="comment">// Suppress the synthetic motion produced by our own recenter warp: it lands</span></div>
-<div class="line"><a id="l00073" name="l00073"></a><span class="lineno">   73</span>    <span class="comment">// on the anchor and must not be reported as drag motion.</span></div>
-<div class="line"><a id="l00074" name="l00074"></a><span class="lineno">   74</span>    <span class="keywordflow">if</span> (m_expectRecenterEvent &amp;&amp; physX == m_grabOriginX &amp;&amp; physY == m_grabOriginY) {</div>
-<div class="line"><a id="l00075" name="l00075"></a><span class="lineno">   75</span>        m_expectRecenterEvent = <span class="keyword">false</span>;</div>
-<div class="line"><a id="l00076" name="l00076"></a><span class="lineno">   76</span>        m_lastPhysX = m_grabOriginX;</div>
-<div class="line"><a id="l00077" name="l00077"></a><span class="lineno">   77</span>        m_lastPhysY = m_grabOriginY;</div>
-<div class="line"><a id="l00078" name="l00078"></a><span class="lineno">   78</span>        <span class="keywordflow">return</span> {};</div>
-<div class="line"><a id="l00079" name="l00079"></a><span class="lineno">   79</span>    }</div>
-<div class="line"><a id="l00080" name="l00080"></a><span class="lineno">   80</span> </div>
-<div class="line"><a id="l00081" name="l00081"></a><span class="lineno">   81</span>    <span class="keyword">const</span> <a class="code hl_struct" href="../../d9/de7/structAestraUI_1_1NUICursorService_1_1Delta.html">Delta</a> d{physX - m_lastPhysX, physY - m_lastPhysY};</div>
-<div class="line"><a id="l00082" name="l00082"></a><span class="lineno">   82</span>    <span class="keywordflow">if</span> (d.dx == 0 &amp;&amp; d.dy == 0) {</div>
-<div class="line"><a id="l00083" name="l00083"></a><span class="lineno">   83</span>        <span class="keywordflow">return</span> d; <span class="comment">// no motion, no recenter (avoids warp spam while idle)</span></div>
-<div class="line"><a id="l00084" name="l00084"></a><span class="lineno">   84</span>    }</div>
-<div class="line"><a id="l00085" name="l00085"></a><span class="lineno">   85</span> </div>
-<div class="line"><a id="l00086" name="l00086"></a><span class="lineno">   86</span>    <span class="comment">// Recenter to the anchor so the pointer can never drift to the window edge. Where the next reading is measured from</span></div>
-<div class="line"><a id="l00087" name="l00087"></a><span class="lineno">   87</span>    <span class="comment">// depends on whether the warp is known to have landed:</span></div>
-<div class="line"><a id="l00088" name="l00088"></a><span class="lineno">   88</span>    <span class="comment">// - Confirmed (Win32): the pointer is at the anchor now, so the anchor is the reference. The warp&#39;s echo reports</span></div>
-<div class="line"><a id="l00089" name="l00089"></a><span class="lineno">   89</span>    <span class="comment">//   wherever the pointer is when it is retrieved, the anchor plus any motion since, and that motion is real.</span></div>
-<div class="line"><a id="l00090" name="l00090"></a><span class="lineno">   90</span>    <span class="comment">// - Not known (SDL): THIS reading is the reference until the echo arrives on the anchor (above). A platform that</span></div>
-<div class="line"><a id="l00091" name="l00091"></a><span class="lineno">   91</span>    <span class="comment">//   ignores the warp (native Wayland without a pointer lock) keeps the pointer moving, and measuring from the</span></div>
-<div class="line"><a id="l00092" name="l00092"></a><span class="lineno">   92</span>    <span class="comment">//   anchor made every reading report the whole distance from it, so the value ran away from the hand.</span></div>
-<div class="line"><a id="l00093" name="l00093"></a><span class="lineno">   93</span>    <span class="keywordflow">if</span> (m_host.hostWarpCursor(m_grabOriginX, m_grabOriginY)) {</div>
-<div class="line"><a id="l00094" name="l00094"></a><span class="lineno">   94</span>        m_lastPhysX = m_grabOriginX;</div>
-<div class="line"><a id="l00095" name="l00095"></a><span class="lineno">   95</span>        m_lastPhysY = m_grabOriginY;</div>
-<div class="line"><a id="l00096" name="l00096"></a><span class="lineno">   96</span>        m_expectRecenterEvent = <span class="keyword">false</span>;</div>
-<div class="line"><a id="l00097" name="l00097"></a><span class="lineno">   97</span>    } <span class="keywordflow">else</span> {</div>
-<div class="line"><a id="l00098" name="l00098"></a><span class="lineno">   98</span>        m_lastPhysX = physX;</div>
-<div class="line"><a id="l00099" name="l00099"></a><span class="lineno">   99</span>        m_lastPhysY = physY;</div>
-<div class="line"><a id="l00100" name="l00100"></a><span class="lineno">  100</span>        m_expectRecenterEvent = <span class="keyword">true</span>;</div>
-<div class="line"><a id="l00101" name="l00101"></a><span class="lineno">  101</span>    }</div>
-<div class="line"><a id="l00102" name="l00102"></a><span class="lineno">  102</span>    <span class="keywordflow">return</span> d;</div>
-<div class="line"><a id="l00103" name="l00103"></a><span class="lineno">  103</span>}</div>
+<div class="line"><a id="l00090" name="l00090"></a><span class="lineno">   90</span> </div>
+<div class="foldopen" id="foldopen00091" data-start="{" data-end="}">
+<div class="line"><a id="l00091" name="l00091"></a><span class="lineno"><a class="line" href="../../d0/d89/classAestraUI_1_1NUICursorService.html#a8c1cb6ec294a3b1f1d644a64acd88720">   91</a></span><a class="code hl_struct" href="../../d9/de7/structAestraUI_1_1NUICursorService_1_1Delta.html">NUICursorService::Delta</a> <a class="code hl_function" href="../../d0/d89/classAestraUI_1_1NUICursorService.html#a8c1cb6ec294a3b1f1d644a64acd88720">NUICursorService::feedRelativeMotion</a>(<span class="keywordtype">int</span> dx, <span class="keywordtype">int</span> dy) {</div>
+<div class="line"><a id="l00092" name="l00092"></a><span class="lineno">   92</span>    <span class="keywordflow">if</span> (!m_captured) {</div>
+<div class="line"><a id="l00093" name="l00093"></a><span class="lineno">   93</span>        <span class="keywordflow">return</span> {};</div>
+<div class="line"><a id="l00094" name="l00094"></a><span class="lineno">   94</span>    }</div>
+<div class="line"><a id="l00095" name="l00095"></a><span class="lineno">   95</span>    m_expectRecenterEvent = <span class="keyword">false</span>;  <span class="comment">// a relative platform never warps: no echo is coming</span></div>
+<div class="line"><a id="l00096" name="l00096"></a><span class="lineno">   96</span>    <span class="keywordflow">return</span> {dx, dy};</div>
+<div class="line"><a id="l00097" name="l00097"></a><span class="lineno">   97</span>}</div>
 </div>
-<div class="line"><a id="l00104" name="l00104"></a><span class="lineno">  104</span> </div>
-<div class="line"><a id="l00105" name="l00105"></a><span class="lineno">  105</span>} <span class="comment">// namespace AestraUI</span></div>
+<div class="line"><a id="l00098" name="l00098"></a><span class="lineno">   98</span> </div>
+<div class="foldopen" id="foldopen00099" data-start="{" data-end="}">
+<div class="line"><a id="l00099" name="l00099"></a><span class="lineno"><a class="line" href="../../d0/d89/classAestraUI_1_1NUICursorService.html#a8eed5c414b698d4c5ad042d938951aa5">   99</a></span><a class="code hl_struct" href="../../d9/de7/structAestraUI_1_1NUICursorService_1_1Delta.html">NUICursorService::Delta</a> <a class="code hl_function" href="../../d0/d89/classAestraUI_1_1NUICursorService.html#a8eed5c414b698d4c5ad042d938951aa5">NUICursorService::feedPhysicalMotion</a>(<span class="keywordtype">int</span> physX, <span class="keywordtype">int</span> physY) {</div>
+<div class="line"><a id="l00100" name="l00100"></a><span class="lineno">  100</span>    <span class="keywordflow">if</span> (!m_captured) {</div>
+<div class="line"><a id="l00101" name="l00101"></a><span class="lineno">  101</span>        <span class="keywordflow">return</span> {};</div>
+<div class="line"><a id="l00102" name="l00102"></a><span class="lineno">  102</span>    }</div>
+<div class="line"><a id="l00103" name="l00103"></a><span class="lineno">  103</span>    <span class="comment">// Suppress the synthetic motion produced by our own recenter warp: it lands</span></div>
+<div class="line"><a id="l00104" name="l00104"></a><span class="lineno">  104</span>    <span class="comment">// on the anchor and must not be reported as drag motion.</span></div>
+<div class="line"><a id="l00105" name="l00105"></a><span class="lineno">  105</span>    <span class="keywordflow">if</span> (m_expectRecenterEvent &amp;&amp; physX == m_grabOriginX &amp;&amp; physY == m_grabOriginY) {</div>
+<div class="line"><a id="l00106" name="l00106"></a><span class="lineno">  106</span>        trace(<span class="stringliteral">&quot;echo of recenter at anchor (suppressed)&quot;</span>);</div>
+<div class="line"><a id="l00107" name="l00107"></a><span class="lineno">  107</span>        m_expectRecenterEvent = <span class="keyword">false</span>;</div>
+<div class="line"><a id="l00108" name="l00108"></a><span class="lineno">  108</span>        m_lastPhysX = m_grabOriginX;</div>
+<div class="line"><a id="l00109" name="l00109"></a><span class="lineno">  109</span>        m_lastPhysY = m_grabOriginY;</div>
+<div class="line"><a id="l00110" name="l00110"></a><span class="lineno">  110</span>        <span class="keywordflow">return</span> {};</div>
+<div class="line"><a id="l00111" name="l00111"></a><span class="lineno">  111</span>    }</div>
+<div class="line"><a id="l00112" name="l00112"></a><span class="lineno">  112</span> </div>
+<div class="line"><a id="l00113" name="l00113"></a><span class="lineno">  113</span>    <span class="keyword">const</span> <a class="code hl_struct" href="../../d9/de7/structAestraUI_1_1NUICursorService_1_1Delta.html">Delta</a> d{physX - m_lastPhysX, physY - m_lastPhysY};</div>
+<div class="line"><a id="l00114" name="l00114"></a><span class="lineno">  114</span>    <span class="keywordflow">if</span> (d.dx == 0 &amp;&amp; d.dy == 0) {</div>
+<div class="line"><a id="l00115" name="l00115"></a><span class="lineno">  115</span>        <span class="keywordflow">return</span> d; <span class="comment">// no motion, no recenter (avoids warp spam while idle)</span></div>
+<div class="line"><a id="l00116" name="l00116"></a><span class="lineno">  116</span>    }</div>
+<div class="line"><a id="l00117" name="l00117"></a><span class="lineno">  117</span> </div>
+<div class="line"><a id="l00118" name="l00118"></a><span class="lineno">  118</span>    <span class="comment">// Recenter to the anchor so the pointer can never drift to the window edge. Where the next reading is measured from</span></div>
+<div class="line"><a id="l00119" name="l00119"></a><span class="lineno">  119</span>    <span class="comment">// depends on whether the warp is known to have landed:</span></div>
+<div class="line"><a id="l00120" name="l00120"></a><span class="lineno">  120</span>    <span class="comment">// - Confirmed (Win32): the pointer is at the anchor now, so the anchor is the reference. The warp&#39;s echo reports</span></div>
+<div class="line"><a id="l00121" name="l00121"></a><span class="lineno">  121</span>    <span class="comment">//   wherever the pointer is when it is retrieved, the anchor plus any motion since, and that motion is real.</span></div>
+<div class="line"><a id="l00122" name="l00122"></a><span class="lineno">  122</span>    <span class="comment">// - Not known (SDL): THIS reading is the reference until the echo arrives on the anchor (above). A platform that</span></div>
+<div class="line"><a id="l00123" name="l00123"></a><span class="lineno">  123</span>    <span class="comment">//   ignores the warp (native Wayland without a pointer lock) keeps the pointer moving, and measuring from the</span></div>
+<div class="line"><a id="l00124" name="l00124"></a><span class="lineno">  124</span>    <span class="comment">//   anchor made every reading report the whole distance from it, so the value ran away from the hand.</span></div>
+<div class="line"><a id="l00125" name="l00125"></a><span class="lineno">  125</span>    trace(<span class="stringliteral">&quot;motion phys=&quot;</span> + std::to_string(physX) + <span class="stringliteral">&quot;,&quot;</span> + std::to_string(physY) + <span class="stringliteral">&quot; delta=&quot;</span> + std::to_string(d.dx) +</div>
+<div class="line"><a id="l00126" name="l00126"></a><span class="lineno">  126</span>          <span class="stringliteral">&quot;,&quot;</span> + std::to_string(d.dy) + (m_expectRecenterEvent ? <span class="stringliteral">&quot; (echo still pending)&quot;</span> : <span class="stringliteral">&quot;&quot;</span>));</div>
+<div class="line"><a id="l00127" name="l00127"></a><span class="lineno">  127</span>    <span class="keywordflow">if</span> (m_host.hostWarpCursor(m_grabOriginX, m_grabOriginY)) {</div>
+<div class="line"><a id="l00128" name="l00128"></a><span class="lineno">  128</span>        m_lastPhysX = m_grabOriginX;</div>
+<div class="line"><a id="l00129" name="l00129"></a><span class="lineno">  129</span>        m_lastPhysY = m_grabOriginY;</div>
+<div class="line"><a id="l00130" name="l00130"></a><span class="lineno">  130</span>        m_expectRecenterEvent = <span class="keyword">false</span>;</div>
+<div class="line"><a id="l00131" name="l00131"></a><span class="lineno">  131</span>    } <span class="keywordflow">else</span> {</div>
+<div class="line"><a id="l00132" name="l00132"></a><span class="lineno">  132</span>        m_lastPhysX = physX;</div>
+<div class="line"><a id="l00133" name="l00133"></a><span class="lineno">  133</span>        m_lastPhysY = physY;</div>
+<div class="line"><a id="l00134" name="l00134"></a><span class="lineno">  134</span>        m_expectRecenterEvent = <span class="keyword">true</span>;</div>
+<div class="line"><a id="l00135" name="l00135"></a><span class="lineno">  135</span>    }</div>
+<div class="line"><a id="l00136" name="l00136"></a><span class="lineno">  136</span>    <span class="keywordflow">return</span> d;</div>
+<div class="line"><a id="l00137" name="l00137"></a><span class="lineno">  137</span>}</div>
+</div>
+<div class="line"><a id="l00138" name="l00138"></a><span class="lineno">  138</span> </div>
+<div class="line"><a id="l00139" name="l00139"></a><span class="lineno">  139</span>} <span class="comment">// namespace AestraUI</span></div>
 <div class="ttc" id="aNUICursorService_8h_html"><div class="ttname"><a href="../../dc/d15/NUICursorService_8h.html">NUICursorService.h</a></div><div class="ttdoc">Single owner of pointer-capture (&quot;infinite drag&quot;) cursor behavior.</div></div>
-<div class="ttc" id="aNUICursorService_8h_html_a5a4a7cc03777f041adeac66d57a47fcf"><div class="ttname"><a href="../../dc/d15/NUICursorService_8h.html#a5a4a7cc03777f041adeac66d57a47fcf">AestraUI::NUICursorRestorePolicy</a></div><div class="ttdeci">NUICursorRestorePolicy</div><div class="ttdoc">Where the cursor reappears when a capture ends.</div><div class="ttdef"><b>Definition</b> <a href="../../dc/d15/NUICursorService_8h_source.html#l00032">NUICursorService.h:32</a></div></div>
-<div class="ttc" id="aNUICursorService_8h_html_a5a4a7cc03777f041adeac66d57a47fcfaa5429e3e0623005bda450c8b6e5b3c61"><div class="ttname"><a href="../../dc/d15/NUICursorService_8h.html#a5a4a7cc03777f041adeac66d57a47fcfaa5429e3e0623005bda450c8b6e5b3c61">AestraUI::NUICursorRestorePolicy::GrabOrigin</a></div><div class="ttdeci">@ GrabOrigin</div><div class="ttdoc">Where the pointer was when capture began.</div><div class="ttdef"><b>Definition</b> <a href="../../dc/d15/NUICursorService_8h_source.html#l00035">NUICursorService.h:35</a></div></div>
-<div class="ttc" id="aclassAestraUI_1_1NUICursorService_html_a416b1ff3dc3397dad992422f30397cac"><div class="ttname"><a href="../../d0/d89/classAestraUI_1_1NUICursorService.html#a416b1ff3dc3397dad992422f30397cac">AestraUI::NUICursorService::cancelDragCapture</a></div><div class="ttdeci">void cancelDragCapture()</div><div class="ttdoc">Abort without warping (focus lost, window deactivated, client destroyed mid-drag).</div><div class="ttdef"><b>Definition</b> <a href="#l00055">NUICursorService.cpp:55</a></div></div>
-<div class="ttc" id="aclassAestraUI_1_1NUICursorService_html_a755ba488ab7248d607fde0790ed61d54"><div class="ttname"><a href="../../d0/d89/classAestraUI_1_1NUICursorService.html#a755ba488ab7248d607fde0790ed61d54">AestraUI::NUICursorService::beginDragCapture</a></div><div class="ttdeci">bool beginDragCapture(NUICursorRestorePolicy policy, int grabOriginX, int grabOriginY)</div><div class="ttdoc">Begin an infinite-drag capture: hides the cursor and confines the pointer.</div><div class="ttdef"><b>Definition</b> <a href="#l00006">NUICursorService.cpp:6</a></div></div>
-<div class="ttc" id="aclassAestraUI_1_1NUICursorService_html_a8eed5c414b698d4c5ad042d938951aa5"><div class="ttname"><a href="../../d0/d89/classAestraUI_1_1NUICursorService.html#a8eed5c414b698d4c5ad042d938951aa5">AestraUI::NUICursorService::feedPhysicalMotion</a></div><div class="ttdeci">Delta feedPhysicalMotion(int physX, int physY)</div><div class="ttdoc">Feed one raw physical pointer position while captured.</div><div class="ttdef"><b>Definition</b> <a href="#l00068">NUICursorService.cpp:68</a></div></div>
-<div class="ttc" id="aclassAestraUI_1_1NUICursorService_html_a962d793e59962582ec3e684a8dd18cf4"><div class="ttname"><a href="../../d0/d89/classAestraUI_1_1NUICursorService.html#a962d793e59962582ec3e684a8dd18cf4">AestraUI::NUICursorService::endDragCapture</a></div><div class="ttdeci">void endDragCapture(int restoreX, int restoreY)</div><div class="ttdoc">End the capture: warp to the restore point, then unhide, then release the grab.</div><div class="ttdef"><b>Definition</b> <a href="#l00036">NUICursorService.cpp:36</a></div></div>
-<div class="ttc" id="astructAestraUI_1_1NUICursorService_1_1Delta_html"><div class="ttname"><a href="../../d9/de7/structAestraUI_1_1NUICursorService_1_1Delta.html">AestraUI::NUICursorService::Delta</a></div><div class="ttdoc">Semantic drag delta returned by feedPhysicalMotion().</div><div class="ttdef"><b>Definition</b> <a href="../../dc/d15/NUICursorService_8h_source.html#l00099">NUICursorService.h:99</a></div></div>
+<div class="ttc" id="aNUICursorService_8h_html_a5a4a7cc03777f041adeac66d57a47fcf"><div class="ttname"><a href="../../dc/d15/NUICursorService_8h.html#a5a4a7cc03777f041adeac66d57a47fcf">AestraUI::NUICursorRestorePolicy</a></div><div class="ttdeci">NUICursorRestorePolicy</div><div class="ttdoc">Where the cursor reappears when a capture ends.</div><div class="ttdef"><b>Definition</b> <a href="../../dc/d15/NUICursorService_8h_source.html#l00035">NUICursorService.h:35</a></div></div>
+<div class="ttc" id="aNUICursorService_8h_html_a5a4a7cc03777f041adeac66d57a47fcfaa5429e3e0623005bda450c8b6e5b3c61"><div class="ttname"><a href="../../dc/d15/NUICursorService_8h.html#a5a4a7cc03777f041adeac66d57a47fcfaa5429e3e0623005bda450c8b6e5b3c61">AestraUI::NUICursorRestorePolicy::GrabOrigin</a></div><div class="ttdeci">@ GrabOrigin</div><div class="ttdoc">Where the pointer was when capture began.</div><div class="ttdef"><b>Definition</b> <a href="../../dc/d15/NUICursorService_8h_source.html#l00038">NUICursorService.h:38</a></div></div>
+<div class="ttc" id="aclassAestraUI_1_1NUICursorService_html_a416b1ff3dc3397dad992422f30397cac"><div class="ttname"><a href="../../d0/d89/classAestraUI_1_1NUICursorService.html#a416b1ff3dc3397dad992422f30397cac">AestraUI::NUICursorService::cancelDragCapture</a></div><div class="ttdeci">void cancelDragCapture()</div><div class="ttdoc">Abort without warping (focus lost, window deactivated, client destroyed mid-drag).</div><div class="ttdef"><b>Definition</b> <a href="#l00078">NUICursorService.cpp:78</a></div></div>
+<div class="ttc" id="aclassAestraUI_1_1NUICursorService_html_a755ba488ab7248d607fde0790ed61d54"><div class="ttname"><a href="../../d0/d89/classAestraUI_1_1NUICursorService.html#a755ba488ab7248d607fde0790ed61d54">AestraUI::NUICursorService::beginDragCapture</a></div><div class="ttdeci">bool beginDragCapture(NUICursorRestorePolicy policy, int grabOriginX, int grabOriginY)</div><div class="ttdoc">Begin an infinite-drag capture: hides the cursor and confines the pointer.</div><div class="ttdef"><b>Definition</b> <a href="#l00025">NUICursorService.cpp:25</a></div></div>
+<div class="ttc" id="aclassAestraUI_1_1NUICursorService_html_a8c1cb6ec294a3b1f1d644a64acd88720"><div class="ttname"><a href="../../d0/d89/classAestraUI_1_1NUICursorService.html#a8c1cb6ec294a3b1f1d644a64acd88720">AestraUI::NUICursorService::feedRelativeMotion</a></div><div class="ttdeci">Delta feedRelativeMotion(int dx, int dy)</div><div class="ttdoc">Feed one native relative delta while captured on a relative-mode platform (SDL relative lock): the de...</div><div class="ttdef"><b>Definition</b> <a href="#l00091">NUICursorService.cpp:91</a></div></div>
+<div class="ttc" id="aclassAestraUI_1_1NUICursorService_html_a8eed5c414b698d4c5ad042d938951aa5"><div class="ttname"><a href="../../d0/d89/classAestraUI_1_1NUICursorService.html#a8eed5c414b698d4c5ad042d938951aa5">AestraUI::NUICursorService::feedPhysicalMotion</a></div><div class="ttdeci">Delta feedPhysicalMotion(int physX, int physY)</div><div class="ttdoc">Feed one raw physical pointer position while captured.</div><div class="ttdef"><b>Definition</b> <a href="#l00099">NUICursorService.cpp:99</a></div></div>
+<div class="ttc" id="aclassAestraUI_1_1NUICursorService_html_a962d793e59962582ec3e684a8dd18cf4"><div class="ttname"><a href="../../d0/d89/classAestraUI_1_1NUICursorService.html#a962d793e59962582ec3e684a8dd18cf4">AestraUI::NUICursorService::endDragCapture</a></div><div class="ttdeci">void endDragCapture(int restoreX, int restoreY)</div><div class="ttdoc">End the capture: warp to the restore point, then unhide, then release the grab.</div><div class="ttdef"><b>Definition</b> <a href="#l00057">NUICursorService.cpp:57</a></div></div>
+<div class="ttc" id="astructAestraUI_1_1NUICursorService_1_1Delta_html"><div class="ttname"><a href="../../d9/de7/structAestraUI_1_1NUICursorService_1_1Delta.html">AestraUI::NUICursorService::Delta</a></div><div class="ttdoc">Semantic drag delta returned by feedPhysicalMotion().</div><div class="ttdef"><b>Definition</b> <a href="../../dc/d15/NUICursorService_8h_source.html#l00102">NUICursorService.h:102</a></div></div>
 </div><!-- fragment --></div><!-- contents -->
 </div><!-- doc-content -->
 </div><!-- container -->

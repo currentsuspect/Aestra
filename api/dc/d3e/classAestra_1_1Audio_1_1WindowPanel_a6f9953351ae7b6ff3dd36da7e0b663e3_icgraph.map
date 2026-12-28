@@ -1,0 +1,15 @@
+<map id="Aestra::Audio::WindowPanel::renderContent" name="Aestra::Audio::WindowPanel::renderContent">
+<area shape="rect" id="Node000001" title="What the panel draws: the frame and children by default." alt="" coords="489,121,692,166"/>
+<area shape="rect" id="Node000002" href="$dc/d3e/classAestra_1_1Audio_1_1WindowPanel.html#afaa5a1d43d3e72b94d173f7abe35bba2" title="Draws the fading copies of panels in layer that are closing. True while any is still moving (repaint)..." alt="" coords="238,5,441,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="536,113,440,65,412,53,412,48,442,60,541,113"/>
+<area shape="rect" id="Node000004" href="$d8/dc3/classAestra_1_1Audio_1_1ArsenalPanel.html#a79bb2b125f981516dbff27a970c38e1e" title="Render the Arsenal panel and unit rows." alt="" coords="239,75,440,119"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="471,122,440,118,440,113,476,122"/>
+<area shape="rect" id="Node000005" href="$d6/d24/classAestra_1_1Audio_1_1AudioClipEditorPanel.html#a80348229922919f62e08b15bafcbbde0" title="What the panel draws: the frame and children by default." alt="" coords="242,168,437,213"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="471,166,438,175,437,170,476,165"/>
+<area shape="rect" id="Node000006" href="$d5/d2c/classAestra_1_1Audio_1_1TakesPanel.html#a21e5d4403f8e2fcf88b64ac8aa5b9584" title="What the panel draws: the frame and children by default." alt="" coords="246,261,433,306"/>
+<area shape="poly" id="edge6_Node000001_Node000006" title=" " alt="" coords="538,173,382,263,380,258,533,174"/>
+<area shape="rect" id="Node000003" href="$db/d60/classAestraContent.html#a3a105b59305ebc04e7f57f6f3ab61b06" title="Render the workspace and active overlays." alt="" coords="5,14,190,42"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="220,29,191,30,189,25,224,26"/>
+<area shape="poly" id="edge5_Node000005_Node000005" title=" " alt="" coords="377,153,364,149,339,147,317,149,303,153,297,159,298,169,293,166,292,158,300,149,316,143,339,141,365,144,383,153"/>
+<area shape="poly" id="edge7_Node000006_Node000006" title=" " alt="" coords="377,246,364,242,339,240,317,242,303,247,297,253,298,262,294,259,292,251,300,242,316,237,339,235,365,237,383,246"/>
+</map>

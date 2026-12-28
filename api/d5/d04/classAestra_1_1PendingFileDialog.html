@@ -102,6 +102,8 @@ $(function(){initNavTree('d5/d04/classAestra_1_1PendingFileDialog.html','../../'
 Public Member Functions</h2></td></tr>
 <tr class="memitem:a2b323f51430d511d269b3e1b9ad2da82" id="r_a2b323f51430d511d269b3e1b9ad2da82"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a2b323f51430d511d269b3e1b9ad2da82">start</a> (<a class="el" href="../../d8/d94/namespaceAestra.html#a5210b1b9b55a94018221ffec3483d040">FileDialogCall</a> call)</td></tr>
 <tr class="memdesc:a2b323f51430d511d269b3e1b9ad2da82"><td class="mdescLeft">&#160;</td><td class="mdescRight">False if a picker from this owner is already open, or no platform layer.  <br /></td></tr>
+<tr class="memitem:ad5dd5103e6ba2e88f1065b4e930c7159" id="r_ad5dd5103e6ba2e88f1065b4e930c7159"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ad5dd5103e6ba2e88f1065b4e930c7159">startWith</a> (const std::function&lt; bool(std::function&lt; void(std::string)&gt;)&gt; &amp;launch)</td></tr>
+<tr class="memdesc:ad5dd5103e6ba2e88f1065b4e930c7159"><td class="mdescLeft">&#160;</td><td class="mdescRight">Start a picker that answers through the deliver callback <code class="param">launch</code> is given, on any thread, once (empty = cancelled): the system picker above, or <a class="el" href="../../d8/d94/namespaceAestra.html" title="Main application class.">Aestra</a>'s own picker on the UI thread.  <br /></td></tr>
 <tr class="memitem:acff847b36b79873c9f4aa6a93841e52e" id="r_acff847b36b79873c9f4aa6a93841e52e"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#acff847b36b79873c9f4aa6a93841e52e">isPending</a> () const</td></tr>
 <tr class="memitem:adcce127c6ed4d2f7eec64464252403be" id="r_adcce127c6ed4d2f7eec64464252403be"><td class="memItemLeft" align="right" valign="top">std::optional&lt; std::string &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#adcce127c6ed4d2f7eec64464252403be">takeResult</a> ()</td></tr>
 <tr class="memdesc:adcce127c6ed4d2f7eec64464252403be"><td class="mdescLeft">&#160;</td><td class="mdescRight">On the UI thread: the picker's result once it has closed (exactly once), std::nullopt while it is still open or when none was started.  <br /></td></tr>
@@ -135,7 +137,7 @@ Public Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d7/dbd/AestraFileDialog_8h_source.html#l00075">75</a> of file <a class="el" href="../../d7/dbd/AestraFileDialog_8h_source.html">AestraFileDialog.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d7/dbd/AestraFileDialog_8h_source.html#l00085">85</a> of file <a class="el" href="../../d7/dbd/AestraFileDialog_8h_source.html">AestraFileDialog.h</a>.</p>
 
 </div>
 </div>
@@ -166,12 +168,58 @@ Public Member Functions</h2></td></tr>
 
 <p class="definition">Definition at line <a class="el" href="../../d7/dbd/AestraFileDialog_8h_source.html#l00063">63</a> of file <a class="el" href="../../d7/dbd/AestraFileDialog_8h_source.html">AestraFileDialog.h</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d7/dbd/AestraFileDialog_8h_source.html#l00041">Aestra::runFileDialogDetached()</a>.</p>
+<p class="reference">References <a class="el" href="../../d7/dbd/AestraFileDialog_8h_source.html#l00041">Aestra::runFileDialogDetached()</a>, and <a class="el" href="../../d7/dbd/AestraFileDialog_8h_source.html#l00072">startWith()</a>.</p>
+
+<p class="reference">Referenced by <a class="el" href="../../d1/d6a/InAppFilePicker_8h_source.html#l00065">Aestra::InAppFilePicker::pickInto()</a>.</p>
 <div id="dynsection-0" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-0-summary" class="dynsummary" style="display:block;">
 </div>
 <div id="dynsection-0-content" class="dyncontent" style="display:none;">
-<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d5/d04/classAestra_1_1PendingFileDialog_a2b323f51430d511d269b3e1b9ad2da82_cgraph.svg" width="467" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d5/d04/classAestra_1_1PendingFileDialog_a2b323f51430d511d269b3e1b9ad2da82_cgraph.svg" width="467" height="107"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
+<div id="dynsection-1" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-1-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-1-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d5/d04/classAestra_1_1PendingFileDialog_a2b323f51430d511d269b3e1b9ad2da82_icgraph.svg" width="418" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
+
+</div>
+</div>
+<a id="ad5dd5103e6ba2e88f1065b4e930c7159" name="ad5dd5103e6ba2e88f1065b4e930c7159"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ad5dd5103e6ba2e88f1065b4e930c7159">&#9670;&#160;</a></span>startWith()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool Aestra::PendingFileDialog::startWith </td>
+          <td>(</td>
+          <td class="paramtype">const std::function&lt; bool(std::function&lt; void(std::string)&gt;)&gt; &amp;</td>          <td class="paramname"><span class="paramname"><em>launch</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Start a picker that answers through the deliver callback <code class="param">launch</code> is given, on any thread, once (empty = cancelled): the system picker above, or <a class="el" href="../../d8/d94/namespaceAestra.html" title="Main application class.">Aestra</a>'s own picker on the UI thread. </p>
+<p><code class="param">launch</code> returns whether a picker opened. False if a picker from this owner is already open. Later answers after the first are dropped. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d7/dbd/AestraFileDialog_8h_source.html#l00072">72</a> of file <a class="el" href="../../d7/dbd/AestraFileDialog_8h_source.html">AestraFileDialog.h</a>.</p>
+
+<p class="reference">Referenced by <a class="el" href="../../d1/d6a/InAppFilePicker_8h_source.html#l00065">Aestra::InAppFilePicker::pickInto()</a>, and <a class="el" href="../../d7/dbd/AestraFileDialog_8h_source.html#l00063">start()</a>.</p>
+<div id="dynsection-2" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-2-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-2-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d5/d04/classAestra_1_1PendingFileDialog_ad5dd5103e6ba2e88f1065b4e930c7159_icgraph.svg" width="654" height="86"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
 </div>
@@ -201,7 +249,7 @@ Public Member Functions</h2></td></tr>
 
 <p>On the UI thread: the picker's result once it has closed (exactly once), std::nullopt while it is still open or when none was started. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d7/dbd/AestraFileDialog_8h_source.html#l00079">79</a> of file <a class="el" href="../../d7/dbd/AestraFileDialog_8h_source.html">AestraFileDialog.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d7/dbd/AestraFileDialog_8h_source.html#l00089">89</a> of file <a class="el" href="../../d7/dbd/AestraFileDialog_8h_source.html">AestraFileDialog.h</a>.</p>
 
 </div>
 </div>

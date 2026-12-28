@@ -1,18 +1,20 @@
 <map id="Aestra::ArsenalRowLanes::onMouse" name="Aestra::ArsenalRowLanes::onMouse">
-<area shape="rect" id="Node000001" title="Pointer routing. Returns true when the event was a caret or a lane gesture; sets relayout when a row ..." alt="" coords="5,160,192,205"/>
-<area shape="rect" id="Node000002" href="$d9/d54/classAestra_1_1ArsenalSoundDrawer.html#a07ce972ddb305529c9c1e9405345cfdc" title="The set chip at the right of the search line: &quot;Folder&quot; or the set&#39;s name; a click moves to the next s..." alt="" coords="240,5,447,50"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="121,158,173,113,238,67,265,55,261,58,241,71,176,117,125,161"/>
-<area shape="rect" id="Node000003" href="$d9/d54/classAestra_1_1ArsenalSoundDrawer.html#aae89f7fc35c23d124e74b52d2a732cbf" title="Indices into list whose file name contains every word of filter. An empty filter keeps everything." alt="" coords="495,131,702,175"/>
-<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="133,158,182,131,239,110,297,100,343,98,447,110,515,126,509,127,447,116,343,103,297,105,240,116,184,136,136,162"/>
-<area shape="rect" id="Node000004" href="$d4/d49/classAestra_1_1Audio_1_1UnitManager.html#a337860946234910b96f53b802d0c21d0" title="Get a mutable unit by identifier." alt="" coords="243,125,444,170"/>
-<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="191,167,230,163,225,165,193,172"/>
-<area shape="rect" id="Node000005" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#ae644fa1ba9f25586fd7d597ed08d651f" title="Get the unit manager (Arsenal)." alt="" coords="240,195,447,239"/>
-<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="191,193,226,199,222,201,193,198"/>
-<area shape="rect" id="Node000006" href="$d9/d54/classAestra_1_1ArsenalSoundDrawer.html#a6499dcb96e33f3e3582bc930030ca758" title="Open on current: nothing typed, the current sound selected and in view." alt="" coords="240,264,447,309"/>
-<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="142,202,241,249,259,258,254,258,239,254,142,208"/>
-<area shape="rect" id="Node000008" href="$d9/d54/classAestra_1_1ArsenalSoundDrawer.html#ad3c8d3b004c78f613d9a38d5b37383d8" title="Row under p in a drawer drawn into r: an index into the filtered list, or &#45;1." alt="" coords="240,333,447,378"/>
-<area shape="poly" id="edge8_Node000001_Node000008" title=" " alt="" coords="118,203,170,261,204,292,241,319,252,327,246,326,238,323,201,296,166,265,117,208"/>
-<area shape="poly" id="edge6_Node000006_Node000003" title=" " alt="" coords="418,261,446,249,503,217,553,186,558,184,506,221,448,254,420,266"/>
-<area shape="rect" id="Node000007" href="$d9/d54/classAestra_1_1ArsenalSoundDrawer.html#a7df02bb33fb613b23f9a696785102808" title="Scroll just enough that the selected row is inside the window." alt="" coords="495,264,702,309"/>
-<area shape="poly" id="edge7_Node000006_Node000007" title=" " alt="" coords="447,284,482,286,477,287,448,289"/>
+<area shape="rect" id="Node000001" title="Pointer routing. Returns true when the event was a caret or a lane gesture; sets relayout when a row ..." alt="" coords="5,195,192,239"/>
+<area shape="rect" id="Node000002" href="$d9/d85/classAestra_1_1ArsenalRowLanes.html#a4b99e1532d6d2be602b390923f86dbf3" title="The open&#45;lanes key: a 20 px key after S at the end of the row&#39;s head, centred on the row." alt="" coords="250,5,436,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="112,193,163,127,198,91,238,60,250,55,246,59,241,65,202,95,167,131,117,196"/>
+<area shape="rect" id="Node000003" href="$d9/d54/classAestra_1_1ArsenalSoundDrawer.html#a07ce972ddb305529c9c1e9405345cfdc" title="The set chip at the right of the search line: &quot;Folder&quot; or the set&#39;s name; a click moves to the next s..." alt="" coords="240,75,447,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="135,192,238,136,270,124,266,127,241,141,139,196"/>
+<area shape="rect" id="Node000004" href="$d9/d54/classAestra_1_1ArsenalSoundDrawer.html#aae89f7fc35c23d124e74b52d2a732cbf" title="Indices into list whose file name contains every word of filter. An empty filter keeps everything." alt="" coords="495,200,702,245"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="177,192,239,180,343,171,447,180,515,195,509,196,447,185,343,176,240,185,179,196"/>
+<area shape="rect" id="Node000005" href="$d4/d49/classAestra_1_1Audio_1_1UnitManager.html#a337860946234910b96f53b802d0c21d0" title="Get a mutable unit by identifier." alt="" coords="243,195,444,239"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="191,215,230,216,225,218,193,219"/>
+<area shape="rect" id="Node000006" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#ae644fa1ba9f25586fd7d597ed08d651f" title="Get the unit manager (Arsenal)." alt="" coords="240,264,447,309"/>
+<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="180,237,250,258,245,260,180,243"/>
+<area shape="rect" id="Node000007" href="$d9/d54/classAestra_1_1ArsenalSoundDrawer.html#a6499dcb96e33f3e3582bc930030ca758" title="Open on current: nothing typed, the current sound selected and in view." alt="" coords="240,333,447,378"/>
+<area shape="poly" id="edge6_Node000001_Node000007" title=" " alt="" coords="126,237,178,278,241,319,254,327,249,327,238,323,175,283,125,243"/>
+<area shape="rect" id="Node000009" href="$d9/d54/classAestra_1_1ArsenalSoundDrawer.html#ad3c8d3b004c78f613d9a38d5b37383d8" title="Row under p in a drawer drawn into r: an index into the filtered list, or &#45;1." alt="" coords="240,403,447,447"/>
+<area shape="poly" id="edge9_Node000001_Node000009" title=" " alt="" coords="113,237,164,312,200,353,241,388,250,395,244,395,238,392,196,356,160,315,111,242"/>
+<area shape="poly" id="edge7_Node000007_Node000004" title=" " alt="" coords="418,330,446,319,503,286,553,255,558,253,506,291,448,323,420,335"/>
+<area shape="rect" id="Node000008" href="$d9/d54/classAestra_1_1ArsenalSoundDrawer.html#a7df02bb33fb613b23f9a696785102808" title="Scroll just enough that the selected row is inside the window." alt="" coords="495,333,702,378"/>
+<area shape="poly" id="edge8_Node000007_Node000008" title=" " alt="" coords="447,353,482,355,477,356,448,358"/>
 </map>

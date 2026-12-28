@@ -1,0 +1,5 @@
+<map id="Aestra::Audio::TrackManagerUI::deleteSelectedTracks" name="Aestra::Audio::TrackManagerUI::deleteSelectedTracks">
+<area shape="rect" id="Node000001" title="Delete every selected track the same way, as one undo step with one question. False when none is sele..." alt="" coords="5,5,213,50"/>
+<area shape="rect" id="Node000002" href="$d1/d11/classAestra_1_1Audio_1_1TrackManagerUI.html#a0846c8a6fb34a616ba92c0d9251213c5" title="One lane for each selected track, top to bottom (a track with several lanes counts once)." alt="" coords="261,5,468,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="213,25,248,27,243,28,213,30"/>
+</map>

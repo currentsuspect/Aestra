@@ -1,0 +1,10 @@
+<map id="Aestra::Audio::TrackUIComponent::RowsClip" name="Aestra::Audio::TrackUIComponent::RowsClip">
+<area shape="rect" id="Node000001" title="Draws inside rect, never outside the visible rows, and gives the rows&#39; own clip back afterwards." alt="" coords="58,274,297,318"/>
+<area shape="rect" id="Node000002" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html" title="Abstract renderer interface for the Aestra UI framework." alt="" coords="5,173,174,201"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="111,210,162,273,157,273,109,215"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="152,5,203,33"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="141,45,131,59,115,88,104,120,93,173,88,172,99,119,110,86,127,55,144,40"/>
+<area shape="rect" id="Node000004" href="$da/d4e/structAestraUI_1_1NUIRect.html" title=" " alt="" coords="198,173,336,201"/>
+<area shape="poly" id="edge4_Node000004_Node000003" title=" " alt="" coords="211,40,226,55,243,86,255,119,268,173,262,172,250,120,239,88,222,59,211,46"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="249,212,197,275,194,271,244,214"/>
+</map>

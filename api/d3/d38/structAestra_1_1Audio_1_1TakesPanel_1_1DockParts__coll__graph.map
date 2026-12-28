@@ -1,0 +1,8 @@
+<map id="Aestra::Audio::TakesPanel::DockParts" name="Aestra::Audio::TakesPanel::DockParts">
+<area shape="rect" id="Node000001" title="The dock&#39;s parts as laid out now (window space, scrolled): one column, top to bottom,..." alt="" coords="5,405,193,450"/>
+<area shape="rect" id="Node000002" href="$da/d4e/structAestraUI_1_1NUIRect.html" title=" " alt="" coords="144,183,283,210"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="203,225,112,406,108,403,198,224"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="43,5,94,33"/>
+<area shape="poly" id="edge3_Node000001_Node000003" title=" " alt="" coords="67,46,62,173,62,220,78,324,96,405,91,405,73,325,57,221,57,173,66,51"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="89,42,205,182,201,183,88,48"/>
+</map>

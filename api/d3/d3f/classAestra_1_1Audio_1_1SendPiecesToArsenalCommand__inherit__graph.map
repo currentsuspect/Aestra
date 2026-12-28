@@ -1,0 +1,5 @@
+<map id="Aestra::Audio::SendPiecesToArsenalCommand" name="Aestra::Audio::SendPiecesToArsenalCommand">
+<area shape="rect" id="Node000001" title="The clip editor&#39;s Send to Arsenal (CE&#45;3): one sampler pad per piece, as ONE undo step." alt="" coords="5,81,196,126"/>
+<area shape="rect" id="Node000002" href="$d1/d5e/classAestra_1_1Audio_1_1ICommand.html" title="Abstract base class for all undoable operations." alt="" coords="7,5,194,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="102,47,103,81,98,79,99,51"/>
+</map>

@@ -11,10 +11,10 @@
 <!-- Node0 -->
 <g id="Node000000" class="node">
 <title>Node0</title>
-<g id="a_Node000000"><a xlink:href="d8/d8e/structAestra_1_1AuditionCompare_1_1Side.html" target="_top" xlink:title=" ">
-<polygon fill="white" stroke="#666666" points="138.25,-33.5 0,-33.5 0,0 138.25,0 138.25,-33.5"/>
-<text xml:space="preserve" text-anchor="start" x="8" y="-20" font-family="Helvetica,sans-Serif" font-size="10.00">Aestra::AuditionCompare</text>
-<text xml:space="preserve" text-anchor="middle" x="69.12" y="-7.25" font-family="Helvetica,sans-Serif" font-size="10.00">::Side</text>
+<g id="a_Node000000"><a xlink:href="db/d5e/structAestra_1_1Audio_1_1ScheduledEvent.html" target="_top" xlink:title="Compact, cache&#45;aligned scheduled MIDI event (32 bytes).">
+<polygon fill="white" stroke="#666666" points="137.5,-33.5 0,-33.5 0,0 137.5,0 137.5,-33.5"/>
+<text xml:space="preserve" text-anchor="start" x="8" y="-20" font-family="Helvetica,sans-Serif" font-size="10.00">Aestra::Audio::Scheduled</text>
+<text xml:space="preserve" text-anchor="middle" x="68.75" y="-7.25" font-family="Helvetica,sans-Serif" font-size="10.00">Event</text>
 </a>
 </g>
 </g>

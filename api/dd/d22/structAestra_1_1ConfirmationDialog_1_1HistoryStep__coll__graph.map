@@ -1,0 +1,7 @@
+<map id="Aestra::ConfirmationDialog::HistoryStep" name="Aestra::ConfirmationDialog::HistoryStep">
+<area shape="rect" id="Node000001" title="One unsaved step as the close prompt lists it." alt="" coords="5,222,203,267"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="61,99,147,127"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="106,141,107,223,101,221,102,144"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="35,5,173,50"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="105,63,107,99,101,98,103,68"/>
+</map>

@@ -1,0 +1,5 @@
+<map id="Aestra::denoiseHelperDownloadBytes" name="Aestra::denoiseHelperDownloadBytes">
+<area shape="rect" id="Node000001" title="Bytes the download will be (for the one&#45;time question)." alt="" coords="5,5,236,50"/>
+<area shape="rect" id="Node000002" href="$d8/d94/namespaceAestra.html#a9b0968f8d033a11ee70905dcc0be5c1f" title="The pinned asset for this machine, or an empty name when Denoise&#39;s helper is not available here yet." alt="" coords="284,5,485,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="236,25,271,28,266,28,236,30"/>
+</map>

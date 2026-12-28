@@ -1,0 +1,5 @@
+<map id="Aestra::Audio::ClipFollowsTrackCommand::redo" name="Aestra::Audio::ClipFollowsTrackCommand::redo">
+<area shape="rect" id="Node000001" title="Redo the command (must be explicitly implemented) Implementers should consider: is redo() exactly exe..." alt="" coords="5,5,196,50"/>
+<area shape="rect" id="Node000002" href="$de/df2/classAestra_1_1Audio_1_1ClipFollowsTrackCommand.html#ad9bc8e7005a4abd2ffa38c02c8098b60" title="Execute the command (first time)." alt="" coords="244,5,434,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="196,25,231,27,226,28,196,30"/>
+</map>

@@ -5,6 +5,7 @@ var dir_8d4e87e8407c94c1326f18d6f18e1e9e =
     [ "RtAudioBackend.cpp", "de/de0/RtAudioBackend_8cpp_source.html", null ],
     [ "RtAudioBackend.h", "d5/d76/RtAudioBackend_8h_source.html", null ],
     [ "WasapiDiagnostics.h", "d8/d0d/WasapiDiagnostics_8h_source.html", null ],
+    [ "WasapiEndpoints.h", "d2/d7f/WasapiEndpoints_8h_source.html", null ],
     [ "WASAPIExclusiveDriver.cpp", "d8/d40/WASAPIExclusiveDriver_8cpp_source.html", null ],
     [ "WASAPIExclusiveDriver.h", "df/d1b/WASAPIExclusiveDriver_8h_source.html", null ],
     [ "WASAPISharedDriver.cpp", "d2/dde/WASAPISharedDriver_8cpp_source.html", null ],

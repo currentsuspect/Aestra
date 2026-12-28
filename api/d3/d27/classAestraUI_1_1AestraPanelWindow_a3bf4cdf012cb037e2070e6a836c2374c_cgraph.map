@@ -1,0 +1,5 @@
+<map id="AestraUI::AestraPanelWindow::subtreeContains" name="AestraUI::AestraPanelWindow::subtreeContains">
+<area shape="rect" id="Node000001" title="The accessory is not a component, but its hint is this window&#39;s, and goes when something covers the w..." alt="" coords="5,5,220,50"/>
+<area shape="rect" id="Node000002" href="$db/d1a/classAestraUI_1_1NUIComponent.html#a3a51c8721f25f011bed154a12b2c451d" title="True if candidate is this component or any descendant (tooltip owners are raw pointers)." alt="" coords="268,5,452,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="220,25,255,28,249,28,220,30"/>
+</map>

@@ -117,6 +117,8 @@ Public Member Functions</h2></td></tr>
 <tr class="memdesc:a13fea5fc5ad7ffd58d3abdc5da43eb4d"><td class="mdescLeft">&#160;</td><td class="mdescRight">Create a new playlist lane.  <br /></td></tr>
 <tr class="memitem:a336f4425c8210367a25c7b3659202ffb" id="r_a336f4425c8210367a25c7b3659202ffb"><td class="memItemLeft" align="right" valign="top"><a class="el" href="../../d4/d9c/structAestra_1_1Audio_1_1PlaylistLaneID.html">PlaylistLaneID</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a336f4425c8210367a25c7b3659202ffb">createLaneWithId</a> (const <a class="el" href="../../d4/d9c/structAestra_1_1Audio_1_1PlaylistLaneID.html">PlaylistLaneID</a> &amp;requestedId, const std::string &amp;name=&quot;&quot;)</td></tr>
 <tr class="memdesc:a336f4425c8210367a25c7b3659202ffb"><td class="mdescLeft">&#160;</td><td class="mdescRight">Create a lane restoring a serialized identity (#446).  <br /></td></tr>
+<tr class="memitem:a428f7bf7bbef799d89f6457ec55c142c" id="r_a428f7bf7bbef799d89f6457ec55c142c"><td class="memItemLeft" align="right" valign="top"><a class="el" href="../../d4/d9c/structAestra_1_1Audio_1_1PlaylistLaneID.html">PlaylistLaneID</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a428f7bf7bbef799d89f6457ec55c142c">restoreLane</a> (const <a class="el" href="../../d0/d83/structAestra_1_1Audio_1_1PlaylistLane.html">PlaylistLane</a> &amp;saved, int at)</td></tr>
+<tr class="memdesc:a428f7bf7bbef799d89f6457ec55c142c"><td class="mdescLeft">&#160;</td><td class="mdescRight">Put a removed lane back whole: its id, its clips (each found by id again), its curves, and its place.  <br /></td></tr>
 <tr class="memitem:ac43fba7fdd869090f01e2271ebd4717b" id="r_ac43fba7fdd869090f01e2271ebd4717b"><td class="memItemLeft" align="right" valign="top"><a class="el" href="../../d0/d83/structAestra_1_1Audio_1_1PlaylistLane.html">PlaylistLane</a> *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ac43fba7fdd869090f01e2271ebd4717b">getLane</a> (const <a class="el" href="../../d4/d9c/structAestra_1_1Audio_1_1PlaylistLaneID.html">PlaylistLaneID</a> &amp;id)</td></tr>
 <tr class="memdesc:ac43fba7fdd869090f01e2271ebd4717b"><td class="mdescLeft">&#160;</td><td class="mdescRight">Get a mutable lane by identifier.  <br /></td></tr>
 <tr class="memitem:aa49c28cd47a0b61b3839a90c57d9ae18" id="r_aa49c28cd47a0b61b3839a90c57d9ae18"><td class="memTemplParams" colspan="2">template&lt;typename Fn&gt; </td></tr>
@@ -126,8 +128,10 @@ Public Member Functions</h2></td></tr>
 <tr class="memdesc:ac7bf8357c38fed0864cb609623bed1bb"><td class="mdescLeft">&#160;</td><td class="mdescRight">Get the number of playlist lanes.  <br /></td></tr>
 <tr class="memitem:ad090028fdcb1af2f03a73e870e04ac91" id="r_ad090028fdcb1af2f03a73e870e04ac91"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ad090028fdcb1af2f03a73e870e04ac91">hasAudibleSoloLane</a> () const</td></tr>
 <tr class="memdesc:ad090028fdcb1af2f03a73e870e04ac91"><td class="mdescLeft">&#160;</td><td class="mdescRight">Return whether any unmuted Playlist lane is currently soloed.  <br /></td></tr>
-<tr class="memitem:a8899913f7656d95490a6ba003cb81295" id="r_a8899913f7656d95490a6ba003cb81295"><td class="memItemLeft" align="right" valign="top"><a class="el" href="../../dd/da9/structAestra_1_1Audio_1_1ClipInstanceID.html">ClipInstanceID</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a8899913f7656d95490a6ba003cb81295">addClip</a> (const <a class="el" href="../../d4/d9c/structAestra_1_1Audio_1_1PlaylistLaneID.html">PlaylistLaneID</a> &amp;laneId, const <a class="el" href="../../d2/d23/structAestra_1_1Audio_1_1ClipInstance.html">ClipInstance</a> &amp;clip)</td></tr>
-<tr class="memdesc:a8899913f7656d95490a6ba003cb81295"><td class="mdescLeft">&#160;</td><td class="mdescRight">Add a clip to a lane.  <br /></td></tr>
+<tr class="memitem:ac4d94ececf6cadf3d0a79ce79b3046d3" id="r_ac4d94ececf6cadf3d0a79ce79b3046d3"><td class="memItemLeft" align="right" valign="top"><a class="el" href="../../dd/da9/structAestra_1_1Audio_1_1ClipInstanceID.html">ClipInstanceID</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ac4d94ececf6cadf3d0a79ce79b3046d3">addClip</a> (const <a class="el" href="../../d4/d9c/structAestra_1_1Audio_1_1PlaylistLaneID.html">PlaylistLaneID</a> &amp;laneId, const <a class="el" href="../../d2/d23/structAestra_1_1Audio_1_1ClipInstance.html">ClipInstance</a> &amp;clip, size_t at=SIZE_MAX)</td></tr>
+<tr class="memdesc:ac4d94ececf6cadf3d0a79ce79b3046d3"><td class="mdescLeft">&#160;</td><td class="mdescRight">Add a clip to a lane.  <br /></td></tr>
+<tr class="memitem:a2a11e4d4044aba8162545ace841a5cf6" id="r_a2a11e4d4044aba8162545ace841a5cf6"><td class="memItemLeft" align="right" valign="top">size_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a2a11e4d4044aba8162545ace841a5cf6">clipIndex</a> (const <a class="el" href="../../dd/da9/structAestra_1_1Audio_1_1ClipInstanceID.html">ClipInstanceID</a> &amp;clipId) const</td></tr>
+<tr class="memdesc:a2a11e4d4044aba8162545ace841a5cf6"><td class="mdescLeft">&#160;</td><td class="mdescRight">The clip's place among its lane's clips, SIZE_MAX if it is not there.  <br /></td></tr>
 <tr class="memitem:af44a50346cebfd76b853283bacc24818" id="r_af44a50346cebfd76b853283bacc24818"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#af44a50346cebfd76b853283bacc24818">removeClip</a> (const <a class="el" href="../../dd/da9/structAestra_1_1Audio_1_1ClipInstanceID.html">ClipInstanceID</a> &amp;clipId)</td></tr>
 <tr class="memdesc:af44a50346cebfd76b853283bacc24818"><td class="mdescLeft">&#160;</td><td class="mdescRight">Remove a clip by ID.  <br /></td></tr>
 <tr class="memitem:a451289f1d5433a3c8793fb18b649b8fb" id="r_a451289f1d5433a3c8793fb18b649b8fb"><td class="memItemLeft" align="right" valign="top"><a class="el" href="../../d2/d23/structAestra_1_1Audio_1_1ClipInstance.html">ClipInstance</a> *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a451289f1d5433a3c8793fb18b649b8fb">getClip</a> (const <a class="el" href="../../dd/da9/structAestra_1_1Audio_1_1ClipInstanceID.html">ClipInstanceID</a> &amp;clipId)</td></tr>
@@ -157,6 +161,9 @@ Public Member Functions</h2></td></tr>
 <tr class="memdesc:ae55ce24458c23ebaf4808c0f551eacd4"><td class="mdescLeft">&#160;</td><td class="mdescRight">Resolve a clip's source start in project-rate samples.  <br /></td></tr>
 <tr class="memitem:ade6021686aeb8e7ea94e2517219a2338" id="r_ade6021686aeb8e7ea94e2517219a2338"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ade6021686aeb8e7ea94e2517219a2338">setProjectSampleRate</a> (double rate)</td></tr>
 <tr class="memdesc:ade6021686aeb8e7ea94e2517219a2338"><td class="mdescLeft">&#160;</td><td class="mdescRight">Set the project sample rate.  <br /></td></tr>
+<tr class="memitem:a9fb4778e567f6a3dc382cd1d80833a50" id="r_a9fb4778e567f6a3dc382cd1d80833a50"><td class="memTemplParams" colspan="2">template&lt;typename Visit&gt; </td></tr>
+<tr class="memitem:a9fb4778e567f6a3dc382cd1d80833a50 template"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a9fb4778e567f6a3dc382cd1d80833a50">forEachClip</a> (Visit &amp;&amp;visit) const</td></tr>
+<tr class="memdesc:a9fb4778e567f6a3dc382cd1d80833a50"><td class="mdescLeft">&#160;</td><td class="mdescRight">Call <code class="param">visit</code> with every clip on every lane.  <br /></td></tr>
 <tr class="memitem:a0726d714213cdfdf2e5c18a73339a049" id="r_a0726d714213cdfdf2e5c18a73339a049"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a0726d714213cdfdf2e5c18a73339a049">setBPM</a> (double bpm)</td></tr>
 <tr class="memdesc:a0726d714213cdfdf2e5c18a73339a049"><td class="mdescLeft">&#160;</td><td class="mdescRight">Set BPM.  <br /></td></tr>
 <tr class="memitem:a2615e7b498918ebcdbe90ed82f900670" id="r_a2615e7b498918ebcdbe90ed82f900670"><td class="memItemLeft" align="right" valign="top">double&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a2615e7b498918ebcdbe90ed82f900670">getBPM</a> () const</td></tr>
@@ -183,12 +190,14 @@ Public Member Functions</h2></td></tr>
 <tr class="memdesc:a87c0ad97654648b90e8cb6dd4c7a8de1"><td class="mdescLeft">&#160;</td><td class="mdescRight">Move an existing lane to a playlist position.  <br /></td></tr>
 <tr class="memitem:a9037b4b8e6dce5a4c17672a5452e4aca" id="r_a9037b4b8e6dce5a4c17672a5452e4aca"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a9037b4b8e6dce5a4c17672a5452e4aca">clear</a> ()</td></tr>
 <tr class="memdesc:a9037b4b8e6dce5a4c17672a5452e4aca"><td class="mdescLeft">&#160;</td><td class="mdescRight">Clear all lanes and clips.  <br /></td></tr>
+<tr class="memitem:ab4ca8643040409670e833809068f7fa8" id="r_ab4ca8643040409670e833809068f7fa8"><td class="memItemLeft" align="right" valign="top">uint64_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ab4ca8643040409670e833809068f7fa8">contentGeneration</a> () const</td></tr>
+<tr class="memdesc:ab4ca8643040409670e833809068f7fa8"><td class="mdescLeft">&#160;</td><td class="mdescRight">Bumps every time the whole playlist is cleared: New Project and every project load.  <br /></td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>Multi-lane playlist model with undo/redo support. </p>
 <p>This is the canonical data model for the playlist (arrangement view). All mutations should go through public methods to enable command tracking. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l00183">183</a> of file <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html">PlaylistModel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l00264">264</a> of file <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html">PlaylistModel.h</a>.</p>
 </div><a name="doc-typedef-members" id="doc-typedef-members"></a><h2 id="header-doc-typedef-members" class="groupheader">Member Typedef Documentation</h2>
 <a id="ae49966ac5500dbfcfd43ce69e79fa249" name="ae49966ac5500dbfcfd43ce69e79fa249"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#ae49966ac5500dbfcfd43ce69e79fa249">&#9670;&#160;</a></span>ClipChangedCallback</h2>
@@ -204,13 +213,13 @@ Public Member Functions</h2></td></tr>
 
 <p>Callback type fired whenever a clip changes. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l00186">186</a> of file <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html">PlaylistModel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l00267">267</a> of file <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html">PlaylistModel.h</a>.</p>
 
 </div>
 </div>
 <a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">Member Function Documentation</h2>
-<a id="a8899913f7656d95490a6ba003cb81295" name="a8899913f7656d95490a6ba003cb81295"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a8899913f7656d95490a6ba003cb81295">&#9670;&#160;</a></span>addClip()</h2>
+<a id="ac4d94ececf6cadf3d0a79ce79b3046d3" name="ac4d94ececf6cadf3d0a79ce79b3046d3"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ac4d94ececf6cadf3d0a79ce79b3046d3">&#9670;&#160;</a></span>addClip()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -226,7 +235,12 @@ Public Member Functions</h2></td></tr>
         <tr>
           <td class="paramkey"></td>
           <td></td>
-          <td class="paramtype">const <a class="el" href="../../d2/d23/structAestra_1_1Audio_1_1ClipInstance.html">ClipInstance</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>clip</em></span>&#160;)</td>
+          <td class="paramtype">const <a class="el" href="../../d2/d23/structAestra_1_1Audio_1_1ClipInstance.html">ClipInstance</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>clip</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">size_t</td>          <td class="paramname"><span class="paramname"><em>at</em></span><span class="paramdefsep"> = </span><span class="paramdefval">SIZE_MAX</span>&#160;)</td>
         </tr>
       </table>
   </td>
@@ -241,12 +255,21 @@ Public Member Functions</h2></td></tr>
   <table class="params">
     <tr><td class="paramname">laneId</td><td>Target lane </td></tr>
     <tr><td class="paramname">clip</td><td>Clip to add (ID will be generated if invalid) </td></tr>
+    <tr><td class="paramname">at</td><td>Place among the lane's clips; past the end adds it last. Later clips draw over earlier ones, so undoing a delete gives the place <a class="el" href="#a2a11e4d4044aba8162545ace841a5cf6" title="The clip&#39;s place among its lane&#39;s clips, SIZE_MAX if it is not there.">clipIndex()</a> read, or the clip comes back on top of the ones that covered it. </td></tr>
   </table>
   </dd>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The clip's ID </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l00274">274</a> of file <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html">PlaylistModel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l00380">380</a> of file <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html">PlaylistModel.h</a>.</p>
+
+<p class="reference">References <a class="el" href="../../d6/d91/ClipInstance_8h_source.html#l00123">Aestra::Audio::ClipEdits::effectiveVarispeed()</a>, and <a class="el" href="../../d6/d91/ClipInstance_8h_source.html#l00088">Aestra::Audio::ClipEdits::followTempo</a>.</p>
+<div id="dynsection-0" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-0-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-0-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../db/db8/classAestra_1_1Audio_1_1PlaylistModel_ac4d94ececf6cadf3d0a79ce79b3046d3_cgraph.svg" width="658" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
 
 </div>
 </div>
@@ -289,13 +312,13 @@ Public Member Functions</h2></td></tr>
 
 <p>Add a clip from a pattern. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l00835">835</a> of file <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html">PlaylistModel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l00993">993</a> of file <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html">PlaylistModel.h</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d6/d91/ClipInstance_8h_source.html#l00127">Aestra::Audio::ClipEdits::forNewAudioClip()</a>.</p>
-<div id="dynsection-0" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-0-summary" class="dynsummary" style="display:block;">
+<p class="reference">References <a class="el" href="../../d6/d91/ClipInstance_8h_source.html#l00149">Aestra::Audio::ClipEdits::forNewAudioClip()</a>.</p>
+<div id="dynsection-1" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-1-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-0-content" class="dyncontent" style="display:none;">
+<div id="dynsection-1-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../db/db8/classAestra_1_1Audio_1_1PlaylistModel_a1c8f0ef3616ea06db71244b90724e019_cgraph.svg" width="436" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
@@ -324,7 +347,7 @@ Public Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l00789">789</a> of file <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html">PlaylistModel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l00947">947</a> of file <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html">PlaylistModel.h</a>.</p>
 
 </div>
 </div>
@@ -365,13 +388,13 @@ Public Member Functions</h2></td></tr>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>Runtime snapshot (nullptr if empty) </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l00603">603</a> of file <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html">PlaylistModel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l00726">726</a> of file <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html">PlaylistModel.h</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l00052">Aestra::Audio::PlaylistLane::automationCurves</a>, <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l00036">Aestra::Audio::PlaylistLane::clips</a>, <a class="el" href="../../df/dda/PlaylistRuntimeSnapshot_8h_source.html#l00041">Aestra::Audio::ClipRuntimeInfo::fadeInShape</a>, <a class="el" href="../../df/dda/PlaylistRuntimeSnapshot_8h_source.html#l00042">Aestra::Audio::ClipRuntimeInfo::fadeOutShape</a>, <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l00714">getClipSourceStartSamples()</a>, <a class="el" href="../../db/d17/PatternManager_8h_source.html#l00026">Aestra::Audio::PatternManager::getPattern()</a>, <a class="el" href="../../dc/d22/SourceManager_8h_source.html#l00156">Aestra::Audio::SourceManager::getSource()</a>, <a class="el" href="../../df/dda/PlaylistRuntimeSnapshot_8h_source.html#l00044">Aestra::Audio::ClipRuntimeInfo::mixerChannelId</a>, <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l00046">Aestra::Audio::PlaylistLane::muted</a>, and <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l00048">Aestra::Audio::PlaylistLane::solo</a>.</p>
-<div id="dynsection-1" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-1-summary" class="dynsummary" style="display:block;">
+<p class="reference">References <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l00058">Aestra::Audio::PlaylistLane::automationCurves</a>, <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l00042">Aestra::Audio::PlaylistLane::clips</a>, <a class="el" href="../../df/dda/PlaylistRuntimeSnapshot_8h_source.html#l00041">Aestra::Audio::ClipRuntimeInfo::fadeInShape</a>, <a class="el" href="../../df/dda/PlaylistRuntimeSnapshot_8h_source.html#l00042">Aestra::Audio::ClipRuntimeInfo::fadeOutShape</a>, <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l00856">getClipSourceStartSamples()</a>, <a class="el" href="../../db/d17/PatternManager_8h_source.html#l00026">Aestra::Audio::PatternManager::getPattern()</a>, <a class="el" href="../../dc/d22/SourceManager_8h_source.html#l00156">Aestra::Audio::SourceManager::getSource()</a>, <a class="el" href="../../df/dda/PlaylistRuntimeSnapshot_8h_source.html#l00051">Aestra::Audio::ClipRuntimeInfo::mixerChannelId</a>, <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l00052">Aestra::Audio::PlaylistLane::muted</a>, <a class="el" href="../../db/d12/AudioPieces_8h_source.html#l00042">Aestra::Audio::AudioPieceList::pieces</a>, and <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l00054">Aestra::Audio::PlaylistLane::solo</a>.</p>
+<div id="dynsection-2" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-2-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-1-content" class="dyncontent" style="display:none;">
+<div id="dynsection-2-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../db/db8/classAestra_1_1Audio_1_1PlaylistModel_ab1aa3e02093843cdf71d966a0d0ec2a6_cgraph.svg" width="483" height="195"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
@@ -402,7 +425,36 @@ Public Member Functions</h2></td></tr>
 
 <p>Clear all lanes and clips. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l01014">1014</a> of file <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html">PlaylistModel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l01172">1172</a> of file <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html">PlaylistModel.h</a>.</p>
+
+</div>
+</div>
+<a id="a2a11e4d4044aba8162545ace841a5cf6" name="a2a11e4d4044aba8162545ace841a5cf6"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a2a11e4d4044aba8162545ace841a5cf6">&#9670;&#160;</a></span>clipIndex()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">size_t Aestra::Audio::PlaylistModel::clipIndex </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="../../dd/da9/structAestra_1_1Audio_1_1ClipInstanceID.html">ClipInstanceID</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>clipId</em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>The clip's place among its lane's clips, SIZE_MAX if it is not there. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l00404">404</a> of file <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html">PlaylistModel.h</a>.</p>
 
 </div>
 </div>
@@ -429,7 +481,45 @@ Public Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l00882">882</a> of file <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html">PlaylistModel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l01040">1040</a> of file <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html">PlaylistModel.h</a>.</p>
+
+</div>
+</div>
+<a id="ab4ca8643040409670e833809068f7fa8" name="ab4ca8643040409670e833809068f7fa8"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ab4ca8643040409670e833809068f7fa8">&#9670;&#160;</a></span>contentGeneration()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">uint64_t Aestra::Audio::PlaylistModel::contentGeneration </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Bumps every time the whole playlist is cleared: New Project and every project load. </p>
+<p>Work started before (a render, an export) compares it to know its project is gone, even when a reload restores the same clip IDs. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l01182">1182</a> of file <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html">PlaylistModel.h</a>.</p>
+
+<p class="reference">Referenced by <a class="el" href="../../d9/d92/SongKey_8cpp_source.html#l00143">Aestra::Audio::Harmony::SongKeyWatch::update()</a>.</p>
+<div id="dynsection-3" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-3-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-3-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../db/db8/classAestra_1_1Audio_1_1PlaylistModel_ab4ca8643040409670e833809068f7fa8_icgraph.svg" width="442" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
 
 </div>
 </div>
@@ -465,13 +555,13 @@ Public Member Functions</h2></td></tr>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>Identifier of the created lane. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l00196">196</a> of file <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html">PlaylistModel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l00277">277</a> of file <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html">PlaylistModel.h</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l00209">createLaneWithId()</a>.</p>
-<div id="dynsection-2" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-2-summary" class="dynsummary" style="display:block;">
+<p class="reference">References <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l00290">createLaneWithId()</a>.</p>
+<div id="dynsection-4" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-4-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-2-content" class="dyncontent" style="display:none;">
+<div id="dynsection-4-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../db/db8/classAestra_1_1Audio_1_1PlaylistModel_a13fea5fc5ad7ffd58d3abdc5da43eb4d_cgraph.svg" width="468" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
@@ -514,16 +604,16 @@ Public Member Functions</h2></td></tr>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>The created lane's ID. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l00209">209</a> of file <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html">PlaylistModel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l00290">290</a> of file <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html">PlaylistModel.h</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l00030">Aestra::Audio::PlaylistLane::id</a>, <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l00034">Aestra::Audio::PlaylistLane::index</a>, and <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l00032">Aestra::Audio::PlaylistLane::name</a>.</p>
+<p class="reference">References <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l00036">Aestra::Audio::PlaylistLane::id</a>, <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l00040">Aestra::Audio::PlaylistLane::index</a>, and <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l00038">Aestra::Audio::PlaylistLane::name</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l00196">createLane()</a>.</p>
-<div id="dynsection-3" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-3-summary" class="dynsummary" style="display:block;">
+<p class="reference">Referenced by <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l00277">createLane()</a>, and <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l00313">restoreLane()</a>.</p>
+<div id="dynsection-5" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-5-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-3-content" class="dyncontent" style="display:none;">
-<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../db/db8/classAestra_1_1Audio_1_1PlaylistModel_a336f4425c8210367a25c7b3659202ffb_icgraph.svg" width="468" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+<div id="dynsection-5-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../db/db8/classAestra_1_1Audio_1_1PlaylistModel_a336f4425c8210367a25c7b3659202ffb_icgraph.svg" width="468" height="126"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
 </div>
@@ -560,7 +650,38 @@ Public Member Functions</h2></td></tr>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>Owning lane identifier, or an invalid identifier when missing. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l00391">391</a> of file <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html">PlaylistModel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l00514">514</a> of file <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html">PlaylistModel.h</a>.</p>
+
+</div>
+</div>
+<a id="a9fb4778e567f6a3dc382cd1d80833a50" name="a9fb4778e567f6a3dc382cd1d80833a50"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a9fb4778e567f6a3dc382cd1d80833a50">&#9670;&#160;</a></span>forEachClip()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<div class="memtemplate">
+template&lt;typename Visit&gt; </div>
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void Aestra::Audio::PlaylistModel::forEachClip </td>
+          <td>(</td>
+          <td class="paramtype">Visit &amp;&amp;</td>          <td class="paramname"><span class="paramname"><em>visit</em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Call <code class="param">visit</code> with every clip on every lane. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l00889">889</a> of file <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html">PlaylistModel.h</a>.</p>
 
 </div>
 </div>
@@ -589,7 +710,15 @@ Public Member Functions</h2></td></tr>
 
 <p>Get BPM. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l00787">787</a> of file <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html">PlaylistModel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l00945">945</a> of file <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html">PlaylistModel.h</a>.</p>
+
+<p class="reference">Referenced by <a class="el" href="../../d6/d18/ClipToolEdits_8h_source.html#l00064">Aestra::Audio::ClipTools::stretchClip()</a>.</p>
+<div id="dynsection-6" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-6-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-6-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../db/db8/classAestra_1_1Audio_1_1PlaylistModel_a2615e7b498918ebcdbe90ed82f900670_icgraph.svg" width="438" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
 
 </div>
 </div>
@@ -619,14 +748,14 @@ Public Member Functions</h2></td></tr>
 <p>Get a clip by ID. </p>
 <dl class="section return"><dt>Returns</dt><dd>Pointer to clip, or nullptr if not found </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l00321">321</a> of file <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html">PlaylistModel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l00443">443</a> of file <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html">PlaylistModel.h</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d3/de4/CommandRegistry_8cpp_source.html#l00165">Aestra::Audio::CommandRegistry::initialize()</a>, and <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l00447">setClipStartBeat()</a>.</p>
-<div id="dynsection-4" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-4-summary" class="dynsummary" style="display:block;">
+<p class="reference">Referenced by <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l00570">setClipStartBeat()</a>, <a class="el" href="../../d6/d18/ClipToolEdits_8h_source.html#l00159">Aestra::Audio::ClipTools::slipClip()</a>, and <a class="el" href="../../d6/d18/ClipToolEdits_8h_source.html#l00064">Aestra::Audio::ClipTools::stretchClip()</a>.</p>
+<div id="dynsection-7" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-7-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-4-content" class="dyncontent" style="display:none;">
-<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../db/db8/classAestra_1_1Audio_1_1PlaylistModel_a451289f1d5433a3c8793fb18b649b8fb_icgraph.svg" width="500" height="126"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+<div id="dynsection-7-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../db/db8/classAestra_1_1Audio_1_1PlaylistModel_a451289f1d5433a3c8793fb18b649b8fb_icgraph.svg" width="468" height="195"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
 </div>
@@ -657,13 +786,13 @@ Public Member Functions</h2></td></tr>
 <p>Resolve a clip's source start in project-rate samples. </p>
 <p>This is shared by the live renderer and the timeline waveform preview so split/trim offsets cannot make audio and visuals start at different source positions. The legacy beat-domain offset remains the fallback for older clips that do not have canonical audio duration metadata. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l00714">714</a> of file <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html">PlaylistModel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l00856">856</a> of file <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html">PlaylistModel.h</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l00603">buildRuntimeSnapshot()</a>.</p>
-<div id="dynsection-5" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-5-summary" class="dynsummary" style="display:block;">
+<p class="reference">Referenced by <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l00726">buildRuntimeSnapshot()</a>.</p>
+<div id="dynsection-8" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-8-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-5-content" class="dyncontent" style="display:none;">
+<div id="dynsection-8-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../db/db8/classAestra_1_1Audio_1_1PlaylistModel_ae55ce24458c23ebaf4808c0f551eacd4_icgraph.svg" width="470" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
@@ -701,13 +830,13 @@ Public Member Functions</h2></td></tr>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>Pointer to the lane, or nullptr when missing. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l00230">230</a> of file <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html">PlaylistModel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l00334">334</a> of file <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html">PlaylistModel.h</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../df/d96/RemoveTrackCommand_8h_source.html#l00030">Aestra::Audio::RemoveTrackCommand::clipCount()</a>, <a class="el" href="../../d1/d40/RenameCommand_8h_source.html#l00059">Aestra::Audio::RenameCommand::forChannel()</a>, <a class="el" href="../../d1/d40/RenameCommand_8h_source.html#l00038">Aestra::Audio::RenameCommand::forTrack()</a>, <a class="el" href="../../de/d37/AutomationClipLayer_8cpp_source.html#l00137">Aestra::Audio::AutomationClipLayer::onMouse()</a>, and <a class="el" href="../../db/dc5/VersionBringOver_8h_source.html#l00085">Aestra::BringOver::plan()</a>.</p>
-<div id="dynsection-6" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-6-summary" class="dynsummary" style="display:block;">
+<p class="reference">Referenced by <a class="el" href="../../df/d96/RemoveTrackCommand_8h_source.html#l00030">Aestra::Audio::RemoveTrackCommand::clipCount()</a>, <a class="el" href="../../d1/d40/RenameCommand_8h_source.html#l00059">Aestra::Audio::RenameCommand::forChannel()</a>, <a class="el" href="../../d1/d40/RenameCommand_8h_source.html#l00038">Aestra::Audio::RenameCommand::forTrack()</a>, <a class="el" href="../../de/d37/AutomationClipLayer_8cpp_source.html#l00165">Aestra::Audio::AutomationClipLayer::onMouse()</a>, and <a class="el" href="../../db/dc5/VersionBringOver_8h_source.html#l00094">Aestra::BringOver::plan()</a>.</p>
+<div id="dynsection-9" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-9-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-6-content" class="dyncontent" style="display:none;">
+<div id="dynsection-9-content" class="dyncontent" style="display:none;">
 <div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../db/db8/classAestra_1_1Audio_1_1PlaylistModel_ac43fba7fdd869090f01e2271ebd4717b_icgraph.svg" width="100%" height="536"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
 </div>
 
@@ -739,15 +868,7 @@ Public Member Functions</h2></td></tr>
 <p>Get the number of playlist lanes. </p>
 <dl class="section return"><dt>Returns</dt><dd>Lane count. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l00254">254</a> of file <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html">PlaylistModel.h</a>.</p>
-
-<p class="reference">Referenced by <a class="el" href="../../d3/de4/CommandRegistry_8cpp_source.html#l00165">Aestra::Audio::CommandRegistry::initialize()</a>.</p>
-<div id="dynsection-7" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-7-summary" class="dynsummary" style="display:block;">
-</div>
-<div id="dynsection-7-content" class="dyncontent" style="display:none;">
-<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../db/db8/classAestra_1_1Audio_1_1PlaylistModel_ac7bf8357c38fed0864cb609623bed1bb_icgraph.svg" width="500" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
-</div>
+<p class="definition">Definition at line <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l00358">358</a> of file <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html">PlaylistModel.h</a>.</p>
 
 </div>
 </div>
@@ -776,15 +897,7 @@ Public Member Functions</h2></td></tr>
 
 <p>Get lane ID by index. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l00824">824</a> of file <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html">PlaylistModel.h</a>.</p>
-
-<p class="reference">Referenced by <a class="el" href="../../d3/de4/CommandRegistry_8cpp_source.html#l00165">Aestra::Audio::CommandRegistry::initialize()</a>.</p>
-<div id="dynsection-8" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-8-summary" class="dynsummary" style="display:block;">
-</div>
-<div id="dynsection-8-content" class="dyncontent" style="display:none;">
-<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../db/db8/classAestra_1_1Audio_1_1PlaylistModel_ae281a5a791e75389bf62885d939f1866_icgraph.svg" width="500" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
-</div>
+<p class="definition">Definition at line <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l00982">982</a> of file <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html">PlaylistModel.h</a>.</p>
 
 </div>
 </div>
@@ -813,7 +926,7 @@ Public Member Functions</h2></td></tr>
 
 <p>Get all lane IDs. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l00872">872</a> of file <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html">PlaylistModel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l01030">1030</a> of file <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html">PlaylistModel.h</a>.</p>
 
 </div>
 </div>
@@ -842,7 +955,7 @@ Public Member Functions</h2></td></tr>
 
 <p>Playlist row position of a lane (-1 when missing). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l00966">966</a> of file <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html">PlaylistModel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l01124">1124</a> of file <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html">PlaylistModel.h</a>.</p>
 
 </div>
 </div>
@@ -871,7 +984,7 @@ Public Member Functions</h2></td></tr>
 
 <p>Get the project sample rate. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l00702">702</a> of file <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html">PlaylistModel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l00844">844</a> of file <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html">PlaylistModel.h</a>.</p>
 
 </div>
 </div>
@@ -898,7 +1011,7 @@ Public Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l00805">805</a> of file <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html">PlaylistModel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l00963">963</a> of file <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html">PlaylistModel.h</a>.</p>
 
 </div>
 </div>
@@ -927,7 +1040,7 @@ Public Member Functions</h2></td></tr>
 
 <p>Return whether any unmuted Playlist lane is currently soloed. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l00260">260</a> of file <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html">PlaylistModel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l00364">364</a> of file <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html">PlaylistModel.h</a>.</p>
 
 </div>
 </div>
@@ -954,7 +1067,7 @@ Public Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l00800">800</a> of file <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html">PlaylistModel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l00958">958</a> of file <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html">PlaylistModel.h</a>.</p>
 
 </div>
 </div>
@@ -990,7 +1103,7 @@ Public Member Functions</h2></td></tr>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>True when any clip references the pattern. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l00405">405</a> of file <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html">PlaylistModel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l00528">528</a> of file <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html">PlaylistModel.h</a>.</p>
 
 </div>
 </div>
@@ -1036,7 +1149,7 @@ Public Member Functions</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l00461">461</a> of file <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html">PlaylistModel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l00584">584</a> of file <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html">PlaylistModel.h</a>.</p>
 
 </div>
 </div>
@@ -1070,7 +1183,15 @@ Public Member Functions</h2></td></tr>
 <p>Move an existing lane to a playlist position. </p>
 <p>Undo position fidelity for lane deletion (<a class="el" href="../../da/d6d/classAestra_1_1Audio_1_1DeleteLaneCommand.html" title="Delete a lane and its clips (FD-14 phase-5 lane management).">DeleteLaneCommand</a>): the lane keeps its id, clips, and ownership, and lands back where it was instead of appending at the end. Also maintains <a class="el" href="../../d0/d83/structAestra_1_1Audio_1_1PlaylistLane.html#afd1672da37e42e9dbb408b62e9766653" title="Zero-based lane index.">PlaylistLane::index</a> across the affected span (display numbering and channel lookups read it). Out-of-range targets clamp. Returns false when the lane is missing. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l00981">981</a> of file <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html">PlaylistModel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l01139">1139</a> of file <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html">PlaylistModel.h</a>.</p>
+
+<p class="reference">Referenced by <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l00313">restoreLane()</a>.</p>
+<div id="dynsection-10" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-10-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-10-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../db/db8/classAestra_1_1Audio_1_1PlaylistModel_a87c0ad97654648b90e8cb6dd4c7a8de1_icgraph.svg" width="468" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
 
 </div>
 </div>
@@ -1105,7 +1226,7 @@ Public Member Functions</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l00297">297</a> of file <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html">PlaylistModel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l00419">419</a> of file <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html">PlaylistModel.h</a>.</p>
 
 </div>
 </div>
@@ -1141,7 +1262,54 @@ Public Member Functions</h2></td></tr>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>true if removed, false if not found </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l00932">932</a> of file <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html">PlaylistModel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l01090">1090</a> of file <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html">PlaylistModel.h</a>.</p>
+
+</div>
+</div>
+<a id="a428f7bf7bbef799d89f6457ec55c142c" name="a428f7bf7bbef799d89f6457ec55c142c"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a428f7bf7bbef799d89f6457ec55c142c">&#9670;&#160;</a></span>restoreLane()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="../../d4/d9c/structAestra_1_1Audio_1_1PlaylistLaneID.html">PlaylistLaneID</a> Aestra::Audio::PlaylistModel::restoreLane </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="../../d0/d83/structAestra_1_1Audio_1_1PlaylistLane.html">PlaylistLane</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>saved</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">int</td>          <td class="paramname"><span class="paramname"><em>at</em></span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Put a removed lane back whole: its id, its clips (each found by id again), its curves, and its place. </p>
+<p>Writing a saved lane over a new one through <a class="el" href="#ac43fba7fdd869090f01e2271ebd4717b" title="Get a mutable lane by identifier.">getLane()</a> leaves its clips unknown to getClip and removeClip. The lane comes back unowned; restoring its <a class="el" href="../../da/d7d/structAestra_1_1Audio_1_1Track.html" title="The user&#39;s recording and arrangement identity (FD-14).">Track</a> claims it. </p><dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">at</td><td>The place it had, or -1 for last. </td></tr>
+  </table>
+  </dd>
+</dl>
+
+<p class="definition">Definition at line <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l00313">313</a> of file <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html">PlaylistModel.h</a>.</p>
+
+<p class="reference">References <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l00290">createLaneWithId()</a>, and <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l01139">moveLaneToIndex()</a>.</p>
+<div id="dynsection-11" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-11-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-11-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../db/db8/classAestra_1_1Audio_1_1PlaylistModel_a428f7bf7bbef799d89f6457ec55c142c_cgraph.svg" width="468" height="126"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
 
 </div>
 </div>
@@ -1168,7 +1336,7 @@ Public Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l00925">925</a> of file <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html">PlaylistModel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l01083">1083</a> of file <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html">PlaylistModel.h</a>.</p>
 
 </div>
 </div>
@@ -1195,7 +1363,7 @@ Public Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l00796">796</a> of file <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html">PlaylistModel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l00954">954</a> of file <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html">PlaylistModel.h</a>.</p>
 
 </div>
 </div>
@@ -1224,7 +1392,7 @@ Public Member Functions</h2></td></tr>
 
 <p>Set BPM. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l00749">749</a> of file <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html">PlaylistModel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l00898">898</a> of file <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html">PlaylistModel.h</a>.</p>
 
 </div>
 </div>
@@ -1251,7 +1419,7 @@ Public Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l00593">593</a> of file <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html">PlaylistModel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l00716">716</a> of file <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html">PlaylistModel.h</a>.</p>
 
 </div>
 </div>
@@ -1291,7 +1459,7 @@ Public Member Functions</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l00421">421</a> of file <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html">PlaylistModel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l00544">544</a> of file <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html">PlaylistModel.h</a>.</p>
 
 </div>
 </div>
@@ -1325,15 +1493,7 @@ Public Member Functions</h2></td></tr>
 <p>Replace the editable playback properties for one clip instance. </p>
 <p>The mutation stays behind <a class="el" href="../../db/db8/classAestra_1_1Audio_1_1PlaylistModel.html" title="Multi-lane playlist model with undo/redo support.">PlaylistModel</a>'s lock and emits the normal clip change notification so the immutable audio graph is rebuilt off-thread. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l00346">346</a> of file <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html">PlaylistModel.h</a>.</p>
-
-<p class="reference">References <a class="el" href="../../d6/d91/ClipInstance_8h_source.html#l00114">Aestra::Audio::ClipEdits::effectiveVarispeed()</a>.</p>
-<div id="dynsection-9" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-9-summary" class="dynsummary" style="display:block;">
-</div>
-<div id="dynsection-9-content" class="dyncontent" style="display:none;">
-<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../db/db8/classAestra_1_1Audio_1_1PlaylistModel_a17983ade5aa7a81a8f2d11fba2db2ad6_cgraph.svg" width="436" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
-</div>
+<p class="definition">Definition at line <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l00468">468</a> of file <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html">PlaylistModel.h</a>.</p>
 
 </div>
 </div>
@@ -1366,7 +1526,7 @@ Public Member Functions</h2></td></tr>
 
 <p>Replace the source pattern referenced by one clip instance. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l00369">369</a> of file <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html">PlaylistModel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l00492">492</a> of file <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html">PlaylistModel.h</a>.</p>
 
 </div>
 </div>
@@ -1406,13 +1566,13 @@ Public Member Functions</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l00447">447</a> of file <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html">PlaylistModel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l00570">570</a> of file <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html">PlaylistModel.h</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l00321">getClip()</a>.</p>
-<div id="dynsection-10" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-10-summary" class="dynsummary" style="display:block;">
+<p class="reference">References <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l00443">getClip()</a>.</p>
+<div id="dynsection-12" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-12-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-10-content" class="dyncontent" style="display:none;">
+<div id="dynsection-12-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../db/db8/classAestra_1_1Audio_1_1PlaylistModel_af9eb4578ad6274e4d68543b9d3716473_cgraph.svg" width="468" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
@@ -1443,7 +1603,7 @@ Public Member Functions</h2></td></tr>
 
 <p>Set pattern manager reference. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l00819">819</a> of file <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html">PlaylistModel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l00977">977</a> of file <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html">PlaylistModel.h</a>.</p>
 
 </div>
 </div>
@@ -1472,7 +1632,7 @@ Public Member Functions</h2></td></tr>
 
 <p>Set the project sample rate. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l00742">742</a> of file <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html">PlaylistModel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l00884">884</a> of file <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html">PlaylistModel.h</a>.</p>
 
 </div>
 </div>
@@ -1513,7 +1673,7 @@ Public Member Functions</h2></td></tr>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>ID of the newly created clip (second part) </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l00509">509</a> of file <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html">PlaylistModel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l00632">632</a> of file <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html">PlaylistModel.h</a>.</p>
 
 </div>
 </div>
@@ -1545,13 +1705,13 @@ template&lt;typename Fn&gt; </div>
 <p>Run a read-only visitor over all lanes under the lane lock. </p>
 <p>FD-16 automation-presence aggregation uses this; keeps m_lanes private without copying lane data per query. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l00245">245</a> of file <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html">PlaylistModel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l00349">349</a> of file <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html">PlaylistModel.h</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l00112">Aestra::MixerViewModel::syncFromEngine()</a>.</p>
-<div id="dynsection-11" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-11-summary" class="dynsummary" style="display:block;">
+<p class="reference">Referenced by <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l00131">Aestra::MixerViewModel::syncFromEngine()</a>.</p>
+<div id="dynsection-13" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-13-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-11-content" class="dyncontent" style="display:none;">
+<div id="dynsection-13-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../db/db8/classAestra_1_1Audio_1_1PlaylistModel_aa49c28cd47a0b61b3839a90c57d9ae18_icgraph.svg" width="443" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 

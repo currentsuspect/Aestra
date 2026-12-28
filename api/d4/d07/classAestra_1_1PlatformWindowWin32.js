@@ -4,6 +4,7 @@ var classAestra_1_1PlatformWindowWin32 =
     [ "createGLContext", "d4/d07/classAestra_1_1PlatformWindowWin32.html#ad7af6828a093e3d7ce43040e7a459d27", null ],
     [ "cursorWarpIsSynchronous", "d4/d07/classAestra_1_1PlatformWindowWin32.html#a15bdca7e1029027390e643f20041d36e", null ],
     [ "destroy", "d4/d07/classAestra_1_1PlatformWindowWin32.html#aad507a540f4b51f0d8074a2fe9276397", null ],
+    [ "drawsCursorPictures", "d4/d07/classAestra_1_1PlatformWindowWin32.html#a87a1477f144a8f7c3e771a9feddd48d2", null ],
     [ "getCurrentModifiers", "d4/d07/classAestra_1_1PlatformWindowWin32.html#a2a0d002b3b828ea1daa31d587f241c8c", null ],
     [ "getCursorPosition", "d4/d07/classAestra_1_1PlatformWindowWin32.html#a309dff27bdb6308f21d429d5475afba7", null ],
     [ "getDPIScale", "d4/d07/classAestra_1_1PlatformWindowWin32.html#a975cb3bb1b397b6fe3c8b2ae85cb029f", null ],
@@ -23,12 +24,14 @@ var classAestra_1_1PlatformWindowWin32 =
     [ "maximize", "d4/d07/classAestra_1_1PlatformWindowWin32.html#a3e7f1539be6f6f6e38a845468bc7392e", null ],
     [ "minimize", "d4/d07/classAestra_1_1PlatformWindowWin32.html#a9f56a86121ee75077aefc07a1e7c7ad8", null ],
     [ "pollEvents", "d4/d07/classAestra_1_1PlatformWindowWin32.html#a24207915abcb30db0379b7eaa02a1766", null ],
+    [ "refreshRate", "d4/d07/classAestra_1_1PlatformWindowWin32.html#abf3e492c2afed12e8ce821ecbfd053b2", null ],
     [ "requestClose", "d4/d07/classAestra_1_1PlatformWindowWin32.html#a02aa8e9acfb7614b6b19518a41d56272", null ],
     [ "requestFocus", "d4/d07/classAestra_1_1PlatformWindowWin32.html#a7d6a1c534bf2e21a3574171bdde253ff", null ],
     [ "restore", "d4/d07/classAestra_1_1PlatformWindowWin32.html#a75a085836dabe047a834183c4aef76e6", null ],
     [ "setCloseCallback", "d4/d07/classAestra_1_1PlatformWindowWin32.html#afb2c847785d349c8864455dc0d90cb70", null ],
     [ "setCursorClip", "d4/d07/classAestra_1_1PlatformWindowWin32.html#a273ed08d55ed216e066351cd7ac3e708", null ],
     [ "setCursorClipRect", "d4/d07/classAestra_1_1PlatformWindowWin32.html#ae2fee9aa3a8314fc5dbfd9f19de5fe1b", null ],
+    [ "setCursorPicture", "d4/d07/classAestra_1_1PlatformWindowWin32.html#a1113ba57f3ea61b49832945a9889eb66", null ],
     [ "setCursorPosition", "d4/d07/classAestra_1_1PlatformWindowWin32.html#a3c094e1eee4631c0064154ece4eaea1b", null ],
     [ "setFullscreen", "d4/d07/classAestra_1_1PlatformWindowWin32.html#a4f608aace807ccff496922cefb04e715", null ],
     [ "setHitTestCallback", "d4/d07/classAestra_1_1PlatformWindowWin32.html#a28a490c15b6505ec3a0fd25571da175f", null ],
@@ -40,5 +43,6 @@ var classAestra_1_1PlatformWindowWin32 =
     [ "setTitle", "d4/d07/classAestra_1_1PlatformWindowWin32.html#aa03368892a96308616300005fc1345b3", null ],
     [ "setVSync", "d4/d07/classAestra_1_1PlatformWindowWin32.html#aff6674a2be41ef95f74659512ba6db1b", null ],
     [ "show", "d4/d07/classAestra_1_1PlatformWindowWin32.html#ab174f95fb75dd84772721fa839f0fd29", null ],
-    [ "swapBuffers", "d4/d07/classAestra_1_1PlatformWindowWin32.html#a7f0fba85b4eb52d16a148b205ff30328", null ]
+    [ "swapBuffers", "d4/d07/classAestra_1_1PlatformWindowWin32.html#a7f0fba85b4eb52d16a148b205ff30328", null ],
+    [ "usableScreenArea", "d4/d07/classAestra_1_1PlatformWindowWin32.html#ab31312ff28ae9e1df4a8da7df3f69096", null ]
 ];

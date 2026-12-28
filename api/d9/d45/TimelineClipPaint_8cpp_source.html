@@ -94,166 +94,197 @@ $(function(){initNavTree('d9/d45/TimelineClipPaint_8cpp_source.html','../../',''
 <div class="contents">
 <div class="fragment"><div class="line"><a id="l00001" name="l00001"></a><span class="lineno">    1</span><span class="comment">// © 2026 Aestra Studios — All Rights Reserved. Licensed for personal &amp; educational use only.</span></div>
 <div class="line"><a id="l00002" name="l00002"></a><span class="lineno">    2</span><span class="preprocessor">#include &quot;TimelineClipPaint.h&quot;</span></div>
-<div class="line"><a id="l00003" name="l00003"></a><span class="lineno">    3</span> </div>
-<div class="line"><a id="l00004" name="l00004"></a><span class="lineno">    4</span><span class="preprocessor">#include &quot;../AestraUI/Core/NUIThemeSystem.h&quot;</span></div>
-<div class="line"><a id="l00005" name="l00005"></a><span class="lineno">    5</span><span class="preprocessor">#include &quot;../AestraUI/Widgets/TrackColorPalette.h&quot;</span></div>
-<div class="line"><a id="l00006" name="l00006"></a><span class="lineno">    6</span> </div>
-<div class="line"><a id="l00007" name="l00007"></a><span class="lineno">    7</span><span class="preprocessor">#include &lt;algorithm&gt;</span></div>
-<div class="line"><a id="l00008" name="l00008"></a><span class="lineno">    8</span><span class="preprocessor">#include &lt;cmath&gt;</span></div>
-<div class="line"><a id="l00009" name="l00009"></a><span class="lineno">    9</span> </div>
-<div class="line"><a id="l00010" name="l00010"></a><span class="lineno">   10</span><span class="keyword">namespace </span><a class="code hl_namespace" href="../../d8/d94/namespaceAestra.html">Aestra</a> {</div>
-<div class="line"><a id="l00011" name="l00011"></a><span class="lineno">   11</span><span class="keyword">namespace </span>Audio {</div>
-<div class="line"><a id="l00012" name="l00012"></a><span class="lineno">   12</span><span class="keyword">namespace </span>ClipPaint {</div>
-<div class="line"><a id="l00013" name="l00013"></a><span class="lineno">   13</span> </div>
-<div class="line"><a id="l00014" name="l00014"></a><span class="lineno">   14</span><span class="keyword">namespace </span>{</div>
-<div class="line"><a id="l00015" name="l00015"></a><span class="lineno">   15</span><span class="comment">// Design Spec, Clip (locked): the name and the waveform are drawn dark on a clip in every theme, because track</span></div>
-<div class="line"><a id="l00016" name="l00016"></a><span class="lineno">   16</span><span class="comment">// colours do not change with the theme (the kit&#39;s textOnTrack, #12100e).</span></div>
-<div class="line"><a id="l00017" name="l00017"></a><span class="lineno">   17</span><span class="keyword">const</span> AestraUI::NUIColor kTextOnTrack(18.0f / 255.0f, 16.0f / 255.0f, 14.0f / 255.0f, 1.0f);</div>
-<div class="line"><a id="l00018" name="l00018"></a><span class="lineno">   18</span> </div>
-<div class="line"><a id="l00019" name="l00019"></a><span class="lineno">   19</span>AestraUI::NUIColor timelineBed() { <span class="keywordflow">return</span> AestraUI::NUIThemeManager::getInstance().getCurrentTheme().timelineBed; }</div>
-<div class="line"><a id="l00020" name="l00020"></a><span class="lineno">   20</span>} <span class="comment">// namespace</span></div>
-<div class="line"><a id="l00021" name="l00021"></a><span class="lineno">   21</span> </div>
-<div class="line"><a id="l00022" name="l00022"></a><span class="lineno">   22</span>AestraUI::NUIColor identityFromARGB(uint32_t argb) {</div>
-<div class="line"><a id="l00023" name="l00023"></a><span class="lineno">   23</span>    <span class="keyword">const</span> <span class="keywordtype">float</span> a = ((argb &gt;&gt; 24) &amp; 0xFF) / 255.0f;</div>
-<div class="line"><a id="l00024" name="l00024"></a><span class="lineno">   24</span>    <span class="keyword">const</span> AestraUI::NUIColor color(((argb &gt;&gt; 16) &amp; 0xFF) / 255.0f, ((argb &gt;&gt; 8) &amp; 0xFF) / 255.0f,</div>
-<div class="line"><a id="l00025" name="l00025"></a><span class="lineno">   25</span>                                   (argb &amp; 0xFF) / 255.0f, a &gt; 0.0f ? a : 1.0f);</div>
-<div class="line"><a id="l00026" name="l00026"></a><span class="lineno">   26</span>    <span class="keyword">const</span> <span class="keywordtype">float</span> mx = std::max({color.r, color.g, color.b});</div>
-<div class="line"><a id="l00027" name="l00027"></a><span class="lineno">   27</span>    <span class="keyword">const</span> <span class="keywordtype">float</span> mn = std::min({color.r, color.g, color.b});</div>
-<div class="line"><a id="l00028" name="l00028"></a><span class="lineno">   28</span>    <span class="keywordflow">if</span> (mx - mn &lt; 0.06f) {</div>
-<div class="line"><a id="l00029" name="l00029"></a><span class="lineno">   29</span>        <span class="keywordflow">return</span> AestraUI::NUIThemeManager::getInstance().getColor(<span class="stringliteral">&quot;selected&quot;</span>);</div>
-<div class="line"><a id="l00030" name="l00030"></a><span class="lineno">   30</span>    }</div>
-<div class="line"><a id="l00031" name="l00031"></a><span class="lineno">   31</span>    <span class="keywordflow">return</span> color.withAlpha(1.0f);</div>
-<div class="line"><a id="l00032" name="l00032"></a><span class="lineno">   32</span>}</div>
-<div class="line"><a id="l00033" name="l00033"></a><span class="lineno">   33</span> </div>
-<div class="line"><a id="l00034" name="l00034"></a><span class="lineno">   34</span>AestraUI::NUIColor headerBandColor(<span class="keyword">const</span> AestraUI::NUIColor&amp; identity) {</div>
-<div class="line"><a id="l00035" name="l00035"></a><span class="lineno">   35</span>    <span class="keywordflow">return</span> identity.withAlpha(1.0f);</div>
-<div class="line"><a id="l00036" name="l00036"></a><span class="lineno">   36</span>}</div>
-<div class="line"><a id="l00037" name="l00037"></a><span class="lineno">   37</span> </div>
-<div class="line"><a id="l00038" name="l00038"></a><span class="lineno">   38</span>AestraUI::NUIColor headerLabelInk(<span class="keywordtype">float</span> alpha) {</div>
-<div class="line"><a id="l00039" name="l00039"></a><span class="lineno">   39</span>    <span class="keywordflow">return</span> kTextOnTrack.withAlpha(alpha);</div>
-<div class="line"><a id="l00040" name="l00040"></a><span class="lineno">   40</span>}</div>
-<div class="line"><a id="l00041" name="l00041"></a><span class="lineno">   41</span> </div>
-<div class="line"><a id="l00042" name="l00042"></a><span class="lineno">   42</span><span class="keywordtype">void</span> paintBody(AestraUI::NUIRenderer&amp; renderer, <span class="keyword">const</span> AestraUI::NUIRect&amp; visible, <span class="keyword">const</span> AestraUI::NUIColor&amp; identity,</div>
-<div class="line"><a id="l00043" name="l00043"></a><span class="lineno">   43</span>               <span class="keywordtype">bool</span> selected) {</div>
-<div class="line"><a id="l00044" name="l00044"></a><span class="lineno">   44</span>    renderer.<a class="code hl_function" href="../../d8/d1c/classAestraUI_1_1NUIRenderer.html#a316c06990c4cb6f5a13fd7de95bca7a4">fillRect</a>(visible, AestraUI::clipBodyTone(identity, selected));</div>
-<div class="line"><a id="l00045" name="l00045"></a><span class="lineno">   45</span>    <span class="comment">// Split clips meet at a 1px seam of the bed, so butted clips never merge into one slab.</span></div>
-<div class="line"><a id="l00046" name="l00046"></a><span class="lineno">   46</span>    renderer.<a class="code hl_function" href="../../d8/d1c/classAestraUI_1_1NUIRenderer.html#a316c06990c4cb6f5a13fd7de95bca7a4">fillRect</a>({visible.x, visible.y, 1.0f, visible.height}, timelineBed());</div>
-<div class="line"><a id="l00047" name="l00047"></a><span class="lineno">   47</span>}</div>
-<div class="line"><a id="l00048" name="l00048"></a><span class="lineno">   48</span> </div>
-<div class="line"><a id="l00049" name="l00049"></a><span class="lineno">   49</span>AestraUI::NUIRect menuSlot(<span class="keyword">const</span> AestraUI::NUIRect&amp; visible) {</div>
-<div class="line"><a id="l00050" name="l00050"></a><span class="lineno">   50</span>    <span class="keywordflow">if</span> (!showsHeaderBand(visible) || visible.width &lt;= 40.0f) <span class="keywordflow">return</span> {visible.x, visible.y, 0.0f, 0.0f};</div>
-<div class="line"><a id="l00051" name="l00051"></a><span class="lineno">   51</span>    <span class="keyword">const</span> <span class="keywordtype">float</span> side = headerBandHeight(visible.height);</div>
-<div class="line"><a id="l00052" name="l00052"></a><span class="lineno">   52</span>    <span class="keywordflow">return</span> {std::round(visible.x), std::round(visible.y), side, side};</div>
+<div class="line"><a id="l00003" name="l00003"></a><span class="lineno">    3</span><span class="preprocessor">#include &quot;TextFit.h&quot;</span></div>
+<div class="line"><a id="l00004" name="l00004"></a><span class="lineno">    4</span> </div>
+<div class="line"><a id="l00005" name="l00005"></a><span class="lineno">    5</span><span class="preprocessor">#include &quot;../AestraUI/Core/NUIThemeSystem.h&quot;</span></div>
+<div class="line"><a id="l00006" name="l00006"></a><span class="lineno">    6</span><span class="preprocessor">#include &quot;../AestraUI/Widgets/TrackColorPalette.h&quot;</span></div>
+<div class="line"><a id="l00007" name="l00007"></a><span class="lineno">    7</span><span class="preprocessor">#include &quot;Models/TrackManager.h&quot;</span></div>
+<div class="line"><a id="l00008" name="l00008"></a><span class="lineno">    8</span> </div>
+<div class="line"><a id="l00009" name="l00009"></a><span class="lineno">    9</span><span class="preprocessor">#include &lt;algorithm&gt;</span></div>
+<div class="line"><a id="l00010" name="l00010"></a><span class="lineno">   10</span><span class="preprocessor">#include &lt;cmath&gt;</span></div>
+<div class="line"><a id="l00011" name="l00011"></a><span class="lineno">   11</span> </div>
+<div class="line"><a id="l00012" name="l00012"></a><span class="lineno">   12</span><span class="keyword">namespace </span><a class="code hl_namespace" href="../../d8/d94/namespaceAestra.html">Aestra</a> {</div>
+<div class="line"><a id="l00013" name="l00013"></a><span class="lineno">   13</span><span class="keyword">namespace </span>Audio {</div>
+<div class="line"><a id="l00014" name="l00014"></a><span class="lineno">   14</span><span class="keyword">namespace </span>ClipPaint {</div>
+<div class="line"><a id="l00015" name="l00015"></a><span class="lineno">   15</span> </div>
+<div class="line"><a id="l00016" name="l00016"></a><span class="lineno">   16</span><span class="keyword">namespace </span>{</div>
+<div class="line"><a id="l00017" name="l00017"></a><span class="lineno">   17</span><span class="comment">// Design Spec, Clip (locked): the name and the waveform are drawn dark on a clip in every theme, because track</span></div>
+<div class="line"><a id="l00018" name="l00018"></a><span class="lineno">   18</span><span class="comment">// colours do not change with the theme (the kit&#39;s textOnTrack, #12100e).</span></div>
+<div class="line"><a id="l00019" name="l00019"></a><span class="lineno">   19</span><span class="keyword">const</span> AestraUI::NUIColor kTextOnTrack(18.0f / 255.0f, 16.0f / 255.0f, 14.0f / 255.0f, 1.0f);</div>
+<div class="line"><a id="l00020" name="l00020"></a><span class="lineno">   20</span> </div>
+<div class="line"><a id="l00021" name="l00021"></a><span class="lineno">   21</span>AestraUI::NUIColor timelineBed() { <span class="keywordflow">return</span> AestraUI::NUIThemeManager::getInstance().getCurrentTheme().timelineBed; }</div>
+<div class="line"><a id="l00022" name="l00022"></a><span class="lineno">   22</span>} <span class="comment">// namespace</span></div>
+<div class="line"><a id="l00023" name="l00023"></a><span class="lineno">   23</span> </div>
+<div class="line"><a id="l00024" name="l00024"></a><span class="lineno">   24</span>AestraUI::NUIColor identityFromARGB(uint32_t argb) {</div>
+<div class="line"><a id="l00025" name="l00025"></a><span class="lineno">   25</span>    <span class="keyword">const</span> <span class="keywordtype">float</span> a = ((argb &gt;&gt; 24) &amp; 0xFF) / 255.0f;</div>
+<div class="line"><a id="l00026" name="l00026"></a><span class="lineno">   26</span>    <span class="keyword">const</span> AestraUI::NUIColor color(((argb &gt;&gt; 16) &amp; 0xFF) / 255.0f, ((argb &gt;&gt; 8) &amp; 0xFF) / 255.0f,</div>
+<div class="line"><a id="l00027" name="l00027"></a><span class="lineno">   27</span>                                   (argb &amp; 0xFF) / 255.0f, a &gt; 0.0f ? a : 1.0f);</div>
+<div class="line"><a id="l00028" name="l00028"></a><span class="lineno">   28</span>    <span class="keyword">const</span> <span class="keywordtype">float</span> mx = std::max({color.r, color.g, color.b});</div>
+<div class="line"><a id="l00029" name="l00029"></a><span class="lineno">   29</span>    <span class="keyword">const</span> <span class="keywordtype">float</span> mn = std::min({color.r, color.g, color.b});</div>
+<div class="line"><a id="l00030" name="l00030"></a><span class="lineno">   30</span>    <span class="keywordflow">if</span> (mx - mn &lt; 0.06f) {</div>
+<div class="line"><a id="l00031" name="l00031"></a><span class="lineno">   31</span>        <span class="keywordflow">return</span> AestraUI::NUIColor::fromARGB(AestraUI::paletteIndexToARGB(-1));</div>
+<div class="line"><a id="l00032" name="l00032"></a><span class="lineno">   32</span>    }</div>
+<div class="line"><a id="l00033" name="l00033"></a><span class="lineno">   33</span>    <span class="keywordflow">return</span> color.withAlpha(1.0f);</div>
+<div class="line"><a id="l00034" name="l00034"></a><span class="lineno">   34</span>}</div>
+<div class="line"><a id="l00035" name="l00035"></a><span class="lineno">   35</span> </div>
+<div class="line"><a id="l00036" name="l00036"></a><span class="lineno">   36</span>AestraUI::NUIColor laneIdentity(TrackManager* trackManager, <span class="keyword">const</span> PlaylistLane&amp; lane) {</div>
+<div class="line"><a id="l00037" name="l00037"></a><span class="lineno">   37</span>    <span class="keywordflow">if</span> (!trackManager || !AestraUI::isUnsetTrackColor(lane.colorRGBA)) <span class="keywordflow">return</span> identityFromARGB(lane.colorRGBA);</div>
+<div class="line"><a id="l00038" name="l00038"></a><span class="lineno">   38</span>    <span class="comment">// The channel&#39;s slot is its position in the mixer, as the strips and the Arsenal&#39;s route chips count it.</span></div>
+<div class="line"><a id="l00039" name="l00039"></a><span class="lineno">   39</span>    <span class="keywordtype">int</span> channelIndex = -1;</div>
+<div class="line"><a id="l00040" name="l00040"></a><span class="lineno">   40</span>    uint32_t channelArgb = 0;</div>
+<div class="line"><a id="l00041" name="l00041"></a><span class="lineno">   41</span>    <span class="keywordtype">size_t</span> slot = <span class="keyword">static_cast&lt;</span><span class="keywordtype">size_t</span><span class="keyword">&gt;</span>(std::max(0, lane.index));</div>
+<div class="line"><a id="l00042" name="l00042"></a><span class="lineno">   42</span>    <span class="keywordflow">if</span> (<span class="keyword">const</span> uint32_t channelId = trackManager-&gt;resolveLaneChannelId(lane.id); channelId != 0) {</div>
+<div class="line"><a id="l00043" name="l00043"></a><span class="lineno">   43</span>        <span class="keywordflow">for</span> (<span class="keywordtype">size_t</span> i = 0; i &lt; trackManager-&gt;getChannelCount(); ++i) {</div>
+<div class="line"><a id="l00044" name="l00044"></a><span class="lineno">   44</span>            <span class="keyword">const</span> <span class="keyword">auto</span>* channel = trackManager-&gt;getChannel(i);</div>
+<div class="line"><a id="l00045" name="l00045"></a><span class="lineno">   45</span>            <span class="keywordflow">if</span> (!channel || channel-&gt;getChannelId() != channelId) <span class="keywordflow">continue</span>;</div>
+<div class="line"><a id="l00046" name="l00046"></a><span class="lineno">   46</span>            channelIndex = channel-&gt;getTrackColorIndex();</div>
+<div class="line"><a id="l00047" name="l00047"></a><span class="lineno">   47</span>            channelArgb = channel-&gt;getColor();</div>
+<div class="line"><a id="l00048" name="l00048"></a><span class="lineno">   48</span>            slot = i;</div>
+<div class="line"><a id="l00049" name="l00049"></a><span class="lineno">   49</span>            <span class="keywordflow">break</span>;</div>
+<div class="line"><a id="l00050" name="l00050"></a><span class="lineno">   50</span>        }</div>
+<div class="line"><a id="l00051" name="l00051"></a><span class="lineno">   51</span>    }</div>
+<div class="line"><a id="l00052" name="l00052"></a><span class="lineno">   52</span>    <span class="keywordflow">return</span> identityFromARGB(AestraUI::laneIdentityARGB(lane.colorRGBA, channelIndex, channelArgb, slot));</div>
 <div class="line"><a id="l00053" name="l00053"></a><span class="lineno">   53</span>}</div>
 <div class="line"><a id="l00054" name="l00054"></a><span class="lineno">   54</span> </div>
-<div class="line"><a id="l00055" name="l00055"></a><span class="lineno">   55</span><span class="keywordtype">void</span> paintHeaderBand(AestraUI::NUIRenderer&amp; renderer, <span class="keyword">const</span> AestraUI::NUIRect&amp; visible,</div>
-<div class="line"><a id="l00056" name="l00056"></a><span class="lineno">   56</span>                     <span class="keyword">const</span> AestraUI::NUIColor&amp; identity, <span class="keyword">const</span> std::string&amp; label, <span class="keywordtype">float</span> fontSize) {</div>
-<div class="line"><a id="l00057" name="l00057"></a><span class="lineno">   57</span>    <span class="keyword">const</span> <span class="keywordtype">float</span> bandHeight = headerBandHeight(visible.height);</div>
-<div class="line"><a id="l00058" name="l00058"></a><span class="lineno">   58</span>    <span class="keyword">const</span> AestraUI::NUIRect band(visible.x, visible.y, visible.width, bandHeight);</div>
-<div class="line"><a id="l00059" name="l00059"></a><span class="lineno">   59</span>    renderer.<a class="code hl_function" href="../../d8/d1c/classAestraUI_1_1NUIRenderer.html#a316c06990c4cb6f5a13fd7de95bca7a4">fillRect</a>(band, headerBandColor(identity));</div>
-<div class="line"><a id="l00060" name="l00060"></a><span class="lineno">   60</span>    <span class="keywordflow">if</span> (<a class="code hl_function" href="../../d3/d6c/namespaceAestra_1_1VersionLanes.html#ac0a166ab89427132371d511b9c8ab004">label</a>.empty()) <span class="keywordflow">return</span>;</div>
-<div class="line"><a id="l00061" name="l00061"></a><span class="lineno">   61</span>    <span class="keyword">const</span> <span class="keywordtype">float</span> slot = menuSlot(visible).width;</div>
-<div class="line"><a id="l00062" name="l00062"></a><span class="lineno">   62</span>    renderer.<a class="code hl_function" href="../../d8/d1c/classAestraUI_1_1NUIRenderer.html#a91ed36d4b7fbb90f1d98f0a116b6debc">drawText</a>(label, AestraUI::NUIPoint(band.x + (slot &gt; 0.0f ? slot + 2.0f : 4.0f),</div>
-<div class="line"><a id="l00063" name="l00063"></a><span class="lineno">   63</span>                                                renderer.<a class="code hl_function" href="../../d8/d1c/classAestraUI_1_1NUIRenderer.html#a7cef2d4a1418396f273e2b1afd8660fe">calculateTextY</a>(band, fontSize)),</div>
-<div class="line"><a id="l00064" name="l00064"></a><span class="lineno">   64</span>                      fontSize, headerLabelInk());</div>
+<div class="line"><a id="l00055" name="l00055"></a><span class="lineno">   55</span>AestraUI::NUIColor headerBandColor(<span class="keyword">const</span> AestraUI::NUIColor&amp; identity) {</div>
+<div class="line"><a id="l00056" name="l00056"></a><span class="lineno">   56</span>    <span class="keywordflow">return</span> identity.withAlpha(1.0f);</div>
+<div class="line"><a id="l00057" name="l00057"></a><span class="lineno">   57</span>}</div>
+<div class="line"><a id="l00058" name="l00058"></a><span class="lineno">   58</span> </div>
+<div class="line"><a id="l00059" name="l00059"></a><span class="lineno">   59</span>AestraUI::NUIColor headerLabelInk(<span class="keywordtype">float</span> alpha) {</div>
+<div class="line"><a id="l00060" name="l00060"></a><span class="lineno">   60</span>    <span class="keywordflow">return</span> kTextOnTrack.withAlpha(alpha);</div>
+<div class="line"><a id="l00061" name="l00061"></a><span class="lineno">   61</span>}</div>
+<div class="line"><a id="l00062" name="l00062"></a><span class="lineno">   62</span> </div>
+<div class="line"><a id="l00063" name="l00063"></a><span class="lineno">   63</span>AestraUI::NUIRect paintedRect(<span class="keyword">const</span> AestraUI::NUIRect&amp; visible) {</div>
+<div class="line"><a id="l00064" name="l00064"></a><span class="lineno">   64</span>    <span class="keywordflow">return</span> {visible.x + 1.0f, visible.y, std::max(0.0f, visible.width - 1.0f), visible.height};</div>
 <div class="line"><a id="l00065" name="l00065"></a><span class="lineno">   65</span>}</div>
 <div class="line"><a id="l00066" name="l00066"></a><span class="lineno">   66</span> </div>
-<div class="line"><a id="l00067" name="l00067"></a><span class="lineno">   67</span><span class="keywordtype">void</span> paintMenuGlyph(AestraUI::NUIRenderer&amp; renderer, <span class="keyword">const</span> AestraUI::NUIRect&amp; slot, <span class="keywordtype">bool</span> hot, <span class="keywordtype">bool</span> pointed) {</div>
-<div class="line"><a id="l00068" name="l00068"></a><span class="lineno">   68</span>    <span class="keywordflow">if</span> (slot.width &lt;= 0.0f) <span class="keywordflow">return</span>;</div>
-<div class="line"><a id="l00069" name="l00069"></a><span class="lineno">   69</span>    <span class="keywordflow">if</span> (pointed) renderer.<a class="code hl_function" href="../../d8/d1c/classAestraUI_1_1NUIRenderer.html#a316c06990c4cb6f5a13fd7de95bca7a4">fillRect</a>(slot, kTextOnTrack.withAlpha(0.18f));</div>
-<div class="line"><a id="l00070" name="l00070"></a><span class="lineno">   70</span>    <span class="comment">// Three 1 px lines, 7 px wide, 3 px apart, snapped to whole pixels and centred in the slot: crisp at every</span></div>
-<div class="line"><a id="l00071" name="l00071"></a><span class="lineno">   71</span>    <span class="comment">// band height, never touching the band&#39;s edges.</span></div>
-<div class="line"><a id="l00072" name="l00072"></a><span class="lineno">   72</span>    <span class="keyword">const</span> <span class="keywordtype">float</span> cx = std::round(slot.x + slot.width * 0.5f);</div>
-<div class="line"><a id="l00073" name="l00073"></a><span class="lineno">   73</span>    <span class="keyword">const</span> <span class="keywordtype">float</span> cy = std::round(slot.y + slot.height * 0.5f);</div>
-<div class="line"><a id="l00074" name="l00074"></a><span class="lineno">   74</span>    <span class="keyword">const</span> AestraUI::NUIColor ink = headerLabelInk(pointed ? 0.95f : (hot ? 0.8f : 0.55f));</div>
-<div class="line"><a id="l00075" name="l00075"></a><span class="lineno">   75</span>    <span class="keywordflow">for</span> (<span class="keywordtype">int</span> i = -1; i &lt;= 1; ++i) {</div>
-<div class="line"><a id="l00076" name="l00076"></a><span class="lineno">   76</span>        renderer.<a class="code hl_function" href="../../d8/d1c/classAestraUI_1_1NUIRenderer.html#a316c06990c4cb6f5a13fd7de95bca7a4">fillRect</a>({cx - 3.0f, cy + <span class="keyword">static_cast&lt;</span><span class="keywordtype">float</span><span class="keyword">&gt;</span>(i) * 3.0f - 0.5f, 7.0f, 1.0f}, ink);</div>
-<div class="line"><a id="l00077" name="l00077"></a><span class="lineno">   77</span>    }</div>
-<div class="line"><a id="l00078" name="l00078"></a><span class="lineno">   78</span>}</div>
-<div class="line"><a id="l00079" name="l00079"></a><span class="lineno">   79</span> </div>
-<div class="line"><a id="l00080" name="l00080"></a><span class="lineno">   80</span><span class="keywordtype">void</span> paintRepeatLine(AestraUI::NUIRenderer&amp; renderer, <span class="keywordtype">float</span> x, <span class="keywordtype">float</span> top, <span class="keywordtype">float</span> bottom,</div>
-<div class="line"><a id="l00081" name="l00081"></a><span class="lineno">   81</span>                     <span class="keyword">const</span> AestraUI::NUIColor&amp; ink) {</div>
-<div class="line"><a id="l00082" name="l00082"></a><span class="lineno">   82</span>    <span class="keyword">constexpr</span> <span class="keywordtype">float</span> kDash = 3.0f;</div>
-<div class="line"><a id="l00083" name="l00083"></a><span class="lineno">   83</span>    <span class="keyword">constexpr</span> <span class="keywordtype">float</span> kGap = 3.0f;</div>
-<div class="line"><a id="l00084" name="l00084"></a><span class="lineno">   84</span>    <span class="keywordflow">for</span> (<span class="keywordtype">float</span> y = top; y &lt; bottom; y += kDash + kGap) {</div>
-<div class="line"><a id="l00085" name="l00085"></a><span class="lineno">   85</span>        renderer.<a class="code hl_function" href="../../d8/d1c/classAestraUI_1_1NUIRenderer.html#a8287a2b8a0d43d3eb03d7354121b4a95">drawLine</a>({x, y}, {x, std::min(bottom, y + kDash)}, 1.0f, ink);</div>
-<div class="line"><a id="l00086" name="l00086"></a><span class="lineno">   86</span>    }</div>
-<div class="line"><a id="l00087" name="l00087"></a><span class="lineno">   87</span>}</div>
-<div class="line"><a id="l00088" name="l00088"></a><span class="lineno">   88</span> </div>
-<div class="line"><a id="l00089" name="l00089"></a><span class="lineno">   89</span><span class="keywordtype">void</span> paintMiniPianoRoll(AestraUI::NUIRenderer&amp; renderer, <span class="keyword">const</span> AestraUI::NUIRect&amp; visible,</div>
-<div class="line"><a id="l00090" name="l00090"></a><span class="lineno">   90</span>                        <span class="keyword">const</span> AestraUI::NUIRect&amp; full, <span class="keywordtype">float</span> bandHeight, <span class="keywordtype">float</span> pixelsPerBeat,</div>
-<div class="line"><a id="l00091" name="l00091"></a><span class="lineno">   91</span>                        <span class="keyword">const</span> std::vector&lt;MidiNote&gt;&amp; notes, <span class="keywordtype">double</span> patternLengthBeats, <span class="keywordtype">double</span> sourceOffsetBeats,</div>
-<div class="line"><a id="l00092" name="l00092"></a><span class="lineno">   92</span>                        <span class="keywordtype">double</span> clipDurationBeats, <span class="keyword">const</span> AestraUI::NUIColor&amp; ink) {</div>
-<div class="line"><a id="l00093" name="l00093"></a><span class="lineno">   93</span>    <span class="keywordflow">if</span> (!(pixelsPerBeat &gt; 0.0f)) <span class="keywordflow">return</span>;</div>
-<div class="line"><a id="l00094" name="l00094"></a><span class="lineno">   94</span>    <span class="keyword">const</span> <span class="keywordtype">float</span> noteAreaY = full.y + bandHeight + 3.0f;</div>
-<div class="line"><a id="l00095" name="l00095"></a><span class="lineno">   95</span>    <span class="keyword">const</span> <span class="keywordtype">float</span> noteAreaHeight = std::max(4.0f, full.bottom() - 3.0f - noteAreaY);</div>
-<div class="line"><a id="l00096" name="l00096"></a><span class="lineno">   96</span>    <span class="keywordtype">int</span> minPitch = 127;</div>
-<div class="line"><a id="l00097" name="l00097"></a><span class="lineno">   97</span>    <span class="keywordtype">int</span> maxPitch = 0;</div>
-<div class="line"><a id="l00098" name="l00098"></a><span class="lineno">   98</span>    <span class="keywordtype">double</span> reach = std::max(0.0, patternLengthBeats);</div>
-<div class="line"><a id="l00099" name="l00099"></a><span class="lineno">   99</span>    <span class="keywordflow">for</span> (<span class="keyword">const</span> <span class="keyword">auto</span>&amp; n : notes) {</div>
-<div class="line"><a id="l00100" name="l00100"></a><span class="lineno">  100</span>        minPitch = std::min(minPitch, n.pitch);</div>
-<div class="line"><a id="l00101" name="l00101"></a><span class="lineno">  101</span>        maxPitch = std::max(maxPitch, n.pitch);</div>
-<div class="line"><a id="l00102" name="l00102"></a><span class="lineno">  102</span>        reach = std::max(reach, n.startBeat + n.durationBeats);</div>
-<div class="line"><a id="l00103" name="l00103"></a><span class="lineno">  103</span>    }</div>
-<div class="line"><a id="l00104" name="l00104"></a><span class="lineno">  104</span>    <span class="keyword">const</span> <span class="keywordtype">int</span> pitchRange = std::max(1, maxPitch - minPitch);</div>
-<div class="line"><a id="l00105" name="l00105"></a><span class="lineno">  105</span>    <span class="keyword">const</span> <span class="keywordtype">float</span> rowHeight = std::clamp(noteAreaHeight / <span class="keyword">static_cast&lt;</span><span class="keywordtype">float</span><span class="keyword">&gt;</span>(pitchRange + 1), 1.0f, 2.0f);</div>
-<div class="line"><a id="l00106" name="l00106"></a><span class="lineno">  106</span>    <span class="keyword">const</span> <span class="keywordtype">double</span> ppb = pixelsPerBeat;</div>
-<div class="line"><a id="l00107" name="l00107"></a><span class="lineno">  107</span> </div>
-<div class="line"><a id="l00108" name="l00108"></a><span class="lineno">  108</span>    <span class="comment">// Clip-relative beats of the on-screen part; the pattern starts at -sourceOffset in the same frame.</span></div>
-<div class="line"><a id="l00109" name="l00109"></a><span class="lineno">  109</span>    <span class="keyword">const</span> <span class="keywordtype">double</span> fromBeat = (visible.x - full.x) / ppb;</div>
-<div class="line"><a id="l00110" name="l00110"></a><span class="lineno">  110</span>    <span class="keyword">const</span> <span class="keywordtype">double</span> toBeat = (visible.right() - full.x) / ppb;</div>
-<div class="line"><a id="l00111" name="l00111"></a><span class="lineno">  111</span>    <span class="keyword">const</span> <span class="keywordtype">bool</span> repeating = patternLengthBeats &gt; 0.0;</div>
-<div class="line"><a id="l00112" name="l00112"></a><span class="lineno">  112</span>    <span class="keyword">const</span> PatternRepeat::Range repeats =</div>
-<div class="line"><a id="l00113" name="l00113"></a><span class="lineno">  113</span>        PatternRepeat::inWindow(patternLengthBeats, sourceOffsetBeats, sourceOffsetBeats + clipDurationBeats,</div>
-<div class="line"><a id="l00114" name="l00114"></a><span class="lineno">  114</span>                                -sourceOffsetBeats, fromBeat, toBeat, reach);</div>
-<div class="line"><a id="l00115" name="l00115"></a><span class="lineno">  115</span>    <span class="keywordflow">for</span> (int64_t r = repeats.first; r &lt;= repeats.last; ++r) {</div>
-<div class="line"><a id="l00116" name="l00116"></a><span class="lineno">  116</span>        <span class="keyword">const</span> <span class="keywordtype">double</span> repeatOffset = repeating ? <span class="keyword">static_cast&lt;</span><span class="keywordtype">double</span><span class="keyword">&gt;</span>(r) * patternLengthBeats : 0.0;</div>
-<div class="line"><a id="l00117" name="l00117"></a><span class="lineno">  117</span>        <span class="keywordflow">for</span> (<span class="keyword">const</span> <span class="keyword">auto</span>&amp; n : notes) {</div>
-<div class="line"><a id="l00118" name="l00118"></a><span class="lineno">  118</span>            <span class="keywordflow">if</span> (repeating &amp;&amp; n.startBeat &gt;= patternLengthBeats) <span class="keywordflow">continue</span>; <span class="comment">// wraps before it: never plays</span></div>
-<div class="line"><a id="l00119" name="l00119"></a><span class="lineno">  119</span>            <span class="keyword">const</span> <span class="keywordtype">double</span> inClip = repeatOffset + noteBeatInClip(n.startBeat, sourceOffsetBeats);</div>
-<div class="line"><a id="l00120" name="l00120"></a><span class="lineno">  120</span>            <span class="keywordflow">if</span> (inClip + n.durationBeats &lt;= 0.0 || inClip &gt;= clipDurationBeats) <span class="keywordflow">continue</span>;</div>
-<div class="line"><a id="l00121" name="l00121"></a><span class="lineno">  121</span>            <span class="keyword">const</span> <span class="keywordtype">double</span> start = std::max(0.0, inClip);</div>
-<div class="line"><a id="l00122" name="l00122"></a><span class="lineno">  122</span>            <span class="keyword">const</span> <span class="keywordtype">double</span> end = std::min(clipDurationBeats, inClip + n.durationBeats);</div>
-<div class="line"><a id="l00123" name="l00123"></a><span class="lineno">  123</span>            <span class="keywordtype">float</span> x = full.x + <span class="keyword">static_cast&lt;</span><span class="keywordtype">float</span><span class="keyword">&gt;</span>(start * ppb);</div>
-<div class="line"><a id="l00124" name="l00124"></a><span class="lineno">  124</span>            <span class="keywordtype">float</span> right = full.x + <span class="keyword">static_cast&lt;</span><span class="keywordtype">float</span><span class="keyword">&gt;</span>(end * ppb) - 1.0f;</div>
-<div class="line"><a id="l00125" name="l00125"></a><span class="lineno">  125</span>            x = std::max(x, visible.x + 1.0f);</div>
-<div class="line"><a id="l00126" name="l00126"></a><span class="lineno">  126</span>            right = std::min(right, visible.right());</div>
-<div class="line"><a id="l00127" name="l00127"></a><span class="lineno">  127</span>            <span class="keywordflow">if</span> (right &lt;= x) right = x + 1.0f;</div>
-<div class="line"><a id="l00128" name="l00128"></a><span class="lineno">  128</span>            <span class="keywordflow">if</span> (x &gt;= visible.right()) <span class="keywordflow">continue</span>;</div>
-<div class="line"><a id="l00129" name="l00129"></a><span class="lineno">  129</span>            <span class="keyword">const</span> <span class="keywordtype">float</span> t = maxPitch &gt; minPitch ? <span class="keyword">static_cast&lt;</span><span class="keywordtype">float</span><span class="keyword">&gt;</span>(n.pitch - minPitch) / pitchRange : 0.5f;</div>
-<div class="line"><a id="l00130" name="l00130"></a><span class="lineno">  130</span>            <span class="keyword">const</span> <span class="keywordtype">float</span> y = noteAreaY + (noteAreaHeight - rowHeight) * (1.0f - t);</div>
-<div class="line"><a id="l00131" name="l00131"></a><span class="lineno">  131</span>            renderer.<a class="code hl_function" href="../../d8/d1c/classAestraUI_1_1NUIRenderer.html#a316c06990c4cb6f5a13fd7de95bca7a4">fillRect</a>(AestraUI::NUIRect(x, y, right - x, rowHeight), ink.withAlpha(0.95f));</div>
-<div class="line"><a id="l00132" name="l00132"></a><span class="lineno">  132</span>        }</div>
-<div class="line"><a id="l00133" name="l00133"></a><span class="lineno">  133</span>    }</div>
-<div class="line"><a id="l00134" name="l00134"></a><span class="lineno">  134</span> </div>
-<div class="line"><a id="l00135" name="l00135"></a><span class="lineno">  135</span>    <span class="comment">// Lines closer than a few pixels would fill the clip with dashes; the notes already show the rhythm then.</span></div>
-<div class="line"><a id="l00136" name="l00136"></a><span class="lineno">  136</span>    <span class="keyword">constexpr</span> <span class="keywordtype">double</span> kMinLineSpacingPx = 4.0;</div>
-<div class="line"><a id="l00137" name="l00137"></a><span class="lineno">  137</span>    <span class="keywordflow">if</span> (!repeating || patternLengthBeats * ppb &lt; kMinLineSpacingPx) <span class="keywordflow">return</span>;</div>
-<div class="line"><a id="l00138" name="l00138"></a><span class="lineno">  138</span>    <span class="keywordflow">for</span> (<span class="keywordtype">double</span> beat : repeatLinesInClip(patternLengthBeats, sourceOffsetBeats, clipDurationBeats, fromBeat, toBeat)) {</div>
-<div class="line"><a id="l00139" name="l00139"></a><span class="lineno">  139</span>        <span class="keyword">const</span> <span class="keywordtype">float</span> x = full.x + <span class="keyword">static_cast&lt;</span><span class="keywordtype">float</span><span class="keyword">&gt;</span>(beat * ppb);</div>
-<div class="line"><a id="l00140" name="l00140"></a><span class="lineno">  140</span>        <span class="keywordflow">if</span> (x &gt; visible.x &amp;&amp; x &lt; visible.right()) {</div>
-<div class="line"><a id="l00141" name="l00141"></a><span class="lineno">  141</span>            paintRepeatLine(renderer, std::round(x) + 0.5f, visible.y + bandHeight, visible.bottom(), ink.withAlpha(0.55f));</div>
-<div class="line"><a id="l00142" name="l00142"></a><span class="lineno">  142</span>        }</div>
-<div class="line"><a id="l00143" name="l00143"></a><span class="lineno">  143</span>    }</div>
-<div class="line"><a id="l00144" name="l00144"></a><span class="lineno">  144</span>}</div>
-<div class="line"><a id="l00145" name="l00145"></a><span class="lineno">  145</span> </div>
-<div class="line"><a id="l00146" name="l00146"></a><span class="lineno">  146</span><span class="keywordtype">void</span> paintSelection(AestraUI::NUIRenderer&amp; renderer, <span class="keyword">const</span> AestraUI::NUIRect&amp; visible) {</div>
-<div class="line"><a id="l00147" name="l00147"></a><span class="lineno">  147</span>    <span class="comment">// Selected: a 1px textPrimary outline inside the clip&#39;s edge (a stroke is centred on its path, hence the 0.5).</span></div>
-<div class="line"><a id="l00148" name="l00148"></a><span class="lineno">  148</span>    <span class="keyword">const</span> AestraUI::NUIRect inside{visible.x + 0.5f, visible.y + 0.5f, std::max(0.0f, visible.width - 1.0f),</div>
-<div class="line"><a id="l00149" name="l00149"></a><span class="lineno">  149</span>                                   std::max(0.0f, visible.height - 1.0f)};</div>
-<div class="line"><a id="l00150" name="l00150"></a><span class="lineno">  150</span>    renderer.strokeRect(inside, 1.0f, AestraUI::NUIThemeManager::getInstance().getCurrentTheme().textPrimary);</div>
-<div class="line"><a id="l00151" name="l00151"></a><span class="lineno">  151</span>}</div>
-<div class="line"><a id="l00152" name="l00152"></a><span class="lineno">  152</span> </div>
-<div class="line"><a id="l00153" name="l00153"></a><span class="lineno">  153</span><span class="keywordtype">void</span> paintMuted(AestraUI::NUIRenderer&amp; renderer, <span class="keyword">const</span> AestraUI::NUIRect&amp; visible) {</div>
-<div class="line"><a id="l00154" name="l00154"></a><span class="lineno">  154</span>    <span class="comment">// Muted: the clip drops to 38% opacity, i.e. seen through 62% of the bed it sits on.</span></div>
-<div class="line"><a id="l00155" name="l00155"></a><span class="lineno">  155</span>    renderer.<a class="code hl_function" href="../../d8/d1c/classAestraUI_1_1NUIRenderer.html#a316c06990c4cb6f5a13fd7de95bca7a4">fillRect</a>(visible, timelineBed().withAlpha(0.62f));</div>
-<div class="line"><a id="l00156" name="l00156"></a><span class="lineno">  156</span>}</div>
-<div class="line"><a id="l00157" name="l00157"></a><span class="lineno">  157</span> </div>
-<div class="line"><a id="l00158" name="l00158"></a><span class="lineno">  158</span>} <span class="comment">// namespace ClipPaint</span></div>
-<div class="line"><a id="l00159" name="l00159"></a><span class="lineno">  159</span>} <span class="comment">// namespace Audio</span></div>
-<div class="line"><a id="l00160" name="l00160"></a><span class="lineno">  160</span>} <span class="comment">// namespace Aestra</span></div>
+<div class="line"><a id="l00067" name="l00067"></a><span class="lineno">   67</span><span class="keywordtype">void</span> paintBody(AestraUI::NUIRenderer&amp; renderer, <span class="keyword">const</span> AestraUI::NUIRect&amp; visible, <span class="keyword">const</span> AestraUI::NUIColor&amp; identity,</div>
+<div class="line"><a id="l00068" name="l00068"></a><span class="lineno">   68</span>               <span class="keywordtype">bool</span> selected) {</div>
+<div class="line"><a id="l00069" name="l00069"></a><span class="lineno">   69</span>    renderer.<a class="code hl_function" href="../../d8/d1c/classAestraUI_1_1NUIRenderer.html#a316c06990c4cb6f5a13fd7de95bca7a4">fillRect</a>(paintedRect(visible), AestraUI::clipBodyTone(identity, selected,</div>
+<div class="line"><a id="l00070" name="l00070"></a><span class="lineno">   70</span>                                               AestraUI::NUIThemeManager::getInstance().getCurrentTheme().mode == 1));</div>
+<div class="line"><a id="l00071" name="l00071"></a><span class="lineno">   71</span>    <span class="comment">// Split clips meet at a 1px seam of the bed, so butted clips never merge into one slab.</span></div>
+<div class="line"><a id="l00072" name="l00072"></a><span class="lineno">   72</span>    renderer.<a class="code hl_function" href="../../d8/d1c/classAestraUI_1_1NUIRenderer.html#a316c06990c4cb6f5a13fd7de95bca7a4">fillRect</a>({visible.x, visible.y, 1.0f, visible.height}, timelineBed());</div>
+<div class="line"><a id="l00073" name="l00073"></a><span class="lineno">   73</span>}</div>
+<div class="line"><a id="l00074" name="l00074"></a><span class="lineno">   74</span> </div>
+<div class="line"><a id="l00075" name="l00075"></a><span class="lineno">   75</span>AestraUI::NUIRect menuSlot(<span class="keyword">const</span> AestraUI::NUIRect&amp; visible) {</div>
+<div class="line"><a id="l00076" name="l00076"></a><span class="lineno">   76</span>    <span class="keywordflow">if</span> (!showsHeaderBand(visible) || visible.width &lt;= 40.0f) <span class="keywordflow">return</span> {visible.x, visible.y, 0.0f, 0.0f};</div>
+<div class="line"><a id="l00077" name="l00077"></a><span class="lineno">   77</span>    <span class="keyword">const</span> <span class="keywordtype">float</span> side = headerBandHeight(visible.height);</div>
+<div class="line"><a id="l00078" name="l00078"></a><span class="lineno">   78</span>    <span class="keywordflow">return</span> {std::round(paintedRect(visible).x), std::round(visible.y), side, side};</div>
+<div class="line"><a id="l00079" name="l00079"></a><span class="lineno">   79</span>}</div>
+<div class="line"><a id="l00080" name="l00080"></a><span class="lineno">   80</span> </div>
+<div class="line"><a id="l00081" name="l00081"></a><span class="lineno">   81</span><span class="keywordtype">void</span> paintHeaderBand(AestraUI::NUIRenderer&amp; renderer, <span class="keyword">const</span> AestraUI::NUIRect&amp; visible,</div>
+<div class="line"><a id="l00082" name="l00082"></a><span class="lineno">   82</span>                     <span class="keyword">const</span> AestraUI::NUIColor&amp; identity, <span class="keyword">const</span> std::string&amp; label, <span class="keywordtype">float</span> fontSize,</div>
+<div class="line"><a id="l00083" name="l00083"></a><span class="lineno">   83</span>                     <span class="keywordtype">float</span> labelRight) {</div>
+<div class="line"><a id="l00084" name="l00084"></a><span class="lineno">   84</span>    <span class="keyword">const</span> <span class="keywordtype">float</span> bandHeight = headerBandHeight(visible.height);</div>
+<div class="line"><a id="l00085" name="l00085"></a><span class="lineno">   85</span>    <span class="keyword">const</span> AestraUI::NUIRect painted = paintedRect(visible);</div>
+<div class="line"><a id="l00086" name="l00086"></a><span class="lineno">   86</span>    <span class="keyword">const</span> AestraUI::NUIRect band(painted.x, painted.y, painted.width, bandHeight);</div>
+<div class="line"><a id="l00087" name="l00087"></a><span class="lineno">   87</span>    renderer.<a class="code hl_function" href="../../d8/d1c/classAestraUI_1_1NUIRenderer.html#a316c06990c4cb6f5a13fd7de95bca7a4">fillRect</a>(band, headerBandColor(identity));</div>
+<div class="line"><a id="l00088" name="l00088"></a><span class="lineno">   88</span>    <span class="keywordflow">if</span> (<a class="code hl_function" href="../../d3/d6c/namespaceAestra_1_1VersionLanes.html#ac0a166ab89427132371d511b9c8ab004">label</a>.empty()) <span class="keywordflow">return</span>;</div>
+<div class="line"><a id="l00089" name="l00089"></a><span class="lineno">   89</span>    <span class="keyword">const</span> <span class="keywordtype">float</span> slot = menuSlot(visible).width;</div>
+<div class="line"><a id="l00090" name="l00090"></a><span class="lineno">   90</span>    <span class="keyword">const</span> <span class="keywordtype">float</span> x = band.x + (slot &gt; 0.0f ? slot + 2.0f : 4.0f);</div>
+<div class="line"><a id="l00091" name="l00091"></a><span class="lineno">   91</span>    <span class="keyword">const</span> std::string shown = AestraUI::ellipsizeEnd(renderer, label, fontSize, std::min(band.right(), labelRight) - 4.0f - x);</div>
+<div class="line"><a id="l00092" name="l00092"></a><span class="lineno">   92</span>    <span class="comment">// A name cut to nothing but its dots, or a letter and dots, says nothing: a narrow clip goes without.</span></div>
+<div class="line"><a id="l00093" name="l00093"></a><span class="lineno">   93</span>    <span class="keywordflow">if</span> (shown.empty() || (shown != label &amp;&amp; <a class="code hl_function" href="../../d3/d6c/namespaceAestra_1_1VersionLanes.html#ac0a166ab89427132371d511b9c8ab004">label</a>.compare(0, 2, shown, 0, 2) != 0)) <span class="keywordflow">return</span>;</div>
+<div class="line"><a id="l00094" name="l00094"></a><span class="lineno">   94</span>    renderer.<a class="code hl_function" href="../../d8/d1c/classAestraUI_1_1NUIRenderer.html#a91ed36d4b7fbb90f1d98f0a116b6debc">drawText</a>(shown, AestraUI::NUIPoint(x, renderer.<a class="code hl_function" href="../../d8/d1c/classAestraUI_1_1NUIRenderer.html#a7cef2d4a1418396f273e2b1afd8660fe">calculateTextY</a>(band, fontSize)),</div>
+<div class="line"><a id="l00095" name="l00095"></a><span class="lineno">   95</span>                      fontSize, headerLabelInk());</div>
+<div class="line"><a id="l00096" name="l00096"></a><span class="lineno">   96</span>}</div>
+<div class="line"><a id="l00097" name="l00097"></a><span class="lineno">   97</span> </div>
+<div class="line"><a id="l00098" name="l00098"></a><span class="lineno">   98</span><span class="keywordtype">void</span> paintMenuGlyph(AestraUI::NUIRenderer&amp; renderer, <span class="keyword">const</span> AestraUI::NUIRect&amp; slot, <span class="keywordtype">bool</span> hot, <span class="keywordtype">bool</span> pointed) {</div>
+<div class="line"><a id="l00099" name="l00099"></a><span class="lineno">   99</span>    <span class="keywordflow">if</span> (slot.width &lt;= 0.0f) <span class="keywordflow">return</span>;</div>
+<div class="line"><a id="l00100" name="l00100"></a><span class="lineno">  100</span>    <span class="keywordflow">if</span> (pointed) renderer.<a class="code hl_function" href="../../d8/d1c/classAestraUI_1_1NUIRenderer.html#a316c06990c4cb6f5a13fd7de95bca7a4">fillRect</a>(slot, kTextOnTrack.withAlpha(0.18f));</div>
+<div class="line"><a id="l00101" name="l00101"></a><span class="lineno">  101</span>    <span class="comment">// Three 1 px lines, 7 px wide, 3 px apart, snapped to whole pixels and centred in the slot: crisp at every</span></div>
+<div class="line"><a id="l00102" name="l00102"></a><span class="lineno">  102</span>    <span class="comment">// band height, never touching the band&#39;s edges.</span></div>
+<div class="line"><a id="l00103" name="l00103"></a><span class="lineno">  103</span>    <span class="keyword">const</span> <span class="keywordtype">float</span> cx = std::round(slot.x + slot.width * 0.5f);</div>
+<div class="line"><a id="l00104" name="l00104"></a><span class="lineno">  104</span>    <span class="keyword">const</span> <span class="keywordtype">float</span> cy = std::round(slot.y + slot.height * 0.5f);</div>
+<div class="line"><a id="l00105" name="l00105"></a><span class="lineno">  105</span>    <span class="keyword">const</span> AestraUI::NUIColor ink = headerLabelInk(pointed ? 0.95f : (hot ? 0.8f : 0.55f));</div>
+<div class="line"><a id="l00106" name="l00106"></a><span class="lineno">  106</span>    <span class="keywordflow">for</span> (<span class="keywordtype">int</span> i = -1; i &lt;= 1; ++i) {</div>
+<div class="line"><a id="l00107" name="l00107"></a><span class="lineno">  107</span>        renderer.<a class="code hl_function" href="../../d8/d1c/classAestraUI_1_1NUIRenderer.html#a316c06990c4cb6f5a13fd7de95bca7a4">fillRect</a>({cx - 3.0f, cy + <span class="keyword">static_cast&lt;</span><span class="keywordtype">float</span><span class="keyword">&gt;</span>(i) * 3.0f - 0.5f, 7.0f, 1.0f}, ink);</div>
+<div class="line"><a id="l00108" name="l00108"></a><span class="lineno">  108</span>    }</div>
+<div class="line"><a id="l00109" name="l00109"></a><span class="lineno">  109</span>}</div>
+<div class="line"><a id="l00110" name="l00110"></a><span class="lineno">  110</span> </div>
+<div class="line"><a id="l00111" name="l00111"></a><span class="lineno">  111</span><span class="keywordtype">void</span> paintRepeatLine(AestraUI::NUIRenderer&amp; renderer, <span class="keywordtype">float</span> x, <span class="keywordtype">float</span> top, <span class="keywordtype">float</span> bottom,</div>
+<div class="line"><a id="l00112" name="l00112"></a><span class="lineno">  112</span>                     <span class="keyword">const</span> AestraUI::NUIColor&amp; ink) {</div>
+<div class="line"><a id="l00113" name="l00113"></a><span class="lineno">  113</span>    <span class="keyword">constexpr</span> <span class="keywordtype">float</span> kDash = 3.0f;</div>
+<div class="line"><a id="l00114" name="l00114"></a><span class="lineno">  114</span>    <span class="keyword">constexpr</span> <span class="keywordtype">float</span> kGap = 3.0f;</div>
+<div class="line"><a id="l00115" name="l00115"></a><span class="lineno">  115</span>    <span class="keywordflow">for</span> (<span class="keywordtype">float</span> y = top; y &lt; bottom; y += kDash + kGap) {</div>
+<div class="line"><a id="l00116" name="l00116"></a><span class="lineno">  116</span>        renderer.<a class="code hl_function" href="../../d8/d1c/classAestraUI_1_1NUIRenderer.html#a8287a2b8a0d43d3eb03d7354121b4a95">drawLine</a>({x, y}, {x, std::min(bottom, y + kDash)}, 1.0f, ink);</div>
+<div class="line"><a id="l00117" name="l00117"></a><span class="lineno">  117</span>    }</div>
+<div class="line"><a id="l00118" name="l00118"></a><span class="lineno">  118</span>}</div>
+<div class="line"><a id="l00119" name="l00119"></a><span class="lineno">  119</span> </div>
+<div class="line"><a id="l00120" name="l00120"></a><span class="lineno">  120</span><span class="keywordtype">void</span> paintMiniPianoRoll(AestraUI::NUIRenderer&amp; renderer, <span class="keyword">const</span> AestraUI::NUIRect&amp; visible,</div>
+<div class="line"><a id="l00121" name="l00121"></a><span class="lineno">  121</span>                        <span class="keyword">const</span> AestraUI::NUIRect&amp; full, <span class="keywordtype">float</span> bandHeight, <span class="keywordtype">float</span> pixelsPerBeat,</div>
+<div class="line"><a id="l00122" name="l00122"></a><span class="lineno">  122</span>                        <span class="keyword">const</span> std::vector&lt;MidiNote&gt;&amp; notes, <span class="keywordtype">double</span> patternLengthBeats, <span class="keywordtype">double</span> sourceOffsetBeats,</div>
+<div class="line"><a id="l00123" name="l00123"></a><span class="lineno">  123</span>                        <span class="keywordtype">double</span> clipDurationBeats, <span class="keyword">const</span> AestraUI::NUIColor&amp; ink) {</div>
+<div class="line"><a id="l00124" name="l00124"></a><span class="lineno">  124</span>    <span class="keywordflow">if</span> (!(pixelsPerBeat &gt; 0.0f)) <span class="keywordflow">return</span>;</div>
+<div class="line"><a id="l00125" name="l00125"></a><span class="lineno">  125</span>    <span class="keyword">const</span> <span class="keywordtype">float</span> noteAreaY = full.y + bandHeight + 3.0f;</div>
+<div class="line"><a id="l00126" name="l00126"></a><span class="lineno">  126</span>    <span class="keyword">const</span> <span class="keywordtype">float</span> noteAreaHeight = std::max(4.0f, full.bottom() - 3.0f - noteAreaY);</div>
+<div class="line"><a id="l00127" name="l00127"></a><span class="lineno">  127</span>    <span class="keywordtype">int</span> minPitch = 127;</div>
+<div class="line"><a id="l00128" name="l00128"></a><span class="lineno">  128</span>    <span class="keywordtype">int</span> maxPitch = 0;</div>
+<div class="line"><a id="l00129" name="l00129"></a><span class="lineno">  129</span>    <span class="keywordtype">double</span> reach = std::max(0.0, patternLengthBeats);</div>
+<div class="line"><a id="l00130" name="l00130"></a><span class="lineno">  130</span>    <span class="keywordflow">for</span> (<span class="keyword">const</span> <span class="keyword">auto</span>&amp; n : notes) {</div>
+<div class="line"><a id="l00131" name="l00131"></a><span class="lineno">  131</span>        minPitch = std::min(minPitch, n.pitch);</div>
+<div class="line"><a id="l00132" name="l00132"></a><span class="lineno">  132</span>        maxPitch = std::max(maxPitch, n.pitch);</div>
+<div class="line"><a id="l00133" name="l00133"></a><span class="lineno">  133</span>        reach = std::max(reach, n.startBeat + n.durationBeats);</div>
+<div class="line"><a id="l00134" name="l00134"></a><span class="lineno">  134</span>    }</div>
+<div class="line"><a id="l00135" name="l00135"></a><span class="lineno">  135</span>    <span class="keyword">const</span> <span class="keywordtype">int</span> pitchRange = std::max(1, maxPitch - minPitch);</div>
+<div class="line"><a id="l00136" name="l00136"></a><span class="lineno">  136</span>    <span class="keyword">const</span> <span class="keywordtype">float</span> rowHeight = std::floor(std::clamp(noteAreaHeight / <span class="keyword">static_cast&lt;</span><span class="keywordtype">float</span><span class="keyword">&gt;</span>(pitchRange + 1), 1.0f, 2.0f)); <span class="comment">// whole pixels: a part of one blurs</span></div>
+<div class="line"><a id="l00137" name="l00137"></a><span class="lineno">  137</span>    <span class="keyword">const</span> <span class="keywordtype">double</span> ppb = pixelsPerBeat;</div>
+<div class="line"><a id="l00138" name="l00138"></a><span class="lineno">  138</span> </div>
+<div class="line"><a id="l00139" name="l00139"></a><span class="lineno">  139</span>    <span class="comment">// Clip-relative beats of the on-screen part; the pattern starts at -sourceOffset in the same frame.</span></div>
+<div class="line"><a id="l00140" name="l00140"></a><span class="lineno">  140</span>    <span class="keyword">const</span> <span class="keywordtype">double</span> fromBeat = (visible.x - full.x) / ppb;</div>
+<div class="line"><a id="l00141" name="l00141"></a><span class="lineno">  141</span>    <span class="keyword">const</span> <span class="keywordtype">double</span> toBeat = (visible.right() - full.x) / ppb;</div>
+<div class="line"><a id="l00142" name="l00142"></a><span class="lineno">  142</span>    <span class="keyword">const</span> <span class="keywordtype">bool</span> repeating = patternLengthBeats &gt; 0.0;</div>
+<div class="line"><a id="l00143" name="l00143"></a><span class="lineno">  143</span>    <span class="keyword">const</span> PatternRepeat::Range repeats =</div>
+<div class="line"><a id="l00144" name="l00144"></a><span class="lineno">  144</span>        PatternRepeat::inWindow(patternLengthBeats, sourceOffsetBeats, sourceOffsetBeats + clipDurationBeats,</div>
+<div class="line"><a id="l00145" name="l00145"></a><span class="lineno">  145</span>                                -sourceOffsetBeats, fromBeat, toBeat, reach);</div>
+<div class="line"><a id="l00146" name="l00146"></a><span class="lineno">  146</span>    <span class="keywordflow">for</span> (int64_t r = repeats.first; r &lt;= repeats.last; ++r) {</div>
+<div class="line"><a id="l00147" name="l00147"></a><span class="lineno">  147</span>        <span class="keyword">const</span> <span class="keywordtype">double</span> repeatOffset = repeating ? <span class="keyword">static_cast&lt;</span><span class="keywordtype">double</span><span class="keyword">&gt;</span>(r) * patternLengthBeats : 0.0;</div>
+<div class="line"><a id="l00148" name="l00148"></a><span class="lineno">  148</span>        <span class="keywordflow">for</span> (<span class="keyword">const</span> <span class="keyword">auto</span>&amp; n : notes) {</div>
+<div class="line"><a id="l00149" name="l00149"></a><span class="lineno">  149</span>            <span class="keywordflow">if</span> (repeating &amp;&amp; n.startBeat &gt;= patternLengthBeats) <span class="keywordflow">continue</span>; <span class="comment">// wraps before it: never plays</span></div>
+<div class="line"><a id="l00150" name="l00150"></a><span class="lineno">  150</span>            <span class="keyword">const</span> <span class="keywordtype">double</span> inClip = repeatOffset + noteBeatInClip(n.startBeat, sourceOffsetBeats);</div>
+<div class="line"><a id="l00151" name="l00151"></a><span class="lineno">  151</span>            <span class="keywordflow">if</span> (inClip + n.durationBeats &lt;= 0.0 || inClip &gt;= clipDurationBeats) <span class="keywordflow">continue</span>;</div>
+<div class="line"><a id="l00152" name="l00152"></a><span class="lineno">  152</span>            <span class="keyword">const</span> <span class="keywordtype">double</span> start = std::max(0.0, inClip);</div>
+<div class="line"><a id="l00153" name="l00153"></a><span class="lineno">  153</span>            <span class="keyword">const</span> <span class="keywordtype">double</span> end = std::min(clipDurationBeats, inClip + n.durationBeats);</div>
+<div class="line"><a id="l00154" name="l00154"></a><span class="lineno">  154</span>            <span class="keywordtype">float</span> x = full.x + <span class="keyword">static_cast&lt;</span><span class="keywordtype">float</span><span class="keyword">&gt;</span>(start * ppb);</div>
+<div class="line"><a id="l00155" name="l00155"></a><span class="lineno">  155</span>            <span class="keywordtype">float</span> right = full.x + <span class="keyword">static_cast&lt;</span><span class="keywordtype">float</span><span class="keyword">&gt;</span>(end * ppb) - 1.0f;</div>
+<div class="line"><a id="l00156" name="l00156"></a><span class="lineno">  156</span>            x = std::max(x, visible.x + 1.0f);</div>
+<div class="line"><a id="l00157" name="l00157"></a><span class="lineno">  157</span>            right = std::min(right, visible.right());</div>
+<div class="line"><a id="l00158" name="l00158"></a><span class="lineno">  158</span>            <span class="keywordflow">if</span> (right &lt;= x) right = x + 1.0f;</div>
+<div class="line"><a id="l00159" name="l00159"></a><span class="lineno">  159</span>            <span class="keywordflow">if</span> (x &gt;= visible.right()) <span class="keywordflow">continue</span>;</div>
+<div class="line"><a id="l00160" name="l00160"></a><span class="lineno">  160</span>            <span class="keyword">const</span> <span class="keywordtype">float</span> t = maxPitch &gt; minPitch ? <span class="keyword">static_cast&lt;</span><span class="keywordtype">float</span><span class="keyword">&gt;</span>(n.pitch - minPitch) / pitchRange : 0.5f;</div>
+<div class="line"><a id="l00161" name="l00161"></a><span class="lineno">  161</span>            <span class="keyword">const</span> <span class="keywordtype">float</span> y = std::round(noteAreaY + (noteAreaHeight - rowHeight) * (1.0f - t));</div>
+<div class="line"><a id="l00162" name="l00162"></a><span class="lineno">  162</span>            renderer.<a class="code hl_function" href="../../d8/d1c/classAestraUI_1_1NUIRenderer.html#a316c06990c4cb6f5a13fd7de95bca7a4">fillRect</a>(AestraUI::NUIRect(x, y, right - x, rowHeight), ink.withAlpha(0.95f));</div>
+<div class="line"><a id="l00163" name="l00163"></a><span class="lineno">  163</span>        }</div>
+<div class="line"><a id="l00164" name="l00164"></a><span class="lineno">  164</span>    }</div>
+<div class="line"><a id="l00165" name="l00165"></a><span class="lineno">  165</span> </div>
+<div class="line"><a id="l00166" name="l00166"></a><span class="lineno">  166</span>    <span class="comment">// Lines closer than a few pixels would fill the clip with dashes; the notes already show the rhythm then.</span></div>
+<div class="line"><a id="l00167" name="l00167"></a><span class="lineno">  167</span>    <span class="keyword">constexpr</span> <span class="keywordtype">double</span> kMinLineSpacingPx = 4.0;</div>
+<div class="line"><a id="l00168" name="l00168"></a><span class="lineno">  168</span>    <span class="keywordflow">if</span> (!repeating || patternLengthBeats * ppb &lt; kMinLineSpacingPx) <span class="keywordflow">return</span>;</div>
+<div class="line"><a id="l00169" name="l00169"></a><span class="lineno">  169</span>    <span class="keywordflow">for</span> (<span class="keywordtype">double</span> beat : repeatLinesInClip(patternLengthBeats, sourceOffsetBeats, clipDurationBeats, fromBeat, toBeat)) {</div>
+<div class="line"><a id="l00170" name="l00170"></a><span class="lineno">  170</span>        <span class="keyword">const</span> <span class="keywordtype">float</span> x = full.x + <span class="keyword">static_cast&lt;</span><span class="keywordtype">float</span><span class="keyword">&gt;</span>(beat * ppb);</div>
+<div class="line"><a id="l00171" name="l00171"></a><span class="lineno">  171</span>        <span class="keywordflow">if</span> (x &gt; visible.x &amp;&amp; x &lt; visible.right()) {</div>
+<div class="line"><a id="l00172" name="l00172"></a><span class="lineno">  172</span>            paintRepeatLine(renderer, std::round(x) + 0.5f, visible.y + bandHeight, visible.bottom(), ink.withAlpha(0.55f));</div>
+<div class="line"><a id="l00173" name="l00173"></a><span class="lineno">  173</span>        }</div>
+<div class="line"><a id="l00174" name="l00174"></a><span class="lineno">  174</span>    }</div>
+<div class="line"><a id="l00175" name="l00175"></a><span class="lineno">  175</span>}</div>
+<div class="line"><a id="l00176" name="l00176"></a><span class="lineno">  176</span> </div>
+<div class="line"><a id="l00177" name="l00177"></a><span class="lineno">  177</span><span class="keywordtype">void</span> paintSelection(AestraUI::NUIRenderer&amp; renderer, <span class="keyword">const</span> AestraUI::NUIRect&amp; visible) {</div>
+<div class="line"><a id="l00178" name="l00178"></a><span class="lineno">  178</span>    <span class="comment">// Selected: a 1px textPrimary outline inside the clip&#39;s edge (a stroke is centred on its path, hence the 0.5).</span></div>
+<div class="line"><a id="l00179" name="l00179"></a><span class="lineno">  179</span>    <span class="keyword">const</span> AestraUI::NUIRect inside{visible.x + 0.5f, visible.y + 0.5f, std::max(0.0f, visible.width - 1.0f),</div>
+<div class="line"><a id="l00180" name="l00180"></a><span class="lineno">  180</span>                                   std::max(0.0f, visible.height - 1.0f)};</div>
+<div class="line"><a id="l00181" name="l00181"></a><span class="lineno">  181</span>    renderer.strokeRect(inside, 1.0f, AestraUI::NUIThemeManager::getInstance().getCurrentTheme().textPrimary);</div>
+<div class="line"><a id="l00182" name="l00182"></a><span class="lineno">  182</span>}</div>
+<div class="line"><a id="l00183" name="l00183"></a><span class="lineno">  183</span> </div>
+<div class="line"><a id="l00184" name="l00184"></a><span class="lineno">  184</span><span class="keywordtype">void</span> paintMuted(AestraUI::NUIRenderer&amp; renderer, <span class="keyword">const</span> AestraUI::NUIRect&amp; visible) {</div>
+<div class="line"><a id="l00185" name="l00185"></a><span class="lineno">  185</span>    <span class="comment">// Muted: the clip drops to 38% opacity, i.e. seen through 62% of the bed it sits on.</span></div>
+<div class="line"><a id="l00186" name="l00186"></a><span class="lineno">  186</span>    renderer.<a class="code hl_function" href="../../d8/d1c/classAestraUI_1_1NUIRenderer.html#a316c06990c4cb6f5a13fd7de95bca7a4">fillRect</a>(visible, timelineBed().withAlpha(0.62f));</div>
+<div class="line"><a id="l00187" name="l00187"></a><span class="lineno">  187</span>}</div>
+<div class="line"><a id="l00188" name="l00188"></a><span class="lineno">  188</span> </div>
+<div class="line"><a id="l00189" name="l00189"></a><span class="lineno">  189</span>} <span class="comment">// namespace ClipPaint</span></div>
+<div class="line"><a id="l00190" name="l00190"></a><span class="lineno">  190</span>} <span class="comment">// namespace Audio</span></div>
+<div class="line"><a id="l00191" name="l00191"></a><span class="lineno">  191</span>} <span class="comment">// namespace Aestra</span></div>
 <div class="ttc" id="aclassAestraUI_1_1NUIRenderer_html_a316c06990c4cb6f5a13fd7de95bca7a4"><div class="ttname"><a href="../../d8/d1c/classAestraUI_1_1NUIRenderer.html#a316c06990c4cb6f5a13fd7de95bca7a4">AestraUI::NUIRenderer::fillRect</a></div><div class="ttdeci">virtual void fillRect(const NUIRect &amp;rect, const NUIColor &amp;color)=0</div><div class="ttdoc">Draw a filled rectangle.</div></div>
-<div class="ttc" id="aclassAestraUI_1_1NUIRenderer_html_a7cef2d4a1418396f273e2b1afd8660fe"><div class="ttname"><a href="../../d8/d1c/classAestraUI_1_1NUIRenderer.html#a7cef2d4a1418396f273e2b1afd8660fe">AestraUI::NUIRenderer::calculateTextY</a></div><div class="ttdeci">float calculateTextY(const NUIRect &amp;rect, float fontSize) const</div><div class="ttdoc">Calculate baseline-aligned Y position for vertically centered text using measured size.</div><div class="ttdef"><b>Definition</b> <a href="../../de/d2d/NUIRenderer_8h_source.html#l00337">NUIRenderer.h:337</a></div></div>
+<div class="ttc" id="aclassAestraUI_1_1NUIRenderer_html_a7cef2d4a1418396f273e2b1afd8660fe"><div class="ttname"><a href="../../d8/d1c/classAestraUI_1_1NUIRenderer.html#a7cef2d4a1418396f273e2b1afd8660fe">AestraUI::NUIRenderer::calculateTextY</a></div><div class="ttdeci">float calculateTextY(const NUIRect &amp;rect, float fontSize) const</div><div class="ttdoc">Calculate baseline-aligned Y position for vertically centered text using measured size.</div><div class="ttdef"><b>Definition</b> <a href="../../de/d2d/NUIRenderer_8h_source.html#l00351">NUIRenderer.h:351</a></div></div>
 <div class="ttc" id="aclassAestraUI_1_1NUIRenderer_html_a8287a2b8a0d43d3eb03d7354121b4a95"><div class="ttname"><a href="../../d8/d1c/classAestraUI_1_1NUIRenderer.html#a8287a2b8a0d43d3eb03d7354121b4a95">AestraUI::NUIRenderer::drawLine</a></div><div class="ttdeci">virtual void drawLine(const NUIPoint &amp;start, const NUIPoint &amp;end, float thickness, const NUIColor &amp;color)=0</div><div class="ttdoc">Draw a line.</div></div>
 <div class="ttc" id="aclassAestraUI_1_1NUIRenderer_html_a91ed36d4b7fbb90f1d98f0a116b6debc"><div class="ttname"><a href="../../d8/d1c/classAestraUI_1_1NUIRenderer.html#a91ed36d4b7fbb90f1d98f0a116b6debc">AestraUI::NUIRenderer::drawText</a></div><div class="ttdeci">virtual void drawText(const std::string &amp;text, const NUIPoint &amp;position, float fontSize, const NUIColor &amp;color)=0</div><div class="ttdoc">Draw text at the given position.</div></div>
 <div class="ttc" id="anamespaceAestra_1_1VersionLanes_html_ac0a166ab89427132371d511b9c8ab004"><div class="ttname"><a href="../../d3/d6c/namespaceAestra_1_1VersionLanes.html#ac0a166ab89427132371d511b9c8ab004">Aestra::VersionLanes::label</a></div><div class="ttdeci">std::string label(const std::string &amp;branch)</div><div class="ttdoc">How a branch reads on screen: the first lane is stored as &quot;Main&quot; and shows as the main mix.</div><div class="ttdef"><b>Definition</b> <a href="../../d1/d43/VersionLanes_8h_source.html#l00027">VersionLanes.h:27</a></div></div>

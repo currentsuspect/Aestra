@@ -1,0 +1,13 @@
+<map id="Aestra::Audio::ClipRenderService::writeFloatWav" name="Aestra::Audio::ClipRenderService::writeFloatWav">
+<area shape="rect" id="Node000001" title="Write buffer as a float32 WAV (also what Denoise hands its helper)." alt="" coords="5,36,193,81"/>
+<area shape="poly" id="edge6_Node000001_Node000001" title=" " alt="" coords="54,35,52,26,60,17,76,11,99,9,125,12,142,21,136,21,123,17,99,15,77,17,63,21,57,27,59,36"/>
+<area shape="rect" id="Node000002" href="$d0/d3e/structAestra_1_1Audio_1_1AudioBufferData.html#a5d6ea33d8815f2e60d935153506495ba" title="Becomes float32 again (e.g. before an in&#45;place edit). No&#45;op if already float." alt="" coords="241,36,433,81"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="193,56,228,58,222,59,193,61"/>
+<area shape="rect" id="Node000003" href="$d0/d3e/structAestra_1_1Audio_1_1AudioBufferData.html#ae5b7f4854c2092c03d871e80210c588e" title="Every sample as float (a copy). Large for long audio: prefer copyFloats() over a window." alt="" coords="481,36,673,81"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="433,56,468,58,463,58,434,61"/>
+<area shape="rect" id="Node000004" href="$d0/d3e/structAestra_1_1Audio_1_1AudioBufferData.html#aa9e50e44f1a3704408300a571d2491cb" title="Copy count interleaved samples starting at firstSample as float." alt="" coords="721,5,914,50"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="674,43,703,42,708,42,674,49"/>
+<area shape="rect" id="Node000005" href="$d0/d3e/structAestra_1_1Audio_1_1AudioBufferData.html#af123515ee60574c3012d431a418a814e" title="Samples held (frames x channels), whichever storage holds them." alt="" coords="962,36,1154,81"/>
+<area shape="poly" id="edge5_Node000003_Node000005" title=" " alt="" coords="674,59,721,60,914,60,949,62,944,62,914,65,721,65,674,64"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="914,37,949,44,943,44,914,43"/>
+</map>

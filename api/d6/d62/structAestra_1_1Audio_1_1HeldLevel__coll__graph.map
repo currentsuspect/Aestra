@@ -1,0 +1,5 @@
+<map id="Aestra::Audio::HeldLevel" name="Aestra::Audio::HeldLevel">
+<area shape="rect" id="Node000001" title="Where the level held before the first point and after the last is drawn, inside the lane [left,..." alt="" coords="5,128,187,156"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="71,5,121,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="98,47,99,128,93,127,94,50"/>
+</map>

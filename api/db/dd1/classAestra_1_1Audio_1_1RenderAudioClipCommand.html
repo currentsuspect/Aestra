@@ -101,13 +101,13 @@ $(function(){initNavTree('db/dd1/classAestra_1_1Audio_1_1RenderAudioClipCommand.
 <div id="dynsection-0-summary" class="dynsummary" style="display:block;">
 </div>
 <div id="dynsection-0-content" class="dyncontent" style="display:none;">
-<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d0/d6c/classAestra_1_1Audio_1_1RenderAudioClipCommand__inherit__graph.svg" width="446" height="224"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d0/d6c/classAestra_1_1Audio_1_1RenderAudioClipCommand__inherit__graph.svg" width="100%" height="446"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
 <center><span class="legend">[<a target="top" href="../../graph_legend.html">legend</a>]</span></center></div>
 <div id="dynsection-1" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Collaboration diagram for Aestra::Audio::RenderAudioClipCommand:</div>
 <div id="dynsection-1-summary" class="dynsummary" style="display:block;">
 </div>
 <div id="dynsection-1-content" class="dyncontent" style="display:none;">
-<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../dd/d0f/classAestra_1_1Audio_1_1RenderAudioClipCommand__coll__graph.svg" width="566" height="383"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../dd/d0f/classAestra_1_1Audio_1_1RenderAudioClipCommand__coll__graph.svg" width="100%" height="473"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
 <center><span class="legend">[<a target="top" href="../../graph_legend.html">legend</a>]</span></center></div>
 <table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pub-methods" class="groupheader"><a id="pub-methods" name="pub-methods"></a>
@@ -147,11 +147,15 @@ Protected Member Functions</h2></td></tr>
 <tr class="memdesc:acbaff8feefb9759c2c959d0187e73de1"><td class="mdescLeft">&#160;</td><td class="mdescRight">Produce the replacement audio for this clip.  <br /></td></tr>
 <tr class="memitem:a412dbfc4852da5b65cc2046102b91826" id="r_a412dbfc4852da5b65cc2046102b91826"><td class="memItemLeft" align="right" valign="top">virtual std::string&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a412dbfc4852da5b65cc2046102b91826">renderSuffix</a> () const =0</td></tr>
 <tr class="memdesc:a412dbfc4852da5b65cc2046102b91826"><td class="mdescLeft">&#160;</td><td class="mdescRight">Suffix appended to the new pattern/file name, e.g.  <br /></td></tr>
+<tr class="memitem:abce5120849341fc2bbb7d2209aaa88ed" id="r_abce5120849341fc2bbb7d2209aaa88ed"><td class="memItemLeft" align="right" valign="top">virtual bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#abce5120849341fc2bbb7d2209aaa88ed">suffixToggles</a> () const</td></tr>
+<tr class="memdesc:abce5120849341fc2bbb7d2209aaa88ed"><td class="mdescLeft">&#160;</td><td class="mdescRight">True when rendering twice undoes the first render (Reverse): the suffix toggles instead of stacking.  <br /></td></tr>
 <tr class="memitem:aa91ccfd9091449abf51e79b0c6f81c04" id="r_aa91ccfd9091449abf51e79b0c6f81c04"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aa91ccfd9091449abf51e79b0c6f81c04">adjustEditsAfterRender</a> (<a class="el" href="../../d7/d56/structAestra_1_1Audio_1_1ClipEdits.html">ClipEdits</a> &amp;) const</td></tr>
 <tr class="memdesc:aa91ccfd9091449abf51e79b0c6f81c04"><td class="mdescLeft">&#160;</td><td class="mdescRight">Hook for edits that become redundant once baked into the audio.  <br /></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pro-attribs" class="groupheader"><a id="pro-attribs" name="pro-attribs"></a>
 Protected Attributes</h2></td></tr>
+<tr class="memitem:a4c7f22f920da10ea2fb2be5e021108e5" id="r_a4c7f22f920da10ea2fb2be5e021108e5"><td class="memItemLeft" align="right" valign="top">std::string&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a4c7f22f920da10ea2fb2be5e021108e5">m_prerenderedPath</a></td></tr>
+<tr class="memdesc:a4c7f22f920da10ea2fb2be5e021108e5"><td class="mdescLeft">&#160;</td><td class="mdescRight">already-written WAV to register instead of writing in <a class="el" href="#a02798abf02b4c53a3f28a7bd35521041" title="Execute the command (first time).">execute()</a>  <br /></td></tr>
 <tr class="memitem:adb8d034e1153a807be5ac72485a61290" id="r_adb8d034e1153a807be5ac72485a61290"><td class="memItemLeft" align="right" valign="top"><a class="el" href="../../de/dca/classAestra_1_1Audio_1_1TrackManager.html">TrackManager</a> &amp;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#adb8d034e1153a807be5ac72485a61290">m_manager</a></td></tr>
 <tr class="memitem:a87aeab845b7e4d7f94a4ed8c95e055cb" id="r_a87aeab845b7e4d7f94a4ed8c95e055cb"><td class="memItemLeft" align="right" valign="top"><a class="el" href="../../dd/da9/structAestra_1_1Audio_1_1ClipInstanceID.html">ClipInstanceID</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a87aeab845b7e4d7f94a4ed8c95e055cb">m_clipId</a></td></tr>
 </table>
@@ -221,9 +225,9 @@ Protected Attributes</h2></td></tr>
 
 <p>Reimplemented in <a class="el" href="../../dd/dde/classAestra_1_1Audio_1_1CommitAudioClipEditsCommand.html#aab48d5de6fda66915f0a229f9948c2c6">Aestra::Audio::CommitAudioClipEditsCommand</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../df/d2b/RenderAudioClipCommand_8h_source.html#l00055">55</a> of file <a class="el" href="../../df/d2b/RenderAudioClipCommand_8h_source.html">RenderAudioClipCommand.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/d2b/RenderAudioClipCommand_8h_source.html#l00057">57</a> of file <a class="el" href="../../df/d2b/RenderAudioClipCommand_8h_source.html">RenderAudioClipCommand.h</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d9/dec/RenderAudioClipCommand_8cpp_source.html#l00014">execute()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../d9/dec/RenderAudioClipCommand_8cpp_source.html#l00016">execute()</a>.</p>
 <div id="dynsection-2" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
 <div id="dynsection-2-summary" class="dynsummary" style="display:block;">
 </div>
@@ -291,16 +295,16 @@ Protected Attributes</h2></td></tr>
 
 <p>Implements <a class="el" href="../../d1/d5e/classAestra_1_1Audio_1_1ICommand.html#a659dccd246e1e0dd194b9c65186bd79a">Aestra::Audio::ICommand</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../d9/dec/RenderAudioClipCommand_8cpp_source.html#l00014">14</a> of file <a class="el" href="../../d9/dec/RenderAudioClipCommand_8cpp_source.html">RenderAudioClipCommand.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/dec/RenderAudioClipCommand_8cpp_source.html#l00016">16</a> of file <a class="el" href="../../d9/dec/RenderAudioClipCommand_8cpp_source.html">RenderAudioClipCommand.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../df/d2b/RenderAudioClipCommand_8h_source.html#l00055">adjustEditsAfterRender()</a>, <a class="el" href="../../d7/d05/ClipRenderService_8cpp_source.html#l00375">Aestra::Audio::ClipRenderService::commit()</a>, <a class="el" href="#acbaff8feefb9759c2c959d0187e73de1">renderBuffer()</a>, <a class="el" href="#a412dbfc4852da5b65cc2046102b91826">renderSuffix()</a>, and <a class="el" href="../../d7/d05/ClipRenderService_8cpp_source.html#l00039">Aestra::Audio::ClipRenderService::resolveClipRegion()</a>.</p>
+<p class="reference">References <a class="el" href="../../df/d2b/RenderAudioClipCommand_8h_source.html#l00057">adjustEditsAfterRender()</a>, <a class="el" href="../../d7/d05/ClipRenderService_8cpp_source.html#l00447">Aestra::Audio::ClipRenderService::commit()</a>, <a class="el" href="../../d7/d05/ClipRenderService_8cpp_source.html#l00399">Aestra::Audio::ClipRenderService::commitWrittenFile()</a>, <a class="el" href="../../df/d2b/RenderAudioClipCommand_8h_source.html#l00059">m_prerenderedPath</a>, <a class="el" href="#acbaff8feefb9759c2c959d0187e73de1">renderBuffer()</a>, <a class="el" href="#a412dbfc4852da5b65cc2046102b91826">renderSuffix()</a>, <a class="el" href="../../d7/d05/ClipRenderService_8cpp_source.html#l00039">Aestra::Audio::ClipRenderService::resolveClipRegion()</a>, and <a class="el" href="../../df/d2b/RenderAudioClipCommand_8h_source.html#l00051">suffixToggles()</a>.</p>
 
 <p class="reference">Referenced by <a class="el" href="../../df/d2b/RenderAudioClipCommand_8h_source.html#l00032">redo()</a>.</p>
 <div id="dynsection-3" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-3-summary" class="dynsummary" style="display:block;">
 </div>
 <div id="dynsection-3-content" class="dyncontent" style="display:none;">
-<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../db/dd1/classAestra_1_1Audio_1_1RenderAudioClipCommand_a02798abf02b4c53a3f28a7bd35521041_cgraph.svg" width="100%" height="550"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
+<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../db/dd1/classAestra_1_1Audio_1_1RenderAudioClipCommand_a02798abf02b4c53a3f28a7bd35521041_cgraph.svg" width="100%" height="600"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
 </div>
 <div id="dynsection-4" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
 <div id="dynsection-4-summary" class="dynsummary" style="display:block;">
@@ -402,12 +406,12 @@ Protected Attributes</h2></td></tr>
 
 <p class="definition">Definition at line <a class="el" href="../../df/d2b/RenderAudioClipCommand_8h_source.html#l00032">32</a> of file <a class="el" href="../../df/d2b/RenderAudioClipCommand_8h_source.html">RenderAudioClipCommand.h</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d9/dec/RenderAudioClipCommand_8cpp_source.html#l00014">execute()</a>.</p>
+<p class="reference">References <a class="el" href="../../d9/dec/RenderAudioClipCommand_8cpp_source.html#l00016">execute()</a>.</p>
 <div id="dynsection-5" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-5-summary" class="dynsummary" style="display:block;">
 </div>
 <div id="dynsection-5-content" class="dyncontent" style="display:none;">
-<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../db/dd1/classAestra_1_1Audio_1_1RenderAudioClipCommand_ac9aa69760b9cd441d6a6d15af5aa19d5_cgraph.svg" width="100%" height="550"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
+<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../db/dd1/classAestra_1_1Audio_1_1RenderAudioClipCommand_ac9aa69760b9cd441d6a6d15af5aa19d5_cgraph.svg" width="100%" height="600"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
 </div>
 
 </div>
@@ -444,9 +448,9 @@ Protected Attributes</h2></td></tr>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>Null to abort the command without touching project state. </dd></dl>
 
-<p>Implemented in <a class="el" href="../../dd/dde/classAestra_1_1Audio_1_1CommitAudioClipEditsCommand.html#a3e074459ab4eaf54e0750ecad0c25aa8">Aestra::Audio::CommitAudioClipEditsCommand</a>, and <a class="el" href="../../d0/d62/classAestra_1_1Audio_1_1ReverseAudioClipCommand.html#a96c8a9f625eea70ef256c3f46ead14fc">Aestra::Audio::ReverseAudioClipCommand</a>.</p>
+<p>Implemented in <a class="el" href="../../dd/dde/classAestra_1_1Audio_1_1CommitAudioClipEditsCommand.html#a3e074459ab4eaf54e0750ecad0c25aa8">Aestra::Audio::CommitAudioClipEditsCommand</a>, <a class="el" href="../../de/df7/classAestra_1_1Audio_1_1DenoiseAudioClipCommand.html#ab213bd03eed21a54d9ec99492bd50aaf">Aestra::Audio::DenoiseAudioClipCommand</a>, and <a class="el" href="../../d0/d62/classAestra_1_1Audio_1_1ReverseAudioClipCommand.html#a96c8a9f625eea70ef256c3f46ead14fc">Aestra::Audio::ReverseAudioClipCommand</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d9/dec/RenderAudioClipCommand_8cpp_source.html#l00014">execute()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../d9/dec/RenderAudioClipCommand_8cpp_source.html#l00016">execute()</a>.</p>
 <div id="dynsection-6" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
 <div id="dynsection-6-summary" class="dynsummary" style="display:block;">
 </div>
@@ -482,14 +486,53 @@ Protected Attributes</h2></td></tr>
 <p>Suffix appended to the new pattern/file name, e.g. </p>
 <p>"Reversed". </p>
 
-<p>Implemented in <a class="el" href="../../dd/dde/classAestra_1_1Audio_1_1CommitAudioClipEditsCommand.html#aefdcb6fac196a4d26a61fe309ae827ed">Aestra::Audio::CommitAudioClipEditsCommand</a>, and <a class="el" href="../../d0/d62/classAestra_1_1Audio_1_1ReverseAudioClipCommand.html#a07b2f8d04905c810694ccf8a2eb76f56">Aestra::Audio::ReverseAudioClipCommand</a>.</p>
+<p>Implemented in <a class="el" href="../../dd/dde/classAestra_1_1Audio_1_1CommitAudioClipEditsCommand.html#aefdcb6fac196a4d26a61fe309ae827ed">Aestra::Audio::CommitAudioClipEditsCommand</a>, <a class="el" href="../../de/df7/classAestra_1_1Audio_1_1DenoiseAudioClipCommand.html#a705dad5f403c90dc0e3899a95275d090">Aestra::Audio::DenoiseAudioClipCommand</a>, and <a class="el" href="../../d0/d62/classAestra_1_1Audio_1_1ReverseAudioClipCommand.html#a07b2f8d04905c810694ccf8a2eb76f56">Aestra::Audio::ReverseAudioClipCommand</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d9/dec/RenderAudioClipCommand_8cpp_source.html#l00014">execute()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../d9/dec/RenderAudioClipCommand_8cpp_source.html#l00016">execute()</a>.</p>
 <div id="dynsection-7" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
 <div id="dynsection-7-summary" class="dynsummary" style="display:block;">
 </div>
 <div id="dynsection-7-content" class="dyncontent" style="display:none;">
 <div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../db/dd1/classAestra_1_1Audio_1_1RenderAudioClipCommand_a412dbfc4852da5b65cc2046102b91826_icgraph.svg" width="100%" height="300"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
+</div>
+
+</div>
+</div>
+<a id="abce5120849341fc2bbb7d2209aaa88ed" name="abce5120849341fc2bbb7d2209aaa88ed"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#abce5120849341fc2bbb7d2209aaa88ed">&#9670;&#160;</a></span>suffixToggles()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">virtual bool Aestra::Audio::RenderAudioClipCommand::suffixToggles </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel protected">protected</span><span class="mlabel virtual">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>True when rendering twice undoes the first render (Reverse): the suffix toggles instead of stacking. </p>
+
+<p>Reimplemented in <a class="el" href="../../d0/d62/classAestra_1_1Audio_1_1ReverseAudioClipCommand.html#a4c4fad4e42d456b17148d2fb6c22e0db">Aestra::Audio::ReverseAudioClipCommand</a>.</p>
+
+<p class="definition">Definition at line <a class="el" href="../../df/d2b/RenderAudioClipCommand_8h_source.html#l00051">51</a> of file <a class="el" href="../../df/d2b/RenderAudioClipCommand_8h_source.html">RenderAudioClipCommand.h</a>.</p>
+
+<p class="reference">Referenced by <a class="el" href="../../d9/dec/RenderAudioClipCommand_8cpp_source.html#l00016">execute()</a>.</p>
+<div id="dynsection-8" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-8-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-8-content" class="dyncontent" style="display:none;">
+<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../db/dd1/classAestra_1_1Audio_1_1RenderAudioClipCommand_abce5120849341fc2bbb7d2209aaa88ed_icgraph.svg" width="100%" height="300"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
 </div>
 
 </div>
@@ -521,7 +564,7 @@ Protected Attributes</h2></td></tr>
 
 <p>Implements <a class="el" href="../../d1/d5e/classAestra_1_1Audio_1_1ICommand.html#a7328063595af865922e82ba6feaaf5c3">Aestra::Audio::ICommand</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../d9/dec/RenderAudioClipCommand_8cpp_source.html#l00084">84</a> of file <a class="el" href="../../d9/dec/RenderAudioClipCommand_8cpp_source.html">RenderAudioClipCommand.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/dec/RenderAudioClipCommand_8cpp_source.html#l00091">91</a> of file <a class="el" href="../../d9/dec/RenderAudioClipCommand_8cpp_source.html">RenderAudioClipCommand.cpp</a>.</p>
 
 </div>
 </div>
@@ -546,7 +589,7 @@ Protected Attributes</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../df/d2b/RenderAudioClipCommand_8h_source.html#l00058">58</a> of file <a class="el" href="../../df/d2b/RenderAudioClipCommand_8h_source.html">RenderAudioClipCommand.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/d2b/RenderAudioClipCommand_8h_source.html#l00062">62</a> of file <a class="el" href="../../df/d2b/RenderAudioClipCommand_8h_source.html">RenderAudioClipCommand.h</a>.</p>
 
 </div>
 </div>
@@ -570,7 +613,35 @@ Protected Attributes</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../df/d2b/RenderAudioClipCommand_8h_source.html#l00057">57</a> of file <a class="el" href="../../df/d2b/RenderAudioClipCommand_8h_source.html">RenderAudioClipCommand.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/d2b/RenderAudioClipCommand_8h_source.html#l00061">61</a> of file <a class="el" href="../../df/d2b/RenderAudioClipCommand_8h_source.html">RenderAudioClipCommand.h</a>.</p>
+
+</div>
+</div>
+<a id="a4c7f22f920da10ea2fb2be5e021108e5" name="a4c7f22f920da10ea2fb2be5e021108e5"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a4c7f22f920da10ea2fb2be5e021108e5">&#9670;&#160;</a></span>m_prerenderedPath</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">std::string Aestra::Audio::RenderAudioClipCommand::m_prerenderedPath</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel protected">protected</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>already-written WAV to register instead of writing in <a class="el" href="#a02798abf02b4c53a3f28a7bd35521041" title="Execute the command (first time).">execute()</a> </p>
+
+<p class="definition">Definition at line <a class="el" href="../../df/d2b/RenderAudioClipCommand_8h_source.html#l00059">59</a> of file <a class="el" href="../../df/d2b/RenderAudioClipCommand_8h_source.html">RenderAudioClipCommand.h</a>.</p>
+
+<p class="reference">Referenced by <a class="el" href="../../df/d2b/RenderAudioClipCommand_8h_source.html#l00102">Aestra::Audio::DenoiseAudioClipCommand::DenoiseAudioClipCommand()</a>, and <a class="el" href="../../d9/dec/RenderAudioClipCommand_8cpp_source.html#l00016">execute()</a>.</p>
 
 </div>
 </div>

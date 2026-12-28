@@ -1,0 +1,13 @@
+<map id="ContentTaskQueue" name="ContentTaskQueue">
+<area shape="rect" id="Node000001" title="Heap&#45;shared main&#45;thread task queue; workers push without touching the owner." alt="" coords="19,324,163,352"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="5,215,97,243"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="63,255,89,323,83,324,59,259"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="120,207,307,251"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="180,262,108,326,105,322,175,261"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="80,106,219,134"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="162,145,182,181,199,206,193,206,177,184,161,151"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="243,106,371,134"/>
+<area shape="poly" id="edge4_Node000003_Node000005" title=" " alt="" coords="288,144,234,208,231,204,283,147"/>
+<area shape="rect" id="Node000006" title=" " alt="" coords="288,5,326,33"/>
+<area shape="poly" id="edge5_Node000005_Node000006" title=" " alt="" coords="308,46,310,106,304,104,306,51"/>
+</map>

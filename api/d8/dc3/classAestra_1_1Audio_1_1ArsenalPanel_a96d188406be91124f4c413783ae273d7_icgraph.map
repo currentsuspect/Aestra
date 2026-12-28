@@ -1,0 +1,5 @@
+<map id="Aestra::Audio::ArsenalPanel::onDrop" name="Aestra::Audio::ArsenalPanel::onDrop">
+<area shape="rect" id="Node000001" title="Commit a drop operation onto the Arsenal panel." alt="" coords="254,5,454,50"/>
+<area shape="rect" id="Node000002" href="$d8/dc3/classAestra_1_1Audio_1_1ArsenalPanel.html#a2421c7e70a2d3ede09edd9a5086e10f1" title="Over no row: every further sound gets a row of its own, never the place of the one before it." alt="" coords="5,5,206,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="236,28,206,30,206,25,241,27"/>
+</map>

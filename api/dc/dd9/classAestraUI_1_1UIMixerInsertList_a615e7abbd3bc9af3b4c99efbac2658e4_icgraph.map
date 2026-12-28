@@ -1,0 +1,5 @@
+<map id="AestraUI::UIMixerInsertList::drawnRowsBounds" name="AestraUI::UIMixerInsertList::drawnRowsBounds">
+<area shape="rect" id="Node000001" title="The rows actually drawn (the &quot;+ insert&quot; row for an empty chain), which can be shorter than the bounds..." alt="" coords="249,5,444,50"/>
+<area shape="rect" id="Node000002" href="$dc/dd9/classAestraUI_1_1UIMixerInsertList.html#a3628f6004d097878371dc7cc71068d8d" title="Where a click counts (owner, 13 Dec 2026): the insert rows that are drawn, and the &quot;+ insert&quot; words i..." alt="" coords="5,5,201,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="230,28,201,30,201,25,236,27"/>
+</map>

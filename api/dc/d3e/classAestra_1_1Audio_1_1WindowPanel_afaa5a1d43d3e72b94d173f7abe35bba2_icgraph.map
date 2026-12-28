@@ -1,0 +1,5 @@
+<map id="Aestra::Audio::WindowPanel::renderClosing" name="Aestra::Audio::WindowPanel::renderClosing">
+<area shape="rect" id="Node000001" title="Draws the fading copies of panels in layer that are closing. True while any is still moving (repaint)..." alt="" coords="238,5,441,50"/>
+<area shape="rect" id="Node000002" href="$db/d60/classAestraContent.html#a3a105b59305ebc04e7f57f6f3ab61b06" title="Render the workspace and active overlays." alt="" coords="5,14,190,42"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="220,28,190,30,190,25,225,27"/>
+</map>

@@ -1,0 +1,5 @@
+<map id="Aestra::Audio::NotesRecorder::discard" name="Aestra::Audio::NotesRecorder::discard">
+<area shape="rect" id="Node000001" title="Forget the take: the song it was played over is gone. Nothing is recorded again until its last note i..." alt="" coords="5,5,218,50"/>
+<area shape="rect" id="Node000002" href="$da/dd8/classAestra_1_1Audio_1_1LiveNoteStamps.html#a69ce4e877e7fd54b6bdbc292c5d3c527" title="Control thread. The recorder pops what is left from an earlier take before it starts the next." alt="" coords="266,5,489,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="218,25,253,28,248,28,218,30"/>
+</map>

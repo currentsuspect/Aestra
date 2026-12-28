@@ -1,0 +1,17 @@
+<map id="AestraUI::PluginUIController::openInsertEditor" name="AestraUI::PluginUIController::openInsertEditor">
+<area shape="rect" id="Node000001" title="Open the editor of insert slot on channel channelId (0 = master), the same window a click on the insp..." alt="" coords="5,144,209,189"/>
+<area shape="rect" id="Node000002" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#a53fe3e0e1b269690efd09c6a74f467c0" title="Get a track by zero&#45;based index." alt="" coords="257,5,464,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="134,141,189,101,255,60,271,55,267,58,258,65,192,105,138,145"/>
+<area shape="rect" id="Node000003" href="$d8/d9b/classAestra_1_1Audio_1_1MixerChannel.html#a107c869111f74c0e34ea921eabea4e63" title="Access the insert&#45;effect chain." alt="" coords="258,75,463,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="190,141,264,122,260,125,193,146"/>
+<area shape="rect" id="Node000004" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#a653ee5f8eb05faa264a54e339a258233" title="Access the Master strip&#39;s mixer channel (id 0)." alt="" coords="257,144,464,189"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="208,164,244,165,239,167,210,169"/>
+<area shape="rect" id="Node000005" href="$d7/d17/classAestra_1_1Audio_1_1EffectChain.html#a75a3b9245de1b918055973941eb00244" title="Get plugin in slot." alt="" coords="265,213,456,258"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="191,187,264,208,259,210,191,192"/>
+<area shape="rect" id="Node000007" href="$da/d71/classAestraUI_1_1PluginUIController.html#ace50c4cca26114766372aba1470a7b68" title="Open plugin editor window." alt="" coords="259,283,462,327"/>
+<area shape="poly" id="edge6_Node000001_Node000007" title=" " alt="" coords="136,187,192,228,258,268,272,277,267,276,255,273,189,232,135,192"/>
+<area shape="rect" id="Node000006" href="$d7/d17/classAestra_1_1Audio_1_1EffectChain.html#aae4750ff03b629d7895c64fc62066bf7" title="How many slots the chain currently has (&gt;= kInitialSlots)." alt="" coords="518,213,709,258"/>
+<area shape="poly" id="edge5_Node000005_Node000006" title=" " alt="" coords="456,233,506,235,500,236,456,238"/>
+<area shape="rect" id="Node000008" href="$d5/d0d/classAestraUI_1_1NativePluginPanel.html#a1d7282474a666beedc4d63c62dc4683b" title="Opens the plugin&#39;s editor embedded in the app&#39;s window. nullptr when it cannot be embedded." alt="" coords="512,283,715,327"/>
+<area shape="poly" id="edge7_Node000007_Node000008" title=" " alt="" coords="462,302,499,305,494,305,463,308"/>
+</map>

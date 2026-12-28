@@ -118,13 +118,13 @@ Public Member Functions</h2></td></tr>
 <tr class="memdesc:a16fbf4a7e13eb28cde0b47b7816fd98e"><td class="mdescLeft">&#160;</td><td class="mdescRight">Get a human-readable name for the command (for UI).  <br /></td></tr>
 <tr class="memitem:adf82fe10816b92c863de7a6e0d4fcd90" id="r_adf82fe10816b92c863de7a6e0d4fcd90"><td class="memItemLeft" align="right" valign="top">std::string&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#adf82fe10816b92c863de7a6e0d4fcd90">type</a> () const override</td></tr>
 <tr class="memdesc:adf82fe10816b92c863de7a6e0d4fcd90"><td class="mdescLeft">&#160;</td><td class="mdescRight">Get command type identifier for factory reconstruction.  <br /></td></tr>
+<tr class="memitem:ab5b39522e97c6039f65d5b252e98e4bf" id="r_ab5b39522e97c6039f65d5b252e98e4bf"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ab5b39522e97c6039f65d5b252e98e4bf">isUndoable</a> () const override</td></tr>
+<tr class="memdesc:ab5b39522e97c6039f65d5b252e98e4bf"><td class="mdescLeft">&#160;</td><td class="mdescRight">Whether the most recent execute/redo produced an undoable change.  <br /></td></tr>
 <tr class="inherit_header pub_methods_classAestra_1_1Audio_1_1ICommand"><td colspan="2" onclick="javascript:dynsection.toggleInherit('pub_methods_classAestra_1_1Audio_1_1ICommand')"><span class="dynarrow"><span class="arrowhead closed"></span></span>Public Member Functions inherited from <a class="el" href="../../d1/d5e/classAestra_1_1Audio_1_1ICommand.html">Aestra::Audio::ICommand</a></td></tr>
 <tr class="memitem:a75361941c8c0630fb345a45d2e36eb1d inherit pub_methods_classAestra_1_1Audio_1_1ICommand" id="r_a75361941c8c0630fb345a45d2e36eb1d"><td class="memItemLeft" align="right" valign="top">virtual size_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../d1/d5e/classAestra_1_1Audio_1_1ICommand.html#a75361941c8c0630fb345a45d2e36eb1d">getSizeInBytes</a> () const</td></tr>
 <tr class="memdesc:a75361941c8c0630fb345a45d2e36eb1d inherit pub_methods_classAestra_1_1Audio_1_1ICommand"><td class="mdescLeft">&#160;</td><td class="mdescRight">Memory size approximation for this command (for history limits).  <br /></td></tr>
 <tr class="memitem:a22e8a4fe943a30ec50ff3d83d3bff9ee inherit pub_methods_classAestra_1_1Audio_1_1ICommand" id="r_a22e8a4fe943a30ec50ff3d83d3bff9ee"><td class="memItemLeft" align="right" valign="top">virtual bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../d1/d5e/classAestra_1_1Audio_1_1ICommand.html#a22e8a4fe943a30ec50ff3d83d3bff9ee">changesProjectState</a> () const</td></tr>
 <tr class="memdesc:a22e8a4fe943a30ec50ff3d83d3bff9ee inherit pub_methods_classAestra_1_1Audio_1_1ICommand"><td class="mdescLeft">&#160;</td><td class="mdescRight">Whether this command modifies the project state (dirty flag).  <br /></td></tr>
-<tr class="memitem:a90a0b6e5c00758d5836db45f86a3ae97 inherit pub_methods_classAestra_1_1Audio_1_1ICommand" id="r_a90a0b6e5c00758d5836db45f86a3ae97"><td class="memItemLeft" align="right" valign="top">virtual bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../d1/d5e/classAestra_1_1Audio_1_1ICommand.html#a90a0b6e5c00758d5836db45f86a3ae97">isUndoable</a> () const</td></tr>
-<tr class="memdesc:a90a0b6e5c00758d5836db45f86a3ae97 inherit pub_methods_classAestra_1_1Audio_1_1ICommand"><td class="mdescLeft">&#160;</td><td class="mdescRight">Whether the most recent execute/redo produced an undoable change.  <br /></td></tr>
 <tr class="memitem:a11bfa71f7dddb182290c97f24ffe7bbb inherit pub_methods_classAestra_1_1Audio_1_1ICommand" id="r_a11bfa71f7dddb182290c97f24ffe7bbb"><td class="memItemLeft" align="right" valign="top">virtual std::string&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../d1/d5e/classAestra_1_1Audio_1_1ICommand.html#a11bfa71f7dddb182290c97f24ffe7bbb">serialize</a> () const</td></tr>
 <tr class="memdesc:a11bfa71f7dddb182290c97f24ffe7bbb inherit pub_methods_classAestra_1_1Audio_1_1ICommand"><td class="mdescLeft">&#160;</td><td class="mdescRight">Serialize command to <a class="el" href="../../df/dee/classAestra_1_1JSON.html">JSON</a> string for persistence.  <br /></td></tr>
 <tr class="memitem:a2d8c7c014b05a35cbdb65e6f3e5d1ded inherit pub_methods_classAestra_1_1Audio_1_1ICommand" id="r_a2d8c7c014b05a35cbdb65e6f3e5d1ded"><td class="memItemLeft" align="right" valign="top">virtual std::string&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../d1/d5e/classAestra_1_1Audio_1_1ICommand.html#a2d8c7c014b05a35cbdb65e6f3e5d1ded">displayValue</a> () const</td></tr>
@@ -138,7 +138,7 @@ Public Member Functions</h2></td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock">
-<p class="definition">Definition at line <a class="el" href="../../df/d45/MuseStubs_8h_source.html#l00048">48</a> of file <a class="el" href="../../df/d45/MuseStubs_8h_source.html">MuseStubs.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/d45/MuseStubs_8h_source.html#l00049">49</a> of file <a class="el" href="../../df/d45/MuseStubs_8h_source.html">MuseStubs.h</a>.</p>
 </div><a name="doc-constructors" id="doc-constructors"></a><h2 id="header-doc-constructors" class="groupheader">Constructor &amp; Destructor Documentation</h2>
 <a id="a2d593c8b06a64d53a9c6e065120ca0b2" name="a2d593c8b06a64d53a9c6e065120ca0b2"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a2d593c8b06a64d53a9c6e065120ca0b2">&#9670;&#160;</a></span>StopCommand()</h2>
@@ -230,6 +230,37 @@ Public Member Functions</h2></td></tr>
 
 </div>
 </div>
+<a id="ab5b39522e97c6039f65d5b252e98e4bf" name="ab5b39522e97c6039f65d5b252e98e4bf"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ab5b39522e97c6039f65d5b252e98e4bf">&#9670;&#160;</a></span>isUndoable()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool Aestra::Audio::StopCommand::isUndoable </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel override">override</span><span class="mlabel virtual">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Whether the most recent execute/redo produced an undoable change. </p>
+
+<p>Reimplemented from <a class="el" href="../../d1/d5e/classAestra_1_1Audio_1_1ICommand.html#a90a0b6e5c00758d5836db45f86a3ae97">Aestra::Audio::ICommand</a>.</p>
+
+<p class="definition">Definition at line <a class="el" href="../../df/d45/MuseStubs_8h_source.html#l00057">57</a> of file <a class="el" href="../../df/d45/MuseStubs_8h_source.html">MuseStubs.h</a>.</p>
+
+</div>
+</div>
 <a id="a7dd0884589871e5b875c380104197b44" name="a7dd0884589871e5b875c380104197b44"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a7dd0884589871e5b875c380104197b44">&#9670;&#160;</a></span>redo()</h2>
 
@@ -289,7 +320,7 @@ Public Member Functions</h2></td></tr>
 
 <p>Reimplemented from <a class="el" href="../../d1/d5e/classAestra_1_1Audio_1_1ICommand.html#aaf05e3a951ccf862d912b62ddf0ee5a1">Aestra::Audio::ICommand</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../df/d45/MuseStubs_8h_source.html#l00055">55</a> of file <a class="el" href="../../df/d45/MuseStubs_8h_source.html">MuseStubs.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/d45/MuseStubs_8h_source.html#l00056">56</a> of file <a class="el" href="../../df/d45/MuseStubs_8h_source.html">MuseStubs.h</a>.</p>
 
 </div>
 </div>

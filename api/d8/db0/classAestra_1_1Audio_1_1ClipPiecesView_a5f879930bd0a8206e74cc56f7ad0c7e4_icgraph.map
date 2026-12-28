@@ -1,0 +1,5 @@
+<map id="Aestra::Audio::ClipPiecesView::startFrame" name="Aestra::Audio::ClipPiecesView::startFrame">
+<area shape="rect" id="Node000001" title="The clip&#39;s start and end on the pieces&#39; time as shown now: a handle held shows where it is,..." alt="" coords="237,5,420,50"/>
+<area shape="rect" id="Node000002" href="$d8/db0/classAestra_1_1Audio_1_1ClipPiecesView.html#a52b79c9cf26d6ef868d99dec1899add1" title="Where the clip begins on the pieces&#39; time (its Start): the first output frame it plays." alt="" coords="5,5,189,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="219,28,189,30,189,25,224,27"/>
+</map>

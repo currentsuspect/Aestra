@@ -1,5 +1,9 @@
 <map id="Aestra::Audio::PluginScanner::cancelScan" name="Aestra::Audio::PluginScanner::cancelScan">
-<area shape="rect" id="Node000001" title="Cancel ongoing async scan." alt="" coords="262,5,470,50"/>
-<area shape="rect" id="Node000002" href="$d5/d75/classAestra_1_1Audio_1_1PluginScanner.html#a262f97d26b294e814c7b4cb98a214771" title="Start async plugin scan." alt="" coords="5,5,214,50"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="244,28,214,30,214,25,249,27"/>
+<area shape="rect" id="Node000001" title="Cancel ongoing async scan." alt="" coords="518,40,726,85"/>
+<area shape="rect" id="Node000002" href="$d5/d75/classAestra_1_1Audio_1_1PluginScanner.html#ad5fe1de8792d45ba78a8cbe5588a1cbd" title="Cancel scan and join the scanner thread." alt="" coords="262,5,470,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="500,46,471,44,471,39,505,46"/>
+<area shape="rect" id="Node000004" href="$d5/d75/classAestra_1_1Audio_1_1PluginScanner.html#a262f97d26b294e814c7b4cb98a214771" title="Start async plugin scan." alt="" coords="262,75,470,119"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="505,78,471,86,470,80,500,79"/>
+<area shape="rect" id="Node000003" href="$d5/d75/classAestra_1_1Audio_1_1PluginScanner.html#a959fd5e34720ea6293bacc00eae7fba7" title="Perform blocking scan." alt="" coords="5,5,214,50"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="244,28,215,30,214,25,249,27"/>
 </map>

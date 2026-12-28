@@ -1,0 +1,13 @@
+<map id="Aestra::ModalSheet" name="Aestra::ModalSheet">
+<area shape="rect" id="Node000001" title="A sheet that takes the whole window while it is up: Open a project, and Aestra&#39;s own file picker." alt="" coords="208,174,356,201"/>
+<area shape="rect" id="Node000004" href="$d4/d7e/classAestra_1_1FilePickerDialog.html" title="Aestra&#39;s own file picker (owner, 16 Dec 2026: picking a MIDI file or a sound should not send you out ..." alt="" coords="5,249,181,277"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="237,208,127,251,126,246,232,207"/>
+<area shape="rect" id="Node000005" href="$db/d05/classAestra_1_1FirstRunCard.html" title="Muse&#39;s greeting, shown once (SPEC&#45;021 v1): hello, two questions, what was set." alt="" coords="205,249,360,277"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="284,215,284,250,280,247,280,219"/>
+<area shape="rect" id="Node000006" href="$da/d9f/classAestra_1_1ProjectBrowserDialog.html" title="Modal &quot;Open Project&quot; browser (issue 19, slice 1)." alt="" coords="383,249,595,277"/>
+<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="334,204,455,249,449,249,333,210"/>
+<area shape="rect" id="Node000002" href="$db/d1a/classAestraUI_1_1NUIComponent.html" title="Base class for all UI components in the Aestra UI framework." alt="" coords="190,98,374,126"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="284,139,285,175,280,172,281,144"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="173,5,392,50"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="284,63,285,98,280,96,281,68"/>
+</map>

@@ -1,13 +1,27 @@
 <map id="Aestra::Audio::AudioEngine::getSampleRate" name="Aestra::Audio::AudioEngine::getSampleRate">
-<area shape="rect" id="Node000001" title="Get the active sample rate used by the engine." alt="" coords="507,65,704,110"/>
-<area shape="rect" id="Node000002" href="$d3/da8/classAestra_1_1Audio_1_1AudioExporter.html#a7db2feb78f7e58219497974d28a5225f" title="Convenience helper matching AudioEngine::bounceRangeToWav signature." alt="" coords="251,5,459,50"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="492,61,451,53,451,48,498,61"/>
-<area shape="rect" id="Node000004" href="$da/d6d/classExportDialog.html#abd00631558318898bce4bffa6d325f1d" title="Show the dialog and bind it to a project and engine context." alt="" coords="281,74,428,102"/>
-<area shape="poly" id="edge4_Node000001_Node000004" title=" " alt="" coords="489,88,429,90,429,85,494,87"/>
-<area shape="rect" id="Node000005" href="$da/dfd/classAestra_1_1Audio_1_1MuseService.html#a4193ccb9e33e6ad56eb3f03a98fdfa65" title="Attach an engine to a track manager the way the app does." alt="" coords="255,149,454,194"/>
-<area shape="poly" id="edge5_Node000001_Node000005" title=" " alt="" coords="525,115,425,151,423,146,520,116"/>
-<area shape="rect" id="Node000003" href="$d8/d20/classAestra_1_1Audio_1_1AudioEngine.html#ad2430b75e9c36df0219cf51dd1ba5d0d" title="Render a range of the timeline (or a specific track) to a WAV file." alt="" coords="5,5,203,50"/>
-<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="233,38,204,39,202,34,237,36"/>
-<area shape="poly" id="edge3_Node000003_Node000002" title=" " alt="" coords="218,16,253,18,248,20,219,21"/>
-<area shape="poly" id="edge6_Node000005_Node000005" title=" " alt="" coords="394,134,381,130,355,128,331,130,317,135,311,141,312,150,308,147,306,139,314,130,330,125,355,123,382,125,400,134"/>
+<area shape="rect" id="Node000001" title="Get the active sample rate used by the engine." alt="" coords="1021,135,1218,179"/>
+<area shape="rect" id="Node000002" href="$d3/da8/classAestra_1_1Audio_1_1AudioExporter.html#a7db2feb78f7e58219497974d28a5225f" title="Convenience helper matching AudioEngine::bounceRangeToWav signature." alt="" coords="508,5,716,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="1077,124,1029,93,972,65,908,47,841,36,776,30,717,27,717,22,776,24,842,30,909,42,974,60,1032,88,1082,125"/>
+<area shape="rect" id="Node000004" href="$d3/da8/classAestra_1_1Audio_1_1AudioExporter.html#a9312fb6a7145e21d39409a19c0203284" title="Render the project to an audio file using the full live engine path (processBlock)." alt="" coords="764,75,973,119"/>
+<area shape="poly" id="edge4_Node000001_Node000004" title=" " alt="" coords="1006,131,965,123,965,117,1011,131"/>
+<area shape="rect" id="Node000008" href="$d8/d94/namespaceAestra.html#ab0822f725d0a0705544b1adc31bf0a2e" title="Main thread. Seeks when playing; stopped, places the playhead." alt="" coords="787,143,950,171"/>
+<area shape="poly" id="edge10_Node000001_Node000008" title=" " alt="" coords="1003,157,950,160,950,154,1008,157"/>
+<area shape="rect" id="Node000010" href="$da/d6d/classExportDialog.html#abd00631558318898bce4bffa6d325f1d" title="Show the dialog and bind it to a project and engine context." alt="" coords="795,195,942,223"/>
+<area shape="poly" id="edge12_Node000001_Node000010" title=" " alt="" coords="1008,180,939,197,938,192,1003,181"/>
+<area shape="rect" id="Node000011" href="$da/dfd/classAestra_1_1Audio_1_1MuseService.html#a4193ccb9e33e6ad56eb3f03a98fdfa65" title="Attach an engine to a track manager the way the app does." alt="" coords="769,271,968,315"/>
+<area shape="poly" id="edge13_Node000001_Node000011" title=" " alt="" coords="1066,186,912,273,911,268,1061,187"/>
+<area shape="rect" id="Node000003" href="$d8/d20/classAestra_1_1Audio_1_1AudioEngine.html#ad2430b75e9c36df0219cf51dd1ba5d0d" title="Render a range of the timeline (or a specific track) to a WAV file." alt="" coords="252,5,450,50"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="490,37,451,39,449,34,495,36"/>
+<area shape="poly" id="edge3_Node000003_Node000002" title=" " alt="" coords="464,16,510,18,505,20,466,21"/>
+<area shape="poly" id="edge5_Node000004_Node000002" title=" " alt="" coords="766,70,697,53,697,48,771,70"/>
+<area shape="rect" id="Node000005" href="$d3/da8/classAestra_1_1Audio_1_1AudioExporter.html#a1400dd1c5eded988d4e0c4bc78e592e2" title="Render the same range render() would, into memory (V8&#45;W4)." alt="" coords="508,75,716,119"/>
+<area shape="poly" id="edge6_Node000004_Node000005" title=" " alt="" coords="746,106,717,109,717,103,752,106"/>
+<area shape="poly" id="edge7_Node000005_Node000004" title=" " alt="" coords="732,85,767,88,761,89,732,91"/>
+<area shape="rect" id="Node000006" href="$db/d60/classAestraContent.html#a5aad65b5c25be58be052158f5445b0ff" title="The render inside renderMixToBuffer, without stopping the stream: for a worker thread,..." alt="" coords="242,83,460,111"/>
+<area shape="poly" id="edge8_Node000005_Node000006" title=" " alt="" coords="490,98,461,100,460,94,495,96"/>
+<area shape="rect" id="Node000007" href="$db/d60/classAestraContent.html#a540998ede72de460fd746a8f6d4f4d60" title="The whole project&#39;s mix, rendered offline into memory (a version&#39;s bounce). False when there is nothi..." alt="" coords="5,75,194,119"/>
+<area shape="poly" id="edge9_Node000006_Node000007" title=" " alt="" coords="224,98,195,99,193,95,228,96"/>
+<area shape="rect" id="Node000009" href="$d6/d43/classAestraApp.html#ab5b9cbe1d125683e846e573c373696af" title="Main application loop." alt="" coords="554,143,671,171"/>
+<area shape="poly" id="edge11_Node000008_Node000009" title=" " alt="" coords="769,157,671,160,671,154,774,157"/>
+<area shape="poly" id="edge14_Node000011_Node000011" title=" " alt="" coords="908,255,894,252,868,249,845,251,830,256,824,262,826,272,821,268,819,261,827,252,844,246,869,244,896,247,913,256"/>
 </map>

@@ -1,0 +1,7 @@
+<map id="Aestra::Audio::NotesRecorder::Transport" name="Aestra::Audio::NotesRecorder::Transport">
+<area shape="rect" id="Node000001" title=" " alt="" coords="5,128,218,173"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="47,5,96,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="69,46,70,76,76,103,91,128,86,128,71,105,65,76,67,51"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="120,5,186,33"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="147,47,121,129,116,127,142,49"/>
+</map>

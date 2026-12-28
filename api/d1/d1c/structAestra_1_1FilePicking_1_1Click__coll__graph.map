@@ -1,0 +1,5 @@
+<map id="Aestra::FilePicking::Click" name="Aestra::FilePicking::Click">
+<area shape="rect" id="Node000001" title="What a click on a row does (owner, 16 Dec 2026: &quot;every time you click, it starts again&quot;)." alt="" coords="5,128,147,173"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="51,5,101,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="78,47,79,129,73,128,74,50"/>
+</map>

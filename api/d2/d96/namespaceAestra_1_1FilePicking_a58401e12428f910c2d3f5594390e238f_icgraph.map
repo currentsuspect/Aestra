@@ -1,0 +1,7 @@
+<map id="Aestra::FilePicking::offers" name="Aestra::FilePicking::offers">
+<area shape="rect" id="Node000001" title="A file the picker offers for kind. A folder picker offers no files: you choose among folders." alt="" coords="398,5,539,50"/>
+<area shape="rect" id="Node000002" href="$d2/d96/namespaceAestra_1_1FilePicking.html#afde9c77cee7fb37d977246697cd3881e" title="Folders first, then the files kind offers, each in name order (case&#45;insensitive)." alt="" coords="209,5,350,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="380,28,350,30,350,25,385,28"/>
+<area shape="rect" id="Node000003" href="$d5/d7a/namespaceAestra_1_1AuditionFiles.html#a9bc5465bc247aac916885e2c54891f45" title="Folders first, then audio files, each in name order (case&#45;insensitive)." alt="" coords="5,5,161,50"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="190,28,161,30,161,25,196,27"/>
+</map>

@@ -7,6 +7,7 @@ var classAestra_1_1Audio_1_1AudioDeviceManager =
     [ "checkAndAutoScaleBuffer", "df/d47/classAestra_1_1Audio_1_1AudioDeviceManager.html#af7e84a07cb98d2939ceb1c0f6ccd62a6", null ],
     [ "checkDriverHealth", "df/d47/classAestra_1_1Audio_1_1AudioDeviceManager.html#a5578f6243b8fb46f44dab152272f108f", null ],
     [ "closeStream", "df/d47/classAestra_1_1Audio_1_1AudioDeviceManager.html#a59ff87f6eacda2f6d4a2ef7f3851a7ac", null ],
+    [ "getActiveDriverName", "df/d47/classAestra_1_1Audio_1_1AudioDeviceManager.html#a3c322d1ca80c77be53687db71c3ab147", null ],
     [ "getActiveDriverType", "df/d47/classAestra_1_1Audio_1_1AudioDeviceManager.html#a1cde96c81bf12055588ee87ce953adf3", null ],
     [ "getAvailableDriverTypes", "df/d47/classAestra_1_1Audio_1_1AudioDeviceManager.html#a8f8334d97d6fbcc3cd99eed85fc3693a", null ],
     [ "getCurrentConfig", "df/d47/classAestra_1_1Audio_1_1AudioDeviceManager.html#adb68fdaf2ecab1f132d82c9da85ca78a", null ],

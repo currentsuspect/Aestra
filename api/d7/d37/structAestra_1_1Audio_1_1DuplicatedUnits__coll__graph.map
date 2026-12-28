@@ -1,0 +1,20 @@
+<map id="Aestra::Audio::DuplicatedUnits" name="Aestra::Audio::DuplicatedUnits">
+<area shape="rect" id="Node000001" title="What duplicateUnitsAsOneStep made: the step to record (null when nothing was copied) and the copies,..." alt="" coords="337,347,523,391"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="206,229,436,274"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="353,283,412,347,407,346,350,288"/>
+<area shape="rect" id="Node000003" href="$d1/da6/classAestra_1_1Audio_1_1CommandTransaction.html" title="Groups multiple commands into a single undoable transaction (v1.0)." alt="" coords="5,106,263,134"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="166,140,292,227,287,229,165,145"/>
+<area shape="rect" id="Node000004" href="$d1/d5e/classAestra_1_1Audio_1_1ICommand.html" title="Abstract base class for all undoable operations." alt="" coords="40,5,228,33"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="135,46,137,106,131,105,133,51"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="286,106,443,134"/>
+<area shape="poly" id="edge4_Node000002_Node000005" title=" " alt="" coords="350,145,346,159,334,195,326,230,322,227,329,194,341,157,347,149"/>
+<area shape="rect" id="Node000006" title=" " alt="" coords="428,5,467,33"/>
+<area shape="poly" id="edge5_Node000005_Node000006" title=" " alt="" coords="429,43,378,107,374,103,425,47"/>
+<area shape="rect" id="Node000009" title=" " alt="" coords="467,106,596,134"/>
+<area shape="poly" id="edge9_Node000009_Node000006" title=" " alt="" coords="469,42,523,105,517,105,467,47"/>
+<area shape="rect" id="Node000007" title=" " alt="" coords="460,238,621,265"/>
+<area shape="poly" id="edge6_Node000001_Node000007" title=" " alt="" coords="520,275,452,349,449,344,515,277"/>
+<area shape="rect" id="Node000008" title=" " alt="" coords="620,106,694,134"/>
+<area shape="poly" id="edge7_Node000007_Node000008" title=" " alt="" coords="652,147,642,179,624,207,602,226,577,239,575,234,599,221,620,203,637,176,648,150"/>
+<area shape="poly" id="edge8_Node000007_Node000009" title=" " alt="" coords="535,147,542,238,537,236,532,151"/>
+</map>

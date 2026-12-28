@@ -1,0 +1,7 @@
+<map id="Aestra::KitFolderLoad::Row" name="Aestra::KitFolderLoad::Row">
+<area shape="rect" id="Node000001" title="A unit as the Arsenal lists it, top to bottom." alt="" coords="5,128,202,156"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="24,5,98,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="72,46,101,127,96,128,68,49"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="122,5,171,33"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="139,47,110,129,106,126,134,48"/>
+</map>

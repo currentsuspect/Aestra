@@ -1,0 +1,5 @@
+<map id="Aestra::Audio::LiveNoteStamps::pop" name="Aestra::Audio::LiveNoteStamps::pop">
+<area shape="rect" id="Node000001" title="Control thread. False when there is nothing waiting." alt="" coords="266,14,521,42"/>
+<area shape="rect" id="Node000002" href="$dc/d7c/classAestra_1_1Audio_1_1NotesRecorder.html#a50ec9c88e66b491374f06e8a6739a47b" title="The notes of a take that has just ended (possibly none), or nothing." alt="" coords="5,5,218,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="247,28,218,30,218,25,253,28"/>
+</map>

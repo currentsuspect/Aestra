@@ -1,0 +1,56 @@
+<map id="Aestra::Audio::TakesPanel::renderContent" name="Aestra::Audio::TakesPanel::renderContent">
+<area shape="rect" id="Node000001" title="What the panel draws: the frame and children by default." alt="" coords="5,626,193,671"/>
+<area shape="poly" id="edge29_Node000001_Node000001" title=" " alt="" coords="53,626,51,616,59,607,75,601,99,600,125,602,142,610,138,612,124,607,99,605,76,607,62,612,56,618,58,625"/>
+<area shape="rect" id="Node000002" href="$d2/d3f/namespaceAestraUI_1_1Depth.html#a272ad9ba2765c43c47e58862f4635dea" title="A sunk well filled with fill (backgroundPrimary when fill is omitted)." alt="" coords="264,29,420,57"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="100,625,115,509,143,341,162,254,184,176,209,111,224,86,239,67,252,58,249,63,243,70,228,89,214,113,189,177,167,256,148,342,120,509,105,626"/>
+<area shape="rect" id="Node000003" href="$dd/dfc/namespaceAestraUI_1_1Depth_1_1Radius.html#a5d851bfc331c6e7fd9b66ebadda21cc6" title="Every control you press: see ButtonShape.h." alt="" coords="254,81,430,126"/>
+<area shape="poly" id="edge3_Node000001_Node000003" title=" " alt="" coords="97,625,99,536,105,474,116,406,133,334,159,263,193,196,239,136,244,133,242,138,243,140,198,199,164,265,139,336,121,407,110,475,105,537,102,626"/>
+<area shape="rect" id="Node000004" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#a7cef2d4a1418396f273e2b1afd8660fe" title="Calculate baseline&#45;aligned Y position for vertically centered text using measured size." alt="" coords="258,150,426,195"/>
+<area shape="poly" id="edge4_Node000001_Node000004" title=" " alt="" coords="98,625,104,547,124,435,142,374,166,313,198,256,239,205,247,200,244,205,243,209,203,259,171,315,147,375,129,436,110,548,103,626"/>
+<area shape="rect" id="Node000006" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#a54f60f3fc2af410bce11eee76e28cc36" title="Clear the clip rectangle." alt="" coords="258,220,426,264"/>
+<area shape="poly" id="edge6_Node000001_Node000006" title=" " alt="" coords="100,625,110,558,133,464,151,413,174,363,203,316,239,275,246,270,244,275,243,278,207,319,179,366,156,415,138,465,115,559,105,626"/>
+<area shape="rect" id="Node000007" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#a8287a2b8a0d43d3eb03d7354121b4a95" title="Draw a line." alt="" coords="258,289,426,334"/>
+<area shape="poly" id="edge7_Node000001_Node000007" title=" " alt="" coords="102,625,116,569,142,493,160,453,182,414,208,377,239,344,247,340,244,344,242,348,212,380,186,416,165,455,147,495,121,570,107,626"/>
+<area shape="rect" id="Node000008" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#a91ed36d4b7fbb90f1d98f0a116b6debc" title="Draw text at the given position." alt="" coords="258,358,426,403"/>
+<area shape="poly" id="edge8_Node000001_Node000008" title=" " alt="" coords="105,625,123,580,151,524,190,465,213,437,239,413,248,409,245,413,242,417,217,441,194,468,156,526,128,582,111,626"/>
+<area shape="rect" id="Node000009" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#aa89fb8461f9b876452eee397232544bf" title="Draw text centered within a rectangle." alt="" coords="258,428,426,472"/>
+<area shape="poly" id="edge9_Node000001_Node000009" title=" " alt="" coords="112,624,163,555,198,516,239,482,250,478,247,482,242,487,202,520,167,558,117,627"/>
+<area shape="rect" id="Node000010" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#a6ac3309ac29927b53f81c6150fc44d6e" title="Draw a filled circle." alt="" coords="258,497,426,542"/>
+<area shape="poly" id="edge10_Node000001_Node000010" title=" " alt="" coords="127,624,178,587,239,551,256,546,252,550,242,556,181,592,131,627"/>
+<area shape="rect" id="Node000011" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#a316c06990c4cb6f5a13fd7de95bca7a4" title="Draw a filled rectangle." alt="" coords="258,566,426,611"/>
+<area shape="poly" id="edge11_Node000001_Node000011" title=" " alt="" coords="191,624,245,611,241,615,194,628"/>
+<area shape="rect" id="Node000012" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#a8edd36aab59578f6c121fae6046db289" title="Draw a filled rounded rectangle." alt="" coords="727,868,896,912"/>
+<area shape="poly" id="edge12_Node000001_Node000012" title=" " alt="" coords="192,644,318,644,460,650,590,665,642,677,681,693,722,727,756,769,781,813,799,853,794,852,777,815,752,772,719,730,678,697,641,682,589,670,459,655,318,649,194,649"/>
+<area shape="rect" id="Node000013" href="$d8/d94/namespaceAestra.html#af3ce1455fe665327ea8c973761820e05" title="text cut at a whole character with &quot;...&quot; so it measures no wider than maxWidth at fontSize." alt="" coords="287,685,398,713"/>
+<area shape="poly" id="edge13_Node000001_Node000013" title=" " alt="" coords="192,666,274,683,269,686,194,670"/>
+<area shape="rect" id="Node000014" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#abe394d6a3fb11601766324bcd8793ac3" title="Measure text dimensions." alt="" coords="502,708,670,752"/>
+<area shape="poly" id="edge22_Node000001_Node000014" title=" " alt="" coords="131,669,183,698,241,722,304,734,368,740,488,739,484,742,367,745,303,739,240,727,180,703,133,674"/>
+<area shape="rect" id="Node000015" href="$db/d1a/classAestraUI_1_1NUIComponent.html#a8ff75e00805b13ff9a6babd21f6cc556" title="Window&#45;absolute (V8&#45;X2b Window space): components render and hit&#45;test at bounds_ as&#45;is." alt="" coords="250,788,434,832"/>
+<area shape="poly" id="edge15_Node000001_Node000015" title=" " alt="" coords="122,669,176,717,242,766,265,780,260,781,239,771,172,721,123,674"/>
+<area shape="rect" id="Node000016" href="$d5/d2c/classAestra_1_1Audio_1_1TakesPanel.html#acc2fe95a2512d76d79ef25247cb9306e" title="The bounce card shown in the dock for the version in view, when it has one." alt="" coords="249,881,436,926"/>
+<area shape="poly" id="edge16_Node000001_Node000016" title=" " alt="" coords="112,669,165,751,201,799,242,842,282,872,277,874,239,847,197,802,161,754,113,674"/>
+<area shape="rect" id="Node000017" href="$d5/d2c/classAestra_1_1Audio_1_1TakesPanel.html#a84a7ecf96a151314fc88a735f78883ae" title="The version the dock shows: the selected one, else the open one, or &#45;1." alt="" coords="492,901,679,946"/>
+<area shape="poly" id="edge20_Node000001_Node000017" title=" " alt="" coords="103,668,117,728,141,802,159,841,182,877,209,909,242,936,273,951,306,961,340,966,375,968,444,961,509,949,504,951,445,967,376,973,340,972,305,966,271,956,239,940,205,913,177,880,155,843,136,804,112,729,103,674"/>
+<area shape="rect" id="Node000018" href="$dd/d24/namespaceAestra_1_1VersionBounce.html#ae900414127275e0210556526473f8c8a" title="&quot;2:41&quot; for a length in seconds." alt="" coords="259,1001,426,1046"/>
+<area shape="poly" id="edge21_Node000001_Node000018" title=" " alt="" coords="104,669,119,731,144,814,162,858,184,902,211,943,243,980,256,992,251,993,239,984,207,946,180,905,157,860,139,815,114,733,104,674"/>
+<area shape="rect" id="Node000019" href="$d2/d3f/namespaceAestraUI_1_1Depth.html#a278e392f6545d08bfd60491ea16162e0" title="A cap, thumb or knob face sitting on whatever is beneath it." alt="" coords="256,1069,428,1097"/>
+<area shape="poly" id="edge23_Node000001_Node000019" title=" " alt="" coords="101,668,110,745,131,849,148,905,172,960,203,1011,243,1056,247,1061,241,1061,239,1060,199,1015,167,963,143,907,125,851,105,746,101,674"/>
+<area shape="rect" id="Node000023" href="$db/def/structAestra_1_1VersionsTimeline.html#a1e2662b549f2fc2f0b97cb56a6c6aa4d" title="Place the tail and its chip for the open version at openNodeX." alt="" coords="251,1121,434,1166"/>
+<area shape="poly" id="edge28_Node000001_Node000023" title=" " alt="" coords="101,669,108,752,115,808,127,869,145,932,169,995,201,1054,243,1107,246,1111,241,1111,239,1110,197,1057,164,997,140,934,122,870,110,808,103,753,100,674"/>
+<area shape="rect" id="Node000024" href="$dc/d3e/classAestra_1_1Audio_1_1WindowPanel.html#a6f9953351ae7b6ff3dd36da7e0b663e3" title="What the panel draws: the frame and children by default." alt="" coords="241,1190,444,1235"/>
+<area shape="poly" id="edge30_Node000001_Node000024" title=" " alt="" coords="104,669,123,777,153,929,172,1007,193,1078,217,1136,243,1176,246,1181,240,1180,239,1179,212,1139,188,1080,167,1008,148,930,118,778,103,674"/>
+<area shape="poly" id="edge2_Node000002_Node000002" title=" " alt="" coords="301,29,294,20,299,11,316,5,342,3,371,5,388,13,383,15,370,10,342,8,317,10,303,15,299,20,306,28"/>
+<area shape="rect" id="Node000005" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#a65d6e0b19c83fbaca18c25e8082b1673" title="Retrieve font metrics (scaled for the requested font size)." alt="" coords="502,150,670,195"/>
+<area shape="poly" id="edge5_Node000004_Node000005" title=" " alt="" coords="426,170,488,171,484,174,429,175"/>
+<area shape="poly" id="edge14_Node000013_Node000014" title=" " alt="" coords="397,704,489,716,484,719,399,709"/>
+<area shape="poly" id="edge17_Node000016_Node000016" title=" " alt="" coords="296,880,295,871,302,862,318,856,342,854,369,857,386,865,381,866,367,862,342,859,320,861,305,866,300,872,301,881"/>
+<area shape="poly" id="edge18_Node000016_Node000017" title=" " alt="" coords="436,908,479,913,474,915,437,913"/>
+<area shape="poly" id="edge19_Node000017_Node000017" title=" " alt="" coords="543,899,541,891,549,882,563,876,586,874,610,877,626,885,621,886,609,882,586,879,565,881,552,886,546,892,548,901"/>
+<area shape="rect" id="Node000020" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#a229797530311a9d5faab87771897fcf4" title="The inner shadow of a rounded rect: what makes a well read as sunk (Design Spec rule 1)." alt="" coords="502,981,670,1026"/>
+<area shape="poly" id="edge24_Node000019_Node000020" title=" " alt="" coords="406,1066,443,1055,491,1035,511,1030,506,1032,493,1040,445,1060,408,1071"/>
+<area shape="rect" id="Node000021" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#aea8ca15d63d3497f11e0c3e4b166ca66" title="Draw a shadow." alt="" coords="502,1050,670,1095"/>
+<area shape="poly" id="edge25_Node000019_Node000021" title=" " alt="" coords="428,1077,489,1076,483,1077,429,1082"/>
+<area shape="rect" id="Node000022" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#ab99e077d52eac489ddb46baffabcda37" title="Draw a rectangle outline." alt="" coords="496,1120,676,1164"/>
+<area shape="poly" id="edge26_Node000019_Node000022" title=" " alt="" coords="403,1095,483,1116,478,1117,402,1100"/>
+<area shape="poly" id="edge27_Node000022_Node000012" title=" " alt="" coords="661,1117,678,1105,718,1063,751,1015,776,967,795,929,799,925,781,969,755,1018,722,1067,681,1109,663,1122"/>
+</map>

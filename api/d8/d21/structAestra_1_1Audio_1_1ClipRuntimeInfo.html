@@ -129,6 +129,12 @@ Public Attributes</h2></td></tr>
 <tr class="memdesc:ad206059f8b4953aee2e4676425c18b54"><td class="mdescLeft">&#160;</td><td class="mdescRight">FadeShape of the fade-in ramp (0 linear, 1 equal power).  <br /></td></tr>
 <tr class="memitem:a677ea48f4cc109e1760f77ecc8a91a25" id="r_a677ea48f4cc109e1760f77ecc8a91a25"><td class="memItemLeft" align="right" valign="top">uint8_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a677ea48f4cc109e1760f77ecc8a91a25">fadeOutShape</a> {0}</td></tr>
 <tr class="memdesc:a677ea48f4cc109e1760f77ecc8a91a25"><td class="mdescLeft">&#160;</td><td class="mdescRight">same for the fade-out ramp  <br /></td></tr>
+<tr class="memitem:a61d77355f44ff9565c4538a585737349" id="r_a61d77355f44ff9565c4538a585737349"><td class="memItemLeft" align="right" valign="top">uint64_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a61d77355f44ff9565c4538a585737349">fadeInOffsetSamples</a> {0}</td></tr>
+<tr class="memdesc:a61d77355f44ff9565c4538a585737349"><td class="mdescLeft">&#160;</td><td class="mdescRight">fade-in already elapsed at this segment's start  <br /></td></tr>
+<tr class="memitem:ad1a66e07f2083c9588ea3abbb17326a0" id="r_ad1a66e07f2083c9588ea3abbb17326a0"><td class="memItemLeft" align="right" valign="top">uint64_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ad1a66e07f2083c9588ea3abbb17326a0">fadeOutOffsetSamples</a> {0}</td></tr>
+<tr class="memdesc:ad1a66e07f2083c9588ea3abbb17326a0"><td class="mdescLeft">&#160;</td><td class="mdescRight">fade-out still to come after this segment's end  <br /></td></tr>
+<tr class="memitem:abafa21ad255fb67a648af6645957b4cf" id="r_abafa21ad255fb67a648af6645957b4cf"><td class="memItemLeft" align="right" valign="top">uint64_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#abafa21ad255fb67a648af6645957b4cf">sliceFadeInSamples</a> {0}</td></tr>
+<tr class="memitem:a375944f7f40414d45b830796aecbb6e3" id="r_a375944f7f40414d45b830796aecbb6e3"><td class="memItemLeft" align="right" valign="top">uint64_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a375944f7f40414d45b830796aecbb6e3">sliceFadeOutSamples</a> {0}</td></tr>
 <tr class="memitem:a0c907c45cac194b4872c7ea3617de87a" id="r_a0c907c45cac194b4872c7ea3617de87a"><td class="memItemLeft" align="right" valign="top">uint32_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a0c907c45cac194b4872c7ea3617de87a">mixerChannelId</a> {0}</td></tr>
 <tr class="memdesc:a0c907c45cac194b4872c7ea3617de87a"><td class="mdescLeft">&#160;</td><td class="mdescRight">Stable source-level mixer destination (0 routes directly to Master).  <br /></td></tr>
 <tr class="memitem:a14bcedf6d4d74e3cd943500e584c031f" id="r_a14bcedf6d4d74e3cd943500e584c031f"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a14bcedf6d4d74e3cd943500e584c031f">isAudioClip</a> {true}</td></tr>
@@ -161,7 +167,7 @@ Public Attributes</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../df/dda/PlaylistRuntimeSnapshot_8h_source.html#l00053">53</a> of file <a class="el" href="../../df/dda/PlaylistRuntimeSnapshot_8h_source.html">PlaylistRuntimeSnapshot.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/dda/PlaylistRuntimeSnapshot_8h_source.html#l00060">60</a> of file <a class="el" href="../../df/dda/PlaylistRuntimeSnapshot_8h_source.html">PlaylistRuntimeSnapshot.h</a>.</p>
 
 </div>
 </div>
@@ -188,7 +194,7 @@ Public Attributes</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../df/dda/PlaylistRuntimeSnapshot_8h_source.html#l00051">51</a> of file <a class="el" href="../../df/dda/PlaylistRuntimeSnapshot_8h_source.html">PlaylistRuntimeSnapshot.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/dda/PlaylistRuntimeSnapshot_8h_source.html#l00058">58</a> of file <a class="el" href="../../df/dda/PlaylistRuntimeSnapshot_8h_source.html">PlaylistRuntimeSnapshot.h</a>.</p>
 
 </div>
 </div>
@@ -215,7 +221,7 @@ Public Attributes</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../df/dda/PlaylistRuntimeSnapshot_8h_source.html#l00049">49</a> of file <a class="el" href="../../df/dda/PlaylistRuntimeSnapshot_8h_source.html">PlaylistRuntimeSnapshot.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/dda/PlaylistRuntimeSnapshot_8h_source.html#l00056">56</a> of file <a class="el" href="../../df/dda/PlaylistRuntimeSnapshot_8h_source.html">PlaylistRuntimeSnapshot.h</a>.</p>
 
 </div>
 </div>
@@ -252,6 +258,24 @@ Public Attributes</h2></td></tr>
 
 </div>
 </div>
+<a id="a61d77355f44ff9565c4538a585737349" name="a61d77355f44ff9565c4538a585737349"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a61d77355f44ff9565c4538a585737349">&#9670;&#160;</a></span>fadeInOffsetSamples</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">uint64_t Aestra::Audio::ClipRuntimeInfo::fadeInOffsetSamples {0}</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>fade-in already elapsed at this segment's start </p>
+
+<p class="definition">Definition at line <a class="el" href="../../df/dda/PlaylistRuntimeSnapshot_8h_source.html#l00046">46</a> of file <a class="el" href="../../df/dda/PlaylistRuntimeSnapshot_8h_source.html">PlaylistRuntimeSnapshot.h</a>.</p>
+
+</div>
+</div>
 <a id="a7e50455f6645dadf528db6f1539a0de7" name="a7e50455f6645dadf528db6f1539a0de7"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a7e50455f6645dadf528db6f1539a0de7">&#9670;&#160;</a></span>fadeInSamples</h2>
 
@@ -284,7 +308,25 @@ Public Attributes</h2></td></tr>
 
 <p class="definition">Definition at line <a class="el" href="../../df/dda/PlaylistRuntimeSnapshot_8h_source.html#l00041">41</a> of file <a class="el" href="../../df/dda/PlaylistRuntimeSnapshot_8h_source.html">PlaylistRuntimeSnapshot.h</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l00603">Aestra::Audio::PlaylistModel::buildRuntimeSnapshot()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l00726">Aestra::Audio::PlaylistModel::buildRuntimeSnapshot()</a>.</p>
+
+</div>
+</div>
+<a id="ad1a66e07f2083c9588ea3abbb17326a0" name="ad1a66e07f2083c9588ea3abbb17326a0"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ad1a66e07f2083c9588ea3abbb17326a0">&#9670;&#160;</a></span>fadeOutOffsetSamples</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">uint64_t Aestra::Audio::ClipRuntimeInfo::fadeOutOffsetSamples {0}</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>fade-out still to come after this segment's end </p>
+
+<p class="definition">Definition at line <a class="el" href="../../df/dda/PlaylistRuntimeSnapshot_8h_source.html#l00047">47</a> of file <a class="el" href="../../df/dda/PlaylistRuntimeSnapshot_8h_source.html">PlaylistRuntimeSnapshot.h</a>.</p>
 
 </div>
 </div>
@@ -320,7 +362,7 @@ Public Attributes</h2></td></tr>
 
 <p class="definition">Definition at line <a class="el" href="../../df/dda/PlaylistRuntimeSnapshot_8h_source.html#l00042">42</a> of file <a class="el" href="../../df/dda/PlaylistRuntimeSnapshot_8h_source.html">PlaylistRuntimeSnapshot.h</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l00603">Aestra::Audio::PlaylistModel::buildRuntimeSnapshot()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l00726">Aestra::Audio::PlaylistModel::buildRuntimeSnapshot()</a>.</p>
 
 </div>
 </div>
@@ -352,7 +394,7 @@ Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../df/dda/PlaylistRuntimeSnapshot_8h_source.html#l00047">47</a> of file <a class="el" href="../../df/dda/PlaylistRuntimeSnapshot_8h_source.html">PlaylistRuntimeSnapshot.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/dda/PlaylistRuntimeSnapshot_8h_source.html#l00054">54</a> of file <a class="el" href="../../df/dda/PlaylistRuntimeSnapshot_8h_source.html">PlaylistRuntimeSnapshot.h</a>.</p>
 
 </div>
 </div>
@@ -370,9 +412,9 @@ Public Attributes</h2></td></tr>
 
 <p>Stable source-level mixer destination (0 routes directly to Master). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../df/dda/PlaylistRuntimeSnapshot_8h_source.html#l00044">44</a> of file <a class="el" href="../../df/dda/PlaylistRuntimeSnapshot_8h_source.html">PlaylistRuntimeSnapshot.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/dda/PlaylistRuntimeSnapshot_8h_source.html#l00051">51</a> of file <a class="el" href="../../df/dda/PlaylistRuntimeSnapshot_8h_source.html">PlaylistRuntimeSnapshot.h</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l00603">Aestra::Audio::PlaylistModel::buildRuntimeSnapshot()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l00726">Aestra::Audio::PlaylistModel::buildRuntimeSnapshot()</a>.</p>
 
 </div>
 </div>
@@ -437,6 +479,38 @@ Public Attributes</h2></td></tr>
 </div><div class="memdoc">
 
 <p class="definition">Definition at line <a class="el" href="../../df/dda/PlaylistRuntimeSnapshot_8h_source.html#l00023">23</a> of file <a class="el" href="../../df/dda/PlaylistRuntimeSnapshot_8h_source.html">PlaylistRuntimeSnapshot.h</a>.</p>
+
+</div>
+</div>
+<a id="abafa21ad255fb67a648af6645957b4cf" name="abafa21ad255fb67a648af6645957b4cf"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#abafa21ad255fb67a648af6645957b4cf">&#9670;&#160;</a></span>sliceFadeInSamples</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">uint64_t Aestra::Audio::ClipRuntimeInfo::sliceFadeInSamples {0}</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="../../df/dda/PlaylistRuntimeSnapshot_8h_source.html#l00048">48</a> of file <a class="el" href="../../df/dda/PlaylistRuntimeSnapshot_8h_source.html">PlaylistRuntimeSnapshot.h</a>.</p>
+
+</div>
+</div>
+<a id="a375944f7f40414d45b830796aecbb6e3" name="a375944f7f40414d45b830796aecbb6e3"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a375944f7f40414d45b830796aecbb6e3">&#9670;&#160;</a></span>sliceFadeOutSamples</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">uint64_t Aestra::Audio::ClipRuntimeInfo::sliceFadeOutSamples {0}</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="../../df/dda/PlaylistRuntimeSnapshot_8h_source.html#l00049">49</a> of file <a class="el" href="../../df/dda/PlaylistRuntimeSnapshot_8h_source.html">PlaylistRuntimeSnapshot.h</a>.</p>
 
 </div>
 </div>

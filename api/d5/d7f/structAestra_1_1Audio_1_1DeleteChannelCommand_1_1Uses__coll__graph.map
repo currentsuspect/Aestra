@@ -1,0 +1,5 @@
+<map id="Aestra::Audio::DeleteChannelCommand::Uses" name="Aestra::Audio::DeleteChannelCommand::Uses">
+<area shape="rect" id="Node000001" title="What would change besides the channel itself: the mixer asks first when there is any of it." alt="" coords="5,173,218,218"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="82,5,141,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="114,47,114,173,109,172,109,50"/>
+</map>

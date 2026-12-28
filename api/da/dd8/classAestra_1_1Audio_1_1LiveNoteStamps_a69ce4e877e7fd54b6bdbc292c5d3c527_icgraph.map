@@ -1,0 +1,7 @@
+<map id="Aestra::Audio::LiveNoteStamps::setRecording" name="Aestra::Audio::LiveNoteStamps::setRecording">
+<area shape="rect" id="Node000001" title="Control thread. The recorder pops what is left from an earlier take before it starts the next." alt="" coords="266,40,489,85"/>
+<area shape="rect" id="Node000002" href="$dc/d7c/classAestra_1_1Audio_1_1NotesRecorder.html#ab317a39fdd026286e2bf1a79783f5ce4" title="Forget the take: the song it was played over is gone. Nothing is recorded again until its last note i..." alt="" coords="5,5,218,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="247,46,218,44,218,39,253,45"/>
+<area shape="rect" id="Node000003" href="$dc/d7c/classAestra_1_1Audio_1_1NotesRecorder.html#a50ec9c88e66b491374f06e8a6739a47b" title="The notes of a take that has just ended (possibly none), or nothing." alt="" coords="5,75,218,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="247,79,218,86,218,80,253,79"/>
+</map>

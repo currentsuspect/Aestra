@@ -98,11 +98,27 @@ $(function(){initNavTree('da/dfd/classAestra_1_1Audio_1_1MuseService.html','../.
 
 <p><code>#include &lt;<a class="el" href="../../d1/d13/MuseService_8h_source.html">MuseService.h</a>&gt;</code></p>
 <table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-pub-types" class="groupheader"><a id="pub-types" name="pub-types"></a>
+Public Types</h2></td></tr>
+<tr class="memitem:add6aeffcc11b7307f76ecb5dbafc7223" id="r_add6aeffcc11b7307f76ecb5dbafc7223"><td class="memItemLeft" align="right" valign="top">using&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#add6aeffcc11b7307f76ecb5dbafc7223">Reply</a> = std::function&lt;void(std::string)&gt;</td></tr>
+<tr class="memdesc:add6aeffcc11b7307f76ecb5dbafc7223"><td class="mdescLeft">&#160;</td><td class="mdescRight">Delivers one response line; the offload owns calling it exactly once.  <br /></td></tr>
+<tr class="memitem:a6e44ef141081cfce644d140a2fd3d1c3" id="r_a6e44ef141081cfce644d140a2fd3d1c3"><td class="memItemLeft" align="right" valign="top">using&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a6e44ef141081cfce644d140a2fd3d1c3">RenderOffload</a></td></tr>
+<tr class="memdesc:a6e44ef141081cfce644d140a2fd3d1c3"><td class="mdescLeft">&#160;</td><td class="mdescRight">Hands a render request to somewhere that is not the caller's thread (FD-104).  <br /></td></tr>
+<tr class="memitem:a4326590a137834e7bd355f2116798c4a" id="r_a4326590a137834e7bd355f2116798c4a"><td class="memItemLeft" align="right" valign="top">using&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a4326590a137834e7bd355f2116798c4a">DeferredVerbHandler</a> = std::function&lt;bool(const std::string&amp; line, <a class="el" href="#add6aeffcc11b7307f76ecb5dbafc7223">Reply</a> reply)&gt;</td></tr>
+<tr class="memdesc:a4326590a137834e7bd355f2116798c4a"><td class="mdescLeft">&#160;</td><td class="mdescRight">Verbs the host answers later, off the caller's thread (FD-105, FD-106: denoise_clip, bounce_in_place).  <br /></td></tr>
+</table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pub-methods" class="groupheader"><a id="pub-methods" name="pub-methods"></a>
 Public Member Functions</h2></td></tr>
 <tr class="memitem:a6bf1b2f83d6d6cfe2039fcb220548ebc" id="r_a6bf1b2f83d6d6cfe2039fcb220548ebc"><td class="memItemLeft" align="right" valign="top">&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a6bf1b2f83d6d6cfe2039fcb220548ebc">MuseService</a> (<a class="el" href="../../de/dca/classAestra_1_1Audio_1_1TrackManager.html">TrackManager</a> *trackManager, <a class="el" href="../../d8/d20/classAestra_1_1Audio_1_1AudioEngine.html">AudioEngine</a> *engine)</td></tr>
 <tr class="memitem:a59ffe55e7bb9da7a1f78a89225b896e3" id="r_a59ffe55e7bb9da7a1f78a89225b896e3"><td class="memItemLeft" align="right" valign="top">std::string&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a59ffe55e7bb9da7a1f78a89225b896e3">handleRequest</a> (const std::string &amp;requestJson)</td></tr>
 <tr class="memdesc:a59ffe55e7bb9da7a1f78a89225b896e3"><td class="mdescLeft">&#160;</td><td class="mdescRight">Process one <a class="el" href="../../df/dee/classAestra_1_1JSON.html">JSON</a> request line and return the <a class="el" href="../../df/dee/classAestra_1_1JSON.html">JSON</a> response.  <br /></td></tr>
+<tr class="memitem:a52030e15d166a701263c0aaf7d238096" id="r_a52030e15d166a701263c0aaf7d238096"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a52030e15d166a701263c0aaf7d238096">setDeferredVerbHandler</a> (const std::string &amp;verb, <a class="el" href="#a4326590a137834e7bd355f2116798c4a">DeferredVerbHandler</a> handler)</td></tr>
+<tr class="memitem:a63c9498d6995ed85f44d73189b3effe0" id="r_a63c9498d6995ed85f44d73189b3effe0"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a63c9498d6995ed85f44d73189b3effe0">setProgressSink</a> (std::function&lt; void(float)&gt; sink)</td></tr>
+<tr class="memdesc:a63c9498d6995ed85f44d73189b3effe0"><td class="mdescLeft">&#160;</td><td class="mdescRight">Long renders report 0..1 progress here (MuseRepl prints {"progress": x} lines for the app to show).  <br /></td></tr>
+<tr class="memitem:a0aca010b376ac962715aad5441c23390" id="r_a0aca010b376ac962715aad5441c23390"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a0aca010b376ac962715aad5441c23390">setRenderOffload</a> (<a class="el" href="#a6e44ef141081cfce644d140a2fd3d1c3">RenderOffload</a> offload)</td></tr>
+<tr class="memdesc:a0aca010b376ac962715aad5441c23390"><td class="mdescLeft">&#160;</td><td class="mdescRight">Install (or clear, with an empty function) the render offload.  <br /></td></tr>
+<tr class="memitem:a93043b0118e87a21c7d2f0c708571e3f" id="r_a93043b0118e87a21c7d2f0c708571e3f"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a93043b0118e87a21c7d2f0c708571e3f">handleRequestDeferred</a> (const std::string &amp;requestJson, <a class="el" href="#add6aeffcc11b7307f76ecb5dbafc7223">Reply</a> reply)</td></tr>
+<tr class="memdesc:a93043b0118e87a21c7d2f0c708571e3f"><td class="mdescLeft">&#160;</td><td class="mdescRight"><a class="el" href="#a59ffe55e7bb9da7a1f78a89225b896e3" title="Process one JSON request line and return the JSON response.">handleRequest()</a> for hosts that can take the answer later.  <br /></td></tr>
 <tr class="memitem:ad026cd99c7a20e8f5f097c14ede90e90" id="r_ad026cd99c7a20e8f5f097c14ede90e90"><td class="memItemLeft" align="right" valign="top"><a class="el" href="../../d2/def/classHostVerbRegistry.html">HostVerbRegistry</a> &amp;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ad026cd99c7a20e8f5f097c14ede90e90">hostVerbs</a> ()</td></tr>
 <tr class="memdesc:ad026cd99c7a20e8f5f097c14ede90e90"><td class="mdescLeft">&#160;</td><td class="mdescRight">The seam the application registers its capabilities into.  <br /></td></tr>
 <tr class="memitem:a54deb8364172829e2ecae0f4f17de3fb" id="r_a54deb8364172829e2ecae0f4f17de3fb"><td class="memItemLeft" align="right" valign="top">const <a class="el" href="../../d2/def/classHostVerbRegistry.html">HostVerbRegistry</a> &amp;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a54deb8364172829e2ecae0f4f17de3fb">hostVerbs</a> () const</td></tr>
@@ -119,6 +135,8 @@ Public Member Functions</h2></td></tr>
 Static Public Member Functions</h2></td></tr>
 <tr class="memitem:a4193ccb9e33e6ad56eb3f03a98fdfa65" id="r_a4193ccb9e33e6ad56eb3f03a98fdfa65"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a4193ccb9e33e6ad56eb3f03a98fdfa65">wireHeadlessEngine</a> (const std::shared_ptr&lt; <a class="el" href="../../de/dca/classAestra_1_1Audio_1_1TrackManager.html">TrackManager</a> &gt; &amp;trackManager, <a class="el" href="../../d8/d20/classAestra_1_1Audio_1_1AudioEngine.html">AudioEngine</a> &amp;engine)</td></tr>
 <tr class="memdesc:a4193ccb9e33e6ad56eb3f03a98fdfa65"><td class="mdescLeft">&#160;</td><td class="mdescRight">Attach an engine to a track manager the way the app does.  <br /></td></tr>
+<tr class="memitem:a54a02b2eec2f7364a1c9df6a0162cd6b" id="r_a54a02b2eec2f7364a1c9df6a0162cd6b"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a54a02b2eec2f7364a1c9df6a0162cd6b">setHelperStagingFile</a> (std::string path)</td></tr>
+<tr class="memdesc:a54a02b2eec2f7364a1c9df6a0162cd6b"><td class="mdescLeft">&#160;</td><td class="mdescRight">Helper-process only (MuseRepl &ndash;staging-file): the exact staging path the parent offload owns for its render, so it can remove an unfinished WAV after killing the helper.  <br /></td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>Muse's structured machine interface: one <a class="el" href="../../df/dee/classAestra_1_1JSON.html">JSON</a> request in, one <a class="el" href="../../df/dee/classAestra_1_1JSON.html">JSON</a> response out. </p>
@@ -130,8 +148,68 @@ Static Public Member Functions</h2></td></tr>
 <li>handleRequest never throws; malformed input comes back as a status:"parse_error" response. </li>
 </ul>
 
-<p class="definition">Definition at line <a class="el" href="../../d1/d13/MuseService_8h_source.html#l00038">38</a> of file <a class="el" href="../../d1/d13/MuseService_8h_source.html">MuseService.h</a>.</p>
-</div><a name="doc-constructors" id="doc-constructors"></a><h2 id="header-doc-constructors" class="groupheader">Constructor &amp; Destructor Documentation</h2>
+<p class="definition">Definition at line <a class="el" href="../../d1/d13/MuseService_8h_source.html#l00039">39</a> of file <a class="el" href="../../d1/d13/MuseService_8h_source.html">MuseService.h</a>.</p>
+</div><a name="doc-typedef-members" id="doc-typedef-members"></a><h2 id="header-doc-typedef-members" class="groupheader">Member Typedef Documentation</h2>
+<a id="a4326590a137834e7bd355f2116798c4a" name="a4326590a137834e7bd355f2116798c4a"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a4326590a137834e7bd355f2116798c4a">&#9670;&#160;</a></span>DeferredVerbHandler</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">using <a class="el" href="#a4326590a137834e7bd355f2116798c4a">Aestra::Audio::MuseService::DeferredVerbHandler</a> = std::function&lt;bool(const std::string&amp; line, <a class="el" href="#add6aeffcc11b7307f76ecb5dbafc7223">Reply</a> reply)&gt;</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Verbs the host answers later, off the caller's thread (FD-105, FD-106: denoise_clip, bounce_in_place). </p>
+<p>Called by <a class="el" href="#a93043b0118e87a21c7d2f0c708571e3f" title="handleRequest() for hosts that can take the answer later.">handleRequestDeferred()</a> on the caller's thread with the raw request line. Return true to take it: the handler then calls <code class="param">reply</code> exactly once, possibly from another thread. Return false to run it in-process (handleRequest), which is what a headless host like MuseRepl does for these verbs. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d1/d13/MuseService_8h_source.html#l00067">67</a> of file <a class="el" href="../../d1/d13/MuseService_8h_source.html">MuseService.h</a>.</p>
+
+</div>
+</div>
+<a id="a6e44ef141081cfce644d140a2fd3d1c3" name="a6e44ef141081cfce644d140a2fd3d1c3"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a6e44ef141081cfce644d140a2fd3d1c3">&#9670;&#160;</a></span>RenderOffload</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">using <a class="el" href="#a6e44ef141081cfce644d140a2fd3d1c3">Aestra::Audio::MuseService::RenderOffload</a></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<b>Initial value:</b><div class="fragment"><div class="line"> </div>
+<div class="line">        std::function&lt;bool(<span class="keyword">const</span> std::string&amp; verb, <span class="keyword">const</span> std::string&amp; line, <a class="code hl_typedef" href="#add6aeffcc11b7307f76ecb5dbafc7223">Reply</a> reply)&gt;</div>
+<div class="ttc" id="aclassAestra_1_1Audio_1_1MuseService_html_add6aeffcc11b7307f76ecb5dbafc7223"><div class="ttname"><a href="#add6aeffcc11b7307f76ecb5dbafc7223">Aestra::Audio::MuseService::Reply</a></div><div class="ttdeci">std::function&lt; void(std::string)&gt; Reply</div><div class="ttdoc">Delivers one response line; the offload owns calling it exactly once.</div><div class="ttdef"><b>Definition</b> <a href="../../d1/d13/MuseService_8h_source.html#l00047">MuseService.h:47</a></div></div>
+</div><!-- fragment -->
+<p>Hands a render request to somewhere that is not the caller's thread (FD-104). </p>
+<p>Called on the thread that called <a class="el" href="#a93043b0118e87a21c7d2f0c708571e3f" title="handleRequest() for hosts that can take the answer later.">handleRequestDeferred()</a> with the verb and the raw request line. Return true to take the request: the offload then calls <code class="param">reply</code> exactly once, possibly from another thread, and <a class="el" href="#a93043b0118e87a21c7d2f0c708571e3f" title="handleRequest() for hosts that can take the answer later.">handleRequestDeferred()</a> does nothing more. Return false and the request runs in-process as usual. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d1/d13/MuseService_8h_source.html#l00057">57</a> of file <a class="el" href="../../d1/d13/MuseService_8h_source.html">MuseService.h</a>.</p>
+
+</div>
+</div>
+<a id="add6aeffcc11b7307f76ecb5dbafc7223" name="add6aeffcc11b7307f76ecb5dbafc7223"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#add6aeffcc11b7307f76ecb5dbafc7223">&#9670;&#160;</a></span>Reply</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">using <a class="el" href="#add6aeffcc11b7307f76ecb5dbafc7223">Aestra::Audio::MuseService::Reply</a> = std::function&lt;void(std::string)&gt;</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Delivers one response line; the offload owns calling it exactly once. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d1/d13/MuseService_8h_source.html#l00047">47</a> of file <a class="el" href="../../d1/d13/MuseService_8h_source.html">MuseService.h</a>.</p>
+
+</div>
+</div>
+<a name="doc-constructors" id="doc-constructors"></a><h2 id="header-doc-constructors" class="groupheader">Constructor &amp; Destructor Documentation</h2>
 <a id="a6bf1b2f83d6d6cfe2039fcb220548ebc" name="a6bf1b2f83d6d6cfe2039fcb220548ebc"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a6bf1b2f83d6d6cfe2039fcb220548ebc">&#9670;&#160;</a></span>MuseService()</h2>
 
@@ -179,7 +257,7 @@ Static Public Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d1/d13/MuseService_8h_source.html#l00089">89</a> of file <a class="el" href="../../d1/d13/MuseService_8h_source.html">MuseService.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d1/d13/MuseService_8h_source.html#l00142">142</a> of file <a class="el" href="../../d1/d13/MuseService_8h_source.html">MuseService.h</a>.</p>
 
 </div>
 </div>
@@ -200,11 +278,11 @@ Static Public Member Functions</h2></td></tr>
 
 <p>Process one <a class="el" href="../../df/dee/classAestra_1_1JSON.html">JSON</a> request line and return the <a class="el" href="../../df/dee/classAestra_1_1JSON.html">JSON</a> response. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d1/d59/MuseService_8cpp_source.html#l00100">100</a> of file <a class="el" href="../../d1/d59/MuseService_8cpp_source.html">MuseService.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d1/d59/MuseService_8cpp_source.html#l00151">151</a> of file <a class="el" href="../../d1/d59/MuseService_8cpp_source.html">MuseService.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d5/dfb/CommandResult_8h_source.html#l00029">Aestra::Audio::CommandResult::createdId</a>, <a class="el" href="../../d5/dfb/CommandResult_8h_source.html#l00036">Aestra::Audio::CommandResult::createdIdText</a>, <a class="el" href="../../d5/dfb/CommandResult_8h_source.html#l00038">Aestra::Audio::CommandResult::createdKind</a>, <a class="el" href="../../d5/dfb/CommandResult_8h_source.html#l00044">Aestra::Audio::CommandResult::displayText</a>, <a class="el" href="../../d3/d7a/HostVerbRegistry_8h_source.html#l00095">Aestra::Audio::HostVerbResult::errorCode</a>, <a class="el" href="../../d8/de8/CommandParser_8cpp_source.html#l00191">Aestra::Audio::CommandParser::execute()</a>, <a class="el" href="../../d1/d59/MuseService_8cpp_source.html#l00100">handleRequest()</a>, <a class="el" href="../../d1/d13/MuseService_8h_source.html#l00067">hostVerbs()</a>, and <a class="el" href="../../d3/d7a/HostVerbRegistry_8h_source.html#l00096">Aestra::Audio::HostVerbResult::message</a>.</p>
+<p class="reference">References <a class="el" href="../../d5/dfb/CommandResult_8h_source.html#l00029">Aestra::Audio::CommandResult::createdId</a>, <a class="el" href="../../d5/dfb/CommandResult_8h_source.html#l00036">Aestra::Audio::CommandResult::createdIdText</a>, <a class="el" href="../../d5/dfb/CommandResult_8h_source.html#l00038">Aestra::Audio::CommandResult::createdKind</a>, <a class="el" href="../../d5/dfb/CommandResult_8h_source.html#l00044">Aestra::Audio::CommandResult::displayText</a>, <a class="el" href="../../d3/d7a/HostVerbRegistry_8h_source.html#l00095">Aestra::Audio::HostVerbResult::errorCode</a>, <a class="el" href="../../d8/de8/CommandParser_8cpp_source.html#l00193">Aestra::Audio::CommandParser::execute()</a>, <a class="el" href="../../d1/d59/MuseService_8cpp_source.html#l00151">handleRequest()</a>, <a class="el" href="../../d1/d13/MuseService_8h_source.html#l00120">hostVerbs()</a>, and <a class="el" href="../../d3/d7a/HostVerbRegistry_8h_source.html#l00096">Aestra::Audio::HostVerbResult::message</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d1/d59/MuseService_8cpp_source.html#l00100">handleRequest()</a>, and <a class="el" href="../../d7/d64/MuseSocketServer_8cpp_source.html#l00504">Aestra::Audio::MuseSocketServer::processPending()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../d1/d59/MuseService_8cpp_source.html#l00151">handleRequest()</a>, and <a class="el" href="../../d1/d59/MuseService_8cpp_source.html#l00100">handleRequestDeferred()</a>.</p>
 <div id="dynsection-0" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-0-summary" class="dynsummary" style="display:block;">
 </div>
@@ -215,7 +293,49 @@ Static Public Member Functions</h2></td></tr>
 <div id="dynsection-1-summary" class="dynsummary" style="display:block;">
 </div>
 <div id="dynsection-1-content" class="dyncontent" style="display:none;">
-<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../da/dfd/classAestra_1_1Audio_1_1MuseService_a59ffe55e7bb9da7a1f78a89225b896e3_icgraph.svg" width="452" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../da/dfd/classAestra_1_1Audio_1_1MuseService_a59ffe55e7bb9da7a1f78a89225b896e3_icgraph.svg" width="100%" height="300"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
+</div>
+
+</div>
+</div>
+<a id="a93043b0118e87a21c7d2f0c708571e3f" name="a93043b0118e87a21c7d2f0c708571e3f"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a93043b0118e87a21c7d2f0c708571e3f">&#9670;&#160;</a></span>handleRequestDeferred()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">void Aestra::Audio::MuseService::handleRequestDeferred </td>
+          <td>(</td>
+          <td class="paramtype">const std::string &amp;</td>          <td class="paramname"><span class="paramname"><em>requestJson</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype"><a class="el" href="#add6aeffcc11b7307f76ecb5dbafc7223">Reply</a></td>          <td class="paramname"><span class="paramname"><em>reply</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p><a class="el" href="#a59ffe55e7bb9da7a1f78a89225b896e3" title="Process one JSON request line and return the JSON response.">handleRequest()</a> for hosts that can take the answer later. </p>
+<p>render_song, verify_render, render_pattern and render_bounce go to the render offload when one is set and takes them; verbs with a deferred handler go there; everything else, and every request the offload declines, is answered at once through <code class="param">reply(handleRequest(line))</code>. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d1/d59/MuseService_8cpp_source.html#l00100">100</a> of file <a class="el" href="../../d1/d59/MuseService_8cpp_source.html">MuseService.cpp</a>.</p>
+
+<p class="reference">References <a class="el" href="../../d1/d59/MuseService_8cpp_source.html#l00151">handleRequest()</a>, and <a class="el" href="../../d1/d59/MuseService_8cpp_source.html#l00100">handleRequestDeferred()</a>.</p>
+
+<p class="reference">Referenced by <a class="el" href="../../d1/d59/MuseService_8cpp_source.html#l00100">handleRequestDeferred()</a>, and <a class="el" href="../../d7/d64/MuseSocketServer_8cpp_source.html#l00531">Aestra::Audio::MuseSocketServer::processPending()</a>.</p>
+<div id="dynsection-2" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-2-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-2-content" class="dyncontent" style="display:none;">
+<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../da/dfd/classAestra_1_1Audio_1_1MuseService_a93043b0118e87a21c7d2f0c708571e3f_cgraph.svg" width="100%" height="550"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
+</div>
+<div id="dynsection-3" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-3-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-3-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../da/dfd/classAestra_1_1Audio_1_1MuseService_a93043b0118e87a21c7d2f0c708571e3f_icgraph.svg" width="452" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
 </div>
@@ -243,7 +363,7 @@ Static Public Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d1/d13/MuseService_8h_source.html#l00079">79</a> of file <a class="el" href="../../d1/d13/MuseService_8h_source.html">MuseService.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d1/d13/MuseService_8h_source.html#l00132">132</a> of file <a class="el" href="../../d1/d13/MuseService_8h_source.html">MuseService.h</a>.</p>
 
 </div>
 </div>
@@ -273,13 +393,13 @@ Static Public Member Functions</h2></td></tr>
 <p>The seam the application registers its capabilities into. </p>
 <p><a class="el" href="../../da/dfd/classAestra_1_1Audio_1_1MuseService.html" title="Muse&#39;s structured machine interface: one JSON request in, one JSON response out.">MuseService</a> cannot reach the UI layer — the dependency runs the other way. The host calls this during startup to register <span class="tt">settings.*</span>, <span class="tt">view.*</span>, <span class="tt">browser.*</span>, <span class="tt">dialog.*</span> and <span class="tt">project.*</span> verbs; <a class="el" href="../../da/dfd/classAestra_1_1Audio_1_1MuseService.html" title="Muse&#39;s structured machine interface: one JSON request in, one JSON response out.">MuseService</a> only ever sees a name, an argument schema and a callable. See <a class="el" href="../../d3/d7a/HostVerbRegistry_8h.html" title="The seam that lets Muse operate Aestra, not just its audio engine.">HostVerbRegistry.h</a> for why this is a typed registry rather than a generic (name, function) escape hatch. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d1/d13/MuseService_8h_source.html#l00067">67</a> of file <a class="el" href="../../d1/d13/MuseService_8h_source.html">MuseService.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d1/d13/MuseService_8h_source.html#l00120">120</a> of file <a class="el" href="../../d1/d13/MuseService_8h_source.html">MuseService.h</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d1/d59/MuseService_8cpp_source.html#l00100">handleRequest()</a>, and <a class="el" href="../../dd/da3/ProjectLifecycle_8cpp_source.html#l00285">AestraApp::registerMuseProjectVerbs()</a>.</p>
-<div id="dynsection-2" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-2-summary" class="dynsummary" style="display:block;">
+<p class="reference">Referenced by <a class="el" href="../../d1/d59/MuseService_8cpp_source.html#l00151">handleRequest()</a>, and <a class="el" href="../../dd/da3/ProjectLifecycle_8cpp_source.html#l00287">AestraApp::registerMuseProjectVerbs()</a>.</p>
+<div id="dynsection-4" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-4-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-2-content" class="dyncontent" style="display:none;">
+<div id="dynsection-4-content" class="dyncontent" style="display:none;">
 <div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../da/dfd/classAestra_1_1Audio_1_1MuseService_ad026cd99c7a20e8f5f097c14ede90e90_icgraph.svg" width="100%" height="412"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
 </div>
 
@@ -308,7 +428,68 @@ Static Public Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
+<p class="definition">Definition at line <a class="el" href="../../d1/d13/MuseService_8h_source.html#l00121">121</a> of file <a class="el" href="../../d1/d13/MuseService_8h_source.html">MuseService.h</a>.</p>
+
+</div>
+</div>
+<a id="a52030e15d166a701263c0aaf7d238096" name="a52030e15d166a701263c0aaf7d238096"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a52030e15d166a701263c0aaf7d238096">&#9670;&#160;</a></span>setDeferredVerbHandler()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void Aestra::Audio::MuseService::setDeferredVerbHandler </td>
+          <td>(</td>
+          <td class="paramtype">const std::string &amp;</td>          <td class="paramname"><span class="paramname"><em>verb</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype"><a class="el" href="#a4326590a137834e7bd355f2116798c4a">DeferredVerbHandler</a></td>          <td class="paramname"><span class="paramname"><em>handler</em></span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
 <p class="definition">Definition at line <a class="el" href="../../d1/d13/MuseService_8h_source.html#l00068">68</a> of file <a class="el" href="../../d1/d13/MuseService_8h_source.html">MuseService.h</a>.</p>
+
+</div>
+</div>
+<a id="a54a02b2eec2f7364a1c9df6a0162cd6b" name="a54a02b2eec2f7364a1c9df6a0162cd6b"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a54a02b2eec2f7364a1c9df6a0162cd6b">&#9670;&#160;</a></span>setHelperStagingFile()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void Aestra::Audio::MuseService::setHelperStagingFile </td>
+          <td>(</td>
+          <td class="paramtype">std::string</td>          <td class="paramname"><span class="paramname"><em>path</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Helper-process only (MuseRepl &ndash;staging-file): the exact staging path the parent offload owns for its render, so it can remove an unfinished WAV after killing the helper. </p>
+<p>Empty (the default) stages under a random name beside each destination. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d6/d8f/MuseServiceRender_8cpp_source.html#l00463">463</a> of file <a class="el" href="../../d6/d8f/MuseServiceRender_8cpp_source.html">MuseServiceRender.cpp</a>.</p>
 
 </div>
 </div>
@@ -338,7 +519,7 @@ Static Public Member Functions</h2></td></tr>
 <p>Declare that requests run where the host's UI thread lives. </p>
 <p>Default false, so a headless process refuses UI-affine host verbs with a reason instead of running host code on a thread that does not own the state it touches. The in-app socket server executes requests from the main-thread pump, so <a class="el" href="../../d6/d43/classAestraApp.html">AestraApp</a> sets this true. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d1/d13/MuseService_8h_source.html#l00078">78</a> of file <a class="el" href="../../d1/d13/MuseService_8h_source.html">MuseService.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d1/d13/MuseService_8h_source.html#l00131">131</a> of file <a class="el" href="../../d1/d13/MuseService_8h_source.html">MuseService.h</a>.</p>
 
 </div>
 </div>
@@ -372,15 +553,45 @@ Static Public Member Functions</h2></td></tr>
 <p>Let the host pause its live audio stream around offline renders. </p>
 <p>An offline render pumps <a class="el" href="../../d8/d20/classAestra_1_1Audio_1_1AudioEngine.html#a401079ac6501c3f1df6221fd7d596f84" title="Process a single audio block (driver callback entry).">AudioEngine::processBlock</a> on the calling thread. In the running app the device callback pumps the same engine at the same time, and the two interleave: the same render came out with peaks from -2 to +3.3 dBFS. The app's Export, Bounce and Versions paths all stop the device stream first; Muse renders must too. <code class="param">pause</code> returns whether a stream was running (so it is resumed only then); <code class="param">resume</code> restarts it. Headless processes have no stream and set nothing. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d1/d13/MuseService_8h_source.html#l00102">102</a> of file <a class="el" href="../../d1/d13/MuseService_8h_source.html">MuseService.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d1/d13/MuseService_8h_source.html#l00155">155</a> of file <a class="el" href="../../d1/d13/MuseService_8h_source.html">MuseService.h</a>.</p>
 
 <p class="reference">Referenced by <a class="el" href="../../d8/d83/MuseHostVerbs_8cpp_source.html#l00104">Aestra::registerMuseHostVerbs()</a>.</p>
-<div id="dynsection-3" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-3-summary" class="dynsummary" style="display:block;">
+<div id="dynsection-5" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-5-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-3-content" class="dyncontent" style="display:none;">
+<div id="dynsection-5-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../da/dfd/classAestra_1_1Audio_1_1MuseService_a29cb30da8219c0167b4ae7ea38750eb2_icgraph.svg" width="472" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
+
+</div>
+</div>
+<a id="a63c9498d6995ed85f44d73189b3effe0" name="a63c9498d6995ed85f44d73189b3effe0"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a63c9498d6995ed85f44d73189b3effe0">&#9670;&#160;</a></span>setProgressSink()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void Aestra::Audio::MuseService::setProgressSink </td>
+          <td>(</td>
+          <td class="paramtype">std::function&lt; void(float)&gt;</td>          <td class="paramname"><span class="paramname"><em>sink</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Long renders report 0..1 progress here (MuseRepl prints {"progress": x} lines for the app to show). </p>
+<p>Called on the thread handling the request, at most about once per percent. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d1/d13/MuseService_8h_source.html#l00079">79</a> of file <a class="el" href="../../d1/d13/MuseService_8h_source.html">MuseService.h</a>.</p>
 
 </div>
 </div>
@@ -410,15 +621,44 @@ Static Public Member Functions</h2></td></tr>
 <p>Publish the application-owned result of the latest project load attempt. </p>
 <p>The application maps <a class="el" href="../../d8/ddf/structProjectSerializer_1_1LoadResult.html">ProjectSerializer::LoadResult</a> into this protocol payload because AestraAudio must not depend on Source/. A new/blank project clears it; beginning or completing another load replaces it. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d1/d13/MuseService_8h_source.html#l00088">88</a> of file <a class="el" href="../../d1/d13/MuseService_8h_source.html">MuseService.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d1/d13/MuseService_8h_source.html#l00141">141</a> of file <a class="el" href="../../d1/d13/MuseService_8h_source.html">MuseService.h</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../dd/da3/ProjectLifecycle_8cpp_source.html#l00285">AestraApp::registerMuseProjectVerbs()</a>.</p>
-<div id="dynsection-4" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-4-summary" class="dynsummary" style="display:block;">
+<p class="reference">Referenced by <a class="el" href="../../dd/da3/ProjectLifecycle_8cpp_source.html#l00287">AestraApp::registerMuseProjectVerbs()</a>.</p>
+<div id="dynsection-6" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-6-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-4-content" class="dyncontent" style="display:none;">
+<div id="dynsection-6-content" class="dyncontent" style="display:none;">
 <div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../da/dfd/classAestra_1_1Audio_1_1MuseService_a1dfa90038ccd10759dd650594ccaf239_icgraph.svg" width="100%" height="300"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
 </div>
+
+</div>
+</div>
+<a id="a0aca010b376ac962715aad5441c23390" name="a0aca010b376ac962715aad5441c23390"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a0aca010b376ac962715aad5441c23390">&#9670;&#160;</a></span>setRenderOffload()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void Aestra::Audio::MuseService::setRenderOffload </td>
+          <td>(</td>
+          <td class="paramtype"><a class="el" href="#a6e44ef141081cfce644d140a2fd3d1c3">RenderOffload</a></td>          <td class="paramname"><span class="paramname"><em>offload</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Install (or clear, with an empty function) the render offload. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d1/d13/MuseService_8h_source.html#l00082">82</a> of file <a class="el" href="../../d1/d13/MuseService_8h_source.html">MuseService.h</a>.</p>
 
 </div>
 </div>
@@ -454,19 +694,19 @@ Static Public Member Functions</h2></td></tr>
 
 <p class="definition">Definition at line <a class="el" href="../../d1/d59/MuseService_8cpp_source.html#l00060">60</a> of file <a class="el" href="../../d1/d59/MuseService_8cpp_source.html">MuseService.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d3/dc9/AudioEngine_8h_source.html#l00168">Aestra::Audio::AudioEngine::commandQueue()</a>, <a class="el" href="../../d3/dc9/AudioEngine_8h_source.html#l00199">Aestra::Audio::AudioEngine::getSampleRate()</a>, <a class="el" href="../../d4/dfc/TrackManager_8h_source.html#l01868">Aestra::Audio::TrackManager::onTransportStateApplied()</a>, <a class="el" href="../../df/dc3/AudioEngine_8cpp_source.html#l00627">Aestra::Audio::AudioEngine::setChannelSlotMap()</a>, <a class="el" href="../../d4/dfc/TrackManager_8h_source.html#l01848">Aestra::Audio::TrackManager::setCommandSink()</a>, <a class="el" href="../../df/dc3/AudioEngine_8cpp_source.html#l00612">Aestra::Audio::AudioEngine::setContinuousParams()</a>, <a class="el" href="../../df/dc3/AudioEngine_8cpp_source.html#l00597">Aestra::Audio::AudioEngine::setMeterSnapshots()</a>, <a class="el" href="../../d3/dc9/AudioEngine_8h_source.html#l00558">Aestra::Audio::AudioEngine::setPatternPlaybackEngine()</a>, <a class="el" href="../../d3/dc9/AudioEngine_8h_source.html#l00701">Aestra::Audio::AudioEngine::setTrackManager()</a>, <a class="el" href="../../d3/dc9/AudioEngine_8h_source.html#l00526">Aestra::Audio::AudioEngine::setUnitManager()</a>, and <a class="el" href="../../d1/d59/MuseService_8cpp_source.html#l00060">wireHeadlessEngine()</a>.</p>
+<p class="reference">References <a class="el" href="../../d3/dc9/AudioEngine_8h_source.html#l00174">Aestra::Audio::AudioEngine::commandQueue()</a>, <a class="el" href="../../d3/dc9/AudioEngine_8h_source.html#l00205">Aestra::Audio::AudioEngine::getSampleRate()</a>, <a class="el" href="../../d4/dfc/TrackManager_8h_source.html#l01828">Aestra::Audio::TrackManager::onTransportStateApplied()</a>, <a class="el" href="../../df/dc3/AudioEngine_8cpp_source.html#l00630">Aestra::Audio::AudioEngine::setChannelSlotMap()</a>, <a class="el" href="../../d4/dfc/TrackManager_8h_source.html#l01808">Aestra::Audio::TrackManager::setCommandSink()</a>, <a class="el" href="../../df/dc3/AudioEngine_8cpp_source.html#l00615">Aestra::Audio::AudioEngine::setContinuousParams()</a>, <a class="el" href="../../df/dc3/AudioEngine_8cpp_source.html#l00600">Aestra::Audio::AudioEngine::setMeterSnapshots()</a>, <a class="el" href="../../d3/dc9/AudioEngine_8h_source.html#l00567">Aestra::Audio::AudioEngine::setPatternPlaybackEngine()</a>, <a class="el" href="../../d3/dc9/AudioEngine_8h_source.html#l00710">Aestra::Audio::AudioEngine::setTrackManager()</a>, <a class="el" href="../../d3/dc9/AudioEngine_8h_source.html#l00535">Aestra::Audio::AudioEngine::setUnitManager()</a>, and <a class="el" href="../../d1/d59/MuseService_8cpp_source.html#l00060">wireHeadlessEngine()</a>.</p>
 
 <p class="reference">Referenced by <a class="el" href="../../d1/d59/MuseService_8cpp_source.html#l00060">wireHeadlessEngine()</a>.</p>
-<div id="dynsection-5" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-5-summary" class="dynsummary" style="display:block;">
+<div id="dynsection-7" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-7-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-5-content" class="dyncontent" style="display:none;">
+<div id="dynsection-7-content" class="dyncontent" style="display:none;">
 <div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../da/dfd/classAestra_1_1Audio_1_1MuseService_a4193ccb9e33e6ad56eb3f03a98fdfa65_cgraph.svg" width="100%" height="600"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
 </div>
-<div id="dynsection-6" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-6-summary" class="dynsummary" style="display:block;">
+<div id="dynsection-8" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-8-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-6-content" class="dyncontent" style="display:none;">
+<div id="dynsection-8-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../da/dfd/classAestra_1_1Audio_1_1MuseService_a4193ccb9e33e6ad56eb3f03a98fdfa65_icgraph.svg" width="211" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
@@ -475,6 +715,7 @@ Static Public Member Functions</h2></td></tr>
 <hr/>The documentation for this class was generated from the following files:<ul>
 <li>AestraAudio/include/Commands/<a class="el" href="../../d1/d13/MuseService_8h_source.html">MuseService.h</a></li>
 <li>AestraAudio/src/Commands/<a class="el" href="../../d1/d59/MuseService_8cpp_source.html">MuseService.cpp</a></li>
+<li>AestraAudio/src/Commands/<a class="el" href="../../d6/d8f/MuseServiceRender_8cpp_source.html">MuseServiceRender.cpp</a></li>
 </ul>
 </div><!-- contents -->
 </div><!-- doc-content -->

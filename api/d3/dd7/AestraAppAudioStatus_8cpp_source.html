@@ -103,42 +103,70 @@ $(function(){initNavTree('d3/dd7/AestraAppAudioStatus_8cpp_source.html','../../'
 <div class="line"><a id="l00009" name="l00009"></a><span class="lineno">    9</span> </div>
 <div class="line"><a id="l00010" name="l00010"></a><span class="lineno">   10</span><span class="keyword">using namespace </span><a class="code hl_namespace" href="../../d8/d94/namespaceAestra.html">Aestra</a>;</div>
 <div class="line"><a id="l00011" name="l00011"></a><span class="lineno">   11</span> </div>
-<div class="line"><a id="l00012" name="l00012"></a><span class="lineno">   12</span><span class="keywordtype">void</span> AestraApp::watchAudioDevice() {</div>
-<div class="line"><a id="l00013" name="l00013"></a><span class="lineno">   13</span>    <span class="keywordflow">if</span> (!m_audioController) <span class="keywordflow">return</span>;</div>
-<div class="line"><a id="l00014" name="l00014"></a><span class="lineno">   14</span>    <span class="keyword">auto</span>* manager = m_audioController-&gt;getDeviceManager();</div>
-<div class="line"><a id="l00015" name="l00015"></a><span class="lineno">   15</span>    <span class="keywordflow">if</span> (!manager) <span class="keywordflow">return</span>;</div>
-<div class="line"><a id="l00016" name="l00016"></a><span class="lineno">   16</span>    manager-&gt;setDriverModeChangeCallback(</div>
-<div class="line"><a id="l00017" name="l00017"></a><span class="lineno">   17</span>        [<span class="keyword">this</span>, manager](Audio::AudioDriverType, Audio::AudioDriverType actual, <span class="keyword">const</span> std::string&amp;) {</div>
-<div class="line"><a id="l00018" name="l00018"></a><span class="lineno">   18</span>            <span class="comment">// Fires outside the manager&#39;s lock, so a getter is safe here. Read the name now: by the time the main</span></div>
-<div class="line"><a id="l00019" name="l00019"></a><span class="lineno">   19</span>            <span class="comment">// thread runs the task the device could have changed again.</span></div>
-<div class="line"><a id="l00020" name="l00020"></a><span class="lineno">   20</span>            <span class="keyword">const</span> <span class="keywordtype">bool</span> lost = (actual == Audio::AudioDriverType::DUMMY);</div>
-<div class="line"><a id="l00021" name="l00021"></a><span class="lineno">   21</span>            std::string name = lost ? std::string() : manager-&gt;getPreferredDeviceName();</div>
-<div class="line"><a id="l00022" name="l00022"></a><span class="lineno">   22</span>            enqueueMainThreadTask([<span class="keyword">this</span>, lost, name = std::move(name)]() {</div>
-<div class="line"><a id="l00023" name="l00023"></a><span class="lineno">   23</span>                <span class="keyword">const</span> AudioDeviceNotice notice = lost ? m_audioDeviceNotice.onLost() : m_audioDeviceNotice.onRestored(name);</div>
-<div class="line"><a id="l00024" name="l00024"></a><span class="lineno">   24</span>                <span class="keywordflow">if</span> (notice.show &amp;&amp; m_content) m_content-&gt;showToast(notice.text);</div>
-<div class="line"><a id="l00025" name="l00025"></a><span class="lineno">   25</span>            });</div>
-<div class="line"><a id="l00026" name="l00026"></a><span class="lineno">   26</span>        });</div>
-<div class="line"><a id="l00027" name="l00027"></a><span class="lineno">   27</span>}</div>
-<div class="line"><a id="l00028" name="l00028"></a><span class="lineno">   28</span> </div>
-<div class="line"><a id="l00029" name="l00029"></a><span class="lineno">   29</span><span class="comment">// At startup the stream is opened once, in finalizeAudioSetup(). If no real device could be opened the app runs on the</span></div>
-<div class="line"><a id="l00030" name="l00030"></a><span class="lineno">   30</span><span class="comment">// silent safety driver, or with no stream at all, and nothing else would tell the user why there is no sound.</span></div>
-<div class="line"><a id="l00031" name="l00031"></a><span class="lineno">   31</span><span class="comment">// The manager keeps the technical cause; it goes to the log, and the user gets a plain sentence, once.</span></div>
-<div class="line"><a id="l00032" name="l00032"></a><span class="lineno">   32</span><span class="keywordtype">void</span> AestraApp::announceAudioUnavailableAtStart(<span class="keywordtype">bool</span> streamOpened) {</div>
-<div class="line"><a id="l00033" name="l00033"></a><span class="lineno">   33</span>    <span class="keywordflow">if</span> (!m_audioController) <span class="keywordflow">return</span>;</div>
-<div class="line"><a id="l00034" name="l00034"></a><span class="lineno">   34</span>    <span class="keyword">auto</span>* manager = m_audioController-&gt;getDeviceManager();</div>
-<div class="line"><a id="l00035" name="l00035"></a><span class="lineno">   35</span>    <span class="keyword">const</span> <span class="keywordtype">bool</span> onSilentDriver = manager &amp;&amp; manager-&gt;getActiveDriverType() == Audio::AudioDriverType::DUMMY;</div>
-<div class="line"><a id="l00036" name="l00036"></a><span class="lineno">   36</span>    <span class="keywordflow">if</span> (streamOpened &amp;&amp; !onSilentDriver) <span class="keywordflow">return</span>;</div>
-<div class="line"><a id="l00037" name="l00037"></a><span class="lineno">   37</span> </div>
-<div class="line"><a id="l00038" name="l00038"></a><span class="lineno">   38</span>    <span class="keyword">const</span> std::string cause = manager ? manager-&gt;getDriverRegistrationFailure() : std::string();</div>
-<div class="line"><a id="l00039" name="l00039"></a><span class="lineno">   39</span>    Log::warning(std::string(<span class="stringliteral">&quot;[Audio] No real audio device at startup (&quot;</span>) +</div>
-<div class="line"><a id="l00040" name="l00040"></a><span class="lineno">   40</span>                 (streamOpened ? <span class="stringliteral">&quot;running on the silent driver&quot;</span> : <span class="stringliteral">&quot;the stream did not open&quot;</span>) + <span class="stringliteral">&quot;)&quot;</span> +</div>
-<div class="line"><a id="l00041" name="l00041"></a><span class="lineno">   41</span>                 (cause.empty() ? std::string() : <span class="stringliteral">&quot;: &quot;</span> + cause));</div>
-<div class="line"><a id="l00042" name="l00042"></a><span class="lineno">   42</span> </div>
-<div class="line"><a id="l00043" name="l00043"></a><span class="lineno">   43</span>    <span class="keyword">const</span> AudioDeviceNotice notice = m_audioDeviceNotice.onUnavailableAtStart();</div>
-<div class="line"><a id="l00044" name="l00044"></a><span class="lineno">   44</span>    <span class="keywordflow">if</span> (notice.show &amp;&amp; m_content) m_content-&gt;showToast(notice.text);</div>
-<div class="line"><a id="l00045" name="l00045"></a><span class="lineno">   45</span>}</div>
+<div class="line"><a id="l00012" name="l00012"></a><span class="lineno">   12</span><span class="comment">// Running without sound is a state, not an event: it stays on screen, says what to do about it, and goes when the sound is back.</span></div>
+<div class="line"><a id="l00013" name="l00013"></a><span class="lineno">   13</span><span class="keywordtype">void</span> AestraApp::showAudioNotice(<span class="keyword">const</span> <a class="code hl_struct" href="../../d2/d35/structAestra_1_1AudioDeviceNotice.html">AudioDeviceNotice</a>&amp; notice) {</div>
+<div class="line"><a id="l00014" name="l00014"></a><span class="lineno">   14</span>    <span class="keywordflow">if</span> (!notice.show || !m_content) <span class="keywordflow">return</span>;</div>
+<div class="line"><a id="l00015" name="l00015"></a><span class="lineno">   15</span>    <span class="keywordflow">if</span> (!notice.lasting) {</div>
+<div class="line"><a id="l00016" name="l00016"></a><span class="lineno">   16</span>        m_content-&gt;showToast(notice.text);</div>
+<div class="line"><a id="l00017" name="l00017"></a><span class="lineno">   17</span>        <span class="keywordflow">return</span>;</div>
+<div class="line"><a id="l00018" name="l00018"></a><span class="lineno">   18</span>    }</div>
+<div class="line"><a id="l00019" name="l00019"></a><span class="lineno">   19</span>    AestraUI::ActionToastSpec spec;</div>
+<div class="line"><a id="l00020" name="l00020"></a><span class="lineno">   20</span>    spec.text = notice.text;</div>
+<div class="line"><a id="l00021" name="l00021"></a><span class="lineno">   21</span>    spec.<a class="code hl_variable" href="../../df/dc2/structAestraUI_1_1ActionToastSpec.html#a1d5abf80b80f269bb4c890ffe3632769">dotRgb</a> = 0xfcab00; <span class="comment">// the kit&#39;s warning</span></div>
+<div class="line"><a id="l00022" name="l00022"></a><span class="lineno">   22</span>    spec.primaryLabel = notice.needsRestart ? <span class="stringliteral">&quot;OK&quot;</span> : <span class="stringliteral">&quot;Audio settings&quot;</span>;</div>
+<div class="line"><a id="l00023" name="l00023"></a><span class="lineno">   23</span>    <span class="keywordflow">if</span> (!notice.needsRestart) spec.onPrimary = [<span class="keyword">this</span>]() { openSettings(<span class="stringliteral">&quot;audio&quot;</span>); };</div>
+<div class="line"><a id="l00024" name="l00024"></a><span class="lineno">   24</span>    spec.<a class="code hl_variable" href="../../df/dc2/structAestraUI_1_1ActionToastSpec.html#ab2e62f1d367c447aabedce7685547947">stays</a> = <span class="keyword">true</span>;</div>
+<div class="line"><a id="l00025" name="l00025"></a><span class="lineno">   25</span>    m_content-&gt;showActionToast(std::move(spec));</div>
+<div class="line"><a id="l00026" name="l00026"></a><span class="lineno">   26</span>}</div>
+<div class="line"><a id="l00027" name="l00027"></a><span class="lineno">   27</span> </div>
+<div class="line"><a id="l00028" name="l00028"></a><span class="lineno">   28</span><span class="keywordtype">void</span> AestraApp::soundStarted() {</div>
+<div class="line"><a id="l00029" name="l00029"></a><span class="lineno">   29</span>    <span class="keyword">const</span> <span class="keyword">auto</span>* manager = m_audioController ? m_audioController-&gt;getDeviceManager() : <span class="keyword">nullptr</span>;</div>
+<div class="line"><a id="l00030" name="l00030"></a><span class="lineno">   30</span>    <span class="keywordflow">if</span> (!m_content || !manager || manager-&gt;getActiveDriverType() == Audio::AudioDriverType::DUMMY) <span class="keywordflow">return</span>; <span class="comment">// silent still</span></div>
+<div class="line"><a id="l00031" name="l00031"></a><span class="lineno">   31</span>    m_content-&gt;setAudioStatus(<span class="keyword">true</span>);</div>
+<div class="line"><a id="l00032" name="l00032"></a><span class="lineno">   32</span>    <span class="keywordflow">if</span> (m_audioDeviceNotice.onStartedAfterAll()) m_content-&gt;dismissLastingToast();</div>
+<div class="line"><a id="l00033" name="l00033"></a><span class="lineno">   33</span>}</div>
+<div class="line"><a id="l00034" name="l00034"></a><span class="lineno">   34</span> </div>
+<div class="line"><a id="l00035" name="l00035"></a><span class="lineno">   35</span><span class="keywordtype">void</span> AestraApp::watchAudioDevice() {</div>
+<div class="line"><a id="l00036" name="l00036"></a><span class="lineno">   36</span>    <span class="keywordflow">if</span> (!m_audioController) <span class="keywordflow">return</span>;</div>
+<div class="line"><a id="l00037" name="l00037"></a><span class="lineno">   37</span>    <span class="keyword">auto</span>* manager = m_audioController-&gt;getDeviceManager();</div>
+<div class="line"><a id="l00038" name="l00038"></a><span class="lineno">   38</span>    <span class="keywordflow">if</span> (!manager) <span class="keywordflow">return</span>;</div>
+<div class="line"><a id="l00039" name="l00039"></a><span class="lineno">   39</span>    manager-&gt;setDriverModeChangeCallback(</div>
+<div class="line"><a id="l00040" name="l00040"></a><span class="lineno">   40</span>        [<span class="keyword">this</span>, manager](Audio::AudioDriverType, Audio::AudioDriverType actual, <span class="keyword">const</span> std::string&amp;) {</div>
+<div class="line"><a id="l00041" name="l00041"></a><span class="lineno">   41</span>            <span class="comment">// Fires outside the manager&#39;s lock, so a getter is safe here. Read the name now: by the time the main</span></div>
+<div class="line"><a id="l00042" name="l00042"></a><span class="lineno">   42</span>            <span class="comment">// thread runs the task the device could have changed again.</span></div>
+<div class="line"><a id="l00043" name="l00043"></a><span class="lineno">   43</span>            <span class="keyword">const</span> <span class="keywordtype">bool</span> lost = (actual == Audio::AudioDriverType::DUMMY);</div>
+<div class="line"><a id="l00044" name="l00044"></a><span class="lineno">   44</span>            std::string name = lost ? std::string() : manager-&gt;getPreferredDeviceName();</div>
+<div class="line"><a id="l00045" name="l00045"></a><span class="lineno">   45</span>            enqueueMainThreadTask([<span class="keyword">this</span>, lost, name = std::move(name)]() {</div>
+<div class="line"><a id="l00046" name="l00046"></a><span class="lineno">   46</span>                <span class="keyword">const</span> AudioDeviceNotice notice = lost ? m_audioDeviceNotice.onLost() : m_audioDeviceNotice.onRestored(name);</div>
+<div class="line"><a id="l00047" name="l00047"></a><span class="lineno">   47</span>                <span class="keywordflow">if</span> (!lost &amp;&amp; m_content) m_content-&gt;dismissLastingToast(); <span class="comment">// there is sound again, however it came back</span></div>
+<div class="line"><a id="l00048" name="l00048"></a><span class="lineno">   48</span>                showAudioNotice(notice);</div>
+<div class="line"><a id="l00049" name="l00049"></a><span class="lineno">   49</span>            });</div>
+<div class="line"><a id="l00050" name="l00050"></a><span class="lineno">   50</span>        });</div>
+<div class="line"><a id="l00051" name="l00051"></a><span class="lineno">   51</span>}</div>
+<div class="line"><a id="l00052" name="l00052"></a><span class="lineno">   52</span> </div>
+<div class="line"><a id="l00053" name="l00053"></a><span class="lineno">   53</span><span class="comment">// At startup the stream is opened once, in finalizeAudioSetup(). If no real device could be opened the app runs on the</span></div>
+<div class="line"><a id="l00054" name="l00054"></a><span class="lineno">   54</span><span class="comment">// silent safety driver, or with no stream at all, and nothing else would tell the user why there is no sound.</span></div>
+<div class="line"><a id="l00055" name="l00055"></a><span class="lineno">   55</span><span class="comment">// The manager keeps the technical cause; it goes to the log, and the user gets a plain sentence, once.</span></div>
+<div class="line"><a id="l00056" name="l00056"></a><span class="lineno">   56</span><span class="keywordtype">void</span> AestraApp::announceAudioUnavailableAtStart(<span class="keywordtype">bool</span> streamOpened) {</div>
+<div class="line"><a id="l00057" name="l00057"></a><span class="lineno">   57</span>    logReportDetails(); <span class="comment">// the sound is up, or has failed: both are worth having in the log</span></div>
+<div class="line"><a id="l00058" name="l00058"></a><span class="lineno">   58</span>    <span class="keywordflow">if</span> (!m_audioController) <span class="keywordflow">return</span>;</div>
+<div class="line"><a id="l00059" name="l00059"></a><span class="lineno">   59</span>    <span class="keyword">auto</span>* manager = m_audioController-&gt;getDeviceManager();</div>
+<div class="line"><a id="l00060" name="l00060"></a><span class="lineno">   60</span>    <span class="keyword">const</span> <span class="keywordtype">bool</span> onSilentDriver = manager &amp;&amp; manager-&gt;getActiveDriverType() == Audio::AudioDriverType::DUMMY;</div>
+<div class="line"><a id="l00061" name="l00061"></a><span class="lineno">   61</span>    <span class="keywordflow">if</span> (streamOpened &amp;&amp; !onSilentDriver) <span class="keywordflow">return</span>;</div>
+<div class="line"><a id="l00062" name="l00062"></a><span class="lineno">   62</span> </div>
+<div class="line"><a id="l00063" name="l00063"></a><span class="lineno">   63</span>    <span class="keyword">const</span> std::string cause = manager ? manager-&gt;getDriverRegistrationFailure() : std::string();</div>
+<div class="line"><a id="l00064" name="l00064"></a><span class="lineno">   64</span>    Log::warning(std::string(<span class="stringliteral">&quot;[Audio] No real audio device at startup (&quot;</span>) +</div>
+<div class="line"><a id="l00065" name="l00065"></a><span class="lineno">   65</span>                 (streamOpened ? <span class="stringliteral">&quot;running on the silent driver&quot;</span> : <span class="stringliteral">&quot;the stream did not open&quot;</span>) + <span class="stringliteral">&quot;)&quot;</span> +</div>
+<div class="line"><a id="l00066" name="l00066"></a><span class="lineno">   66</span>                 (cause.empty() ? std::string() : <span class="stringliteral">&quot;: &quot;</span> + cause));</div>
+<div class="line"><a id="l00067" name="l00067"></a><span class="lineno">   67</span> </div>
+<div class="line"><a id="l00068" name="l00068"></a><span class="lineno">   68</span>    <span class="keyword">const</span> AudioDeviceNotice notice = m_audioDeviceNotice.onUnavailableAtStart(streamOpened &amp;&amp; cause.empty());</div>
+<div class="line"><a id="l00069" name="l00069"></a><span class="lineno">   69</span>    showAudioNotice(notice);</div>
+<div class="line"><a id="l00070" name="l00070"></a><span class="lineno">   70</span>}</div>
 <div class="ttc" id="aAestraContent_8h_html"><div class="ttname"><a href="../../dc/dd6/AestraContent_8h.html">AestraContent.h</a></div><div class="ttdoc">Main content area for Aestra.</div></div>
 <div class="ttc" id="anamespaceAestra_html"><div class="ttname"><a href="../../d8/d94/namespaceAestra.html">Aestra</a></div><div class="ttdoc">Main application class.</div><div class="ttdef"><b>Definition</b> <a href="../../d7/d7b/AestraAssert_8h_source.html#l00009">AestraAssert.h:9</a></div></div>
+<div class="ttc" id="astructAestraUI_1_1ActionToastSpec_html_a1d5abf80b80f269bb4c890ffe3632769"><div class="ttname"><a href="../../df/dc2/structAestraUI_1_1ActionToastSpec.html#a1d5abf80b80f269bb4c890ffe3632769">AestraUI::ActionToastSpec::dotRgb</a></div><div class="ttdeci">uint32_t dotRgb</div><div class="ttdoc">0xRRGGBB: the colour of the thing the toast is about (never the accent)</div><div class="ttdef"><b>Definition</b> <a href="../../dc/d74/NotificationToast_8h_source.html#l00019">NotificationToast.h:19</a></div></div>
+<div class="ttc" id="astructAestraUI_1_1ActionToastSpec_html_ab2e62f1d367c447aabedce7685547947"><div class="ttname"><a href="../../df/dc2/structAestraUI_1_1ActionToastSpec.html#ab2e62f1d367c447aabedce7685547947">AestraUI::ActionToastSpec::stays</a></div><div class="ttdeci">bool stays</div><div class="ttdoc">no time limit: for a state that lasts (no sound), until a button, the x or dismissAction()</div><div class="ttdef"><b>Definition</b> <a href="../../dc/d74/NotificationToast_8h_source.html#l00025">NotificationToast.h:25</a></div></div>
+<div class="ttc" id="astructAestra_1_1AudioDeviceNotice_html"><div class="ttname"><a href="../../d2/d35/structAestra_1_1AudioDeviceNotice.html">Aestra::AudioDeviceNotice</a></div><div class="ttdef"><b>Definition</b> <a href="../../de/d21/AudioDeviceNotice_8h_source.html#l00011">AudioDeviceNotice.h:11</a></div></div>
 </div><!-- fragment --></div><!-- contents -->
 </div><!-- doc-content -->
 </div><!-- container -->

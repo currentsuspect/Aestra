@@ -107,7 +107,7 @@ $(function(){initNavTree('dd/dde/classAestra_1_1Audio_1_1CommitAudioClipEditsCom
 <div id="dynsection-1-summary" class="dynsummary" style="display:block;">
 </div>
 <div id="dynsection-1-content" class="dyncontent" style="display:none;">
-<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d5/de4/classAestra_1_1Audio_1_1CommitAudioClipEditsCommand__coll__graph.svg" width="566" height="476"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d5/de4/classAestra_1_1Audio_1_1CommitAudioClipEditsCommand__coll__graph.svg" width="100%" height="473"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
 <center><span class="legend">[<a target="top" href="../../graph_legend.html">legend</a>]</span></center></div>
 <table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pub-methods" class="groupheader"><a id="pub-methods" name="pub-methods"></a>
@@ -151,10 +151,15 @@ Protected Member Functions</h2></td></tr>
 <tr class="memdesc:aefdcb6fac196a4d26a61fe309ae827ed"><td class="mdescLeft">&#160;</td><td class="mdescRight">Suffix appended to the new pattern/file name, e.g.  <br /></td></tr>
 <tr class="memitem:aab48d5de6fda66915f0a229f9948c2c6" id="r_aab48d5de6fda66915f0a229f9948c2c6"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aab48d5de6fda66915f0a229f9948c2c6">adjustEditsAfterRender</a> (<a class="el" href="../../d7/d56/structAestra_1_1Audio_1_1ClipEdits.html">ClipEdits</a> &amp;edits) const override</td></tr>
 <tr class="memdesc:aab48d5de6fda66915f0a229f9948c2c6"><td class="mdescLeft">&#160;</td><td class="mdescRight">Hook for edits that become redundant once baked into the audio.  <br /></td></tr>
+<tr class="inherit_header pro_methods_classAestra_1_1Audio_1_1RenderAudioClipCommand"><td colspan="2" onclick="javascript:dynsection.toggleInherit('pro_methods_classAestra_1_1Audio_1_1RenderAudioClipCommand')"><span class="dynarrow"><span class="arrowhead closed"></span></span>Protected Member Functions inherited from <a class="el" href="../../db/dd1/classAestra_1_1Audio_1_1RenderAudioClipCommand.html">Aestra::Audio::RenderAudioClipCommand</a></td></tr>
+<tr class="memitem:abce5120849341fc2bbb7d2209aaa88ed inherit pro_methods_classAestra_1_1Audio_1_1RenderAudioClipCommand" id="r_abce5120849341fc2bbb7d2209aaa88ed"><td class="memItemLeft" align="right" valign="top">virtual bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/dd1/classAestra_1_1Audio_1_1RenderAudioClipCommand.html#abce5120849341fc2bbb7d2209aaa88ed">suffixToggles</a> () const</td></tr>
+<tr class="memdesc:abce5120849341fc2bbb7d2209aaa88ed inherit pro_methods_classAestra_1_1Audio_1_1RenderAudioClipCommand"><td class="mdescLeft">&#160;</td><td class="mdescRight">True when rendering twice undoes the first render (Reverse): the suffix toggles instead of stacking.  <br /></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-inherited" class="groupheader"><a id="inherited" name="inherited"></a>
 Additional Inherited Members</h2></td></tr>
 <tr class="inherit_header pro_attribs_classAestra_1_1Audio_1_1RenderAudioClipCommand"><td colspan="2" onclick="javascript:dynsection.toggleInherit('pro_attribs_classAestra_1_1Audio_1_1RenderAudioClipCommand')"><span class="dynarrow"><span class="arrowhead closed"></span></span>Protected Attributes inherited from <a class="el" href="../../db/dd1/classAestra_1_1Audio_1_1RenderAudioClipCommand.html">Aestra::Audio::RenderAudioClipCommand</a></td></tr>
+<tr class="memitem:a4c7f22f920da10ea2fb2be5e021108e5 inherit pro_attribs_classAestra_1_1Audio_1_1RenderAudioClipCommand" id="r_a4c7f22f920da10ea2fb2be5e021108e5"><td class="memItemLeft" align="right" valign="top">std::string&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/dd1/classAestra_1_1Audio_1_1RenderAudioClipCommand.html#a4c7f22f920da10ea2fb2be5e021108e5">m_prerenderedPath</a></td></tr>
+<tr class="memdesc:a4c7f22f920da10ea2fb2be5e021108e5 inherit pro_attribs_classAestra_1_1Audio_1_1RenderAudioClipCommand"><td class="mdescLeft">&#160;</td><td class="mdescRight">already-written WAV to register instead of writing in <a class="el" href="../../db/dd1/classAestra_1_1Audio_1_1RenderAudioClipCommand.html#a02798abf02b4c53a3f28a7bd35521041" title="Execute the command (first time).">execute()</a>  <br /></td></tr>
 <tr class="memitem:adb8d034e1153a807be5ac72485a61290 inherit pro_attribs_classAestra_1_1Audio_1_1RenderAudioClipCommand" id="r_adb8d034e1153a807be5ac72485a61290"><td class="memItemLeft" align="right" valign="top"><a class="el" href="../../de/dca/classAestra_1_1Audio_1_1TrackManager.html">TrackManager</a> &amp;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/dd1/classAestra_1_1Audio_1_1RenderAudioClipCommand.html#adb8d034e1153a807be5ac72485a61290">m_manager</a></td></tr>
 <tr class="memitem:a87aeab845b7e4d7f94a4ed8c95e055cb inherit pro_attribs_classAestra_1_1Audio_1_1RenderAudioClipCommand" id="r_a87aeab845b7e4d7f94a4ed8c95e055cb"><td class="memItemLeft" align="right" valign="top"><a class="el" href="../../dd/da9/structAestra_1_1Audio_1_1ClipInstanceID.html">ClipInstanceID</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/dd1/classAestra_1_1Audio_1_1RenderAudioClipCommand.html#a87aeab845b7e4d7f94a4ed8c95e055cb">m_clipId</a></td></tr>
 </table>
@@ -163,7 +168,7 @@ Additional Inherited Members</h2></td></tr>
 <p>The clip sounds the same afterwards but its edits return to unity, so the result can be dragged elsewhere, or handed to a plugin, without carrying invisible state. This is the "commit" half of nondestructive editing.</p>
 <p>Deliberately NOT called "bounce in place": this renders only clip-local edits. It does not run the track's plugins, automation, sends, routing or PDC. Reserve "Bounce in Place" for the later graph-level operation that does, so the two never collapse into one ambiguous name. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../df/d2b/RenderAudioClipCommand_8h_source.html#l00096">96</a> of file <a class="el" href="../../df/d2b/RenderAudioClipCommand_8h_source.html">RenderAudioClipCommand.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/d2b/RenderAudioClipCommand_8h_source.html#l00130">130</a> of file <a class="el" href="../../df/d2b/RenderAudioClipCommand_8h_source.html">RenderAudioClipCommand.h</a>.</p>
 </div><a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">Member Function Documentation</h2>
 <a id="aab48d5de6fda66915f0a229f9948c2c6" name="aab48d5de6fda66915f0a229f9948c2c6"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#aab48d5de6fda66915f0a229f9948c2c6">&#9670;&#160;</a></span>adjustEditsAfterRender()</h2>
@@ -193,7 +198,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Reimplemented from <a class="el" href="../../db/dd1/classAestra_1_1Audio_1_1RenderAudioClipCommand.html#aa91ccfd9091449abf51e79b0c6f81c04">Aestra::Audio::RenderAudioClipCommand</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../d9/dec/RenderAudioClipCommand_8cpp_source.html#l00167">167</a> of file <a class="el" href="../../d9/dec/RenderAudioClipCommand_8cpp_source.html">RenderAudioClipCommand.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/dec/RenderAudioClipCommand_8cpp_source.html#l00184">184</a> of file <a class="el" href="../../d9/dec/RenderAudioClipCommand_8cpp_source.html">RenderAudioClipCommand.cpp</a>.</p>
 
 <p class="reference">References <a class="el" href="../../d6/d91/ClipInstance_8h_source.html#l00075">Aestra::Audio::ClipEdits::gainLinear</a>.</p>
 
@@ -226,7 +231,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Implements <a class="el" href="../../d1/d5e/classAestra_1_1Audio_1_1ICommand.html#ae3e1f451745928e912757c133d949589">Aestra::Audio::ICommand</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../df/d2b/RenderAudioClipCommand_8h_source.html#l00100">100</a> of file <a class="el" href="../../df/d2b/RenderAudioClipCommand_8h_source.html">RenderAudioClipCommand.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/d2b/RenderAudioClipCommand_8h_source.html#l00134">134</a> of file <a class="el" href="../../df/d2b/RenderAudioClipCommand_8h_source.html">RenderAudioClipCommand.h</a>.</p>
 
 </div>
 </div>
@@ -295,9 +300,9 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Implements <a class="el" href="../../db/dd1/classAestra_1_1Audio_1_1RenderAudioClipCommand.html#acbaff8feefb9759c2c959d0187e73de1">Aestra::Audio::RenderAudioClipCommand</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../d9/dec/RenderAudioClipCommand_8cpp_source.html#l00130">130</a> of file <a class="el" href="../../d9/dec/RenderAudioClipCommand_8cpp_source.html">RenderAudioClipCommand.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/dec/RenderAudioClipCommand_8cpp_source.html#l00144">144</a> of file <a class="el" href="../../d9/dec/RenderAudioClipCommand_8cpp_source.html">RenderAudioClipCommand.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d7/d05/ClipRenderService_8cpp_source.html#l00228">Aestra::Audio::ClipRenderService::applyFades()</a>, <a class="el" href="../../d7/d05/ClipRenderService_8cpp_source.html#l00219">Aestra::Audio::ClipRenderService::applyGain()</a>, <a class="el" href="../../d7/d05/ClipRenderService_8cpp_source.html#l00172">Aestra::Audio::ClipRenderService::applyPlaybackRate()</a>, <a class="el" href="../../d7/d05/ClipRenderService_8cpp_source.html#l00119">Aestra::Audio::ClipRenderService::extractRegion()</a>, <a class="el" href="../../d6/d91/ClipInstance_8h_source.html#l00075">Aestra::Audio::ClipEdits::gainLinear</a>, and <a class="el" href="../../d7/d05/ClipRenderService_8cpp_source.html#l00039">Aestra::Audio::ClipRenderService::resolveClipRegion()</a>.</p>
+<p class="reference">References <a class="el" href="../../d7/d05/ClipRenderService_8cpp_source.html#l00228">Aestra::Audio::ClipRenderService::applyFades()</a>, <a class="el" href="../../d7/d05/ClipRenderService_8cpp_source.html#l00219">Aestra::Audio::ClipRenderService::applyGain()</a>, <a class="el" href="../../d7/d05/ClipRenderService_8cpp_source.html#l00172">Aestra::Audio::ClipRenderService::applyPlaybackRate()</a>, <a class="el" href="../../d7/d05/ClipRenderService_8cpp_source.html#l00119">Aestra::Audio::ClipRenderService::extractRegion()</a>, <a class="el" href="../../d6/d91/ClipInstance_8h_source.html#l00075">Aestra::Audio::ClipEdits::gainLinear</a>, <a class="el" href="../../d7/d05/ClipRenderService_8cpp_source.html#l00039">Aestra::Audio::ClipRenderService::resolveClipRegion()</a>, and <a class="el" href="../../d6/d91/ClipInstance_8h_source.html#l00092">Aestra::Audio::ClipEdits::tempoStretch</a>.</p>
 <div id="dynsection-2" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-2-summary" class="dynsummary" style="display:block;">
 </div>
@@ -335,7 +340,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Implements <a class="el" href="../../db/dd1/classAestra_1_1Audio_1_1RenderAudioClipCommand.html#a412dbfc4852da5b65cc2046102b91826">Aestra::Audio::RenderAudioClipCommand</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../df/d2b/RenderAudioClipCommand_8h_source.html#l00104">104</a> of file <a class="el" href="../../df/d2b/RenderAudioClipCommand_8h_source.html">RenderAudioClipCommand.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/d2b/RenderAudioClipCommand_8h_source.html#l00138">138</a> of file <a class="el" href="../../df/d2b/RenderAudioClipCommand_8h_source.html">RenderAudioClipCommand.h</a>.</p>
 
 </div>
 </div>

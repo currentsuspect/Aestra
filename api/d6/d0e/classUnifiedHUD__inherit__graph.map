@@ -1,5 +1,5 @@
 <map id="UnifiedHUD" name="UnifiedHUD">
-<area shape="rect" id="Node000001" title="Rocket Engine Profiler &#45; Professional DAW Performance HUD." alt="" coords="66,174,164,201"/>
+<area shape="rect" id="Node000001" title="The debug panel (F12, or View &gt; Performance stats): frames, the audio engine, and where the frame tim..." alt="" coords="66,174,164,201"/>
 <area shape="rect" id="Node000002" href="$db/d1a/classAestraUI_1_1NUIComponent.html" title="Base class for all UI components in the Aestra UI framework." alt="" coords="23,98,207,126"/>
 <area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="117,140,117,174,113,172,113,143"/>
 <area shape="rect" id="Node000003" title=" " alt="" coords="5,5,225,50"/>

@@ -1,0 +1,15 @@
+<map id="Aestra::FilePickerRequest" name="Aestra::FilePickerRequest">
+<area shape="rect" id="Node000001" title="One request for Aestra&#39;s file picker: what it is for, what its main button says, and what to do with ..." alt="" coords="221,351,408,379"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="31,108,118,136"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="68,148,63,190,62,237,70,284,80,306,93,325,113,337,144,346,224,359,219,360,143,351,111,342,90,329,75,309,65,286,57,237,58,190,67,153"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="5,5,144,50"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="75,63,77,108,72,107,74,69"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="161,108,212,136"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="195,148,225,232,248,280,275,325,299,351,294,350,271,329,243,283,220,234,193,153"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="236,99,393,144"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="317,158,317,351,312,350,312,161"/>
+<area shape="rect" id="Node000006" title=" " alt="" coords="417,108,556,136"/>
+<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="478,148,439,235,408,284,372,329,341,353,339,348,369,325,404,281,434,232,474,151"/>
+<area shape="rect" id="Node000007" title=" " alt="" coords="579,108,628,136"/>
+<area shape="poly" id="edge6_Node000001_Node000007" title=" " alt="" coords="606,149,605,191,596,239,578,288,565,310,547,329,524,341,490,351,408,361,408,356,489,345,522,336,544,325,560,307,574,285,591,238,600,190,603,153"/>
+</map>

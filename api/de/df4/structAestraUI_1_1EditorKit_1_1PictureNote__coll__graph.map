@@ -1,0 +1,5 @@
+<map id="AestraUI::EditorKit::PictureNote" name="AestraUI::EditorKit::PictureNote">
+<area shape="rect" id="Node000001" title="The notes standing out of a sound: up to three, loudest first, as MIDI note numbers with their fracti..." alt="" coords="5,128,147,173"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="51,5,101,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="78,47,79,129,73,128,74,50"/>
+</map>

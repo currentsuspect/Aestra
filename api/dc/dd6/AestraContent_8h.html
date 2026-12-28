@@ -95,8 +95,12 @@ $(function(){initNavTree('dc/dd6/AestraContent_8h.html','../../',''); });
 
 <p>Main content area for <a class="el" href="../../d8/d94/namespaceAestra.html" title="Main application class.">Aestra</a>.  
 <a href="#details">More...</a></p>
-<div class="textblock"><code>#include &quot;../AestraUI/Widgets/NotificationToast.h&quot;</code><br />
+<div class="textblock"><code>#include &quot;BrowserAside.h&quot;</code><br />
+<code>#include &quot;Harmony/SongKey.h&quot;</code><br />
+<code>#include &quot;../AestraAudio/include/IO/BounceInPlace.h&quot;</code><br />
+<code>#include &quot;../AestraUI/Widgets/NotificationToast.h&quot;</code><br />
 <code>#include &quot;../Panels/ArsenalEmptyNotice.h&quot;</code><br />
+<code>#include &quot;../Components/ClipJobUi.h&quot;</code><br />
 <code>#include &quot;AuditionHooks.h&quot;</code><br />
 <code>#include &quot;PanelPlacement.h&quot;</code><br />
 <code>#include &quot;SamplerEditHistory.h&quot;</code><br />
@@ -113,6 +117,9 @@ $(function(){initNavTree('dc/dd6/AestraContent_8h.html','../../',''); });
 <code>#include &quot;../AestraUI/Widgets/UnitRow.h&quot;</code><br />
 <code>#include &quot;Events/Connection.h&quot;</code><br />
 <code>#include &quot;KeyboardNoteInput.h&quot;</code><br />
+<code>#include &quot;PreviewOwnership.h&quot;</code><br />
+<code>#include &quot;<a class="el" href="../../d5/d72/SelectionModel_8h_source.html">SelectionModel.h</a>&quot;</code><br />
+<code>#include &quot;Models/NotesRecorder.h&quot;</code><br />
 <code>#include &quot;MusicalTypingController.h&quot;</code><br />
 <code>#include &quot;NUILabel.h&quot;</code><br />
 <code>#include &quot;NUISegmentedControl.h&quot;</code><br />
@@ -132,6 +139,7 @@ $(function(){initNavTree('dc/dd6/AestraContent_8h.html','../../',''); });
 <code>#include &lt;vector&gt;</code><br />
 <code>#include &quot;../Panels/DspLoadReadout.h&quot;</code><br />
 <code>#include &quot;<a class="el" href="../../d3/d28/WorkspaceFocus_8h_source.html">WorkspaceFocus.h</a>&quot;</code><br />
+<code>#include &quot;ContentTaskQueue.h&quot;</code><br />
 </div><div class="textblock"><div id="dynsection-0" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Include dependency graph for AestraContent.h:</div>
 <div id="dynsection-0-summary" class="dynsummary" style="display:block;">
 </div>
@@ -155,6 +163,7 @@ Classes</h2></td></tr>
 <tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">Persisted overlay-panel state for the current workspace.  <a href="../../dc/dce/structAestraContent_1_1ViewState.html#details">More...</a><br /></td></tr>
 <tr class="memitem:AestraContent_3A_3AViewOpenState" id="r_AestraContent_3A_3AViewOpenState"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../dc/d8c/structAestraContent_1_1ViewOpenState.html">AestraContent::ViewOpenState</a></td></tr>
 <tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">The two independent truths about a workspace overlay.  <a href="../../dc/d8c/structAestraContent_1_1ViewOpenState.html#details">More...</a><br /></td></tr>
+<tr class="memitem:AestraContent_3A_3AStatedTempo" id="r_AestraContent_3A_3AStatedTempo"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../dc/d6a/structAestraContent_1_1StatedTempo.html">AestraContent::StatedTempo</a></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-namespaces" class="groupheader"><a id="namespaces" name="namespaces"></a>
 Namespaces</h2></td></tr>
@@ -203,7 +212,7 @@ Enumerations</h2></td></tr>
 
 <p>Playback scope - what the transport will play Makes playback intent explicit to prevent user confusion. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../dc/dd6/AestraContent_8h_source.html#l00107">107</a> of file <a class="el" href="../../dc/dd6/AestraContent_8h_source.html">AestraContent.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/dd6/AestraContent_8h_source.html#l00118">118</a> of file <a class="el" href="../../dc/dd6/AestraContent_8h_source.html">AestraContent.h</a>.</p>
 
 </div>
 </div>

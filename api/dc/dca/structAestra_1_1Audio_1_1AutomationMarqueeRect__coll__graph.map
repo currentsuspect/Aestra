@@ -1,0 +1,5 @@
+<map id="Aestra::Audio::AutomationMarqueeRect" name="Aestra::Audio::AutomationMarqueeRect">
+<area shape="rect" id="Node000001" title="A marquee box in ONE curve&#39;s beat/value domain (Prompt 1 C)." alt="" coords="5,173,198,218"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="69,5,134,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="104,47,104,173,99,172,99,50"/>
+</map>

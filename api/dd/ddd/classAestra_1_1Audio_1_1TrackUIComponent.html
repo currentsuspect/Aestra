@@ -110,12 +110,19 @@ $(function(){initNavTree('dd/ddd/classAestra_1_1Audio_1_1TrackUIComponent.html',
 <div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../db/d6f/classAestra_1_1Audio_1_1TrackUIComponent__coll__graph.svg" width="100%" height="485"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
 <center><span class="legend">[<a target="top" href="../../graph_legend.html">legend</a>]</span></center></div>
 <table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-nested-classes" class="groupheader"><a id="nested-classes" name="nested-classes"></a>
+Classes</h2></td></tr>
+<tr class="memitem:RowsClip" id="r_RowsClip"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../d2/d95/structAestra_1_1Audio_1_1TrackUIComponent_1_1RowsClip.html">RowsClip</a></td></tr>
+<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">Draws inside <span class="tt">rect</span>, never outside the visible rows, and gives the rows' own clip back afterwards.  <a href="../../d2/d95/structAestra_1_1Audio_1_1TrackUIComponent_1_1RowsClip.html#details">More...</a><br /></td></tr>
+</table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pub-methods" class="groupheader"><a id="pub-methods" name="pub-methods"></a>
 Public Member Functions</h2></td></tr>
 <tr class="memitem:a09487b82003c500638803e0aa4041388" id="r_a09487b82003c500638803e0aa4041388"><td class="memItemLeft" align="right" valign="top">&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a09487b82003c500638803e0aa4041388">TrackUIComponent</a> (<a class="el" href="../../d4/d9c/structAestra_1_1Audio_1_1PlaylistLaneID.html">PlaylistLaneID</a> laneId, std::shared_ptr&lt; <a class="el" href="../../d8/d9b/classAestra_1_1Audio_1_1MixerChannel.html">MixerChannel</a> &gt; channel, <a class="el" href="../../de/dca/classAestra_1_1Audio_1_1TrackManager.html">TrackManager</a> *trackManager=nullptr)</td></tr>
 <tr class="memitem:a7c197b1c060a3fa7578f7706a9d320d6" id="r_a7c197b1c060a3fa7578f7706a9d320d6"><td class="memItemLeft" align="right" valign="top"><a class="el" href="../../d4/d9c/structAestra_1_1Audio_1_1PlaylistLaneID.html">PlaylistLaneID</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a7c197b1c060a3fa7578f7706a9d320d6">getLaneId</a> () const</td></tr>
 <tr class="memitem:a735535a8407b5f4a5b42510130420130" id="r_a735535a8407b5f4a5b42510130420130"><td class="memItemLeft" align="right" valign="top"><a class="el" href="../../da/d4e/structAestraUI_1_1NUIRect.html">AestraUI::NUIRect</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a735535a8407b5f4a5b42510130420130">getNameBounds</a> () const</td></tr>
 <tr class="memdesc:a735535a8407b5f4a5b42510130420130"><td class="mdescLeft">&#160;</td><td class="mdescRight">Where the header draws the track's name (the timeline lays its rename field there).  <br /></td></tr>
+<tr class="memitem:a2de1559174f93dd79ffb1096b0cf5f29" id="r_a2de1559174f93dd79ffb1096b0cf5f29"><td class="memItemLeft" align="right" valign="top">float&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a2de1559174f93dd79ffb1096b0cf5f29">getControlsLeftEdge</a> () const</td></tr>
+<tr class="memdesc:a2de1559174f93dd79ffb1096b0cf5f29"><td class="mdescLeft">&#160;</td><td class="mdescRight">Where the row's first header button (M, S or R) starts: a rename field stops before it (owner, 13 Dec 2026).  <br /></td></tr>
 <tr class="memitem:a8ce89cc358b177e124f2747f5365baa1" id="r_a8ce89cc358b177e124f2747f5365baa1"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a8ce89cc358b177e124f2747f5365baa1">syncName</a> (const std::string &amp;name)</td></tr>
 <tr class="memdesc:a8ce89cc358b177e124f2747f5365baa1"><td class="mdescLeft">&#160;</td><td class="mdescRight">Show <code class="param">name</code> (a rename, or its undo). Empty shows "Track", as a new row does.  <br /></td></tr>
 <tr class="memitem:a6938354f1e55dd523e2970e39b7e3984" id="r_a6938354f1e55dd523e2970e39b7e3984"><td class="memItemLeft" align="right" valign="top">std::shared_ptr&lt; <a class="el" href="../../d8/d9b/classAestra_1_1Audio_1_1MixerChannel.html">MixerChannel</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a6938354f1e55dd523e2970e39b7e3984">getMixerChannel</a> () const</td></tr>
@@ -128,10 +135,15 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:a96a1ef02f0702edef4e594595056bacf" id="r_a96a1ef02f0702edef4e594595056bacf"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a96a1ef02f0702edef4e594595056bacf">setTrackCollapsed</a> (bool collapsed)</td></tr>
 <tr class="memitem:a5564bb189d65f5995ee02fab261cef42" id="r_a5564bb189d65f5995ee02fab261cef42"><td class="memItemLeft" align="right" valign="top">const <a class="el" href="../../d5/d20/structAestra_1_1Audio_1_1TrackHeader_1_1HeaderRowLayout.html">Aestra::Audio::TrackHeader::HeaderRowLayout</a> &amp;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a5564bb189d65f5995ee02fab261cef42">headerLayout</a> () const</td></tr>
 <tr class="memdesc:a5564bb189d65f5995ee02fab261cef42"><td class="mdescLeft">&#160;</td><td class="mdescRight">Where this row's header pieces were last laid out (<a class="el" href="../../dc/d7c/TrackHeaderLayout_8h_source.html">TrackHeaderLayout.h</a>): the chevron's own slot, the name band and the counter.  <br /></td></tr>
-<tr class="memitem:ababb036165ba0f2f951c00f4abe31cd1" id="r_ababb036165ba0f2f951c00f4abe31cd1"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ababb036165ba0f2f951c00f4abe31cd1">setAutomationRow</a> (AutomationTarget target, std::function&lt; void(AutomationTarget)&gt; onSwitch, std::function&lt; void()&gt; onHide)</td></tr>
+<tr class="memitem:a493b3427af32bcba3825ac05bd8c0cd8" id="r_a493b3427af32bcba3825ac05bd8c0cd8"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a493b3427af32bcba3825ac05bd8c0cd8">setAutomationRow</a> (const <a class="el" href="../../db/d21/structAestra_1_1Audio_1_1AutomationRef.html">AutomationRef</a> &amp;target, std::function&lt; void(const <a class="el" href="../../db/d21/structAestra_1_1Audio_1_1AutomationRef.html">AutomationRef</a> &amp;)&gt; onSwitch, std::function&lt; void()&gt; onHide)</td></tr>
 <tr class="memitem:ac36b2f11730565e701c0297fad3b208f" id="r_ac36b2f11730565e701c0297fad3b208f"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ac36b2f11730565e701c0297fad3b208f">isAutomationRow</a> () const</td></tr>
-<tr class="memitem:a0019c3173c67f284b033aa2a4560e48e" id="r_a0019c3173c67f284b033aa2a4560e48e"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a0019c3173c67f284b033aa2a4560e48e">setOnEditedAutomationTargetChanged</a> (std::function&lt; void(AutomationTarget)&gt; callback)</td></tr>
-<tr class="memdesc:a0019c3173c67f284b033aa2a4560e48e"><td class="mdescLeft">&#160;</td><td class="mdescRight">Called when the curve this lane edits changes (picked in the header, or a press on another curve's point).  <br /></td></tr>
+<tr class="memitem:ae05d6cdbec6402ea8fd52740fef38ddc" id="r_ae05d6cdbec6402ea8fd52740fef38ddc"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ae05d6cdbec6402ea8fd52740fef38ddc">hasSelectedAutomationPoints</a> () const</td></tr>
+<tr class="memitem:a9be8c6f5d657a22e530b0277dd86acc9" id="r_a9be8c6f5d657a22e530b0277dd86acc9"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a9be8c6f5d657a22e530b0277dd86acc9">deleteSelectedAutomation</a> ()</td></tr>
+<tr class="memdesc:a9be8c6f5d657a22e530b0277dd86acc9"><td class="mdescLeft">&#160;</td><td class="mdescRight">Deletes the selected points (one undo step), else the selected automation clip (one step).  <br /></td></tr>
+<tr class="memitem:a673edc9f23585fd7592570459c044528" id="r_a673edc9f23585fd7592570459c044528"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a673edc9f23585fd7592570459c044528">clearSelectedAutomationPoints</a> ()</td></tr>
+<tr class="memdesc:a673edc9f23585fd7592570459c044528"><td class="mdescLeft">&#160;</td><td class="mdescRight">Clears the lane's point selection; true when anything was selected.  <br /></td></tr>
+<tr class="memitem:ac8804c0c69908b1c337105bed77bc560" id="r_ac8804c0c69908b1c337105bed77bc560"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ac8804c0c69908b1c337105bed77bc560">setOnEditedAutomationTargetChanged</a> (std::function&lt; void(const <a class="el" href="../../db/d21/structAestra_1_1Audio_1_1AutomationRef.html">AutomationRef</a> &amp;)&gt; callback)</td></tr>
+<tr class="memdesc:ac8804c0c69908b1c337105bed77bc560"><td class="mdescLeft">&#160;</td><td class="mdescRight">Called when the curve this lane edits changes (picked in the header, or a press on another curve's point).  <br /></td></tr>
 <tr class="memitem:aea763722b8bd896591e0b3edbcd6a708" id="r_aea763722b8bd896591e0b3edbcd6a708"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aea763722b8bd896591e0b3edbcd6a708">setHasHiddenAutomation</a> (bool hidden)</td></tr>
 <tr class="memdesc:aea763722b8bd896591e0b3edbcd6a708"><td class="mdescLeft">&#160;</td><td class="mdescRight">The track row marks a lane whose automation lane is hidden but still holds points (board 8).  <br /></td></tr>
 <tr class="memitem:a537c425cefaabfc4fb942b9585c781e2" id="r_a537c425cefaabfc4fb942b9585c781e2"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a537c425cefaabfc4fb942b9585c781e2">hasHiddenAutomation</a> () const</td></tr>
@@ -147,13 +159,21 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:aa1bb27b11cb9668f03cd1ed7773abbd6" id="r_aa1bb27b11cb9668f03cd1ed7773abbd6"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aa1bb27b11cb9668f03cd1ed7773abbd6">setIsSplitToolActive</a> (std::function&lt; bool()&gt; callback)</td></tr>
 <tr class="memitem:a2ccc3b0e9846c0e6a6fdc7e9cb17a52d" id="r_a2ccc3b0e9846c0e6a6fdc7e9cb17a52d"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a2ccc3b0e9846c0e6a6fdc7e9cb17a52d">setOnSplitRequested</a> (std::function&lt; void(TrackUIComponent *, double)&gt; callback)</td></tr>
 <tr class="memitem:a8e61b66c1b376fa857a12cd6f8df6995" id="r_a8e61b66c1b376fa857a12cd6f8df6995"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a8e61b66c1b376fa857a12cd6f8df6995">setOnClipSelected</a> (std::function&lt; void(TrackUIComponent *, <a class="el" href="../../dd/da9/structAestra_1_1Audio_1_1ClipInstanceID.html">ClipInstanceID</a>)&gt; callback)</td></tr>
-<tr class="memitem:a58c2c55d2c746ffc06eec47da6d92cf3" id="r_a58c2c55d2c746ffc06eec47da6d92cf3"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a58c2c55d2c746ffc06eec47da6d92cf3">setOnPatternClipOpenRequested</a> (std::function&lt; void(<a class="el" href="../../d0/dd3/structAestra_1_1Audio_1_1PatternID.html">PatternID</a>)&gt; callback)</td></tr>
+<tr class="memitem:a42b84deb407d485aa6d5a20fca514515" id="r_a42b84deb407d485aa6d5a20fca514515"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a42b84deb407d485aa6d5a20fca514515">setOnPatternClipOpenRequested</a> (std::function&lt; void(<a class="el" href="../../d0/dd3/structAestra_1_1Audio_1_1PatternID.html">PatternID</a>, double)&gt; callback)</td></tr>
 <tr class="memitem:a4d316e0c85158549eeacebbb2f2b5a5b" id="r_a4d316e0c85158549eeacebbb2f2b5a5b"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a4d316e0c85158549eeacebbb2f2b5a5b">setOnAudioClipOpenRequested</a> (std::function&lt; void(<a class="el" href="../../dd/da9/structAestra_1_1Audio_1_1ClipInstanceID.html">ClipInstanceID</a>)&gt; callback)</td></tr>
+<tr class="memitem:a63bf21f8370e338f70c4ac28080b6e49" id="r_a63bf21f8370e338f70c4ac28080b6e49"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a63bf21f8370e338f70c4ac28080b6e49">setClipJobStatus</a> (std::function&lt; <a class="el" href="../../df/d78/structAestra_1_1ClipJobStatus.html">ClipJobStatus</a>(<a class="el" href="../../dd/da9/structAestra_1_1Audio_1_1ClipInstanceID.html">ClipInstanceID</a>)&gt; status)</td></tr>
+<tr class="memdesc:a63bf21f8370e338f70c4ac28080b6e49"><td class="mdescLeft">&#160;</td><td class="mdescRight">FD-106: what each clip's long job (Denoise, Bounce) is doing, drawn as a thin fill along the clip's bottom edge.  <br /></td></tr>
+<tr class="memitem:a0bd316db3b94d72324774de80e45c763" id="r_a0bd316db3b94d72324774de80e45c763"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a0bd316db3b94d72324774de80e45c763">drawClipJobFills</a> (<a class="el" href="../../d8/d1c/classAestraUI_1_1NUIRenderer.html">AestraUI::NUIRenderer</a> &amp;renderer)</td></tr>
 <tr class="memitem:a7ed7b6818e7aafff1b5b340d3f1fb6cf" id="r_a7ed7b6818e7aafff1b5b340d3f1fb6cf"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a7ed7b6818e7aafff1b5b340d3f1fb6cf">setOnTrackSelected</a> (std::function&lt; void(TrackUIComponent *, TrackSelectionIntent)&gt; callback)</td></tr>
 <tr class="memitem:a9e7ff5abde2f6f4907fe4368c01390ed" id="r_a9e7ff5abde2f6f4907fe4368c01390ed"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a9e7ff5abde2f6f4907fe4368c01390ed">setOnSendToAudition</a> (std::function&lt; void()&gt; callback)</td></tr>
 <tr class="memitem:a5f1e7284dfcde34e47af1edcde11070f" id="r_a5f1e7284dfcde34e47af1edcde11070f"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a5f1e7284dfcde34e47af1edcde11070f">setPlatformBridge</a> (<a class="el" href="../../d2/d9e/classAestraUI_1_1NUIPlatformBridge.html">AestraUI::NUIPlatformBridge</a> *bridge)</td></tr>
 <tr class="memitem:a540491878419a2485ad15e45a13355ff" id="r_a540491878419a2485ad15e45a13355ff"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a540491878419a2485ad15e45a13355ff">setSelected</a> (bool selected)</td></tr>
 <tr class="memitem:a57e4be4593febf88ee77f0218f0ab590" id="r_a57e4be4593febf88ee77f0218f0ab590"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a57e4be4593febf88ee77f0218f0ab590">isSelected</a> () const</td></tr>
+<tr class="memitem:a671174379bd80857b02475796551acdb" id="r_a671174379bd80857b02475796551acdb"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a671174379bd80857b02475796551acdb">isSoloToggled</a> () const</td></tr>
+<tr class="memdesc:a671174379bd80857b02475796551acdb"><td class="mdescLeft">&#160;</td><td class="mdescRight">The S and O keys: flip the header button and run what its click runs, so the undo step is the same one.  <br /></td></tr>
+<tr class="memitem:ac187b28551105eaa27b0cdd6e61e4f22" id="r_ac187b28551105eaa27b0cdd6e61e4f22"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ac187b28551105eaa27b0cdd6e61e4f22">isArmToggled</a> () const</td></tr>
+<tr class="memitem:ac74ac766f89e664e52c9991b6e01247b" id="r_ac74ac766f89e664e52c9991b6e01247b"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ac74ac766f89e664e52c9991b6e01247b">toggleSoloFromKey</a> ()</td></tr>
+<tr class="memitem:a9e27072296c949af6d2f4c0b5824c2be" id="r_a9e27072296c949af6d2f4c0b5824c2be"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a9e27072296c949af6d2f4c0b5824c2be">toggleArmFromKey</a> ()</td></tr>
 <tr class="memitem:af469b5062c16a8647755ceda0301d64d" id="r_af469b5062c16a8647755ceda0301d64d"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#af469b5062c16a8647755ceda0301d64d">setSelectedClipId</a> (<a class="el" href="../../dd/da9/structAestra_1_1Audio_1_1ClipInstanceID.html">ClipInstanceID</a> clipId)</td></tr>
 <tr class="memitem:ae55728abfda17d25f33551ab1fe6ce15" id="r_ae55728abfda17d25f33551ab1fe6ce15"><td class="memItemLeft" align="right" valign="top"><a class="el" href="../../dd/da9/structAestra_1_1Audio_1_1ClipInstanceID.html">ClipInstanceID</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ae55728abfda17d25f33551ab1fe6ce15">getSelectedClipId</a> () const</td></tr>
 <tr class="memitem:aaddca6967f7abdaa80ed5f1717e6b44e" id="r_aaddca6967f7abdaa80ed5f1717e6b44e"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aaddca6967f7abdaa80ed5f1717e6b44e">setOnClipSelectionAdd</a> (std::function&lt; void(TrackUIComponent *, <a class="el" href="../../dd/da9/structAestra_1_1Audio_1_1ClipInstanceID.html">ClipInstanceID</a>)&gt; callback)</td></tr>
@@ -166,8 +186,8 @@ Public Member Functions</h2></td></tr>
 <tr class="memdesc:a14a8af554ce0d8ffa1566e895a9c4141"><td class="mdescLeft">&#160;</td><td class="mdescRight">Supply the parent-computed Playlist solo aggregate for this render pass.  <br /></td></tr>
 <tr class="memitem:a0ad029e8adb12b3fd39c63e0e3f2d2b0" id="r_a0ad029e8adb12b3fd39c63e0e3f2d2b0"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a0ad029e8adb12b3fd39c63e0e3f2d2b0">setPlaylistMode</a> (PlaylistMode mode)</td></tr>
 <tr class="memitem:a907d479fb49dddf3de5484d467288fbb" id="r_a907d479fb49dddf3de5484d467288fbb"><td class="memItemLeft" align="right" valign="top">PlaylistMode&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a907d479fb49dddf3de5484d467288fbb">getPlaylistMode</a> () const</td></tr>
-<tr class="memitem:adbaae213e3f37a880578eacee991ac02" id="r_adbaae213e3f37a880578eacee991ac02"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#adbaae213e3f37a880578eacee991ac02">setEditedAutomationTarget</a> (AutomationTarget target)</td></tr>
-<tr class="memitem:a394fdc7be3cf2c2d666d8cbce930b27c" id="r_a394fdc7be3cf2c2d666d8cbce930b27c"><td class="memItemLeft" align="right" valign="top">AutomationTarget&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a394fdc7be3cf2c2d666d8cbce930b27c">getEditedAutomationTarget</a> () const</td></tr>
+<tr class="memitem:a779f699482a8a6f35b6cd8b22fac8ded" id="r_a779f699482a8a6f35b6cd8b22fac8ded"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a779f699482a8a6f35b6cd8b22fac8ded">setEditedAutomationTarget</a> (const <a class="el" href="../../db/d21/structAestra_1_1Audio_1_1AutomationRef.html">AutomationRef</a> &amp;target)</td></tr>
+<tr class="memitem:a3eae726af0cd210a05d5349656841079" id="r_a3eae726af0cd210a05d5349656841079"><td class="memItemLeft" align="right" valign="top">const <a class="el" href="../../db/d21/structAestra_1_1Audio_1_1AutomationRef.html">AutomationRef</a> &amp;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a3eae726af0cd210a05d5349656841079">getEditedAutomationTarget</a> () const</td></tr>
 <tr class="memitem:acac8378f9812c8a3305011186d734b31" id="r_acac8378f9812c8a3305011186d734b31"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#acac8378f9812c8a3305011186d734b31">hasChosenAutomationTarget</a> () const</td></tr>
 <tr class="memitem:ae528406c5860ebeb6dffa3fe50339d4b" id="r_ae528406c5860ebeb6dffa3fe50339d4b"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ae528406c5860ebeb6dffa3fe50339d4b">setPixelsPerBeat</a> (float ppb)</td></tr>
 <tr class="memitem:ad78eb7c24e0c9a42c3b66530c4ef2727" id="r_ad78eb7c24e0c9a42c3b66530c4ef2727"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ad78eb7c24e0c9a42c3b66530c4ef2727">setBeatsPerBar</a> (int bpb)</td></tr>
@@ -177,6 +197,7 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:af88ba5139ed63c876c16674963565514" id="r_af88ba5139ed63c876c16674963565514"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#af88ba5139ed63c876c16674963565514">setSnapEnabled</a> (bool enabled)</td></tr>
 <tr class="memitem:aea0cdb038ba36b89bdd1093bea0fc591" id="r_aea0cdb038ba36b89bdd1093bea0fc591"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aea0cdb038ba36b89bdd1093bea0fc591">setLoopEnabled</a> (bool enabled)</td></tr>
 <tr class="memitem:ab9a6ea6ababa97d3189997692ccf127c" id="r_ab9a6ea6ababa97d3189997692ccf127c"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ab9a6ea6ababa97d3189997692ccf127c">setLoopRegion</a> (double startBeat, double endBeat)</td></tr>
+<tr class="memitem:a8153d850e78734c1123994bca14d9407" id="r_a8153d850e78734c1123994bca14d9407"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a8153d850e78734c1123994bca14d9407">isDraggingFade</a> () const</td></tr>
 <tr class="memitem:a506d39c745454522b0274406069da44f" id="r_a506d39c745454522b0274406069da44f"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a506d39c745454522b0274406069da44f">isDraggingAutomation</a> () const</td></tr>
 <tr class="memitem:a92bf81694e6ca5718acb3ca8f4162e52" id="r_a92bf81694e6ca5718acb3ca8f4162e52"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a92bf81694e6ca5718acb3ca8f4162e52">isHoveringTrimEdge</a> () const</td></tr>
 <tr class="memitem:a2c45a10288f4c3a14a94b8af7ea2e188" id="r_a2c45a10288f4c3a14a94b8af7ea2e188"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a2c45a10288f4c3a14a94b8af7ea2e188">isTrimming</a> () const</td></tr>
@@ -190,12 +211,15 @@ Public Member Functions</h2></td></tr>
 <tr class="memdesc:a95cfe46a061acdf84597a95cc94edb43"><td class="mdescLeft">&#160;</td><td class="mdescRight">The clip a Split-tool press at <code class="param">point</code> would cut: its waveform body only.  <br /></td></tr>
 <tr class="memitem:ae83cb265ab4afe81552d5550d8412a81" id="r_ae83cb265ab4afe81552d5550d8412a81"><td class="memItemLeft" align="right" valign="top"><a class="el" href="../../d2/d25/structAestraUI_1_1NUIColor.html">AestraUI::NUIColor</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ae83cb265ab4afe81552d5550d8412a81">resolveClipDisplayColor</a> (const <a class="el" href="../../d2/d23/structAestra_1_1Audio_1_1ClipInstance.html">ClipInstance</a> &amp;clip) const</td></tr>
 <tr class="memdesc:ae83cb265ab4afe81552d5550d8412a81"><td class="mdescLeft">&#160;</td><td class="mdescRight">The colour this row paints <code class="param">clip</code> in (its routed channel's colour, or its own).  <br /></td></tr>
-<tr class="memitem:a26180310df7f7422751cf0deefd60a37" id="r_a26180310df7f7422751cf0deefd60a37"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a26180310df7f7422751cf0deefd60a37">setLoading</a> (bool loading, float progress=0.0f)</td></tr>
 <tr class="memitem:a240eecf647066d470b1bd60d72fa8912" id="r_a240eecf647066d470b1bd60d72fa8912"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a240eecf647066d470b1bd60d72fa8912">updateUI</a> ()</td></tr>
 <tr class="memitem:a69d71b656b50d6459f99566df32c25f1" id="r_a69d71b656b50d6459f99566df32c25f1"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a69d71b656b50d6459f99566df32c25f1">renderControlOverlay</a> (<a class="el" href="../../d8/d1c/classAestraUI_1_1NUIRenderer.html">AestraUI::NUIRenderer</a> &amp;renderer)</td></tr>
 <tr class="memitem:a58d8d98c1a9f3356ea485fc1df8d96b1" id="r_a58d8d98c1a9f3356ea485fc1df8d96b1"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a58d8d98c1a9f3356ea485fc1df8d96b1">renderStatic</a> (<a class="el" href="../../d8/d1c/classAestraUI_1_1NUIRenderer.html">AestraUI::NUIRenderer</a> &amp;renderer)</td></tr>
 <tr class="memitem:a871d6e1a7ba6784189e28cd70e392bc2" id="r_a871d6e1a7ba6784189e28cd70e392bc2"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a871d6e1a7ba6784189e28cd70e392bc2">renderDynamic</a> (<a class="el" href="../../d8/d1c/classAestraUI_1_1NUIRenderer.html">AestraUI::NUIRenderer</a> &amp;renderer)</td></tr>
 <tr class="inherit_header pub_methods_classAestraUI_1_1NUIComponent"><td colspan="2" onclick="javascript:dynsection.toggleInherit('pub_methods_classAestraUI_1_1NUIComponent')"><span class="dynarrow"><span class="arrowhead closed"></span></span>Public Member Functions inherited from <a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html">AestraUI::NUIComponent</a></td></tr>
+<tr class="memitem:a14325a63766beb12ef93cf90a1533298 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a14325a63766beb12ef93cf90a1533298"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a14325a63766beb12ef93cf90a1533298">renderPopupOverlay</a> (<a class="el" href="../../db/d50/classNUIRenderer.html">NUIRenderer</a> &amp;renderer)</td></tr>
+<tr class="memdesc:a14325a63766beb12ef93cf90a1533298 inherit pub_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">Draw this component's open popup in the root overlay pass.  <br /></td></tr>
+<tr class="memitem:af5c514c4f128fca82d0273881fa49a29 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_af5c514c4f128fca82d0273881fa49a29"><td class="memItemLeft" align="right" valign="top">virtual <a class="el" href="../../dc/dd9/structNUIRect.html">NUIRect</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#af5c514c4f128fca82d0273881fa49a29">popupOverlayBounds</a> () const</td></tr>
+<tr class="memdesc:af5c514c4f128fca82d0273881fa49a29 inherit pub_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">Screen bounds of the open popup for root input routing; empty = the component's popup takes no priority input (or none is open).  <br /></td></tr>
 <tr class="memitem:ab1679d242ff73c319b4a70c549974b92 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_ab1679d242ff73c319b4a70c549974b92"><td class="memItemLeft" align="right" valign="top">virtual bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#ab1679d242ff73c319b4a70c549974b92">onKeyEvent</a> (const <a class="el" href="../../dd/d88/structAestraUI_1_1NUIKeyEvent.html">NUIKeyEvent</a> &amp;event)</td></tr>
 <tr class="memitem:a0e07dceb5b1f716b527711a6e2d030e6 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a0e07dceb5b1f716b527711a6e2d030e6"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a0e07dceb5b1f716b527711a6e2d030e6">onFocusGained</a> ()</td></tr>
 <tr class="memitem:a98b029cb9cc8c6d727536eee102b515a inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a98b029cb9cc8c6d727536eee102b515a"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a98b029cb9cc8c6d727536eee102b515a">onFocusLost</a> ()</td></tr>
@@ -236,6 +260,8 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:a76d568c56929af5e9cdcc2c43bfe36e0 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a76d568c56929af5e9cdcc2c43bfe36e0"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a76d568c56929af5e9cdcc2c43bfe36e0">isHitTestVisible</a> () const</td></tr>
 <tr class="memitem:a7c3d3fa7e11af3bb803848e4e18382c1 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a7c3d3fa7e11af3bb803848e4e18382c1"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a7c3d3fa7e11af3bb803848e4e18382c1">setDropPassThrough</a> (bool passThrough)</td></tr>
 <tr class="memitem:a6adc8ea2f3d9b1514bc152e938a820a8 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a6adc8ea2f3d9b1514bc152e938a820a8"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a6adc8ea2f3d9b1514bc152e938a820a8">isDropPassThrough</a> () const</td></tr>
+<tr class="memitem:a767f68c8b09d187f980e835d480530a0 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a767f68c8b09d187f980e835d480530a0"><td class="memItemLeft" align="right" valign="top">virtual bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a767f68c8b09d187f980e835d480530a0">letsDropThroughAt</a> (const <a class="el" href="../../d5/d6f/structNUIPoint.html">NUIPoint</a> &amp;) const</td></tr>
+<tr class="memdesc:a767f68c8b09d187f980e835d480530a0 inherit pub_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">Whether a drop at <code class="param">position</code> goes to what is behind this. A panel showing only a part of itself says no there.  <br /></td></tr>
 <tr class="memitem:aafea3def5ff88c5327bd968901fa3499 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_aafea3def5ff88c5327bd968901fa3499"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#aafea3def5ff88c5327bd968901fa3499">setHovered</a> (bool hovered)</td></tr>
 <tr class="memitem:ac486721abeab2f7382ca16c677d91946 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_ac486721abeab2f7382ca16c677d91946"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#ac486721abeab2f7382ca16c677d91946">isHovered</a> () const</td></tr>
 <tr class="memitem:a7806b54a705431aef593d17880b2c0ec inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a7806b54a705431aef593d17880b2c0ec"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a7806b54a705431aef593d17880b2c0ec">setId</a> (const std::string &amp;id)</td></tr>
@@ -258,28 +284,17 @@ Public Member Functions</h2></td></tr>
 <tr class="memdesc:a4685e1bd30fd0f50650effa1ac46b41c inherit pub_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">Refresh cached theme state, then propagate the change to descendants.  <br /></td></tr>
 <tr class="memitem:a4dfebf2bb36a871ef2a71e683cc1b01a inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a4dfebf2bb36a871ef2a71e683cc1b01a"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a4dfebf2bb36a871ef2a71e683cc1b01a">setTooltip</a> (const std::string &amp;text)</td></tr>
 <tr class="memitem:a1d87d5d3062bbbbab05b21752e5c2f4d inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a1d87d5d3062bbbbab05b21752e5c2f4d"><td class="memItemLeft" align="right" valign="top">std::string&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a1d87d5d3062bbbbab05b21752e5c2f4d">getTooltip</a> () const</td></tr>
+<tr class="memitem:ae79b38e53546ce264114dd34446bed8d inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_ae79b38e53546ce264114dd34446bed8d"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#ae79b38e53546ce264114dd34446bed8d">hideHintsWithin</a> ()</td></tr>
+<tr class="memdesc:ae79b38e53546ce264114dd34446bed8d inherit pub_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">the hint on screen, if this control or anything inside it put it there  <br /></td></tr>
+<tr class="memitem:af952f5593bc52273da7382c49eec58b0 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_af952f5593bc52273da7382c49eec58b0"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#af952f5593bc52273da7382c49eec58b0">showHints</a> (const <a class="el" href="../../db/d1d/structAestraUI_1_1NUIMouseEvent.html">NUIMouseEvent</a> &amp;event, std::initializer_list&lt; <a class="el" href="../../d6/d2e/structAestraUI_1_1NUIComponent_1_1Hint.html">Hint</a> &gt; hints)</td></tr>
+<tr class="memdesc:af952f5593bc52273da7382c49eec58b0 inherit pub_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">For a component that draws several controls itself: call it with every mouse event.  <br /></td></tr>
+<tr class="memitem:a8a8c321940297f7740504e84d7fa1fa4 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a8a8c321940297f7740504e84d7fa1fa4"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a8a8c321940297f7740504e84d7fa1fa4">showHints</a> (const <a class="el" href="../../db/d1d/structAestraUI_1_1NUIMouseEvent.html">NUIMouseEvent</a> &amp;event, const std::vector&lt; <a class="el" href="../../d6/d2e/structAestraUI_1_1NUIComponent_1_1Hint.html">Hint</a> &gt; &amp;hints)</td></tr>
+<tr class="memitem:acddd3931b146073a386e5aaa16982672 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_acddd3931b146073a386e5aaa16982672"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#acddd3931b146073a386e5aaa16982672">showHints</a> (const <a class="el" href="../../db/d1d/structAestraUI_1_1NUIMouseEvent.html">NUIMouseEvent</a> &amp;event, const <a class="el" href="../../d6/d2e/structAestraUI_1_1NUIComponent_1_1Hint.html">Hint</a> *hints, size_t count)</td></tr>
 </table><table class="memberdecls">
-<tr class="heading"><td colspan="2"><h2 id="header-pro-methods" class="groupheader"><a id="pro-methods" name="pro-methods"></a>
-Protected Member Functions</h2></td></tr>
-<tr class="memitem:a2c8325bdfad948dd3a08c08c5112066a" id="r_a2c8325bdfad948dd3a08c08c5112066a"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a2c8325bdfad948dd3a08c08c5112066a">onRender</a> (<a class="el" href="../../d8/d1c/classAestraUI_1_1NUIRenderer.html">AestraUI::NUIRenderer</a> &amp;renderer) override</td></tr>
-<tr class="memitem:a7287648ee1934aab1cdaaf04f7003b10" id="r_a7287648ee1934aab1cdaaf04f7003b10"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a7287648ee1934aab1cdaaf04f7003b10">onResize</a> (int width, int height) override</td></tr>
-<tr class="memitem:a3398283d8f863059cca90bcf747295cb" id="r_a3398283d8f863059cca90bcf747295cb"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a3398283d8f863059cca90bcf747295cb">onMouseEvent</a> (const <a class="el" href="../../db/d1d/structAestraUI_1_1NUIMouseEvent.html">AestraUI::NUIMouseEvent</a> &amp;event) override</td></tr>
-<tr class="memitem:ac4e89b52d43c59c0c6ba2f4115ba7f73" id="r_ac4e89b52d43c59c0c6ba2f4115ba7f73"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ac4e89b52d43c59c0c6ba2f4115ba7f73">onMouseEnter</a> ()</td></tr>
-<tr class="memitem:a998a8fe93003486350af50cafbe3a1b9" id="r_a998a8fe93003486350af50cafbe3a1b9"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a998a8fe93003486350af50cafbe3a1b9">onMouseLeave</a> ()</td></tr>
-<tr class="memitem:ae7ac86ffa089226a3ec7792799e8ff5e" id="r_ae7ac86ffa089226a3ec7792799e8ff5e"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ae7ac86ffa089226a3ec7792799e8ff5e">onUpdate</a> (double deltaTime)</td></tr>
-<tr class="inherit_header pro_methods_classAestraUI_1_1NUIComponent"><td colspan="2" onclick="javascript:dynsection.toggleInherit('pro_methods_classAestraUI_1_1NUIComponent')"><span class="dynarrow"><span class="arrowhead closed"></span></span>Protected Member Functions inherited from <a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html">AestraUI::NUIComponent</a></td></tr>
-<tr class="memitem:a7d834e4ee301d988747826cb43c5d516 inherit pro_methods_classAestraUI_1_1NUIComponent" id="r_a7d834e4ee301d988747826cb43c5d516"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a7d834e4ee301d988747826cb43c5d516">keepAlwaysOnTopLast</a> ()</td></tr>
-<tr class="memitem:a072f590913f5820f1a345cac1e72ffbd inherit pro_methods_classAestraUI_1_1NUIComponent" id="r_a072f590913f5820f1a345cac1e72ffbd"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a072f590913f5820f1a345cac1e72ffbd">renderChildren</a> (<a class="el" href="../../db/d50/classNUIRenderer.html">NUIRenderer</a> &amp;renderer)</td></tr>
-<tr class="memitem:a0dbd9353a71142e2073f6f840b9a9eb4 inherit pro_methods_classAestraUI_1_1NUIComponent" id="r_a0dbd9353a71142e2073f6f840b9a9eb4"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a0dbd9353a71142e2073f6f840b9a9eb4">updateChildren</a> (double deltaTime)</td></tr>
-<tr class="memitem:a28e713b2d80fe90aae6daae79ce64b82 inherit pro_methods_classAestraUI_1_1NUIComponent" id="r_a28e713b2d80fe90aae6daae79ce64b82"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a28e713b2d80fe90aae6daae79ce64b82">containsPoint</a> (const <a class="el" href="../../d5/d6f/structNUIPoint.html">NUIPoint</a> &amp;point) const</td></tr>
-<tr class="memitem:abf059afa666d75cf18a368f713fea011 inherit pro_methods_classAestraUI_1_1NUIComponent" id="r_abf059afa666d75cf18a368f713fea011"><td class="memItemLeft" align="right" valign="top">std::shared_ptr&lt; NUIComponent &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#abf059afa666d75cf18a368f713fea011">findChildAt</a> (const <a class="el" href="../../d5/d6f/structNUIPoint.html">NUIPoint</a> &amp;point)</td></tr>
-</table><table class="memberdecls">
-<tr class="heading"><td colspan="2"><h2 id="header-friends" class="groupheader"><a id="friends" name="friends"></a>
-Friends</h2></td></tr>
-<tr class="memitem:a6e791d075824315a3d4cc50dd2d0d10e" id="r_a6e791d075824315a3d4cc50dd2d0d10e"><td class="memItemLeft" align="right" valign="top">class&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a6e791d075824315a3d4cc50dd2d0d10e">TrackManagerUI</a></td></tr>
-</table><table class="memberdecls">
-<tr class="heading"><td colspan="2"><h2 id="header-inherited" class="groupheader"><a id="inherited" name="inherited"></a>
-Additional Inherited Members</h2></td></tr>
+<tr class="heading"><td colspan="2"><h2 id="header-pub-static-methods" class="groupheader"><a id="pub-static-methods" name="pub-static-methods"></a>
+Static Public Member Functions</h2></td></tr>
+<tr class="memitem:a32bc2d4cc2f522f4d9be0c675327620d" id="r_a32bc2d4cc2f522f4d9be0c675327620d"><td class="memItemLeft" align="right" valign="top">static int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a32bc2d4cc2f522f4d9be0c675327620d">liveInstanceCount</a> ()</td></tr>
+<tr class="memdesc:a32bc2d4cc2f522f4d9be0c675327620d"><td class="mdescLeft">&#160;</td><td class="mdescRight">Rows alive right now, across every manager (#673: a rebuild must leave no orphaned generation behind).  <br /></td></tr>
 <tr class="inherit_header pub_static_methods_classAestraUI_1_1NUIComponent"><td colspan="2" onclick="javascript:dynsection.toggleInherit('pub_static_methods_classAestraUI_1_1NUIComponent')"><span class="dynarrow"><span class="arrowhead closed"></span></span>Static Public Member Functions inherited from <a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html">AestraUI::NUIComponent</a></td></tr>
 <tr class="memitem:a2c997dcc987fff37c232e9c7a56668b7 inherit pub_static_methods_classAestraUI_1_1NUIComponent" id="r_a2c997dcc987fff37c232e9c7a56668b7"><td class="memItemLeft" align="right" valign="top">static bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a2c997dcc987fff37c232e9c7a56668b7">dispatchMouseEvent</a> (NUIComponent *target, const <a class="el" href="../../db/d1d/structAestraUI_1_1NUIMouseEvent.html">NUIMouseEvent</a> &amp;event)</td></tr>
 <tr class="memitem:a4dd1724438d9b1af8398b36256c01042 inherit pub_static_methods_classAestraUI_1_1NUIComponent" id="r_a4dd1724438d9b1af8398b36256c01042"><td class="memItemLeft" align="right" valign="top">static const NUIComponent *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a4dd1724438d9b1af8398b36256c01042">heldPressOwner</a> ()</td></tr>
@@ -297,6 +312,10 @@ Additional Inherited Members</h2></td></tr>
 <tr class="memitem:a1f583fe21c1d8c1c4269668f2179d68a inherit pub_static_methods_classAestraUI_1_1NUIComponent" id="r_a1f583fe21c1d8c1c4269668f2179d68a"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a1f583fe21c1d8c1c4269668f2179d68a">hideRemoteTooltip</a> (const void *owner=nullptr)</td></tr>
 <tr class="memitem:a1ff31fa2ee1481d8446cd8dbed1ae22a inherit pub_static_methods_classAestraUI_1_1NUIComponent" id="r_a1ff31fa2ee1481d8446cd8dbed1ae22a"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a1ff31fa2ee1481d8446cd8dbed1ae22a">setPopupOpen</a> (const void *popup, bool open)</td></tr>
 <tr class="memdesc:a1ff31fa2ee1481d8446cd8dbed1ae22a inherit pub_static_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">A dropdown, menu or picker tells the tooltip system it is open (or closed).  <br /></td></tr>
+<tr class="memitem:a5a6e98e086c4c4c8dcea66f22e89e538 inherit pub_static_methods_classAestraUI_1_1NUIComponent" id="r_a5a6e98e086c4c4c8dcea66f22e89e538"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a5a6e98e086c4c4c8dcea66f22e89e538">setPopupOverlayOpen</a> (NUIComponent *popup, bool open)</td></tr>
+<tr class="memdesc:a5a6e98e086c4c4c8dcea66f22e89e538 inherit pub_static_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">Like setPopupOpen, plus register the component for the root popup overlay pass: its renderPopupOverlay runs after the whole tree and its popupOverlayBounds takes input priority while open.  <br /></td></tr>
+<tr class="memitem:a1bbaed2606271a3adb2cb5a53956b7c1 inherit pub_static_methods_classAestraUI_1_1NUIComponent" id="r_a1bbaed2606271a3adb2cb5a53956b7c1"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a1bbaed2606271a3adb2cb5a53956b7c1">setPopupOverlayPaintSuspended</a> (bool suspended)</td></tr>
+<tr class="memdesc:a1bbaed2606271a3adb2cb5a53956b7c1 inherit pub_static_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">Suspend/resume overlay painting (registration and input routing are unaffected).  <br /></td></tr>
 <tr class="memitem:a27d88f3457d0d2829a6926a54537e397 inherit pub_static_methods_classAestraUI_1_1NUIComponent" id="r_a27d88f3457d0d2829a6926a54537e397"><td class="memItemLeft" align="right" valign="top">static bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a27d88f3457d0d2829a6926a54537e397">isAnyPopupOpen</a> ()</td></tr>
 <tr class="memitem:ac48c836258df2124192f9587f13c136a inherit pub_static_methods_classAestraUI_1_1NUIComponent" id="r_ac48c836258df2124192f9587f13c136a"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#ac48c836258df2124192f9587f13c136a">renderGlobalTooltip</a> (<a class="el" href="../../db/d50/classNUIRenderer.html">NUIRenderer</a> &amp;renderer, const <a class="el" href="../../dc/dd9/structNUIRect.html">NUIRect</a> &amp;viewport={})</td></tr>
 <tr class="memitem:ab9c91dd10381dda1138303ef088c0237 inherit pub_static_methods_classAestraUI_1_1NUIComponent" id="r_ab9c91dd10381dda1138303ef088c0237"><td class="memItemLeft" align="right" valign="top">static <a class="el" href="../../dc/d46/structAestraUI_1_1NUIComponent_1_1TooltipParts.html">TooltipParts</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#ab9c91dd10381dda1138303ef088c0237">splitTooltipShortcut</a> (const std::string &amp;text)</td></tr>
@@ -315,6 +334,32 @@ Additional Inherited Members</h2></td></tr>
 <tr class="memitem:a2fcd72d9bfc37efa75f736b64e2cf8e0 inherit pub_static_methods_classAestraUI_1_1NUIComponent" id="r_a2fcd72d9bfc37efa75f736b64e2cf8e0"><td class="memItemLeft" align="right" valign="top">static const <a class="el" href="../../d1/d33/structAestraUI_1_1TooltipState.html">TooltipState</a> &amp;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a2fcd72d9bfc37efa75f736b64e2cf8e0">getGlobalTooltipState</a> ()</td></tr>
 <tr class="memitem:a7c0eefbb0906e4a3732cc101938f50fe inherit pub_static_methods_classAestraUI_1_1NUIComponent" id="r_a7c0eefbb0906e4a3732cc101938f50fe"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a7c0eefbb0906e4a3732cc101938f50fe">setCursorCaptureActive</a> (bool active)</td></tr>
 <tr class="memitem:ada1e54ce302d575496f0109d41633f5e inherit pub_static_methods_classAestraUI_1_1NUIComponent" id="r_ada1e54ce302d575496f0109d41633f5e"><td class="memItemLeft" align="right" valign="top">static bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#ada1e54ce302d575496f0109d41633f5e">isCursorCaptureActive</a> ()</td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-pro-methods" class="groupheader"><a id="pro-methods" name="pro-methods"></a>
+Protected Member Functions</h2></td></tr>
+<tr class="memitem:a2c8325bdfad948dd3a08c08c5112066a" id="r_a2c8325bdfad948dd3a08c08c5112066a"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a2c8325bdfad948dd3a08c08c5112066a">onRender</a> (<a class="el" href="../../d8/d1c/classAestraUI_1_1NUIRenderer.html">AestraUI::NUIRenderer</a> &amp;renderer) override</td></tr>
+<tr class="memitem:a7287648ee1934aab1cdaaf04f7003b10" id="r_a7287648ee1934aab1cdaaf04f7003b10"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a7287648ee1934aab1cdaaf04f7003b10">onResize</a> (int width, int height) override</td></tr>
+<tr class="memitem:a3398283d8f863059cca90bcf747295cb" id="r_a3398283d8f863059cca90bcf747295cb"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a3398283d8f863059cca90bcf747295cb">onMouseEvent</a> (const <a class="el" href="../../db/d1d/structAestraUI_1_1NUIMouseEvent.html">AestraUI::NUIMouseEvent</a> &amp;event) override</td></tr>
+<tr class="memitem:ac4e89b52d43c59c0c6ba2f4115ba7f73" id="r_ac4e89b52d43c59c0c6ba2f4115ba7f73"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ac4e89b52d43c59c0c6ba2f4115ba7f73">onMouseEnter</a> ()</td></tr>
+<tr class="memitem:a998a8fe93003486350af50cafbe3a1b9" id="r_a998a8fe93003486350af50cafbe3a1b9"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a998a8fe93003486350af50cafbe3a1b9">onMouseLeave</a> ()</td></tr>
+<tr class="memitem:ae7ac86ffa089226a3ec7792799e8ff5e" id="r_ae7ac86ffa089226a3ec7792799e8ff5e"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ae7ac86ffa089226a3ec7792799e8ff5e">onUpdate</a> (double deltaTime)</td></tr>
+<tr class="inherit_header pro_methods_classAestraUI_1_1NUIComponent"><td colspan="2" onclick="javascript:dynsection.toggleInherit('pro_methods_classAestraUI_1_1NUIComponent')"><span class="dynarrow"><span class="arrowhead closed"></span></span>Protected Member Functions inherited from <a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html">AestraUI::NUIComponent</a></td></tr>
+<tr class="memitem:a7d834e4ee301d988747826cb43c5d516 inherit pro_methods_classAestraUI_1_1NUIComponent" id="r_a7d834e4ee301d988747826cb43c5d516"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a7d834e4ee301d988747826cb43c5d516">keepAlwaysOnTopLast</a> ()</td></tr>
+<tr class="memitem:a072f590913f5820f1a345cac1e72ffbd inherit pro_methods_classAestraUI_1_1NUIComponent" id="r_a072f590913f5820f1a345cac1e72ffbd"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a072f590913f5820f1a345cac1e72ffbd">renderChildren</a> (<a class="el" href="../../db/d50/classNUIRenderer.html">NUIRenderer</a> &amp;renderer)</td></tr>
+<tr class="memitem:ae1f6acddfde0100887e41cc9b688e464 inherit pro_methods_classAestraUI_1_1NUIComponent" id="r_ae1f6acddfde0100887e41cc9b688e464"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#ae1f6acddfde0100887e41cc9b688e464">renderChildrenWithPopupOverlay</a> (<a class="el" href="../../db/d50/classNUIRenderer.html">NUIRenderer</a> &amp;renderer)</td></tr>
+<tr class="memdesc:ae1f6acddfde0100887e41cc9b688e464 inherit pro_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">Render the children, then run the popup overlay pass.  <br /></td></tr>
+<tr class="memitem:a0dbd9353a71142e2073f6f840b9a9eb4 inherit pro_methods_classAestraUI_1_1NUIComponent" id="r_a0dbd9353a71142e2073f6f840b9a9eb4"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a0dbd9353a71142e2073f6f840b9a9eb4">updateChildren</a> (double deltaTime)</td></tr>
+<tr class="memitem:a28e713b2d80fe90aae6daae79ce64b82 inherit pro_methods_classAestraUI_1_1NUIComponent" id="r_a28e713b2d80fe90aae6daae79ce64b82"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a28e713b2d80fe90aae6daae79ce64b82">containsPoint</a> (const <a class="el" href="../../d5/d6f/structNUIPoint.html">NUIPoint</a> &amp;point) const</td></tr>
+<tr class="memitem:abf059afa666d75cf18a368f713fea011 inherit pro_methods_classAestraUI_1_1NUIComponent" id="r_abf059afa666d75cf18a368f713fea011"><td class="memItemLeft" align="right" valign="top">std::shared_ptr&lt; NUIComponent &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#abf059afa666d75cf18a368f713fea011">findChildAt</a> (const <a class="el" href="../../d5/d6f/structNUIPoint.html">NUIPoint</a> &amp;point)</td></tr>
+<tr class="memitem:a3a51c8721f25f011bed154a12b2c451d inherit pro_methods_classAestraUI_1_1NUIComponent" id="r_a3a51c8721f25f011bed154a12b2c451d"><td class="memItemLeft" align="right" valign="top">virtual bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a3a51c8721f25f011bed154a12b2c451d">subtreeContains</a> (const void *candidate) const</td></tr>
+<tr class="memdesc:a3a51c8721f25f011bed154a12b2c451d inherit pro_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">True if <code class="param">candidate</code> is this component or any descendant (tooltip owners are raw pointers).  <br /></td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-friends" class="groupheader"><a id="friends" name="friends"></a>
+Friends</h2></td></tr>
+<tr class="memitem:a6e791d075824315a3d4cc50dd2d0d10e" id="r_a6e791d075824315a3d4cc50dd2d0d10e"><td class="memItemLeft" align="right" valign="top">class&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a6e791d075824315a3d4cc50dd2d0d10e">TrackManagerUI</a></td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-inherited" class="groupheader"><a id="inherited" name="inherited"></a>
+Additional Inherited Members</h2></td></tr>
 <tr class="inherit_header pub_attribs_classAestraUI_1_1NUIComponent"><td colspan="2" onclick="javascript:dynsection.toggleInherit('pub_attribs_classAestraUI_1_1NUIComponent')"><span class="dynarrow"><span class="arrowhead closed"></span></span>Public Attributes inherited from <a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html">AestraUI::NUIComponent</a></td></tr>
 <tr class="memitem:a1ae675c5a181ae05a45c97a294db9b2c inherit pub_attribs_classAestraUI_1_1NUIComponent" id="r_a1ae675c5a181ae05a45c97a294db9b2c"><td class="memItemLeft" align="right" valign="top">NUIMouseCallback&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a1ae675c5a181ae05a45c97a294db9b2c">onMouseDown</a></td></tr>
 <tr class="memitem:a82dec9206e3253597e8144527d2a5a20 inherit pub_attribs_classAestraUI_1_1NUIComponent" id="r_a82dec9206e3253597e8144527d2a5a20"><td class="memItemLeft" align="right" valign="top">NUIMouseCallback&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a82dec9206e3253597e8144527d2a5a20">onMouseUp</a></td></tr>
@@ -322,12 +367,17 @@ Additional Inherited Members</h2></td></tr>
 <tr class="memitem:a3a46a7ac1726b0f887a1d09c8bf61501 inherit pub_attribs_classAestraUI_1_1NUIComponent" id="r_a3a46a7ac1726b0f887a1d09c8bf61501"><td class="memItemLeft" align="right" valign="top">NUIMouseCallback&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a3a46a7ac1726b0f887a1d09c8bf61501">onMouseWheel</a></td></tr>
 <tr class="memitem:ab9dfcfc13ea5ec2199829791bdcc6f8c inherit pub_attribs_classAestraUI_1_1NUIComponent" id="r_ab9dfcfc13ea5ec2199829791bdcc6f8c"><td class="memItemLeft" align="right" valign="top">NUIKeyCallback&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#ab9dfcfc13ea5ec2199829791bdcc6f8c">onKeyDown</a></td></tr>
 <tr class="memitem:a01999c2f7dfce0d4067d3b235cf6a601 inherit pub_attribs_classAestraUI_1_1NUIComponent" id="r_a01999c2f7dfce0d4067d3b235cf6a601"><td class="memItemLeft" align="right" valign="top">NUIKeyCallback&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a01999c2f7dfce0d4067d3b235cf6a601">onKeyUp</a></td></tr>
+<tr class="inherit_header pro_static_methods_classAestraUI_1_1NUIComponent"><td colspan="2" onclick="javascript:dynsection.toggleInherit('pro_static_methods_classAestraUI_1_1NUIComponent')"><span class="dynarrow"><span class="arrowhead closed"></span></span>Static Protected Member Functions inherited from <a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html">AestraUI::NUIComponent</a></td></tr>
+<tr class="memitem:ac2c83da533c2ef618fb995652127a80c inherit pro_static_methods_classAestraUI_1_1NUIComponent" id="r_ac2c83da533c2ef618fb995652127a80c"><td class="memItemLeft" align="right" valign="top">static bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#ac2c83da533c2ef618fb995652127a80c">popupOverlayPassActive</a> ()</td></tr>
+<tr class="memdesc:ac2c83da533c2ef618fb995652127a80c inherit pro_static_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">True while a root is rendering its tree with an overlay pass to follow: popup widgets must not draw their lists inline now.  <br /></td></tr>
+<tr class="memitem:a7d2d758ab4883cc2fe0bdce711c47e5d inherit pro_static_methods_classAestraUI_1_1NUIComponent" id="r_a7d2d758ab4883cc2fe0bdce711c47e5d"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a7d2d758ab4883cc2fe0bdce711c47e5d">renderOpenPopupOverlays</a> (<a class="el" href="../../db/d50/classNUIRenderer.html">NUIRenderer</a> &amp;renderer, const <a class="el" href="../../dc/dd9/structNUIRect.html">NUIRect</a> &amp;viewport)</td></tr>
+<tr class="memdesc:a7d2d758ab4883cc2fe0bdce711c47e5d inherit pro_static_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">Draw every registered open popup (registration order), clip cleared to the full window before each.  <br /></td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>UI wrapper for <a class="el" href="../../da/d7d/structAestra_1_1Audio_1_1Track.html" title="The user&#39;s recording and arrangement identity (FD-14).">Track</a> class. </p>
 <p>Provides UI interface for a <a class="el" href="../../da/d7d/structAestra_1_1Audio_1_1Track.html" title="The user&#39;s recording and arrangement identity (FD-14).">Track</a>, including controls for volume, pan, mute, solo, and record functionality. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00047">47</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00052">52</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
 </div><a name="doc-constructors" id="doc-constructors"></a><h2 id="header-doc-constructors" class="groupheader">Constructor &amp; Destructor Documentation</h2>
 <a id="a09487b82003c500638803e0aa4041388" name="a09487b82003c500638803e0aa4041388"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a09487b82003c500638803e0aa4041388">&#9670;&#160;</a></span>TrackUIComponent()</h2>
@@ -353,7 +403,7 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d4/d69/TrackUIComponent_8cpp_source.html#l00166">166</a> of file <a class="el" href="../../d4/d69/TrackUIComponent_8cpp_source.html">TrackUIComponent.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/d69/TrackUIComponent_8cpp_source.html#l00158">158</a> of file <a class="el" href="../../d4/d69/TrackUIComponent_8cpp_source.html">TrackUIComponent.cpp</a>.</p>
 
 </div>
 </div>
@@ -380,7 +430,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d4/d69/TrackUIComponent_8cpp_source.html#l00263">263</a> of file <a class="el" href="../../d4/d69/TrackUIComponent_8cpp_source.html">TrackUIComponent.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/d69/TrackUIComponent_8cpp_source.html#l00254">254</a> of file <a class="el" href="../../d4/d69/TrackUIComponent_8cpp_source.html">TrackUIComponent.cpp</a>.</p>
 
 </div>
 </div>
@@ -410,7 +460,69 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Where the header's × and the track's hidden-automation mark were last drawn (hit areas; tests point at them). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00094">94</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00116">116</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
+
+</div>
+</div>
+<a id="a673edc9f23585fd7592570459c044528" name="a673edc9f23585fd7592570459c044528"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a673edc9f23585fd7592570459c044528">&#9670;&#160;</a></span>clearSelectedAutomationPoints()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool Aestra::Audio::TrackUIComponent::clearSelectedAutomationPoints </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Clears the lane's point selection; true when anything was selected. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d2/d40/TrackUIComponentAutomationRow_8cpp_source.html#l00524">524</a> of file <a class="el" href="../../d2/d40/TrackUIComponentAutomationRow_8cpp_source.html">TrackUIComponentAutomationRow.cpp</a>.</p>
+
+</div>
+</div>
+<a id="a9be8c6f5d657a22e530b0277dd86acc9" name="a9be8c6f5d657a22e530b0277dd86acc9"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a9be8c6f5d657a22e530b0277dd86acc9">&#9670;&#160;</a></span>deleteSelectedAutomation()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool Aestra::Audio::TrackUIComponent::deleteSelectedAutomation </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Deletes the selected points (one undo step), else the selected automation clip (one step). </p>
+<p>Selected points win over a selected clip. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d2/d40/TrackUIComponentAutomationRow_8cpp_source.html#l00490">490</a> of file <a class="el" href="../../d2/d40/TrackUIComponentAutomationRow_8cpp_source.html">TrackUIComponentAutomationRow.cpp</a>.</p>
+
+</div>
+</div>
+<a id="a0bd316db3b94d72324774de80e45c763" name="a0bd316db3b94d72324774de80e45c763"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a0bd316db3b94d72324774de80e45c763">&#9670;&#160;</a></span>drawClipJobFills()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">void Aestra::Audio::TrackUIComponent::drawClipJobFills </td>
+          <td>(</td>
+          <td class="paramtype"><a class="el" href="../../d8/d1c/classAestraUI_1_1NUIRenderer.html">AestraUI::NUIRenderer</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>renderer</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="../../d1/d85/TrackManagerUIClipJobs_8cpp_source.html#l00068">68</a> of file <a class="el" href="../../d1/d85/TrackManagerUIClipJobs_8cpp_source.html">TrackManagerUIClipJobs.cpp</a>.</p>
 
 </div>
 </div>
@@ -439,7 +551,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>The timeline ended this row's clip move (release it heard first, Escape): forget the drag here too. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00215">215</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00261">261</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
 
 </div>
 </div>
@@ -466,7 +578,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00222">222</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00268">268</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
 
 </div>
 </div>
@@ -493,12 +605,12 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00221">221</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00267">267</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
 
 </div>
 </div>
-<a id="a394fdc7be3cf2c2d666d8cbce930b27c" name="a394fdc7be3cf2c2d666d8cbce930b27c"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a394fdc7be3cf2c2d666d8cbce930b27c">&#9670;&#160;</a></span>getEditedAutomationTarget()</h2>
+<a id="a2de1559174f93dd79ffb1096b0cf5f29" name="a2de1559174f93dd79ffb1096b0cf5f29"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a2de1559174f93dd79ffb1096b0cf5f29">&#9670;&#160;</a></span>getControlsLeftEdge()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -507,7 +619,7 @@ Additional Inherited Members</h2></td></tr>
   <td class="mlabels-left">
       <table class="memname">
         <tr>
-          <td class="memname">AutomationTarget Aestra::Audio::TrackUIComponent::getEditedAutomationTarget </td>
+          <td class="memname">float Aestra::Audio::TrackUIComponent::getControlsLeftEdge </td>
           <td>(</td>
           <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
           <td> const</td>
@@ -520,7 +632,44 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00188">188</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
+<p>Where the row's first header button (M, S or R) starts: a rename field stops before it (owner, 13 Dec 2026). </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00066">66</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
+
+<p class="reference">References <a class="el" href="../../d9/d36/NUIComponent_8h_source.html#l00089">AestraUI::NUIComponent::getBounds()</a>.</p>
+<div id="dynsection-2" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-2-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-2-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../dd/ddd/classAestra_1_1Audio_1_1TrackUIComponent_a2de1559174f93dd79ffb1096b0cf5f29_cgraph.svg" width="483" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
+
+</div>
+</div>
+<a id="a3eae726af0cd210a05d5349656841079" name="a3eae726af0cd210a05d5349656841079"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a3eae726af0cd210a05d5349656841079">&#9670;&#160;</a></span>getEditedAutomationTarget()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">const <a class="el" href="../../db/d21/structAestra_1_1Audio_1_1AutomationRef.html">AutomationRef</a> &amp; Aestra::Audio::TrackUIComponent::getEditedAutomationTarget </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00233">233</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
 
 </div>
 </div>
@@ -547,7 +696,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00053">53</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00062">62</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
 
 </div>
 </div>
@@ -574,7 +723,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00061">61</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00074">74</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
 
 </div>
 </div>
@@ -603,7 +752,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Where the header draws the track's name (the timeline lays its rename field there). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00055">55</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00064">64</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
 
 </div>
 </div>
@@ -630,7 +779,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00176">176</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00221">221</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
 
 </div>
 </div>
@@ -657,7 +806,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00145">145</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00190">190</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
 
 </div>
 </div>
@@ -684,7 +833,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00064">64</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00077">77</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
 
 </div>
 </div>
@@ -711,7 +860,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00189">189</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00234">234</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
 
 </div>
 </div>
@@ -738,7 +887,26 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00091">91</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00113">113</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
+
+</div>
+</div>
+<a id="ae05d6cdbec6402ea8fd52740fef38ddc" name="ae05d6cdbec6402ea8fd52740fef38ddc"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ae05d6cdbec6402ea8fd52740fef38ddc">&#9670;&#160;</a></span>hasSelectedAutomationPoints()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool Aestra::Audio::TrackUIComponent::hasSelectedAutomationPoints </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="../../d2/d40/TrackUIComponentAutomationRow_8cpp_source.html#l00485">485</a> of file <a class="el" href="../../d2/d40/TrackUIComponentAutomationRow_8cpp_source.html">TrackUIComponentAutomationRow.cpp</a>.</p>
 
 </div>
 </div>
@@ -768,7 +936,7 @@ Additional Inherited Members</h2></td></tr>
 <p>Where this row's header pieces were last laid out (<a class="el" href="../../dc/d7c/TrackHeaderLayout_8h_source.html">TrackHeaderLayout.h</a>): the chevron's own slot, the name band and the counter. </p>
 <p>Paint reads it, and the headless test pins it. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00077">77</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00090">90</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
 
 </div>
 </div>
@@ -795,7 +963,34 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00095">95</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00117">117</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
+
+</div>
+</div>
+<a id="ac187b28551105eaa27b0cdd6e61e4f22" name="ac187b28551105eaa27b0cdd6e61e4f22"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ac187b28551105eaa27b0cdd6e61e4f22">&#9670;&#160;</a></span>isArmToggled()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool Aestra::Audio::TrackUIComponent::isArmToggled </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00181">181</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
 
 </div>
 </div>
@@ -822,7 +1017,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00084">84</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00097">97</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
 
 </div>
 </div>
@@ -851,7 +1046,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>True when the clip should render as selected (multi-set or anchor). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00163">163</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00208">208</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
 
 </div>
 </div>
@@ -878,7 +1073,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00205">205</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00251">251</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
 
 </div>
 </div>
@@ -905,7 +1100,34 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00213">213</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00259">259</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
+
+</div>
+</div>
+<a id="a8153d850e78734c1123994bca14d9407" name="a8153d850e78734c1123994bca14d9407"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a8153d850e78734c1123994bca14d9407">&#9670;&#160;</a></span>isDraggingFade()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool Aestra::Audio::TrackUIComponent::isDraggingFade </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00250">250</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
 
 </div>
 </div>
@@ -932,7 +1154,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00212">212</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00258">258</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
 
 </div>
 </div>
@@ -959,7 +1181,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00208">208</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00254">254</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
 
 </div>
 </div>
@@ -986,7 +1208,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00073">73</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00086">86</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
 
 </div>
 </div>
@@ -1013,7 +1235,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00070">70</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00083">83</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
 
 </div>
 </div>
@@ -1040,7 +1262,36 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00138">138</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00178">178</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
+
+</div>
+</div>
+<a id="a671174379bd80857b02475796551acdb" name="a671174379bd80857b02475796551acdb"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a671174379bd80857b02475796551acdb">&#9670;&#160;</a></span>isSoloToggled()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool Aestra::Audio::TrackUIComponent::isSoloToggled </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>The S and O keys: flip the header button and run what its click runs, so the undo step is the same one. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00180">180</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
 
 </div>
 </div>
@@ -1067,7 +1318,37 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00209">209</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00255">255</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
+
+</div>
+</div>
+<a id="a32bc2d4cc2f522f4d9be0c675327620d" name="a32bc2d4cc2f522f4d9be0c675327620d"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a32bc2d4cc2f522f4d9be0c675327620d">&#9670;&#160;</a></span>liveInstanceCount()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">int Aestra::Audio::TrackUIComponent::liveInstanceCount </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Rows alive right now, across every manager (#673: a rebuild must leave no orphaned generation behind). </p>
+<p>Rows are built and freed on the UI thread only. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00060">60</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
 
 </div>
 </div>
@@ -1096,7 +1377,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Reimplemented from <a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html">AestraUI::NUIComponent</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../d4/d69/TrackUIComponent_8cpp_source.html#l01893">1893</a> of file <a class="el" href="../../d4/d69/TrackUIComponent_8cpp_source.html">TrackUIComponent.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/d69/TrackUIComponent_8cpp_source.html#l01818">1818</a> of file <a class="el" href="../../d4/d69/TrackUIComponent_8cpp_source.html">TrackUIComponent.cpp</a>.</p>
 
 </div>
 </div>
@@ -1125,7 +1406,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Reimplemented from <a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html">AestraUI::NUIComponent</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../d4/d69/TrackUIComponent_8cpp_source.html#l02017">2017</a> of file <a class="el" href="../../d4/d69/TrackUIComponent_8cpp_source.html">TrackUIComponent.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/d69/TrackUIComponent_8cpp_source.html#l01942">1942</a> of file <a class="el" href="../../d4/d69/TrackUIComponent_8cpp_source.html">TrackUIComponent.cpp</a>.</p>
 
 </div>
 </div>
@@ -1154,7 +1435,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Reimplemented from <a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html">AestraUI::NUIComponent</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../d4/d69/TrackUIComponent_8cpp_source.html#l01911">1911</a> of file <a class="el" href="../../d4/d69/TrackUIComponent_8cpp_source.html">TrackUIComponent.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/d69/TrackUIComponent_8cpp_source.html#l01836">1836</a> of file <a class="el" href="../../d4/d69/TrackUIComponent_8cpp_source.html">TrackUIComponent.cpp</a>.</p>
 
 </div>
 </div>
@@ -1183,7 +1464,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Reimplemented from <a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html">AestraUI::NUIComponent</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../d4/d69/TrackUIComponent_8cpp_source.html#l01662">1662</a> of file <a class="el" href="../../d4/d69/TrackUIComponent_8cpp_source.html">TrackUIComponent.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/d69/TrackUIComponent_8cpp_source.html#l01634">1634</a> of file <a class="el" href="../../d4/d69/TrackUIComponent_8cpp_source.html">TrackUIComponent.cpp</a>.</p>
 
 </div>
 </div>
@@ -1216,7 +1497,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Reimplemented from <a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html">AestraUI::NUIComponent</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../d4/d69/TrackUIComponent_8cpp_source.html#l01950">1950</a> of file <a class="el" href="../../d4/d69/TrackUIComponent_8cpp_source.html">TrackUIComponent.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/d69/TrackUIComponent_8cpp_source.html#l01875">1875</a> of file <a class="el" href="../../d4/d69/TrackUIComponent_8cpp_source.html">TrackUIComponent.cpp</a>.</p>
 
 </div>
 </div>
@@ -1245,7 +1526,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Reimplemented from <a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html">AestraUI::NUIComponent</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../d4/d69/TrackUIComponent_8cpp_source.html#l01928">1928</a> of file <a class="el" href="../../d4/d69/TrackUIComponent_8cpp_source.html">TrackUIComponent.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/d69/TrackUIComponent_8cpp_source.html#l01853">1853</a> of file <a class="el" href="../../d4/d69/TrackUIComponent_8cpp_source.html">TrackUIComponent.cpp</a>.</p>
 
 </div>
 </div>
@@ -1264,7 +1545,7 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d4/d69/TrackUIComponent_8cpp_source.html#l01677">1677</a> of file <a class="el" href="../../d4/d69/TrackUIComponent_8cpp_source.html">TrackUIComponent.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/d69/TrackUIComponent_8cpp_source.html#l01649">1649</a> of file <a class="el" href="../../d4/d69/TrackUIComponent_8cpp_source.html">TrackUIComponent.cpp</a>.</p>
 
 </div>
 </div>
@@ -1283,7 +1564,7 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d4/d69/TrackUIComponent_8cpp_source.html#l01619">1619</a> of file <a class="el" href="../../d4/d69/TrackUIComponent_8cpp_source.html">TrackUIComponent.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/d69/TrackUIComponent_8cpp_source.html#l01588">1588</a> of file <a class="el" href="../../d4/d69/TrackUIComponent_8cpp_source.html">TrackUIComponent.cpp</a>.</p>
 
 </div>
 </div>
@@ -1302,7 +1583,7 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d4/d69/TrackUIComponent_8cpp_source.html#l01505">1505</a> of file <a class="el" href="../../d4/d69/TrackUIComponent_8cpp_source.html">TrackUIComponent.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/d69/TrackUIComponent_8cpp_source.html#l01487">1487</a> of file <a class="el" href="../../d4/d69/TrackUIComponent_8cpp_source.html">TrackUIComponent.cpp</a>.</p>
 
 </div>
 </div>
@@ -1323,21 +1604,21 @@ Additional Inherited Members</h2></td></tr>
 
 <p>The colour this row paints <code class="param">clip</code> in (its routed channel's colour, or its own). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d4/d69/TrackUIComponent_8cpp_source.html#l01267">1267</a> of file <a class="el" href="../../d4/d69/TrackUIComponent_8cpp_source.html">TrackUIComponent.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/d69/TrackUIComponent_8cpp_source.html#l01238">1238</a> of file <a class="el" href="../../d4/d69/TrackUIComponent_8cpp_source.html">TrackUIComponent.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d4/d69/TrackUIComponent_8cpp_source.html#l01267">resolveClipDisplayColor()</a>.</p>
+<p class="reference">References <a class="el" href="../../d4/d69/TrackUIComponent_8cpp_source.html#l01238">resolveClipDisplayColor()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d4/d69/TrackUIComponent_8cpp_source.html#l01267">resolveClipDisplayColor()</a>.</p>
-<div id="dynsection-2" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-2-summary" class="dynsummary" style="display:block;">
-</div>
-<div id="dynsection-2-content" class="dyncontent" style="display:none;">
-<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../dd/ddd/classAestra_1_1Audio_1_1TrackUIComponent_ae83cb265ab4afe81552d5550d8412a81_cgraph.svg" width="251" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
-</div>
-<div id="dynsection-3" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<p class="reference">Referenced by <a class="el" href="../../d4/d69/TrackUIComponent_8cpp_source.html#l01238">resolveClipDisplayColor()</a>.</p>
+<div id="dynsection-3" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-3-summary" class="dynsummary" style="display:block;">
 </div>
 <div id="dynsection-3-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../dd/ddd/classAestra_1_1Audio_1_1TrackUIComponent_ae83cb265ab4afe81552d5550d8412a81_cgraph.svg" width="251" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
+<div id="dynsection-4" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-4-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-4-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../dd/ddd/classAestra_1_1Audio_1_1TrackUIComponent_ae83cb265ab4afe81552d5550d8412a81_icgraph.svg" width="251" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
@@ -1368,12 +1649,12 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Supply the parent-computed Playlist solo aggregate for this render pass. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00167">167</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00212">212</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
 
 </div>
 </div>
-<a id="ababb036165ba0f2f951c00f4abe31cd1" name="ababb036165ba0f2f951c00f4abe31cd1"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#ababb036165ba0f2f951c00f4abe31cd1">&#9670;&#160;</a></span>setAutomationRow()</h2>
+<a id="a493b3427af32bcba3825ac05bd8c0cd8" name="a493b3427af32bcba3825ac05bd8c0cd8"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a493b3427af32bcba3825ac05bd8c0cd8">&#9670;&#160;</a></span>setAutomationRow()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -1381,12 +1662,12 @@ Additional Inherited Members</h2></td></tr>
         <tr>
           <td class="memname">void Aestra::Audio::TrackUIComponent::setAutomationRow </td>
           <td>(</td>
-          <td class="paramtype">AutomationTarget</td>          <td class="paramname"><span class="paramname"><em>target</em></span>, </td>
+          <td class="paramtype">const <a class="el" href="../../db/d21/structAestra_1_1Audio_1_1AutomationRef.html">AutomationRef</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>target</em></span>, </td>
         </tr>
         <tr>
           <td class="paramkey"></td>
           <td></td>
-          <td class="paramtype">std::function&lt; void(AutomationTarget)&gt;</td>          <td class="paramname"><span class="paramname"><em>onSwitch</em></span>, </td>
+          <td class="paramtype">std::function&lt; void(const <a class="el" href="../../db/d21/structAestra_1_1Audio_1_1AutomationRef.html">AutomationRef</a> &amp;)&gt;</td>          <td class="paramname"><span class="paramname"><em>onSwitch</em></span>, </td>
         </tr>
         <tr>
           <td class="paramkey"></td>
@@ -1396,7 +1677,7 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d2/d40/TrackUIComponentAutomationRow_8cpp_source.html#l00034">34</a> of file <a class="el" href="../../d2/d40/TrackUIComponentAutomationRow_8cpp_source.html">TrackUIComponentAutomationRow.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d2/d40/TrackUIComponentAutomationRow_8cpp_source.html#l00041">41</a> of file <a class="el" href="../../d2/d40/TrackUIComponentAutomationRow_8cpp_source.html">TrackUIComponentAutomationRow.cpp</a>.</p>
 
 </div>
 </div>
@@ -1423,12 +1704,12 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00194">194</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00239">239</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
 
 </div>
 </div>
-<a id="adbaae213e3f37a880578eacee991ac02" name="adbaae213e3f37a880578eacee991ac02"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#adbaae213e3f37a880578eacee991ac02">&#9670;&#160;</a></span>setEditedAutomationTarget()</h2>
+<a id="a63bf21f8370e338f70c4ac28080b6e49" name="a63bf21f8370e338f70c4ac28080b6e49"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a63bf21f8370e338f70c4ac28080b6e49">&#9670;&#160;</a></span>setClipJobStatus()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -1437,9 +1718,9 @@ Additional Inherited Members</h2></td></tr>
   <td class="mlabels-left">
       <table class="memname">
         <tr>
-          <td class="memname">void Aestra::Audio::TrackUIComponent::setEditedAutomationTarget </td>
+          <td class="memname">void Aestra::Audio::TrackUIComponent::setClipJobStatus </td>
           <td>(</td>
-          <td class="paramtype">AutomationTarget</td>          <td class="paramname"><span class="paramname"><em>target</em></span></td><td>)</td>
+          <td class="paramtype">std::function&lt; <a class="el" href="../../df/d78/structAestra_1_1ClipJobStatus.html">ClipJobStatus</a>(<a class="el" href="../../dd/da9/structAestra_1_1Audio_1_1ClipInstanceID.html">ClipInstanceID</a>)&gt;</td>          <td class="paramname"><span class="paramname"><em>status</em></span></td><td>)</td>
           <td></td>
         </tr>
       </table>
@@ -1450,7 +1731,36 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00180">180</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
+<p>FD-106: what each clip's long job (Denoise, Bounce) is doing, drawn as a thin fill along the clip's bottom edge. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00151">151</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
+
+</div>
+</div>
+<a id="a779f699482a8a6f35b6cd8b22fac8ded" name="a779f699482a8a6f35b6cd8b22fac8ded"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a779f699482a8a6f35b6cd8b22fac8ded">&#9670;&#160;</a></span>setEditedAutomationTarget()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void Aestra::Audio::TrackUIComponent::setEditedAutomationTarget </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="../../db/d21/structAestra_1_1Audio_1_1AutomationRef.html">AutomationRef</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>target</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00225">225</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
 
 </div>
 </div>
@@ -1479,7 +1789,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>The track row marks a lane whose automation lane is hidden but still holds points (board 8). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00090">90</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00112">112</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
 
 </div>
 </div>
@@ -1506,7 +1816,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00071">71</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00084">84</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
 
 </div>
 </div>
@@ -1533,7 +1843,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00069">69</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00082">82</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
 
 </div>
 </div>
@@ -1560,38 +1870,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00112">112</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
-
-</div>
-</div>
-<a id="a26180310df7f7422751cf0deefd60a37" name="a26180310df7f7422751cf0deefd60a37"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a26180310df7f7422751cf0deefd60a37">&#9670;&#160;</a></span>setLoading()</h2>
-
-<div class="memitem">
-<div class="memproto">
-<table class="mlabels">
-  <tr>
-  <td class="mlabels-left">
-      <table class="memname">
-        <tr>
-          <td class="memname">void Aestra::Audio::TrackUIComponent::setLoading </td>
-          <td>(</td>
-          <td class="paramtype">bool</td>          <td class="paramname"><span class="paramname"><em>loading</em></span>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">float</td>          <td class="paramname"><span class="paramname"><em>progress</em></span><span class="paramdefsep"> = </span><span class="paramdefval">0.0f</span>&#160;)</td>
-        </tr>
-      </table>
-  </td>
-  <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
-  </tr>
-</table>
-</div><div class="memdoc">
-
-<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00235">235</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00134">134</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
 
 </div>
 </div>
@@ -1618,7 +1897,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00201">201</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00246">246</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
 
 </div>
 </div>
@@ -1649,7 +1928,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00202">202</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00247">247</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
 
 </div>
 </div>
@@ -1676,7 +1955,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00196">196</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00241">241</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
 
 </div>
 </div>
@@ -1703,7 +1982,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00120">120</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00146">146</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
 
 </div>
 </div>
@@ -1730,7 +2009,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00105">105</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00127">127</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
 
 </div>
 </div>
@@ -1757,7 +2036,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00108">108</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00130">130</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
 
 </div>
 </div>
@@ -1784,7 +2063,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00118">118</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00140">140</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
 
 </div>
 </div>
@@ -1813,12 +2092,12 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Shift+click additive pick (#848): fired instead of the replace callback. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00147">147</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00192">192</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
 
 </div>
 </div>
-<a id="a0019c3173c67f284b033aa2a4560e48e" name="a0019c3173c67f284b033aa2a4560e48e"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a0019c3173c67f284b033aa2a4560e48e">&#9670;&#160;</a></span>setOnEditedAutomationTargetChanged()</h2>
+<a id="ac8804c0c69908b1c337105bed77bc560" name="ac8804c0c69908b1c337105bed77bc560"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ac8804c0c69908b1c337105bed77bc560">&#9670;&#160;</a></span>setOnEditedAutomationTargetChanged()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -1829,7 +2108,7 @@ Additional Inherited Members</h2></td></tr>
         <tr>
           <td class="memname">void Aestra::Audio::TrackUIComponent::setOnEditedAutomationTargetChanged </td>
           <td>(</td>
-          <td class="paramtype">std::function&lt; void(AutomationTarget)&gt;</td>          <td class="paramname"><span class="paramname"><em>callback</em></span></td><td>)</td>
+          <td class="paramtype">std::function&lt; void(const <a class="el" href="../../db/d21/structAestra_1_1Audio_1_1AutomationRef.html">AutomationRef</a> &amp;)&gt;</td>          <td class="paramname"><span class="paramname"><em>callback</em></span></td><td>)</td>
           <td></td>
         </tr>
       </table>
@@ -1842,7 +2121,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Called when the curve this lane edits changes (picked in the header, or a press on another curve's point). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00086">86</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00108">108</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
 
 </div>
 </div>
@@ -1869,12 +2148,12 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00096">96</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00118">118</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
 
 </div>
 </div>
-<a id="a58c2c55d2c746ffc06eec47da6d92cf3" name="a58c2c55d2c746ffc06eec47da6d92cf3"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a58c2c55d2c746ffc06eec47da6d92cf3">&#9670;&#160;</a></span>setOnPatternClipOpenRequested()</h2>
+<a id="a42b84deb407d485aa6d5a20fca514515" name="a42b84deb407d485aa6d5a20fca514515"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a42b84deb407d485aa6d5a20fca514515">&#9670;&#160;</a></span>setOnPatternClipOpenRequested()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -1885,7 +2164,7 @@ Additional Inherited Members</h2></td></tr>
         <tr>
           <td class="memname">void Aestra::Audio::TrackUIComponent::setOnPatternClipOpenRequested </td>
           <td>(</td>
-          <td class="paramtype">std::function&lt; void(<a class="el" href="../../d0/dd3/structAestra_1_1Audio_1_1PatternID.html">PatternID</a>)&gt;</td>          <td class="paramname"><span class="paramname"><em>callback</em></span></td><td>)</td>
+          <td class="paramtype">std::function&lt; void(<a class="el" href="../../d0/dd3/structAestra_1_1Audio_1_1PatternID.html">PatternID</a>, double)&gt;</td>          <td class="paramname"><span class="paramname"><em>callback</em></span></td><td>)</td>
           <td></td>
         </tr>
       </table>
@@ -1896,7 +2175,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00119">119</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00143">143</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
 
 </div>
 </div>
@@ -1923,7 +2202,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00130">130</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00160">160</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
 
 </div>
 </div>
@@ -1950,7 +2229,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00092">92</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00114">114</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
 
 </div>
 </div>
@@ -1977,7 +2256,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00099">99</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00121">121</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
 
 </div>
 </div>
@@ -2004,7 +2283,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00115">115</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00137">137</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
 
 </div>
 </div>
@@ -2031,7 +2310,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00125">125</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00155">155</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
 
 </div>
 </div>
@@ -2058,7 +2337,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00193">193</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00238">238</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
 
 </div>
 </div>
@@ -2085,7 +2364,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00133">133</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00163">163</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
 
 </div>
 </div>
@@ -2112,7 +2391,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00170">170</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00215">215</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
 
 </div>
 </div>
@@ -2139,7 +2418,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00102">102</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00124">124</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
 
 </div>
 </div>
@@ -2166,7 +2445,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00137">137</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00167">167</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
 
 </div>
 </div>
@@ -2193,7 +2472,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00139">139</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00184">184</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
 
 </div>
 </div>
@@ -2223,7 +2502,7 @@ Additional Inherited Members</h2></td></tr>
 <p>Non-owning view of the parent's multi-clip selection (#848). </p>
 <p>When set, every clip in the selection renders highlighted (marquee/box select); when null, only the single anchor id does. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00156">156</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00201">201</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
 
 </div>
 </div>
@@ -2250,7 +2529,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00198">198</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00243">243</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
 
 </div>
 </div>
@@ -2277,7 +2556,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00197">197</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00242">242</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
 
 </div>
 </div>
@@ -2304,7 +2583,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00195">195</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00240">240</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
 
 </div>
 </div>
@@ -2331,7 +2610,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00074">74</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00087">87</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
 
 </div>
 </div>
@@ -2353,21 +2632,21 @@ Additional Inherited Members</h2></td></tr>
 <p>The clip a Split-tool press at <code class="param">point</code> would cut: its waveform body only. </p>
 <p>The header band (grab to move), the trim strips (resize) and the menu glyph are not split targets, so with Split active those still move, resize and open the menu (owner 2026-11-07). The press handler and the blade preview line both use this, so what is drawn is what a click does. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d4/d69/TrackUIComponent_8cpp_source.html#l00478">478</a> of file <a class="el" href="../../d4/d69/TrackUIComponent_8cpp_source.html">TrackUIComponent.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/d69/TrackUIComponent_8cpp_source.html#l00471">471</a> of file <a class="el" href="../../d4/d69/TrackUIComponent_8cpp_source.html">TrackUIComponent.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d4/d69/TrackUIComponent_8cpp_source.html#l00478">splitTargetAt()</a>.</p>
+<p class="reference">References <a class="el" href="../../d4/d69/TrackUIComponent_8cpp_source.html#l00471">splitTargetAt()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d4/d69/TrackUIComponent_8cpp_source.html#l00478">splitTargetAt()</a>.</p>
-<div id="dynsection-4" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-4-summary" class="dynsummary" style="display:block;">
-</div>
-<div id="dynsection-4-content" class="dyncontent" style="display:none;">
-<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../dd/ddd/classAestra_1_1Audio_1_1TrackUIComponent_a95cfe46a061acdf84597a95cc94edb43_cgraph.svg" width="251" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
-</div>
-<div id="dynsection-5" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<p class="reference">Referenced by <a class="el" href="../../d4/d69/TrackUIComponent_8cpp_source.html#l00471">splitTargetAt()</a>.</p>
+<div id="dynsection-5" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-5-summary" class="dynsummary" style="display:block;">
 </div>
 <div id="dynsection-5-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../dd/ddd/classAestra_1_1Audio_1_1TrackUIComponent_a95cfe46a061acdf84597a95cc94edb43_cgraph.svg" width="251" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
+<div id="dynsection-6" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-6-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-6-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../dd/ddd/classAestra_1_1Audio_1_1TrackUIComponent_a95cfe46a061acdf84597a95cc94edb43_icgraph.svg" width="251" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
@@ -2378,14 +2657,38 @@ Additional Inherited Members</h2></td></tr>
 
 <div class="memitem">
 <div class="memproto">
-<table class="mlabels">
-  <tr>
-  <td class="mlabels-left">
       <table class="memname">
         <tr>
           <td class="memname">void Aestra::Audio::TrackUIComponent::syncName </td>
           <td>(</td>
           <td class="paramtype">const std::string &amp;</td>          <td class="paramname"><span class="paramname"><em>name</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Show <code class="param">name</code> (a rename, or its undo). Empty shows "Track", as a new row does. </p>
+<p>a lane under a track shows which take it is </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d6/d43/TrackUIComponentComp_8cpp_source.html#l00052">52</a> of file <a class="el" href="../../d6/d43/TrackUIComponentComp_8cpp_source.html">TrackUIComponentComp.cpp</a>.</p>
+
+<p class="reference">References <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l00045">Aestra::Audio::PlaylistLane::trackId</a>.</p>
+
+</div>
+</div>
+<a id="a9e27072296c949af6d2f4c0b5824c2be" name="a9e27072296c949af6d2f4c0b5824c2be"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a9e27072296c949af6d2f4c0b5824c2be">&#9670;&#160;</a></span>toggleArmFromKey()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void Aestra::Audio::TrackUIComponent::toggleArmFromKey </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
           <td></td>
         </tr>
       </table>
@@ -2396,9 +2699,34 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p>Show <code class="param">name</code> (a rename, or its undo). Empty shows "Track", as a new row does. </p>
+<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00183">183</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00057">57</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
+</div>
+</div>
+<a id="ac74ac766f89e664e52c9991b6e01247b" name="ac74ac766f89e664e52c9991b6e01247b"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ac74ac766f89e664e52c9991b6e01247b">&#9670;&#160;</a></span>toggleSoloFromKey()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void Aestra::Audio::TrackUIComponent::toggleSoloFromKey </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00182">182</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
 
 </div>
 </div>
@@ -2417,7 +2745,7 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d4/d69/TrackUIComponent_8cpp_source.html#l01874">1874</a> of file <a class="el" href="../../d4/d69/TrackUIComponent_8cpp_source.html">TrackUIComponent.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/d69/TrackUIComponent_8cpp_source.html#l01799">1799</a> of file <a class="el" href="../../d4/d69/TrackUIComponent_8cpp_source.html">TrackUIComponent.cpp</a>.</p>
 
 </div>
 </div>
@@ -2436,7 +2764,7 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d4/d69/TrackUIComponent_8cpp_source.html#l00728">728</a> of file <a class="el" href="../../d4/d69/TrackUIComponent_8cpp_source.html">TrackUIComponent.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/d69/TrackUIComponent_8cpp_source.html#l00697">697</a> of file <a class="el" href="../../d4/d69/TrackUIComponent_8cpp_source.html">TrackUIComponent.cpp</a>.</p>
 
 </div>
 </div>
@@ -2461,18 +2789,20 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00048">48</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html#l00053">53</a> of file <a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a>.</p>
 
 </div>
 </div>
 <hr/>The documentation for this class was generated from the following files:<ul>
 <li>Source/Components/<a class="el" href="../../d4/ddb/TrackUIComponent_8h_source.html">TrackUIComponent.h</a></li>
+<li>Source/Components/<a class="el" href="../../d1/d85/TrackManagerUIClipJobs_8cpp_source.html">TrackManagerUIClipJobs.cpp</a></li>
 <li>Source/Components/<a class="el" href="../../d4/d69/TrackUIComponent_8cpp_source.html">TrackUIComponent.cpp</a></li>
 <li>Source/Components/<a class="el" href="../../d7/de4/TrackUIComponentAutomationClips_8cpp_source.html">TrackUIComponentAutomationClips.cpp</a></li>
 <li>Source/Components/<a class="el" href="../../d2/d40/TrackUIComponentAutomationRow_8cpp_source.html">TrackUIComponentAutomationRow.cpp</a></li>
 <li>Source/Components/<a class="el" href="../../d6/d43/TrackUIComponentComp_8cpp_source.html">TrackUIComponentComp.cpp</a></li>
 <li>Source/Components/<a class="el" href="../../d9/dfe/TrackUIComponentHeader_8cpp_source.html">TrackUIComponentHeader.cpp</a></li>
 <li>Source/Components/<a class="el" href="../../de/d65/TrackUIComponentMute_8cpp_source.html">TrackUIComponentMute.cpp</a></li>
+<li>Source/Components/<a class="el" href="../../d5/d24/TrackUIComponentPieces_8cpp_source.html">TrackUIComponentPieces.cpp</a></li>
 </ul>
 </div><!-- contents -->
 </div><!-- doc-content -->

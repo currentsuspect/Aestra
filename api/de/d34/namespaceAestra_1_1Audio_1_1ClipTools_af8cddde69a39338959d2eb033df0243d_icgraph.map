@@ -1,0 +1,5 @@
+<map id="Aestra::Audio::ClipTools::stretch" name="Aestra::Audio::ClipTools::stretch">
+<area shape="rect" id="Node000001" title="Work out a stretch: drag one end of clip to beat, the other end staying where it is." alt="" coords="228,5,402,50"/>
+<area shape="rect" id="Node000002" href="$de/d34/namespaceAestra_1_1Audio_1_1ClipTools.html#a06fbe695c202b729ac7153b0406bf2f5" title="Stretch an audio clip by one of its ends. False when nothing changed, or it is not audio." alt="" coords="5,5,180,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="210,28,180,30,180,25,215,27"/>
+</map>

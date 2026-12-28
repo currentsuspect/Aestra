@@ -1,0 +1,5 @@
+<map id="Aestra::WindowPlacement::Rect" name="Aestra::WindowPlacement::Rect">
+<area shape="rect" id="Node000001" title=" " alt="" coords="5,173,198,218"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="82,5,121,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="104,47,104,173,99,172,99,50"/>
+</map>

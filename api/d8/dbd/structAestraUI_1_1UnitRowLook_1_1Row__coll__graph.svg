@@ -72,8 +72,8 @@
 <text xml:space="preserve" text-anchor="start" x="208.98" y="-128.75" font-family="Helvetica,sans-Serif" font-size="10.00" fill="grey">keyLabel</text>
 <text xml:space="preserve" text-anchor="start" x="208.98" y="-112" font-family="Helvetica,sans-Serif" font-size="10.00" fill="grey">kind</text>
 <text xml:space="preserve" text-anchor="start" x="208.98" y="-95.25" font-family="Helvetica,sans-Serif" font-size="10.00" fill="grey">kindGuess</text>
-<text xml:space="preserve" text-anchor="start" x="208.98" y="-78.5" font-family="Helvetica,sans-Serif" font-size="10.00" fill="grey">name</text>
-<text xml:space="preserve" text-anchor="start" x="208.98" y="-61.75" font-family="Helvetica,sans-Serif" font-size="10.00" fill="grey">stripRing</text>
+<text xml:space="preserve" text-anchor="start" x="208.98" y="-78.5" font-family="Helvetica,sans-Serif" font-size="10.00" fill="grey">muteFill</text>
+<text xml:space="preserve" text-anchor="start" x="208.98" y="-61.75" font-family="Helvetica,sans-Serif" font-size="10.00" fill="grey">muteLabel</text>
 <text xml:space="preserve" text-anchor="start" x="208.98" y="-45" font-family="Helvetica,sans-Serif" font-size="10.00" fill="grey"> &#160;...</text>
 </g>
 <!-- Node4 -->

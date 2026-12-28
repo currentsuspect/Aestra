@@ -157,7 +157,7 @@ Public Attributes</h2></td></tr>
 <tr class="memitem:a2f0176df67b5e44e35d8278e4777e964" id="r_a2f0176df67b5e44e35d8278e4777e964"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a2f0176df67b5e44e35d8278e4777e964">monitored</a> {false}</td></tr>
 <tr class="memdesc:a2f0176df67b5e44e35d8278e4777e964"><td class="mdescLeft">&#160;</td><td class="mdescRight">Input monitor state.  <br /></td></tr>
 <tr class="memitem:ac1b1c24a7e049f65ae5259e2f0d33fe7" id="r_ac1b1c24a7e049f65ae5259e2f0d33fe7"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ac1b1c24a7e049f65ae5259e2f0d33fe7">inputChannelIndex</a> {-1}</td></tr>
-<tr class="memdesc:ac1b1c24a7e049f65ae5259e2f0d33fe7"><td class="mdescLeft">&#160;</td><td class="mdescRight">Input channel index (0-based, -1 = none).  <br /></td></tr>
+<tr class="memdesc:ac1b1c24a7e049f65ae5259e2f0d33fe7"><td class="mdescLeft">&#160;</td><td class="mdescRight">Input channel index (see <a class="el" href="../../de/da5/namespaceAestra_1_1Audio_1_1InputSelection.html" title="What a mixer track listens to, kept in one saved number (MixerChannel::getInputChannelIndex): 0,...">InputSelection</a>: one input, a pair, Auto or None).  <br /></td></tr>
 <tr class="memitem:ac3c8c19d50f45b8a4abd6136ad5b6925" id="r_ac3c8c19d50f45b8a4abd6136ad5b6925"><td class="memItemLeft" align="right" valign="top">float&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ac3c8c19d50f45b8a4abd6136ad5b6925">inputPeak</a> {0.0f}</td></tr>
 <tr class="memdesc:ac3c8c19d50f45b8a4abd6136ad5b6925"><td class="mdescLeft">&#160;</td><td class="mdescRight">Smoothed live hardware-input peak (0..1).  <br /></td></tr>
 <tr class="memitem:a3c010d83889245f07e173870c6e4923f" id="r_a3c010d83889245f07e173870c6e4923f"><td class="memItemLeft" align="right" valign="top">std::string&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a3c010d83889245f07e173870c6e4923f">inputSourceName</a> {&quot;None&quot;}</td></tr>
@@ -218,6 +218,8 @@ Public Attributes</h2></td></tr>
 <tr class="memitem:a415049b65a636bc4e95885b34ac8f46d" id="r_a415049b65a636bc4e95885b34ac8f46d"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a415049b65a636bc4e95885b34ac8f46d">suppressClipRelatchR</a> {false}</td></tr>
 <tr class="memdesc:a415049b65a636bc4e95885b34ac8f46d"><td class="mdescLeft">&#160;</td><td class="mdescRight">Ignore re-latch until clip drops once.  <br /></td></tr>
 <tr class="memitem:a00b6092b0a4c2c3fcbef1f207a59fc8c" id="r_a00b6092b0a4c2c3fcbef1f207a59fc8c"><td class="memItemLeft" align="right" valign="top">std::vector&lt; <a class="el" href="../../dd/d45/structAestra_1_1ChannelViewModel_1_1SendViewModel.html">SendViewModel</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a00b6092b0a4c2c3fcbef1f207a59fc8c">sends</a></td></tr>
+<tr class="memitem:ad00d6a68e39dcc0e49b5bc805b1126a2" id="r_ad00d6a68e39dcc0e49b5bc805b1126a2"><td class="memItemLeft" align="right" valign="top">std::optional&lt; <a class="el" href="../../d5/d1a/structAestra_1_1Audio_1_1MixerChannel_1_1RoutingPosition.html">Audio::MixerChannel::RoutingPosition</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ad00d6a68e39dcc0e49b5bc805b1126a2">routingPosition</a></td></tr>
+<tr class="memdesc:ad00d6a68e39dcc0e49b5bc805b1126a2"><td class="mdescLeft">&#160;</td><td class="mdescRight">the user's place for its box in the routing graph  <br /></td></tr>
 <tr class="memitem:a7aaf1eeaf217824a96386afc65a5f875" id="r_a7aaf1eeaf217824a96386afc65a5f875"><td class="memItemLeft" align="right" valign="top"><a class="el" href="#a5e51ae343e804603bebac2e5bcbab13d">Role</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a7aaf1eeaf217824a96386afc65a5f875">role</a> {Role::Track}</td></tr>
 <tr class="memitem:a174bc02095b0738c7472be497b7a23f2" id="r_a174bc02095b0738c7472be497b7a23f2"><td class="memItemLeft" align="right" valign="top">float&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a174bc02095b0738c7472be497b7a23f2">peakSinceResetDb</a> {<a class="el" href="../../db/d9f/namespaceAestra_1_1MixerMath.html#a25e4117c1a67674d77b60e4fab6257a9">MixerMath::DB_MIN</a>}</td></tr>
 <tr class="memdesc:a174bc02095b0738c7472be497b7a23f2"><td class="mdescLeft">&#160;</td><td class="mdescRight">Highest peak since the last reset, in dB; the strip footer reads it. Cleared by resetPeaks().  <br /></td></tr>
@@ -227,7 +229,7 @@ Public Attributes</h2></td></tr>
 <p>Stores channel identity, control state, and meter smoothing state. Meter values are stored in dB space for natural-looking decay.</p>
 <p>Requirements: 3.1 - Each channel strip SHALL display track name and color. Requirements: 12.3 - Meter smoothing state per channel. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00034">34</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00036">36</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
 </div><a name="doc-enum-members" id="doc-enum-members"></a><h2 id="header-doc-enum-members" class="groupheader">Member Enumeration Documentation</h2>
 <a id="a5e51ae343e804603bebac2e5bcbab13d" name="a5e51ae343e804603bebac2e5bcbab13d"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a5e51ae343e804603bebac2e5bcbab13d">&#9670;&#160;</a></span>Role</h2>
@@ -252,7 +254,7 @@ Public Attributes</h2></td></tr>
 <p>What the channel is to the others (V81-M1): a Bus when other channels route their main output into it, a Return when other channels send to it, else a plain <a class="el" href="../../da/d7d/structAestra_1_1Audio_1_1Track.html" title="The user&#39;s recording and arrangement identity (FD-14).">Track</a>. </p>
 <p>A bus that also receives sends stays a Bus. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00116">116</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00120">120</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
 
 </div>
 </div>
@@ -282,9 +284,9 @@ Public Attributes</h2></td></tr>
 
 <p>Reset meter state to silence. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00125">125</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00129">129</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
 
-<p class="reference">References <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00097">clipLatchL</a>, <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00098">clipLatchR</a>, <a class="el" href="../../db/d46/MixerMath_8h_source.html#l00022">Aestra::MixerMath::DB_MIN</a>, <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00079">envEnergyL</a>, <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00080">envEnergyR</a>, <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00081">envLowEnergyL</a>, <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00082">envLowEnergyR</a>, <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00077">envPeakL</a>, <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00078">envPeakR</a>, <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00093">peakHoldL</a>, <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00094">peakHoldR</a>, <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00095">peakHoldTimerL</a>, <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00096">peakHoldTimerR</a>, <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00083">smoothedPeakL</a>, <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00084">smoothedPeakR</a>, <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00099">suppressClipRelatchL</a>, and <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00100">suppressClipRelatchR</a>.</p>
+<p class="reference">References <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00100">clipLatchL</a>, <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00101">clipLatchR</a>, <a class="el" href="../../db/d46/MixerMath_8h_source.html#l00022">Aestra::MixerMath::DB_MIN</a>, <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00082">envEnergyL</a>, <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00083">envEnergyR</a>, <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00084">envLowEnergyL</a>, <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00085">envLowEnergyR</a>, <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00080">envPeakL</a>, <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00081">envPeakR</a>, <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00096">peakHoldL</a>, <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00097">peakHoldR</a>, <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00098">peakHoldTimerL</a>, <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00099">peakHoldTimerR</a>, <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00086">smoothedPeakL</a>, <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00087">smoothedPeakR</a>, <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00102">suppressClipRelatchL</a>, and <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00103">suppressClipRelatchR</a>.</p>
 
 </div>
 </div>
@@ -303,7 +305,7 @@ Public Attributes</h2></td></tr>
 
 <p>Record arm state. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00053">53</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00055">55</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
 
 </div>
 </div>
@@ -321,7 +323,7 @@ Public Attributes</h2></td></tr>
 
 <p>Curves targeting this channel (unassigned id 0 never counts). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00073">73</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00076">76</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
 
 </div>
 </div>
@@ -339,7 +341,7 @@ Public Attributes</h2></td></tr>
 
 <p>bit0 Volume · bit1 Pan · bit2 custom/other </p>
 
-<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00074">74</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00077">77</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
 
 </div>
 </div>
@@ -357,9 +359,9 @@ Public Attributes</h2></td></tr>
 
 <p>Raw pointer for state sync/toggles (UI thread). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00038">38</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00040">40</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../de/d7b/UIMixerPanel_8cpp_source.html#l01148">AestraUI::UIMixerPanel::onDrop()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l00920">Aestra::MixerViewModel::cancelFader()</a>, <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l00525">Aestra::MixerViewModel::getChannelById()</a>, <a class="el" href="../../de/d7b/UIMixerPanel_8cpp_source.html#l01160">AestraUI::UIMixerPanel::onDrop()</a>, <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l00910">Aestra::MixerViewModel::previewFader()</a>, and <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l00930">Aestra::MixerViewModel::setFader()</a>.</p>
 
 </div>
 </div>
@@ -377,9 +379,9 @@ Public Attributes</h2></td></tr>
 
 <p>Left channel clip latch. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00097">97</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00100">100</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00125">resetMeters()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00129">resetMeters()</a>.</p>
 
 </div>
 </div>
@@ -397,9 +399,9 @@ Public Attributes</h2></td></tr>
 
 <p>Right channel clip latch. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00098">98</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00101">101</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00125">resetMeters()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00129">resetMeters()</a>.</p>
 
 </div>
 </div>
@@ -417,7 +419,7 @@ Public Attributes</h2></td></tr>
 
 <p>Phase correlation (-1.0 to 1.0). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00087">87</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00090">90</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
 
 </div>
 </div>
@@ -435,9 +437,9 @@ Public Attributes</h2></td></tr>
 
 <p>Energy/RMS envelope (dB). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00079">79</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00082">82</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00125">resetMeters()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00129">resetMeters()</a>.</p>
 
 </div>
 </div>
@@ -455,9 +457,9 @@ Public Attributes</h2></td></tr>
 
 <p>Energy/RMS envelope (dB). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00080">80</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00083">83</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00125">resetMeters()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00129">resetMeters()</a>.</p>
 
 </div>
 </div>
@@ -475,9 +477,9 @@ Public Attributes</h2></td></tr>
 
 <p>Low-frequency energy envelope (dB). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00081">81</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00084">84</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00125">resetMeters()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00129">resetMeters()</a>.</p>
 
 </div>
 </div>
@@ -495,9 +497,9 @@ Public Attributes</h2></td></tr>
 
 <p>Low-frequency energy envelope (dB). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00082">82</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00085">85</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00125">resetMeters()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00129">resetMeters()</a>.</p>
 
 </div>
 </div>
@@ -515,9 +517,9 @@ Public Attributes</h2></td></tr>
 
 <p>Fast peak envelope (dB). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00077">77</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00080">80</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00125">resetMeters()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00129">resetMeters()</a>.</p>
 
 </div>
 </div>
@@ -535,9 +537,9 @@ Public Attributes</h2></td></tr>
 
 <p>Fast peak envelope (dB). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00078">78</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00081">81</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00125">resetMeters()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00129">resetMeters()</a>.</p>
 
 </div>
 </div>
@@ -555,7 +557,7 @@ Public Attributes</h2></td></tr>
 
 <p><a class="el" href="../../db/d5a/classAestraUI_1_1Fader.html">Fader</a> position in dB. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00047">47</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00049">49</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
 
 </div>
 </div>
@@ -573,7 +575,7 @@ Public Attributes</h2></td></tr>
 
 <p>Number of insert effects. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00070">70</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00073">73</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
 
 </div>
 </div>
@@ -591,9 +593,9 @@ Public Attributes</h2></td></tr>
 
 <p>Stable track/channel ID. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00036">36</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00038">38</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../de/d7b/UIMixerPanel_8cpp_source.html#l01148">AestraUI::UIMixerPanel::onDrop()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../de/d7b/UIMixerPanel_8cpp_source.html#l01160">AestraUI::UIMixerPanel::onDrop()</a>.</p>
 
 </div>
 </div>
@@ -609,9 +611,9 @@ Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p>Input channel index (0-based, -1 = none). </p>
+<p>Input channel index (see <a class="el" href="../../de/da5/namespaceAestra_1_1Audio_1_1InputSelection.html" title="What a mixer track listens to, kept in one saved number (MixerChannel::getInputChannelIndex): 0,...">InputSelection</a>: one input, a pair, Auto or None). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00055">55</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00057">57</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
 
 </div>
 </div>
@@ -629,7 +631,7 @@ Public Attributes</h2></td></tr>
 
 <p>Smoothed live hardware-input peak (0..1). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00056">56</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00058">58</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
 
 </div>
 </div>
@@ -647,7 +649,7 @@ Public Attributes</h2></td></tr>
 
 <p>Human-readable current input source. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00057">57</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00059">59</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
 
 </div>
 </div>
@@ -663,7 +665,7 @@ Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00069">69</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00072">72</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
 
 </div>
 </div>
@@ -681,7 +683,7 @@ Public Attributes</h2></td></tr>
 
 <p>Integrated/Gated LUFS (dB). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00089">89</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00092">92</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
 
 </div>
 </div>
@@ -699,7 +701,7 @@ Public Attributes</h2></td></tr>
 
 <p>0 = Master, otherwise channel ID </p>
 
-<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00043">43</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00045">45</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
 
 </div>
 </div>
@@ -717,7 +719,7 @@ Public Attributes</h2></td></tr>
 
 <p>True when audible main path reaches master directly. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00044">44</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00046">46</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
 
 </div>
 </div>
@@ -735,7 +737,7 @@ Public Attributes</h2></td></tr>
 
 <p>Momentary (400 ms) LUFS, master only. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00090">90</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00093">93</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
 
 </div>
 </div>
@@ -753,7 +755,7 @@ Public Attributes</h2></td></tr>
 
 <p>Input monitor state. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00054">54</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00056">56</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
 
 </div>
 </div>
@@ -771,9 +773,9 @@ Public Attributes</h2></td></tr>
 
 <p>Mute state. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00051">51</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00053">53</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../df/db7/UIRoutingMap_8cpp_source.html#l00224">AestraUI::UIRoutingMap::refreshLiveState()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../df/db7/UIRoutingMap_8cpp_source.html#l00282">AestraUI::UIRoutingMap::refreshLiveState()</a>.</p>
 
 </div>
 </div>
@@ -791,9 +793,9 @@ Public Attributes</h2></td></tr>
 
 <p>Display name. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00040">40</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00042">42</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../de/d7b/UIMixerPanel_8cpp_source.html#l01148">AestraUI::UIMixerPanel::onDrop()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../de/d7b/UIMixerPanel_8cpp_source.html#l01160">AestraUI::UIMixerPanel::onDrop()</a>.</p>
 
 </div>
 </div>
@@ -811,7 +813,7 @@ Public Attributes</h2></td></tr>
 
 <p>Pan position (-1.0 to 1.0). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00048">48</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00050">50</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
 
 </div>
 </div>
@@ -829,9 +831,9 @@ Public Attributes</h2></td></tr>
 
 <p>Peak hold left (dB). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00093">93</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00096">96</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00125">resetMeters()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00129">resetMeters()</a>.</p>
 
 </div>
 </div>
@@ -849,9 +851,9 @@ Public Attributes</h2></td></tr>
 
 <p>Peak hold right (dB). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00094">94</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00097">97</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00125">resetMeters()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00129">resetMeters()</a>.</p>
 
 </div>
 </div>
@@ -869,9 +871,9 @@ Public Attributes</h2></td></tr>
 
 <p>Time since peak hold set (seconds). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00095">95</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00098">98</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00125">resetMeters()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00129">resetMeters()</a>.</p>
 
 </div>
 </div>
@@ -889,9 +891,9 @@ Public Attributes</h2></td></tr>
 
 <p>Time since peak hold set (seconds). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00096">96</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00099">99</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00125">resetMeters()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00129">resetMeters()</a>.</p>
 
 </div>
 </div>
@@ -909,7 +911,7 @@ Public Attributes</h2></td></tr>
 
 <p>Highest peak since the last reset, in dB; the strip footer reads it. Cleared by resetPeaks(). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00120">120</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00124">124</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
 
 </div>
 </div>
@@ -925,7 +927,7 @@ Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00117">117</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00121">121</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
 
 </div>
 </div>
@@ -943,7 +945,25 @@ Public Attributes</h2></td></tr>
 
 <p>Output routing name. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00042">42</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00044">44</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
+
+</div>
+</div>
+<a id="ad00d6a68e39dcc0e49b5bc805b1126a2" name="ad00d6a68e39dcc0e49b5bc805b1126a2"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ad00d6a68e39dcc0e49b5bc805b1126a2">&#9670;&#160;</a></span>routingPosition</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">std::optional&lt;<a class="el" href="../../d5/d1a/structAestra_1_1Audio_1_1MixerChannel_1_1RoutingPosition.html">Audio::MixerChannel::RoutingPosition</a>&gt; Aestra::ChannelViewModel::routingPosition</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>the user's place for its box in the routing graph </p>
+
+<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00116">116</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
 
 </div>
 </div>
@@ -959,7 +979,7 @@ Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00112">112</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00115">115</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
 
 </div>
 </div>
@@ -977,7 +997,7 @@ Public Attributes</h2></td></tr>
 
 <p>Short-term (3 s) LUFS, master only. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00091">91</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00094">94</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
 
 </div>
 </div>
@@ -995,7 +1015,7 @@ Public Attributes</h2></td></tr>
 
 <p>Live sidechain detector input peak (linear 0..1). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00088">88</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00091">91</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
 
 </div>
 </div>
@@ -1013,7 +1033,7 @@ Public Attributes</h2></td></tr>
 
 <p>Dense index into <a class="el" href="../../d7/d84/structAestra_1_1Audio_1_1MeterSnapshotBuffer.html" title="Lock-free meter snapshot buffer for audio→UI communication.">MeterSnapshotBuffer</a>. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00037">37</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00039">39</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
 
 </div>
 </div>
@@ -1031,9 +1051,9 @@ Public Attributes</h2></td></tr>
 
 <p>Smoothed left peak (dB). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00083">83</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00086">86</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../df/db7/UIRoutingMap_8cpp_source.html#l00224">AestraUI::UIRoutingMap::refreshLiveState()</a>, and <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00125">resetMeters()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../df/db7/UIRoutingMap_8cpp_source.html#l00282">AestraUI::UIRoutingMap::refreshLiveState()</a>, and <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00129">resetMeters()</a>.</p>
 
 </div>
 </div>
@@ -1051,9 +1071,9 @@ Public Attributes</h2></td></tr>
 
 <p>Smoothed right peak (dB). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00084">84</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00087">87</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../df/db7/UIRoutingMap_8cpp_source.html#l00224">AestraUI::UIRoutingMap::refreshLiveState()</a>, and <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00125">resetMeters()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../df/db7/UIRoutingMap_8cpp_source.html#l00282">AestraUI::UIRoutingMap::refreshLiveState()</a>, and <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00129">resetMeters()</a>.</p>
 
 </div>
 </div>
@@ -1071,7 +1091,7 @@ Public Attributes</h2></td></tr>
 
 <p>Smoothed left RMS (dB). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00085">85</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00088">88</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
 
 </div>
 </div>
@@ -1089,7 +1109,7 @@ Public Attributes</h2></td></tr>
 
 <p>Smoothed right RMS (dB). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00086">86</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00089">89</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
 
 </div>
 </div>
@@ -1107,9 +1127,9 @@ Public Attributes</h2></td></tr>
 
 <p>Solo state. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00052">52</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00054">54</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../df/db7/UIRoutingMap_8cpp_source.html#l00224">AestraUI::UIRoutingMap::refreshLiveState()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../df/db7/UIRoutingMap_8cpp_source.html#l00282">AestraUI::UIRoutingMap::refreshLiveState()</a>.</p>
 
 </div>
 </div>
@@ -1127,9 +1147,9 @@ Public Attributes</h2></td></tr>
 
 <p>Ignore re-latch until clip drops once. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00099">99</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00102">102</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00125">resetMeters()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00129">resetMeters()</a>.</p>
 
 </div>
 </div>
@@ -1147,9 +1167,9 @@ Public Attributes</h2></td></tr>
 
 <p>Ignore re-latch until clip drops once. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00100">100</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00103">103</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00125">resetMeters()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00129">resetMeters()</a>.</p>
 
 </div>
 </div>
@@ -1167,7 +1187,7 @@ Public Attributes</h2></td></tr>
 
 <p>Palette index (-1 = unset, 0-7 = palette). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00041">41</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00043">43</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
 
 </div>
 </div>
@@ -1185,7 +1205,7 @@ Public Attributes</h2></td></tr>
 
 <p>Trim/gain in dB. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00050">50</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00052">52</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
 
 </div>
 </div>
@@ -1203,7 +1223,7 @@ Public Attributes</h2></td></tr>
 
 <p>Held true peak in dBTP, master only (-144 = none yet). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00092">92</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00095">95</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
 
 </div>
 </div>
@@ -1221,7 +1241,7 @@ Public Attributes</h2></td></tr>
 
 <p>Stereo Width (0.0 to 3.0). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00049">49</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00051">51</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
 
 </div>
 </div>

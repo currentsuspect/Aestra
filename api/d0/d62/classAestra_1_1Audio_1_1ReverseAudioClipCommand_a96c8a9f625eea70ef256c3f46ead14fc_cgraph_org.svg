@@ -56,20 +56,20 @@
 </a>
 </g>
 </g>
-<!-- Node7 -->
-<g id="Node000007" class="node">
-<title>Node7</title>
-<g id="a_Node000007"><a xlink:href="../../da/df9/classAestra_1_1Audio_1_1ClipRenderService.html#ad6ddd40d6a2f0c65f1c5ed4e71c8cea6" target="_top" xlink:title="Reverse buffer in place, keeping channel interleaving intact.">
+<!-- Node8 -->
+<g id="Node000008" class="node">
+<title>Node8</title>
+<g id="a_Node000008"><a xlink:href="../../da/df9/classAestra_1_1Audio_1_1ClipRenderService.html#ad6ddd40d6a2f0c65f1c5ed4e71c8cea6" target="_top" xlink:title="Reverse buffer in place, keeping channel interleaving intact.">
 <polygon fill="white" stroke="#666666" points="334.25,-33.5 193.75,-33.5 193.75,0 334.25,0 334.25,-33.5"/>
 <text xml:space="preserve" text-anchor="start" x="201.75" y="-20" font-family="Helvetica,sans-Serif" font-size="10.00">Aestra::Audio::ClipRender</text>
 <text xml:space="preserve" text-anchor="middle" x="264" y="-7.25" font-family="Helvetica,sans-Serif" font-size="10.00">Service::reverseInPlace</text>
 </a>
 </g>
 </g>
-<!-- Node1&#45;&gt;Node7 -->
-<g id="edge7_Node000001_Node000007" class="edge">
-<title>Node1&#45;&gt;Node7</title>
-<g id="a_edge7_Node000001_Node000007"><a xlink:title=" ">
+<!-- Node1&#45;&gt;Node8 -->
+<g id="edge8_Node000001_Node000008" class="edge">
+<title>Node1&#45;&gt;Node8</title>
+<g id="a_edge8_Node000001_Node000008"><a xlink:title=" ">
 <path fill="none" stroke="#63b8ff" d="M139.6,-51.51C156.04,-46.87 173.98,-41.82 190.95,-37.04"/>
 <polygon fill="#63b8ff" stroke="#63b8ff" points="191.81,-40.44 200.49,-34.36 189.91,-33.7 191.81,-40.44"/>
 </a>
@@ -98,9 +98,9 @@
 <g id="Node000004" class="node">
 <title>Node4</title>
 <g id="a_Node000004"><a xlink:href="../../d0/d3e/structAestra_1_1Audio_1_1AudioBufferData.html#af123515ee60574c3012d431a418a814e" target="_top" xlink:title="Samples held (frames x channels), whichever storage holds them.">
-<polygon fill="white" stroke="#666666" points="697.75,-155.5 553.5,-155.5 553.5,-122 697.75,-122 697.75,-155.5"/>
-<text xml:space="preserve" text-anchor="start" x="561.5" y="-142" font-family="Helvetica,sans-Serif" font-size="10.00">Aestra::Audio::AudioBuffer</text>
-<text xml:space="preserve" text-anchor="middle" x="625.62" y="-129.25" font-family="Helvetica,sans-Serif" font-size="10.00">Data::storedSamples</text>
+<polygon fill="white" stroke="#666666" points="697.75,-157.5 553.5,-157.5 553.5,-124 697.75,-124 697.75,-157.5"/>
+<text xml:space="preserve" text-anchor="start" x="561.5" y="-144" font-family="Helvetica,sans-Serif" font-size="10.00">Aestra::Audio::AudioBuffer</text>
+<text xml:space="preserve" text-anchor="middle" x="625.62" y="-131.25" font-family="Helvetica,sans-Serif" font-size="10.00">Data::storedSamples</text>
 </a>
 </g>
 </g>
@@ -108,8 +108,8 @@
 <g id="edge4_Node000002_Node000004" class="edge">
 <title>Node2&#45;&gt;Node4</title>
 <g id="a_edge4_Node000002_Node000004"><a xlink:title=" ">
-<path fill="none" stroke="#63b8ff" d="M334.34,-124.22C393.52,-127.18 478.77,-131.45 541.58,-134.59"/>
-<polygon fill="#63b8ff" stroke="#63b8ff" points="541.36,-138.09 551.53,-135.09 541.71,-131.1 541.36,-138.09"/>
+<path fill="none" stroke="#63b8ff" d="M334.34,-124.61C393.52,-127.9 478.77,-132.64 541.58,-136.13"/>
+<polygon fill="#63b8ff" stroke="#63b8ff" points="541.35,-139.62 551.53,-136.68 541.74,-132.63 541.35,-139.62"/>
 </a>
 </g>
 </g>
@@ -117,8 +117,8 @@
 <g id="edge3_Node000003_Node000004" class="edge">
 <title>Node3&#45;&gt;Node4</title>
 <g id="a_edge3_Node000003_Node000004"><a xlink:title=" ">
-<path fill="none" stroke="#63b8ff" d="M517.85,-152.53C525.75,-151.51 533.84,-150.46 541.86,-149.43"/>
-<polygon fill="#63b8ff" stroke="#63b8ff" points="542.16,-152.92 551.63,-148.17 541.27,-145.98 542.16,-152.92"/>
+<path fill="none" stroke="#63b8ff" d="M517.85,-153.33C525.75,-152.4 533.84,-151.45 541.86,-150.5"/>
+<polygon fill="#63b8ff" stroke="#63b8ff" points="542.11,-154 551.63,-149.35 541.29,-147.04 542.11,-154"/>
 </a>
 </g>
 </g>
@@ -138,6 +138,25 @@
 <g id="a_edge6_Node000005_Node000006"><a xlink:title=" ">
 <path fill="none" stroke="#63b8ff" d="M337.7,-68.75C347.86,-68.75 358.32,-68.75 368.54,-68.75"/>
 <polygon fill="#63b8ff" stroke="#63b8ff" points="368.43,-72.25 378.43,-68.75 368.43,-65.25 368.43,-72.25"/>
+</a>
+</g>
+</g>
+<!-- Node7 -->
+<g id="Node000007" class="node">
+<title>Node7</title>
+<g id="a_Node000007"><a xlink:href="../../d7/d56/structAestra_1_1Audio_1_1ClipEdits.html#a24b925c8bf78419e301a202f6dbd4dc6" target="_top" xlink:title="Speed with the song&#45;tempo stretch in it, without Pitch: what the clip editor&#39;s Speed was before clips...">
+<polygon fill="white" stroke="#666666" points="690.62,-85.5 560.62,-85.5 560.62,-52 690.62,-52 690.62,-85.5"/>
+<text xml:space="preserve" text-anchor="start" x="568.62" y="-72" font-family="Helvetica,sans-Serif" font-size="10.00">Aestra::Audio::ClipEdits</text>
+<text xml:space="preserve" text-anchor="middle" x="625.62" y="-59.25" font-family="Helvetica,sans-Serif" font-size="10.00">::timeRate</text>
+</a>
+</g>
+</g>
+<!-- Node6&#45;&gt;Node7 -->
+<g id="edge7_Node000006_Node000007" class="edge">
+<title>Node6&#45;&gt;Node7</title>
+<g id="a_edge7_Node000006_Node000007"><a xlink:title=" ">
+<path fill="none" stroke="#63b8ff" d="M510.73,-68.75C523.22,-68.75 536.42,-68.75 549.24,-68.75"/>
+<polygon fill="#63b8ff" stroke="#63b8ff" points="548.85,-72.25 558.85,-68.75 548.85,-65.25 548.85,-72.25"/>
 </a>
 </g>
 </g>

@@ -1,0 +1,9 @@
+<map id="Aestra::LinuxVideo::VideoDriverChoice" name="Aestra::LinuxVideo::VideoDriverChoice">
+<area shape="rect" id="Node000001" title=" " alt="" coords="54,200,204,245"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="5,99,175,127"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="101,140,123,199,118,199,98,144"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="199,99,285,127"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="220,137,153,201,150,197,214,139"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="173,5,311,50"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="243,63,244,100,240,98,241,68"/>
+</map>

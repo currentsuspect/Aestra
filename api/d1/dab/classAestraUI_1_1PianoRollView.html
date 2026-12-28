@@ -116,6 +116,8 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:aa82b1622dd4caa9d76b44e7a9c81663e" id="r_aa82b1622dd4caa9d76b44e7a9c81663e"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aa82b1622dd4caa9d76b44e7a9c81663e">setLoopZone</a> (std::optional&lt; std::pair&lt; double, double &gt; &gt; zone)</td></tr>
 <tr class="memdesc:aa82b1622dd4caa9d76b44e7a9c81663e"><td class="mdescLeft">&#160;</td><td class="mdescRight">The ruler loop zone (SPEC 3 §5.2): pattern playback loops only [start, end).  <br /></td></tr>
 <tr class="memitem:abf8216434045d4255a98d9e60866c7d5" id="r_abf8216434045d4255a98d9e60866c7d5"><td class="memItemLeft" align="right" valign="top">std::optional&lt; std::pair&lt; double, double &gt; &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#abf8216434045d4255a98d9e60866c7d5">getLoopZone</a> () const</td></tr>
+<tr class="memitem:ac60523ba109e4cd50c4667f68902b514" id="r_ac60523ba109e4cd50c4667f68902b514"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ac60523ba109e4cd50c4667f68902b514">isLoopZoneHighlighted</a> () const</td></tr>
+<tr class="memdesc:ac60523ba109e4cd50c4667f68902b514"><td class="mdescLeft">&#160;</td><td class="mdescRight">Whether the zone is also a highlight (stripes on the grid).  <br /></td></tr>
 <tr class="memitem:a649945484d5f39a7268fec73168803e8" id="r_a649945484d5f39a7268fec73168803e8"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a649945484d5f39a7268fec73168803e8">setOnLoopZoneChanged</a> (std::function&lt; void(std::optional&lt; std::pair&lt; double, double &gt; &gt;)&gt; cb)</td></tr>
 <tr class="memdesc:a649945484d5f39a7268fec73168803e8"><td class="mdescLeft">&#160;</td><td class="mdescRight">The user made or cleared the zone (not called for setLoopZone).  <br /></td></tr>
 <tr class="memitem:a3e0225727b54c293761b419d12d96eaf" id="r_a3e0225727b54c293761b419d12d96eaf"><td class="memItemLeft" align="right" valign="top"><a class="el" href="../../dc/dd9/structNUIRect.html">NUIRect</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a3e0225727b54c293761b419d12d96eaf">getMinimapBounds</a> () const</td></tr>
@@ -126,6 +128,8 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:a0c68f3854fb0d4739f44ff55cd78d19f" id="r_a0c68f3854fb0d4739f44ff55cd78d19f"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a0c68f3854fb0d4739f44ff55cd78d19f">onMouseEvent</a> (const <a class="el" href="../../db/d1d/structAestraUI_1_1NUIMouseEvent.html">NUIMouseEvent</a> &amp;event) override</td></tr>
 <tr class="memitem:af74a06a686ec589272c19e85e28cdcce" id="r_af74a06a686ec589272c19e85e28cdcce"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#af74a06a686ec589272c19e85e28cdcce">onKeyEvent</a> (const <a class="el" href="../../dd/d88/structAestraUI_1_1NUIKeyEvent.html">NUIKeyEvent</a> &amp;event) override</td></tr>
 <tr class="memitem:a7ce14cee9ee8ae8311c9f82fa61b757d" id="r_a7ce14cee9ee8ae8311c9f82fa61b757d"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a7ce14cee9ee8ae8311c9f82fa61b757d">setNotes</a> (const std::vector&lt; MidiNote &gt; &amp;notes)</td></tr>
+<tr class="memitem:a9c849e0d3affd5cce1a2548b96b0882e" id="r_a9c849e0d3affd5cce1a2548b96b0882e"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a9c849e0d3affd5cce1a2548b96b0882e">deselectAllNotes</a> ()</td></tr>
+<tr class="memdesc:a9c849e0d3affd5cce1a2548b96b0882e"><td class="mdescLeft">&#160;</td><td class="mdescRight">Spec slice 4: clears the note selection when another surface takes the one selection.  <br /></td></tr>
 <tr class="memitem:abc736d764339bc4e1c7de78fec5e5e85" id="r_abc736d764339bc4e1c7de78fec5e5e85"><td class="memItemLeft" align="right" valign="top">const std::vector&lt; MidiNote &gt; &amp;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#abc736d764339bc4e1c7de78fec5e5e85">getNotes</a> () const</td></tr>
 <tr class="memitem:ad0bcac20bb91b9d3a4129c68f39786e0" id="r_ad0bcac20bb91b9d3a4129c68f39786e0"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ad0bcac20bb91b9d3a4129c68f39786e0">isContinuingEdit</a> () const</td></tr>
 <tr class="memdesc:ad0bcac20bb91b9d3a4129c68f39786e0"><td class="mdescLeft">&#160;</td><td class="mdescRight">True while the note layer commits a continuation of the previous edit.  <br /></td></tr>
@@ -147,9 +151,12 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:a1cc4b3cc1a9e393718b8f2e790195af4" id="r_a1cc4b3cc1a9e393718b8f2e790195af4"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a1cc4b3cc1a9e393718b8f2e790195af4">setViewWindow</a> (double startBeat, double durationBeats)</td></tr>
 <tr class="memitem:a5b909ae08fe53ee661c24d349b24e9d9" id="r_a5b909ae08fe53ee661c24d349b24e9d9"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a5b909ae08fe53ee661c24d349b24e9d9">setOnNotesChanged</a> (std::function&lt; void(const std::vector&lt; MidiNote &gt; &amp;)&gt; cb)</td></tr>
 <tr class="memitem:a0d1c250113354926bcce8319b2e24043" id="r_a0d1c250113354926bcce8319b2e24043"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a0d1c250113354926bcce8319b2e24043">setDefaultUnitId</a> (uint64_t unitId)</td></tr>
+<tr class="memitem:aff1c888fcd01bbd93e367c838fb0cb04" id="r_aff1c888fcd01bbd93e367c838fb0cb04"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aff1c888fcd01bbd93e367c838fb0cb04">setPansNotesTogether</a> (std::function&lt; bool()&gt; ask)</td></tr>
 <tr class="memitem:a51ece7a9133534ea3c8ed795ea8d3aed" id="r_a51ece7a9133534ea3c8ed795ea8d3aed"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a51ece7a9133534ea3c8ed795ea8d3aed">setGhostPatterns</a> (const std::vector&lt; <a class="el" href="../../d1/dc8/structAestraUI_1_1PianoRollNoteLayer_1_1GhostPattern.html">PianoRollNoteLayer::GhostPattern</a> &gt; &amp;ghosts)</td></tr>
+<tr class="memitem:a37544061def89fdbae031a9844059b36" id="r_a37544061def89fdbae031a9844059b36"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a37544061def89fdbae031a9844059b36">setOnGhostNoteOpened</a> (std::function&lt; void(uint64_t patternId, uint64_t unitId)&gt; cb)</td></tr>
 <tr class="memitem:a07bc690bb6d52145017ac3d81769c6d4" id="r_a07bc690bb6d52145017ac3d81769c6d4"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a07bc690bb6d52145017ac3d81769c6d4">setNoteColor</a> (const <a class="el" href="../../d8/d56/structNUIColor.html">NUIColor</a> &amp;color)</td></tr>
 <tr class="memdesc:a07bc690bb6d52145017ac3d81769c6d4"><td class="mdescLeft">&#160;</td><td class="mdescRight">The editing unit's colour: its notes are drawn flat in it (FD-48).  <br /></td></tr>
+<tr class="memitem:ab6e7dfd6ea4379818b93cbffdf509d54" id="r_ab6e7dfd6ea4379818b93cbffdf509d54"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ab6e7dfd6ea4379818b93cbffdf509d54">showsOtherPatterns</a> () const</td></tr>
 <tr class="memitem:af8f05f200d6eb16639aa3a8e531cc906" id="r_af8f05f200d6eb16639aa3a8e531cc906"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#af8f05f200d6eb16639aa3a8e531cc906">setIsPlayingCallback</a> (std::function&lt; bool()&gt; cb)</td></tr>
 <tr class="memdesc:af8f05f200d6eb16639aa3a8e531cc906"><td class="mdescLeft">&#160;</td><td class="mdescRight">Set callback to check transport playback state (suppress preview when playing).  <br /></td></tr>
 <tr class="memitem:a248bfd66a17b655ada0f3f6a19f29be0" id="r_a248bfd66a17b655ada0f3f6a19f29be0"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a248bfd66a17b655ada0f3f6a19f29be0">setOnPreviewNote</a> (std::function&lt; void(int pitch, int velocity)&gt; cb)</td></tr>
@@ -171,6 +178,8 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:afaeecdda052ee31b88dfd3a638a4ab71" id="r_afaeecdda052ee31b88dfd3a638a4ab71"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#afaeecdda052ee31b88dfd3a638a4ab71">setPixelsPerBeat</a> (float ppb)</td></tr>
 <tr class="memitem:af9a941e663924a55468bfbefec37373a" id="r_af9a941e663924a55468bfbefec37373a"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#af9a941e663924a55468bfbefec37373a">setMuseIdeas</a> (double barStartBeat, std::vector&lt; <a class="el" href="../../d4/dac/structAestraUI_1_1PianoRollIdea.html">PianoRollIdea</a> &gt; ideas)</td></tr>
 <tr class="memdesc:af9a941e663924a55468bfbefec37373a"><td class="mdescLeft">&#160;</td><td class="mdescRight">Muse's next-bar ideas (FD-63 Quiet): a dot on the ruler; Tab previews, Tab keeps, ⇧Tab next, Esc drops.  <br /></td></tr>
+<tr class="memitem:ad58a579999f63fb10df1353a72655f3a" id="r_ad58a579999f63fb10df1353a72655f3a"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ad58a579999f63fb10df1353a72655f3a">syncChordReadout</a> ()</td></tr>
+<tr class="memdesc:ad58a579999f63fb10df1353a72655f3a"><td class="mdescLeft">&#160;</td><td class="mdescRight">the header's chord follows the playhead  <br /></td></tr>
 <tr class="memitem:ada92f80f8e647439fa487a3a2255f115" id="r_ada92f80f8e647439fa487a3a2255f115"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ada92f80f8e647439fa487a3a2255f115">clearMuseIdeas</a> ()</td></tr>
 <tr class="memitem:acf33fddb59a7c8313b7bbae52de5653c" id="r_acf33fddb59a7c8313b7bbae52de5653c"><td class="memItemLeft" align="right" valign="top">const std::vector&lt; <a class="el" href="../../d4/dac/structAestraUI_1_1PianoRollIdea.html">PianoRollIdea</a> &gt; &amp;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#acf33fddb59a7c8313b7bbae52de5653c">getMuseIdeas</a> () const</td></tr>
 <tr class="memitem:a4bf3571516bb56519ed2a065eb125f6a" id="r_a4bf3571516bb56519ed2a065eb125f6a"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a4bf3571516bb56519ed2a065eb125f6a">getPreviewedIdea</a> () const</td></tr>
@@ -202,6 +211,10 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:a066f26b9849501935461839b5a9c3156" id="r_a066f26b9849501935461839b5a9c3156"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a066f26b9849501935461839b5a9c3156">setPlatformBridge</a> (<a class="el" href="../../d2/d9e/classAestraUI_1_1NUIPlatformBridge.html">NUIPlatformBridge</a> *bridge)</td></tr>
 <tr class="memdesc:a066f26b9849501935461839b5a9c3156"><td class="mdescLeft">&#160;</td><td class="mdescRight">Set platform bridge for cursor style changes (forwarded to note layer).  <br /></td></tr>
 <tr class="inherit_header pub_methods_classAestraUI_1_1NUIComponent"><td colspan="2" onclick="javascript:dynsection.toggleInherit('pub_methods_classAestraUI_1_1NUIComponent')"><span class="dynarrow"><span class="arrowhead closed"></span></span>Public Member Functions inherited from <a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html">AestraUI::NUIComponent</a></td></tr>
+<tr class="memitem:a14325a63766beb12ef93cf90a1533298 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a14325a63766beb12ef93cf90a1533298"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a14325a63766beb12ef93cf90a1533298">renderPopupOverlay</a> (<a class="el" href="../../db/d50/classNUIRenderer.html">NUIRenderer</a> &amp;renderer)</td></tr>
+<tr class="memdesc:a14325a63766beb12ef93cf90a1533298 inherit pub_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">Draw this component's open popup in the root overlay pass.  <br /></td></tr>
+<tr class="memitem:af5c514c4f128fca82d0273881fa49a29 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_af5c514c4f128fca82d0273881fa49a29"><td class="memItemLeft" align="right" valign="top">virtual <a class="el" href="../../dc/dd9/structNUIRect.html">NUIRect</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#af5c514c4f128fca82d0273881fa49a29">popupOverlayBounds</a> () const</td></tr>
+<tr class="memdesc:af5c514c4f128fca82d0273881fa49a29 inherit pub_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">Screen bounds of the open popup for root input routing; empty = the component's popup takes no priority input (or none is open).  <br /></td></tr>
 <tr class="memitem:a0e07dceb5b1f716b527711a6e2d030e6 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a0e07dceb5b1f716b527711a6e2d030e6"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a0e07dceb5b1f716b527711a6e2d030e6">onFocusGained</a> ()</td></tr>
 <tr class="memitem:a98b029cb9cc8c6d727536eee102b515a inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a98b029cb9cc8c6d727536eee102b515a"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a98b029cb9cc8c6d727536eee102b515a">onFocusLost</a> ()</td></tr>
 <tr class="memitem:a25b36823e3134e122baa49daa433688d inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a25b36823e3134e122baa49daa433688d"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a25b36823e3134e122baa49daa433688d">onMouseEnter</a> ()</td></tr>
@@ -243,6 +256,8 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:a76d568c56929af5e9cdcc2c43bfe36e0 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a76d568c56929af5e9cdcc2c43bfe36e0"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a76d568c56929af5e9cdcc2c43bfe36e0">isHitTestVisible</a> () const</td></tr>
 <tr class="memitem:a7c3d3fa7e11af3bb803848e4e18382c1 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a7c3d3fa7e11af3bb803848e4e18382c1"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a7c3d3fa7e11af3bb803848e4e18382c1">setDropPassThrough</a> (bool passThrough)</td></tr>
 <tr class="memitem:a6adc8ea2f3d9b1514bc152e938a820a8 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a6adc8ea2f3d9b1514bc152e938a820a8"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a6adc8ea2f3d9b1514bc152e938a820a8">isDropPassThrough</a> () const</td></tr>
+<tr class="memitem:a767f68c8b09d187f980e835d480530a0 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a767f68c8b09d187f980e835d480530a0"><td class="memItemLeft" align="right" valign="top">virtual bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a767f68c8b09d187f980e835d480530a0">letsDropThroughAt</a> (const <a class="el" href="../../d5/d6f/structNUIPoint.html">NUIPoint</a> &amp;) const</td></tr>
+<tr class="memdesc:a767f68c8b09d187f980e835d480530a0 inherit pub_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">Whether a drop at <code class="param">position</code> goes to what is behind this. A panel showing only a part of itself says no there.  <br /></td></tr>
 <tr class="memitem:aafea3def5ff88c5327bd968901fa3499 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_aafea3def5ff88c5327bd968901fa3499"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#aafea3def5ff88c5327bd968901fa3499">setHovered</a> (bool hovered)</td></tr>
 <tr class="memitem:ac486721abeab2f7382ca16c677d91946 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_ac486721abeab2f7382ca16c677d91946"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#ac486721abeab2f7382ca16c677d91946">isHovered</a> () const</td></tr>
 <tr class="memitem:a7806b54a705431aef593d17880b2c0ec inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a7806b54a705431aef593d17880b2c0ec"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a7806b54a705431aef593d17880b2c0ec">setId</a> (const std::string &amp;id)</td></tr>
@@ -265,6 +280,12 @@ Public Member Functions</h2></td></tr>
 <tr class="memdesc:a4685e1bd30fd0f50650effa1ac46b41c inherit pub_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">Refresh cached theme state, then propagate the change to descendants.  <br /></td></tr>
 <tr class="memitem:a4dfebf2bb36a871ef2a71e683cc1b01a inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a4dfebf2bb36a871ef2a71e683cc1b01a"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a4dfebf2bb36a871ef2a71e683cc1b01a">setTooltip</a> (const std::string &amp;text)</td></tr>
 <tr class="memitem:a1d87d5d3062bbbbab05b21752e5c2f4d inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a1d87d5d3062bbbbab05b21752e5c2f4d"><td class="memItemLeft" align="right" valign="top">std::string&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a1d87d5d3062bbbbab05b21752e5c2f4d">getTooltip</a> () const</td></tr>
+<tr class="memitem:ae79b38e53546ce264114dd34446bed8d inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_ae79b38e53546ce264114dd34446bed8d"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#ae79b38e53546ce264114dd34446bed8d">hideHintsWithin</a> ()</td></tr>
+<tr class="memdesc:ae79b38e53546ce264114dd34446bed8d inherit pub_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">the hint on screen, if this control or anything inside it put it there  <br /></td></tr>
+<tr class="memitem:af952f5593bc52273da7382c49eec58b0 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_af952f5593bc52273da7382c49eec58b0"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#af952f5593bc52273da7382c49eec58b0">showHints</a> (const <a class="el" href="../../db/d1d/structAestraUI_1_1NUIMouseEvent.html">NUIMouseEvent</a> &amp;event, std::initializer_list&lt; <a class="el" href="../../d6/d2e/structAestraUI_1_1NUIComponent_1_1Hint.html">Hint</a> &gt; hints)</td></tr>
+<tr class="memdesc:af952f5593bc52273da7382c49eec58b0 inherit pub_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">For a component that draws several controls itself: call it with every mouse event.  <br /></td></tr>
+<tr class="memitem:a8a8c321940297f7740504e84d7fa1fa4 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a8a8c321940297f7740504e84d7fa1fa4"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a8a8c321940297f7740504e84d7fa1fa4">showHints</a> (const <a class="el" href="../../db/d1d/structAestraUI_1_1NUIMouseEvent.html">NUIMouseEvent</a> &amp;event, const std::vector&lt; <a class="el" href="../../d6/d2e/structAestraUI_1_1NUIComponent_1_1Hint.html">Hint</a> &gt; &amp;hints)</td></tr>
+<tr class="memitem:acddd3931b146073a386e5aaa16982672 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_acddd3931b146073a386e5aaa16982672"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#acddd3931b146073a386e5aaa16982672">showHints</a> (const <a class="el" href="../../db/d1d/structAestraUI_1_1NUIMouseEvent.html">NUIMouseEvent</a> &amp;event, const <a class="el" href="../../d6/d2e/structAestraUI_1_1NUIComponent_1_1Hint.html">Hint</a> *hints, size_t count)</td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-inherited" class="groupheader"><a id="inherited" name="inherited"></a>
 Additional Inherited Members</h2></td></tr>
@@ -285,6 +306,10 @@ Additional Inherited Members</h2></td></tr>
 <tr class="memitem:a1f583fe21c1d8c1c4269668f2179d68a inherit pub_static_methods_classAestraUI_1_1NUIComponent" id="r_a1f583fe21c1d8c1c4269668f2179d68a"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a1f583fe21c1d8c1c4269668f2179d68a">hideRemoteTooltip</a> (const void *owner=nullptr)</td></tr>
 <tr class="memitem:a1ff31fa2ee1481d8446cd8dbed1ae22a inherit pub_static_methods_classAestraUI_1_1NUIComponent" id="r_a1ff31fa2ee1481d8446cd8dbed1ae22a"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a1ff31fa2ee1481d8446cd8dbed1ae22a">setPopupOpen</a> (const void *popup, bool open)</td></tr>
 <tr class="memdesc:a1ff31fa2ee1481d8446cd8dbed1ae22a inherit pub_static_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">A dropdown, menu or picker tells the tooltip system it is open (or closed).  <br /></td></tr>
+<tr class="memitem:a5a6e98e086c4c4c8dcea66f22e89e538 inherit pub_static_methods_classAestraUI_1_1NUIComponent" id="r_a5a6e98e086c4c4c8dcea66f22e89e538"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a5a6e98e086c4c4c8dcea66f22e89e538">setPopupOverlayOpen</a> (NUIComponent *popup, bool open)</td></tr>
+<tr class="memdesc:a5a6e98e086c4c4c8dcea66f22e89e538 inherit pub_static_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">Like setPopupOpen, plus register the component for the root popup overlay pass: its renderPopupOverlay runs after the whole tree and its popupOverlayBounds takes input priority while open.  <br /></td></tr>
+<tr class="memitem:a1bbaed2606271a3adb2cb5a53956b7c1 inherit pub_static_methods_classAestraUI_1_1NUIComponent" id="r_a1bbaed2606271a3adb2cb5a53956b7c1"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a1bbaed2606271a3adb2cb5a53956b7c1">setPopupOverlayPaintSuspended</a> (bool suspended)</td></tr>
+<tr class="memdesc:a1bbaed2606271a3adb2cb5a53956b7c1 inherit pub_static_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">Suspend/resume overlay painting (registration and input routing are unaffected).  <br /></td></tr>
 <tr class="memitem:a27d88f3457d0d2829a6926a54537e397 inherit pub_static_methods_classAestraUI_1_1NUIComponent" id="r_a27d88f3457d0d2829a6926a54537e397"><td class="memItemLeft" align="right" valign="top">static bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a27d88f3457d0d2829a6926a54537e397">isAnyPopupOpen</a> ()</td></tr>
 <tr class="memitem:ac48c836258df2124192f9587f13c136a inherit pub_static_methods_classAestraUI_1_1NUIComponent" id="r_ac48c836258df2124192f9587f13c136a"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#ac48c836258df2124192f9587f13c136a">renderGlobalTooltip</a> (<a class="el" href="../../db/d50/classNUIRenderer.html">NUIRenderer</a> &amp;renderer, const <a class="el" href="../../dc/dd9/structNUIRect.html">NUIRect</a> &amp;viewport={})</td></tr>
 <tr class="memitem:ab9c91dd10381dda1138303ef088c0237 inherit pub_static_methods_classAestraUI_1_1NUIComponent" id="r_ab9c91dd10381dda1138303ef088c0237"><td class="memItemLeft" align="right" valign="top">static <a class="el" href="../../dc/d46/structAestraUI_1_1NUIComponent_1_1TooltipParts.html">TooltipParts</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#ab9c91dd10381dda1138303ef088c0237">splitTooltipShortcut</a> (const std::string &amp;text)</td></tr>
@@ -313,13 +338,22 @@ Additional Inherited Members</h2></td></tr>
 <tr class="inherit_header pro_methods_classAestraUI_1_1NUIComponent"><td colspan="2" onclick="javascript:dynsection.toggleInherit('pro_methods_classAestraUI_1_1NUIComponent')"><span class="dynarrow"><span class="arrowhead closed"></span></span>Protected Member Functions inherited from <a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html">AestraUI::NUIComponent</a></td></tr>
 <tr class="memitem:a7d834e4ee301d988747826cb43c5d516 inherit pro_methods_classAestraUI_1_1NUIComponent" id="r_a7d834e4ee301d988747826cb43c5d516"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a7d834e4ee301d988747826cb43c5d516">keepAlwaysOnTopLast</a> ()</td></tr>
 <tr class="memitem:a072f590913f5820f1a345cac1e72ffbd inherit pro_methods_classAestraUI_1_1NUIComponent" id="r_a072f590913f5820f1a345cac1e72ffbd"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a072f590913f5820f1a345cac1e72ffbd">renderChildren</a> (<a class="el" href="../../db/d50/classNUIRenderer.html">NUIRenderer</a> &amp;renderer)</td></tr>
+<tr class="memitem:ae1f6acddfde0100887e41cc9b688e464 inherit pro_methods_classAestraUI_1_1NUIComponent" id="r_ae1f6acddfde0100887e41cc9b688e464"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#ae1f6acddfde0100887e41cc9b688e464">renderChildrenWithPopupOverlay</a> (<a class="el" href="../../db/d50/classNUIRenderer.html">NUIRenderer</a> &amp;renderer)</td></tr>
+<tr class="memdesc:ae1f6acddfde0100887e41cc9b688e464 inherit pro_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">Render the children, then run the popup overlay pass.  <br /></td></tr>
 <tr class="memitem:a0dbd9353a71142e2073f6f840b9a9eb4 inherit pro_methods_classAestraUI_1_1NUIComponent" id="r_a0dbd9353a71142e2073f6f840b9a9eb4"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a0dbd9353a71142e2073f6f840b9a9eb4">updateChildren</a> (double deltaTime)</td></tr>
 <tr class="memitem:a28e713b2d80fe90aae6daae79ce64b82 inherit pro_methods_classAestraUI_1_1NUIComponent" id="r_a28e713b2d80fe90aae6daae79ce64b82"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a28e713b2d80fe90aae6daae79ce64b82">containsPoint</a> (const <a class="el" href="../../d5/d6f/structNUIPoint.html">NUIPoint</a> &amp;point) const</td></tr>
 <tr class="memitem:abf059afa666d75cf18a368f713fea011 inherit pro_methods_classAestraUI_1_1NUIComponent" id="r_abf059afa666d75cf18a368f713fea011"><td class="memItemLeft" align="right" valign="top">std::shared_ptr&lt; NUIComponent &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#abf059afa666d75cf18a368f713fea011">findChildAt</a> (const <a class="el" href="../../d5/d6f/structNUIPoint.html">NUIPoint</a> &amp;point)</td></tr>
+<tr class="memitem:a3a51c8721f25f011bed154a12b2c451d inherit pro_methods_classAestraUI_1_1NUIComponent" id="r_a3a51c8721f25f011bed154a12b2c451d"><td class="memItemLeft" align="right" valign="top">virtual bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a3a51c8721f25f011bed154a12b2c451d">subtreeContains</a> (const void *candidate) const</td></tr>
+<tr class="memdesc:a3a51c8721f25f011bed154a12b2c451d inherit pro_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">True if <code class="param">candidate</code> is this component or any descendant (tooltip owners are raw pointers).  <br /></td></tr>
+<tr class="inherit_header pro_static_methods_classAestraUI_1_1NUIComponent"><td colspan="2" onclick="javascript:dynsection.toggleInherit('pro_static_methods_classAestraUI_1_1NUIComponent')"><span class="dynarrow"><span class="arrowhead closed"></span></span>Static Protected Member Functions inherited from <a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html">AestraUI::NUIComponent</a></td></tr>
+<tr class="memitem:ac2c83da533c2ef618fb995652127a80c inherit pro_static_methods_classAestraUI_1_1NUIComponent" id="r_ac2c83da533c2ef618fb995652127a80c"><td class="memItemLeft" align="right" valign="top">static bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#ac2c83da533c2ef618fb995652127a80c">popupOverlayPassActive</a> ()</td></tr>
+<tr class="memdesc:ac2c83da533c2ef618fb995652127a80c inherit pro_static_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">True while a root is rendering its tree with an overlay pass to follow: popup widgets must not draw their lists inline now.  <br /></td></tr>
+<tr class="memitem:a7d2d758ab4883cc2fe0bdce711c47e5d inherit pro_static_methods_classAestraUI_1_1NUIComponent" id="r_a7d2d758ab4883cc2fe0bdce711c47e5d"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a7d2d758ab4883cc2fe0bdce711c47e5d">renderOpenPopupOverlays</a> (<a class="el" href="../../db/d50/classNUIRenderer.html">NUIRenderer</a> &amp;renderer, const <a class="el" href="../../dc/dd9/structNUIRect.html">NUIRect</a> &amp;viewport)</td></tr>
+<tr class="memdesc:a7d2d758ab4883cc2fe0bdce711c47e5d inherit pro_static_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">Draw every registered open popup (registration order), clip cleared to the full window before each.  <br /></td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock">
-<p class="definition">Definition at line <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html#l01004">1004</a> of file <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html">NUIPianoRollWidgets.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html#l01057">1057</a> of file <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html">NUIPianoRollWidgets.h</a>.</p>
 </div><a name="doc-constructors" id="doc-constructors"></a><h2 id="header-doc-constructors" class="groupheader">Constructor &amp; Destructor Documentation</h2>
 <a id="af20d22bda322d6c28200debfaa759f0f" name="af20d22bda322d6c28200debfaa759f0f"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#af20d22bda322d6c28200debfaa759f0f">&#9670;&#160;</a></span>PianoRollView()</h2>
@@ -336,7 +370,7 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l00035">35</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l00036">36</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
 
 </div>
 </div>
@@ -360,7 +394,7 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l01234">1234</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l01279">1279</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
 
 </div>
 </div>
@@ -388,7 +422,7 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l01015">1015</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l01054">1054</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
 
 </div>
 </div>
@@ -407,7 +441,7 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l01187">1187</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l01232">1232</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
 
 </div>
 </div>
@@ -426,7 +460,44 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l00866">866</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l00905">905</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
+
+</div>
+</div>
+<a id="a9c849e0d3affd5cce1a2548b96b0882e" name="a9c849e0d3affd5cce1a2548b96b0882e"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a9c849e0d3affd5cce1a2548b96b0882e">&#9670;&#160;</a></span>deselectAllNotes()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool AestraUI::PianoRollView::deselectAllNotes </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Spec slice 4: clears the note selection when another surface takes the one selection. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l00820">820</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
+
+<p class="reference">References <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l00820">deselectAllNotes()</a>.</p>
+
+<p class="reference">Referenced by <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l00820">deselectAllNotes()</a>.</p>
+<div id="dynsection-2" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-2-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-2-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d1/dab/classAestraUI_1_1PianoRollView_a9c849e0d3affd5cce1a2548b96b0882e_cgraph.svg" width="190" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
+<div id="dynsection-3" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-3-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-3-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d1/dab/classAestraUI_1_1PianoRollView_a9c849e0d3affd5cce1a2548b96b0882e_icgraph.svg" width="190" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
 
 </div>
 </div>
@@ -448,21 +519,21 @@ Additional Inherited Members</h2></td></tr>
 <p>Hand the tool strip to a host that will place it in its title bar. </p>
 <p>The view keeps its pointer — every callback and state sync still goes through m_toolbar — but stops owning its position: the toolbar is removed as a child, so the host lays it out, renders it and clips it. The view's vertical stack then starts at the minimap instead of the toolbar, which is the whole point (spec 2 §6 follow-up, owner direction 2026-09-19). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l00405">405</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l00423">423</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l00405">detachToolbarForHost()</a>.</p>
+<p class="reference">References <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l00423">detachToolbarForHost()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l00405">detachToolbarForHost()</a>.</p>
-<div id="dynsection-2" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-2-summary" class="dynsummary" style="display:block;">
+<p class="reference">Referenced by <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l00423">detachToolbarForHost()</a>.</p>
+<div id="dynsection-4" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-4-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-2-content" class="dyncontent" style="display:none;">
+<div id="dynsection-4-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d1/dab/classAestraUI_1_1PianoRollView_a3927ed6f0f6bfbf941390e491d17cc4e_cgraph.svg" width="190" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
-<div id="dynsection-3" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-3-summary" class="dynsummary" style="display:block;">
+<div id="dynsection-5" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-5-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-3-content" class="dyncontent" style="display:none;">
+<div id="dynsection-5-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d1/dab/classAestraUI_1_1PianoRollView_a3927ed6f0f6bfbf941390e491d17cc4e_icgraph.svg" width="190" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
@@ -485,21 +556,21 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Scroll so the highest note sits just under the top (FD-63: done when a pattern opens). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l01218">1218</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l01263">1263</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l01218">frameNotesVertically()</a>.</p>
+<p class="reference">References <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l01263">frameNotesVertically()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l01218">frameNotesVertically()</a>.</p>
-<div id="dynsection-4" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-4-summary" class="dynsummary" style="display:block;">
+<p class="reference">Referenced by <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l01263">frameNotesVertically()</a>.</p>
+<div id="dynsection-6" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-6-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-4-content" class="dyncontent" style="display:none;">
+<div id="dynsection-6-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d1/dab/classAestraUI_1_1PianoRollView_a276d3a320f47f4baa17ce0a77d32f795_cgraph.svg" width="190" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
-<div id="dynsection-5" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-5-summary" class="dynsummary" style="display:block;">
+<div id="dynsection-7" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-7-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-5-content" class="dyncontent" style="display:none;">
+<div id="dynsection-7-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d1/dab/classAestraUI_1_1PianoRollView_a276d3a320f47f4baa17ce0a77d32f795_icgraph.svg" width="190" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
@@ -528,7 +599,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html#l01118">1118</a> of file <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html">NUIPianoRollWidgets.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html#l01179">1179</a> of file <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html">NUIPianoRollWidgets.h</a>.</p>
 
 </div>
 </div>
@@ -555,7 +626,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html#l01117">1117</a> of file <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html">NUIPianoRollWidgets.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html#l01178">1178</a> of file <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html">NUIPianoRollWidgets.h</a>.</p>
 
 </div>
 </div>
@@ -574,7 +645,7 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l01171">1171</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l01216">1216</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
 
 </div>
 </div>
@@ -596,21 +667,21 @@ Additional Inherited Members</h2></td></tr>
 <p>The grid's current bounds, in window coordinates. </p>
 <p>Exposed so tests can anchor on the grid's REAL geometry instead of restating the key-lane width and scrollbar gutter as literals — those are layout values that get retuned, and a test that copies them fails on the retune rather than on the behaviour it is guarding. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l00401">401</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l00419">419</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l00401">getGridBounds()</a>.</p>
+<p class="reference">References <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l00419">getGridBounds()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l00401">getGridBounds()</a>.</p>
-<div id="dynsection-6" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-6-summary" class="dynsummary" style="display:block;">
+<p class="reference">Referenced by <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l00419">getGridBounds()</a>.</p>
+<div id="dynsection-8" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-8-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-6-content" class="dyncontent" style="display:none;">
+<div id="dynsection-8-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d1/dab/classAestraUI_1_1PianoRollView_a8bd6a387da0ad6100eb932a3a4ff4bdd_cgraph.svg" width="190" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
-<div id="dynsection-7" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-7-summary" class="dynsummary" style="display:block;">
+<div id="dynsection-9" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-9-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-7-content" class="dyncontent" style="display:none;">
+<div id="dynsection-9-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d1/dab/classAestraUI_1_1PianoRollView_a8bd6a387da0ad6100eb932a3a4ff4bdd_icgraph.svg" width="190" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
@@ -639,7 +710,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html#l01035">1035</a> of file <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html">NUIPianoRollWidgets.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html#l01088">1088</a> of file <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html">NUIPianoRollWidgets.h</a>.</p>
 
 </div>
 </div>
@@ -660,21 +731,21 @@ Additional Inherited Members</h2></td></tr>
 
 <p>The overview minimap's window-absolute bounds (tests drive its viewport bar). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l00397">397</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l00415">415</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l00397">getMinimapBounds()</a>.</p>
+<p class="reference">References <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l00415">getMinimapBounds()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l00397">getMinimapBounds()</a>.</p>
-<div id="dynsection-8" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-8-summary" class="dynsummary" style="display:block;">
+<p class="reference">Referenced by <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l00415">getMinimapBounds()</a>.</p>
+<div id="dynsection-10" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-10-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-8-content" class="dyncontent" style="display:none;">
+<div id="dynsection-10-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d1/dab/classAestraUI_1_1PianoRollView_a3e0225727b54c293761b419d12d96eaf_cgraph.svg" width="190" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
-<div id="dynsection-9" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-9-summary" class="dynsummary" style="display:block;">
+<div id="dynsection-11" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-11-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-9-content" class="dyncontent" style="display:none;">
+<div id="dynsection-11-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d1/dab/classAestraUI_1_1PianoRollView_a3e0225727b54c293761b419d12d96eaf_icgraph.svg" width="190" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
@@ -703,7 +774,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html#l01108">1108</a> of file <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html">NUIPianoRollWidgets.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html#l01169">1169</a> of file <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html">NUIPianoRollWidgets.h</a>.</p>
 
 </div>
 </div>
@@ -722,7 +793,7 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l00902">902</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l00941">941</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
 
 </div>
 </div>
@@ -741,7 +812,7 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l00788">788</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l00816">816</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
 
 </div>
 </div>
@@ -768,7 +839,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html#l01061">1061</a> of file <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html">NUIPianoRollWidgets.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html#l01118">1118</a> of file <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html">NUIPianoRollWidgets.h</a>.</p>
 
 </div>
 </div>
@@ -795,7 +866,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html#l01109">1109</a> of file <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html">NUIPianoRollWidgets.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html#l01170">1170</a> of file <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html">NUIPianoRollWidgets.h</a>.</p>
 
 </div>
 </div>
@@ -814,7 +885,7 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l01019">1019</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l01058">1058</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
 
 </div>
 </div>
@@ -835,21 +906,21 @@ Additional Inherited Members</h2></td></tr>
 
 <p>The ruler's window-absolute bounds (tests draw loop zones on it). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l00393">393</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l00411">411</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l00393">getRulerBounds()</a>.</p>
+<p class="reference">References <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l00411">getRulerBounds()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l00393">getRulerBounds()</a>.</p>
-<div id="dynsection-10" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-10-summary" class="dynsummary" style="display:block;">
+<p class="reference">Referenced by <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l00411">getRulerBounds()</a>.</p>
+<div id="dynsection-12" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-12-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-10-content" class="dyncontent" style="display:none;">
+<div id="dynsection-12-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d1/dab/classAestraUI_1_1PianoRollView_ad776117e73484a85e46b16035bc34f89_cgraph.svg" width="190" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
-<div id="dynsection-11" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-11-summary" class="dynsummary" style="display:block;">
+<div id="dynsection-13" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-13-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-11-content" class="dyncontent" style="display:none;">
+<div id="dynsection-13-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d1/dab/classAestraUI_1_1PianoRollView_ad776117e73484a85e46b16035bc34f89_icgraph.svg" width="190" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
@@ -870,7 +941,7 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l01023">1023</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l01062">1062</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
 
 </div>
 </div>
@@ -899,7 +970,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Scrollable domain end in beats (16-bar empty floor, dynamic with content — Track Manager parity). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html#l01128">1128</a> of file <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html">NUIPianoRollWidgets.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html#l01189">1189</a> of file <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html">NUIPianoRollWidgets.h</a>.</p>
 
 </div>
 </div>
@@ -918,7 +989,7 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l00986">986</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l01025">1025</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
 
 </div>
 </div>
@@ -937,7 +1008,7 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l01027">1027</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l01066">1066</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
 
 </div>
 </div>
@@ -956,7 +1027,7 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l01252">1252</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l01297">1297</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
 
 </div>
 </div>
@@ -975,7 +1046,7 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l01248">1248</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l01293">1293</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
 
 </div>
 </div>
@@ -1004,7 +1075,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>True while the note layer commits a continuation of the previous edit. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html#l01055">1055</a> of file <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html">NUIPianoRollWidgets.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html#l01112">1112</a> of file <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html">NUIPianoRollWidgets.h</a>.</p>
 
 </div>
 </div>
@@ -1025,23 +1096,53 @@ Additional Inherited Members</h2></td></tr>
 
 <p>True while <code class="param">pitch's</code> key shows a note under the playhead. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l01135">1135</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l01179">1179</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l01135">isKeyPlaying()</a>.</p>
+<p class="reference">References <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l01179">isKeyPlaying()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l01135">isKeyPlaying()</a>.</p>
-<div id="dynsection-12" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-12-summary" class="dynsummary" style="display:block;">
+<p class="reference">Referenced by <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l01179">isKeyPlaying()</a>.</p>
+<div id="dynsection-14" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-14-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-12-content" class="dyncontent" style="display:none;">
+<div id="dynsection-14-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d1/dab/classAestraUI_1_1PianoRollView_ad10aaef3735f594a50d7407e64ea98e3_cgraph.svg" width="190" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
-<div id="dynsection-13" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-13-summary" class="dynsummary" style="display:block;">
+<div id="dynsection-15" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-15-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-13-content" class="dyncontent" style="display:none;">
+<div id="dynsection-15-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d1/dab/classAestraUI_1_1PianoRollView_ad10aaef3735f594a50d7407e64ea98e3_icgraph.svg" width="190" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
+
+</div>
+</div>
+<a id="ac60523ba109e4cd50c4667f68902b514" name="ac60523ba109e4cd50c4667f68902b514"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ac60523ba109e4cd50c4667f68902b514">&#9670;&#160;</a></span>isLoopZoneHighlighted()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool AestraUI::PianoRollView::isLoopZoneHighlighted </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Whether the zone is also a highlight (stripes on the grid). </p>
+<p>The first Esc takes the stripes; the loop stays. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html#l01090">1090</a> of file <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html">NUIPianoRollWidgets.h</a>.</p>
 
 </div>
 </div>
@@ -1060,7 +1161,7 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l00987">987</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l01026">1026</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
 
 </div>
 </div>
@@ -1079,7 +1180,7 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l00888">888</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l00927">927</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
 
 </div>
 </div>
@@ -1108,7 +1209,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Reimplemented from <a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html">AestraUI::NUIComponent</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l00711">711</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l00726">726</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
 
 </div>
 </div>
@@ -1137,7 +1238,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Reimplemented from <a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html">AestraUI::NUIComponent</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l00589">589</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l00609">609</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
 
 </div>
 </div>
@@ -1166,7 +1267,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Reimplemented from <a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html">AestraUI::NUIComponent</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l00182">182</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l00198">198</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
 
 </div>
 </div>
@@ -1199,7 +1300,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Reimplemented from <a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html">AestraUI::NUIComponent</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l00351">351</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l00369">369</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
 
 </div>
 </div>
@@ -1228,7 +1329,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Reimplemented from <a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html">AestraUI::NUIComponent</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l00356">356</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l00374">374</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
 
 </div>
 </div>
@@ -1247,7 +1348,7 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l00868">868</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l00907">907</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
 
 </div>
 </div>
@@ -1266,7 +1367,7 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l00989">989</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l01028">1028</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
 
 </div>
 </div>
@@ -1285,7 +1386,7 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l00818">818</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l00848">848</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
 
 </div>
 </div>
@@ -1306,21 +1407,21 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Forward follow-playhead state/toggle to the toolbar. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l01165">1165</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l01210">1210</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l01165">setFollowPlayhead()</a>.</p>
+<p class="reference">References <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l01210">setFollowPlayhead()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l01165">setFollowPlayhead()</a>.</p>
-<div id="dynsection-14" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-14-summary" class="dynsummary" style="display:block;">
+<p class="reference">Referenced by <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l01210">setFollowPlayhead()</a>.</p>
+<div id="dynsection-16" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-16-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-14-content" class="dyncontent" style="display:none;">
+<div id="dynsection-16-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d1/dab/classAestraUI_1_1PianoRollView_a164c0431f4bc989253466326cf0f10d8_cgraph.svg" width="190" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
-<div id="dynsection-15" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-15-summary" class="dynsummary" style="display:block;">
+<div id="dynsection-17" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-17-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-15-content" class="dyncontent" style="display:none;">
+<div id="dynsection-17-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d1/dab/classAestraUI_1_1PianoRollView_a164c0431f4bc989253466326cf0f10d8_icgraph.svg" width="190" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
@@ -1341,7 +1442,7 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l00778">778</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l00806">806</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
 
 </div>
 </div>
@@ -1366,21 +1467,21 @@ Additional Inherited Members</h2></td></tr>
 
 <p>What the harmony service found in this pattern: chords for the ruler and the grid, and the key. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l00849">849</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l00879">879</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l00849">setHarmony()</a>.</p>
+<p class="reference">References <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l00879">setHarmony()</a>, and <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l00889">syncChordReadout()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l00849">setHarmony()</a>.</p>
-<div id="dynsection-16" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-16-summary" class="dynsummary" style="display:block;">
+<p class="reference">Referenced by <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l00879">setHarmony()</a>.</p>
+<div id="dynsection-18" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-18-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-16-content" class="dyncontent" style="display:none;">
-<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d1/dab/classAestraUI_1_1PianoRollView_a67ece6460f7c0ae9960dfc55bc6d61d1_cgraph.svg" width="190" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+<div id="dynsection-18-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d1/dab/classAestraUI_1_1PianoRollView_a67ece6460f7c0ae9960dfc55bc6d61d1_cgraph.svg" width="416" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
-<div id="dynsection-17" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-17-summary" class="dynsummary" style="display:block;">
+<div id="dynsection-19" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-19-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-17-content" class="dyncontent" style="display:none;">
+<div id="dynsection-19-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d1/dab/classAestraUI_1_1PianoRollView_a67ece6460f7c0ae9960dfc55bc6d61d1_icgraph.svg" width="190" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
@@ -1403,21 +1504,21 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Set callback to check transport playback state (suppress preview when playing). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l00801">801</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l00831">831</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l00801">setIsPlayingCallback()</a>.</p>
+<p class="reference">References <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l00831">setIsPlayingCallback()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l00801">setIsPlayingCallback()</a>.</p>
-<div id="dynsection-18" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-18-summary" class="dynsummary" style="display:block;">
+<p class="reference">Referenced by <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l00831">setIsPlayingCallback()</a>.</p>
+<div id="dynsection-20" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-20-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-18-content" class="dyncontent" style="display:none;">
+<div id="dynsection-20-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d1/dab/classAestraUI_1_1PianoRollView_af8f05f200d6eb16639aa3a8e531cc906_cgraph.svg" width="190" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
-<div id="dynsection-19" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-19-summary" class="dynsummary" style="display:block;">
+<div id="dynsection-21" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-21-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-19-content" class="dyncontent" style="display:none;">
+<div id="dynsection-21-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d1/dab/classAestraUI_1_1PianoRollView_af8f05f200d6eb16639aa3a8e531cc906_icgraph.svg" width="190" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
@@ -1438,7 +1539,7 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l01212">1212</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l01257">1257</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
 
 </div>
 </div>
@@ -1460,21 +1561,21 @@ Additional Inherited Members</h2></td></tr>
 <p>The ruler loop zone (SPEC 3 §5.2): pattern playback loops only [start, end). </p>
 <p>Drawn on the ruler and across the grid. Made by a right-drag (or Ctrl+left-drag) on the ruler; cleared by Esc or a Select-tool click on empty grid, like the timeline's zone. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l00751">751</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l00774">774</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l00751">setLoopZone()</a>.</p>
+<p class="reference">References <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l00774">setLoopZone()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l00751">setLoopZone()</a>.</p>
-<div id="dynsection-20" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-20-summary" class="dynsummary" style="display:block;">
+<p class="reference">Referenced by <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l00774">setLoopZone()</a>.</p>
+<div id="dynsection-22" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-22-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-20-content" class="dyncontent" style="display:none;">
+<div id="dynsection-22-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d1/dab/classAestraUI_1_1PianoRollView_aa82b1622dd4caa9d76b44e7a9c81663e_cgraph.svg" width="190" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
-<div id="dynsection-21" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-21-summary" class="dynsummary" style="display:block;">
+<div id="dynsection-23" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-23-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-21-content" class="dyncontent" style="display:none;">
+<div id="dynsection-23-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d1/dab/classAestraUI_1_1PianoRollView_aa82b1622dd4caa9d76b44e7a9c81663e_icgraph.svg" width="190" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
@@ -1501,21 +1602,21 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Muse's next-bar ideas (FD-63 Quiet): a dot on the ruler; Tab previews, Tab keeps, ⇧Tab next, Esc drops. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l00857">857</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l00896">896</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l00857">setMuseIdeas()</a>.</p>
+<p class="reference">References <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l00896">setMuseIdeas()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l00857">setMuseIdeas()</a>.</p>
-<div id="dynsection-22" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-22-summary" class="dynsummary" style="display:block;">
+<p class="reference">Referenced by <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l00896">setMuseIdeas()</a>.</p>
+<div id="dynsection-24" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-24-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-22-content" class="dyncontent" style="display:none;">
+<div id="dynsection-24-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d1/dab/classAestraUI_1_1PianoRollView_af9a941e663924a55468bfbefec37373a_cgraph.svg" width="190" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
-<div id="dynsection-23" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-23-summary" class="dynsummary" style="display:block;">
+<div id="dynsection-25" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-25-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-23-content" class="dyncontent" style="display:none;">
+<div id="dynsection-25-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d1/dab/classAestraUI_1_1PianoRollView_af9a941e663924a55468bfbefec37373a_icgraph.svg" width="190" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
@@ -1536,7 +1637,7 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l00896">896</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l00935">935</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
 
 </div>
 </div>
@@ -1557,21 +1658,21 @@ Additional Inherited Members</h2></td></tr>
 
 <p>The editing unit's colour: its notes are drawn flat in it (FD-48). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l00782">782</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l00810">810</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l00782">setNoteColor()</a>.</p>
+<p class="reference">References <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l00810">setNoteColor()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l00782">setNoteColor()</a>.</p>
-<div id="dynsection-24" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-24-summary" class="dynsummary" style="display:block;">
+<p class="reference">Referenced by <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l00810">setNoteColor()</a>.</p>
+<div id="dynsection-26" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-26-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-24-content" class="dyncontent" style="display:none;">
+<div id="dynsection-26-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d1/dab/classAestraUI_1_1PianoRollView_a07bc690bb6d52145017ac3d81769c6d4_cgraph.svg" width="190" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
-<div id="dynsection-25" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-25-summary" class="dynsummary" style="display:block;">
+<div id="dynsection-27" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-27-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-25-content" class="dyncontent" style="display:none;">
+<div id="dynsection-27-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d1/dab/classAestraUI_1_1PianoRollView_a07bc690bb6d52145017ac3d81769c6d4_icgraph.svg" width="190" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
@@ -1592,7 +1693,7 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l00769">769</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l00797">797</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
 
 </div>
 </div>
@@ -1611,7 +1712,7 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l01153">1153</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l01198">1198</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
 
 </div>
 </div>
@@ -1632,21 +1733,21 @@ Additional Inherited Members</h2></td></tr>
 
 <p>One-shot "center on playhead" (no continuous following). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l01181">1181</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l01226">1226</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l01181">setOnCenterOnPlayhead()</a>.</p>
+<p class="reference">References <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l01226">setOnCenterOnPlayhead()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l01181">setOnCenterOnPlayhead()</a>.</p>
-<div id="dynsection-26" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-26-summary" class="dynsummary" style="display:block;">
+<p class="reference">Referenced by <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l01226">setOnCenterOnPlayhead()</a>.</p>
+<div id="dynsection-28" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-28-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-26-content" class="dyncontent" style="display:none;">
+<div id="dynsection-28-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d1/dab/classAestraUI_1_1PianoRollView_a694ce7f508fe92926367243cb6a954d1_cgraph.svg" width="199" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
-<div id="dynsection-27" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-27-summary" class="dynsummary" style="display:block;">
+<div id="dynsection-29" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-29-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-27-content" class="dyncontent" style="display:none;">
+<div id="dynsection-29-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d1/dab/classAestraUI_1_1PianoRollView_a694ce7f508fe92926367243cb6a954d1_icgraph.svg" width="199" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
@@ -1667,7 +1768,34 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l01175">1175</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l01220">1220</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
+
+</div>
+</div>
+<a id="a37544061def89fdbae031a9844059b36" name="a37544061def89fdbae031a9844059b36"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a37544061def89fdbae031a9844059b36">&#9670;&#160;</a></span>setOnGhostNoteOpened()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void AestraUI::PianoRollView::setOnGhostNoteOpened </td>
+          <td>(</td>
+          <td class="paramtype">std::function&lt; void(uint64_t patternId, uint64_t unitId)&gt;</td>          <td class="paramname"><span class="paramname"><em>cb</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html#l01139">1139</a> of file <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html">NUIPianoRollWidgets.h</a>.</p>
 
 </div>
 </div>
@@ -1686,7 +1814,7 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l01031">1031</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l01070">1070</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
 
 </div>
 </div>
@@ -1715,7 +1843,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>The user made or cleared the zone (not called for setLoopZone). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html#l01037">1037</a> of file <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html">NUIPianoRollWidgets.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html#l01092">1092</a> of file <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html">NUIPianoRollWidgets.h</a>.</p>
 
 </div>
 </div>
@@ -1742,7 +1870,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html#l01114">1114</a> of file <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html">NUIPianoRollWidgets.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html#l01175">1175</a> of file <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html">NUIPianoRollWidgets.h</a>.</p>
 
 </div>
 </div>
@@ -1761,7 +1889,7 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l00792">792</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l00822">822</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
 
 </div>
 </div>
@@ -1780,7 +1908,7 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l01159">1159</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l01204">1204</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
 
 </div>
 </div>
@@ -1799,7 +1927,7 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l01208">1208</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l01253">1253</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
 
 </div>
 </div>
@@ -1820,21 +1948,21 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Forward preview note callback to key lane. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l00805">805</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l00835">835</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l00805">setOnPreviewNote()</a>.</p>
+<p class="reference">References <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l00835">setOnPreviewNote()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l00805">setOnPreviewNote()</a>.</p>
-<div id="dynsection-28" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-28-summary" class="dynsummary" style="display:block;">
+<p class="reference">Referenced by <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l00835">setOnPreviewNote()</a>.</p>
+<div id="dynsection-30" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-30-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-28-content" class="dyncontent" style="display:none;">
+<div id="dynsection-30-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d1/dab/classAestraUI_1_1PianoRollView_a248bfd66a17b655ada0f3f6a19f29be0_cgraph.svg" width="190" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
-<div id="dynsection-29" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-29-summary" class="dynsummary" style="display:block;">
+<div id="dynsection-31" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-31-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-29-content" class="dyncontent" style="display:none;">
+<div id="dynsection-31-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d1/dab/classAestraUI_1_1PianoRollView_a248bfd66a17b655ada0f3f6a19f29be0_icgraph.svg" width="190" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
@@ -1855,7 +1983,34 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l01202">1202</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l01247">1247</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
+
+</div>
+</div>
+<a id="aff1c888fcd01bbd93e367c838fb0cb04" name="aff1c888fcd01bbd93e367c838fb0cb04"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aff1c888fcd01bbd93e367c838fb0cb04">&#9670;&#160;</a></span>setPansNotesTogether()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void AestraUI::PianoRollView::setPansNotesTogether </td>
+          <td>(</td>
+          <td class="paramtype">std::function&lt; bool()&gt;</td>          <td class="paramname"><span class="paramname"><em>ask</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html#l01136">1136</a> of file <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html">NUIPianoRollWidgets.h</a>.</p>
 
 </div>
 </div>
@@ -1878,7 +2033,7 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l01044">1044</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l01083">1083</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
 
 </div>
 </div>
@@ -1897,7 +2052,7 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l01056">1056</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l01095">1095</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
 
 </div>
 </div>
@@ -1916,7 +2071,7 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l01040">1040</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l01079">1079</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
 
 </div>
 </div>
@@ -1935,7 +2090,7 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l00822">822</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l00852">852</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
 
 </div>
 </div>
@@ -1956,21 +2111,21 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Set platform bridge for cursor style changes (forwarded to note layer). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l01035">1035</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l01074">1074</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l01035">setPlatformBridge()</a>.</p>
+<p class="reference">References <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l01074">setPlatformBridge()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l01035">setPlatformBridge()</a>.</p>
-<div id="dynsection-30" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-30-summary" class="dynsummary" style="display:block;">
+<p class="reference">Referenced by <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l01074">setPlatformBridge()</a>.</p>
+<div id="dynsection-32" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-32-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-30-content" class="dyncontent" style="display:none;">
+<div id="dynsection-32-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d1/dab/classAestraUI_1_1PianoRollView_a066f26b9849501935461839b5a9c3156_cgraph.svg" width="190" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
-<div id="dynsection-31" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-31-summary" class="dynsummary" style="display:block;">
+<div id="dynsection-33" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-33-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-31-content" class="dyncontent" style="display:none;">
+<div id="dynsection-33-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d1/dab/classAestraUI_1_1PianoRollView_a066f26b9849501935461839b5a9c3156_icgraph.svg" width="190" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
@@ -2002,7 +2157,7 @@ Additional Inherited Members</h2></td></tr>
 <p>Whether this editor's pattern is the one playing (the panel decides, per frame). </p>
 <p>While true, setPlayheadBeat() lights the keys of the notes under the playhead; while false every key eases back to rest. Set it before setPlayheadBeat() each frame. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html#l01068">1068</a> of file <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html">NUIPianoRollWidgets.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html#l01125">1125</a> of file <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html">NUIPianoRollWidgets.h</a>.</p>
 
 </div>
 </div>
@@ -2025,7 +2180,7 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l01115">1115</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l01158">1158</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
 
 </div>
 </div>
@@ -2048,7 +2203,7 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l01005">1005</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l01044">1044</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
 
 </div>
 </div>
@@ -2069,21 +2224,21 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Hand the snap back to the zoom (FD-66 Smart Snap, the default). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l00983">983</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l01022">1022</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l00983">setSmartSnap()</a>.</p>
+<p class="reference">References <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l01022">setSmartSnap()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l00983">setSmartSnap()</a>.</p>
-<div id="dynsection-32" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-32-summary" class="dynsummary" style="display:block;">
+<p class="reference">Referenced by <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l01022">setSmartSnap()</a>.</p>
+<div id="dynsection-34" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-34-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-32-content" class="dyncontent" style="display:none;">
+<div id="dynsection-34-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d1/dab/classAestraUI_1_1PianoRollView_aefb9b72500bb8564f10c1ccf4ac7c077_cgraph.svg" width="190" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
-<div id="dynsection-33" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-33-summary" class="dynsummary" style="display:block;">
+<div id="dynsection-35" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-35-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-33-content" class="dyncontent" style="display:none;">
+<div id="dynsection-35-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d1/dab/classAestraUI_1_1PianoRollView_aefb9b72500bb8564f10c1ccf4ac7c077_icgraph.svg" width="190" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
@@ -2106,21 +2261,21 @@ Additional Inherited Members</h2></td></tr>
 
 <p>A fixed snap, as if picked from the menu (Smart Snap steps aside); see FD-66. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l00980">980</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l01019">1019</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l00980">setSnap()</a>.</p>
+<p class="reference">References <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l01019">setSnap()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l00980">setSnap()</a>.</p>
-<div id="dynsection-34" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-34-summary" class="dynsummary" style="display:block;">
+<p class="reference">Referenced by <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l01019">setSnap()</a>.</p>
+<div id="dynsection-36" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-36-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-34-content" class="dyncontent" style="display:none;">
+<div id="dynsection-36-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d1/dab/classAestraUI_1_1PianoRollView_ad51b7700f2c91f1724147d4a1f021251_cgraph.svg" width="190" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
-<div id="dynsection-35" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-35-summary" class="dynsummary" style="display:block;">
+<div id="dynsection-37" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-37-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-35-content" class="dyncontent" style="display:none;">
+<div id="dynsection-37-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d1/dab/classAestraUI_1_1PianoRollView_ad51b7700f2c91f1724147d4a1f021251_icgraph.svg" width="190" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
@@ -2141,7 +2296,7 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l01010">1010</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l01049">1049</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
 
 </div>
 </div>
@@ -2160,7 +2315,7 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l01001">1001</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l01040">1040</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
 
 </div>
 </div>
@@ -2179,7 +2334,7 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l01137">1137</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l01181">1181</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
 
 </div>
 </div>
@@ -2202,7 +2357,7 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l01050">1050</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l01089">1089</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
 
 </div>
 </div>
@@ -2225,7 +2380,71 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l01259">1259</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l01304">1304</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
+
+</div>
+</div>
+<a id="ab6e7dfd6ea4379818b93cbffdf509d54" name="ab6e7dfd6ea4379818b93cbffdf509d54"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ab6e7dfd6ea4379818b93cbffdf509d54">&#9670;&#160;</a></span>showsOtherPatterns()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool AestraUI::PianoRollView::showsOtherPatterns </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html#l01142">1142</a> of file <a class="el" href="../../d1/dae/NUIPianoRollWidgets_8h_source.html">NUIPianoRollWidgets.h</a>.</p>
+
+</div>
+</div>
+<a id="ad58a579999f63fb10df1353a72655f3a" name="ad58a579999f63fb10df1353a72655f3a"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ad58a579999f63fb10df1353a72655f3a">&#9670;&#160;</a></span>syncChordReadout()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">void AestraUI::PianoRollView::syncChordReadout </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>the header's chord follows the playhead </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l00889">889</a> of file <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html">PianoRollView.cpp</a>.</p>
+
+<p class="reference">References <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l00889">syncChordReadout()</a>.</p>
+
+<p class="reference">Referenced by <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l00879">setHarmony()</a>, and <a class="el" href="../../d9/d6b/PianoRollView_8cpp_source.html#l00889">syncChordReadout()</a>.</p>
+<div id="dynsection-38" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-38-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-38-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d1/dab/classAestraUI_1_1PianoRollView_ad58a579999f63fb10df1353a72655f3a_cgraph.svg" width="190" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
+<div id="dynsection-39" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-39-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-39-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d1/dab/classAestraUI_1_1PianoRollView_ad58a579999f63fb10df1353a72655f3a_icgraph.svg" width="416" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
 
 </div>
 </div>

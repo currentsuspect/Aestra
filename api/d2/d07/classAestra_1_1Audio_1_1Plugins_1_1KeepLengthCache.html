@@ -133,8 +133,8 @@ KeepLengthCache &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>oper
 <tr class="memdesc:a1ce29a836a8ac483c961c996a12d27a6"><td class="mdescLeft">&#160;</td><td class="mdescRight">The rendered buffer for <code class="param">semitones</code>, or null if not ready (or 0 / out of range).  <br /></td></tr>
 <tr class="memitem:a5975950402f1ff300a36e78c22ed27c3" id="r_a5975950402f1ff300a36e78c22ed27c3"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a5975950402f1ff300a36e78c22ed27c3">request</a> (int semitones) noexcept</td></tr>
 <tr class="memdesc:a5975950402f1ff300a36e78c22ed27c3"><td class="mdescLeft">&#160;</td><td class="mdescRight">Ask the render service for <code class="param">semitones</code> if nobody has yet. Never blocks.  <br /></td></tr>
-<tr class="memitem:afd87a09b50dd484f601b9270d5358953" id="r_afd87a09b50dd484f601b9270d5358953"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#afd87a09b50dd484f601b9270d5358953">renderOnePending</a> ()</td></tr>
-<tr class="memdesc:afd87a09b50dd484f601b9270d5358953"><td class="mdescLeft">&#160;</td><td class="mdescRight">Render one pending offset if there is one. Returns false when nothing was pending.  <br /></td></tr>
+<tr class="memitem:ac2a237c085cae168b692b49ecdb0e8d3" id="r_ac2a237c085cae168b692b49ecdb0e8d3"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ac2a237c085cae168b692b49ecdb0e8d3">renderOnePending</a> (const std::atomic&lt; bool &gt; *stop=nullptr)</td></tr>
+<tr class="memdesc:ac2a237c085cae168b692b49ecdb0e8d3"><td class="mdescLeft">&#160;</td><td class="mdescRight">Render one pending offset if there is one. Returns false when nothing was pending.  <br /></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pub-static-attribs" class="groupheader"><a id="pub-static-attribs" name="pub-static-attribs"></a>
 Static Public Attributes</h2></td></tr>
@@ -170,7 +170,7 @@ Static Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d2/d29/KeepLengthCache_8cpp_source.html#l00101">101</a> of file <a class="el" href="../../d2/d29/KeepLengthCache_8cpp_source.html">KeepLengthCache.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d2/d29/KeepLengthCache_8cpp_source.html#l00097">97</a> of file <a class="el" href="../../d2/d29/KeepLengthCache_8cpp_source.html">KeepLengthCache.cpp</a>.</p>
 
 </div>
 </div>
@@ -221,11 +221,11 @@ Static Public Attributes</h2></td></tr>
 
 <p>Queue renders for these semitone offsets (0 and out-of-range offsets are ignored). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d2/d29/KeepLengthCache_8cpp_source.html#l00132">132</a> of file <a class="el" href="../../d2/d29/KeepLengthCache_8cpp_source.html">KeepLengthCache.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d2/d29/KeepLengthCache_8cpp_source.html#l00128">128</a> of file <a class="el" href="../../d2/d29/KeepLengthCache_8cpp_source.html">KeepLengthCache.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d2/d29/KeepLengthCache_8cpp_source.html#l00165">request()</a>.</p>
+<p class="reference">References <a class="el" href="../../d2/d29/KeepLengthCache_8cpp_source.html#l00161">request()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d2/d29/KeepLengthCache_8cpp_source.html#l00140">waitUntilSettled()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../d2/d29/KeepLengthCache_8cpp_source.html#l00136">waitUntilSettled()</a>.</p>
 <div id="dynsection-2" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-2-summary" class="dynsummary" style="display:block;">
 </div>
@@ -241,8 +241,8 @@ Static Public Attributes</h2></td></tr>
 
 </div>
 </div>
-<a id="afd87a09b50dd484f601b9270d5358953" name="afd87a09b50dd484f601b9270d5358953"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#afd87a09b50dd484f601b9270d5358953">&#9670;&#160;</a></span>renderOnePending()</h2>
+<a id="ac2a237c085cae168b692b49ecdb0e8d3" name="ac2a237c085cae168b692b49ecdb0e8d3"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ac2a237c085cae168b692b49ecdb0e8d3">&#9670;&#160;</a></span>renderOnePending()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -250,7 +250,7 @@ Static Public Attributes</h2></td></tr>
         <tr>
           <td class="memname">bool Aestra::Audio::Plugins::KeepLengthCache::renderOnePending </td>
           <td>(</td>
-          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td class="paramtype">const std::atomic&lt; bool &gt; *</td>          <td class="paramname"><span class="paramname"><em>stop</em></span><span class="paramdefsep"> = </span><span class="paramdefval">nullptr</span></td><td>)</td>
           <td></td>
         </tr>
       </table>
@@ -258,7 +258,7 @@ Static Public Attributes</h2></td></tr>
 
 <p>Render one pending offset if there is one. Returns false when nothing was pending. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d2/d29/KeepLengthCache_8cpp_source.html#l00171">171</a> of file <a class="el" href="../../d2/d29/KeepLengthCache_8cpp_source.html">KeepLengthCache.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d2/d29/KeepLengthCache_8cpp_source.html#l00167">167</a> of file <a class="el" href="../../d2/d29/KeepLengthCache_8cpp_source.html">KeepLengthCache.cpp</a>.</p>
 
 </div>
 </div>
@@ -287,9 +287,9 @@ Static Public Attributes</h2></td></tr>
 
 <p>Ask the render service for <code class="param">semitones</code> if nobody has yet. Never blocks. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d2/d29/KeepLengthCache_8cpp_source.html#l00165">165</a> of file <a class="el" href="../../d2/d29/KeepLengthCache_8cpp_source.html">KeepLengthCache.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d2/d29/KeepLengthCache_8cpp_source.html#l00161">161</a> of file <a class="el" href="../../d2/d29/KeepLengthCache_8cpp_source.html">KeepLengthCache.cpp</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d2/d29/KeepLengthCache_8cpp_source.html#l00132">prewarm()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../d2/d29/KeepLengthCache_8cpp_source.html#l00128">prewarm()</a>.</p>
 <div id="dynsection-4" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
 <div id="dynsection-4-summary" class="dynsummary" style="display:block;">
 </div>
@@ -320,7 +320,7 @@ Static Public Attributes</h2></td></tr>
 
 <p>Replace the source (interleaved stereo at <code class="param">sourceRate</code>). Invalidates every rendered buffer. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d2/d29/KeepLengthCache_8cpp_source.html#l00119">119</a> of file <a class="el" href="../../d2/d29/KeepLengthCache_8cpp_source.html">KeepLengthCache.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d2/d29/KeepLengthCache_8cpp_source.html#l00115">115</a> of file <a class="el" href="../../d2/d29/KeepLengthCache_8cpp_source.html">KeepLengthCache.cpp</a>.</p>
 
 </div>
 </div>
@@ -349,7 +349,7 @@ Static Public Attributes</h2></td></tr>
 
 <p>The rendered buffer for <code class="param">semitones</code>, or null if not ready (or 0 / out of range). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d2/d29/KeepLengthCache_8cpp_source.html#l00153">153</a> of file <a class="el" href="../../d2/d29/KeepLengthCache_8cpp_source.html">KeepLengthCache.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d2/d29/KeepLengthCache_8cpp_source.html#l00149">149</a> of file <a class="el" href="../../d2/d29/KeepLengthCache_8cpp_source.html">KeepLengthCache.cpp</a>.</p>
 
 </div>
 </div>
@@ -374,9 +374,9 @@ Static Public Attributes</h2></td></tr>
 
 <p>Wait until every listed offset is ready or unsupported. False on timeout. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d2/d29/KeepLengthCache_8cpp_source.html#l00140">140</a> of file <a class="el" href="../../d2/d29/KeepLengthCache_8cpp_source.html">KeepLengthCache.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d2/d29/KeepLengthCache_8cpp_source.html#l00136">136</a> of file <a class="el" href="../../d2/d29/KeepLengthCache_8cpp_source.html">KeepLengthCache.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d2/d29/KeepLengthCache_8cpp_source.html#l00132">prewarm()</a>.</p>
+<p class="reference">References <a class="el" href="../../d2/d29/KeepLengthCache_8cpp_source.html#l00128">prewarm()</a>.</p>
 <div id="dynsection-5" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-5-summary" class="dynsummary" style="display:block;">
 </div>

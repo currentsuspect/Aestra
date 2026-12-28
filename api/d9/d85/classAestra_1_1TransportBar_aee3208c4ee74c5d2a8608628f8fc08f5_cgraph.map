@@ -1,0 +1,7 @@
+<map id="Aestra::TransportBar::handleShortcutKey" name="Aestra::TransportBar::handleShortcutKey">
+<area shape="rect" id="Node000001" title="The transport&#39;s own keys: R is Record. Plain only, and never on a key repeat." alt="" coords="5,29,159,74"/>
+<area shape="poly" id="edge1_Node000001_Node000001" title=" " alt="" coords="43,28,42,19,49,10,62,5,82,3,103,5,118,13,113,14,102,10,82,8,63,10,52,15,47,21,48,29"/>
+<area shape="rect" id="Node000002" href="$d9/d85/classAestra_1_1TransportBar.html#a4c424c2f4830964c0f91a0b2e494c5f1" title="Press the Record button as a click would: arm or disarm, and tell the owner. False when it cannot be ..." alt="" coords="207,29,360,74"/>
+<area shape="poly" id="edge2_Node000001_Node000002" title=" " alt="" coords="159,49,194,51,189,52,159,54"/>
+<area shape="poly" id="edge3_Node000002_Node000002" title=" " alt="" coords="245,27,243,19,250,10,263,5,283,3,305,5,319,14,314,13,303,10,283,8,265,10,253,15,249,21,249,30"/>
+</map>

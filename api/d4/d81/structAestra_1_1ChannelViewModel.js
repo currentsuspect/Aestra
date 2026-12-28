@@ -1,6 +1,6 @@
 var structAestra_1_1ChannelViewModel =
 [
-    [ "InsertViewModel", "dd/d28/structAestra_1_1ChannelViewModel_1_1InsertViewModel.html", null ],
+    [ "InsertViewModel", "dd/d28/structAestra_1_1ChannelViewModel_1_1InsertViewModel.html", "dd/d28/structAestra_1_1ChannelViewModel_1_1InsertViewModel" ],
     [ "SendViewModel", "dd/d45/structAestra_1_1ChannelViewModel_1_1SendViewModel.html", null ],
     [ "Role", "d4/d81/structAestra_1_1ChannelViewModel.html#a5e51ae343e804603bebac2e5bcbab13d", null ],
     [ "resetMeters", "d4/d81/structAestra_1_1ChannelViewModel.html#ac4b6f64c764981714a8b268c86495e13", null ],
@@ -37,6 +37,7 @@ var structAestra_1_1ChannelViewModel =
     [ "peakHoldTimerR", "d4/d81/structAestra_1_1ChannelViewModel.html#ac1b73464b0da0357339aeaaeb197eeb7", null ],
     [ "peakSinceResetDb", "d4/d81/structAestra_1_1ChannelViewModel.html#a174bc02095b0738c7472be497b7a23f2", null ],
     [ "routeName", "d4/d81/structAestra_1_1ChannelViewModel.html#ad89e1191da78216a823310d5cdb9f349", null ],
+    [ "routingPosition", "d4/d81/structAestra_1_1ChannelViewModel.html#ad00d6a68e39dcc0e49b5bc805b1126a2", null ],
     [ "shortTermLufs", "d4/d81/structAestra_1_1ChannelViewModel.html#a71388141862ae7e5afaf75abde438153", null ],
     [ "sidechainPeak", "d4/d81/structAestra_1_1ChannelViewModel.html#addc79102fad3a7cd38ad66fd9bc6f883", null ],
     [ "slotIndex", "d4/d81/structAestra_1_1ChannelViewModel.html#ac999872105de34de637ff164d866faab", null ],

@@ -1,0 +1,7 @@
+<map id="Aestra::ArsenalKitCard::refreshOffer" name="Aestra::ArsenalKitCard::refreshOffer">
+<area shape="rect" id="Node000001" title="Refresh the folded line&#39;s offer from the units without moving anything." alt="" coords="5,5,174,50"/>
+<area shape="rect" id="Node000002" href="$df/d65/structAestra_1_1ArsenalKit.html#a3fd1bbfffce736cf20320462efafb916" title="offersKit over the rows&#39; units (drop, Add to Arsenal and project load all set the unit&#39;s audioClipPat..." alt="" coords="222,5,360,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="174,25,209,27,203,28,174,30"/>
+<area shape="rect" id="Node000003" href="$df/d65/structAestra_1_1ArsenalKit.html#a35287bc5f8f84d49b751349925feafd3" title="Whether the kit offer (&quot;Start with a kit&quot;) is still shown: only while no unit has a sample." alt="" coords="408,5,546,50"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="360,25,395,28,389,28,361,30"/>
+</map>

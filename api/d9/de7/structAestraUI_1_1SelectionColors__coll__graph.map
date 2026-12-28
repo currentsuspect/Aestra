@@ -1,0 +1,7 @@
+<map id="AestraUI::SelectionColors" name="AestraUI::SelectionColors">
+<area shape="rect" id="Node000001" title=" " alt="" coords="5,385,192,413"/>
+<area shape="rect" id="Node000002" href="$d2/d25/structAestraUI_1_1NUIColor.html" title=" " alt="" coords="27,173,170,201"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="101,216,101,385,96,384,96,217"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="73,5,124,33"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="99,46,101,173,96,172,98,51"/>
+</map>

@@ -1,5 +1,6 @@
 var classAestra_1_1Audio_1_1MixerChannel =
 [
+    [ "RoutingPosition", "d5/d1a/structAestra_1_1Audio_1_1MixerChannel_1_1RoutingPosition.html", null ],
     [ "CommandSink", "d8/d9b/classAestra_1_1Audio_1_1MixerChannel.html#a995507996787315914d1f2da71bb6145", null ],
     [ "MixerChannel", "d8/d9b/classAestra_1_1Audio_1_1MixerChannel.html#ad9c0be954286a7a4da34b4613c3086fd", null ],
     [ "~MixerChannel", "d8/d9b/classAestra_1_1Audio_1_1MixerChannel.html#a02ea143e5e6b83455494478ec50a478c", null ],

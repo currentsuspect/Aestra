@@ -1,11 +1,13 @@
 <map id="AestraUI::ActionToastSpec" name="AestraUI::ActionToastSpec">
-<area shape="rect" id="Node000001" title="A toast with buttons: a dot, one sentence, a raised primary button, a text button and a close x." alt="" coords="120,245,312,272"/>
+<area shape="rect" id="Node000001" title="A toast with buttons: a dot, one sentence, a raised primary button, a text button and a close x." alt="" coords="175,245,366,272"/>
 <area shape="rect" id="Node000002" title=" " alt="" coords="31,99,118,127"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="75,140,83,182,91,202,102,219,119,232,140,244,134,244,116,237,99,222,86,204,78,183,73,145"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="71,140,73,182,78,202,89,219,102,228,122,235,177,248,172,249,121,240,100,232,85,223,74,204,68,183,68,145"/>
 <area shape="rect" id="Node000003" title=" " alt="" coords="5,5,144,50"/>
 <area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="75,63,77,99,72,98,74,68"/>
-<area shape="rect" id="Node000004" title=" " alt="" coords="179,99,253,127"/>
-<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="218,141,218,245,213,243,214,144"/>
-<area shape="rect" id="Node000005" title=" " alt="" coords="277,99,416,127"/>
-<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="335,140,311,182,278,223,244,247,242,242,274,219,307,179,331,143"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="160,99,234,127"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="202,141,212,180,229,219,253,245,248,244,225,222,207,182,199,145"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="259,99,397,127"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="319,141,278,246,274,242,314,143"/>
+<area shape="rect" id="Node000006" title=" " alt="" coords="423,99,472,127"/>
+<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="447,141,436,184,426,205,411,223,391,237,367,247,366,242,388,233,407,219,421,202,431,182,443,144"/>
 </map>

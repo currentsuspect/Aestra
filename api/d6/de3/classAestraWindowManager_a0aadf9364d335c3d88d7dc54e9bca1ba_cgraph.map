@@ -1,7 +1,11 @@
 <map id="AestraWindowManager::render" name="AestraWindowManager::render">
-<area shape="rect" id="Node000001" title="Render the current UI frame." alt="" coords="5,5,178,50"/>
-<area shape="rect" id="Node000002" href="$d6/de3/classAestraWindowManager.html#a7ae60654f3abbb4adef1c2ffcb3ab9b4" title="Render the current custom cursor." alt="" coords="226,5,398,50"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="178,25,213,27,208,28,178,30"/>
-<area shape="rect" id="Node000003" href="$d6/de3/classAestraWindowManager.html#ac704a12db04b0174f5b09786c3c506a0" title="Load and prepare custom cursor assets." alt="" coords="446,5,630,50"/>
-<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="398,25,433,28,428,28,398,30"/>
+<area shape="rect" id="Node000001" title="Render the current UI frame." alt="" coords="5,75,178,119"/>
+<area shape="rect" id="Node000002" href="$d6/de3/classAestraWindowManager.html#aea835f08b6193762f0d5e2bf2d5eb629" title="Any dialog, sheet or loading cover is up." alt="" coords="261,5,434,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="176,72,250,53,246,56,178,77"/>
+<area shape="rect" id="Node000004" href="$d6/de3/classAestraWindowManager.html#a7ae60654f3abbb4adef1c2ffcb3ab9b4" title="Render the current custom cursor." alt="" coords="261,75,434,119"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="178,94,248,96,243,98,179,100"/>
+<area shape="rect" id="Node000005" href="$db/d1a/classAestraUI_1_1NUIComponent.html#a1bbaed2606271a3adb2cb5a53956b7c1" title="Suspend/resume overlay painting (registration and input routing are unaffected)." alt="" coords="226,144,469,189"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="177,117,250,139,245,140,177,123"/>
+<area shape="rect" id="Node000003" href="$d6/de3/classAestraWindowManager.html#a820c8a68660c4a8993369542b4cb789e" title="The sheet taking input now (the newest visible one), or nullptr." alt="" coords="517,5,689,50"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="434,25,504,27,499,28,434,30"/>
 </map>

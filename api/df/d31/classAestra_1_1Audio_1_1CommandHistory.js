@@ -16,6 +16,7 @@ var classAestra_1_1Audio_1_1CommandHistory =
     [ "rollbackTransaction", "df/d31/classAestra_1_1Audio_1_1CommandHistory.html#a4ab56ebcfdef561f86fed77601722337", null ],
     [ "setMaxHistoryMemory", "df/d31/classAestra_1_1Audio_1_1CommandHistory.html#aedb1b58eb0e9e2f17ac3ceb1e552c53a", null ],
     [ "setMaxHistorySize", "df/d31/classAestra_1_1Audio_1_1CommandHistory.html#acbce5f6c0ef8c54cc7794343ec6abfba", null ],
+    [ "setOnBeforeChange", "df/d31/classAestra_1_1Audio_1_1CommandHistory.html#a7b8c964507dd8f13a345d0098b63d419", null ],
     [ "undo", "df/d31/classAestra_1_1Audio_1_1CommandHistory.html#af87e7cee94a1848199ed4f333c204f27", null ],
     [ "undoJust", "df/d31/classAestra_1_1Audio_1_1CommandHistory.html#a425969f1b43f9097ddf8a79a87c8c67d", null ],
     [ "undoTo", "df/d31/classAestra_1_1Audio_1_1CommandHistory.html#aca57f8b3c7abb2b341320710dc7010eb", null ]

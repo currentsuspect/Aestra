@@ -1,0 +1,5 @@
+<map id="Aestra::Audio::RenameCommand::forTrack" name="Aestra::Audio::RenameCommand::forTrack">
+<area shape="rect" id="Node000001" title="Rename the row whose lane is rowLane (any lane of the track)." alt="" coords="291,5,528,50"/>
+<area shape="rect" id="Node000002" href="$db/dbe/classAestra_1_1Audio_1_1CommandRegistry.html#a98f09f72ec0a8d2493880dc6f7b4d081" title="Register every Muse command factory once." alt="" coords="5,5,243,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="272,28,243,30,243,25,278,28"/>
+</map>

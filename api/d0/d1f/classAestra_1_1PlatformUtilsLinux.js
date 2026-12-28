@@ -9,6 +9,6 @@ var classAestra_1_1PlatformUtilsLinux =
     [ "openFileDialog", "d0/d1f/classAestra_1_1PlatformUtilsLinux.html#a7f3c6093ad4bbd15c300ae5bff982446", null ],
     [ "saveFileDialog", "d0/d1f/classAestra_1_1PlatformUtilsLinux.html#ab20e66bc089ff8d74837118b44c5d7d8", null ],
     [ "selectFolderDialog", "d0/d1f/classAestra_1_1PlatformUtilsLinux.html#a0105df931a6565305711cc767d4b54de", null ],
-    [ "setClipboardText", "d0/d1f/classAestra_1_1PlatformUtilsLinux.html#a362f1f480b226198cfefd2f29aa79593", null ],
+    [ "setClipboardText", "d0/d1f/classAestra_1_1PlatformUtilsLinux.html#a8b2fd505c94fc83980204d11cb24c74d", null ],
     [ "sleep", "d0/d1f/classAestra_1_1PlatformUtilsLinux.html#aae1acfd5d0cf4b6484a85cc6582c9e2c", null ]
 ];

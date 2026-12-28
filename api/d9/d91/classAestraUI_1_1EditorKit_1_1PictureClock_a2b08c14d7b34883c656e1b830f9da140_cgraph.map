@@ -1,0 +1,6 @@
+<map id="AestraUI::EditorKit::PictureClock::update" name="AestraUI::EditorKit::PictureClock::update">
+<area shape="rect" id="Node000001" title="True when the plugin has run within the last moments." alt="" coords="5,29,169,74"/>
+<area shape="poly" id="edge2_Node000001_Node000001" title=" " alt="" coords="43,28,42,19,49,10,64,5,87,3,112,5,128,14,123,14,111,10,87,8,66,10,52,15,47,21,48,29"/>
+<area shape="rect" id="Node000002" href="$de/dcc/classAestra_1_1Audio_1_1PluginPictureFeed.html#a703c78c111d425d005fbb56b79147c43" title="Frames captured since the plugin was made. The newest frame is position() &#45; 1." alt="" coords="217,29,418,74"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="169,49,204,51,198,52,169,54"/>
+</map>

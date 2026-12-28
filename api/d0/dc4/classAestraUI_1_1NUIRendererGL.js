@@ -6,6 +6,7 @@ var classAestraUI_1_1NUIRendererGL =
     [ "clearClipRect", "d0/dc4/classAestraUI_1_1NUIRendererGL.html#afdee9e13cdbf67176f053c4c2aaf979f", null ],
     [ "createTexture", "d0/dc4/classAestraUI_1_1NUIRendererGL.html#adb963bd54b5f973b2d2a2c8137ba951a", null ],
     [ "deleteTexture", "d0/dc4/classAestraUI_1_1NUIRendererGL.html#a8ba45b3a5f6ab343f802ef8b2bcb4e02", null ],
+    [ "deviceDescription", "d0/dc4/classAestraUI_1_1NUIRendererGL.html#ad0770899da78742316df05d442280318", null ],
     [ "drawGlow", "d0/dc4/classAestraUI_1_1NUIRendererGL.html#a7d062a25c85cded6e611edd9f69b120e", null ],
     [ "drawInnerShadow", "d0/dc4/classAestraUI_1_1NUIRendererGL.html#a0c48a6e9ff5a1bd92c790e8d1e5b6e98", null ],
     [ "drawLine", "d0/dc4/classAestraUI_1_1NUIRendererGL.html#ad66fdf8729e47c299721aef9c0b5e2b1", null ],

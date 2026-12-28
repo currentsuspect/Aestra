@@ -1,0 +1,15 @@
+<map id="Aestra::Audio::Harmony::SongKeyWatch::update" name="Aestra::Audio::Harmony::SongKeyWatch::update">
+<area shape="rect" id="Node000001" title="Call each frame." alt="" coords="5,179,184,223"/>
+<area shape="rect" id="Node000002" href="$db/db8/classAestra_1_1Audio_1_1PlaylistModel.html#ab4ca8643040409670e833809068f7fa8" title="Bumps every time the whole playlist is cleared: New Project and every project load." alt="" coords="238,5,442,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="110,177,160,119,193,87,230,60,243,55,239,59,233,65,197,91,164,123,114,180"/>
+<area shape="rect" id="Node000003" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#aacc633d4302bc413e6aead5df052520b" title="Get the playlist model." alt="" coords="237,75,444,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="135,176,231,129,251,124,246,127,233,134,138,180"/>
+<area shape="rect" id="Node000004" href="$d6/d0f/classAestra_1_1Audio_1_1SourceManager.html#a786245e5986997c5fe6869aeca38d589" title="Monotonic counter bumped whenever the source set or a source&#39;s readiness changes." alt="" coords="232,144,449,189"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="183,186,218,182,214,185,185,191"/>
+<area shape="rect" id="Node000005" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#ae2a894b9df65e65c63cc1b05f4b2e2d1" title="Get the source manager." alt="" coords="237,213,444,258"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="184,211,224,218,219,220,185,216"/>
+<area shape="rect" id="Node000006" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#ae644fa1ba9f25586fd7d597ed08d651f" title="Get the unit manager (Arsenal)." alt="" coords="237,283,444,327"/>
+<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="137,221,233,268,251,277,246,277,231,273,136,227"/>
+<area shape="rect" id="Node000007" href="$d4/d49/classAestra_1_1Audio_1_1UnitManager.html#abeedece05da6d2b9c4fc6f144b29bad1" title="The project key and global transpose (FD&#45;76)." alt="" coords="240,352,440,397"/>
+<area shape="poly" id="edge6_Node000001_Node000007" title=" " alt="" coords="113,221,164,279,197,311,233,337,244,345,238,345,230,342,193,315,160,283,111,226"/>
+</map>

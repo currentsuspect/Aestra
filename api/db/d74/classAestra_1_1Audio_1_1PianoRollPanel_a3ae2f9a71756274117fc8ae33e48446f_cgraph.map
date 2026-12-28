@@ -1,5 +1,7 @@
 <map id="Aestra::Audio::PianoRollPanel::onUpdate" name="Aestra::Audio::PianoRollPanel::onUpdate">
-<area shape="rect" id="Node000001" title="Advance panel playback state and sync the playhead/minimap." alt="" coords="5,5,184,45"/>
-<area shape="rect" id="Node000002" href="$d8/d20/classAestra_1_1Audio_1_1AudioEngine.html#a557109fde6344ef535f6d7c63ea2e463" title="Get the current transport position in seconds." alt="" coords="232,5,431,45"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="184,23,218,23,218,28,184,28"/>
+<area shape="rect" id="Node000001" title="Advance panel playback state and sync the playhead/minimap." alt="" coords="5,5,183,50"/>
+<area shape="rect" id="Node000002" href="$db/d74/classAestra_1_1Audio_1_1PianoRollPanel.html#ae5106a22d6045a75d6a9b48e7b5e6d8d" title="Push the notes&#39; selection when it changed since the last push (called every update; public for tests)..." alt="" coords="231,5,416,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="183,25,218,27,212,28,183,30"/>
+<area shape="rect" id="Node000003" href="$db/d74/classAestra_1_1Audio_1_1PianoRollPanel.html#ab39cc5d9918ddafb2e61d2d2d13420b9" title="A note&#39;s model id: its pitch, start (in 1/960 beat) and unit. A move gives a new id,..." alt="" coords="464,5,641,50"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="416,25,451,28,446,28,416,30"/>
 </map>

@@ -101,9 +101,15 @@ $(function(){initNavTree('d9/da9/structAestra_1_1Audio_1_1TransportStartState.ht
 <div id="dynsection-0-summary" class="dynsummary" style="display:block;">
 </div>
 <div id="dynsection-0-content" class="dyncontent" style="display:none;">
-<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../df/da9/structAestra_1_1Audio_1_1TransportStartState__coll__graph.svg" width="483" height="403"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../df/da9/structAestra_1_1Audio_1_1TransportStartState__coll__graph.svg" width="535" height="447"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 <center><span class="legend">[<a target="top" href="../../graph_legend.html">legend</a>]</span></center></div>
 <table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-pub-methods" class="groupheader"><a id="pub-methods" name="pub-methods"></a>
+Public Member Functions</h2></td></tr>
+<tr class="memitem:a13122736940c51e74e5cad3debb1d5e9" id="r_a13122736940c51e74e5cad3debb1d5e9"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a13122736940c51e74e5cad3debb1d5e9">setCommandsOnly</a> (bool on)</td></tr>
+<tr class="memdesc:a13122736940c51e74e5cad3debb1d5e9"><td class="mdescLeft">&#160;</td><td class="mdescRight">Manual render: command-only blocks on or off. Turning them on forgets an earlier restart.  <br /></td></tr>
+<tr class="memitem:a6d81bbbd6d29204ef423a0f9fc7f446c" id="r_a6d81bbbd6d29204ef423a0f9fc7f446c"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a6d81bbbd6d29204ef423a0f9fc7f446c">restartedCommandsOnly</a> () const</td></tr>
+</table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pub-attribs" class="groupheader"><a id="pub-attribs" name="pub-attribs"></a>
 Public Attributes</h2></td></tr>
 <tr class="memitem:a0c4891a92c4a930273ea16a78af0bac1" id="r_a0c4891a92c4a930273ea16a78af0bac1"><td class="memItemLeft" align="right" valign="top">std::atomic&lt; bool &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a0c4891a92c4a930273ea16a78af0bac1">holdForSchedule</a> {false}</td></tr>
@@ -112,6 +118,10 @@ Public Attributes</h2></td></tr>
 <tr class="memdesc:ae5a9510ad298e6862885d85caaaf882e"><td class="mdescLeft">&#160;</td><td class="mdescRight">preference: stop = hard stop (cut), not release  <br /></td></tr>
 <tr class="memitem:a46f5999733351e65f0509addfd2a881d" id="r_a46f5999733351e65f0509addfd2a881d"><td class="memItemLeft" align="right" valign="top">std::atomic&lt; bool &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a46f5999733351e65f0509addfd2a881d">releaseRequested</a> {false}</td></tr>
 <tr class="memdesc:a46f5999733351e65f0509addfd2a881d"><td class="mdescLeft">&#160;</td><td class="mdescRight">audio thread: send note releases to instrument units  <br /></td></tr>
+<tr class="memitem:accd2c4136a538249da81e0479d5a7b92" id="r_accd2c4136a538249da81e0479d5a7b92"><td class="memItemLeft" align="right" valign="top">std::atomic&lt; bool &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#accd2c4136a538249da81e0479d5a7b92">commandsOnly</a> {false}</td></tr>
+<tr class="memdesc:accd2c4136a538249da81e0479d5a7b92"><td class="mdescLeft">&#160;</td><td class="mdescRight">manual render: a block applies queued commands, then stops  <br /></td></tr>
+<tr class="memitem:a16162e04c6c46578691ac8a4c67e75a2" id="r_a16162e04c6c46578691ac8a4c67e75a2"><td class="memItemLeft" align="right" valign="top">std::atomic&lt; bool &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a16162e04c6c46578691ac8a4c67e75a2">commandsOnlyRestarted</a> {false}</td></tr>
+<tr class="memdesc:a16162e04c6c46578691ac8a4c67e75a2"><td class="mdescLeft">&#160;</td><td class="mdescRight">manual render: one of those blocks applied a restart  <br /></td></tr>
 <tr class="memitem:a9d03899bcc9c332367393cb390568c61" id="r_a9d03899bcc9c332367393cb390568c61"><td class="memItemLeft" align="right" valign="top">uint32_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a9d03899bcc9c332367393cb390568c61">holdFramesLeft</a> {0}</td></tr>
 <tr class="memdesc:a9d03899bcc9c332367393cb390568c61"><td class="mdescLeft">&#160;</td><td class="mdescRight">audio thread: hold budget left for the current start  <br /></td></tr>
 <tr class="memitem:a63e2e6e6e71d87825d1186dc382945e6" id="r_a63e2e6e6e71d87825d1186dc382945e6"><td class="memItemLeft" align="right" valign="top">float&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a63e2e6e6e71d87825d1186dc382945e6">requestedBpm</a> {0.0f}</td></tr>
@@ -121,7 +131,106 @@ Public Attributes</h2></td></tr>
 <div class="textblock"><p>What happens at the edges of playback: how a play starts and what a stop does to sound. </p>
 
 <p class="definition">Definition at line <a class="el" href="../../d1/d0d/TransportStart_8h_source.html#l00011">11</a> of file <a class="el" href="../../d1/d0d/TransportStart_8h_source.html">TransportStart.h</a>.</p>
-</div><a name="doc-variable-members" id="doc-variable-members"></a><h2 id="header-doc-variable-members" class="groupheader">Member Data Documentation</h2>
+</div><a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">Member Function Documentation</h2>
+<a id="a6d81bbbd6d29204ef423a0f9fc7f446c" name="a6d81bbbd6d29204ef423a0f9fc7f446c"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a6d81bbbd6d29204ef423a0f9fc7f446c">&#9670;&#160;</a></span>restartedCommandsOnly()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool Aestra::Audio::TransportStartState::restartedCommandsOnly </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="../../d1/d0d/TransportStart_8h_source.html#l00026">26</a> of file <a class="el" href="../../d1/d0d/TransportStart_8h_source.html">TransportStart.h</a>.</p>
+
+</div>
+</div>
+<a id="a13122736940c51e74e5cad3debb1d5e9" name="a13122736940c51e74e5cad3debb1d5e9"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a13122736940c51e74e5cad3debb1d5e9">&#9670;&#160;</a></span>setCommandsOnly()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void Aestra::Audio::TransportStartState::setCommandsOnly </td>
+          <td>(</td>
+          <td class="paramtype">bool</td>          <td class="paramname"><span class="paramname"><em>on</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Manual render: command-only blocks on or off. Turning them on forgets an earlier restart. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d1/d0d/TransportStart_8h_source.html#l00021">21</a> of file <a class="el" href="../../d1/d0d/TransportStart_8h_source.html">TransportStart.h</a>.</p>
+
+<p class="reference">References <a class="el" href="../../d1/d0d/TransportStart_8h_source.html#l00015">commandsOnly</a>, and <a class="el" href="../../d1/d0d/TransportStart_8h_source.html#l00016">commandsOnlyRestarted</a>.</p>
+
+</div>
+</div>
+<a name="doc-variable-members" id="doc-variable-members"></a><h2 id="header-doc-variable-members" class="groupheader">Member Data Documentation</h2>
+<a id="accd2c4136a538249da81e0479d5a7b92" name="accd2c4136a538249da81e0479d5a7b92"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#accd2c4136a538249da81e0479d5a7b92">&#9670;&#160;</a></span>commandsOnly</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">std::atomic&lt;bool&gt; Aestra::Audio::TransportStartState::commandsOnly {false}</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>manual render: a block applies queued commands, then stops </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d1/d0d/TransportStart_8h_source.html#l00015">15</a> of file <a class="el" href="../../d1/d0d/TransportStart_8h_source.html">TransportStart.h</a>.</p>
+
+<p class="reference">Referenced by <a class="el" href="../../d1/d0d/TransportStart_8h_source.html#l00021">setCommandsOnly()</a>.</p>
+
+</div>
+</div>
+<a id="a16162e04c6c46578691ac8a4c67e75a2" name="a16162e04c6c46578691ac8a4c67e75a2"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a16162e04c6c46578691ac8a4c67e75a2">&#9670;&#160;</a></span>commandsOnlyRestarted</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">std::atomic&lt;bool&gt; Aestra::Audio::TransportStartState::commandsOnlyRestarted {false}</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>manual render: one of those blocks applied a restart </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d1/d0d/TransportStart_8h_source.html#l00016">16</a> of file <a class="el" href="../../d1/d0d/TransportStart_8h_source.html">TransportStart.h</a>.</p>
+
+<p class="reference">Referenced by <a class="el" href="../../d1/d0d/TransportStart_8h_source.html#l00021">setCommandsOnly()</a>.</p>
+
+</div>
+</div>
 <a id="a0c4891a92c4a930273ea16a78af0bac1" name="a0c4891a92c4a930273ea16a78af0bac1"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a0c4891a92c4a930273ea16a78af0bac1">&#9670;&#160;</a></span>holdForSchedule</h2>
 
@@ -154,7 +263,7 @@ Public Attributes</h2></td></tr>
 
 <p>audio thread: hold budget left for the current start </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d1/d0d/TransportStart_8h_source.html#l00015">15</a> of file <a class="el" href="../../d1/d0d/TransportStart_8h_source.html">TransportStart.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d1/d0d/TransportStart_8h_source.html#l00017">17</a> of file <a class="el" href="../../d1/d0d/TransportStart_8h_source.html">TransportStart.h</a>.</p>
 
 </div>
 </div>
@@ -190,7 +299,7 @@ Public Attributes</h2></td></tr>
 
 <p>control thread: the tempo last sent to the audio thread while playing </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d1/d0d/TransportStart_8h_source.html#l00016">16</a> of file <a class="el" href="../../d1/d0d/TransportStart_8h_source.html">TransportStart.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d1/d0d/TransportStart_8h_source.html#l00018">18</a> of file <a class="el" href="../../d1/d0d/TransportStart_8h_source.html">TransportStart.h</a>.</p>
 
 </div>
 </div>

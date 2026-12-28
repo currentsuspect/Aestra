@@ -1,0 +1,7 @@
+<map id="AestraUI::PianoRollView::syncChordReadout" name="AestraUI::PianoRollView::syncChordReadout">
+<area shape="rect" id="Node000001" title="the header&#39;s chord follows the playhead" alt="" coords="232,29,410,74"/>
+<area shape="poly" id="edge3_Node000001_Node000001" title=" " alt="" coords="356,14,344,10,321,8,300,10,287,15,281,21,282,30,278,27,276,19,284,10,299,5,321,3,345,5,361,14"/>
+<area shape="rect" id="Node000002" href="$d1/dab/classAestraUI_1_1PianoRollView.html#a67ece6460f7c0ae9960dfc55bc6d61d1" title="What the harmony service found in this pattern: chords for the ruler and the grid,..." alt="" coords="5,29,184,74"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="213,52,184,54,184,49,218,51"/>
+<area shape="poly" id="edge2_Node000002_Node000002" title=" " alt="" coords="130,14,118,10,94,8,73,10,60,15,55,21,56,29,51,28,50,19,57,10,72,5,95,3,119,5,135,14"/>
+</map>

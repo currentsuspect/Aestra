@@ -1,0 +1,7 @@
+<map id="Aestra::denoiseHelperDownloadBytes" name="Aestra::denoiseHelperDownloadBytes">
+<area shape="rect" id="Node000001" title="Bytes the download will be (for the one&#45;time question)." alt="" coords="446,5,676,50"/>
+<area shape="rect" id="Node000002" href="$d6/d6f/classAestra_1_1DenoiseService.html#ae0a0b4253a9e8223a0a2d073a8303068" title="&quot;Denoise needs a one&#45;time 36 MB download. Download now?&quot; for the asset this machine would fetch." alt="" coords="226,5,398,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="428,28,398,30,398,25,433,28"/>
+<area shape="rect" id="Node000003" href="$d6/d6f/classAestra_1_1DenoiseService.html#a16892a6fe5fcdc5b8a78e27ea20adda8" title="UI thread. Denoise clip at attenuationDb (0..100). done is called once when it ends either way." alt="" coords="5,5,178,50"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="207,28,178,30,178,25,213,27"/>
+</map>

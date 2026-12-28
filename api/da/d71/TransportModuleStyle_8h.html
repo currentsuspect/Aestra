@@ -120,6 +120,10 @@ Namespaces</h2></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-func-members" class="groupheader"><a id="func-members" name="func-members"></a>
 Functions</h2></td></tr>
+<tr class="memitem:a8a69910f82a5f2f7b3d7c5d3451a4706" id="r_a8a69910f82a5f2f7b3d7c5d3451a4706"><td class="memItemLeft" align="right" valign="top">float&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a8a69910f82a5f2f7b3d7c5d3451a4706">Aestra::TransportModule::readingBaseline</a> (const <a class="el" href="../../d8/d1c/classAestraUI_1_1NUIRenderer.html">AestraUI::NUIRenderer</a> &amp;renderer, const <a class="el" href="../../da/d4e/structAestraUI_1_1NUIRect.html">AestraUI::NUIRect</a> &amp;content)</td></tr>
+<tr class="memdesc:a8a69910f82a5f2f7b3d7c5d3451a4706"><td class="mdescLeft">&#160;</td><td class="mdescRight">The shared value baseline for a module whose content rect is <code class="param">content</code>.  <br /></td></tr>
+<tr class="memitem:a03a68ed03b8316119eabb46c2944626a" id="r_a03a68ed03b8316119eabb46c2944626a"><td class="memItemLeft" align="right" valign="top">float&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a03a68ed03b8316119eabb46c2944626a">Aestra::TransportModule::readingTop</a> (const <a class="el" href="../../d8/d1c/classAestraUI_1_1NUIRenderer.html">AestraUI::NUIRenderer</a> &amp;renderer, const <a class="el" href="../../da/d4e/structAestraUI_1_1NUIRect.html">AestraUI::NUIRect</a> &amp;content, float fontSize)</td></tr>
+<tr class="memdesc:a03a68ed03b8316119eabb46c2944626a"><td class="mdescLeft">&#160;</td><td class="mdescRight">drawText() top for a value of <code class="param">fontSize</code> standing on the shared baseline.  <br /></td></tr>
 <tr class="memitem:ac54fa9a745e37d5df9b9a74f4339009f" id="r_ac54fa9a745e37d5df9b9a74f4339009f"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ac54fa9a745e37d5df9b9a74f4339009f">Aestra::TransportModule::drawLabel</a> (<a class="el" href="../../d8/d1c/classAestraUI_1_1NUIRenderer.html">AestraUI::NUIRenderer</a> &amp;renderer, const char *text, float x, float barTop)</td></tr>
 <tr class="memdesc:ac54fa9a745e37d5df9b9a74f4339009f"><td class="mdescLeft">&#160;</td><td class="mdescRight">Draw a module's caps label at the module's content x.  <br /></td></tr>
 <tr class="memitem:a61226f7514c260b1e506caf8e7471b49" id="r_a61226f7514c260b1e506caf8e7471b49"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a61226f7514c260b1e506caf8e7471b49">Aestra::TransportModule::drawDivider</a> (<a class="el" href="../../d8/d1c/classAestraUI_1_1NUIRenderer.html">AestraUI::NUIRenderer</a> &amp;renderer, float x, float barTop, float barHeight)</td></tr>
@@ -136,6 +140,7 @@ Variables</h2></td></tr>
 <tr class="memitem:a467a2a8f586f332b275bf0a9eb1c072c" id="r_a467a2a8f586f332b275bf0a9eb1c072c"><td class="memItemLeft" align="right" valign="top">constexpr float&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a467a2a8f586f332b275bf0a9eb1c072c">Aestra::TransportModule::kContentHeight</a> = 28.0f</td></tr>
 <tr class="memitem:a5d87120c0c883850584ecdf896e86631" id="r_a5d87120c0c883850584ecdf896e86631"><td class="memItemLeft" align="right" valign="top">constexpr float&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a5d87120c0c883850584ecdf896e86631">Aestra::TransportModule::kPadX</a> = 14.0f</td></tr>
 <tr class="memitem:a216eedcb4dae91aad5d56d1681ae4135" id="r_a216eedcb4dae91aad5d56d1681ae4135"><td class="memItemLeft" align="right" valign="top">constexpr float&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a216eedcb4dae91aad5d56d1681ae4135">Aestra::TransportModule::kDividerInset</a> = 10.0f</td></tr>
+<tr class="memitem:aa90da627cf23104682055191ed291445" id="r_aa90da627cf23104682055191ed291445"><td class="memItemLeft" align="right" valign="top">constexpr float&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aa90da627cf23104682055191ed291445">Aestra::TransportModule::kReadingSize</a> = 21.0f</td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>One visual grammar for every module in the transport row. </p>
@@ -177,7 +182,7 @@ Variables</h2></td></tr>
 
 <p>The shared content line of a module that starts at x. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../da/d71/TransportModuleStyle_8h_source.html#l00050">50</a> of file <a class="el" href="../../da/d71/TransportModuleStyle_8h_source.html">TransportModuleStyle.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../da/d71/TransportModuleStyle_8h_source.html#l00067">67</a> of file <a class="el" href="../../da/d71/TransportModuleStyle_8h_source.html">TransportModuleStyle.h</a>.</p>
 
 </div>
 </div>
@@ -220,7 +225,7 @@ Variables</h2></td></tr>
 
 <p>Hairline between two modules, inset from the row's top and bottom. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../da/d71/TransportModuleStyle_8h_source.html#l00042">42</a> of file <a class="el" href="../../da/d71/TransportModuleStyle_8h_source.html">TransportModuleStyle.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../da/d71/TransportModuleStyle_8h_source.html#l00059">59</a> of file <a class="el" href="../../da/d71/TransportModuleStyle_8h_source.html">TransportModuleStyle.h</a>.</p>
 
 <p class="reference">References <a class="el" href="../../d8/d1c/classAestraUI_1_1NUIRenderer.html#a8287a2b8a0d43d3eb03d7354121b4a95">AestraUI::NUIRenderer::drawLine()</a>.</p>
 <div id="dynsection-2" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
@@ -271,14 +276,101 @@ Variables</h2></td></tr>
 
 <p>Draw a module's caps label at the module's content x. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../da/d71/TransportModuleStyle_8h_source.html#l00034">34</a> of file <a class="el" href="../../da/d71/TransportModuleStyle_8h_source.html">TransportModuleStyle.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../da/d71/TransportModuleStyle_8h_source.html#l00051">51</a> of file <a class="el" href="../../da/d71/TransportModuleStyle_8h_source.html">TransportModuleStyle.h</a>.</p>
 
-<p class="reference">References <a class="el" href="../../de/d2d/NUIRenderer_8h_source.html#l00337">AestraUI::NUIRenderer::calculateTextY()</a>, and <a class="el" href="../../d8/d1c/classAestraUI_1_1NUIRenderer.html#a91ed36d4b7fbb90f1d98f0a116b6debc">AestraUI::NUIRenderer::drawText()</a>.</p>
+<p class="reference">References <a class="el" href="../../de/d2d/NUIRenderer_8h_source.html#l00351">AestraUI::NUIRenderer::calculateTextY()</a>, and <a class="el" href="../../d8/d1c/classAestraUI_1_1NUIRenderer.html#a91ed36d4b7fbb90f1d98f0a116b6debc">AestraUI::NUIRenderer::drawText()</a>.</p>
 <div id="dynsection-3" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-3-summary" class="dynsummary" style="display:block;">
 </div>
 <div id="dynsection-3-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../da/d71/TransportModuleStyle_8h_ac54fa9a745e37d5df9b9a74f4339009f_cgraph.svg" width="623" height="126"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
+
+</div>
+</div>
+<a id="a8a69910f82a5f2f7b3d7c5d3451a4706" name="a8a69910f82a5f2f7b3d7c5d3451a4706"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a8a69910f82a5f2f7b3d7c5d3451a4706">&#9670;&#160;</a></span>readingBaseline()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">float Aestra::TransportModule::readingBaseline </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="../../d8/d1c/classAestraUI_1_1NUIRenderer.html">AestraUI::NUIRenderer</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>renderer</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const <a class="el" href="../../da/d4e/structAestraUI_1_1NUIRect.html">AestraUI::NUIRect</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>content</em></span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>The shared value baseline for a module whose content rect is <code class="param">content</code>. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../da/d71/TransportModuleStyle_8h_source.html#l00039">39</a> of file <a class="el" href="../../da/d71/TransportModuleStyle_8h_source.html">TransportModuleStyle.h</a>.</p>
+
+<p class="reference">References <a class="el" href="../../de/d2d/NUIRenderer_8h_source.html#l00351">AestraUI::NUIRenderer::calculateTextY()</a>, and <a class="el" href="../../de/d2d/NUIRenderer_8h_source.html#l00314">AestraUI::NUIRenderer::getFontMetrics()</a>.</p>
+<div id="dynsection-4" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-4-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-4-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../da/d71/TransportModuleStyle_8h_a8a69910f82a5f2f7b3d7c5d3451a4706_cgraph.svg" width="623" height="87"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
+
+</div>
+</div>
+<a id="a03a68ed03b8316119eabb46c2944626a" name="a03a68ed03b8316119eabb46c2944626a"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a03a68ed03b8316119eabb46c2944626a">&#9670;&#160;</a></span>readingTop()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">float Aestra::TransportModule::readingTop </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="../../d8/d1c/classAestraUI_1_1NUIRenderer.html">AestraUI::NUIRenderer</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>renderer</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const <a class="el" href="../../da/d4e/structAestraUI_1_1NUIRect.html">AestraUI::NUIRect</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>content</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">float</td>          <td class="paramname"><span class="paramname"><em>fontSize</em></span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>drawText() top for a value of <code class="param">fontSize</code> standing on the shared baseline. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../da/d71/TransportModuleStyle_8h_source.html#l00045">45</a> of file <a class="el" href="../../da/d71/TransportModuleStyle_8h_source.html">TransportModuleStyle.h</a>.</p>
+
+<p class="reference">References <a class="el" href="../../de/d2d/NUIRenderer_8h_source.html#l00314">AestraUI::NUIRenderer::getFontMetrics()</a>.</p>
+<div id="dynsection-5" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-5-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-5-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../da/d71/TransportModuleStyle_8h_a03a68ed03b8316119eabb46c2944626a_cgraph.svg" width="407" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
 </div>
@@ -449,6 +541,30 @@ Variables</h2></td></tr>
 </div><div class="memdoc">
 
 <p class="definition">Definition at line <a class="el" href="../../da/d71/TransportModuleStyle_8h_source.html#l00030">30</a> of file <a class="el" href="../../da/d71/TransportModuleStyle_8h_source.html">TransportModuleStyle.h</a>.</p>
+
+</div>
+</div>
+<a id="aa90da627cf23104682055191ed291445" name="aa90da627cf23104682055191ed291445"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aa90da627cf23104682055191ed291445">&#9670;&#160;</a></span>kReadingSize</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">float Aestra::TransportModule::kReadingSize = 21.0f</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel constexpr">constexpr</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="../../da/d71/TransportModuleStyle_8h_source.html#l00036">36</a> of file <a class="el" href="../../da/d71/TransportModuleStyle_8h_source.html">TransportModuleStyle.h</a>.</p>
 
 </div>
 </div>

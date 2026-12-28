@@ -1,0 +1,19 @@
+<map id="Aestra::BounceServiceHooks" name="Aestra::BounceServiceHooks">
+<area shape="rect" id="Node000001" title=" " alt="" coords="555,238,764,266"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="212,5,374,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="388,41,462,63,499,79,533,99,573,132,607,170,653,238,647,237,603,174,569,136,530,103,496,84,460,68,389,47"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="212,74,373,136"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="388,121,460,141,532,168,594,202,643,237,637,237,591,206,530,173,459,146,389,127"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="214,160,371,205"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="387,193,532,218,605,237,600,238,531,224,387,198"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="200,229,385,274"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="400,249,558,251,553,253,401,254"/>
+<area shape="rect" id="Node000006" title=" " alt="" coords="199,298,386,376"/>
+<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="400,310,531,279,601,265,596,267,532,285,402,315"/>
+<area shape="rect" id="Node000007" href="$d8/dd0/classAestra_1_1MuseRenderOffload.html" title=" " alt="" coords="193,400,392,428"/>
+<area shape="poly" id="edge6_Node000001_Node000007" title=" " alt="" coords="364,393,392,385,462,364,530,336,591,299,638,267,643,265,594,303,533,340,464,369,393,390,366,398"/>
+<area shape="rect" id="Node000008" title=" " alt="" coords="250,454,336,482"/>
+<area shape="poly" id="edge7_Node000001_Node000008" title=" " alt="" coords="351,462,393,456,439,446,486,430,530,408,571,374,605,334,631,295,649,268,653,264,636,298,609,337,574,378,533,412,488,435,440,451,393,461,351,467"/>
+<area shape="rect" id="Node000009" title=" " alt="" coords="5,445,144,490"/>
+<area shape="poly" id="edge8_Node000008_Node000009" title=" " alt="" coords="159,465,252,467,247,468,159,470"/>
+</map>

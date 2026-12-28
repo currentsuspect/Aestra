@@ -1,7 +1,9 @@
 <map id="Aestra::Audio::TrackManager::setAudioPatternMixerChannel" name="Aestra::Audio::TrackManager::setAudioPatternMixerChannel">
-<area shape="rect" id="Node000001" title="Route an audio source pattern independently from Playlist placement." alt="" coords="5,40,227,85"/>
+<area shape="rect" id="Node000001" title="Route an audio source pattern independently from Playlist placement." alt="" coords="5,75,227,119"/>
 <area shape="rect" id="Node000002" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#a53fe3e0e1b269690efd09c6a74f467c0" title="Get a track by zero&#45;based index." alt="" coords="275,5,482,50"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="227,45,262,43,257,44,228,50"/>
-<area shape="rect" id="Node000003" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#a46d9c986c264576c28e32e061b81d877" title="Request a non&#45;real&#45;time rebuild of the live playback graph." alt="" coords="275,75,482,119"/>
-<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="227,74,262,81,257,81,227,80"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="203,71,279,53,274,56,204,77"/>
+<area shape="rect" id="Node000003" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#a10f853c9ec1cd607bc408aa5d988942f" title="Mark the project as modified." alt="" coords="275,75,482,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="227,94,262,96,257,98,227,100"/>
+<area shape="rect" id="Node000004" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#a46d9c986c264576c28e32e061b81d877" title="Request a non&#45;real&#45;time rebuild of the live playback graph." alt="" coords="275,144,482,189"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="204,117,279,139,274,140,203,123"/>
 </map>

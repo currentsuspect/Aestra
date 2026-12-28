@@ -1,0 +1,15 @@
+<map id="Aestra::Audio::ClipKnob" name="Aestra::Audio::ClipKnob">
+<area shape="rect" id="Node000001" title="A knob in the clip editor (CE&#45;3), drawn as the locked Ember knob (EditorKit::drawEmberKnob,..." alt="" coords="686,194,860,222"/>
+<area shape="rect" id="Node000002" href="$db/d1a/classAestraUI_1_1NUIComponent.html" title="Base class for all UI components in the Aestra UI framework." alt="" coords="381,126,565,154"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="581,142,663,156,708,172,749,194,743,193,706,177,661,161,581,147"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="5,5,225,50"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="239,21,300,28,358,44,390,61,419,82,462,126,457,125,416,86,387,65,356,49,299,33,241,26"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="35,117,195,162"/>
+<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="210,137,382,138,378,141,211,142"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="36,196,194,241"/>
+<area shape="poly" id="edge4_Node000002_Node000005" title=" " alt="" coords="208,213,281,205,356,190,439,155,444,153,357,195,282,210,209,218"/>
+<area shape="rect" id="Node000006" title=" " alt="" coords="404,194,542,222"/>
+<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="557,205,688,207,683,208,557,210"/>
+<area shape="rect" id="Node000007" title=" " alt="" coords="389,250,556,278"/>
+<area shape="poly" id="edge6_Node000001_Node000007" title=" " alt="" coords="572,250,661,235,722,222,728,222,663,241,572,255"/>
+</map>

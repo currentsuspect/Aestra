@@ -1,5 +1,7 @@
 <map id="Aestra::Audio::MixerChannel::getVolume" name="Aestra::Audio::MixerChannel::getVolume">
-<area shape="rect" id="Node000001" title="Get channel output volume." alt="" coords="240,5,447,45"/>
-<area shape="rect" id="Node000002" href="$d0/d26/classAestra_1_1Audio_1_1SetVolumeCommand.html#a169c9a689b650383cef130c238835356" title="Execute the command (first time)" alt="" coords="5,5,192,45"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="226,28,192,28,192,23,226,23"/>
+<area shape="rect" id="Node000001" title="Get channel output volume." alt="" coords="460,5,665,50"/>
+<area shape="rect" id="Node000002" href="$d3/d51/classAestra_1_1MixerViewModel.html#afa1653b6472a5f2e3e0427407c57f5dd" title="Heard at once, no undo step: every move of a drag. End the drag with setFader()." alt="" coords="233,5,412,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="442,28,413,30,412,25,447,28"/>
+<area shape="rect" id="Node000003" href="$d3/d51/classAestra_1_1MixerViewModel.html#ae304ac208a6f4664a727a3cbe125b5a1" title="A level still under the mouse becomes an edit, exactly as if it had been let go." alt="" coords="5,5,185,50"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="215,28,185,30,185,25,220,27"/>
 </map>

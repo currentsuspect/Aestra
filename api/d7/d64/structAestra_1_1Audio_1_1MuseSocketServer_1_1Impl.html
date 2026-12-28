@@ -121,10 +121,12 @@ Public Attributes</h2></td></tr>
 <tr class="memitem:a1fb89cd14b730ef36cfea71c2c984040" id="r_a1fb89cd14b730ef36cfea71c2c984040"><td class="memItemLeft" align="right" valign="top">std::mutex&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a1fb89cd14b730ef36cfea71c2c984040">mutex</a></td></tr>
 <tr class="memitem:acaa72ab4920fa3db6b65eb8be1c14ffe" id="r_acaa72ab4920fa3db6b65eb8be1c14ffe"><td class="memItemLeft" align="right" valign="top">std::deque&lt; std::pair&lt; uint64_t, std::string &gt; &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#acaa72ab4920fa3db6b65eb8be1c14ffe">inbox</a></td></tr>
 <tr class="memitem:ac07250ad149d377c373e70e77b2f8b09" id="r_ac07250ad149d377c373e70e77b2f8b09"><td class="memItemLeft" align="right" valign="top">std::deque&lt; std::pair&lt; uint64_t, std::string &gt; &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ac07250ad149d377c373e70e77b2f8b09">outbox</a></td></tr>
+<tr class="memitem:a5b0bfe63165a604c2c493da1813ffe07" id="r_a5b0bfe63165a604c2c493da1813ffe07"><td class="memItemLeft" align="right" valign="top">std::unordered_set&lt; uint64_t &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a5b0bfe63165a604c2c493da1813ffe07">awaitingReply</a></td></tr>
+<tr class="memitem:a98da205e6533b98ab0f81e1fd35929d7" id="r_a98da205e6533b98ab0f81e1fd35929d7"><td class="memItemLeft" align="right" valign="top">uint64_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a98da205e6533b98ab0f81e1fd35929d7">generation</a> = 0</td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock">
-<p class="definition">Definition at line <a class="el" href="../../d7/d64/MuseSocketServer_8cpp_source.html#l00205">205</a> of file <a class="el" href="../../d7/d64/MuseSocketServer_8cpp_source.html">MuseSocketServer.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d7/d64/MuseSocketServer_8cpp_source.html#l00207">207</a> of file <a class="el" href="../../d7/d64/MuseSocketServer_8cpp_source.html">MuseSocketServer.cpp</a>.</p>
 </div><a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">Member Function Documentation</h2>
 <a id="a9cd329bdb3a42fb17876fba652a8695f" name="a9cd329bdb3a42fb17876fba652a8695f"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a9cd329bdb3a42fb17876fba652a8695f">&#9670;&#160;</a></span>handleUnauthenticatedLine()</h2>
@@ -153,7 +155,7 @@ Public Attributes</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d7/d64/MuseSocketServer_8cpp_source.html#l00225">225</a> of file <a class="el" href="../../d7/d64/MuseSocketServer_8cpp_source.html">MuseSocketServer.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d7/d64/MuseSocketServer_8cpp_source.html#l00227">227</a> of file <a class="el" href="../../d7/d64/MuseSocketServer_8cpp_source.html">MuseSocketServer.cpp</a>.</p>
 
 </div>
 </div>
@@ -180,11 +182,27 @@ Public Attributes</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d7/d64/MuseSocketServer_8cpp_source.html#l00254">254</a> of file <a class="el" href="../../d7/d64/MuseSocketServer_8cpp_source.html">MuseSocketServer.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d7/d64/MuseSocketServer_8cpp_source.html#l00258">258</a> of file <a class="el" href="../../d7/d64/MuseSocketServer_8cpp_source.html">MuseSocketServer.cpp</a>.</p>
 
 </div>
 </div>
 <a name="doc-variable-members" id="doc-variable-members"></a><h2 id="header-doc-variable-members" class="groupheader">Member Data Documentation</h2>
+<a id="a5b0bfe63165a604c2c493da1813ffe07" name="a5b0bfe63165a604c2c493da1813ffe07"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a5b0bfe63165a604c2c493da1813ffe07">&#9670;&#160;</a></span>awaitingReply</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">std::unordered_set&lt;uint64_t&gt; Aestra::Audio::MuseSocketServer::Impl::awaitingReply</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="../../d7/d64/MuseSocketServer_8cpp_source.html#l00255">255</a> of file <a class="el" href="../../d7/d64/MuseSocketServer_8cpp_source.html">MuseSocketServer.cpp</a>.</p>
+
+</div>
+</div>
 <a id="af8c80a12ab8871dec3df999e45d9cb09" name="af8c80a12ab8871dec3df999e45d9cb09"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#af8c80a12ab8871dec3df999e45d9cb09">&#9670;&#160;</a></span>boundPort</h2>
 
@@ -197,7 +215,7 @@ Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d7/d64/MuseSocketServer_8cpp_source.html#l00207">207</a> of file <a class="el" href="../../d7/d64/MuseSocketServer_8cpp_source.html">MuseSocketServer.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d7/d64/MuseSocketServer_8cpp_source.html#l00209">209</a> of file <a class="el" href="../../d7/d64/MuseSocketServer_8cpp_source.html">MuseSocketServer.cpp</a>.</p>
 
 </div>
 </div>
@@ -213,7 +231,23 @@ Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d7/d64/MuseSocketServer_8cpp_source.html#l00246">246</a> of file <a class="el" href="../../d7/d64/MuseSocketServer_8cpp_source.html">MuseSocketServer.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d7/d64/MuseSocketServer_8cpp_source.html#l00248">248</a> of file <a class="el" href="../../d7/d64/MuseSocketServer_8cpp_source.html">MuseSocketServer.cpp</a>.</p>
+
+</div>
+</div>
+<a id="a98da205e6533b98ab0f81e1fd35929d7" name="a98da205e6533b98ab0f81e1fd35929d7"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a98da205e6533b98ab0f81e1fd35929d7">&#9670;&#160;</a></span>generation</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">uint64_t Aestra::Audio::MuseSocketServer::Impl::generation = 0</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="../../d7/d64/MuseSocketServer_8cpp_source.html#l00256">256</a> of file <a class="el" href="../../d7/d64/MuseSocketServer_8cpp_source.html">MuseSocketServer.cpp</a>.</p>
 
 </div>
 </div>
@@ -229,7 +263,7 @@ Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d7/d64/MuseSocketServer_8cpp_source.html#l00251">251</a> of file <a class="el" href="../../d7/d64/MuseSocketServer_8cpp_source.html">MuseSocketServer.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d7/d64/MuseSocketServer_8cpp_source.html#l00253">253</a> of file <a class="el" href="../../d7/d64/MuseSocketServer_8cpp_source.html">MuseSocketServer.cpp</a>.</p>
 
 </div>
 </div>
@@ -245,7 +279,7 @@ Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d7/d64/MuseSocketServer_8cpp_source.html#l00208">208</a> of file <a class="el" href="../../d7/d64/MuseSocketServer_8cpp_source.html">MuseSocketServer.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d7/d64/MuseSocketServer_8cpp_source.html#l00210">210</a> of file <a class="el" href="../../d7/d64/MuseSocketServer_8cpp_source.html">MuseSocketServer.cpp</a>.</p>
 
 </div>
 </div>
@@ -261,7 +295,7 @@ Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d7/d64/MuseSocketServer_8cpp_source.html#l00206">206</a> of file <a class="el" href="../../d7/d64/MuseSocketServer_8cpp_source.html">MuseSocketServer.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d7/d64/MuseSocketServer_8cpp_source.html#l00208">208</a> of file <a class="el" href="../../d7/d64/MuseSocketServer_8cpp_source.html">MuseSocketServer.cpp</a>.</p>
 
 </div>
 </div>
@@ -277,7 +311,7 @@ Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d7/d64/MuseSocketServer_8cpp_source.html#l00250">250</a> of file <a class="el" href="../../d7/d64/MuseSocketServer_8cpp_source.html">MuseSocketServer.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d7/d64/MuseSocketServer_8cpp_source.html#l00252">252</a> of file <a class="el" href="../../d7/d64/MuseSocketServer_8cpp_source.html">MuseSocketServer.cpp</a>.</p>
 
 </div>
 </div>
@@ -293,7 +327,7 @@ Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d7/d64/MuseSocketServer_8cpp_source.html#l00247">247</a> of file <a class="el" href="../../d7/d64/MuseSocketServer_8cpp_source.html">MuseSocketServer.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d7/d64/MuseSocketServer_8cpp_source.html#l00249">249</a> of file <a class="el" href="../../d7/d64/MuseSocketServer_8cpp_source.html">MuseSocketServer.cpp</a>.</p>
 
 </div>
 </div>
@@ -309,7 +343,7 @@ Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d7/d64/MuseSocketServer_8cpp_source.html#l00252">252</a> of file <a class="el" href="../../d7/d64/MuseSocketServer_8cpp_source.html">MuseSocketServer.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d7/d64/MuseSocketServer_8cpp_source.html#l00254">254</a> of file <a class="el" href="../../d7/d64/MuseSocketServer_8cpp_source.html">MuseSocketServer.cpp</a>.</p>
 
 </div>
 </div>
@@ -325,7 +359,7 @@ Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d7/d64/MuseSocketServer_8cpp_source.html#l00209">209</a> of file <a class="el" href="../../d7/d64/MuseSocketServer_8cpp_source.html">MuseSocketServer.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d7/d64/MuseSocketServer_8cpp_source.html#l00211">211</a> of file <a class="el" href="../../d7/d64/MuseSocketServer_8cpp_source.html">MuseSocketServer.cpp</a>.</p>
 
 </div>
 </div>
@@ -341,7 +375,7 @@ Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d7/d64/MuseSocketServer_8cpp_source.html#l00221">221</a> of file <a class="el" href="../../d7/d64/MuseSocketServer_8cpp_source.html">MuseSocketServer.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d7/d64/MuseSocketServer_8cpp_source.html#l00223">223</a> of file <a class="el" href="../../d7/d64/MuseSocketServer_8cpp_source.html">MuseSocketServer.cpp</a>.</p>
 
 </div>
 </div>
@@ -357,7 +391,7 @@ Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d7/d64/MuseSocketServer_8cpp_source.html#l00222">222</a> of file <a class="el" href="../../d7/d64/MuseSocketServer_8cpp_source.html">MuseSocketServer.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d7/d64/MuseSocketServer_8cpp_source.html#l00224">224</a> of file <a class="el" href="../../d7/d64/MuseSocketServer_8cpp_source.html">MuseSocketServer.cpp</a>.</p>
 
 </div>
 </div>

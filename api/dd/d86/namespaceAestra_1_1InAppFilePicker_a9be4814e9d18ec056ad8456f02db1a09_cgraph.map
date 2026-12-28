@@ -1,0 +1,5 @@
+<map id="Aestra::InAppFilePicker::openOrBrowse" name="Aestra::InAppFilePicker::openOrBrowse">
+<area shape="rect" id="Node000001" title="Show Aestra&#39;s picker for request; where there is none, run its Browse… (the system picker) straight a..." alt="" coords="5,5,176,50"/>
+<area shape="rect" id="Node000002" href="$dd/d86/namespaceAestra_1_1InAppFilePicker.html#ac721da0712973b4d80be25de2ae71ef4" title="Show Aestra&#39;s picker for request. False (and nothing shown) when there is none." alt="" coords="224,5,394,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="176,25,211,27,205,28,176,30"/>
+</map>

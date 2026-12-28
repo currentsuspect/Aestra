@@ -1,0 +1,5 @@
+<map id="AestraUI::NUIRenderer::setOpacityBase" name="AestraUI::NUIRenderer::setOpacityBase">
+<area shape="rect" id="Node000001" title="A multiplier under every setOpacity (a fading panel, motion spec 13 Dec 2026)." alt="" coords="5,5,174,50"/>
+<area shape="rect" id="Node000002" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#a83e0ef79c359c7171356351b2b3b5ab0" title="Set global opacity for subsequent draw calls." alt="" coords="222,5,390,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="174,25,209,27,203,28,174,30"/>
+</map>

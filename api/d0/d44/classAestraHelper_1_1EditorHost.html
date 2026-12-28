@@ -100,6 +100,7 @@ $(function(){initNavTree('d0/d44/classAestraHelper_1_1EditorHost.html','../../',
 <table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pub-methods" class="groupheader"><a id="pub-methods" name="pub-methods"></a>
 Public Member Functions</h2></td></tr>
+<tr class="memitem:ab821c48d66eeb73bcdf2016ddd33b78f" id="r_ab821c48d66eeb73bcdf2016ddd33b78f"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ab821c48d66eeb73bcdf2016ddd33b78f">setTransientParent</a> (std::uintptr_t)</td></tr>
 <tr class="memitem:ab120b694a126e6570ecf0ad2e07a0e61" id="r_ab120b694a126e6570ecf0ad2e07a0e61"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ab120b694a126e6570ecf0ad2e07a0e61">open</a> (<a class="el" href="../../d9/d0e/structAestraHelper_1_1EditorBackend.html">EditorBackend</a> backend, const std::string &amp;title, int &amp;width, int &amp;height, std::uintptr_t parent=0)</td></tr>
 <tr class="memitem:afd50a57217ff26c8f9f451ced8d055fd" id="r_afd50a57217ff26c8f9f451ced8d055fd"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#afd50a57217ff26c8f9f451ced8d055fd">isOpen</a> () const</td></tr>
 <tr class="memitem:ad8520b3242ea5820c31221c7b99aaaa0" id="r_ad8520b3242ea5820c31221c7b99aaaa0"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ad8520b3242ea5820c31221c7b99aaaa0">width</a> () const</td></tr>
@@ -124,7 +125,7 @@ Static Public Member Functions</h2></td></tr>
 <div class="textblock"><p>Windows (V82-H8): the plugin's editor in a top-level window the helper owns. </p>
 <p>Window messages are pumped by the command loop's reader (<a class="el" href="../../d9/d11/HelperLineReader_8h_source.html">HelperLineReader.h</a>) on this same thread, the one that loaded the plugin; the window procedure only notes a close or a new size, and <a class="el" href="#a10c31b7a7d2fb78ba9a1f8ea69cabe8b" title="Acts on what the window procedure noted, runs due timers and syncs the editor. Never blocks.">service()</a> acts on it between commands, as on X11. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../df/d83/HelperEditorHost_8h_source.html#l00304">304</a> of file <a class="el" href="../../df/d83/HelperEditorHost_8h_source.html">HelperEditorHost.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/d83/HelperEditorHost_8h_source.html#l00357">357</a> of file <a class="el" href="../../df/d83/HelperEditorHost_8h_source.html">HelperEditorHost.h</a>.</p>
 </div><a name="doc-constructors" id="doc-constructors"></a><h2 id="header-doc-constructors" class="groupheader">Constructor &amp; Destructor Documentation</h2>
 <a id="adee07ec330677ba0b814c2a93e4eaf53" name="adee07ec330677ba0b814c2a93e4eaf53"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#adee07ec330677ba0b814c2a93e4eaf53">&#9670;&#160;</a></span>~EditorHost()</h2>
@@ -149,7 +150,7 @@ Static Public Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../df/d83/HelperEditorHost_8h_source.html#l00306">306</a> of file <a class="el" href="../../df/d83/HelperEditorHost_8h_source.html">HelperEditorHost.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/d83/HelperEditorHost_8h_source.html#l00359">359</a> of file <a class="el" href="../../df/d83/HelperEditorHost_8h_source.html">HelperEditorHost.h</a>.</p>
 
 </div>
 </div>
@@ -177,7 +178,7 @@ Static Public Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../df/d83/HelperEditorHost_8h_source.html#l00369">369</a> of file <a class="el" href="../../df/d83/HelperEditorHost_8h_source.html">HelperEditorHost.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/d83/HelperEditorHost_8h_source.html#l00424">424</a> of file <a class="el" href="../../df/d83/HelperEditorHost_8h_source.html">HelperEditorHost.h</a>.</p>
 
 </div>
 </div>
@@ -204,7 +205,7 @@ Static Public Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../df/d83/HelperEditorHost_8h_source.html#l00366">366</a> of file <a class="el" href="../../df/d83/HelperEditorHost_8h_source.html">HelperEditorHost.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/d83/HelperEditorHost_8h_source.html#l00421">421</a> of file <a class="el" href="../../df/d83/HelperEditorHost_8h_source.html">HelperEditorHost.h</a>.</p>
 
 </div>
 </div>
@@ -231,7 +232,7 @@ Static Public Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../df/d83/HelperEditorHost_8h_source.html#l00355">355</a> of file <a class="el" href="../../df/d83/HelperEditorHost_8h_source.html">HelperEditorHost.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/d83/HelperEditorHost_8h_source.html#l00410">410</a> of file <a class="el" href="../../df/d83/HelperEditorHost_8h_source.html">HelperEditorHost.h</a>.</p>
 
 </div>
 </div>
@@ -258,7 +259,7 @@ Static Public Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../df/d83/HelperEditorHost_8h_source.html#l00353">353</a> of file <a class="el" href="../../df/d83/HelperEditorHost_8h_source.html">HelperEditorHost.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/d83/HelperEditorHost_8h_source.html#l00408">408</a> of file <a class="el" href="../../df/d83/HelperEditorHost_8h_source.html">HelperEditorHost.h</a>.</p>
 
 </div>
 </div>
@@ -287,7 +288,7 @@ Static Public Member Functions</h2></td></tr>
 
 <p>Lowers <code class="param">timeoutMs</code> to the plugin's next timer, and to 30 ms while open so the editor's model keeps up (sync). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../df/d83/HelperEditorHost_8h_source.html#l00372">372</a> of file <a class="el" href="../../df/d83/HelperEditorHost_8h_source.html">HelperEditorHost.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/d83/HelperEditorHost_8h_source.html#l00427">427</a> of file <a class="el" href="../../df/d83/HelperEditorHost_8h_source.html">HelperEditorHost.h</a>.</p>
 
 </div>
 </div>
@@ -333,7 +334,7 @@ Static Public Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../df/d83/HelperEditorHost_8h_source.html#l00308">308</a> of file <a class="el" href="../../df/d83/HelperEditorHost_8h_source.html">HelperEditorHost.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/d83/HelperEditorHost_8h_source.html#l00363">363</a> of file <a class="el" href="../../df/d83/HelperEditorHost_8h_source.html">HelperEditorHost.h</a>.</p>
 
 </div>
 </div>
@@ -362,7 +363,7 @@ Static Public Member Functions</h2></td></tr>
 
 <p>Bring the window to the front. The app cannot raise it itself: another process owns it. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../df/d83/HelperEditorHost_8h_source.html#l00358">358</a> of file <a class="el" href="../../df/d83/HelperEditorHost_8h_source.html">HelperEditorHost.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/d83/HelperEditorHost_8h_source.html#l00413">413</a> of file <a class="el" href="../../df/d83/HelperEditorHost_8h_source.html">HelperEditorHost.h</a>.</p>
 
 </div>
 </div>
@@ -389,7 +390,7 @@ Static Public Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../df/d83/HelperEditorHost_8h_source.html#l00365">365</a> of file <a class="el" href="../../df/d83/HelperEditorHost_8h_source.html">HelperEditorHost.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/d83/HelperEditorHost_8h_source.html#l00420">420</a> of file <a class="el" href="../../df/d83/HelperEditorHost_8h_source.html">HelperEditorHost.h</a>.</p>
 
 </div>
 </div>
@@ -418,7 +419,34 @@ Static Public Member Functions</h2></td></tr>
 
 <p>Acts on what the window procedure noted, runs due timers and syncs the editor. Never blocks. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../df/d83/HelperEditorHost_8h_source.html#l00380">380</a> of file <a class="el" href="../../df/d83/HelperEditorHost_8h_source.html">HelperEditorHost.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/d83/HelperEditorHost_8h_source.html#l00435">435</a> of file <a class="el" href="../../df/d83/HelperEditorHost_8h_source.html">HelperEditorHost.h</a>.</p>
+
+</div>
+</div>
+<a id="ab821c48d66eeb73bcdf2016ddd33b78f" name="ab821c48d66eeb73bcdf2016ddd33b78f"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ab821c48d66eeb73bcdf2016ddd33b78f">&#9670;&#160;</a></span>setTransientParent()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void AestraHelper::EditorHost::setTransientParent </td>
+          <td>(</td>
+          <td class="paramtype">std::uintptr_t</td>          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="../../df/d83/HelperEditorHost_8h_source.html#l00361">361</a> of file <a class="el" href="../../df/d83/HelperEditorHost_8h_source.html">HelperEditorHost.h</a>.</p>
 
 </div>
 </div>
@@ -445,7 +473,7 @@ Static Public Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../df/d83/HelperEditorHost_8h_source.html#l00354">354</a> of file <a class="el" href="../../df/d83/HelperEditorHost_8h_source.html">HelperEditorHost.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/d83/HelperEditorHost_8h_source.html#l00409">409</a> of file <a class="el" href="../../df/d83/HelperEditorHost_8h_source.html">HelperEditorHost.h</a>.</p>
 
 </div>
 </div>
@@ -474,7 +502,7 @@ Static Public Member Functions</h2></td></tr>
 
 <p>Windows does not embed yet: the editor stays a top-level window the helper owns. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../df/d83/HelperEditorHost_8h_source.html#l00364">364</a> of file <a class="el" href="../../df/d83/HelperEditorHost_8h_source.html">HelperEditorHost.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/d83/HelperEditorHost_8h_source.html#l00419">419</a> of file <a class="el" href="../../df/d83/HelperEditorHost_8h_source.html">HelperEditorHost.h</a>.</p>
 
 </div>
 </div>
@@ -501,7 +529,7 @@ Static Public Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../df/d83/HelperEditorHost_8h_source.html#l00367">367</a> of file <a class="el" href="../../df/d83/HelperEditorHost_8h_source.html">HelperEditorHost.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/d83/HelperEditorHost_8h_source.html#l00422">422</a> of file <a class="el" href="../../df/d83/HelperEditorHost_8h_source.html">HelperEditorHost.h</a>.</p>
 
 </div>
 </div>

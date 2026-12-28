@@ -1,0 +1,9 @@
+<map id="Aestra::Audio::TrackManagerUI::selectedTrackRows" name="Aestra::Audio::TrackManagerUI::selectedTrackRows">
+<area shape="rect" id="Node000001" title="One lane for each selected track, top to bottom (a track with several lanes counts once)." alt="" coords="516,36,723,81"/>
+<area shape="rect" id="Node000002" href="$d1/d11/classAestra_1_1Audio_1_1TrackManagerUI.html#ad3aac3c5f5a123221208b2c3c0e193f3" title="Delete every selected track the same way, as one undo step with one question. False when none is sele..." alt="" coords="261,5,468,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="498,44,468,43,468,37,503,44"/>
+<area shape="rect" id="Node000003" href="$d1/d11/classAestra_1_1Audio_1_1TrackManagerUI.html#a518efc37a71b709ddc07b77786b799ca" title="Open the lane context menu." alt="" coords="5,36,213,81"/>
+<area shape="poly" id="edge4_Node000001_Node000003" title=" " alt="" coords="498,62,468,65,261,65,213,64,213,59,261,60,468,60,503,62"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="243,42,213,49,213,43,248,42"/>
+<area shape="poly" id="edge3_Node000003_Node000003" title=" " alt="" coords="149,21,135,17,109,15,85,17,70,21,64,27,66,36,61,35,59,26,67,17,84,11,109,9,137,12,155,21"/>
+</map>

@@ -51,7 +51,7 @@
 <!-- Node3 -->
 <g id="Node000003" class="node">
 <title>Node3</title>
-<g id="a_Node000003"><a xlink:href="../../df/d43/classAestra_1_1ArsenalSoundStrip.html#ab3bacbbfcd9b0d942ba57b41f9c7d686" target="_top" xlink:title="Walk files (a sound set) instead of the sound&#39;s own folder, until useFolder().">
+<g id="a_Node000003"><a xlink:href="../../df/d43/classAestra_1_1ArsenalSoundStrip.html#a685e9bc48586b7bc3cf17d3b363c0e8c" target="_top" xlink:title="Walk files (a sound set, or with kit a folder of sounds loaded into the unit) instead of the sound&#39;s ...">
 <polygon fill="white" stroke="#666666" points="142.75,-33.5 0,-33.5 0,0 142.75,0 142.75,-33.5"/>
 <text xml:space="preserve" text-anchor="start" x="8" y="-20" font-family="Helvetica,sans-Serif" font-size="10.00">Aestra::ArsenalSoundStrip</text>
 <text xml:space="preserve" text-anchor="middle" x="71.38" y="-7.25" font-family="Helvetica,sans-Serif" font-size="10.00">::useList</text>

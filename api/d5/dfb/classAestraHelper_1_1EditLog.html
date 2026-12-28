@@ -93,7 +93,7 @@ $(function(){initNavTree('d5/dfb/classAestraHelper_1_1EditLog.html','../../','dd
 </div><!--header-->
 <div class="contents">
 
-<p>Edits the plugin's window reported, waiting for the app to ask. Bounded: an app that never asks cannot grow it.  
+<p>Edits the plugin's window reported, waiting for the app to ask.  
  <a href="#details">More...</a></p>
 
 <p><code>#include &lt;<a class="el" href="../../d6/d20/HelperParamCommands_8h_source.html">HelperParamCommands.h</a>&gt;</code></p>
@@ -104,9 +104,10 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:a1baf8fd4fa371095b038a42fe8a2fcda" id="r_a1baf8fd4fa371095b038a42fe8a2fcda"><td class="memItemLeft" align="right" valign="top">std::string&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a1baf8fd4fa371095b038a42fe8a2fcda">take</a> ()</td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
-<div class="textblock"><p>Edits the plugin's window reported, waiting for the app to ask. Bounded: an app that never asks cannot grow it. </p>
+<div class="textblock"><p>Edits the plugin's window reported, waiting for the app to ask. </p>
+<p>Bounded: an app that never asks cannot grow it. The plugin reports on the audio thread and <span class="tt">take()</span> runs on the app's thread, so this is a single-producer single-consumer handoff: <span class="tt">add()</span> never blocks and holds no lock; <span class="tt">take()</span> collapses to one entry per id, only the latest value, keeping first-occurrence order, exactly as a mutex version updating in place would. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d6/d20/HelperParamCommands_8h_source.html#l00035">35</a> of file <a class="el" href="../../d6/d20/HelperParamCommands_8h_source.html">HelperParamCommands.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d6/d20/HelperParamCommands_8h_source.html#l00040">40</a> of file <a class="el" href="../../d6/d20/HelperParamCommands_8h_source.html">HelperParamCommands.h</a>.</p>
 </div><a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">Member Function Documentation</h2>
 <a id="a1e25b5cf5998d2ef64373c5d4638c3aa" name="a1e25b5cf5998d2ef64373c5d4638c3aa"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a1e25b5cf5998d2ef64373c5d4638c3aa">&#9670;&#160;</a></span>add()</h2>
@@ -135,7 +136,7 @@ Public Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d6/d20/HelperParamCommands_8h_source.html#l00037">37</a> of file <a class="el" href="../../d6/d20/HelperParamCommands_8h_source.html">HelperParamCommands.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d6/d20/HelperParamCommands_8h_source.html#l00042">42</a> of file <a class="el" href="../../d6/d20/HelperParamCommands_8h_source.html">HelperParamCommands.h</a>.</p>
 
 </div>
 </div>
@@ -162,7 +163,7 @@ Public Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d6/d20/HelperParamCommands_8h_source.html#l00047">47</a> of file <a class="el" href="../../d6/d20/HelperParamCommands_8h_source.html">HelperParamCommands.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d6/d20/HelperParamCommands_8h_source.html#l00043">43</a> of file <a class="el" href="../../d6/d20/HelperParamCommands_8h_source.html">HelperParamCommands.h</a>.</p>
 
 </div>
 </div>

@@ -1,0 +1,5 @@
+<map id="Aestra::Audio::TrackManagerUI::addClipJobMenuItems" name="Aestra::Audio::TrackManagerUI::addClipJobMenuItems">
+<area shape="rect" id="Node000001" title="FD&#45;106: Denoise and Bounce in Place rows for a clip&#39;s right&#45;click menu." alt="" coords="5,5,213,50"/>
+<area shape="rect" id="Node000002" href="$d1/d11/classAestra_1_1Audio_1_1TrackManagerUI.html#a654b6bd3995987168005b1314413ac14" title="Bounce the selected clips in place (V8&#45;W5)." alt="" coords="261,5,486,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="213,25,248,27,242,28,213,30"/>
+</map>

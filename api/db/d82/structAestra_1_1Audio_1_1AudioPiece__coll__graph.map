@@ -1,0 +1,9 @@
+<map id="Aestra::Audio::AudioPiece" name="Aestra::Audio::AudioPiece">
+<area shape="rect" id="Node000001" title="The clip editor&#39;s slices: an audio clip played as pieces of its recording, in any order." alt="" coords="34,128,222,156"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="5,5,80,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="49,46,60,76,76,103,104,127,99,128,71,106,55,78,47,51"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="103,5,152,33"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="130,47,130,128,125,127,126,50"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="199,5,249,33"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="221,46,213,78,197,106,181,120,164,130,162,125,178,115,192,103,208,76,218,50"/>
+</map>

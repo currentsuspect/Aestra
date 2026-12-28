@@ -1,0 +1,7 @@
+<map id="AestraUI::NoteStrip::Note" name="AestraUI::NoteStrip::Note">
+<area shape="rect" id="Node000001" title=" " alt="" coords="5,128,152,173"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="8,5,74,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="41,46,46,76,52,103,65,128,59,128,47,105,41,76,40,51"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="98,5,136,33"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="111,47,87,129,82,127,106,49"/>
+</map>

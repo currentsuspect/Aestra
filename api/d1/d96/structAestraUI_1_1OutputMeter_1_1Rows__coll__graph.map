@@ -1,0 +1,7 @@
+<map id="AestraUI::OutputMeter::Rows" name="AestraUI::OutputMeter::Rows">
+<area shape="rect" id="Node000001" title=" " alt="" coords="5,341,173,385"/>
+<area shape="rect" id="Node000002" href="$da/d4e/structAestraUI_1_1NUIRect.html" title=" " alt="" coords="20,173,158,201"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="91,215,92,341,86,340,87,217"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="64,5,114,33"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="90,46,92,173,86,172,88,51"/>
+</map>

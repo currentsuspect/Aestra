@@ -106,8 +106,8 @@ $(function(){initNavTree('d1/db7/structAestra_1_1Audio_1_1Vst3ParamState.html','
 Public Attributes</h2></td></tr>
 <tr class="memitem:ac2466d48154f1fa5f358ed375e9519c2" id="r_ac2466d48154f1fa5f358ed375e9519c2"><td class="memItemLeft" align="right" valign="top"><a class="el" href="../../d7/d7c/classAestra_1_1Audio_1_1ParamBridge.html">ParamBridge</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ac2466d48154f1fa5f358ed375e9519c2">toProcessor</a></td></tr>
 <tr class="memdesc:ac2466d48154f1fa5f358ed375e9519c2"><td class="mdescLeft">&#160;</td><td class="mdescRight">values the processor must hear (host sets, window edits)  <br /></td></tr>
-<tr class="memitem:ac04a9ffca110c4ff14e277b149633230" id="r_ac04a9ffca110c4ff14e277b149633230"><td class="memItemLeft" align="right" valign="top"><a class="el" href="../../d7/d7c/classAestra_1_1Audio_1_1ParamBridge.html">ParamBridge</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ac04a9ffca110c4ff14e277b149633230">toController</a></td></tr>
-<tr class="memdesc:ac04a9ffca110c4ff14e277b149633230"><td class="mdescLeft">&#160;</td><td class="mdescRight">values the processor reported, for the controller to show  <br /></td></tr>
+<tr class="memitem:a296cf9fe0a95a23d91a52de9ae24586d" id="r_a296cf9fe0a95a23d91a52de9ae24586d"><td class="memItemLeft" align="right" valign="top"><a class="el" href="../../d0/d92/classAestra_1_1Audio_1_1LockFreeParamBridge.html">LockFreeParamBridge</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a296cf9fe0a95a23d91a52de9ae24586d">toController</a></td></tr>
+<tr class="memdesc:a296cf9fe0a95a23d91a52de9ae24586d"><td class="mdescLeft">&#160;</td><td class="mdescRight">values the processor reported, for the controller to show (lock-free SPSC)  <br /></td></tr>
 <tr class="memitem:af21fc486a1dd34bcc4397b10c2e45eb7" id="r_af21fc486a1dd34bcc4397b10c2e45eb7"><td class="memItemLeft" align="right" valign="top"><a class="el" href="../../da/d21/classAestra_1_1Audio_1_1HostParameterChanges.html">HostParameterChanges</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#af21fc486a1dd34bcc4397b10c2e45eb7">input</a></td></tr>
 <tr class="memdesc:af21fc486a1dd34bcc4397b10c2e45eb7"><td class="mdescLeft">&#160;</td><td class="mdescRight">this block's <a class="el" href="../../df/dda/classSteinberg_1_1Vst_1_1IParameterChanges.html">IParameterChanges</a>, rebuilt every block  <br /></td></tr>
 <tr class="memitem:aee5e0c0d0361b35010fbc729e0ec1215" id="r_aee5e0c0d0361b35010fbc729e0ec1215"><td class="memItemLeft" align="right" valign="top"><a class="el" href="../../da/d3d/classAestra_1_1Audio_1_1OutputParameterChanges.html">OutputParameterChanges</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aee5e0c0d0361b35010fbc729e0ec1215">output</a></td></tr>
@@ -118,7 +118,7 @@ Public Attributes</h2></td></tr>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>What one VST3 instance needs to move parameter values between host, controller and processor. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d6/d06/VST3Host_8cpp_source.html#l00278">278</a> of file <a class="el" href="../../d6/d06/VST3Host_8cpp_source.html">VST3Host.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d6/d06/VST3Host_8cpp_source.html#l00291">291</a> of file <a class="el" href="../../d6/d06/VST3Host_8cpp_source.html">VST3Host.cpp</a>.</p>
 </div><a name="doc-constructors" id="doc-constructors"></a><h2 id="header-doc-constructors" class="groupheader">Constructor &amp; Destructor Documentation</h2>
 <a id="a5a40579b52ae01a7ecf8ffedb51772a4" name="a5a40579b52ae01a7ecf8ffedb51772a4"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a5a40579b52ae01a7ecf8ffedb51772a4">&#9670;&#160;</a></span>Vst3ParamState()</h2>
@@ -143,7 +143,7 @@ Public Attributes</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d6/d06/VST3Host_8cpp_source.html#l00286">286</a> of file <a class="el" href="../../d6/d06/VST3Host_8cpp_source.html">VST3Host.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d6/d06/VST3Host_8cpp_source.html#l00299">299</a> of file <a class="el" href="../../d6/d06/VST3Host_8cpp_source.html">VST3Host.cpp</a>.</p>
 
 </div>
 </div>
@@ -160,7 +160,7 @@ Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d6/d06/VST3Host_8cpp_source.html#l00285">285</a> of file <a class="el" href="../../d6/d06/VST3Host_8cpp_source.html">VST3Host.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d6/d06/VST3Host_8cpp_source.html#l00298">298</a> of file <a class="el" href="../../d6/d06/VST3Host_8cpp_source.html">VST3Host.cpp</a>.</p>
 
 </div>
 </div>
@@ -178,7 +178,7 @@ Public Attributes</h2></td></tr>
 
 <p>this block's <a class="el" href="../../df/dda/classSteinberg_1_1Vst_1_1IParameterChanges.html">IParameterChanges</a>, rebuilt every block </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d6/d06/VST3Host_8cpp_source.html#l00281">281</a> of file <a class="el" href="../../d6/d06/VST3Host_8cpp_source.html">VST3Host.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d6/d06/VST3Host_8cpp_source.html#l00294">294</a> of file <a class="el" href="../../d6/d06/VST3Host_8cpp_source.html">VST3Host.cpp</a>.</p>
 
 </div>
 </div>
@@ -194,7 +194,7 @@ Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d6/d06/VST3Host_8cpp_source.html#l00284">284</a> of file <a class="el" href="../../d6/d06/VST3Host_8cpp_source.html">VST3Host.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d6/d06/VST3Host_8cpp_source.html#l00297">297</a> of file <a class="el" href="../../d6/d06/VST3Host_8cpp_source.html">VST3Host.cpp</a>.</p>
 
 </div>
 </div>
@@ -210,7 +210,7 @@ Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d6/d06/VST3Host_8cpp_source.html#l00283">283</a> of file <a class="el" href="../../d6/d06/VST3Host_8cpp_source.html">VST3Host.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d6/d06/VST3Host_8cpp_source.html#l00296">296</a> of file <a class="el" href="../../d6/d06/VST3Host_8cpp_source.html">VST3Host.cpp</a>.</p>
 
 </div>
 </div>
@@ -226,25 +226,25 @@ Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d6/d06/VST3Host_8cpp_source.html#l00282">282</a> of file <a class="el" href="../../d6/d06/VST3Host_8cpp_source.html">VST3Host.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d6/d06/VST3Host_8cpp_source.html#l00295">295</a> of file <a class="el" href="../../d6/d06/VST3Host_8cpp_source.html">VST3Host.cpp</a>.</p>
 
 </div>
 </div>
-<a id="ac04a9ffca110c4ff14e277b149633230" name="ac04a9ffca110c4ff14e277b149633230"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#ac04a9ffca110c4ff14e277b149633230">&#9670;&#160;</a></span>toController</h2>
+<a id="a296cf9fe0a95a23d91a52de9ae24586d" name="a296cf9fe0a95a23d91a52de9ae24586d"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a296cf9fe0a95a23d91a52de9ae24586d">&#9670;&#160;</a></span>toController</h2>
 
 <div class="memitem">
 <div class="memproto">
       <table class="memname">
         <tr>
-          <td class="memname"><a class="el" href="../../d7/d7c/classAestra_1_1Audio_1_1ParamBridge.html">ParamBridge</a> Aestra::Audio::Vst3ParamState::toController</td>
+          <td class="memname"><a class="el" href="../../d0/d92/classAestra_1_1Audio_1_1LockFreeParamBridge.html">LockFreeParamBridge</a> Aestra::Audio::Vst3ParamState::toController</td>
         </tr>
       </table>
 </div><div class="memdoc">
 
-<p>values the processor reported, for the controller to show </p>
+<p>values the processor reported, for the controller to show (lock-free SPSC) </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d6/d06/VST3Host_8cpp_source.html#l00280">280</a> of file <a class="el" href="../../d6/d06/VST3Host_8cpp_source.html">VST3Host.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d6/d06/VST3Host_8cpp_source.html#l00293">293</a> of file <a class="el" href="../../d6/d06/VST3Host_8cpp_source.html">VST3Host.cpp</a>.</p>
 
 </div>
 </div>
@@ -262,7 +262,7 @@ Public Attributes</h2></td></tr>
 
 <p>values the processor must hear (host sets, window edits) </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d6/d06/VST3Host_8cpp_source.html#l00279">279</a> of file <a class="el" href="../../d6/d06/VST3Host_8cpp_source.html">VST3Host.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d6/d06/VST3Host_8cpp_source.html#l00292">292</a> of file <a class="el" href="../../d6/d06/VST3Host_8cpp_source.html">VST3Host.cpp</a>.</p>
 
 </div>
 </div>

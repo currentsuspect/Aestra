@@ -1,0 +1,9 @@
+<map id="AestraContent::applyKitSoundSource" name="AestraContent::applyKitSoundSource">
+<area shape="rect" id="Node000001" title="As a sample load commits: a kit load also sets the unit&#39;s kit folder, in the same undo step." alt="" coords="5,40,222,85"/>
+<area shape="rect" id="Node000002" href="$db/d60/classAestraContent.html#a47b1f6dcf3ff2e9196a7adeb2542d97c" title="Start preview playback for a file&#45;browser item." alt="" coords="275,5,465,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="222,45,262,42,257,43,223,50"/>
+<area shape="rect" id="Node000004" href="$d7/d73/classAestra_1_1Audio_1_1LoadSampleCommand.html#ab5672c0f18236c9e6838fcde2c9ff933" title="Loading a folder of sounds (a kit) also changes what the unit&#39;s arrows walk: newFolder becomes its ki..." alt="" coords="270,75,470,119"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="222,74,257,81,252,82,222,80"/>
+<area shape="rect" id="Node000003" href="$db/d60/classAestraContent.html#a148523f2593cf55bbf1087010ba6bcc1" title="Stop the active file&#45;browser preview." alt="" coords="518,5,708,50"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="465,25,505,27,500,28,466,30"/>
+</map>

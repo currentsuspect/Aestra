@@ -126,10 +126,20 @@ Public Member Functions</h2></td></tr>
 <tr class="memdesc:ad54d0aa6ab8faf7e98408cf3ef5aa773"><td class="mdescLeft">&#160;</td><td class="mdescRight">Set the default unit assigned to newly created notes.  <br /></td></tr>
 <tr class="memitem:a22680573616a9dad7d887f7c9341d2d4" id="r_a22680573616a9dad7d887f7c9341d2d4"><td class="memItemLeft" align="right" valign="top">UnitID&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a22680573616a9dad7d887f7c9341d2d4">getEditingUnitId</a> () const</td></tr>
 <tr class="memdesc:a22680573616a9dad7d887f7c9341d2d4"><td class="mdescLeft">&#160;</td><td class="mdescRight">Unit currently bound for editing (0 = none) — musical typing target.  <br /></td></tr>
+<tr class="memitem:a82527402993b618192d4c91c065c93c0" id="r_a82527402993b618192d4c91c065c93c0"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a82527402993b618192d4c91c065c93c0">setSelectionModel</a> (<a class="el" href="../../d2/d3c/classAestra_1_1SelectionModel.html">Aestra::SelectionModel</a> *model)</td></tr>
+<tr class="memdesc:a82527402993b618192d4c91c065c93c0"><td class="mdescLeft">&#160;</td><td class="mdescRight">Join the one selection (<a class="el" href="../../d1/d74/structAestra_1_1Selection.html">Selection</a> System Spec slice 4, decision 7): selected notes are the active selection, so picking notes clears the Arsenal's highlight while this panel keeps editing its unit's pattern (the editing target, shown by the unit and pattern chips, is not a selection).  <br /></td></tr>
+<tr class="memitem:ae5106a22d6045a75d6a9b48e7b5e6d8d" id="r_ae5106a22d6045a75d6a9b48e7b5e6d8d"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ae5106a22d6045a75d6a9b48e7b5e6d8d">syncNoteSelection</a> ()</td></tr>
+<tr class="memdesc:ae5106a22d6045a75d6a9b48e7b5e6d8d"><td class="mdescLeft">&#160;</td><td class="mdescRight">Push the notes' selection when it changed since the last push (called every update; public for tests).  <br /></td></tr>
 <tr class="memitem:ac75a7e34edc6bca4dd6c9351ae8b0d46" id="r_ac75a7e34edc6bca4dd6c9351ae8b0d46"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ac75a7e34edc6bca4dd6c9351ae8b0d46">setOnPatternEdited</a> (std::function&lt; void(<a class="el" href="../../d0/dd3/structAestra_1_1Audio_1_1PatternID.html">PatternID</a>)&gt; callback)</td></tr>
 <tr class="memdesc:ac75a7e34edc6bca4dd6c9351ae8b0d46"><td class="mdescLeft">&#160;</td><td class="mdescRight">Set the callback fired after the current pattern is edited.  <br /></td></tr>
 <tr class="memitem:ac884ee62b1530638cdac562292313778" id="r_ac884ee62b1530638cdac562292313778"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ac884ee62b1530638cdac562292313778">setOnEditingUnitChanged</a> (std::function&lt; void(UnitID)&gt; callback)</td></tr>
 <tr class="memdesc:ac884ee62b1530638cdac562292313778"><td class="mdescLeft">&#160;</td><td class="mdescRight">Set the callback fired when the editing unit is switched from the Piano Roll's own unit dropdown (so the rest of the app can follow).  <br /></td></tr>
+<tr class="memitem:ae817a13a3327a1a600df22490c8e2deb" id="r_ae817a13a3327a1a600df22490c8e2deb"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ae817a13a3327a1a600df22490c8e2deb">choosePattern</a> (<a class="el" href="../../d0/dd3/structAestra_1_1Audio_1_1PatternID.html">PatternID</a> patternId)</td></tr>
+<tr class="memdesc:ae817a13a3327a1a600df22490c8e2deb"><td class="mdescLeft">&#160;</td><td class="mdescRight">Switch to another pattern, as this panel's own pattern menu does: saves this one, shows that one, and reports it.  <br /></td></tr>
+<tr class="memitem:a673a3ee2fde268a3202622e7db7cb332" id="r_a673a3ee2fde268a3202622e7db7cb332"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a673a3ee2fde268a3202622e7db7cb332">chooseUnit</a> (UnitID unitId)</td></tr>
+<tr class="memdesc:a673a3ee2fde268a3202622e7db7cb332"><td class="mdescLeft">&#160;</td><td class="mdescRight">Edit another unit's notes in this pattern, and have the Arsenal follow.  <br /></td></tr>
+<tr class="memitem:a2046974baad3c01645827342bc636e1f" id="r_a2046974baad3c01645827342bc636e1f"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a2046974baad3c01645827342bc636e1f">setOnPatternChosen</a> (std::function&lt; void(<a class="el" href="../../d0/dd3/structAestra_1_1Audio_1_1PatternID.html">PatternID</a>)&gt; callback)</td></tr>
+<tr class="memdesc:a2046974baad3c01645827342bc636e1f"><td class="mdescLeft">&#160;</td><td class="mdescRight">Fired after <a class="el" href="#ae817a13a3327a1a600df22490c8e2deb" title="Switch to another pattern, as this panel&#39;s own pattern menu does: saves this one, shows that one,...">choosePattern()</a> switched, so the Arsenal and playback follow. <a class="el" href="#a4a7cd23bfd85b3c2cafcd34e8a90691b" title="Load a pattern into the piano-roll editor.">loadPattern()</a> never fires it.  <br /></td></tr>
 <tr class="memitem:a1cadd1b25fa40fa6a262807c30f38960" id="r_a1cadd1b25fa40fa6a262807c30f38960"><td class="memItemLeft" align="right" valign="top"><a class="el" href="../../d0/dd3/structAestra_1_1Audio_1_1PatternID.html">PatternID</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a1cadd1b25fa40fa6a262807c30f38960">getCurrentPatternId</a> () const</td></tr>
 <tr class="memdesc:a1cadd1b25fa40fa6a262807c30f38960"><td class="mdescLeft">&#160;</td><td class="mdescRight">Get the currently loaded pattern.  <br /></td></tr>
 <tr class="memitem:a633f6d069e626c645f9166c5b70ed670" id="r_a633f6d069e626c645f9166c5b70ed670"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a633f6d069e626c645f9166c5b70ed670">setPixelsPerBeat</a> (float ppb)</td></tr>
@@ -143,6 +153,8 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:afff9ba145a5b147ded8a8826db9c91ad" id="r_afff9ba145a5b147ded8a8826db9c91ad"><td class="memItemLeft" align="right" valign="top">const std::vector&lt; <a class="el" href="../../d4/dac/structAestraUI_1_1PianoRollIdea.html">AestraUI::PianoRollIdea</a> &gt; &amp;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#afff9ba145a5b147ded8a8826db9c91ad">getMuseIdeas</a> () const</td></tr>
 <tr class="memdesc:afff9ba145a5b147ded8a8826db9c91ad"><td class="mdescLeft">&#160;</td><td class="mdescRight">Muse's waiting ideas (V83-MU1), and the mode switch, for tests and the host.  <br /></td></tr>
 <tr class="memitem:a50f02a0d7623d79f8ebdee5ee80564a3" id="r_a50f02a0d7623d79f8ebdee5ee80564a3"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a50f02a0d7623d79f8ebdee5ee80564a3">setMuseMode</a> (AestraUI::MuseMode mode)</td></tr>
+<tr class="memitem:a88a45d0cde55a1f1725b702cbfc7d051" id="r_a88a45d0cde55a1f1725b702cbfc7d051"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a88a45d0cde55a1f1725b702cbfc7d051">setSnapNewPatternsToScale</a> (bool snap)</td></tr>
+<tr class="memdesc:a88a45d0cde55a1f1725b702cbfc7d051"><td class="mdescLeft">&#160;</td><td class="mdescRight">A pattern that has no scale of its own yet starts with Snap to scale on (SPEC-021, newcomers).  <br /></td></tr>
 <tr class="memitem:a83b33b38a1b5cccdf3c72bb211894423" id="r_a83b33b38a1b5cccdf3c72bb211894423"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a83b33b38a1b5cccdf3c72bb211894423">applyHarmonyContextEdit</a> (int rootKey, AestraUI::ScaleType scaleType, bool snapToScale)</td></tr>
 <tr class="memdesc:a83b33b38a1b5cccdf3c72bb211894423"><td class="mdescLeft">&#160;</td><td class="mdescRight">Apply one complete harmony edit through the editor view.  <br /></td></tr>
 <tr class="memitem:ae4988ec635c1785edb07af23f6e52a9e" id="r_ae4988ec635c1785edb07af23f6e52a9e"><td class="memItemLeft" align="right" valign="top"><a class="el" href="../../da/d43/structAestra_1_1Audio_1_1ScaleContext.html">ScaleContext</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ae4988ec635c1785edb07af23f6e52a9e">getHarmonyContext</a> () const</td></tr>
@@ -151,18 +163,31 @@ Public Member Functions</h2></td></tr>
 <tr class="memdesc:a895c1e45e6a739368052bcffc9464100"><td class="mdescLeft">&#160;</td><td class="mdescRight">Current notes as shown by the editor view (including selection state).  <br /></td></tr>
 <tr class="memitem:af9ed832e6876f2a7d9f63227301ebf96" id="r_af9ed832e6876f2a7d9f63227301ebf96"><td class="memItemLeft" align="right" valign="top">double&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#af9ed832e6876f2a7d9f63227301ebf96">getPlayheadBeat</a> () const</td></tr>
 <tr class="memdesc:af9ed832e6876f2a7d9f63227301ebf96"><td class="mdescLeft">&#160;</td><td class="mdescRight">The playhead the editor shows, in pattern-local beats.  <br /></td></tr>
+<tr class="memitem:a95284ffa97707e4d970231ccbc9cd50d" id="r_a95284ffa97707e4d970231ccbc9cd50d"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a95284ffa97707e4d970231ccbc9cd50d">wantsEscape</a> (bool repeat) const</td></tr>
+<tr class="memdesc:a95284ffa97707e4d970231ccbc9cd50d"><td class="mdescLeft">&#160;</td><td class="mdescRight">Whether Escape is this panel's first: it has a highlight or its loop to clear, or the key is only being held (<code class="param">repeat</code>), which is still the press that cleared one and must not go on to the next panel.  <br /></td></tr>
+<tr class="memitem:a258a8f7e69918f8de30b68234ddfbfd6" id="r_a258a8f7e69918f8de30b68234ddfbfd6"><td class="memItemLeft" align="right" valign="top"><a class="el" href="../../d1/dab/classAestraUI_1_1PianoRollView.html">AestraUI::PianoRollView</a> &amp;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a258a8f7e69918f8de30b68234ddfbfd6">view</a> ()</td></tr>
 <tr class="memitem:aedba360d19aaa7c6ba0f433aea8f0fab" id="r_aedba360d19aaa7c6ba0f433aea8f0fab"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aedba360d19aaa7c6ba0f433aea8f0fab">setAudioEngine</a> (<a class="el" href="../../d8/d20/classAestra_1_1Audio_1_1AudioEngine.html">AudioEngine</a> *engine)</td></tr>
 <tr class="memdesc:aedba360d19aaa7c6ba0f433aea8f0fab"><td class="mdescLeft">&#160;</td><td class="mdescRight">Bind the live audio engine used for transport/playhead sync.  <br /></td></tr>
 <tr class="memitem:a3b5e18b1ddb04d9ba17f2ab3d710d8b3" id="r_a3b5e18b1ddb04d9ba17f2ab3d710d8b3"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a3b5e18b1ddb04d9ba17f2ab3d710d8b3">setPlaybackContext</a> (<a class="el" href="../../d6/de1/classAestra_1_1Audio_1_1PlaybackContextController.html">PlaybackContextController</a> *context)</td></tr>
 <tr class="memdesc:a3b5e18b1ddb04d9ba17f2ab3d710d8b3"><td class="mdescLeft">&#160;</td><td class="mdescRight">The playback-mode authority; the piano roll resizes the pattern loop only through it.  <br /></td></tr>
+<tr class="memitem:a955d50fc0f41ae06380f9c4459207b5e" id="r_a955d50fc0f41ae06380f9c4459207b5e"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a955d50fc0f41ae06380f9c4459207b5e">setOnShowToast</a> (std::function&lt; void(const std::string &amp;)&gt; callback)</td></tr>
+<tr class="memdesc:a955d50fc0f41ae06380f9c4459207b5e"><td class="mdescLeft">&#160;</td><td class="mdescRight">The app's toast (its one wait time for every toast); a song-mode scrub with no clip to land in says so.  <br /></td></tr>
+<tr class="memitem:a8c9fe231a9fc55d3467be928d7c02383" id="r_a8c9fe231a9fc55d3467be928d7c02383"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a8c9fe231a9fc55d3467be928d7c02383">setOpenedFromArrangementBeat</a> (double beat)</td></tr>
+<tr class="memdesc:a8c9fe231a9fc55d3467be928d7c02383"><td class="mdescLeft">&#160;</td><td class="mdescRight">Song beat of the timeline clip this editor was opened from (&lt;0 = not from a clip).  <br /></td></tr>
 <tr class="memitem:af1845794de99f96b611e99da55eea851" id="r_af1845794de99f96b611e99da55eea851"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#af1845794de99f96b611e99da55eea851">setPlatformBridge</a> (<a class="el" href="../../d2/d9e/classAestraUI_1_1NUIPlatformBridge.html">AestraUI::NUIPlatformBridge</a> *bridge)</td></tr>
 <tr class="memitem:aa626bfc42aa080281ea92636a2dbfe41" id="r_aa626bfc42aa080281ea92636a2dbfe41"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aa626bfc42aa080281ea92636a2dbfe41">handleKeyEvent</a> (const <a class="el" href="../../dd/d88/structAestraUI_1_1NUIKeyEvent.html">AestraUI::NUIKeyEvent</a> &amp;event)</td></tr>
+<tr class="memitem:a9e8a476dfdc123e57f7dd312ba3943a5" id="r_a9e8a476dfdc123e57f7dd312ba3943a5"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a9e8a476dfdc123e57f7dd312ba3943a5">adjustPatternLengthBars</a> (int barsDelta)</td></tr>
+<tr class="memdesc:a9e8a476dfdc123e57f7dd312ba3943a5"><td class="mdescLeft">&#160;</td><td class="mdescRight">The - and + beside the length. Shorter always works: notes past the end are kept, unheard, until it is long enough again.  <br /></td></tr>
 <tr class="inherit_header pub_methods_classAestra_1_1Audio_1_1WindowPanel"><td colspan="2" onclick="javascript:dynsection.toggleInherit('pub_methods_classAestra_1_1Audio_1_1WindowPanel')"><span class="dynarrow"><span class="arrowhead closed"></span></span>Public Member Functions inherited from <a class="el" href="../../dc/d3e/classAestra_1_1Audio_1_1WindowPanel.html">Aestra::Audio::WindowPanel</a></td></tr>
 <tr class="memitem:a46e1db7f33c5672b34e279ee125219ea inherit pub_methods_classAestra_1_1Audio_1_1WindowPanel" id="r_a46e1db7f33c5672b34e279ee125219ea"><td class="memItemLeft" align="right" valign="top">&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../dc/d3e/classAestra_1_1Audio_1_1WindowPanel.html#a46e1db7f33c5672b34e279ee125219ea">WindowPanel</a> (const std::string &amp;title)</td></tr>
 <tr class="memitem:a6d0a629ecb9a2fd8ef097d00e854e7ca inherit pub_methods_classAestra_1_1Audio_1_1WindowPanel" id="r_a6d0a629ecb9a2fd8ef097d00e854e7ca"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../dc/d3e/classAestra_1_1Audio_1_1WindowPanel.html#a6d0a629ecb9a2fd8ef097d00e854e7ca">setContent</a> (std::shared_ptr&lt; <a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html">AestraUI::NUIComponent</a> &gt; content)</td></tr>
 <tr class="memitem:adc1971770357f44520ff2b763d96c483 inherit pub_methods_classAestra_1_1Audio_1_1WindowPanel" id="r_adc1971770357f44520ff2b763d96c483"><td class="memItemLeft" align="right" valign="top">std::shared_ptr&lt; <a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html">AestraUI::NUIComponent</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../dc/d3e/classAestra_1_1Audio_1_1WindowPanel.html#adc1971770357f44520ff2b763d96c483">getContent</a> () const</td></tr>
 <tr class="memitem:a5c417437464ed47013683029fdc9c147 inherit pub_methods_classAestra_1_1Audio_1_1WindowPanel" id="r_a5c417437464ed47013683029fdc9c147"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../dc/d3e/classAestra_1_1Audio_1_1WindowPanel.html#a5c417437464ed47013683029fdc9c147">setMinimized</a> (bool minimized)</td></tr>
 <tr class="memitem:a413ce409df3f0d7d8049972dc4678edf inherit pub_methods_classAestra_1_1Audio_1_1WindowPanel" id="r_a413ce409df3f0d7d8049972dc4678edf"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../dc/d3e/classAestra_1_1Audio_1_1WindowPanel.html#a413ce409df3f0d7d8049972dc4678edf">isMinimized</a> () const</td></tr>
+<tr class="memitem:ae36332e5d3213612eedf67362e6a77b6 inherit pub_methods_classAestra_1_1Audio_1_1WindowPanel" id="r_ae36332e5d3213612eedf67362e6a77b6"><td class="memItemLeft" align="right" valign="top"><a class="el" href="../../da/d4e/structAestraUI_1_1NUIRect.html">AestraUI::NUIRect</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../dc/d3e/classAestra_1_1Audio_1_1WindowPanel.html#ae36332e5d3213612eedf67362e6a77b6">getShownBounds</a> () const</td></tr>
+<tr class="memdesc:ae36332e5d3213612eedf67362e6a77b6 inherit pub_methods_classAestra_1_1Audio_1_1WindowPanel"><td class="mdescLeft">&#160;</td><td class="mdescRight">Where the panel is on screen: its title bar when rolled up (it keeps its full bounds to open again), else its bounds.  <br /></td></tr>
+<tr class="memitem:ab1d55676b70e65fb0b6bd0054715016a inherit pub_methods_classAestra_1_1Audio_1_1WindowPanel" id="r_ab1d55676b70e65fb0b6bd0054715016a"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../dc/d3e/classAestra_1_1Audio_1_1WindowPanel.html#ab1d55676b70e65fb0b6bd0054715016a">letsDropThroughAt</a> (const <a class="el" href="../../dd/d25/structAestraUI_1_1NUIPoint.html">AestraUI::NUIPoint</a> &amp;position) const override</td></tr>
+<tr class="memdesc:ab1d55676b70e65fb0b6bd0054715016a inherit pub_methods_classAestra_1_1Audio_1_1WindowPanel"><td class="mdescLeft">&#160;</td><td class="mdescRight">Whether a drop at <code class="param">position</code> goes to what is behind this. A panel showing only a part of itself says no there.  <br /></td></tr>
 <tr class="memitem:a1ef005d341b7061b08b68b6edfaff1d6 inherit pub_methods_classAestra_1_1Audio_1_1WindowPanel" id="r_a1ef005d341b7061b08b68b6edfaff1d6"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../dc/d3e/classAestra_1_1Audio_1_1WindowPanel.html#a1ef005d341b7061b08b68b6edfaff1d6">setMaximized</a> (bool maximized)</td></tr>
 <tr class="memitem:a1bf4539fb6424a2567ca5513c5f97dfb inherit pub_methods_classAestra_1_1Audio_1_1WindowPanel" id="r_a1bf4539fb6424a2567ca5513c5f97dfb"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../dc/d3e/classAestra_1_1Audio_1_1WindowPanel.html#a1bf4539fb6424a2567ca5513c5f97dfb">isMaximized</a> () const</td></tr>
 <tr class="memitem:ab65b66016d3326cee658c5eb3ecadbf5 inherit pub_methods_classAestra_1_1Audio_1_1WindowPanel" id="r_ab65b66016d3326cee658c5eb3ecadbf5"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../dc/d3e/classAestra_1_1Audio_1_1WindowPanel.html#ab65b66016d3326cee658c5eb3ecadbf5">toggleMinimize</a> ()</td></tr>
@@ -177,8 +202,17 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:affdacc20b20a8d06b64b5f2db0979d39 inherit pub_methods_classAestra_1_1Audio_1_1WindowPanel" id="r_affdacc20b20a8d06b64b5f2db0979d39"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../dc/d3e/classAestra_1_1Audio_1_1WindowPanel.html#affdacc20b20a8d06b64b5f2db0979d39">isUserPositioned</a> () const</td></tr>
 <tr class="memitem:aecdc43fe5467f593b16c3cbf78a91668 inherit pub_methods_classAestra_1_1Audio_1_1WindowPanel" id="r_aecdc43fe5467f593b16c3cbf78a91668"><td class="memItemLeft" align="right" valign="top">float&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../dc/d3e/classAestra_1_1Audio_1_1WindowPanel.html#aecdc43fe5467f593b16c3cbf78a91668">getExpandedHeight</a> () const</td></tr>
 <tr class="memitem:a355e29ebf73010e00d5019566aa65b71 inherit pub_methods_classAestra_1_1Audio_1_1WindowPanel" id="r_a355e29ebf73010e00d5019566aa65b71"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../dc/d3e/classAestra_1_1Audio_1_1WindowPanel.html#a355e29ebf73010e00d5019566aa65b71">setUserPositioned</a> (bool positioned)</td></tr>
-<tr class="memitem:a07801e40b80eeb9a0ccb76034f2f1e6b inherit pub_methods_classAestra_1_1Audio_1_1WindowPanel" id="r_a07801e40b80eeb9a0ccb76034f2f1e6b"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../dc/d3e/classAestra_1_1Audio_1_1WindowPanel.html#a07801e40b80eeb9a0ccb76034f2f1e6b">onRender</a> (<a class="el" href="../../d8/d1c/classAestraUI_1_1NUIRenderer.html">AestraUI::NUIRenderer</a> &amp;renderer) override</td></tr>
+<tr class="memitem:ab91c15dcba8c9eaf13bf16a263346961 inherit pub_methods_classAestra_1_1Audio_1_1WindowPanel" id="r_ab91c15dcba8c9eaf13bf16a263346961"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../dc/d3e/classAestra_1_1Audio_1_1WindowPanel.html#ab91c15dcba8c9eaf13bf16a263346961">onRender</a> (<a class="el" href="../../d8/d1c/classAestraUI_1_1NUIRenderer.html">AestraUI::NUIRenderer</a> &amp;renderer) final</td></tr>
+<tr class="memdesc:ab91c15dcba8c9eaf13bf16a263346961 inherit pub_methods_classAestra_1_1Audio_1_1WindowPanel"><td class="mdescLeft">&#160;</td><td class="mdescRight">Final: draws <a class="el" href="../../dc/d3e/classAestra_1_1Audio_1_1WindowPanel.html#a6f9953351ae7b6ff3dd36da7e0b663e3" title="What the panel draws: the frame and children by default.">renderContent()</a> inside the open/close motion, so everything a panel draws scales and fades together.  <br /></td></tr>
+<tr class="memitem:a3a2c446b442591b894197e2babcfae6b inherit pub_methods_classAestra_1_1Audio_1_1WindowPanel" id="r_a3a2c446b442591b894197e2babcfae6b"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../dc/d3e/classAestra_1_1Audio_1_1WindowPanel.html#a3a2c446b442591b894197e2babcfae6b">isOnScreen</a> () const</td></tr>
+<tr class="memdesc:a3a2c446b442591b894197e2babcfae6b inherit pub_methods_classAestra_1_1Audio_1_1WindowPanel"><td class="mdescLeft">&#160;</td><td class="mdescRight">Visible, or still fading out after a close (draw your extras while this is true, not only while isVisible()).  <br /></td></tr>
+<tr class="memitem:a5bbdd5e96c9e7f6541e9c77e7c5c99e8 inherit pub_methods_classAestra_1_1Audio_1_1WindowPanel" id="r_a5bbdd5e96c9e7f6541e9c77e7c5c99e8"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../dc/d3e/classAestra_1_1Audio_1_1WindowPanel.html#a5bbdd5e96c9e7f6541e9c77e7c5c99e8">hides</a> (const <a class="el" href="../../da/d4e/structAestraUI_1_1NUIRect.html">AestraUI::NUIRect</a> &amp;area) const</td></tr>
+<tr class="memdesc:a5bbdd5e96c9e7f6541e9c77e7c5c99e8 inherit pub_methods_classAestra_1_1Audio_1_1WindowPanel"><td class="mdescLeft">&#160;</td><td class="mdescRight">Nothing under <code class="param">area</code> shows: the panel's body is an opaque square-cornered rectangle, once it has opened.  <br /></td></tr>
+<tr class="memitem:a33f99284a5919a9ea6eabf636ce80e2f inherit pub_methods_classAestra_1_1Audio_1_1WindowPanel" id="r_a33f99284a5919a9ea6eabf636ce80e2f"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../dc/d3e/classAestra_1_1Audio_1_1WindowPanel.html#a33f99284a5919a9ea6eabf636ce80e2f">setVisible</a> (bool visible)</td></tr>
+<tr class="memdesc:a33f99284a5919a9ea6eabf636ce80e2f inherit pub_methods_classAestra_1_1Audio_1_1WindowPanel"><td class="mdescLeft">&#160;</td><td class="mdescRight">Opens or closes with motion (fade + scale, theme durations).  <br /></td></tr>
 <tr class="memitem:a309739c5a7bdb71d1b050e103bdbf9ad inherit pub_methods_classAestra_1_1Audio_1_1WindowPanel" id="r_a309739c5a7bdb71d1b050e103bdbf9ad"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../dc/d3e/classAestra_1_1Audio_1_1WindowPanel.html#a309739c5a7bdb71d1b050e103bdbf9ad">onResize</a> (int width, int height) override</td></tr>
+<tr class="memitem:a8587eeb2a6f50b179e1d56825fccae5f inherit pub_methods_classAestra_1_1Audio_1_1WindowPanel" id="r_a8587eeb2a6f50b179e1d56825fccae5f"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../dc/d3e/classAestra_1_1Audio_1_1WindowPanel.html#a8587eeb2a6f50b179e1d56825fccae5f">onThemeChanged</a> (const <a class="el" href="../../d1/d57/structAestraUI_1_1NUIThemeProperties.html">AestraUI::NUIThemeProperties</a> &amp;theme) override</td></tr>
+<tr class="memdesc:a8587eeb2a6f50b179e1d56825fccae5f inherit pub_methods_classAestra_1_1Audio_1_1WindowPanel"><td class="mdescLeft">&#160;</td><td class="mdescRight">A theme change re-reads every colour the header keeps (the icons, and the buttons' hover and pressed fills): they were built once in the constructor, so after a switch to another theme they kept the old one's colours (near-black icons on a dark panel).  <br /></td></tr>
 <tr class="memitem:a7638c88cbc52fcc1ee6495350b6108a0 inherit pub_methods_classAestra_1_1Audio_1_1WindowPanel" id="r_a7638c88cbc52fcc1ee6495350b6108a0"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../dc/d3e/classAestra_1_1Audio_1_1WindowPanel.html#a7638c88cbc52fcc1ee6495350b6108a0">onMouseEvent</a> (const <a class="el" href="../../db/d1d/structAestraUI_1_1NUIMouseEvent.html">AestraUI::NUIMouseEvent</a> &amp;event) override</td></tr>
 <tr class="memitem:a207d3f8c56b8a931586219ade8cc8c95 inherit pub_methods_classAestra_1_1Audio_1_1WindowPanel" id="r_a207d3f8c56b8a931586219ade8cc8c95"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../dc/d3e/classAestra_1_1Audio_1_1WindowPanel.html#a207d3f8c56b8a931586219ade8cc8c95">setFullWindow</a> (bool fullWindow)</td></tr>
 <tr class="memdesc:a207d3f8c56b8a931586219ade8cc8c95 inherit pub_methods_classAestra_1_1Audio_1_1WindowPanel"><td class="mdescLeft">&#160;</td><td class="mdescRight">Full-area editor mode: the panel fills the workspace under the transport, over the browser.  <br /></td></tr>
@@ -201,6 +235,10 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:a90b4ca57ac1a10d0ecbb4dddb9e03b48 inherit pub_methods_classAestra_1_1Audio_1_1WindowPanel" id="r_a90b4ca57ac1a10d0ecbb4dddb9e03b48"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../dc/d3e/classAestra_1_1Audio_1_1WindowPanel.html#a90b4ca57ac1a10d0ecbb4dddb9e03b48">setMinimumPanelSize</a> (float width, float height)</td></tr>
 <tr class="memitem:afa8acf148d8623ae87fa76356ed7be61 inherit pub_methods_classAestra_1_1Audio_1_1WindowPanel" id="r_afa8acf148d8623ae87fa76356ed7be61"><td class="memItemLeft" align="right" valign="top">AestraUI::NUICursorStyle&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../dc/d3e/classAestra_1_1Audio_1_1WindowPanel.html#afa8acf148d8623ae87fa76356ed7be61">getResizeCursorStyleForPoint</a> (const <a class="el" href="../../dd/d25/structAestraUI_1_1NUIPoint.html">AestraUI::NUIPoint</a> &amp;point) const</td></tr>
 <tr class="inherit_header pub_methods_classAestraUI_1_1NUIComponent"><td colspan="2" onclick="javascript:dynsection.toggleInherit('pub_methods_classAestraUI_1_1NUIComponent')"><span class="dynarrow"><span class="arrowhead closed"></span></span>Public Member Functions inherited from <a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html">AestraUI::NUIComponent</a></td></tr>
+<tr class="memitem:a14325a63766beb12ef93cf90a1533298 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a14325a63766beb12ef93cf90a1533298"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a14325a63766beb12ef93cf90a1533298">renderPopupOverlay</a> (<a class="el" href="../../db/d50/classNUIRenderer.html">NUIRenderer</a> &amp;renderer)</td></tr>
+<tr class="memdesc:a14325a63766beb12ef93cf90a1533298 inherit pub_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">Draw this component's open popup in the root overlay pass.  <br /></td></tr>
+<tr class="memitem:af5c514c4f128fca82d0273881fa49a29 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_af5c514c4f128fca82d0273881fa49a29"><td class="memItemLeft" align="right" valign="top">virtual <a class="el" href="../../dc/dd9/structNUIRect.html">NUIRect</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#af5c514c4f128fca82d0273881fa49a29">popupOverlayBounds</a> () const</td></tr>
+<tr class="memdesc:af5c514c4f128fca82d0273881fa49a29 inherit pub_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">Screen bounds of the open popup for root input routing; empty = the component's popup takes no priority input (or none is open).  <br /></td></tr>
 <tr class="memitem:ab1679d242ff73c319b4a70c549974b92 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_ab1679d242ff73c319b4a70c549974b92"><td class="memItemLeft" align="right" valign="top">virtual bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#ab1679d242ff73c319b4a70c549974b92">onKeyEvent</a> (const <a class="el" href="../../dd/d88/structAestraUI_1_1NUIKeyEvent.html">NUIKeyEvent</a> &amp;event)</td></tr>
 <tr class="memitem:a0e07dceb5b1f716b527711a6e2d030e6 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a0e07dceb5b1f716b527711a6e2d030e6"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a0e07dceb5b1f716b527711a6e2d030e6">onFocusGained</a> ()</td></tr>
 <tr class="memitem:a98b029cb9cc8c6d727536eee102b515a inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a98b029cb9cc8c6d727536eee102b515a"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a98b029cb9cc8c6d727536eee102b515a">onFocusLost</a> ()</td></tr>
@@ -261,16 +299,22 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:a7579fe99c601e80fa822d7bcc623901f inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a7579fe99c601e80fa822d7bcc623901f"><td class="memItemLeft" align="right" valign="top">float&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a7579fe99c601e80fa822d7bcc623901f">getOpacity</a> () const</td></tr>
 <tr class="memitem:ae78c8d88544a10c21cff6bd302328a3a inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_ae78c8d88544a10c21cff6bd302328a3a"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#ae78c8d88544a10c21cff6bd302328a3a">setTheme</a> (std::shared_ptr&lt; <a class="el" href="../../d6/d1b/classAestraUI_1_1NUITheme.html">NUITheme</a> &gt; theme)</td></tr>
 <tr class="memitem:ae8ca4f2306a0d6ff0fbffb261b1c436a inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_ae8ca4f2306a0d6ff0fbffb261b1c436a"><td class="memItemLeft" align="right" valign="top">std::shared_ptr&lt; <a class="el" href="../../d6/d1b/classAestraUI_1_1NUITheme.html">NUITheme</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#ae8ca4f2306a0d6ff0fbffb261b1c436a">getTheme</a> () const</td></tr>
-<tr class="memitem:a4685e1bd30fd0f50650effa1ac46b41c inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a4685e1bd30fd0f50650effa1ac46b41c"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a4685e1bd30fd0f50650effa1ac46b41c">onThemeChanged</a> (const <a class="el" href="../../d1/d57/structAestraUI_1_1NUIThemeProperties.html">NUIThemeProperties</a> &amp;theme)</td></tr>
-<tr class="memdesc:a4685e1bd30fd0f50650effa1ac46b41c inherit pub_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">Refresh cached theme state, then propagate the change to descendants.  <br /></td></tr>
 <tr class="memitem:a4dfebf2bb36a871ef2a71e683cc1b01a inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a4dfebf2bb36a871ef2a71e683cc1b01a"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a4dfebf2bb36a871ef2a71e683cc1b01a">setTooltip</a> (const std::string &amp;text)</td></tr>
 <tr class="memitem:a1d87d5d3062bbbbab05b21752e5c2f4d inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a1d87d5d3062bbbbab05b21752e5c2f4d"><td class="memItemLeft" align="right" valign="top">std::string&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a1d87d5d3062bbbbab05b21752e5c2f4d">getTooltip</a> () const</td></tr>
+<tr class="memitem:ae79b38e53546ce264114dd34446bed8d inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_ae79b38e53546ce264114dd34446bed8d"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#ae79b38e53546ce264114dd34446bed8d">hideHintsWithin</a> ()</td></tr>
+<tr class="memdesc:ae79b38e53546ce264114dd34446bed8d inherit pub_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">the hint on screen, if this control or anything inside it put it there  <br /></td></tr>
+<tr class="memitem:af952f5593bc52273da7382c49eec58b0 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_af952f5593bc52273da7382c49eec58b0"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#af952f5593bc52273da7382c49eec58b0">showHints</a> (const <a class="el" href="../../db/d1d/structAestraUI_1_1NUIMouseEvent.html">NUIMouseEvent</a> &amp;event, std::initializer_list&lt; <a class="el" href="../../d6/d2e/structAestraUI_1_1NUIComponent_1_1Hint.html">Hint</a> &gt; hints)</td></tr>
+<tr class="memdesc:af952f5593bc52273da7382c49eec58b0 inherit pub_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">For a component that draws several controls itself: call it with every mouse event.  <br /></td></tr>
+<tr class="memitem:a8a8c321940297f7740504e84d7fa1fa4 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a8a8c321940297f7740504e84d7fa1fa4"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a8a8c321940297f7740504e84d7fa1fa4">showHints</a> (const <a class="el" href="../../db/d1d/structAestraUI_1_1NUIMouseEvent.html">NUIMouseEvent</a> &amp;event, const std::vector&lt; <a class="el" href="../../d6/d2e/structAestraUI_1_1NUIComponent_1_1Hint.html">Hint</a> &gt; &amp;hints)</td></tr>
+<tr class="memitem:acddd3931b146073a386e5aaa16982672 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_acddd3931b146073a386e5aaa16982672"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#acddd3931b146073a386e5aaa16982672">showHints</a> (const <a class="el" href="../../db/d1d/structAestraUI_1_1NUIMouseEvent.html">NUIMouseEvent</a> &amp;event, const <a class="el" href="../../d6/d2e/structAestraUI_1_1NUIComponent_1_1Hint.html">Hint</a> *hints, size_t count)</td></tr>
 </table><table class="memberdecls">
-<tr class="heading"><td colspan="2"><h2 id="header-inherited" class="groupheader"><a id="inherited" name="inherited"></a>
-Additional Inherited Members</h2></td></tr>
-<tr class="inherit_header pub_types_classAestra_1_1Audio_1_1WindowPanel"><td colspan="2" onclick="javascript:dynsection.toggleInherit('pub_types_classAestra_1_1Audio_1_1WindowPanel')"><span class="dynarrow"><span class="arrowhead closed"></span></span>Public Types inherited from <a class="el" href="../../dc/d3e/classAestra_1_1Audio_1_1WindowPanel.html">Aestra::Audio::WindowPanel</a></td></tr>
-<tr class="memitem:a402055543c9d06ee7cd7d7e6ff6f4ffe inherit pub_types_classAestra_1_1Audio_1_1WindowPanel" id="r_a402055543c9d06ee7cd7d7e6ff6f4ffe"><td class="memItemLeft" align="right" valign="top">using&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../dc/d3e/classAestra_1_1Audio_1_1WindowPanel.html#a402055543c9d06ee7cd7d7e6ff6f4ffe">DragCallback</a> = std::function&lt;void(const <a class="el" href="../../dd/d25/structAestraUI_1_1NUIPoint.html">AestraUI::NUIPoint</a>&amp;)&gt;</td></tr>
-<tr class="memitem:a97427c1ac34f9dbc49bd4bce269b4da1 inherit pub_types_classAestra_1_1Audio_1_1WindowPanel" id="r_a97427c1ac34f9dbc49bd4bce269b4da1"><td class="memItemLeft" align="right" valign="top">using&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../dc/d3e/classAestra_1_1Audio_1_1WindowPanel.html#a97427c1ac34f9dbc49bd4bce269b4da1">ResizeRectCallback</a> = std::function&lt;void(const <a class="el" href="../../da/d4e/structAestraUI_1_1NUIRect.html">AestraUI::NUIRect</a>&amp;)&gt;</td></tr>
+<tr class="heading"><td colspan="2"><h2 id="header-pub-static-methods" class="groupheader"><a id="pub-static-methods" name="pub-static-methods"></a>
+Static Public Member Functions</h2></td></tr>
+<tr class="memitem:ab39cc5d9918ddafb2e61d2d2d13420b9" id="r_ab39cc5d9918ddafb2e61d2d2d13420b9"><td class="memItemLeft" align="right" valign="top">static uint64_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ab39cc5d9918ddafb2e61d2d2d13420b9">noteSelectionKey</a> (const AestraUI::MidiNote &amp;note)</td></tr>
+<tr class="memdesc:ab39cc5d9918ddafb2e61d2d2d13420b9"><td class="mdescLeft">&#160;</td><td class="mdescRight">A note's model id: its pitch, start (in 1/960 beat) and unit. A move gives a new id, and the move re-pushes.  <br /></td></tr>
+<tr class="inherit_header pub_static_methods_classAestra_1_1Audio_1_1WindowPanel"><td colspan="2" onclick="javascript:dynsection.toggleInherit('pub_static_methods_classAestra_1_1Audio_1_1WindowPanel')"><span class="dynarrow"><span class="arrowhead closed"></span></span>Static Public Member Functions inherited from <a class="el" href="../../dc/d3e/classAestra_1_1Audio_1_1WindowPanel.html">Aestra::Audio::WindowPanel</a></td></tr>
+<tr class="memitem:afaa5a1d43d3e72b94d173f7abe35bba2 inherit pub_static_methods_classAestra_1_1Audio_1_1WindowPanel" id="r_afaa5a1d43d3e72b94d173f7abe35bba2"><td class="memItemLeft" align="right" valign="top">static bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../dc/d3e/classAestra_1_1Audio_1_1WindowPanel.html#afaa5a1d43d3e72b94d173f7abe35bba2">renderClosing</a> (<a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html">AestraUI::NUIComponent</a> &amp;layer, <a class="el" href="../../d8/d1c/classAestraUI_1_1NUIRenderer.html">AestraUI::NUIRenderer</a> &amp;renderer)</td></tr>
+<tr class="memdesc:afaa5a1d43d3e72b94d173f7abe35bba2 inherit pub_static_methods_classAestra_1_1Audio_1_1WindowPanel"><td class="mdescLeft">&#160;</td><td class="mdescRight">Draws the fading copies of panels in <code class="param">layer</code> that are closing. True while any is still moving (repaint).  <br /></td></tr>
 <tr class="inherit_header pub_static_methods_classAestraUI_1_1NUIComponent"><td colspan="2" onclick="javascript:dynsection.toggleInherit('pub_static_methods_classAestraUI_1_1NUIComponent')"><span class="dynarrow"><span class="arrowhead closed"></span></span>Static Public Member Functions inherited from <a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html">AestraUI::NUIComponent</a></td></tr>
 <tr class="memitem:a2c997dcc987fff37c232e9c7a56668b7 inherit pub_static_methods_classAestraUI_1_1NUIComponent" id="r_a2c997dcc987fff37c232e9c7a56668b7"><td class="memItemLeft" align="right" valign="top">static bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a2c997dcc987fff37c232e9c7a56668b7">dispatchMouseEvent</a> (NUIComponent *target, const <a class="el" href="../../db/d1d/structAestraUI_1_1NUIMouseEvent.html">NUIMouseEvent</a> &amp;event)</td></tr>
 <tr class="memitem:a4dd1724438d9b1af8398b36256c01042 inherit pub_static_methods_classAestraUI_1_1NUIComponent" id="r_a4dd1724438d9b1af8398b36256c01042"><td class="memItemLeft" align="right" valign="top">static const NUIComponent *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a4dd1724438d9b1af8398b36256c01042">heldPressOwner</a> ()</td></tr>
@@ -288,6 +332,10 @@ Additional Inherited Members</h2></td></tr>
 <tr class="memitem:a1f583fe21c1d8c1c4269668f2179d68a inherit pub_static_methods_classAestraUI_1_1NUIComponent" id="r_a1f583fe21c1d8c1c4269668f2179d68a"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a1f583fe21c1d8c1c4269668f2179d68a">hideRemoteTooltip</a> (const void *owner=nullptr)</td></tr>
 <tr class="memitem:a1ff31fa2ee1481d8446cd8dbed1ae22a inherit pub_static_methods_classAestraUI_1_1NUIComponent" id="r_a1ff31fa2ee1481d8446cd8dbed1ae22a"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a1ff31fa2ee1481d8446cd8dbed1ae22a">setPopupOpen</a> (const void *popup, bool open)</td></tr>
 <tr class="memdesc:a1ff31fa2ee1481d8446cd8dbed1ae22a inherit pub_static_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">A dropdown, menu or picker tells the tooltip system it is open (or closed).  <br /></td></tr>
+<tr class="memitem:a5a6e98e086c4c4c8dcea66f22e89e538 inherit pub_static_methods_classAestraUI_1_1NUIComponent" id="r_a5a6e98e086c4c4c8dcea66f22e89e538"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a5a6e98e086c4c4c8dcea66f22e89e538">setPopupOverlayOpen</a> (NUIComponent *popup, bool open)</td></tr>
+<tr class="memdesc:a5a6e98e086c4c4c8dcea66f22e89e538 inherit pub_static_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">Like setPopupOpen, plus register the component for the root popup overlay pass: its renderPopupOverlay runs after the whole tree and its popupOverlayBounds takes input priority while open.  <br /></td></tr>
+<tr class="memitem:a1bbaed2606271a3adb2cb5a53956b7c1 inherit pub_static_methods_classAestraUI_1_1NUIComponent" id="r_a1bbaed2606271a3adb2cb5a53956b7c1"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a1bbaed2606271a3adb2cb5a53956b7c1">setPopupOverlayPaintSuspended</a> (bool suspended)</td></tr>
+<tr class="memdesc:a1bbaed2606271a3adb2cb5a53956b7c1 inherit pub_static_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">Suspend/resume overlay painting (registration and input routing are unaffected).  <br /></td></tr>
 <tr class="memitem:a27d88f3457d0d2829a6926a54537e397 inherit pub_static_methods_classAestraUI_1_1NUIComponent" id="r_a27d88f3457d0d2829a6926a54537e397"><td class="memItemLeft" align="right" valign="top">static bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a27d88f3457d0d2829a6926a54537e397">isAnyPopupOpen</a> ()</td></tr>
 <tr class="memitem:ac48c836258df2124192f9587f13c136a inherit pub_static_methods_classAestraUI_1_1NUIComponent" id="r_ac48c836258df2124192f9587f13c136a"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#ac48c836258df2124192f9587f13c136a">renderGlobalTooltip</a> (<a class="el" href="../../db/d50/classNUIRenderer.html">NUIRenderer</a> &amp;renderer, const <a class="el" href="../../dc/dd9/structNUIRect.html">NUIRect</a> &amp;viewport={})</td></tr>
 <tr class="memitem:ab9c91dd10381dda1138303ef088c0237 inherit pub_static_methods_classAestraUI_1_1NUIComponent" id="r_ab9c91dd10381dda1138303ef088c0237"><td class="memItemLeft" align="right" valign="top">static <a class="el" href="../../dc/d46/structAestraUI_1_1NUIComponent_1_1TooltipParts.html">TooltipParts</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#ab9c91dd10381dda1138303ef088c0237">splitTooltipShortcut</a> (const std::string &amp;text)</td></tr>
@@ -306,6 +354,12 @@ Additional Inherited Members</h2></td></tr>
 <tr class="memitem:a2fcd72d9bfc37efa75f736b64e2cf8e0 inherit pub_static_methods_classAestraUI_1_1NUIComponent" id="r_a2fcd72d9bfc37efa75f736b64e2cf8e0"><td class="memItemLeft" align="right" valign="top">static const <a class="el" href="../../d1/d33/structAestraUI_1_1TooltipState.html">TooltipState</a> &amp;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a2fcd72d9bfc37efa75f736b64e2cf8e0">getGlobalTooltipState</a> ()</td></tr>
 <tr class="memitem:a7c0eefbb0906e4a3732cc101938f50fe inherit pub_static_methods_classAestraUI_1_1NUIComponent" id="r_a7c0eefbb0906e4a3732cc101938f50fe"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a7c0eefbb0906e4a3732cc101938f50fe">setCursorCaptureActive</a> (bool active)</td></tr>
 <tr class="memitem:ada1e54ce302d575496f0109d41633f5e inherit pub_static_methods_classAestraUI_1_1NUIComponent" id="r_ada1e54ce302d575496f0109d41633f5e"><td class="memItemLeft" align="right" valign="top">static bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#ada1e54ce302d575496f0109d41633f5e">isCursorCaptureActive</a> ()</td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-inherited" class="groupheader"><a id="inherited" name="inherited"></a>
+Additional Inherited Members</h2></td></tr>
+<tr class="inherit_header pub_types_classAestra_1_1Audio_1_1WindowPanel"><td colspan="2" onclick="javascript:dynsection.toggleInherit('pub_types_classAestra_1_1Audio_1_1WindowPanel')"><span class="dynarrow"><span class="arrowhead closed"></span></span>Public Types inherited from <a class="el" href="../../dc/d3e/classAestra_1_1Audio_1_1WindowPanel.html">Aestra::Audio::WindowPanel</a></td></tr>
+<tr class="memitem:a402055543c9d06ee7cd7d7e6ff6f4ffe inherit pub_types_classAestra_1_1Audio_1_1WindowPanel" id="r_a402055543c9d06ee7cd7d7e6ff6f4ffe"><td class="memItemLeft" align="right" valign="top">using&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../dc/d3e/classAestra_1_1Audio_1_1WindowPanel.html#a402055543c9d06ee7cd7d7e6ff6f4ffe">DragCallback</a> = std::function&lt;void(const <a class="el" href="../../dd/d25/structAestraUI_1_1NUIPoint.html">AestraUI::NUIPoint</a>&amp;)&gt;</td></tr>
+<tr class="memitem:a97427c1ac34f9dbc49bd4bce269b4da1 inherit pub_types_classAestra_1_1Audio_1_1WindowPanel" id="r_a97427c1ac34f9dbc49bd4bce269b4da1"><td class="memItemLeft" align="right" valign="top">using&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../dc/d3e/classAestra_1_1Audio_1_1WindowPanel.html#a97427c1ac34f9dbc49bd4bce269b4da1">ResizeRectCallback</a> = std::function&lt;void(const <a class="el" href="../../da/d4e/structAestraUI_1_1NUIRect.html">AestraUI::NUIRect</a>&amp;)&gt;</td></tr>
 <tr class="inherit_header pub_attribs_classAestraUI_1_1NUIComponent"><td colspan="2" onclick="javascript:dynsection.toggleInherit('pub_attribs_classAestraUI_1_1NUIComponent')"><span class="dynarrow"><span class="arrowhead closed"></span></span>Public Attributes inherited from <a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html">AestraUI::NUIComponent</a></td></tr>
 <tr class="memitem:a1ae675c5a181ae05a45c97a294db9b2c inherit pub_attribs_classAestraUI_1_1NUIComponent" id="r_a1ae675c5a181ae05a45c97a294db9b2c"><td class="memItemLeft" align="right" valign="top">NUIMouseCallback&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a1ae675c5a181ae05a45c97a294db9b2c">onMouseDown</a></td></tr>
 <tr class="memitem:a82dec9206e3253597e8144527d2a5a20 inherit pub_attribs_classAestraUI_1_1NUIComponent" id="r_a82dec9206e3253597e8144527d2a5a20"><td class="memItemLeft" align="right" valign="top">NUIMouseCallback&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a82dec9206e3253597e8144527d2a5a20">onMouseUp</a></td></tr>
@@ -313,17 +367,31 @@ Additional Inherited Members</h2></td></tr>
 <tr class="memitem:a3a46a7ac1726b0f887a1d09c8bf61501 inherit pub_attribs_classAestraUI_1_1NUIComponent" id="r_a3a46a7ac1726b0f887a1d09c8bf61501"><td class="memItemLeft" align="right" valign="top">NUIMouseCallback&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a3a46a7ac1726b0f887a1d09c8bf61501">onMouseWheel</a></td></tr>
 <tr class="memitem:ab9dfcfc13ea5ec2199829791bdcc6f8c inherit pub_attribs_classAestraUI_1_1NUIComponent" id="r_ab9dfcfc13ea5ec2199829791bdcc6f8c"><td class="memItemLeft" align="right" valign="top">NUIKeyCallback&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#ab9dfcfc13ea5ec2199829791bdcc6f8c">onKeyDown</a></td></tr>
 <tr class="memitem:a01999c2f7dfce0d4067d3b235cf6a601 inherit pub_attribs_classAestraUI_1_1NUIComponent" id="r_a01999c2f7dfce0d4067d3b235cf6a601"><td class="memItemLeft" align="right" valign="top">NUIKeyCallback&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a01999c2f7dfce0d4067d3b235cf6a601">onKeyUp</a></td></tr>
+<tr class="inherit_header pro_methods_classAestra_1_1Audio_1_1WindowPanel"><td colspan="2" onclick="javascript:dynsection.toggleInherit('pro_methods_classAestra_1_1Audio_1_1WindowPanel')"><span class="dynarrow"><span class="arrowhead closed"></span></span>Protected Member Functions inherited from <a class="el" href="../../dc/d3e/classAestra_1_1Audio_1_1WindowPanel.html">Aestra::Audio::WindowPanel</a></td></tr>
+<tr class="memitem:a6f9953351ae7b6ff3dd36da7e0b663e3 inherit pro_methods_classAestra_1_1Audio_1_1WindowPanel" id="r_a6f9953351ae7b6ff3dd36da7e0b663e3"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../dc/d3e/classAestra_1_1Audio_1_1WindowPanel.html#a6f9953351ae7b6ff3dd36da7e0b663e3">renderContent</a> (<a class="el" href="../../d8/d1c/classAestraUI_1_1NUIRenderer.html">AestraUI::NUIRenderer</a> &amp;renderer)</td></tr>
+<tr class="memdesc:a6f9953351ae7b6ff3dd36da7e0b663e3 inherit pro_methods_classAestra_1_1Audio_1_1WindowPanel"><td class="mdescLeft">&#160;</td><td class="mdescRight">What the panel draws: the frame and children by default.  <br /></td></tr>
+<tr class="memitem:a6a36cb21c92bb1e9b6d36f9c830c979d inherit pro_methods_classAestra_1_1Audio_1_1WindowPanel" id="r_a6a36cb21c92bb1e9b6d36f9c830c979d"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../dc/d3e/classAestra_1_1Audio_1_1WindowPanel.html#a6a36cb21c92bb1e9b6d36f9c830c979d">onClosed</a> ()</td></tr>
+<tr class="memdesc:a6a36cb21c92bb1e9b6d36f9c830c979d inherit pro_methods_classAestra_1_1Audio_1_1WindowPanel"><td class="mdescLeft">&#160;</td><td class="mdescRight">Runs once when setVisible(false) closes an open panel, whatever asked for the close (its X, a menu, a key).  <br /></td></tr>
 <tr class="inherit_header pro_methods_classAestraUI_1_1NUIComponent"><td colspan="2" onclick="javascript:dynsection.toggleInherit('pro_methods_classAestraUI_1_1NUIComponent')"><span class="dynarrow"><span class="arrowhead closed"></span></span>Protected Member Functions inherited from <a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html">AestraUI::NUIComponent</a></td></tr>
 <tr class="memitem:a7d834e4ee301d988747826cb43c5d516 inherit pro_methods_classAestraUI_1_1NUIComponent" id="r_a7d834e4ee301d988747826cb43c5d516"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a7d834e4ee301d988747826cb43c5d516">keepAlwaysOnTopLast</a> ()</td></tr>
 <tr class="memitem:a072f590913f5820f1a345cac1e72ffbd inherit pro_methods_classAestraUI_1_1NUIComponent" id="r_a072f590913f5820f1a345cac1e72ffbd"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a072f590913f5820f1a345cac1e72ffbd">renderChildren</a> (<a class="el" href="../../db/d50/classNUIRenderer.html">NUIRenderer</a> &amp;renderer)</td></tr>
+<tr class="memitem:ae1f6acddfde0100887e41cc9b688e464 inherit pro_methods_classAestraUI_1_1NUIComponent" id="r_ae1f6acddfde0100887e41cc9b688e464"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#ae1f6acddfde0100887e41cc9b688e464">renderChildrenWithPopupOverlay</a> (<a class="el" href="../../db/d50/classNUIRenderer.html">NUIRenderer</a> &amp;renderer)</td></tr>
+<tr class="memdesc:ae1f6acddfde0100887e41cc9b688e464 inherit pro_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">Render the children, then run the popup overlay pass.  <br /></td></tr>
 <tr class="memitem:a0dbd9353a71142e2073f6f840b9a9eb4 inherit pro_methods_classAestraUI_1_1NUIComponent" id="r_a0dbd9353a71142e2073f6f840b9a9eb4"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a0dbd9353a71142e2073f6f840b9a9eb4">updateChildren</a> (double deltaTime)</td></tr>
 <tr class="memitem:a28e713b2d80fe90aae6daae79ce64b82 inherit pro_methods_classAestraUI_1_1NUIComponent" id="r_a28e713b2d80fe90aae6daae79ce64b82"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a28e713b2d80fe90aae6daae79ce64b82">containsPoint</a> (const <a class="el" href="../../d5/d6f/structNUIPoint.html">NUIPoint</a> &amp;point) const</td></tr>
 <tr class="memitem:abf059afa666d75cf18a368f713fea011 inherit pro_methods_classAestraUI_1_1NUIComponent" id="r_abf059afa666d75cf18a368f713fea011"><td class="memItemLeft" align="right" valign="top">std::shared_ptr&lt; NUIComponent &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#abf059afa666d75cf18a368f713fea011">findChildAt</a> (const <a class="el" href="../../d5/d6f/structNUIPoint.html">NUIPoint</a> &amp;point)</td></tr>
+<tr class="memitem:a3a51c8721f25f011bed154a12b2c451d inherit pro_methods_classAestraUI_1_1NUIComponent" id="r_a3a51c8721f25f011bed154a12b2c451d"><td class="memItemLeft" align="right" valign="top">virtual bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a3a51c8721f25f011bed154a12b2c451d">subtreeContains</a> (const void *candidate) const</td></tr>
+<tr class="memdesc:a3a51c8721f25f011bed154a12b2c451d inherit pro_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">True if <code class="param">candidate</code> is this component or any descendant (tooltip owners are raw pointers).  <br /></td></tr>
+<tr class="inherit_header pro_static_methods_classAestraUI_1_1NUIComponent"><td colspan="2" onclick="javascript:dynsection.toggleInherit('pro_static_methods_classAestraUI_1_1NUIComponent')"><span class="dynarrow"><span class="arrowhead closed"></span></span>Static Protected Member Functions inherited from <a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html">AestraUI::NUIComponent</a></td></tr>
+<tr class="memitem:ac2c83da533c2ef618fb995652127a80c inherit pro_static_methods_classAestraUI_1_1NUIComponent" id="r_ac2c83da533c2ef618fb995652127a80c"><td class="memItemLeft" align="right" valign="top">static bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#ac2c83da533c2ef618fb995652127a80c">popupOverlayPassActive</a> ()</td></tr>
+<tr class="memdesc:ac2c83da533c2ef618fb995652127a80c inherit pro_static_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">True while a root is rendering its tree with an overlay pass to follow: popup widgets must not draw their lists inline now.  <br /></td></tr>
+<tr class="memitem:a7d2d758ab4883cc2fe0bdce711c47e5d inherit pro_static_methods_classAestraUI_1_1NUIComponent" id="r_a7d2d758ab4883cc2fe0bdce711c47e5d"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a7d2d758ab4883cc2fe0bdce711c47e5d">renderOpenPopupOverlays</a> (<a class="el" href="../../db/d50/classNUIRenderer.html">NUIRenderer</a> &amp;renderer, const <a class="el" href="../../dc/dd9/structNUIRect.html">NUIRect</a> &amp;viewport)</td></tr>
+<tr class="memdesc:a7d2d758ab4883cc2fe0bdce711c47e5d inherit pro_static_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">Draw every registered open popup (registration order), clip cleared to the full window before each.  <br /></td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>Piano Roll Panel - MIDI editor with piano keyboard. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d1/dcd/PianoRollPanel_8h_source.html#l00026">26</a> of file <a class="el" href="../../d1/dcd/PianoRollPanel_8h_source.html">PianoRollPanel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d1/dcd/PianoRollPanel_8h_source.html#l00027">27</a> of file <a class="el" href="../../d1/dcd/PianoRollPanel_8h_source.html">PianoRollPanel.h</a>.</p>
 </div><a name="doc-constructors" id="doc-constructors"></a><h2 id="header-doc-constructors" class="groupheader">Constructor &amp; Destructor Documentation</h2>
 <a id="ae66c8a1f925037421cdb8bd97449bc7c" name="ae66c8a1f925037421cdb8bd97449bc7c"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#ae66c8a1f925037421cdb8bd97449bc7c">&#9670;&#160;</a></span>PianoRollPanel()</h2>
@@ -348,19 +416,48 @@ Additional Inherited Members</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="../../d9/de8/PianoRollPanel_8cpp_source.html#l00045">45</a> of file <a class="el" href="../../d9/de8/PianoRollPanel_8cpp_source.html">PianoRollPanel.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/de8/PianoRollPanel_8cpp_source.html#l00048">48</a> of file <a class="el" href="../../d9/de8/PianoRollPanel_8cpp_source.html">PianoRollPanel.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d9/de8/PianoRollPanel_8cpp_source.html#l00296">loadPattern()</a>, <a class="el" href="../../d9/de8/PianoRollPanel_8cpp_source.html#l00404">savePattern()</a>, <a class="el" href="../../d9/de8/PianoRollPanel_8cpp_source.html#l00610">setEditingUnit()</a>, <a class="el" href="../../da/d5c/WindowPanel_8h_source.html#l00058">Aestra::Audio::WindowPanel::setKeyOwnerRole()</a>, and <a class="el" href="../../d8/d48/WindowPanel_8cpp_source.html#l00473">Aestra::Audio::WindowPanel::setTitleBarAccessory()</a>.</p>
+<p class="reference">References <a class="el" href="../../d9/de8/PianoRollPanel_8cpp_source.html#l00697">adjustPatternLengthBars()</a>, <a class="el" href="../../d9/de8/PianoRollPanel_8cpp_source.html#l00392">choosePattern()</a>, <a class="el" href="../../d9/de8/PianoRollPanel_8cpp_source.html#l00384">chooseUnit()</a>, <a class="el" href="../../d9/de8/PianoRollPanel_8cpp_source.html#l00406">loadPattern()</a>, <a class="el" href="../../d9/de8/PianoRollPanel_8cpp_source.html#l00513">savePattern()</a>, <a class="el" href="../../da/d5c/WindowPanel_8h_source.html#l00068">Aestra::Audio::WindowPanel::setKeyOwnerRole()</a>, and <a class="el" href="../../d8/d48/WindowPanel_8cpp_source.html#l00571">Aestra::Audio::WindowPanel::setTitleBarAccessory()</a>.</p>
 <div id="dynsection-2" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-2-summary" class="dynsummary" style="display:block;">
 </div>
 <div id="dynsection-2-content" class="dyncontent" style="display:none;">
-<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../db/d74/classAestra_1_1Audio_1_1PianoRollPanel_ae66c8a1f925037421cdb8bd97449bc7c_cgraph.svg" width="666" height="292"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../db/d74/classAestra_1_1Audio_1_1PianoRollPanel_ae66c8a1f925037421cdb8bd97449bc7c_cgraph.svg" width="100%" height="600"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
 </div>
 
 </div>
 </div>
 <a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">Member Function Documentation</h2>
+<a id="a9e8a476dfdc123e57f7dd312ba3943a5" name="a9e8a476dfdc123e57f7dd312ba3943a5"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a9e8a476dfdc123e57f7dd312ba3943a5">&#9670;&#160;</a></span>adjustPatternLengthBars()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">void PianoRollPanel::adjustPatternLengthBars </td>
+          <td>(</td>
+          <td class="paramtype">int</td>          <td class="paramname"><span class="paramname"><em>barsDelta</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>The - and + beside the length. Shorter always works: notes past the end are kept, unheard, until it is long enough again. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d9/de8/PianoRollPanel_8cpp_source.html#l00697">697</a> of file <a class="el" href="../../d9/de8/PianoRollPanel_8cpp_source.html">PianoRollPanel.cpp</a>.</p>
+
+<p class="reference">Referenced by <a class="el" href="../../d9/de8/PianoRollPanel_8cpp_source.html#l00048">PianoRollPanel()</a>.</p>
+<div id="dynsection-3" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-3-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-3-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../db/d74/classAestra_1_1Audio_1_1PianoRollPanel_a9e8a476dfdc123e57f7dd312ba3943a5_icgraph.svg" width="460" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
+
+</div>
+</div>
 <a id="a83b33b38a1b5cccdf3c72bb211894423" name="a83b33b38a1b5cccdf3c72bb211894423"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a83b33b38a1b5cccdf3c72bb211894423">&#9670;&#160;</a></span>applyHarmonyContextEdit()</h2>
 
@@ -387,7 +484,81 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Apply one complete harmony edit through the editor view. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d9/de8/PianoRollPanel_8cpp_source.html#l00276">276</a> of file <a class="el" href="../../d9/de8/PianoRollPanel_8cpp_source.html">PianoRollPanel.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/de8/PianoRollPanel_8cpp_source.html#l00364">364</a> of file <a class="el" href="../../d9/de8/PianoRollPanel_8cpp_source.html">PianoRollPanel.cpp</a>.</p>
+
+</div>
+</div>
+<a id="ae817a13a3327a1a600df22490c8e2deb" name="ae817a13a3327a1a600df22490c8e2deb"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ae817a13a3327a1a600df22490c8e2deb">&#9670;&#160;</a></span>choosePattern()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">void PianoRollPanel::choosePattern </td>
+          <td>(</td>
+          <td class="paramtype"><a class="el" href="../../d0/dd3/structAestra_1_1Audio_1_1PatternID.html">PatternID</a></td>          <td class="paramname"><span class="paramname"><em>patternId</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Switch to another pattern, as this panel's own pattern menu does: saves this one, shows that one, and reports it. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d9/de8/PianoRollPanel_8cpp_source.html#l00392">392</a> of file <a class="el" href="../../d9/de8/PianoRollPanel_8cpp_source.html">PianoRollPanel.cpp</a>.</p>
+
+<p class="reference">References <a class="el" href="../../d9/de8/PianoRollPanel_8cpp_source.html#l00406">loadPattern()</a>, <a class="el" href="../../d9/de8/PianoRollPanel_8cpp_source.html#l00513">savePattern()</a>, and <a class="el" href="../../d9/de8/PianoRollPanel_8cpp_source.html#l00734">setEditingUnit()</a>.</p>
+
+<p class="reference">Referenced by <a class="el" href="../../d9/de8/PianoRollPanel_8cpp_source.html#l00048">PianoRollPanel()</a>.</p>
+<div id="dynsection-4" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-4-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-4-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../db/d74/classAestra_1_1Audio_1_1PianoRollPanel_ae817a13a3327a1a600df22490c8e2deb_cgraph.svg" width="639" height="138"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
+<div id="dynsection-5" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-5-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-5-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../db/d74/classAestra_1_1Audio_1_1PianoRollPanel_ae817a13a3327a1a600df22490c8e2deb_icgraph.svg" width="414" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
+
+</div>
+</div>
+<a id="a673a3ee2fde268a3202622e7db7cb332" name="a673a3ee2fde268a3202622e7db7cb332"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a673a3ee2fde268a3202622e7db7cb332">&#9670;&#160;</a></span>chooseUnit()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">void PianoRollPanel::chooseUnit </td>
+          <td>(</td>
+          <td class="paramtype">UnitID</td>          <td class="paramname"><span class="paramname"><em>unitId</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Edit another unit's notes in this pattern, and have the Arsenal follow. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d9/de8/PianoRollPanel_8cpp_source.html#l00384">384</a> of file <a class="el" href="../../d9/de8/PianoRollPanel_8cpp_source.html">PianoRollPanel.cpp</a>.</p>
+
+<p class="reference">References <a class="el" href="../../d9/de8/PianoRollPanel_8cpp_source.html#l00734">setEditingUnit()</a>.</p>
+
+<p class="reference">Referenced by <a class="el" href="../../d9/de8/PianoRollPanel_8cpp_source.html#l00048">PianoRollPanel()</a>.</p>
+<div id="dynsection-6" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-6-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-6-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../db/d74/classAestra_1_1Audio_1_1PianoRollPanel_a673a3ee2fde268a3202622e7db7cb332_cgraph.svg" width="639" height="126"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
+<div id="dynsection-7" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-7-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-7-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../db/d74/classAestra_1_1Audio_1_1PianoRollPanel_a673a3ee2fde268a3202622e7db7cb332_icgraph.svg" width="414" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
 
 </div>
 </div>
@@ -416,7 +587,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>The chords the ruler shows (V83-HS1). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d1/dcd/PianoRollPanel_8h_source.html#l00092">92</a> of file <a class="el" href="../../d1/dcd/PianoRollPanel_8h_source.html">PianoRollPanel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d1/dcd/PianoRollPanel_8h_source.html#l00107">107</a> of file <a class="el" href="../../d1/dcd/PianoRollPanel_8h_source.html">PianoRollPanel.h</a>.</p>
 
 </div>
 </div>
@@ -446,7 +617,7 @@ Additional Inherited Members</h2></td></tr>
 <p>Get the currently loaded pattern. </p>
 <dl class="section return"><dt>Returns</dt><dd>Active pattern identifier. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="../../d1/dcd/PianoRollPanel_8h_source.html#l00077">77</a> of file <a class="el" href="../../d1/dcd/PianoRollPanel_8h_source.html">PianoRollPanel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d1/dcd/PianoRollPanel_8h_source.html#l00092">92</a> of file <a class="el" href="../../d1/dcd/PianoRollPanel_8h_source.html">PianoRollPanel.h</a>.</p>
 
 </div>
 </div>
@@ -475,7 +646,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Unit currently bound for editing (0 = none) — musical typing target. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d1/dcd/PianoRollPanel_8h_source.html#l00062">62</a> of file <a class="el" href="../../d1/dcd/PianoRollPanel_8h_source.html">PianoRollPanel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d1/dcd/PianoRollPanel_8h_source.html#l00063">63</a> of file <a class="el" href="../../d1/dcd/PianoRollPanel_8h_source.html">PianoRollPanel.h</a>.</p>
 
 </div>
 </div>
@@ -496,7 +667,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Return the complete harmony context currently shown by the editor. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d9/de8/PianoRollPanel_8cpp_source.html#l00282">282</a> of file <a class="el" href="../../d9/de8/PianoRollPanel_8cpp_source.html">PianoRollPanel.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/de8/PianoRollPanel_8cpp_source.html#l00370">370</a> of file <a class="el" href="../../d9/de8/PianoRollPanel_8cpp_source.html">PianoRollPanel.cpp</a>.</p>
 
 </div>
 </div>
@@ -525,7 +696,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Muse's waiting ideas (V83-MU1), and the mode switch, for tests and the host. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d1/dcd/PianoRollPanel_8h_source.html#l00094">94</a> of file <a class="el" href="../../d1/dcd/PianoRollPanel_8h_source.html">PianoRollPanel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d1/dcd/PianoRollPanel_8h_source.html#l00109">109</a> of file <a class="el" href="../../d1/dcd/PianoRollPanel_8h_source.html">PianoRollPanel.h</a>.</p>
 
 </div>
 </div>
@@ -554,7 +725,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Current notes as shown by the editor view (including selection state). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d1/dcd/PianoRollPanel_8h_source.html#l00101">101</a> of file <a class="el" href="../../d1/dcd/PianoRollPanel_8h_source.html">PianoRollPanel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d1/dcd/PianoRollPanel_8h_source.html#l00118">118</a> of file <a class="el" href="../../d1/dcd/PianoRollPanel_8h_source.html">PianoRollPanel.h</a>.</p>
 
 </div>
 </div>
@@ -583,7 +754,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>The playhead the editor shows, in pattern-local beats. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d1/dcd/PianoRollPanel_8h_source.html#l00103">103</a> of file <a class="el" href="../../d1/dcd/PianoRollPanel_8h_source.html">PianoRollPanel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d1/dcd/PianoRollPanel_8h_source.html#l00120">120</a> of file <a class="el" href="../../d1/dcd/PianoRollPanel_8h_source.html">PianoRollPanel.h</a>.</p>
 
 </div>
 </div>
@@ -602,7 +773,7 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d9/de8/PianoRollPanel_8cpp_source.html#l00254">254</a> of file <a class="el" href="../../d9/de8/PianoRollPanel_8cpp_source.html">PianoRollPanel.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/de8/PianoRollPanel_8cpp_source.html#l00271">271</a> of file <a class="el" href="../../d9/de8/PianoRollPanel_8cpp_source.html">PianoRollPanel.cpp</a>.</p>
 
 </div>
 </div>
@@ -629,14 +800,51 @@ Additional Inherited Members</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="../../d9/de8/PianoRollPanel_8cpp_source.html#l00296">296</a> of file <a class="el" href="../../d9/de8/PianoRollPanel_8cpp_source.html">PianoRollPanel.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/de8/PianoRollPanel_8cpp_source.html#l00406">406</a> of file <a class="el" href="../../d9/de8/PianoRollPanel_8cpp_source.html">PianoRollPanel.cpp</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d9/de8/PianoRollPanel_8cpp_source.html#l00045">PianoRollPanel()</a>, and <a class="el" href="../../d9/de8/PianoRollPanel_8cpp_source.html#l00610">setEditingUnit()</a>.</p>
-<div id="dynsection-3" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-3-summary" class="dynsummary" style="display:block;">
+<p class="reference">Referenced by <a class="el" href="../../d9/de8/PianoRollPanel_8cpp_source.html#l00392">choosePattern()</a>, <a class="el" href="../../d9/de8/PianoRollPanel_8cpp_source.html#l00048">PianoRollPanel()</a>, and <a class="el" href="../../d9/de8/PianoRollPanel_8cpp_source.html#l00734">setEditingUnit()</a>.</p>
+<div id="dynsection-8" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-8-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-3-content" class="dyncontent" style="display:none;">
-<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../db/d74/classAestra_1_1Audio_1_1PianoRollPanel_a4a7cd23bfd85b3c2cafcd34e8a90691b_icgraph.svg" width="639" height="86"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+<div id="dynsection-8-content" class="dyncontent" style="display:none;">
+<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../db/d74/classAestra_1_1Audio_1_1PianoRollPanel_a4a7cd23bfd85b3c2cafcd34e8a90691b_icgraph.svg" width="100%" height="409"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
+</div>
+
+</div>
+</div>
+<a id="ab39cc5d9918ddafb2e61d2d2d13420b9" name="ab39cc5d9918ddafb2e61d2d2d13420b9"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ab39cc5d9918ddafb2e61d2d2d13420b9">&#9670;&#160;</a></span>noteSelectionKey()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">uint64_t PianoRollPanel::noteSelectionKey </td>
+          <td>(</td>
+          <td class="paramtype">const AestraUI::MidiNote &amp;</td>          <td class="paramname"><span class="paramname"><em>note</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>A note's model id: its pitch, start (in 1/960 beat) and unit. A move gives a new id, and the move re-pushes. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d9/de8/PianoRollPanel_8cpp_source.html#l01097">1097</a> of file <a class="el" href="../../d9/de8/PianoRollPanel_8cpp_source.html">PianoRollPanel.cpp</a>.</p>
+
+<p class="reference">Referenced by <a class="el" href="../../d9/de8/PianoRollPanel_8cpp_source.html#l01116">syncNoteSelection()</a>.</p>
+<div id="dynsection-9" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-9-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-9-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../db/d74/classAestra_1_1Audio_1_1PianoRollPanel_ab39cc5d9918ddafb2e61d2d2d13420b9_icgraph.svg" width="654" height="126"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
 </div>
@@ -679,7 +887,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Reimplemented from <a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html">AestraUI::NUIComponent</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../d9/de8/PianoRollPanel_8cpp_source.html#l00292">292</a> of file <a class="el" href="../../d9/de8/PianoRollPanel_8cpp_source.html">PianoRollPanel.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/de8/PianoRollPanel_8cpp_source.html#l00380">380</a> of file <a class="el" href="../../d9/de8/PianoRollPanel_8cpp_source.html">PianoRollPanel.cpp</a>.</p>
 
 </div>
 </div>
@@ -716,7 +924,15 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Reimplemented from <a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html">AestraUI::NUIComponent</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../d9/de8/PianoRollPanel_8cpp_source.html#l00663">663</a> of file <a class="el" href="../../d9/de8/PianoRollPanel_8cpp_source.html">PianoRollPanel.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/de8/PianoRollPanel_8cpp_source.html#l00788">788</a> of file <a class="el" href="../../d9/de8/PianoRollPanel_8cpp_source.html">PianoRollPanel.cpp</a>.</p>
+
+<p class="reference">References <a class="el" href="../../d9/de8/PianoRollPanel_8cpp_source.html#l01116">syncNoteSelection()</a>.</p>
+<div id="dynsection-10" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-10-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-10-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../db/d74/classAestra_1_1Audio_1_1PianoRollPanel_a3ae2f9a71756274117fc8ae33e48446f_cgraph.svg" width="647" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
 
 </div>
 </div>
@@ -737,16 +953,16 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Persist the currently edited notes back to the pattern manager. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d9/de8/PianoRollPanel_8cpp_source.html#l00404">404</a> of file <a class="el" href="../../d9/de8/PianoRollPanel_8cpp_source.html">PianoRollPanel.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/de8/PianoRollPanel_8cpp_source.html#l00513">513</a> of file <a class="el" href="../../d9/de8/PianoRollPanel_8cpp_source.html">PianoRollPanel.cpp</a>.</p>
 
 <p class="reference">References <a class="el" href="../../d0/d2b/NoteDiff_8h_source.html#l00020">Aestra::Audio::NoteDiffResult::added</a>, <a class="el" href="../../d0/d2b/NoteDiff_8h_source.html#l00028">Aestra::Audio::NoteDiffResult::modified</a>, <a class="el" href="../../d0/d2b/NoteDiff_8h_source.html#l00024">Aestra::Audio::NoteDiffResult::moved</a>, <a class="el" href="../../d0/d2b/NoteDiff_8h_source.html#l00022">Aestra::Audio::NoteDiffResult::removed</a>, and <a class="el" href="../../d0/d2b/NoteDiff_8h_source.html#l00026">Aestra::Audio::NoteDiffResult::resized</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d9/de8/PianoRollPanel_8cpp_source.html#l00045">PianoRollPanel()</a>, and <a class="el" href="../../d9/de8/PianoRollPanel_8cpp_source.html#l00610">setEditingUnit()</a>.</p>
-<div id="dynsection-4" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-4-summary" class="dynsummary" style="display:block;">
+<p class="reference">Referenced by <a class="el" href="../../d9/de8/PianoRollPanel_8cpp_source.html#l00392">choosePattern()</a>, <a class="el" href="../../d9/de8/PianoRollPanel_8cpp_source.html#l00048">PianoRollPanel()</a>, and <a class="el" href="../../d9/de8/PianoRollPanel_8cpp_source.html#l00734">setEditingUnit()</a>.</p>
+<div id="dynsection-11" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-11-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-4-content" class="dyncontent" style="display:none;">
-<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../db/d74/classAestra_1_1Audio_1_1PianoRollPanel_ae5851e1275e34b693d6bc2aa8efb9ba7_icgraph.svg" width="639" height="86"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+<div id="dynsection-11-content" class="dyncontent" style="display:none;">
+<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../db/d74/classAestra_1_1Audio_1_1PianoRollPanel_ae5851e1275e34b693d6bc2aa8efb9ba7_icgraph.svg" width="100%" height="409"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
 </div>
 
 </div>
@@ -782,7 +998,7 @@ Additional Inherited Members</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="../../d1/dcd/PianoRollPanel_8h_source.html#l00108">108</a> of file <a class="el" href="../../d1/dcd/PianoRollPanel_8h_source.html">PianoRollPanel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d1/dcd/PianoRollPanel_8h_source.html#l00129">129</a> of file <a class="el" href="../../d1/dcd/PianoRollPanel_8h_source.html">PianoRollPanel.h</a>.</p>
 
 </div>
 </div>
@@ -809,7 +1025,7 @@ Additional Inherited Members</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="../../d9/de8/PianoRollPanel_8cpp_source.html#l00270">270</a> of file <a class="el" href="../../d9/de8/PianoRollPanel_8cpp_source.html">PianoRollPanel.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/de8/PianoRollPanel_8cpp_source.html#l00358">358</a> of file <a class="el" href="../../d9/de8/PianoRollPanel_8cpp_source.html">PianoRollPanel.cpp</a>.</p>
 
 </div>
 </div>
@@ -836,22 +1052,22 @@ Additional Inherited Members</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="../../d9/de8/PianoRollPanel_8cpp_source.html#l00610">610</a> of file <a class="el" href="../../d9/de8/PianoRollPanel_8cpp_source.html">PianoRollPanel.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/de8/PianoRollPanel_8cpp_source.html#l00734">734</a> of file <a class="el" href="../../d9/de8/PianoRollPanel_8cpp_source.html">PianoRollPanel.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d9/de8/PianoRollPanel_8cpp_source.html#l00296">loadPattern()</a>, and <a class="el" href="../../d9/de8/PianoRollPanel_8cpp_source.html#l00404">savePattern()</a>.</p>
+<p class="reference">References <a class="el" href="../../d9/de8/PianoRollPanel_8cpp_source.html#l00406">loadPattern()</a>, and <a class="el" href="../../d9/de8/PianoRollPanel_8cpp_source.html#l00513">savePattern()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d9/de8/PianoRollPanel_8cpp_source.html#l00045">PianoRollPanel()</a>.</p>
-<div id="dynsection-5" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-5-summary" class="dynsummary" style="display:block;">
+<p class="reference">Referenced by <a class="el" href="../../d9/de8/PianoRollPanel_8cpp_source.html#l00392">choosePattern()</a>, and <a class="el" href="../../d9/de8/PianoRollPanel_8cpp_source.html#l00384">chooseUnit()</a>.</p>
+<div id="dynsection-12" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-12-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-5-content" class="dyncontent" style="display:none;">
+<div id="dynsection-12-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../db/d74/classAestra_1_1Audio_1_1PianoRollPanel_ad54d0aa6ab8faf7e98408cf3ef5aa773_cgraph.svg" width="414" height="126"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
-<div id="dynsection-6" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-6-summary" class="dynsummary" style="display:block;">
+<div id="dynsection-13" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-13-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-6-content" class="dyncontent" style="display:none;">
-<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../db/d74/classAestra_1_1Audio_1_1PianoRollPanel_ad54d0aa6ab8faf7e98408cf3ef5aa773_icgraph.svg" width="414" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+<div id="dynsection-13-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../db/d74/classAestra_1_1Audio_1_1PianoRollPanel_ad54d0aa6ab8faf7e98408cf3ef5aa773_icgraph.svg" width="639" height="126"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
 </div>
@@ -879,7 +1095,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d1/dcd/PianoRollPanel_8h_source.html#l00095">95</a> of file <a class="el" href="../../d1/dcd/PianoRollPanel_8h_source.html">PianoRollPanel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d1/dcd/PianoRollPanel_8h_source.html#l00110">110</a> of file <a class="el" href="../../d1/dcd/PianoRollPanel_8h_source.html">PianoRollPanel.h</a>.</p>
 
 </div>
 </div>
@@ -908,7 +1124,36 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Set the callback fired when the editing unit is switched from the Piano Roll's own unit dropdown (so the rest of the app can follow). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d1/dcd/PianoRollPanel_8h_source.html#l00072">72</a> of file <a class="el" href="../../d1/dcd/PianoRollPanel_8h_source.html">PianoRollPanel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d1/dcd/PianoRollPanel_8h_source.html#l00081">81</a> of file <a class="el" href="../../d1/dcd/PianoRollPanel_8h_source.html">PianoRollPanel.h</a>.</p>
+
+</div>
+</div>
+<a id="a2046974baad3c01645827342bc636e1f" name="a2046974baad3c01645827342bc636e1f"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a2046974baad3c01645827342bc636e1f">&#9670;&#160;</a></span>setOnPatternChosen()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void Aestra::Audio::PianoRollPanel::setOnPatternChosen </td>
+          <td>(</td>
+          <td class="paramtype">std::function&lt; void(<a class="el" href="../../d0/dd3/structAestra_1_1Audio_1_1PatternID.html">PatternID</a>)&gt;</td>          <td class="paramname"><span class="paramname"><em>callback</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Fired after <a class="el" href="#ae817a13a3327a1a600df22490c8e2deb" title="Switch to another pattern, as this panel&#39;s own pattern menu does: saves this one, shows that one,...">choosePattern()</a> switched, so the Arsenal and playback follow. <a class="el" href="#a4a7cd23bfd85b3c2cafcd34e8a90691b" title="Load a pattern into the piano-roll editor.">loadPattern()</a> never fires it. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d1/dcd/PianoRollPanel_8h_source.html#l00087">87</a> of file <a class="el" href="../../d1/dcd/PianoRollPanel_8h_source.html">PianoRollPanel.h</a>.</p>
 
 </div>
 </div>
@@ -943,7 +1188,66 @@ Additional Inherited Members</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="../../d1/dcd/PianoRollPanel_8h_source.html#l00067">67</a> of file <a class="el" href="../../d1/dcd/PianoRollPanel_8h_source.html">PianoRollPanel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d1/dcd/PianoRollPanel_8h_source.html#l00076">76</a> of file <a class="el" href="../../d1/dcd/PianoRollPanel_8h_source.html">PianoRollPanel.h</a>.</p>
+
+</div>
+</div>
+<a id="a955d50fc0f41ae06380f9c4459207b5e" name="a955d50fc0f41ae06380f9c4459207b5e"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a955d50fc0f41ae06380f9c4459207b5e">&#9670;&#160;</a></span>setOnShowToast()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void Aestra::Audio::PianoRollPanel::setOnShowToast </td>
+          <td>(</td>
+          <td class="paramtype">std::function&lt; void(const std::string &amp;)&gt;</td>          <td class="paramname"><span class="paramname"><em>callback</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>The app's toast (its one wait time for every toast); a song-mode scrub with no clip to land in says so. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d1/dcd/PianoRollPanel_8h_source.html#l00134">134</a> of file <a class="el" href="../../d1/dcd/PianoRollPanel_8h_source.html">PianoRollPanel.h</a>.</p>
+
+</div>
+</div>
+<a id="a8c9fe231a9fc55d3467be928d7c02383" name="a8c9fe231a9fc55d3467be928d7c02383"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a8c9fe231a9fc55d3467be928d7c02383">&#9670;&#160;</a></span>setOpenedFromArrangementBeat()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void Aestra::Audio::PianoRollPanel::setOpenedFromArrangementBeat </td>
+          <td>(</td>
+          <td class="paramtype">double</td>          <td class="paramname"><span class="paramname"><em>beat</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Song beat of the timeline clip this editor was opened from (&lt;0 = not from a clip). </p>
+<p>Song-mode scrub/loop mapping falls back to it when the playhead is in none of this pattern's clips, so the landing clip is the one being edited. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d1/dcd/PianoRollPanel_8h_source.html#l00140">140</a> of file <a class="el" href="../../d1/dcd/PianoRollPanel_8h_source.html">PianoRollPanel.h</a>.</p>
 
 </div>
 </div>
@@ -970,7 +1274,7 @@ Additional Inherited Members</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="../../d9/de8/PianoRollPanel_8cpp_source.html#l00260">260</a> of file <a class="el" href="../../d9/de8/PianoRollPanel_8cpp_source.html">PianoRollPanel.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/de8/PianoRollPanel_8cpp_source.html#l00348">348</a> of file <a class="el" href="../../d9/de8/PianoRollPanel_8cpp_source.html">PianoRollPanel.cpp</a>.</p>
 
 </div>
 </div>
@@ -989,7 +1293,7 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d9/de8/PianoRollPanel_8cpp_source.html#l00250">250</a> of file <a class="el" href="../../d9/de8/PianoRollPanel_8cpp_source.html">PianoRollPanel.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/de8/PianoRollPanel_8cpp_source.html#l00267">267</a> of file <a class="el" href="../../d9/de8/PianoRollPanel_8cpp_source.html">PianoRollPanel.cpp</a>.</p>
 
 </div>
 </div>
@@ -1018,7 +1322,37 @@ Additional Inherited Members</h2></td></tr>
 
 <p>The playback-mode authority; the piano roll resizes the pattern loop only through it. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d1/dcd/PianoRollPanel_8h_source.html#l00110">110</a> of file <a class="el" href="../../d1/dcd/PianoRollPanel_8h_source.html">PianoRollPanel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d1/dcd/PianoRollPanel_8h_source.html#l00131">131</a> of file <a class="el" href="../../d1/dcd/PianoRollPanel_8h_source.html">PianoRollPanel.h</a>.</p>
+
+</div>
+</div>
+<a id="a82527402993b618192d4c91c065c93c0" name="a82527402993b618192d4c91c065c93c0"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a82527402993b618192d4c91c065c93c0">&#9670;&#160;</a></span>setSelectionModel()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">void PianoRollPanel::setSelectionModel </td>
+          <td>(</td>
+          <td class="paramtype"><a class="el" href="../../d2/d3c/classAestra_1_1SelectionModel.html">Aestra::SelectionModel</a> *</td>          <td class="paramname"><span class="paramname"><em>model</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Join the one selection (<a class="el" href="../../d1/d74/structAestra_1_1Selection.html">Selection</a> System Spec slice 4, decision 7): selected notes are the active selection, so picking notes clears the Arsenal's highlight while this panel keeps editing its unit's pattern (the editing target, shown by the unit and pattern chips, is not a selection). </p>
+<p>Another surface's selection clears the notes. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d9/de8/PianoRollPanel_8cpp_source.html#l01106">1106</a> of file <a class="el" href="../../d9/de8/PianoRollPanel_8cpp_source.html">PianoRollPanel.cpp</a>.</p>
+
+<p class="reference">References <a class="el" href="../../d5/d72/SelectionModel_8h_source.html#l00204">Aestra::SelectionModel::clear()</a>, and <a class="el" href="../../d9/de8/PianoRollPanel_8cpp_source.html#l01116">syncNoteSelection()</a>.</p>
+<div id="dynsection-14" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-14-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-14-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../db/d74/classAestra_1_1Audio_1_1PianoRollPanel_a82527402993b618192d4c91c065c93c0_cgraph.svg" width="654" height="126"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
 
 </div>
 </div>
@@ -1047,7 +1381,129 @@ Additional Inherited Members</h2></td></tr>
 
 <p>A fixed snap (Smart Snap steps aside, FD-66). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d1/dcd/PianoRollPanel_8h_source.html#l00090">90</a> of file <a class="el" href="../../d1/dcd/PianoRollPanel_8h_source.html">PianoRollPanel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d1/dcd/PianoRollPanel_8h_source.html#l00105">105</a> of file <a class="el" href="../../d1/dcd/PianoRollPanel_8h_source.html">PianoRollPanel.h</a>.</p>
+
+</div>
+</div>
+<a id="a88a45d0cde55a1f1725b702cbfc7d051" name="a88a45d0cde55a1f1725b702cbfc7d051"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a88a45d0cde55a1f1725b702cbfc7d051">&#9670;&#160;</a></span>setSnapNewPatternsToScale()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void Aestra::Audio::PianoRollPanel::setSnapNewPatternsToScale </td>
+          <td>(</td>
+          <td class="paramtype">bool</td>          <td class="paramname"><span class="paramname"><em>snap</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>A pattern that has no scale of its own yet starts with Snap to scale on (SPEC-021, newcomers). </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d1/dcd/PianoRollPanel_8h_source.html#l00112">112</a> of file <a class="el" href="../../d1/dcd/PianoRollPanel_8h_source.html">PianoRollPanel.h</a>.</p>
+
+</div>
+</div>
+<a id="ae5106a22d6045a75d6a9b48e7b5e6d8d" name="ae5106a22d6045a75d6a9b48e7b5e6d8d"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ae5106a22d6045a75d6a9b48e7b5e6d8d">&#9670;&#160;</a></span>syncNoteSelection()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">void PianoRollPanel::syncNoteSelection </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Push the notes' selection when it changed since the last push (called every update; public for tests). </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d9/de8/PianoRollPanel_8cpp_source.html#l01116">1116</a> of file <a class="el" href="../../d9/de8/PianoRollPanel_8cpp_source.html">PianoRollPanel.cpp</a>.</p>
+
+<p class="reference">References <a class="el" href="../../d9/de8/PianoRollPanel_8cpp_source.html#l01097">noteSelectionKey()</a>.</p>
+
+<p class="reference">Referenced by <a class="el" href="../../d9/de8/PianoRollPanel_8cpp_source.html#l00788">onUpdate()</a>, and <a class="el" href="../../d9/de8/PianoRollPanel_8cpp_source.html#l01106">setSelectionModel()</a>.</p>
+<div id="dynsection-15" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-15-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-15-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../db/d74/classAestra_1_1Audio_1_1PianoRollPanel_ae5106a22d6045a75d6a9b48e7b5e6d8d_cgraph.svg" width="422" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
+<div id="dynsection-16" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-16-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-16-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../db/d74/classAestra_1_1Audio_1_1PianoRollPanel_ae5106a22d6045a75d6a9b48e7b5e6d8d_icgraph.svg" width="428" height="126"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
+
+</div>
+</div>
+<a id="a258a8f7e69918f8de30b68234ddfbfd6" name="a258a8f7e69918f8de30b68234ddfbfd6"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a258a8f7e69918f8de30b68234ddfbfd6">&#9670;&#160;</a></span>view()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="../../d1/dab/classAestraUI_1_1PianoRollView.html">AestraUI::PianoRollView</a> &amp; Aestra::Audio::PianoRollPanel::view </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="../../d1/dcd/PianoRollPanel_8h_source.html#l00124">124</a> of file <a class="el" href="../../d1/dcd/PianoRollPanel_8h_source.html">PianoRollPanel.h</a>.</p>
+
+</div>
+</div>
+<a id="a95284ffa97707e4d970231ccbc9cd50d" name="a95284ffa97707e4d970231ccbc9cd50d"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a95284ffa97707e4d970231ccbc9cd50d">&#9670;&#160;</a></span>wantsEscape()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool Aestra::Audio::PianoRollPanel::wantsEscape </td>
+          <td>(</td>
+          <td class="paramtype">bool</td>          <td class="paramname"><span class="paramname"><em>repeat</em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Whether Escape is this panel's first: it has a highlight or its loop to clear, or the key is only being held (<code class="param">repeat</code>), which is still the press that cleared one and must not go on to the next panel. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d1/dcd/PianoRollPanel_8h_source.html#l00123">123</a> of file <a class="el" href="../../d1/dcd/PianoRollPanel_8h_source.html">PianoRollPanel.h</a>.</p>
 
 </div>
 </div>

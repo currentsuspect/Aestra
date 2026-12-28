@@ -114,6 +114,8 @@ Public Member Functions</h2></td></tr>
 <tr class="memdesc:aa7560e3ae222e657753ac3e1548e489a"><td class="mdescLeft">&#160;</td><td class="mdescRight">Producer side (one non-RT thread). Returns false if the queue is full.  <br /></td></tr>
 <tr class="memitem:a98834605243924294f51f625303cdb7c" id="r_a98834605243924294f51f625303cdb7c"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a98834605243924294f51f625303cdb7c">pop</a> (<a class="el" href="../../d5/dfd/structAestra_1_1Audio_1_1LiveMidiQueue_1_1Event.html">Event</a> &amp;out) noexcept</td></tr>
 <tr class="memdesc:a98834605243924294f51f625303cdb7c"><td class="mdescLeft">&#160;</td><td class="mdescRight">Consumer side (audio thread). Returns false when empty.  <br /></td></tr>
+<tr class="memitem:af46ad725aaaaca97aa13200af500a12b" id="r_af46ad725aaaaca97aa13200af500a12b"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#af46ad725aaaaca97aa13200af500a12b">wantsWaking</a> () const noexcept</td></tr>
+<tr class="memdesc:af46ad725aaaaca97aa13200af500a12b"><td class="mdescLeft">&#160;</td><td class="mdescRight">Consumer side: whether what is waiting needs a silent engine to wake up: a note to play, or so many wheel and pedal moves that the next note might not fit.  <br /></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pub-static-attribs" class="groupheader"><a id="pub-static-attribs" name="pub-static-attribs"></a>
 Static Public Attributes</h2></td></tr>
@@ -185,6 +187,36 @@ Static Public Attributes</h2></td></tr>
 
 </div>
 </div>
+<a id="af46ad725aaaaca97aa13200af500a12b" name="af46ad725aaaaca97aa13200af500a12b"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#af46ad725aaaaca97aa13200af500a12b">&#9670;&#160;</a></span>wantsWaking()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool Aestra::Audio::LiveMidiQueue::wantsWaking </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel noexcept">noexcept</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Consumer side: whether what is waiting needs a silent engine to wake up: a note to play, or so many wheel and pedal moves that the next note might not fit. </p>
+<p>A lone note-off does not. Bounded by kCapacity. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d5/ddc/LiveMidiQueue_8h_source.html#l00061">61</a> of file <a class="el" href="../../d5/ddc/LiveMidiQueue_8h_source.html">LiveMidiQueue.h</a>.</p>
+
+</div>
+</div>
 <a name="doc-variable-members" id="doc-variable-members"></a><h2 id="header-doc-variable-members" class="groupheader">Member Data Documentation</h2>
 <a id="a086edf9f3f70b105d6d72fab790113ef" name="a086edf9f3f70b105d6d72fab790113ef"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a086edf9f3f70b105d6d72fab790113ef">&#9670;&#160;</a></span>kCapacity</h2>
@@ -206,7 +238,7 @@ Static Public Attributes</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d5/ddc/LiveMidiQueue_8h_source.html#l00062">62</a> of file <a class="el" href="../../d5/ddc/LiveMidiQueue_8h_source.html">LiveMidiQueue.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d5/ddc/LiveMidiQueue_8h_source.html#l00074">74</a> of file <a class="el" href="../../d5/ddc/LiveMidiQueue_8h_source.html">LiveMidiQueue.h</a>.</p>
 
 </div>
 </div>

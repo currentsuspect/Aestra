@@ -26,6 +26,7 @@ var classAestra_1_1Audio_1_1CLAPPluginInstance =
     [ "resetWatchdog", "d8/d09/classAestra_1_1Audio_1_1CLAPPluginInstance.html#a46051ca277758fc53d0046175626637d", null ],
     [ "resizeEditor", "d8/d09/classAestra_1_1Audio_1_1CLAPPluginInstance.html#a546df2a90de4b0b335bc73f46353f3ac", null ],
     [ "saveState", "d8/d09/classAestra_1_1Audio_1_1CLAPPluginInstance.html#a43e491f8923f648f551759b823ce8832", null ],
+    [ "saveStateWithResult", "d8/d09/classAestra_1_1Audio_1_1CLAPPluginInstance.html#a7398bd952a5c6490298970f7aed2bb8b", null ],
     [ "setParameter", "d8/d09/classAestra_1_1Audio_1_1CLAPPluginInstance.html#aac348f8aa75d72cd07954a10a57e34fb", null ],
     [ "shutdown", "d8/d09/classAestra_1_1Audio_1_1CLAPPluginInstance.html#a06b4b74acd32b88efe497c87582c46b6", null ],
     [ "unload", "d8/d09/classAestra_1_1Audio_1_1CLAPPluginInstance.html#a3dd624a4e525b26a021fc1b0af975a31", null ]

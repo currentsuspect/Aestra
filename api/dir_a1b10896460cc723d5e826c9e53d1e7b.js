@@ -10,6 +10,7 @@ var dir_a1b10896460cc723d5e826c9e53d1e7b =
     [ "XdgPortalFileChooser.cpp", "d4/d1f/XdgPortalFileChooser_8cpp_source.html", null ],
     [ "XdgPortalFileChooser.h", "db/d37/XdgPortalFileChooser_8h_source.html", null ],
     [ "XErrorGuard.h", "da/d5b/XErrorGuard_8h_source.html", null ],
+    [ "XFullscreen.h", "de/dad/XFullscreen_8h_source.html", null ],
     [ "XInputFocus.cpp", "d5/dbb/XInputFocus_8cpp_source.html", null ],
     [ "XInputFocus.h", "d4/d4b/XInputFocus_8h_source.html", null ]
 ];

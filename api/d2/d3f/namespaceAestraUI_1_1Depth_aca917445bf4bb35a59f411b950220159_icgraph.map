@@ -1,0 +1,7 @@
+<map id="AestraUI::Depth::glassReflection" name="AestraUI::Depth::glassReflection">
+<area shape="rect" id="Node000001" title="The fixed pane of glass over a read&#45;only display (graphs, VU faces, scopes)." alt="" coords="391,14,622,42"/>
+<area shape="rect" id="Node000002" href="$d8/d10/namespaceAestraUI_1_1EditorKit.html#a2059701384d83c8586565869b6119384" title="Design Spec, Plugin header (locked): a graph sits in a sunk editorWell with no outline." alt="" coords="202,5,343,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="373,28,343,30,343,25,378,28"/>
+<area shape="rect" id="Node000003" href="$d8/d10/namespaceAestraUI_1_1EditorKit.html#a10db8185698749796e7c0a4017759dbf" title="Vertical meter." alt="" coords="5,5,154,50"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="184,28,154,30,154,25,189,27"/>
+</map>

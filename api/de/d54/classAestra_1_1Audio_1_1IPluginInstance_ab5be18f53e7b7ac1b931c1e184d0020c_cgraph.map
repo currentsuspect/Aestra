@@ -1,0 +1,5 @@
+<map id="Aestra::Audio::IPluginInstance::saveStateWithResult" name="Aestra::Audio::IPluginInstance::saveStateWithResult">
+<area shape="rect" id="Node000001" title="saveState() that can tell a failed capture from a genuinely empty state." alt="" coords="5,5,221,50"/>
+<area shape="rect" id="Node000002" href="$de/d54/classAestra_1_1Audio_1_1IPluginInstance.html#a8c7d2dc9a6e2ccb6f56202a0fdbeab5c" title="Save plugin state to binary data." alt="" coords="269,5,484,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="221,25,256,28,251,28,221,30"/>
+</map>

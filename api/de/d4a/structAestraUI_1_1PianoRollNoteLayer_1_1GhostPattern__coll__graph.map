@@ -1,7 +1,7 @@
 <map id="AestraUI::PianoRollNoteLayer::GhostPattern" name="AestraUI::PianoRollNoteLayer::GhostPattern">
-<area shape="rect" id="Node000001" title=" " alt="" coords="235,394,448,439"/>
+<area shape="rect" id="Node000001" title=" " alt="" coords="360,394,574,439"/>
 <area shape="rect" id="Node000002" title=" " alt="" coords="58,284,238,311"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="169,320,195,345,224,368,274,393,268,394,221,372,191,349,168,325"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="168,321,194,346,224,368,257,382,291,393,362,409,357,409,290,398,255,387,222,372,190,350,167,326"/>
 <area shape="rect" id="Node000003" title=" " alt="" coords="5,106,86,134"/>
 <area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="48,147,60,198,69,224,83,248,101,267,123,282,118,284,97,271,78,251,64,226,55,199,47,152"/>
 <area shape="rect" id="Node000004" title=" " alt="" coords="109,106,238,134"/>
@@ -9,10 +9,12 @@
 <area shape="rect" id="Node000005" title=" " alt="" coords="154,5,193,33"/>
 <area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="174,46,176,106,171,105,173,51"/>
 <area shape="rect" id="Node000006" href="$d2/d25/structAestraUI_1_1NUIColor.html" title=" " alt="" coords="395,284,538,311"/>
-<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="445,321,366,396,363,391,440,322"/>
+<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="469,325,469,395,465,392,465,329"/>
 <area shape="rect" id="Node000007" title=" " alt="" coords="271,106,321,134"/>
-<area shape="poly" id="edge7_Node000001_Node000007" title=" " alt="" coords="294,147,291,227,293,274,300,320,314,359,331,394,326,393,309,361,295,322,288,274,286,227,291,151"/>
+<area shape="poly" id="edge7_Node000001_Node000007" title=" " alt="" coords="290,146,284,186,280,230,284,277,290,299,300,320,318,343,342,363,396,394,390,393,339,367,315,347,296,322,285,301,279,277,275,230,278,185,287,151"/>
 <area shape="poly" id="edge6_Node000006_Node000007" title=" " alt="" coords="321,143,457,283,452,284,319,148"/>
 <area shape="rect" id="Node000008" title=" " alt="" coords="562,284,612,311"/>
-<area shape="poly" id="edge8_Node000001_Node000008" title=" " alt="" coords="556,318,552,323,508,349,461,372,404,396,402,391,459,368,505,345,549,319,551,320"/>
+<area shape="poly" id="edge8_Node000001_Node000008" title=" " alt="" coords="565,321,491,396,488,391,560,323"/>
+<area shape="rect" id="Node000009" title=" " alt="" coords="651,284,725,311"/>
+<area shape="poly" id="edge9_Node000001_Node000009" title=" " alt="" coords="675,323,657,351,632,372,604,387,574,399,573,393,602,382,629,368,653,347,671,326"/>
 </map>

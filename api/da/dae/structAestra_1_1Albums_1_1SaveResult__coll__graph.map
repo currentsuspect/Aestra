@@ -1,0 +1,9 @@
+<map id="Aestra::Albums::SaveResult" name="Aestra::Albums::SaveResult">
+<area shape="rect" id="Node000001" title=" " alt="" coords="5,222,207,250"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="21,99,71,127"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="41,140,42,170,50,197,61,210,76,222,71,222,57,214,45,200,37,171,39,145"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="123,99,209,127"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="161,140,152,171,139,200,121,224,117,220,134,197,147,169,157,144"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="97,5,235,50"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="167,63,169,100,163,98,165,68"/>
+</map>

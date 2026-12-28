@@ -97,6 +97,12 @@ $(function(){initNavTree('df/db6/classTakeManager.html','../../','dd/dfe/classTa
  <a href="#details">More...</a></p>
 
 <p><code>#include &lt;<a class="el" href="../../d8/d4b/TakeManager_8h_source.html">TakeManager.h</a>&gt;</code></p>
+<div id="dynsection-0" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Collaboration diagram for TakeManager:</div>
+<div id="dynsection-0-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-0-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d6/d0a/classTakeManager__coll__graph.svg" width="203" height="139"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+<center><span class="legend">[<a target="top" href="../../graph_legend.html">legend</a>]</span></center></div>
 <table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-nested-classes" class="groupheader"><a id="nested-classes" name="nested-classes"></a>
 Classes</h2></td></tr>
@@ -117,6 +123,8 @@ Static Public Member Functions</h2></td></tr>
 <tr class="memdesc:a44969c9d8f0d20574fc90765e0b7a98d"><td class="mdescLeft">&#160;</td><td class="mdescRight">Returns the full snapshot file path for a specific take.  <br /></td></tr>
 <tr class="memitem:a80febfa550c9e4c5f35cdb15bd6ea6cc" id="r_a80febfa550c9e4c5f35cdb15bd6ea6cc"><td class="memItemLeft" align="right" valign="top">static <a class="el" href="../../da/d15/structTakeManager_1_1Manifest.html">Manifest</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a80febfa550c9e4c5f35cdb15bd6ea6cc">loadManifest</a> (const std::string &amp;projectPath)</td></tr>
 <tr class="memdesc:a80febfa550c9e4c5f35cdb15bd6ea6cc"><td class="mdescLeft">&#160;</td><td class="mdescRight">Loads the manifest from disk.  <br /></td></tr>
+<tr class="memitem:aed6039c3bd81b608fff59cc65c2587ce" id="r_aed6039c3bd81b608fff59cc65c2587ce"><td class="memItemLeft" align="right" valign="top">static <a class="el" href="../../da/d15/structTakeManager_1_1Manifest.html">Manifest</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aed6039c3bd81b608fff59cc65c2587ce">parseManifest</a> (const std::string &amp;projectPath, const std::string &amp;contents)</td></tr>
+<tr class="memdesc:aed6039c3bd81b608fff59cc65c2587ce"><td class="mdescLeft">&#160;</td><td class="mdescRight">Reads a manifest's text by the rules loadManifest applies once it has read the file (version, take count, ids).  <br /></td></tr>
 <tr class="memitem:a140b2004fb5dfb4ed837fb80d603f9da" id="r_a140b2004fb5dfb4ed837fb80d603f9da"><td class="memItemLeft" align="right" valign="top">static <a class="el" href="../../d8/d7e/structTakeManager_1_1Result.html">Result</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a140b2004fb5dfb4ed837fb80d603f9da">ensureManifest</a> (const std::string &amp;projectPath, const std::string &amp;currentProjectContents, const std::string &amp;initialTakeName=&quot;Main&quot;)</td></tr>
 <tr class="memdesc:a140b2004fb5dfb4ed837fb80d603f9da"><td class="mdescLeft">&#160;</td><td class="mdescRight">Ensures a manifest exists, creating one with an initial take if needed.  <br /></td></tr>
 <tr class="memitem:af69296879493d1f9ba2977aeca314e0d" id="r_af69296879493d1f9ba2977aeca314e0d"><td class="memItemLeft" align="right" valign="top">static <a class="el" href="../../d8/d7e/structTakeManager_1_1Result.html">Result</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#af69296879493d1f9ba2977aeca314e0d">saveActiveTake</a> (const std::string &amp;projectPath, const std::string &amp;currentProjectContents)</td></tr>
@@ -141,6 +149,11 @@ Static Public Member Functions</h2></td></tr>
 <tr class="memdesc:a35532730621415d08a0c5cb84549460f"><td class="mdescLeft">&#160;</td><td class="mdescRight">Duplicates a take by copying its snapshot into a new take entry.  <br /></td></tr>
 <tr class="memitem:a4bfdd60c05dd236082716dbda70ee256" id="r_a4bfdd60c05dd236082716dbda70ee256"><td class="memItemLeft" align="right" valign="top">static <a class="el" href="../../d8/d7e/structTakeManager_1_1Result.html">Result</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a4bfdd60c05dd236082716dbda70ee256">deleteTake</a> (const std::string &amp;projectPath, const std::string &amp;takeId)</td></tr>
 <tr class="memdesc:a4bfdd60c05dd236082716dbda70ee256"><td class="mdescLeft">&#160;</td><td class="mdescRight">Deletes a take from the manifest and removes its snapshot.  <br /></td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-pub-static-attribs" class="groupheader"><a id="pub-static-attribs" name="pub-static-attribs"></a>
+Static Public Attributes</h2></td></tr>
+<tr class="memitem:af7fcff74093b29aa48ba1920b1076142" id="r_af7fcff74093b29aa48ba1920b1076142"><td class="memItemLeft" align="right" valign="top">static constexpr uintmax_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#af7fcff74093b29aa48ba1920b1076142">kMaxManifestBytes</a> = 4ull * 1024ull * 1024ull</td></tr>
+<tr class="memdesc:af7fcff74093b29aa48ba1920b1076142"><td class="mdescLeft">&#160;</td><td class="mdescRight">The largest manifest that loadManifest reads; a larger one is refused.  <br /></td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>Manages project take snapshots — versioned copies of a project state. </p>
@@ -182,13 +195,13 @@ Static Public Member Functions</h2></td></tr>
 
 <p>Appends a note to a version. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../dd/d14/TakeManager_8cpp_source.html#l00606">606</a> of file <a class="el" href="../../dd/d14/TakeManager_8cpp_source.html">TakeManager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/d14/TakeManager_8cpp_source.html#l00613">613</a> of file <a class="el" href="../../dd/d14/TakeManager_8cpp_source.html">TakeManager.cpp</a>.</p>
 
 <p class="reference">References <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00051">TakeManager::Manifest::errorMessage</a>, <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00019">TakeManager::TakeEntry::id</a>, <a class="el" href="../../dd/d14/TakeManager_8cpp_source.html#l00297">loadManifest()</a>, <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00044">TakeManager::TakeEntry::notes</a>, <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00050">TakeManager::Manifest::ok</a>, and <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00054">TakeManager::Manifest::takes</a>.</p>
-<div id="dynsection-0" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-0-summary" class="dynsummary" style="display:block;">
+<div id="dynsection-1" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-1-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-0-content" class="dyncontent" style="display:none;">
+<div id="dynsection-1-content" class="dyncontent" style="display:none;">
 <div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../df/db6/classTakeManager_af9287b5c6628b953c0a8fdf057936071_cgraph.svg" width="100%" height="380"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
 </div>
 
@@ -242,14 +255,14 @@ Static Public Member Functions</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="../../dd/d14/TakeManager_8cpp_source.html#l00512">512</a> of file <a class="el" href="../../dd/d14/TakeManager_8cpp_source.html">TakeManager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/d14/TakeManager_8cpp_source.html#l00519">519</a> of file <a class="el" href="../../dd/d14/TakeManager_8cpp_source.html">TakeManager.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../dd/d14/TakeManager_8cpp_source.html#l00517">createVersion()</a>.</p>
-<div id="dynsection-1" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-1-summary" class="dynsummary" style="display:block;">
+<p class="reference">References <a class="el" href="../../dd/d14/TakeManager_8cpp_source.html#l00524">createVersion()</a>.</p>
+<div id="dynsection-2" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-2-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-1-content" class="dyncontent" style="display:none;">
-<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../df/db6/classTakeManager_aca0f3339708882aa536a01af04d2d9b5_cgraph.svg" width="100%" height="438"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
+<div id="dynsection-2-content" class="dyncontent" style="display:none;">
+<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../df/db6/classTakeManager_aca0f3339708882aa536a01af04d2d9b5_cgraph.svg" width="100%" height="463"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
 </div>
 
 </div>
@@ -309,21 +322,21 @@ Static Public Member Functions</h2></td></tr>
 <p>Saves the state as a version on a branch (SPEC-017). </p>
 <p>An empty branch continues the parent's branch; a name starts a new branch from the parent. <span class="tt">steps</span> becomes the version's read-only step log. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../dd/d14/TakeManager_8cpp_source.html#l00517">517</a> of file <a class="el" href="../../dd/d14/TakeManager_8cpp_source.html">TakeManager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/d14/TakeManager_8cpp_source.html#l00524">524</a> of file <a class="el" href="../../dd/d14/TakeManager_8cpp_source.html">TakeManager.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00025">TakeManager::TakeEntry::active</a>, <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00053">TakeManager::Manifest::activeTakeId</a>, <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00041">TakeManager::TakeEntry::branch</a>, <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00023">TakeManager::TakeEntry::createdAtMs</a>, <a class="el" href="../../dd/d14/TakeManager_8cpp_source.html#l00424">ensureManifest()</a>, <a class="el" href="../../dd/d14/TakeManager_8cpp_source.html#l00250">TakeManager::Manifest::findTake()</a>, <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00019">TakeManager::TakeEntry::id</a>, <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00042">TakeManager::TakeEntry::kind</a>, <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00069">TakeManager::Result::manifest</a>, <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00020">TakeManager::TakeEntry::name</a>, <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00066">TakeManager::Result::ok</a>, <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00021">TakeManager::TakeEntry::parentId</a>, <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00022">TakeManager::TakeEntry::snapshotPath</a>, <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00045">TakeManager::TakeEntry::steps</a>, <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00054">TakeManager::Manifest::takes</a>, and <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00024">TakeManager::TakeEntry::updatedAtMs</a>.</p>
+<p class="reference">References <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00025">TakeManager::TakeEntry::active</a>, <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00053">TakeManager::Manifest::activeTakeId</a>, <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00041">TakeManager::TakeEntry::branch</a>, <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00023">TakeManager::TakeEntry::createdAtMs</a>, <a class="el" href="../../dd/d14/TakeManager_8cpp_source.html#l00431">ensureManifest()</a>, <a class="el" href="../../dd/d14/TakeManager_8cpp_source.html#l00250">TakeManager::Manifest::findTake()</a>, <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00019">TakeManager::TakeEntry::id</a>, <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00042">TakeManager::TakeEntry::kind</a>, <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00069">TakeManager::Result::manifest</a>, <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00020">TakeManager::TakeEntry::name</a>, <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00066">TakeManager::Result::ok</a>, <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00021">TakeManager::TakeEntry::parentId</a>, <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00022">TakeManager::TakeEntry::snapshotPath</a>, <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00045">TakeManager::TakeEntry::steps</a>, <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00054">TakeManager::Manifest::takes</a>, and <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00024">TakeManager::TakeEntry::updatedAtMs</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../dd/d14/TakeManager_8cpp_source.html#l00512">createTake()</a>.</p>
-<div id="dynsection-2" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-2-summary" class="dynsummary" style="display:block;">
-</div>
-<div id="dynsection-2-content" class="dyncontent" style="display:none;">
-<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../df/db6/classTakeManager_a8cf8e024134554203dd9d1283493368d_cgraph.svg" width="100%" height="438"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
-</div>
-<div id="dynsection-3" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<p class="reference">Referenced by <a class="el" href="../../dd/d14/TakeManager_8cpp_source.html#l00519">createTake()</a>.</p>
+<div id="dynsection-3" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-3-summary" class="dynsummary" style="display:block;">
 </div>
 <div id="dynsection-3-content" class="dyncontent" style="display:none;">
+<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../df/db6/classTakeManager_a8cf8e024134554203dd9d1283493368d_cgraph.svg" width="100%" height="463"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
+</div>
+<div id="dynsection-4" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-4-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-4-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../df/db6/classTakeManager_a8cf8e024134554203dd9d1283493368d_icgraph.svg" width="448" height="39"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
@@ -365,14 +378,14 @@ Static Public Member Functions</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="../../dd/d14/TakeManager_8cpp_source.html#l00747">747</a> of file <a class="el" href="../../dd/d14/TakeManager_8cpp_source.html">TakeManager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/d14/TakeManager_8cpp_source.html#l00754">754</a> of file <a class="el" href="../../dd/d14/TakeManager_8cpp_source.html">TakeManager.cpp</a>.</p>
 
 <p class="reference">References <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00053">TakeManager::Manifest::activeTakeId</a>, <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00051">TakeManager::Manifest::errorMessage</a>, <a class="el" href="../../dd/d14/TakeManager_8cpp_source.html#l00250">TakeManager::Manifest::findTake()</a>, <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00019">TakeManager::TakeEntry::id</a>, <a class="el" href="../../dd/d14/TakeManager_8cpp_source.html#l00297">loadManifest()</a>, <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00020">TakeManager::TakeEntry::name</a>, <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00050">TakeManager::Manifest::ok</a>, <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00021">TakeManager::TakeEntry::parentId</a>, <a class="el" href="../../dd/d14/TakeManager_8cpp_source.html#l00290">resolveSnapshotPath()</a>, and <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00054">TakeManager::Manifest::takes</a>.</p>
-<div id="dynsection-4" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-4-summary" class="dynsummary" style="display:block;">
+<div id="dynsection-5" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-5-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-4-content" class="dyncontent" style="display:none;">
-<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../df/db6/classTakeManager_a4bfdd60c05dd236082716dbda70ee256_cgraph.svg" width="100%" height="412"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
+<div id="dynsection-5-content" class="dyncontent" style="display:none;">
+<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../df/db6/classTakeManager_a4bfdd60c05dd236082716dbda70ee256_cgraph.svg" width="100%" height="396"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
 </div>
 
 </div>
@@ -425,14 +438,14 @@ Static Public Member Functions</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="../../dd/d14/TakeManager_8cpp_source.html#l00691">691</a> of file <a class="el" href="../../dd/d14/TakeManager_8cpp_source.html">TakeManager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/d14/TakeManager_8cpp_source.html#l00698">698</a> of file <a class="el" href="../../dd/d14/TakeManager_8cpp_source.html">TakeManager.cpp</a>.</p>
 
 <p class="reference">References <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00041">TakeManager::TakeEntry::branch</a>, <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00051">TakeManager::Manifest::errorMessage</a>, <a class="el" href="../../dd/d14/TakeManager_8cpp_source.html#l00250">TakeManager::Manifest::findTake()</a>, <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00019">TakeManager::TakeEntry::id</a>, <a class="el" href="../../dd/d14/TakeManager_8cpp_source.html#l00297">loadManifest()</a>, <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00020">TakeManager::TakeEntry::name</a>, <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00050">TakeManager::Manifest::ok</a>, <a class="el" href="../../dd/d14/TakeManager_8cpp_source.html#l00290">resolveSnapshotPath()</a>, <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00045">TakeManager::TakeEntry::steps</a>, and <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00054">TakeManager::Manifest::takes</a>.</p>
-<div id="dynsection-5" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-5-summary" class="dynsummary" style="display:block;">
+<div id="dynsection-6" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-6-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-5-content" class="dyncontent" style="display:none;">
-<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../df/db6/classTakeManager_a35532730621415d08a0c5cb84549460f_cgraph.svg" width="100%" height="412"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
+<div id="dynsection-6-content" class="dyncontent" style="display:none;">
+<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../df/db6/classTakeManager_a35532730621415d08a0c5cb84549460f_cgraph.svg" width="100%" height="396"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
 </div>
 
 </div>
@@ -479,21 +492,21 @@ Static Public Member Functions</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="../../dd/d14/TakeManager_8cpp_source.html#l00424">424</a> of file <a class="el" href="../../dd/d14/TakeManager_8cpp_source.html">TakeManager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/d14/TakeManager_8cpp_source.html#l00431">431</a> of file <a class="el" href="../../dd/d14/TakeManager_8cpp_source.html">TakeManager.cpp</a>.</p>
 
 <p class="reference">References <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00025">TakeManager::TakeEntry::active</a>, <a class="el" href="../../dd/d14/TakeManager_8cpp_source.html#l00259">TakeManager::Manifest::activeTake()</a>, <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00053">TakeManager::Manifest::activeTakeId</a>, <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00023">TakeManager::TakeEntry::createdAtMs</a>, <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00051">TakeManager::Manifest::errorMessage</a>, <a class="el" href="../../dd/d14/TakeManager_8cpp_source.html#l00250">TakeManager::Manifest::findTake()</a>, <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00019">TakeManager::TakeEntry::id</a>, <a class="el" href="../../dd/d14/TakeManager_8cpp_source.html#l00297">loadManifest()</a>, <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00020">TakeManager::TakeEntry::name</a>, <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00050">TakeManager::Manifest::ok</a>, <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00052">TakeManager::Manifest::projectPath</a>, <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00022">TakeManager::TakeEntry::snapshotPath</a>, <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00054">TakeManager::Manifest::takes</a>, and <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00024">TakeManager::TakeEntry::updatedAtMs</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../dd/d14/TakeManager_8cpp_source.html#l00517">createVersion()</a>, and <a class="el" href="../../dd/d14/TakeManager_8cpp_source.html#l00480">saveActiveTake()</a>.</p>
-<div id="dynsection-6" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-6-summary" class="dynsummary" style="display:block;">
-</div>
-<div id="dynsection-6-content" class="dyncontent" style="display:none;">
-<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../df/db6/classTakeManager_a140b2004fb5dfb4ed837fb80d603f9da_cgraph.svg" width="100%" height="421"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
-</div>
-<div id="dynsection-7" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<p class="reference">Referenced by <a class="el" href="../../dd/d14/TakeManager_8cpp_source.html#l00524">createVersion()</a>, and <a class="el" href="../../dd/d14/TakeManager_8cpp_source.html#l00487">saveActiveTake()</a>.</p>
+<div id="dynsection-7" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-7-summary" class="dynsummary" style="display:block;">
 </div>
 <div id="dynsection-7-content" class="dyncontent" style="display:none;">
+<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../df/db6/classTakeManager_a140b2004fb5dfb4ed837fb80d603f9da_cgraph.svg" width="100%" height="457"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
+</div>
+<div id="dynsection-8" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-8-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-8-content" class="dyncontent" style="display:none;">
 <div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../df/db6/classTakeManager_a140b2004fb5dfb4ed837fb80d603f9da_icgraph.svg" width="100%" height="368"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
 </div>
 
@@ -529,16 +542,16 @@ Static Public Member Functions</h2></td></tr>
 <p class="reference">References <a class="el" href="../../dd/d14/TakeManager_8cpp_source.html#l00272">getTakesDirectory()</a>.</p>
 
 <p class="reference">Referenced by <a class="el" href="../../dd/d14/TakeManager_8cpp_source.html#l00297">loadManifest()</a>.</p>
-<div id="dynsection-8" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-8-summary" class="dynsummary" style="display:block;">
-</div>
-<div id="dynsection-8-content" class="dyncontent" style="display:none;">
-<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../df/db6/classTakeManager_acb75e1e71f374b7b3c85690629eaf607_cgraph.svg" width="512" height="39"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
-</div>
-<div id="dynsection-9" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-9" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-9-summary" class="dynsummary" style="display:block;">
 </div>
 <div id="dynsection-9-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../df/db6/classTakeManager_acb75e1e71f374b7b3c85690629eaf607_cgraph.svg" width="512" height="39"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
+<div id="dynsection-10" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-10-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-10-content" class="dyncontent" style="display:none;">
 <div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../df/db6/classTakeManager_acb75e1e71f374b7b3c85690629eaf607_icgraph.svg" width="100%" height="600"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
 </div>
 
@@ -572,10 +585,10 @@ Static Public Member Functions</h2></td></tr>
 <p class="definition">Definition at line <a class="el" href="../../dd/d14/TakeManager_8cpp_source.html#l00272">272</a> of file <a class="el" href="../../dd/d14/TakeManager_8cpp_source.html">TakeManager.cpp</a>.</p>
 
 <p class="reference">Referenced by <a class="el" href="../../dd/d14/TakeManager_8cpp_source.html#l00281">getManifestPath()</a>, and <a class="el" href="../../d4/df2/VersionBounce_8h_source.html#l00106">Aestra::VersionBounce::writeBounce()</a>.</p>
-<div id="dynsection-10" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-10-summary" class="dynsummary" style="display:block;">
+<div id="dynsection-11" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-11-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-10-content" class="dyncontent" style="display:none;">
+<div id="dynsection-11-content" class="dyncontent" style="display:none;">
 <div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../df/db6/classTakeManager_acfe0e3332867ecd9c0c1ea8817706e57_icgraph.svg" width="100%" height="600"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
 </div>
 
@@ -609,20 +622,76 @@ Static Public Member Functions</h2></td></tr>
 
 <p class="definition">Definition at line <a class="el" href="../../dd/d14/TakeManager_8cpp_source.html#l00297">297</a> of file <a class="el" href="../../dd/d14/TakeManager_8cpp_source.html">TakeManager.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00025">TakeManager::TakeEntry::active</a>, <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00053">TakeManager::Manifest::activeTakeId</a>, <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00043">TakeManager::TakeEntry::bounce</a>, <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00041">TakeManager::TakeEntry::branch</a>, <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00023">TakeManager::TakeEntry::createdAtMs</a>, <a class="el" href="../../dd/d14/TakeManager_8cpp_source.html#l00250">TakeManager::Manifest::findTake()</a>, <a class="el" href="../../dd/d14/TakeManager_8cpp_source.html#l00281">getManifestPath()</a>, <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00019">TakeManager::TakeEntry::id</a>, <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00042">TakeManager::TakeEntry::kind</a>, <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00020">TakeManager::TakeEntry::name</a>, <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00044">TakeManager::TakeEntry::notes</a>, <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00050">TakeManager::Manifest::ok</a>, <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00021">TakeManager::TakeEntry::parentId</a>, <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00052">TakeManager::Manifest::projectPath</a>, <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00022">TakeManager::TakeEntry::snapshotPath</a>, <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00045">TakeManager::TakeEntry::steps</a>, <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00054">TakeManager::Manifest::takes</a>, and <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00024">TakeManager::TakeEntry::updatedAtMs</a>.</p>
+<p class="reference">References <a class="el" href="../../dd/d14/TakeManager_8cpp_source.html#l00281">getManifestPath()</a>, <a class="el" href="../../dd/d14/TakeManager_8cpp_source.html#l00327">parseManifest()</a>, and <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00052">TakeManager::Manifest::projectPath</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../dd/d14/TakeManager_8cpp_source.html#l00606">addVersionNote()</a>, <a class="el" href="../../dd/d14/TakeManager_8cpp_source.html#l00747">deleteTake()</a>, <a class="el" href="../../dd/d14/TakeManager_8cpp_source.html#l00691">duplicateTake()</a>, <a class="el" href="../../dd/d14/TakeManager_8cpp_source.html#l00424">ensureManifest()</a>, <a class="el" href="../../dd/d61/AuditionHub_8cpp_source.html#l00105">Aestra::AuditionHub::refresh()</a>, <a class="el" href="../../dd/d14/TakeManager_8cpp_source.html#l00652">renameTake()</a>, <a class="el" href="../../dd/d14/TakeManager_8cpp_source.html#l00623">setActiveTake()</a>, <a class="el" href="../../dd/d14/TakeManager_8cpp_source.html#l00585">setVersionBounce()</a>, <a class="el" href="../../dd/d14/TakeManager_8cpp_source.html#l00569">setVersionSteps()</a>, and <a class="el" href="../../d2/db3/VersionsPanelWiring_8h_source.html#l00081">Aestra::wireBringOver()</a>.</p>
-<div id="dynsection-11" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-11-summary" class="dynsummary" style="display:block;">
-</div>
-<div id="dynsection-11-content" class="dyncontent" style="display:none;">
-<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../df/db6/classTakeManager_a80febfa550c9e4c5f35cdb15bd6ea6cc_cgraph.svg" width="100%" height="380"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
-</div>
-<div id="dynsection-12" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<p class="reference">Referenced by <a class="el" href="../../dd/d14/TakeManager_8cpp_source.html#l00613">addVersionNote()</a>, <a class="el" href="../../dd/d14/TakeManager_8cpp_source.html#l00754">deleteTake()</a>, <a class="el" href="../../dd/d14/TakeManager_8cpp_source.html#l00698">duplicateTake()</a>, <a class="el" href="../../dd/d14/TakeManager_8cpp_source.html#l00431">ensureManifest()</a>, <a class="el" href="../../dd/d61/AuditionHub_8cpp_source.html#l00107">Aestra::AuditionHub::refresh()</a>, <a class="el" href="../../dd/d14/TakeManager_8cpp_source.html#l00659">renameTake()</a>, <a class="el" href="../../dd/d14/TakeManager_8cpp_source.html#l00630">setActiveTake()</a>, <a class="el" href="../../dd/d14/TakeManager_8cpp_source.html#l00592">setVersionBounce()</a>, <a class="el" href="../../dd/d14/TakeManager_8cpp_source.html#l00576">setVersionSteps()</a>, and <a class="el" href="../../d2/db3/VersionsPanelWiring_8h_source.html#l00081">Aestra::wireBringOver()</a>.</p>
+<div id="dynsection-12" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-12-summary" class="dynsummary" style="display:block;">
 </div>
 <div id="dynsection-12-content" class="dyncontent" style="display:none;">
+<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../df/db6/classTakeManager_a80febfa550c9e4c5f35cdb15bd6ea6cc_cgraph.svg" width="100%" height="380"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
+</div>
+<div id="dynsection-13" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-13-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-13-content" class="dyncontent" style="display:none;">
 <div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../df/db6/classTakeManager_a80febfa550c9e4c5f35cdb15bd6ea6cc_icgraph.svg" width="100%" height="600"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
+</div>
+
+</div>
+</div>
+<a id="aed6039c3bd81b608fff59cc65c2587ce" name="aed6039c3bd81b608fff59cc65c2587ce"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aed6039c3bd81b608fff59cc65c2587ce">&#9670;&#160;</a></span>parseManifest()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="../../da/d15/structTakeManager_1_1Manifest.html">TakeManager::Manifest</a> TakeManager::parseManifest </td>
+          <td>(</td>
+          <td class="paramtype">const std::string &amp;</td>          <td class="paramname"><span class="paramname"><em>projectPath</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const std::string &amp;</td>          <td class="paramname"><span class="paramname"><em>contents</em></span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Reads a manifest's text by the rules loadManifest applies once it has read the file (version, take count, ids). </p>
+<p>Lets another reader that opens the file its own way accept exactly the manifests Versions opens. </p><dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">projectPath</td><td>Path to the project the manifest belongs to. </td></tr>
+    <tr><td class="paramname">contents</td><td>The manifest file's text, no larger than kMaxManifestBytes. </td></tr>
+  </table>
+  </dd>
+</dl>
+
+<p class="definition">Definition at line <a class="el" href="../../dd/d14/TakeManager_8cpp_source.html#l00327">327</a> of file <a class="el" href="../../dd/d14/TakeManager_8cpp_source.html">TakeManager.cpp</a>.</p>
+
+<p class="reference">References <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00025">TakeManager::TakeEntry::active</a>, <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00053">TakeManager::Manifest::activeTakeId</a>, <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00043">TakeManager::TakeEntry::bounce</a>, <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00041">TakeManager::TakeEntry::branch</a>, <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00023">TakeManager::TakeEntry::createdAtMs</a>, <a class="el" href="../../dd/d14/TakeManager_8cpp_source.html#l00250">TakeManager::Manifest::findTake()</a>, <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00019">TakeManager::TakeEntry::id</a>, <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00042">TakeManager::TakeEntry::kind</a>, <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00020">TakeManager::TakeEntry::name</a>, <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00044">TakeManager::TakeEntry::notes</a>, <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00050">TakeManager::Manifest::ok</a>, <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00021">TakeManager::TakeEntry::parentId</a>, <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00052">TakeManager::Manifest::projectPath</a>, <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00022">TakeManager::TakeEntry::snapshotPath</a>, <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00045">TakeManager::TakeEntry::steps</a>, <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00054">TakeManager::Manifest::takes</a>, and <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00024">TakeManager::TakeEntry::updatedAtMs</a>.</p>
+
+<p class="reference">Referenced by <a class="el" href="../../dd/d14/TakeManager_8cpp_source.html#l00297">loadManifest()</a>.</p>
+<div id="dynsection-14" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-14-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-14-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../df/db6/classTakeManager_aed6039c3bd81b608fff59cc65c2587ce_cgraph.svg" width="440" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
+<div id="dynsection-15" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-15-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-15-content" class="dyncontent" style="display:none;">
+<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../df/db6/classTakeManager_aed6039c3bd81b608fff59cc65c2587ce_icgraph.svg" width="100%" height="600"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
 </div>
 
 </div>
@@ -669,13 +738,13 @@ Static Public Member Functions</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="../../dd/d14/TakeManager_8cpp_source.html#l00652">652</a> of file <a class="el" href="../../dd/d14/TakeManager_8cpp_source.html">TakeManager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/d14/TakeManager_8cpp_source.html#l00659">659</a> of file <a class="el" href="../../dd/d14/TakeManager_8cpp_source.html">TakeManager.cpp</a>.</p>
 
 <p class="reference">References <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00051">TakeManager::Manifest::errorMessage</a>, <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00019">TakeManager::TakeEntry::id</a>, <a class="el" href="../../dd/d14/TakeManager_8cpp_source.html#l00297">loadManifest()</a>, <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00020">TakeManager::TakeEntry::name</a>, <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00050">TakeManager::Manifest::ok</a>, <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00054">TakeManager::Manifest::takes</a>, and <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00024">TakeManager::TakeEntry::updatedAtMs</a>.</p>
-<div id="dynsection-13" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-13-summary" class="dynsummary" style="display:block;">
+<div id="dynsection-16" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-16-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-13-content" class="dyncontent" style="display:none;">
+<div id="dynsection-16-content" class="dyncontent" style="display:none;">
 <div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../df/db6/classTakeManager_afcc865c68e5c7eb9f0be1b8f259573a9_cgraph.svg" width="100%" height="380"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
 </div>
 
@@ -710,15 +779,15 @@ Static Public Member Functions</h2></td></tr>
 
 <p>Absolute path of a version's bounce, or empty when it has none or the path leaves the takes folder. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../dd/d14/TakeManager_8cpp_source.html#l00601">601</a> of file <a class="el" href="../../dd/d14/TakeManager_8cpp_source.html">TakeManager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/d14/TakeManager_8cpp_source.html#l00608">608</a> of file <a class="el" href="../../dd/d14/TakeManager_8cpp_source.html">TakeManager.cpp</a>.</p>
 
 <p class="reference">References <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00043">TakeManager::TakeEntry::bounce</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../dc/d69/AuditionLibrary_8h_source.html#l00046">Aestra::AuditionLibrary::versionItems()</a>, <a class="el" href="../../d2/db3/VersionsPanelWiring_8h_source.html#l00081">Aestra::wireBringOver()</a>, and <a class="el" href="../../d2/db3/VersionsPanelWiring_8h_source.html#l00063">Aestra::wireVersionBounces()</a>.</p>
-<div id="dynsection-14" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-14-summary" class="dynsummary" style="display:block;">
+<p class="reference">Referenced by <a class="el" href="../../dc/d69/AuditionLibrary_8h_source.html#l00048">Aestra::AuditionLibrary::versionItems()</a>, <a class="el" href="../../d2/db3/VersionsPanelWiring_8h_source.html#l00081">Aestra::wireBringOver()</a>, and <a class="el" href="../../d2/db3/VersionsPanelWiring_8h_source.html#l00063">Aestra::wireVersionBounces()</a>.</p>
+<div id="dynsection-17" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-17-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-14-content" class="dyncontent" style="display:none;">
+<div id="dynsection-17-content" class="dyncontent" style="display:none;">
 <div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../df/db6/classTakeManager_ac7274d0ea1832734156d20e2ac205def_icgraph.svg" width="100%" height="437"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
 </div>
 
@@ -757,11 +826,11 @@ Static Public Member Functions</h2></td></tr>
 
 <p class="reference">References <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00022">TakeManager::TakeEntry::snapshotPath</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../dd/d14/TakeManager_8cpp_source.html#l00747">deleteTake()</a>, <a class="el" href="../../dd/d14/TakeManager_8cpp_source.html#l00691">duplicateTake()</a>, and <a class="el" href="../../d2/db3/VersionsPanelWiring_8h_source.html#l00081">Aestra::wireBringOver()</a>.</p>
-<div id="dynsection-15" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-15-summary" class="dynsummary" style="display:block;">
+<p class="reference">Referenced by <a class="el" href="../../dd/d14/TakeManager_8cpp_source.html#l00754">deleteTake()</a>, <a class="el" href="../../dd/d14/TakeManager_8cpp_source.html#l00698">duplicateTake()</a>, and <a class="el" href="../../d2/db3/VersionsPanelWiring_8h_source.html#l00081">Aestra::wireBringOver()</a>.</p>
+<div id="dynsection-18" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-18-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-15-content" class="dyncontent" style="display:none;">
+<div id="dynsection-18-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../df/db6/classTakeManager_a44969c9d8f0d20574fc90765e0b7a98d_icgraph.svg" width="515" height="143"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
@@ -803,14 +872,14 @@ Static Public Member Functions</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="../../dd/d14/TakeManager_8cpp_source.html#l00480">480</a> of file <a class="el" href="../../dd/d14/TakeManager_8cpp_source.html">TakeManager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/d14/TakeManager_8cpp_source.html#l00487">487</a> of file <a class="el" href="../../dd/d14/TakeManager_8cpp_source.html">TakeManager.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00025">TakeManager::TakeEntry::active</a>, <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00053">TakeManager::Manifest::activeTakeId</a>, <a class="el" href="../../dd/d14/TakeManager_8cpp_source.html#l00424">ensureManifest()</a>, <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00019">TakeManager::TakeEntry::id</a>, <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00069">TakeManager::Result::manifest</a>, <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00066">TakeManager::Result::ok</a>, <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00054">TakeManager::Manifest::takes</a>, and <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00024">TakeManager::TakeEntry::updatedAtMs</a>.</p>
-<div id="dynsection-16" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-16-summary" class="dynsummary" style="display:block;">
+<p class="reference">References <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00025">TakeManager::TakeEntry::active</a>, <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00053">TakeManager::Manifest::activeTakeId</a>, <a class="el" href="../../dd/d14/TakeManager_8cpp_source.html#l00431">ensureManifest()</a>, <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00019">TakeManager::TakeEntry::id</a>, <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00069">TakeManager::Result::manifest</a>, <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00066">TakeManager::Result::ok</a>, <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00054">TakeManager::Manifest::takes</a>, and <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00024">TakeManager::TakeEntry::updatedAtMs</a>.</p>
+<div id="dynsection-19" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-19-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-16-content" class="dyncontent" style="display:none;">
-<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../df/db6/classTakeManager_af69296879493d1f9ba2977aeca314e0d_cgraph.svg" width="100%" height="421"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
+<div id="dynsection-19-content" class="dyncontent" style="display:none;">
+<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../df/db6/classTakeManager_af69296879493d1f9ba2977aeca314e0d_cgraph.svg" width="100%" height="457"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
 </div>
 
 </div>
@@ -851,14 +920,14 @@ Static Public Member Functions</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="../../dd/d14/TakeManager_8cpp_source.html#l00623">623</a> of file <a class="el" href="../../dd/d14/TakeManager_8cpp_source.html">TakeManager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/d14/TakeManager_8cpp_source.html#l00630">630</a> of file <a class="el" href="../../dd/d14/TakeManager_8cpp_source.html">TakeManager.cpp</a>.</p>
 
 <p class="reference">References <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00025">TakeManager::TakeEntry::active</a>, <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00053">TakeManager::Manifest::activeTakeId</a>, <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00051">TakeManager::Manifest::errorMessage</a>, <a class="el" href="../../dd/d14/TakeManager_8cpp_source.html#l00250">TakeManager::Manifest::findTake()</a>, <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00019">TakeManager::TakeEntry::id</a>, <a class="el" href="../../dd/d14/TakeManager_8cpp_source.html#l00297">loadManifest()</a>, <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00050">TakeManager::Manifest::ok</a>, and <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00054">TakeManager::Manifest::takes</a>.</p>
-<div id="dynsection-17" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-17-summary" class="dynsummary" style="display:block;">
+<div id="dynsection-20" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-20-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-17-content" class="dyncontent" style="display:none;">
-<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../df/db6/classTakeManager_a71f33af16beed38833247763572fb099_cgraph.svg" width="100%" height="380"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
+<div id="dynsection-20-content" class="dyncontent" style="display:none;">
+<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../df/db6/classTakeManager_a71f33af16beed38833247763572fb099_cgraph.svg" width="100%" height="396"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
 </div>
 
 </div>
@@ -897,21 +966,21 @@ Static Public Member Functions</h2></td></tr>
 
 <p>Records the bounce file (relative to the takes folder) on a version. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../dd/d14/TakeManager_8cpp_source.html#l00585">585</a> of file <a class="el" href="../../dd/d14/TakeManager_8cpp_source.html">TakeManager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/d14/TakeManager_8cpp_source.html#l00592">592</a> of file <a class="el" href="../../dd/d14/TakeManager_8cpp_source.html">TakeManager.cpp</a>.</p>
 
 <p class="reference">References <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00043">TakeManager::TakeEntry::bounce</a>, <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00051">TakeManager::Manifest::errorMessage</a>, <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00019">TakeManager::TakeEntry::id</a>, <a class="el" href="../../dd/d14/TakeManager_8cpp_source.html#l00297">loadManifest()</a>, <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00050">TakeManager::Manifest::ok</a>, and <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00054">TakeManager::Manifest::takes</a>.</p>
 
 <p class="reference">Referenced by <a class="el" href="../../d4/df2/VersionBounce_8h_source.html#l00128">Aestra::VersionBounce::bounceVersion()</a>.</p>
-<div id="dynsection-18" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-18-summary" class="dynsummary" style="display:block;">
+<div id="dynsection-21" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-21-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-18-content" class="dyncontent" style="display:none;">
+<div id="dynsection-21-content" class="dyncontent" style="display:none;">
 <div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../df/db6/classTakeManager_aa410a7a053bf6c125fe8961161391f77_cgraph.svg" width="100%" height="380"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
 </div>
-<div id="dynsection-19" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-19-summary" class="dynsummary" style="display:block;">
+<div id="dynsection-22" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-22-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-19-content" class="dyncontent" style="display:none;">
+<div id="dynsection-22-content" class="dyncontent" style="display:none;">
 <div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../df/db6/classTakeManager_aa410a7a053bf6c125fe8961161391f77_icgraph.svg" width="100%" height="300"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
 </div>
 
@@ -951,15 +1020,42 @@ Static Public Member Functions</h2></td></tr>
 
 <p>Replaces a version's step log (written when the version is saved). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../dd/d14/TakeManager_8cpp_source.html#l00569">569</a> of file <a class="el" href="../../dd/d14/TakeManager_8cpp_source.html">TakeManager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/d14/TakeManager_8cpp_source.html#l00576">576</a> of file <a class="el" href="../../dd/d14/TakeManager_8cpp_source.html">TakeManager.cpp</a>.</p>
 
 <p class="reference">References <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00051">TakeManager::Manifest::errorMessage</a>, <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00019">TakeManager::TakeEntry::id</a>, <a class="el" href="../../dd/d14/TakeManager_8cpp_source.html#l00297">loadManifest()</a>, <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00050">TakeManager::Manifest::ok</a>, <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00045">TakeManager::TakeEntry::steps</a>, <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00054">TakeManager::Manifest::takes</a>, and <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00024">TakeManager::TakeEntry::updatedAtMs</a>.</p>
-<div id="dynsection-20" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-20-summary" class="dynsummary" style="display:block;">
+<div id="dynsection-23" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-23-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-20-content" class="dyncontent" style="display:none;">
+<div id="dynsection-23-content" class="dyncontent" style="display:none;">
 <div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../df/db6/classTakeManager_a4413867974b41b8881e91b7f6910f2d2_cgraph.svg" width="100%" height="380"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
 </div>
+
+</div>
+</div>
+<a name="doc-variable-members" id="doc-variable-members"></a><h2 id="header-doc-variable-members" class="groupheader">Member Data Documentation</h2>
+<a id="af7fcff74093b29aa48ba1920b1076142" name="af7fcff74093b29aa48ba1920b1076142"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#af7fcff74093b29aa48ba1920b1076142">&#9670;&#160;</a></span>kMaxManifestBytes</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">uintmax_t TakeManager::kMaxManifestBytes = 4ull * 1024ull * 1024ull</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span><span class="mlabel constexpr">constexpr</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>The largest manifest that loadManifest reads; a larger one is refused. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d8/d4b/TakeManager_8h_source.html#l00080">80</a> of file <a class="el" href="../../d8/d4b/TakeManager_8h_source.html">TakeManager.h</a>.</p>
 
 </div>
 </div>

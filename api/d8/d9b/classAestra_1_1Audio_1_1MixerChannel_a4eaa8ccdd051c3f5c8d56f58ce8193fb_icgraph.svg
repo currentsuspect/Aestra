@@ -47,7 +47,7 @@
   </g>
 </defs>
 <script type="application/ecmascript">
-var viewWidth = 572;
+var viewWidth = 554;
 var viewHeight = 198;
 var sectionId = 'dynsection-6';
 </script>
@@ -59,9 +59,9 @@ var sectionId = 'dynsection-6';
 <g id="Node000001" class="node">
 <title>Node1</title>
 <g id="a_Node000001"><a xlink:title="Get the primary output destination identifier.">
-<polygon fill="#999999" stroke="#666666" points="564,-111.5 410,-111.5 410,-78 564,-78 564,-111.5"/>
-<text xml:space="preserve" text-anchor="start" x="418" y="-98" font-family="Helvetica,sans-Serif" font-size="10.00">Aestra::Audio::MixerChannel</text>
-<text xml:space="preserve" text-anchor="middle" x="487" y="-85.25" font-family="Helvetica,sans-Serif" font-size="10.00">::getMainOutputId</text>
+<polygon fill="#999999" stroke="#666666" points="546,-111.5 392,-111.5 392,-78 546,-78 546,-111.5"/>
+<text xml:space="preserve" text-anchor="start" x="400" y="-98" font-family="Helvetica,sans-Serif" font-size="10.00">Aestra::Audio::MixerChannel</text>
+<text xml:space="preserve" text-anchor="middle" x="469" y="-85.25" font-family="Helvetica,sans-Serif" font-size="10.00">::getMainOutputId</text>
 </a>
 </g>
 </g>
@@ -69,9 +69,9 @@ var sectionId = 'dynsection-6';
 <g id="Node000002" class="node">
 <title>Node2</title>
 <g id="a_Node000002"><a xlink:href="../../d5/d6d/RoleBus_8h.html#a6592b04955e3b1a555d039a617ed1bb9" target="_top" xlink:title="True when this channel&#39;s output already goes somewhere other than Master: it is already in a group.">
-<polygon fill="white" stroke="#666666" points="371.75,-189.5 216.25,-189.5 216.25,-156 371.75,-156 371.75,-189.5"/>
-<text xml:space="preserve" text-anchor="start" x="224.25" y="-176" font-family="Helvetica,sans-Serif" font-size="10.00">Aestra::Audio::role</text>
-<text xml:space="preserve" text-anchor="middle" x="294" y="-163.25" font-family="Helvetica,sans-Serif" font-size="10.00">_bus_detail::alreadyGrouped</text>
+<polygon fill="white" stroke="#666666" points="353.75,-189.5 198.25,-189.5 198.25,-156 353.75,-156 353.75,-189.5"/>
+<text xml:space="preserve" text-anchor="start" x="206.25" y="-176" font-family="Helvetica,sans-Serif" font-size="10.00">Aestra::Audio::role</text>
+<text xml:space="preserve" text-anchor="middle" x="276" y="-163.25" font-family="Helvetica,sans-Serif" font-size="10.00">_bus_detail::alreadyGrouped</text>
 </a>
 </g>
 </g>
@@ -79,8 +79,8 @@ var sectionId = 'dynsection-6';
 <g id="edge1_Node000001_Node000002" class="edge">
 <title>Node1&#45;&gt;Node2</title>
 <g id="a_edge1_Node000001_Node000002"><a xlink:title=" ">
-<path fill="none" stroke="#63b8ff" d="M441.43,-116.9C421.1,-126.62 396.58,-137.83 374,-146.75 366.35,-149.77 358.18,-152.74 350.12,-155.53"/>
-<polygon fill="#63b8ff" stroke="#63b8ff" points="442.8,-120.13 450.28,-112.63 439.75,-113.82 442.8,-120.13"/>
+<path fill="none" stroke="#63b8ff" d="M423.43,-116.9C403.1,-126.62 378.58,-137.83 356,-146.75 348.35,-149.77 340.18,-152.74 332.12,-155.53"/>
+<polygon fill="#63b8ff" stroke="#63b8ff" points="424.8,-120.13 432.28,-112.63 421.75,-113.82 424.8,-120.13"/>
 </a>
 </g>
 </g>
@@ -88,9 +88,9 @@ var sectionId = 'dynsection-6';
 <g id="Node000003" class="node">
 <title>Node3</title>
 <g id="a_Node000003"><a xlink:href="../../de/dca/classAestra_1_1Audio_1_1TrackManager.html#a8e8a0ddb09f99d50dd977579c3a73086" target="_top" xlink:title="Whether routing source &#45;&gt; target is legal (Routing Contract D1).">
-<polygon fill="white" stroke="#666666" points="371.75,-137.5 216.25,-137.5 216.25,-104 371.75,-104 371.75,-137.5"/>
-<text xml:space="preserve" text-anchor="start" x="224.25" y="-124" font-family="Helvetica,sans-Serif" font-size="10.00">Aestra::Audio::TrackManager</text>
-<text xml:space="preserve" text-anchor="middle" x="294" y="-111.25" font-family="Helvetica,sans-Serif" font-size="10.00">::canRouteTo</text>
+<polygon fill="white" stroke="#666666" points="353.75,-137.5 198.25,-137.5 198.25,-104 353.75,-104 353.75,-137.5"/>
+<text xml:space="preserve" text-anchor="start" x="206.25" y="-124" font-family="Helvetica,sans-Serif" font-size="10.00">Aestra::Audio::TrackManager</text>
+<text xml:space="preserve" text-anchor="middle" x="276" y="-111.25" font-family="Helvetica,sans-Serif" font-size="10.00">::canRouteTo</text>
 </a>
 </g>
 </g>
@@ -98,18 +98,37 @@ var sectionId = 'dynsection-6';
 <g id="edge2_Node000001_Node000003" class="edge">
 <title>Node1&#45;&gt;Node3</title>
 <g id="a_edge2_Node000001_Node000003"><a xlink:title=" ">
-<path fill="none" stroke="#63b8ff" d="M398.29,-106.69C389.56,-107.88 380.74,-109.08 372.13,-110.25"/>
-<polygon fill="#63b8ff" stroke="#63b8ff" points="398.75,-110.16 408.19,-105.34 397.81,-103.22 398.75,-110.16"/>
+<path fill="none" stroke="#63b8ff" d="M380.29,-106.69C371.56,-107.88 362.74,-109.08 354.13,-110.25"/>
+<polygon fill="#63b8ff" stroke="#63b8ff" points="380.75,-110.16 390.19,-105.34 379.81,-103.22 380.75,-110.16"/>
+</a>
+</g>
+</g>
+<!-- Node4 -->
+<g id="Node000004" class="node">
+<title>Node4</title>
+<g id="a_Node000004"><a xlink:href="../../d1/dfb/classAestra_1_1Audio_1_1RoutingModel.html#a13b26edb012330fa689e2354da9a7802" target="_top" xlink:title="Snapshot the manager&#39;s channels. Master is included as a target only.">
+<polygon fill="white" stroke="#666666" points="353.38,-85.5 198.62,-85.5 198.62,-52 353.38,-52 353.38,-85.5"/>
+<text xml:space="preserve" text-anchor="start" x="206.62" y="-72" font-family="Helvetica,sans-Serif" font-size="10.00">Aestra::Audio::RoutingModel</text>
+<text xml:space="preserve" text-anchor="middle" x="276" y="-59.25" font-family="Helvetica,sans-Serif" font-size="10.00">::capture</text>
+</a>
+</g>
+</g>
+<!-- Node1&#45;&gt;Node4 -->
+<g id="edge3_Node000001_Node000004" class="edge">
+<title>Node1&#45;&gt;Node4</title>
+<g id="a_edge3_Node000001_Node000004"><a xlink:title=" ">
+<path fill="none" stroke="#63b8ff" d="M380.49,-82.84C371.58,-81.63 362.59,-80.4 353.81,-79.21"/>
+<polygon fill="#63b8ff" stroke="#63b8ff" points="379.81,-86.28 390.19,-84.16 380.75,-79.34 379.81,-86.28"/>
 </a>
 </g>
 </g>
 <!-- Node5 -->
 <g id="Node000005" class="node">
 <title>Node5</title>
-<g id="a_Node000005"><a xlink:href="../../d1/dfb/classAestra_1_1Audio_1_1RoutingModel.html#a13b26edb012330fa689e2354da9a7802" target="_top" xlink:title="Snapshot the manager&#39;s channels. Master is included as a target only.">
-<polygon fill="white" stroke="#666666" points="371.38,-85.5 216.62,-85.5 216.62,-52 371.38,-52 371.38,-85.5"/>
-<text xml:space="preserve" text-anchor="start" x="224.62" y="-72" font-family="Helvetica,sans-Serif" font-size="10.00">Aestra::Audio::RoutingModel</text>
-<text xml:space="preserve" text-anchor="middle" x="294" y="-59.25" font-family="Helvetica,sans-Serif" font-size="10.00">::capture</text>
+<g id="a_Node000005"><a xlink:href="../../d3/d13/classAestra_1_1Audio_1_1SetMainOutputCommand.html#a03204a262d4571e5b1141320d550756d" target="_top" xlink:title="Execute the command (first time).">
+<polygon fill="white" stroke="#666666" points="356,-33.5 196,-33.5 196,0 356,0 356,-33.5"/>
+<text xml:space="preserve" text-anchor="start" x="204" y="-20" font-family="Helvetica,sans-Serif" font-size="10.00">Aestra::Audio::SetMainOutput</text>
+<text xml:space="preserve" text-anchor="middle" x="276" y="-7.25" font-family="Helvetica,sans-Serif" font-size="10.00">Command::execute</text>
 </a>
 </g>
 </g>
@@ -117,65 +136,27 @@ var sectionId = 'dynsection-6';
 <g id="edge4_Node000001_Node000005" class="edge">
 <title>Node1&#45;&gt;Node5</title>
 <g id="a_edge4_Node000001_Node000005"><a xlink:title=" ">
-<path fill="none" stroke="#63b8ff" d="M398.49,-82.84C389.58,-81.63 380.59,-80.4 371.81,-79.21"/>
-<polygon fill="#63b8ff" stroke="#63b8ff" points="397.81,-86.28 408.19,-84.16 398.75,-79.34 397.81,-86.28"/>
+<path fill="none" stroke="#63b8ff" d="M423.43,-72.6C403.1,-62.88 378.58,-51.67 356,-42.75 348.35,-39.73 340.18,-36.76 332.12,-33.97"/>
+<polygon fill="#63b8ff" stroke="#63b8ff" points="421.75,-75.68 432.28,-76.87 424.8,-69.37 421.75,-75.68"/>
 </a>
 </g>
 </g>
 <!-- Node6 -->
 <g id="Node000006" class="node">
 <title>Node6</title>
-<g id="a_Node000006"><a xlink:href="../../d3/d13/classAestra_1_1Audio_1_1SetMainOutputCommand.html#a03204a262d4571e5b1141320d550756d" target="_top" xlink:title="Execute the command (first time).">
-<polygon fill="white" stroke="#666666" points="374,-33.5 214,-33.5 214,0 374,0 374,-33.5"/>
-<text xml:space="preserve" text-anchor="start" x="222" y="-20" font-family="Helvetica,sans-Serif" font-size="10.00">Aestra::Audio::SetMainOutput</text>
-<text xml:space="preserve" text-anchor="middle" x="294" y="-7.25" font-family="Helvetica,sans-Serif" font-size="10.00">Command::execute</text>
+<g id="a_Node000006"><a xlink:href="../../d3/d13/classAestra_1_1Audio_1_1SetMainOutputCommand.html#a3d74877f75793de023535d75e9887ef7" target="_top" xlink:title="Redo the command (must be explicitly implemented) Implementers should consider: is redo() exactly exe...">
+<polygon fill="white" stroke="#666666" points="160,-33.5 0,-33.5 0,0 160,0 160,-33.5"/>
+<text xml:space="preserve" text-anchor="start" x="8" y="-20" font-family="Helvetica,sans-Serif" font-size="10.00">Aestra::Audio::SetMainOutput</text>
+<text xml:space="preserve" text-anchor="middle" x="80" y="-7.25" font-family="Helvetica,sans-Serif" font-size="10.00">Command::redo</text>
 </a>
 </g>
 </g>
-<!-- Node1&#45;&gt;Node6 -->
-<g id="edge5_Node000001_Node000006" class="edge">
-<title>Node1&#45;&gt;Node6</title>
-<g id="a_edge5_Node000001_Node000006"><a xlink:title=" ">
-<path fill="none" stroke="#63b8ff" d="M441.43,-72.6C421.1,-62.88 396.58,-51.67 374,-42.75 366.35,-39.73 358.18,-36.76 350.12,-33.97"/>
-<polygon fill="#63b8ff" stroke="#63b8ff" points="439.75,-75.68 450.28,-76.87 442.8,-69.37 439.75,-75.68"/>
-</a>
-</g>
-</g>
-<!-- Node4 -->
-<g id="Node000004" class="node">
-<title>Node4</title>
-<g id="a_Node000004"><a xlink:href="../../db/dbe/classAestra_1_1Audio_1_1CommandRegistry.html#a98f09f72ec0a8d2493880dc6f7b4d081" target="_top" xlink:title="Register every Muse command factory once.">
-<polygon fill="white" stroke="#666666" points="178,-137.5 0,-137.5 0,-104 178,-104 178,-137.5"/>
-<text xml:space="preserve" text-anchor="start" x="8" y="-124" font-family="Helvetica,sans-Serif" font-size="10.00">Aestra::Audio::CommandRegistry</text>
-<text xml:space="preserve" text-anchor="middle" x="89" y="-111.25" font-family="Helvetica,sans-Serif" font-size="10.00">::initialize</text>
-</a>
-</g>
-</g>
-<!-- Node3&#45;&gt;Node4 -->
-<g id="edge3_Node000003_Node000004" class="edge">
-<title>Node3&#45;&gt;Node4</title>
-<g id="a_edge3_Node000003_Node000004"><a xlink:title=" ">
-<path fill="none" stroke="#63b8ff" d="M204.57,-120.75C195.82,-120.75 186.95,-120.75 178.2,-120.75"/>
-<polygon fill="#63b8ff" stroke="#63b8ff" points="204.45,-124.25 214.45,-120.75 204.45,-117.25 204.45,-124.25"/>
-</a>
-</g>
-</g>
-<!-- Node7 -->
-<g id="Node000007" class="node">
-<title>Node7</title>
-<g id="a_Node000007"><a xlink:href="../../d3/d13/classAestra_1_1Audio_1_1SetMainOutputCommand.html#a3d74877f75793de023535d75e9887ef7" target="_top" xlink:title="Redo the command (must be explicitly implemented) Implementers should consider: is redo() exactly exe...">
-<polygon fill="white" stroke="#666666" points="169,-33.5 9,-33.5 9,0 169,0 169,-33.5"/>
-<text xml:space="preserve" text-anchor="start" x="17" y="-20" font-family="Helvetica,sans-Serif" font-size="10.00">Aestra::Audio::SetMainOutput</text>
-<text xml:space="preserve" text-anchor="middle" x="89" y="-7.25" font-family="Helvetica,sans-Serif" font-size="10.00">Command::redo</text>
-</a>
-</g>
-</g>
-<!-- Node6&#45;&gt;Node7 -->
-<g id="edge6_Node000006_Node000007" class="edge">
-<title>Node6&#45;&gt;Node7</title>
-<g id="a_edge6_Node000006_Node000007"><a xlink:title=" ">
-<path fill="none" stroke="#63b8ff" d="M202.27,-16.75C191.28,-16.75 180.11,-16.75 169.3,-16.75"/>
-<polygon fill="#63b8ff" stroke="#63b8ff" points="202.13,-20.25 212.13,-16.75 202.13,-13.25 202.13,-20.25"/>
+<!-- Node5&#45;&gt;Node6 -->
+<g id="edge5_Node000005_Node000006" class="edge">
+<title>Node5&#45;&gt;Node6</title>
+<g id="a_edge5_Node000005_Node000006"><a xlink:title=" ">
+<path fill="none" stroke="#63b8ff" d="M184.29,-16.75C176.29,-16.75 168.24,-16.75 160.34,-16.75"/>
+<polygon fill="#63b8ff" stroke="#63b8ff" points="184.02,-20.25 194.02,-16.75 184.02,-13.25 184.02,-20.25"/>
 </a>
 </g>
 </g>

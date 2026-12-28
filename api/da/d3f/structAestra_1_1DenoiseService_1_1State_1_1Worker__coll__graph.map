@@ -1,0 +1,18 @@
+<map id="Aestra::DenoiseService::State::Worker" name="Aestra::DenoiseService::State::Worker">
+<area shape="rect" id="Node000001" title=" " alt="" coords="5,428,178,472"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="6,318,97,346"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="63,359,87,427,81,427,59,363"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="122,310,275,355"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="171,365,113,429,110,425,165,367"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="27,209,180,237"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="126,246,181,309,176,310,125,252"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="11,106,60,134"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="43,146,64,184,87,208,82,210,59,187,43,151"/>
+<area shape="rect" id="Node000006" title=" " alt="" coords="84,106,216,134"/>
+<area shape="poly" id="edge5_Node000004_Node000006" title=" " alt="" coords="108,146,100,159,96,171,96,184,101,209,96,209,90,184,91,170,95,156,110,141"/>
+<area shape="rect" id="Node000007" title=" " alt="" coords="183,5,221,33"/>
+<area shape="poly" id="edge6_Node000006_Node000007" title=" " alt="" coords="187,49,160,107,155,104,190,44"/>
+<area shape="rect" id="Node000008" title=" " alt="" coords="176,158,332,185"/>
+<area shape="poly" id="edge8_Node000008_Node000007" title=" " alt="" coords="212,45,252,157,247,157,211,50"/>
+<area shape="poly" id="edge7_Node000003_Node000008" title=" " alt="" coords="246,198,208,311,203,308,243,202"/>
+</map>

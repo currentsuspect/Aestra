@@ -6,5 +6,6 @@ var dir_f7f9b73c4e5bed6a39f26c9950dc2718 =
     [ "ReverbSIMD.cpp", "da/d59/ReverbSIMD_8cpp_source.html", null ],
     [ "SampleRateConverter.cpp", "d7/dd2/SampleRateConverter_8cpp_source.html", null ],
     [ "SincAVX512.cpp", "d3/d0e/SincAVX512_8cpp_source.html", null ],
+    [ "TimeStretch.cpp", "df/dca/TimeStretch_8cpp_source.html", null ],
     [ "TruePeakMeter.cpp", "d6/d30/TruePeakMeter_8cpp_source.html", null ]
 ];

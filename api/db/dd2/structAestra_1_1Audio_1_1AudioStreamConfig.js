@@ -7,6 +7,7 @@ var structAestra_1_1Audio_1_1AudioStreamConfig =
     [ "numInputChannels", "db/dd2/structAestra_1_1Audio_1_1AudioStreamConfig.html#a5f5da4d7c8faf00a3e4b8a591aff8342", null ],
     [ "numOutputChannels", "db/dd2/structAestra_1_1Audio_1_1AudioStreamConfig.html#aa2ae6b7a35bb3946714b741df646b4b7", null ],
     [ "outputLatencyMs", "db/dd2/structAestra_1_1Audio_1_1AudioStreamConfig.html#a72e052be8f70e234cde3e82b928d5582", null ],
+    [ "outputName", "db/dd2/structAestra_1_1Audio_1_1AudioStreamConfig.html#a5cf65ef5e38e43dfb90899a3e1047945", null ],
     [ "sampleRate", "db/dd2/structAestra_1_1Audio_1_1AudioStreamConfig.html#a252bf0448606f2f94a7b9065965d21a3", null ],
     [ "telemetry", "db/dd2/structAestra_1_1Audio_1_1AudioStreamConfig.html#a104618f1d9e105d01bceae63408a5ed9", null ]
 ];

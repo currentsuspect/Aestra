@@ -117,17 +117,22 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:a4dd7ff5499335f4750efcb638f2ae2de" id="r_a4dd7ff5499335f4750efcb638f2ae2de"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a4dd7ff5499335f4750efcb638f2ae2de">onKey</a> (const <a class="el" href="../../dd/d88/structAestraUI_1_1NUIKeyEvent.html">AestraUI::NUIKeyEvent</a> &amp;e, <a class="el" href="../../de/dca/classAestra_1_1Audio_1_1TrackManager.html">Audio::TrackManager</a> *tm, bool &amp;relayout)</td></tr>
 <tr class="memdesc:a4dd7ff5499335f4750efcb638f2ae2de"><td class="mdescLeft">&#160;</td><td class="mdescRight">Keyboard for the open drawer: typing searches, Up/Down audition, Enter keeps, Esc puts the old sound back.  <br /></td></tr>
 <tr class="memitem:a44098b58bea1211653c6b14633fb3140" id="r_a44098b58bea1211653c6b14633fb3140"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a44098b58bea1211653c6b14633fb3140">drawerOpen</a> () const</td></tr>
+<tr class="memitem:a7fa9199b08af55cb326ebafe8e073593" id="r_a7fa9199b08af55cb326ebafe8e073593"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a7fa9199b08af55cb326ebafe8e073593">isOpen</a> (const <a class="el" href="../../da/d6f/classAestraUI_1_1UnitRow.html">AestraUI::UnitRow</a> &amp;row) const</td></tr>
+<tr class="memitem:aeea5d4520973b2fe8a96d7c50165d075" id="r_aeea5d4520973b2fe8a96d7c50165d075"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aeea5d4520973b2fe8a96d7c50165d075">reveal</a> (Audio::UnitID unit)</td></tr>
+<tr class="memdesc:aeea5d4520973b2fe8a96d7c50165d075"><td class="mdescLeft">&#160;</td><td class="mdescRight">Open <code class="param">unit's</code> row so its sound strip shows (a folder of sounds was just loaded into it), listing its sounds afresh.  <br /></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pub-static-methods" class="groupheader"><a id="pub-static-methods" name="pub-static-methods"></a>
 Static Public Member Functions</h2></td></tr>
 <tr class="memitem:abe55d1e559d94e0fb01fad5b5dfb946f" id="r_abe55d1e559d94e0fb01fad5b5dfb946f"><td class="memItemLeft" align="right" valign="top">static bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#abe55d1e559d94e0fb01fad5b5dfb946f">noSounds</a> (<a class="el" href="../../d4/d49/classAestra_1_1Audio_1_1UnitManager.html">Audio::UnitManager</a> &amp;units)</td></tr>
 <tr class="memdesc:abe55d1e559d94e0fb01fad5b5dfb946f"><td class="mdescLeft">&#160;</td><td class="mdescRight">True when no unit has a sound yet (the kit card's moment): no sample path, and no loaded instrument.  <br /></td></tr>
+<tr class="memitem:a4b99e1532d6d2be602b390923f86dbf3" id="r_a4b99e1532d6d2be602b390923f86dbf3"><td class="memItemLeft" align="right" valign="top">static <a class="el" href="../../da/d4e/structAestraUI_1_1NUIRect.html">AestraUI::NUIRect</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a4b99e1532d6d2be602b390923f86dbf3">caretRect</a> (const <a class="el" href="../../da/d6f/classAestraUI_1_1UnitRow.html">AestraUI::UnitRow</a> &amp;row)</td></tr>
+<tr class="memdesc:a4b99e1532d6d2be602b390923f86dbf3"><td class="mdescLeft">&#160;</td><td class="mdescRight">The open-lanes key: a 20 px key after S at the end of the row's head, centred on the row.  <br /></td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>Which Arsenal rows are open, and the glue between them and the lanes (V81-AR1, FD-27 point 4): the small caret on each row, the extra height an open row adds to the rack, and the pointer routing for the lanes. </p>
 <p>The panel owns one of these and calls it from layout, render and pointer handling, so the lane rules and the widget wiring stay out of the (size-pinned) panel file. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d3/d38/ArsenalRowLanes_8h_source.html#l00026">26</a> of file <a class="el" href="../../d3/d38/ArsenalRowLanes_8h_source.html">ArsenalRowLanes.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d3/d38/ArsenalRowLanes_8h_source.html#l00027">27</a> of file <a class="el" href="../../d3/d38/ArsenalRowLanes_8h_source.html">ArsenalRowLanes.h</a>.</p>
 </div><a name="doc-typedef-members" id="doc-typedef-members"></a><h2 id="header-doc-typedef-members" class="groupheader">Member Typedef Documentation</h2>
 <a id="a9593c8e96680ec854535e2f8aedcd249" name="a9593c8e96680ec854535e2f8aedcd249"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a9593c8e96680ec854535e2f8aedcd249">&#9670;&#160;</a></span>RowPtr</h2>
@@ -141,11 +146,48 @@ Static Public Member Functions</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d3/d38/ArsenalRowLanes_8h_source.html#l00028">28</a> of file <a class="el" href="../../d3/d38/ArsenalRowLanes_8h_source.html">ArsenalRowLanes.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d3/d38/ArsenalRowLanes_8h_source.html#l00029">29</a> of file <a class="el" href="../../d3/d38/ArsenalRowLanes_8h_source.html">ArsenalRowLanes.h</a>.</p>
 
 </div>
 </div>
 <a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">Member Function Documentation</h2>
+<a id="a4b99e1532d6d2be602b390923f86dbf3" name="a4b99e1532d6d2be602b390923f86dbf3"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a4b99e1532d6d2be602b390923f86dbf3">&#9670;&#160;</a></span>caretRect()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="../../da/d4e/structAestraUI_1_1NUIRect.html">AestraUI::NUIRect</a> Aestra::ArsenalRowLanes::caretRect </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="../../da/d6f/classAestraUI_1_1UnitRow.html">AestraUI::UnitRow</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>row</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>The open-lanes key: a 20 px key after S at the end of the row's head, centred on the row. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d3/d38/ArsenalRowLanes_8h_source.html#l00198">198</a> of file <a class="el" href="../../d3/d38/ArsenalRowLanes_8h_source.html">ArsenalRowLanes.h</a>.</p>
+
+<p class="reference">Referenced by <a class="el" href="../../d3/d38/ArsenalRowLanes_8h_source.html#l00057">draw()</a>, and <a class="el" href="../../d3/d38/ArsenalRowLanes_8h_source.html#l00090">onMouse()</a>.</p>
+<div id="dynsection-0" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-0-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-0-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d9/d85/classAestra_1_1ArsenalRowLanes_a4b99e1532d6d2be602b390923f86dbf3_icgraph.svg" width="432" height="126"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
+
+</div>
+</div>
 <a id="a2f226b956800346047bd9d95dbd52b4c" name="a2f226b956800346047bd9d95dbd52b4c"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a2f226b956800346047bd9d95dbd52b4c">&#9670;&#160;</a></span>draw()</h2>
 
@@ -195,14 +237,14 @@ Static Public Member Functions</h2></td></tr>
 
 <p>Carets on every visible row and the lanes under the open ones. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d3/d38/ArsenalRowLanes_8h_source.html#l00056">56</a> of file <a class="el" href="../../d3/d38/ArsenalRowLanes_8h_source.html">ArsenalRowLanes.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d3/d38/ArsenalRowLanes_8h_source.html#l00057">57</a> of file <a class="el" href="../../d3/d38/ArsenalRowLanes_8h_source.html">ArsenalRowLanes.h</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00137">Aestra::Audio::UnitInfo::audioClipPath</a>, <a class="el" href="../../d8/d1c/classAestraUI_1_1NUIRenderer.html#a54f60f3fc2af410bce11eee76e28cc36">AestraUI::NUIRenderer::clearClipRect()</a>, <a class="el" href="../../d8/d1c/classAestraUI_1_1NUIRenderer.html#a8287a2b8a0d43d3eb03d7354121b4a95">AestraUI::NUIRenderer::drawLine()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00331">Aestra::Audio::UnitManager::getUnit()</a>, and <a class="el" href="../../d4/dfc/TrackManager_8h_source.html#l00670">Aestra::Audio::TrackManager::getUnitManager()</a>.</p>
-<div id="dynsection-0" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-0-summary" class="dynsummary" style="display:block;">
+<p class="reference">References <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00142">Aestra::Audio::UnitInfo::audioClipPath</a>, <a class="el" href="../../d3/d38/ArsenalRowLanes_8h_source.html#l00198">caretRect()</a>, <a class="el" href="../../d8/d1c/classAestraUI_1_1NUIRenderer.html#a54f60f3fc2af410bce11eee76e28cc36">AestraUI::NUIRenderer::clearClipRect()</a>, <a class="el" href="../../d8/d1c/classAestraUI_1_1NUIRenderer.html#a8287a2b8a0d43d3eb03d7354121b4a95">AestraUI::NUIRenderer::drawLine()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00379">Aestra::Audio::UnitManager::getUnit()</a>, and <a class="el" href="../../d4/dfc/TrackManager_8h_source.html#l00663">Aestra::Audio::TrackManager::getUnitManager()</a>.</p>
+<div id="dynsection-1" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-1-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-0-content" class="dyncontent" style="display:none;">
-<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d9/d85/classAestra_1_1ArsenalRowLanes_a2f226b956800346047bd9d95dbd52b4c_cgraph.svg" width="452" height="264"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+<div id="dynsection-1-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d9/d85/classAestra_1_1ArsenalRowLanes_a2f226b956800346047bd9d95dbd52b4c_cgraph.svg" width="452" height="334"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
 </div>
@@ -230,7 +272,7 @@ Static Public Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d3/d38/ArsenalRowLanes_8h_source.html#l00191">191</a> of file <a class="el" href="../../d3/d38/ArsenalRowLanes_8h_source.html">ArsenalRowLanes.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d3/d38/ArsenalRowLanes_8h_source.html#l00192">192</a> of file <a class="el" href="../../d3/d38/ArsenalRowLanes_8h_source.html">ArsenalRowLanes.h</a>.</p>
 
 </div>
 </div>
@@ -263,15 +305,42 @@ Static Public Member Functions</h2></td></tr>
 
 <p>Height an open row adds under itself for its unit's lanes (0 when closed or the unit is unknown). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d3/d38/ArsenalRowLanes_8h_source.html#l00031">31</a> of file <a class="el" href="../../d3/d38/ArsenalRowLanes_8h_source.html">ArsenalRowLanes.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d3/d38/ArsenalRowLanes_8h_source.html#l00032">32</a> of file <a class="el" href="../../d3/d38/ArsenalRowLanes_8h_source.html">ArsenalRowLanes.h</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00331">Aestra::Audio::UnitManager::getUnit()</a>, and <a class="el" href="../../d4/dfc/TrackManager_8h_source.html#l00670">Aestra::Audio::TrackManager::getUnitManager()</a>.</p>
-<div id="dynsection-1" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-1-summary" class="dynsummary" style="display:block;">
+<p class="reference">References <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00379">Aestra::Audio::UnitManager::getUnit()</a>, and <a class="el" href="../../d4/dfc/TrackManager_8h_source.html#l00663">Aestra::Audio::TrackManager::getUnitManager()</a>.</p>
+<div id="dynsection-2" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-2-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-1-content" class="dyncontent" style="display:none;">
+<div id="dynsection-2-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d9/d85/classAestra_1_1ArsenalRowLanes_a01fe7c558b46417c8cfdcef6763b3d9f_cgraph.svg" width="452" height="126"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
+
+</div>
+</div>
+<a id="a7fa9199b08af55cb326ebafe8e073593" name="a7fa9199b08af55cb326ebafe8e073593"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a7fa9199b08af55cb326ebafe8e073593">&#9670;&#160;</a></span>isOpen()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool Aestra::ArsenalRowLanes::isOpen </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="../../da/d6f/classAestraUI_1_1UnitRow.html">AestraUI::UnitRow</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>row</em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="../../d3/d38/ArsenalRowLanes_8h_source.html#l00193">193</a> of file <a class="el" href="../../d3/d38/ArsenalRowLanes_8h_source.html">ArsenalRowLanes.h</a>.</p>
 
 </div>
 </div>
@@ -300,13 +369,13 @@ Static Public Member Functions</h2></td></tr>
 
 <p>True when no unit has a sound yet (the kit card's moment): no sample path, and no loaded instrument. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d3/d38/ArsenalRowLanes_8h_source.html#l00038">38</a> of file <a class="el" href="../../d3/d38/ArsenalRowLanes_8h_source.html">ArsenalRowLanes.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d3/d38/ArsenalRowLanes_8h_source.html#l00039">39</a> of file <a class="el" href="../../d3/d38/ArsenalRowLanes_8h_source.html">ArsenalRowLanes.h</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00301">Aestra::Audio::UnitManager::getAllUnitIDs()</a>, and <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00331">Aestra::Audio::UnitManager::getUnit()</a>.</p>
-<div id="dynsection-2" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-2-summary" class="dynsummary" style="display:block;">
+<p class="reference">References <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00311">Aestra::Audio::UnitManager::getAllUnitIDs()</a>, and <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00379">Aestra::Audio::UnitManager::getUnit()</a>.</p>
+<div id="dynsection-3" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-3-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-2-content" class="dyncontent" style="display:none;">
+<div id="dynsection-3-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d9/d85/classAestra_1_1ArsenalRowLanes_abe55d1e559d94e0fb01fad5b5dfb946f_cgraph.svg" width="446" height="126"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
@@ -347,13 +416,13 @@ Static Public Member Functions</h2></td></tr>
 <p>Keyboard for the open drawer: typing searches, Up/Down audition, Enter keeps, Esc puts the old sound back. </p>
 <p>Returns true when the key was the drawer's (so it is not also a shortcut or a delete). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d3/d38/ArsenalRowLanes_8h_source.html#l00180">180</a> of file <a class="el" href="../../d3/d38/ArsenalRowLanes_8h_source.html">ArsenalRowLanes.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d3/d38/ArsenalRowLanes_8h_source.html#l00181">181</a> of file <a class="el" href="../../d3/d38/ArsenalRowLanes_8h_source.html">ArsenalRowLanes.h</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00137">Aestra::Audio::UnitInfo::audioClipPath</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00331">Aestra::Audio::UnitManager::getUnit()</a>, <a class="el" href="../../d4/dfc/TrackManager_8h_source.html#l00670">Aestra::Audio::TrackManager::getUnitManager()</a>, and <a class="el" href="../../d0/db7/ArsenalSoundDrawer_8h_source.html#l00098">Aestra::ArsenalSoundDrawer::onKey()</a>.</p>
-<div id="dynsection-3" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-3-summary" class="dynsummary" style="display:block;">
+<p class="reference">References <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00142">Aestra::Audio::UnitInfo::audioClipPath</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00379">Aestra::Audio::UnitManager::getUnit()</a>, <a class="el" href="../../d4/dfc/TrackManager_8h_source.html#l00663">Aestra::Audio::TrackManager::getUnitManager()</a>, and <a class="el" href="../../d0/db7/ArsenalSoundDrawer_8h_source.html#l00098">Aestra::ArsenalSoundDrawer::onKey()</a>.</p>
+<div id="dynsection-4" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-4-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-3-content" class="dyncontent" style="display:none;">
+<div id="dynsection-4-content" class="dyncontent" style="display:none;">
 <div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d9/d85/classAestra_1_1ArsenalRowLanes_a4dd7ff5499335f4750efcb638f2ae2de_cgraph.svg" width="100%" height="472"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
 </div>
 
@@ -418,15 +487,44 @@ Static Public Member Functions</h2></td></tr>
 
 <p>Pointer routing. Returns true when the event was a caret or a lane gesture; sets <code class="param">relayout</code> when a row opened or closed and <code class="param">edited</code> when a lane wrote a value. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d3/d38/ArsenalRowLanes_8h_source.html#l00089">89</a> of file <a class="el" href="../../d3/d38/ArsenalRowLanes_8h_source.html">ArsenalRowLanes.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d3/d38/ArsenalRowLanes_8h_source.html#l00090">90</a> of file <a class="el" href="../../d3/d38/ArsenalRowLanes_8h_source.html">ArsenalRowLanes.h</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d0/db7/ArsenalSoundDrawer_8h_source.html#l00136">Aestra::ArsenalSoundDrawer::chipRect()</a>, <a class="el" href="../../d0/db7/ArsenalSoundDrawer_8h_source.html#l00055">Aestra::ArsenalSoundDrawer::filtered()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00331">Aestra::Audio::UnitManager::getUnit()</a>, <a class="el" href="../../d4/dfc/TrackManager_8h_source.html#l00670">Aestra::Audio::TrackManager::getUnitManager()</a>, <a class="el" href="../../d0/db7/ArsenalSoundDrawer_8h_source.html#l00073">Aestra::ArsenalSoundDrawer::open()</a>, and <a class="el" href="../../d0/db7/ArsenalSoundDrawer_8h_source.html#l00129">Aestra::ArsenalSoundDrawer::rowAt()</a>.</p>
-<div id="dynsection-4" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-4-summary" class="dynsummary" style="display:block;">
+<p class="reference">References <a class="el" href="../../d3/d38/ArsenalRowLanes_8h_source.html#l00198">caretRect()</a>, <a class="el" href="../../d0/db7/ArsenalSoundDrawer_8h_source.html#l00136">Aestra::ArsenalSoundDrawer::chipRect()</a>, <a class="el" href="../../d0/db7/ArsenalSoundDrawer_8h_source.html#l00055">Aestra::ArsenalSoundDrawer::filtered()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00379">Aestra::Audio::UnitManager::getUnit()</a>, <a class="el" href="../../d4/dfc/TrackManager_8h_source.html#l00663">Aestra::Audio::TrackManager::getUnitManager()</a>, <a class="el" href="../../d0/db7/ArsenalSoundDrawer_8h_source.html#l00073">Aestra::ArsenalSoundDrawer::open()</a>, and <a class="el" href="../../d0/db7/ArsenalSoundDrawer_8h_source.html#l00129">Aestra::ArsenalSoundDrawer::rowAt()</a>.</p>
+<div id="dynsection-5" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-5-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-4-content" class="dyncontent" style="display:none;">
-<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d9/d85/classAestra_1_1ArsenalRowLanes_ae1591bc133c77563892a230244c37a50_cgraph.svg" width="100%" height="588"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
+<div id="dynsection-5-content" class="dyncontent" style="display:none;">
+<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d9/d85/classAestra_1_1ArsenalRowLanes_ae1591bc133c77563892a230244c37a50_cgraph.svg" width="100%" height="600"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
 </div>
+
+</div>
+</div>
+<a id="aeea5d4520973b2fe8a96d7c50165d075" name="aeea5d4520973b2fe8a96d7c50165d075"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aeea5d4520973b2fe8a96d7c50165d075">&#9670;&#160;</a></span>reveal()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void Aestra::ArsenalRowLanes::reveal </td>
+          <td>(</td>
+          <td class="paramtype">Audio::UnitID</td>          <td class="paramname"><span class="paramname"><em>unit</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Open <code class="param">unit's</code> row so its sound strip shows (a folder of sounds was just loaded into it), listing its sounds afresh. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d3/d38/ArsenalRowLanes_8h_source.html#l00195">195</a> of file <a class="el" href="../../d3/d38/ArsenalRowLanes_8h_source.html">ArsenalRowLanes.h</a>.</p>
 
 </div>
 </div>
@@ -455,7 +553,7 @@ Static Public Member Functions</h2></td></tr>
 
 <p>Called with (unit, path) when a neighbouring sound is chosen; the panel routes it to the gap-free loader. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d3/d38/ArsenalRowLanes_8h_source.html#l00047">47</a> of file <a class="el" href="../../d3/d38/ArsenalRowLanes_8h_source.html">ArsenalRowLanes.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d3/d38/ArsenalRowLanes_8h_source.html#l00048">48</a> of file <a class="el" href="../../d3/d38/ArsenalRowLanes_8h_source.html">ArsenalRowLanes.h</a>.</p>
 
 </div>
 </div>
@@ -493,7 +591,7 @@ Static Public Member Functions</h2></td></tr>
 
 <p>Sound sets (V81-AR2): the library's collection names, a collection's members, and the choice of a set for a unit. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d3/d38/ArsenalRowLanes_8h_source.html#l00050">50</a> of file <a class="el" href="../../d3/d38/ArsenalRowLanes_8h_source.html">ArsenalRowLanes.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d3/d38/ArsenalRowLanes_8h_source.html#l00051">51</a> of file <a class="el" href="../../d3/d38/ArsenalRowLanes_8h_source.html">ArsenalRowLanes.h</a>.</p>
 
 </div>
 </div>

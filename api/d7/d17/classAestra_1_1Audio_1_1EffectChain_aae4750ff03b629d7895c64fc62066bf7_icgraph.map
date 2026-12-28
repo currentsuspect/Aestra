@@ -1,79 +1,86 @@
 <map id="Aestra::Audio::EffectChain::slotCount" name="Aestra::Audio::EffectChain::slotCount">
-<area shape="rect" id="Node000001" title="How many slots the chain currently has (&gt;= kInitialSlots)." alt="" coords="849,853,1040,898"/>
-<area shape="rect" id="Node000002" href="$d7/d17/classAestra_1_1Audio_1_1EffectChain.html#abfb87b713baa1bea456454e5422cf50e" title="Clear all slots." alt="" coords="580,5,771,50"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="939,837,928,674,904,444,886,327,863,219,834,131,817,97,799,71,786,58,772,49,771,44,789,54,803,67,822,94,839,129,868,218,891,326,910,443,934,673,944,838"/>
-<area shape="rect" id="Node000003" href="$df/df3/classAestra_1_1Audio_1_1EffectChainSnapshot.html#ac77d993d04d2e1df2a5767a3405c34cb" title="Copy the chain&#39;s current slots." alt="" coords="272,96,495,141"/>
-<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="940,837,932,678,923,571,910,458,892,347,868,247,837,167,819,137,800,115,779,104,749,96,672,91,582,95,497,103,494,99,582,89,672,85,750,91,781,99,803,111,824,133,842,164,873,245,897,346,915,457,928,571,937,678,945,838"/>
-<area shape="rect" id="Node000004" href="$d7/d17/classAestra_1_1Audio_1_1EffectChain.html#a38d290063ec53ffaff3f54a2c2ac25d6" title="Find the slot currently holding plugin instance instanceId (#667)." alt="" coords="580,195,771,239"/>
-<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="937,837,922,707,894,532,875,443,853,363,828,298,814,273,800,254,772,234,771,229,803,250,818,270,833,295,858,362,880,442,899,531,927,706,942,838"/>
-<area shape="rect" id="Node000007" href="$d7/d17/classAestra_1_1Audio_1_1EffectChain.html#aa7203be9ece994006328496f606c7a6e" title="Get number of active (non&#45;empty) slots." alt="" coords="580,611,771,655"/>
-<area shape="poly" id="edge6_Node000001_Node000007" title=" " alt="" coords="925,839,905,800,878,754,842,708,800,670,772,654,771,649,803,665,846,705,882,751,910,798,931,839"/>
-<area shape="rect" id="Node000008" href="$d7/d17/classAestra_1_1Audio_1_1EffectChain.html#a48a747105d0ed9e3067393d4516291b2" title="Get first empty slot index." alt="" coords="580,472,771,517"/>
-<area shape="poly" id="edge7_Node000001_Node000008" title=" " alt="" coords="936,837,923,772,899,689,881,646,858,604,832,565,800,531,772,513,771,508,803,527,836,562,863,601,885,643,904,687,928,770,941,838"/>
-<area shape="rect" id="Node000010" href="$d7/d17/classAestra_1_1Audio_1_1EffectChain.html#a39dad97a8b54394f7c55e1aa08d8d5c1" title="Number of slots currently holding a missing&#45;plugin placeholder." alt="" coords="580,680,771,725"/>
-<area shape="poly" id="edge9_Node000001_Node000010" title=" " alt="" coords="914,841,865,789,834,762,800,739,772,726,771,721,803,735,837,758,869,785,919,841"/>
-<area shape="rect" id="Node000011" href="$d7/d17/classAestra_1_1Audio_1_1EffectChain.html#ac5cc12d667730971bc75046a075da6f4" title="Plugin id retained for a slot, or empty if the slot has no placeholder." alt="" coords="580,749,771,794"/>
-<area shape="poly" id="edge10_Node000001_Node000011" title=" " alt="" coords="886,847,800,809,768,797,766,792,802,804,891,845"/>
-<area shape="rect" id="Node000012" href="$d7/d17/classAestra_1_1Audio_1_1EffectChain.html#a75a3b9245de1b918055973941eb00244" title="Get plugin in slot." alt="" coords="580,403,771,447"/>
-<area shape="poly" id="edge11_Node000001_Node000012" title=" " alt="" coords="939,837,930,759,908,658,890,604,867,552,837,504,800,462,772,443,771,438,803,458,841,501,871,550,895,602,913,656,935,758,944,838"/>
-<area shape="rect" id="Node000016" href="$d7/d17/classAestra_1_1Audio_1_1EffectChain.html#a722d53af6168832bb7394fb4cb74cc18" title="Get slot information." alt="" coords="580,125,771,170"/>
-<area shape="poly" id="edge17_Node000001_Node000016" title=" " alt="" coords="938,837,925,694,899,498,880,399,857,308,830,234,815,206,799,184,786,173,772,164,770,159,789,168,803,181,820,203,835,232,862,307,885,397,904,497,930,694,943,838"/>
-<area shape="rect" id="Node000017" href="$d7/d17/classAestra_1_1Audio_1_1EffectChain.html#a4f1d107fe72c6e929acd71608d23dc68" title="Get dry/wet mix for a slot." alt="" coords="580,819,771,863"/>
-<area shape="poly" id="edge19_Node000001_Node000017" title=" " alt="" coords="831,862,772,856,770,851,836,860"/>
-<area shape="rect" id="Node000018" href="$d7/d17/classAestra_1_1Audio_1_1EffectChain.html#a86c3dbaad785b1f341561936dec18fc4" title="The permanent identity of whatever occupies slotIndex (#667)." alt="" coords="580,888,771,933"/>
-<area shape="poly" id="edge20_Node000001_Node000018" title=" " alt="" coords="832,891,772,900,770,896,836,889"/>
-<area shape="rect" id="Node000019" href="$d7/d17/classAestra_1_1Audio_1_1EffectChain.html#a85d1d1e96199453e23b4d7bfcb50a5d2" title="Number of times a slot produced non&#45;finite output and was quarantined." alt="" coords="566,957,785,1002"/>
-<area shape="poly" id="edge21_Node000001_Node000019" title=" " alt="" coords="886,907,802,947,768,959,766,954,800,943,891,904"/>
-<area shape="rect" id="Node000020" href="$d7/d17/classAestra_1_1Audio_1_1EffectChain.html#a2f31a21c152b2992436c1c66224004df" title="Get total chain latency in samples." alt="" coords="580,1027,771,1071"/>
-<area shape="poly" id="edge22_Node000001_Node000020" title=" " alt="" coords="918,908,869,966,837,993,803,1017,773,1030,770,1026,800,1012,834,989,865,962,915,912"/>
-<area shape="rect" id="Node000022" href="$d7/d17/classAestra_1_1Audio_1_1EffectChain.html#a871b0ffa96ec2073201f8b80a960ecbb" title="Check if slot is bypassed." alt="" coords="580,264,771,309"/>
-<area shape="poly" id="edge24_Node000001_Node000022" title=" " alt="" coords="936,837,919,721,889,566,871,489,849,419,825,361,799,323,772,303,771,298,803,319,830,359,854,417,876,487,895,565,924,720,941,839"/>
-<area shape="rect" id="Node000023" href="$d7/d17/classAestra_1_1Audio_1_1EffectChain.html#ad3d64d4092a82321d954487d102aa432" title="Check if a slot was automatically bypassed after unsafe non&#45;finite output." alt="" coords="550,333,801,378"/>
-<area shape="poly" id="edge26_Node000001_Node000023" title=" " alt="" coords="941,837,936,747,929,690,917,628,899,564,875,501,842,443,799,392,786,381,786,376,803,388,846,440,879,499,904,562,922,626,934,689,942,747,946,839"/>
-<area shape="rect" id="Node000024" href="$d7/d17/classAestra_1_1Audio_1_1EffectChain.html#aa697c82aadcaae14cb7caa3bbb8e3356" title="Check if slot is empty." alt="" coords="580,1096,771,1141"/>
-<area shape="poly" id="edge28_Node000001_Node000024" title=" " alt="" coords="930,910,910,954,882,1000,846,1047,803,1086,773,1102,770,1098,800,1081,842,1043,878,997,905,951,926,914"/>
-<area shape="rect" id="Node000025" href="$d7/d17/classAestra_1_1Audio_1_1EffectChain.html#aa21da120d1fdbebdb8c0d35dacab5f67" title="Load entire chain state." alt="" coords="580,1165,771,1210"/>
-<area shape="poly" id="edge29_Node000001_Node000025" title=" " alt="" coords="936,911,920,968,893,1033,855,1099,831,1129,803,1155,773,1173,770,1168,800,1151,827,1125,850,1096,889,1031,915,966,933,915"/>
-<area shape="rect" id="Node000026" href="$d7/d17/classAestra_1_1Audio_1_1EffectChain.html#a085e2b0a27406629a2dd14ccd02f1223" title="Move plugin from one slot to another." alt="" coords="580,1235,771,1279"/>
-<area shape="poly" id="edge30_Node000001_Node000026" title=" " alt="" coords="940,911,928,981,904,1064,885,1108,863,1150,836,1190,803,1224,773,1243,770,1239,800,1220,832,1186,858,1148,881,1106,899,1063,923,980,937,916"/>
-<area shape="rect" id="Node000027" href="$d7/d17/classAestra_1_1Audio_1_1EffectChain.html#a437fca489c56905d913c32e2215e2a85" title="Prepare for processing." alt="" coords="580,1304,771,1349"/>
-<area shape="poly" id="edge31_Node000001_Node000027" title=" " alt="" coords="943,911,935,993,913,1095,895,1149,871,1201,841,1251,803,1294,773,1313,770,1309,800,1290,837,1247,867,1199,890,1147,908,1094,930,992,940,916"/>
-<area shape="rect" id="Node000030" href="$d7/d17/classAestra_1_1Audio_1_1EffectChain.html#a2e3651b1109e292f881fc3d8a7d11b92" title="Process audio through the effect chain." alt="" coords="580,1373,771,1418"/>
-<area shape="poly" id="edge34_Node000001_Node000030" title=" " alt="" coords="945,911,942,1004,934,1062,922,1125,904,1189,879,1252,846,1311,803,1363,772,1383,770,1379,800,1359,842,1308,875,1250,899,1187,917,1124,929,1062,936,1004,942,916"/>
-<area shape="rect" id="Node000031" href="$d7/d17/classAestra_1_1Audio_1_1EffectChain.html#a05ca8fc22e7be0358516ecb73098996e" title="Remove plugin from slot." alt="" coords="580,541,771,586"/>
-<area shape="poly" id="edge35_Node000001_Node000031" title=" " alt="" coords="932,838,915,785,889,721,850,656,827,626,800,600,772,583,771,578,803,596,831,623,855,653,893,718,920,783,937,839"/>
-<area shape="rect" id="Node000032" href="$d7/d17/classAestra_1_1Audio_1_1EffectChain.html#a90194fa45ef946130b2a299134aa01e1" title="Reset all plugins in the chain (Panic/Double&#45;Stop)." alt="" coords="580,1443,771,1487"/>
-<area shape="poly" id="edge37_Node000001_Node000032" title=" " alt="" coords="940,911,924,1031,895,1186,876,1264,854,1334,830,1392,803,1432,773,1453,770,1448,799,1428,825,1390,849,1333,871,1263,889,1185,919,1030,937,915"/>
-<area shape="rect" id="Node000033" href="$d7/d17/classAestra_1_1Audio_1_1EffectChain.html#a29767f73e5388a91ef921ebe08176b62" title="Save entire chain state." alt="" coords="580,1512,771,1557"/>
-<area shape="poly" id="edge38_Node000001_Node000033" title=" " alt="" coords="941,911,927,1045,899,1221,880,1309,858,1390,833,1456,818,1482,803,1502,773,1522,770,1518,800,1498,814,1479,828,1454,853,1388,875,1308,894,1220,922,1044,938,916"/>
-<area shape="rect" id="Node000034" href="$d7/d17/classAestra_1_1Audio_1_1EffectChain.html#af9cffe835ebac825b10b033f7faf06b0" title="Set bypass state for a slot." alt="" coords="580,1581,771,1626"/>
-<area shape="poly" id="edge39_Node000001_Node000034" title=" " alt="" coords="942,911,930,1058,904,1254,885,1354,862,1445,835,1519,820,1548,803,1571,789,1583,772,1592,770,1587,786,1579,799,1567,815,1546,830,1517,857,1443,880,1353,899,1253,925,1057,939,916"/>
-<area shape="rect" id="Node000035" href="$d7/d17/classAestra_1_1Audio_1_1EffectChain.html#a8858379f5dd644c64ac190fa07922e6d" title="Set dry/wet mix for a slot (0.0 = dry, 1.0 = wet)." alt="" coords="580,1651,771,1695"/>
-<area shape="poly" id="edge40_Node000001_Node000035" title=" " alt="" coords="943,911,933,1071,908,1288,890,1399,867,1500,838,1583,821,1615,803,1640,789,1653,772,1662,770,1657,786,1648,799,1637,817,1612,833,1581,861,1498,885,1398,903,1287,927,1070,940,916"/>
-<area shape="rect" id="Node000036" href="$d7/d17/classAestra_1_1Audio_1_1EffectChain.html#ad0f1f308393df82bbcac445dd54da823" title="Swap plugins between two slots." alt="" coords="580,1720,771,1765"/>
-<area shape="poly" id="edge41_Node000001_Node000036" title=" " alt="" coords="943,911,935,1083,913,1321,894,1443,871,1555,841,1646,823,1682,803,1709,789,1722,772,1731,771,1726,786,1718,799,1706,818,1679,836,1644,865,1553,889,1442,907,1321,930,1083,941,916"/>
-<area shape="rect" id="Node000005" href="$d7/d17/classAestra_1_1Audio_1_1EffectChain.html#a00a6a69855aeed72bf72a3cd390a75dd" title="Insert plugin into slot." alt="" coords="288,229,478,274"/>
-<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="563,232,481,243,477,238,567,228"/>
-<area shape="rect" id="Node000006" href="$da/d71/classAestraUI_1_1PluginUIController.html#a212dbf3849e370089393c7b225bd33b2" title="Load a plugin into an effect slot." alt="" coords="9,239,213,283"/>
-<area shape="poly" id="edge5_Node000005_Node000006" title=" " alt="" coords="271,257,215,260,211,255,275,254"/>
-<area shape="rect" id="Node000009" href="$db/dbe/classAestra_1_1Audio_1_1CommandRegistry.html#a98f09f72ec0a8d2493880dc6f7b4d081" title="Register every Muse command factory once." alt="" coords="265,412,502,457"/>
-<area shape="poly" id="edge8_Node000008_Node000009" title=" " alt="" coords="563,473,497,460,494,455,567,470"/>
-<area shape="poly" id="edge12_Node000012_Node000009" title=" " alt="" coords="562,430,504,433,501,428,567,427"/>
-<area shape="rect" id="Node000013" href="$da/d71/classAestraUI_1_1PluginUIController.html#a4989078f2e5a64d24f32437e694dd792" title="Refresh rack display from effect chain state." alt="" coords="282,325,485,370"/>
-<area shape="poly" id="edge13_Node000012_Node000013" title=" " alt="" coords="571,399,472,373,469,368,576,397"/>
-<area shape="rect" id="Node000015" href="$da/d71/classAestraUI_1_1PluginUIController.html#a57489bb781858bb33a3298c1bad028de" title="Remove plugin from slot." alt="" coords="282,516,485,561"/>
-<area shape="poly" id="edge16_Node000012_Node000015" title=" " alt="" coords="568,454,551,462,486,490,430,517,426,514,484,485,549,457,572,451"/>
-<area shape="poly" id="edge15_Node000013_Node000006" title=" " alt="" coords="294,322,185,286,183,282,298,318"/>
-<area shape="rect" id="Node000014" href="$da/d71/classAestraUI_1_1PluginUIController.html#a51dc8a35899e9a50cd85ba935c56a6be" title="Bind an EffectChainRack to a mixer channel&#39;s effect chain." alt="" coords="9,325,213,370"/>
-<area shape="poly" id="edge14_Node000013_Node000014" title=" " alt="" coords="264,349,215,350,211,346,268,346"/>
-<area shape="poly" id="edge18_Node000016_Node000003" title=" " alt="" coords="563,138,497,132,494,127,567,135"/>
-<area shape="rect" id="Node000021" href="$d7/d17/classAestra_1_1Audio_1_1EffectChain.html#aaf55ccc606bbe0798bf8d3d93b4b9ec7" title="Tell the owner when the chain&#39;s total latency is not what it last announced." alt="" coords="288,1027,478,1071"/>
-<area shape="poly" id="edge23_Node000020_Node000021" title=" " alt="" coords="563,1050,480,1051,478,1047,567,1048"/>
-<area shape="poly" id="edge25_Node000022_Node000013" title=" " alt="" coords="563,311,487,328,484,324,567,308"/>
-<area shape="poly" id="edge27_Node000023_Node000013" title=" " alt="" coords="532,353,487,353,484,348,536,350"/>
-<area shape="rect" id="Node000028" href="$db/d60/classAestraContent.html#a9274902c21392bdc5757a71c146978fe" title="Load an effect plugin onto the selected track." alt="" coords="290,1304,477,1349"/>
-<area shape="poly" id="edge32_Node000027_Node000028" title=" " alt="" coords="562,1327,478,1329,477,1324,567,1325"/>
-<area shape="rect" id="Node000029" href="$db/d60/classAestraContent.html#af214284a167c0d4485e8c7849733eee2" title="Create the file/plugin/preview/pattern browser panels." alt="" coords="5,1304,217,1349"/>
-<area shape="poly" id="edge33_Node000028_Node000029" title=" " alt="" coords="272,1328,218,1329,216,1324,276,1325"/>
-<area shape="poly" id="edge36_Node000031_Node000015" title=" " alt="" coords="563,556,487,549,484,545,567,553"/>
+<area shape="rect" id="Node000001" title="How many slots the chain currently has (&gt;= kInitialSlots)." alt="" coords="835,957,1026,1002"/>
+<area shape="rect" id="Node000002" href="$d7/d17/classAestra_1_1Audio_1_1EffectChain.html#abfb87b713baa1bea456454e5422cf50e" title="Clear all slots." alt="" coords="566,5,757,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="926,941,918,759,909,633,897,498,879,364,854,241,824,140,805,101,785,71,772,58,758,49,756,44,775,54,789,67,810,98,829,138,860,240,884,363,902,498,915,633,923,759,931,942"/>
+<area shape="rect" id="Node000003" href="$df/df3/classAestra_1_1Audio_1_1EffectChainSnapshot.html#ac77d993d04d2e1df2a5767a3405c34cb" title="Copy the chain&#39;s current slots." alt="" coords="265,96,488,141"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="927,941,922,764,915,642,903,512,886,384,861,268,846,218,828,175,808,140,786,115,765,104,737,96,661,91,574,95,490,103,487,99,574,89,661,85,738,91,767,99,789,111,812,137,833,173,851,216,866,266,891,383,909,511,920,641,927,763,932,943"/>
+<area shape="rect" id="Node000004" href="$d7/d17/classAestra_1_1Audio_1_1EffectChain.html#a38d290063ec53ffaff3f54a2c2ac25d6" title="Find the slot currently holding plugin instance instanceId (#667)." alt="" coords="566,195,757,239"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="924,941,912,792,887,585,868,480,845,385,818,306,802,276,785,253,772,242,758,233,756,228,775,238,789,250,807,273,823,304,850,383,873,479,892,584,917,791,929,942"/>
+<area shape="rect" id="Node000007" href="$d7/d17/classAestra_1_1Audio_1_1EffectChain.html#aa7203be9ece994006328496f606c7a6e" title="Get number of active (non&#45;empty) slots." alt="" coords="566,541,757,586"/>
+<area shape="poly" id="edge6_Node000001_Node000007" title=" " alt="" coords="924,941,913,869,889,777,871,729,849,682,820,638,786,600,758,582,756,577,789,596,824,635,853,679,876,727,894,776,918,868,929,942"/>
+<area shape="rect" id="Node000008" href="$d7/d17/classAestra_1_1Audio_1_1EffectChain.html#a48a747105d0ed9e3067393d4516291b2" title="Get first empty slot index." alt="" coords="566,611,757,655"/>
+<area shape="poly" id="edge7_Node000001_Node000008" title=" " alt="" coords="920,942,905,883,880,809,862,771,841,734,815,700,786,670,758,652,757,647,789,666,819,696,845,731,867,768,885,807,911,881,925,943"/>
+<area shape="rect" id="Node000009" href="$d7/d17/classAestra_1_1Audio_1_1EffectChain.html#a39dad97a8b54394f7c55e1aa08d8d5c1" title="Number of slots currently holding a missing&#45;plugin placeholder." alt="" coords="566,680,757,725"/>
+<area shape="poly" id="edge8_Node000001_Node000009" title=" " alt="" coords="915,942,897,897,869,841,832,786,810,761,786,739,758,723,756,717,789,735,814,757,837,783,874,839,902,894,920,943"/>
+<area shape="rect" id="Node000010" href="$d7/d17/classAestra_1_1Audio_1_1EffectChain.html#ac5cc12d667730971bc75046a075da6f4" title="Plugin id retained for a slot, or empty if the slot has no placeholder." alt="" coords="566,749,757,794"/>
+<area shape="poly" id="edge9_Node000001_Node000010" title=" " alt="" coords="906,944,857,875,824,839,786,809,758,794,757,789,789,804,828,835,862,872,912,944"/>
+<area shape="rect" id="Node000011" href="$d7/d17/classAestra_1_1Audio_1_1EffectChain.html#a75a3b9245de1b918055973941eb00244" title="Get plugin in slot." alt="" coords="566,403,757,447"/>
+<area shape="poly" id="edge10_Node000001_Node000011" title=" " alt="" coords="921,942,903,832,873,688,854,616,833,550,810,497,785,462,758,442,756,437,789,458,815,495,838,549,859,614,878,686,908,831,926,943"/>
+<area shape="rect" id="Node000016" href="$d7/d17/classAestra_1_1Audio_1_1EffectChain.html#a722d53af6168832bb7394fb4cb74cc18" title="Get slot information." alt="" coords="566,125,757,170"/>
+<area shape="poly" id="edge17_Node000001_Node000016" title=" " alt="" coords="925,941,915,779,891,552,873,436,849,330,820,243,804,209,785,184,772,173,758,164,756,159,775,168,789,181,808,207,825,241,855,328,878,435,897,551,920,779,930,943"/>
+<area shape="rect" id="Node000017" href="$d7/d17/classAestra_1_1Audio_1_1EffectChain.html#a4f1d107fe72c6e929acd71608d23dc68" title="Get dry/wet mix for a slot." alt="" coords="566,819,757,863"/>
+<area shape="poly" id="edge19_Node000001_Node000017" title=" " alt="" coords="890,947,843,912,786,878,758,866,757,861,789,873,846,908,895,947"/>
+<area shape="rect" id="Node000018" href="$d7/d17/classAestra_1_1Audio_1_1EffectChain.html#a86c3dbaad785b1f341561936dec18fc4" title="The permanent identity of whatever occupies slotIndex (#667)." alt="" coords="566,888,757,933"/>
+<area shape="poly" id="edge20_Node000001_Node000018" title=" " alt="" coords="824,954,752,936,750,931,829,952"/>
+<area shape="rect" id="Node000019" href="$d7/d17/classAestra_1_1Audio_1_1EffectChain.html#a85d1d1e96199453e23b4d7bfcb50a5d2" title="Number of times a slot produced non&#45;finite output and was quarantined." alt="" coords="552,957,771,1002"/>
+<area shape="poly" id="edge21_Node000001_Node000019" title=" " alt="" coords="817,981,773,982,771,977,822,978"/>
+<area shape="rect" id="Node000020" href="$d7/d17/classAestra_1_1Audio_1_1EffectChain.html#a2f31a21c152b2992436c1c66224004df" title="Get total chain latency in samples." alt="" coords="566,1027,757,1071"/>
+<area shape="poly" id="edge22_Node000001_Node000020" title=" " alt="" coords="824,1008,752,1028,750,1024,828,1005"/>
+<area shape="rect" id="Node000022" href="$d7/d17/classAestra_1_1Audio_1_1EffectChain.html#a32f70605fd9f14d100895ad3494902f2" title="True when any occupant is currently fault&#45;bypassed (quarantined for non&#45;finite output)." alt="" coords="558,1096,765,1141"/>
+<area shape="poly" id="edge24_Node000001_Node000022" title=" " alt="" coords="891,1014,846,1052,789,1086,760,1098,757,1093,786,1081,843,1047,895,1010"/>
+<area shape="rect" id="Node000023" href="$d7/d17/classAestra_1_1Audio_1_1EffectChain.html#a871b0ffa96ec2073201f8b80a960ecbb" title="Check if slot is bypassed." alt="" coords="566,264,757,309"/>
+<area shape="poly" id="edge25_Node000001_Node000023" title=" " alt="" coords="923,941,909,805,882,619,864,525,841,440,815,370,801,343,785,323,758,303,756,298,789,319,805,340,820,368,846,438,869,524,888,618,915,804,929,942"/>
+<area shape="rect" id="Node000024" href="$d7/d17/classAestra_1_1Audio_1_1EffectChain.html#ad3d64d4092a82321d954487d102aa432" title="Check if a slot was automatically bypassed after unsafe non&#45;finite output." alt="" coords="536,333,787,378"/>
+<area shape="poly" id="edge27_Node000001_Node000024" title=" " alt="" coords="922,941,906,818,878,653,859,570,837,495,813,434,785,392,773,381,772,376,789,389,817,431,842,493,864,569,883,652,911,817,928,942"/>
+<area shape="rect" id="Node000025" href="$d7/d17/classAestra_1_1Audio_1_1EffectChain.html#aa697c82aadcaae14cb7caa3bbb8e3356" title="Check if slot is empty." alt="" coords="566,1165,757,1210"/>
+<area shape="poly" id="edge29_Node000001_Node000025" title=" " alt="" coords="911,1013,862,1087,828,1124,789,1155,759,1170,756,1166,786,1151,824,1120,857,1084,907,1018"/>
+<area shape="rect" id="Node000026" href="$d7/d17/classAestra_1_1Audio_1_1EffectChain.html#aa21da120d1fdbebdb8c0d35dacab5f67" title="Load entire chain state." alt="" coords="566,1235,757,1279"/>
+<area shape="poly" id="edge30_Node000001_Node000026" title=" " alt="" coords="919,1015,902,1065,874,1121,837,1177,814,1202,789,1225,759,1241,756,1237,786,1220,810,1198,832,1173,869,1118,897,1063,916,1019"/>
+<area shape="rect" id="Node000027" href="$d7/d17/classAestra_1_1Audio_1_1EffectChain.html#a085e2b0a27406629a2dd14ccd02f1223" title="Move plugin from one slot to another." alt="" coords="566,1304,757,1349"/>
+<area shape="poly" id="edge31_Node000001_Node000027" title=" " alt="" coords="924,1015,911,1078,885,1153,867,1191,845,1229,819,1263,789,1294,759,1312,756,1308,786,1290,815,1260,841,1226,862,1189,880,1151,905,1077,921,1019"/>
+<area shape="rect" id="Node000028" href="$d7/d17/classAestra_1_1Audio_1_1EffectChain.html#a437fca489c56905d913c32e2215e2a85" title="Prepare for processing." alt="" coords="566,1373,757,1418"/>
+<area shape="poly" id="edge32_Node000001_Node000028" title=" " alt="" coords="927,1015,918,1091,894,1184,876,1232,853,1280,824,1324,789,1363,759,1382,756,1378,786,1359,820,1321,849,1277,871,1230,889,1182,913,1090,925,1020"/>
+<area shape="rect" id="Node000031" href="$d7/d17/classAestra_1_1Audio_1_1EffectChain.html#a2e3651b1109e292f881fc3d8a7d11b92" title="Process audio through the effect chain." alt="" coords="566,1443,757,1487"/>
+<area shape="poly" id="edge35_Node000001_Node000031" title=" " alt="" coords="930,1015,925,1102,917,1156,904,1214,886,1273,861,1331,829,1385,789,1432,759,1452,756,1448,786,1428,825,1382,857,1328,881,1271,899,1212,911,1155,919,1102,928,1020"/>
+<area shape="rect" id="Node000032" href="$d7/d17/classAestra_1_1Audio_1_1EffectChain.html#a05ca8fc22e7be0358516ecb73098996e" title="Remove plugin from slot." alt="" coords="566,472,757,517"/>
+<area shape="poly" id="edge36_Node000001_Node000032" title=" " alt="" coords="926,941,919,858,911,804,899,747,881,688,857,631,825,578,786,531,758,512,757,507,789,527,829,575,861,629,886,687,904,746,917,803,925,857,931,943"/>
+<area shape="rect" id="Node000033" href="$d7/d17/classAestra_1_1Audio_1_1EffectChain.html#a90194fa45ef946130b2a299134aa01e1" title="Reset all plugins in the chain (Panic/Double&#45;Stop)." alt="" coords="281,1532,472,1577"/>
+<area shape="poly" id="edge38_Node000001_Node000033" title=" " alt="" coords="926,1015,910,1130,881,1276,862,1348,840,1413,816,1466,789,1502,773,1510,745,1517,664,1530,473,1550,471,1545,663,1525,744,1512,771,1505,786,1498,812,1463,835,1411,857,1346,875,1274,904,1129,923,1020"/>
+<area shape="rect" id="Node000034" href="$d7/d17/classAestra_1_1Audio_1_1EffectChain.html#a7b19839057f0985aa0fed68c5b70c642" title="The next block plays every slot as it is set, with no fade or glide left over: what a render starts w..." alt="" coords="566,1563,757,1607"/>
+<area shape="poly" id="edge39_Node000001_Node000034" title=" " alt="" coords="926,1015,910,1137,880,1294,861,1373,840,1445,816,1504,789,1546,759,1567,756,1563,785,1542,811,1502,835,1444,856,1372,875,1293,904,1136,923,1020"/>
+<area shape="rect" id="Node000035" href="$d7/d17/classAestra_1_1Audio_1_1EffectChain.html#a3d7acc8b4bf56494e96b7f0fdb79aeba" title="Put fresh in the place of a crashed plugin, with that plugin&#39;s last good settings." alt="" coords="566,1632,757,1677"/>
+<area shape="poly" id="edge41_Node000001_Node000035" title=" " alt="" coords="927,1015,914,1152,886,1332,868,1423,845,1506,819,1575,805,1601,789,1622,758,1643,756,1638,786,1618,800,1598,815,1572,840,1505,862,1422,881,1331,908,1151,925,1020"/>
+<area shape="rect" id="Node000036" href="$d7/d17/classAestra_1_1Audio_1_1EffectChain.html#abe5b3049a911765813eb64504b455434" title="Save entire chain state." alt="" coords="566,1701,757,1746"/>
+<area shape="poly" id="edge42_Node000001_Node000036" title=" " alt="" coords="928,1015,917,1165,891,1366,872,1468,849,1561,822,1638,806,1668,789,1691,775,1703,758,1712,756,1707,772,1699,785,1687,802,1665,817,1636,844,1560,867,1467,886,1365,911,1164,925,1020"/>
+<area shape="rect" id="Node000037" href="$d7/d17/classAestra_1_1Audio_1_1EffectChain.html#af9cffe835ebac825b10b033f7faf06b0" title="Set bypass state for a slot." alt="" coords="566,1771,757,1815"/>
+<area shape="poly" id="edge43_Node000001_Node000037" title=" " alt="" coords="929,1015,919,1177,895,1399,877,1513,853,1616,825,1701,808,1735,789,1760,775,1773,758,1782,756,1777,772,1768,785,1757,803,1732,820,1699,848,1615,872,1512,890,1399,914,1177,926,1020"/>
+<area shape="rect" id="Node000038" href="$d7/d17/classAestra_1_1Audio_1_1EffectChain.html#a8858379f5dd644c64ac190fa07922e6d" title="Set dry/wet mix for a slot (0.0 = dry, 1.0 = wet)." alt="" coords="566,1840,757,1885"/>
+<area shape="poly" id="edge44_Node000001_Node000038" title=" " alt="" coords="929,1015,922,1190,900,1433,881,1557,858,1671,827,1765,809,1801,789,1829,775,1842,758,1851,756,1846,772,1838,785,1826,805,1799,822,1763,852,1670,876,1556,894,1432,917,1189,927,1020"/>
+<area shape="rect" id="Node000039" href="$d7/d17/classAestra_1_1Audio_1_1EffectChain.html#ad0f1f308393df82bbcac445dd54da823" title="Swap plugins between two slots." alt="" coords="566,1909,757,1954"/>
+<area shape="poly" id="edge45_Node000001_Node000039" title=" " alt="" coords="930,1015,925,1202,916,1329,904,1466,886,1602,862,1726,847,1780,830,1828,811,1868,789,1899,775,1911,758,1921,757,1916,772,1907,785,1895,806,1865,825,1826,842,1779,856,1725,881,1601,899,1465,911,1329,919,1202,927,1020"/>
+<area shape="rect" id="Node000005" href="$d7/d17/classAestra_1_1Audio_1_1EffectChain.html#a00a6a69855aeed72bf72a3cd390a75dd" title="Insert plugin into slot." alt="" coords="281,229,472,274"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="549,232,474,242,470,238,553,229"/>
+<area shape="rect" id="Node000006" href="$da/d71/classAestraUI_1_1PluginUIController.html#a212dbf3849e370089393c7b225bd33b2" title="Load a plugin into an effect slot." alt="" coords="9,281,213,326"/>
+<area shape="poly" id="edge5_Node000005_Node000006" title=" " alt="" coords="264,275,215,286,211,282,268,271"/>
+<area shape="rect" id="Node000012" href="$da/d71/classAestraUI_1_1PluginUIController.html#a2c73acad26d15edd1007bf411d2987cc" title="Open the editor of insert slot on channel channelId (0 = master), the same window a click on the insp..." alt="" coords="275,403,478,447"/>
+<area shape="poly" id="edge11_Node000011_Node000012" title=" " alt="" coords="549,427,480,427,477,423,553,423"/>
+<area shape="rect" id="Node000014" href="$da/d71/classAestraUI_1_1PluginUIController.html#a4989078f2e5a64d24f32437e694dd792" title="Refresh rack display from effect chain state." alt="" coords="275,333,478,378"/>
+<area shape="poly" id="edge13_Node000011_Node000014" title=" " alt="" coords="550,400,472,381,470,376,554,397"/>
+<area shape="rect" id="Node000015" href="$da/d71/classAestraUI_1_1PluginUIController.html#a57489bb781858bb33a3298c1bad028de" title="Remove plugin from slot." alt="" coords="275,472,478,517"/>
+<area shape="poly" id="edge16_Node000011_Node000015" title=" " alt="" coords="550,453,473,473,469,469,554,450"/>
+<area shape="rect" id="Node000013" href="$da/d71/classAestraUI_1_1PluginUIController.html#a51dc8a35899e9a50cd85ba935c56a6be" title="Bind an EffectChainRack to a mixer channel&#39;s effect chain." alt="" coords="9,377,213,422"/>
+<area shape="poly" id="edge12_Node000012_Node000013" title=" " alt="" coords="257,416,215,412,212,407,261,412"/>
+<area shape="poly" id="edge15_Node000014_Node000006" title=" " alt="" coords="257,334,215,326,212,321,262,331"/>
+<area shape="poly" id="edge14_Node000014_Node000013" title=" " alt="" coords="257,377,215,385,211,381,261,373"/>
+<area shape="poly" id="edge18_Node000016_Node000003" title=" " alt="" coords="549,138,490,132,487,128,554,135"/>
+<area shape="rect" id="Node000021" href="$d7/d17/classAestra_1_1Audio_1_1EffectChain.html#aaf55ccc606bbe0798bf8d3d93b4b9ec7" title="Tell the owner when the chain&#39;s total latency is not what it last announced." alt="" coords="281,1027,472,1071"/>
+<area shape="poly" id="edge23_Node000020_Node000021" title=" " alt="" coords="549,1050,473,1051,471,1047,553,1048"/>
+<area shape="poly" id="edge26_Node000023_Node000014" title=" " alt="" coords="550,315,473,335,469,331,554,311"/>
+<area shape="poly" id="edge28_Node000024_Node000014" title=" " alt="" coords="518,357,480,358,477,353,522,354"/>
+<area shape="rect" id="Node000029" href="$db/d60/classAestraContent.html#a9274902c21392bdc5757a71c146978fe" title="Load an effect plugin onto the selected track." alt="" coords="283,1373,470,1418"/>
+<area shape="poly" id="edge33_Node000028_Node000029" title=" " alt="" coords="549,1397,471,1398,469,1393,554,1394"/>
+<area shape="rect" id="Node000030" href="$db/d60/classAestraContent.html#af214284a167c0d4485e8c7849733eee2" title="Create the file/plugin/preview/pattern browser panels." alt="" coords="5,1373,217,1418"/>
+<area shape="poly" id="edge34_Node000029_Node000030" title=" " alt="" coords="265,1397,219,1398,216,1393,269,1394"/>
+<area shape="poly" id="edge37_Node000032_Node000015" title=" " alt="" coords="549,496,480,497,477,492,553,493"/>
+<area shape="poly" id="edge40_Node000034_Node000033" title=" " alt="" coords="549,1574,472,1567,471,1562,554,1572"/>
 </map>

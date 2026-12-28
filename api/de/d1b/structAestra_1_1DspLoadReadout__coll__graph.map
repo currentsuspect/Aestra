@@ -1,7 +1,7 @@
 <map id="Aestra::DspLoadReadout" name="Aestra::DspLoadReadout">
-<area shape="rect" id="Node000001" title=" " alt="" coords="8,195,189,223"/>
+<area shape="rect" id="Node000001" title=" " alt="" coords="8,218,189,245"/>
 <area shape="rect" id="Node000002" title=" " alt="" coords="5,5,56,33"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="23,51,21,76,19,107,23,140,35,170,46,183,62,194,57,196,43,187,30,173,18,141,14,108,16,75,23,45"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="23,51,20,80,17,117,21,156,35,192,46,205,62,216,57,218,43,209,30,195,16,158,12,117,14,79,23,45"/>
 <area shape="rect" id="Node000003" title=" " alt="" coords="135,5,200,33"/>
-<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="169,47,163,108,155,141,141,173,119,197,116,193,136,170,149,139,158,107,166,51"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="170,47,166,118,156,157,141,195,119,219,116,215,136,192,151,156,160,117,167,51"/>
 </map>

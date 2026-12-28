@@ -1,0 +1,18 @@
+<map id="Aestra::Audio::ArsenalPanel::onDropAnother" name="Aestra::Audio::ArsenalPanel::onDropAnother">
+<area shape="rect" id="Node000001" title="Over no row: every further sound gets a row of its own, never the place of the one before it." alt="" coords="5,144,206,189"/>
+<area shape="rect" id="Node000002" href="$d8/dc3/classAestra_1_1Audio_1_1ArsenalPanel.html#a96d188406be91124f4c413783ae273d7" title="Commit a drop operation onto the Arsenal panel." alt="" coords="254,144,454,189"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="205,164,241,165,236,167,207,169"/>
+<area shape="rect" id="Node000003" href="$d8/dc3/classAestra_1_1Audio_1_1ArsenalPanel.html#afcb4b10be1a700b9e7c2998f9d7c541f" title="Rebuild the UI rows from the current UnitManager state." alt="" coords="502,144,702,189"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="454,164,489,166,484,167,455,169"/>
+<area shape="poly" id="edge6_Node000003_Node000003" title=" " alt="" coords="555,142,553,134,562,125,578,119,602,117,629,120,647,129,641,129,628,125,602,123,579,125,564,129,559,135,560,145"/>
+<area shape="rect" id="Node000004" href="$d2/d29/classAestra_1_1Audio_1_1PluginManager.html#a2b16ad3e0f43d5b9a12690af12156878" title="Get the singleton instance." alt="" coords="750,5,964,50"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="629,141,683,100,749,60,761,57,766,55,752,65,686,105,632,146"/>
+<area shape="rect" id="Node000005" href="$d2/d29/classAestra_1_1Audio_1_1PluginManager.html#af65cee7dc449bfd7a2b017cc80f057ea" title="Get plugins by type." alt="" coords="750,75,964,119"/>
+<area shape="poly" id="edge4_Node000003_Node000005" title=" " alt="" coords="686,141,755,125,760,123,688,146"/>
+<area shape="rect" id="Node000006" href="$d8/dc3/classAestra_1_1Audio_1_1ArsenalPanel.html#adaa65612f95a6457b66df0e961ae8833" title="Opens the type list under &quot;+ Add a sound&quot; (the only instrument/plugin choice the Arsenal offers)." alt="" coords="757,144,957,189"/>
+<area shape="poly" id="edge5_Node000003_Node000006" title=" " alt="" coords="703,164,744,166,739,167,703,169"/>
+<area shape="rect" id="Node000007" href="$d8/dc3/classAestra_1_1Audio_1_1ArsenalPanel.html#adeb1609a296597c46ac498882afcf457" title="Register the panel and current rows for lifecycle&#45;scoped drag/drop." alt="" coords="757,213,957,258"/>
+<area shape="poly" id="edge7_Node000003_Node000007" title=" " alt="" coords="687,187,761,209,755,209,687,192"/>
+<area shape="rect" id="Node000008" href="$d8/dc3/classAestra_1_1Audio_1_1ArsenalPanel.html#ad164b5928ab64d33251225dd2e90c4c0" title="Unregister the panel and current rows from drag/drop." alt="" coords="757,283,957,327"/>
+<area shape="poly" id="edge8_Node000003_Node000008" title=" " alt="" coords="631,187,686,228,752,268,766,277,761,276,749,273,683,232,630,192"/>
+</map>

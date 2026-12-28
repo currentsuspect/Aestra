@@ -1,0 +1,7 @@
+<map id="Aestra::Audio::PlaylistModel::addClip" name="Aestra::Audio::PlaylistModel::addClip">
+<area shape="rect" id="Node000001" title="Add a clip to a lane." alt="" coords="5,5,210,50"/>
+<area shape="rect" id="Node000002" href="$d7/d56/structAestra_1_1Audio_1_1ClipEdits.html#a11adbc682b20b39cdbbdba80ac21e840" title="Combined varispeed factor (Speed x 2^(Pitch/12)), clamped to the render envelope." alt="" coords="258,5,431,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="210,25,245,27,239,28,210,30"/>
+<area shape="rect" id="Node000003" href="$d7/d56/structAestra_1_1Audio_1_1ClipEdits.html#a24b925c8bf78419e301a202f6dbd4dc6" title="Speed with the song&#45;tempo stretch in it, without Pitch: what the clip editor&#39;s Speed was before clips..." alt="" coords="479,5,652,50"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="431,25,466,28,461,28,432,30"/>
+</map>

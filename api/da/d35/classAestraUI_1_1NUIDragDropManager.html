@@ -103,6 +103,8 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:ad47924746402485c111cf7e33b04b727" id="r_ad47924746402485c111cf7e33b04b727"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ad47924746402485c111cf7e33b04b727">beginDrag</a> (const <a class="el" href="../../d5/de7/structAestraUI_1_1DragData.html">DragData</a> &amp;data, const <a class="el" href="../../d5/d6f/structNUIPoint.html">NUIPoint</a> &amp;startPosition, <a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html">NUIComponent</a> *source)</td></tr>
 <tr class="memitem:a35f0fbdc78e88d2bb0183e2ae20849e3" id="r_a35f0fbdc78e88d2bb0183e2ae20849e3"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a35f0fbdc78e88d2bb0183e2ae20849e3">updateDrag</a> (const <a class="el" href="../../d5/d6f/structNUIPoint.html">NUIPoint</a> &amp;position)</td></tr>
 <tr class="memitem:af7daea490952dc3ea852f4ca01c4b056" id="r_af7daea490952dc3ea852f4ca01c4b056"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#af7daea490952dc3ea852f4ca01c4b056">endDrag</a> (const <a class="el" href="../../d5/d6f/structNUIPoint.html">NUIPoint</a> &amp;position)</td></tr>
+<tr class="memitem:ad6d1d8e3c2d4f2e71e9ea6214cdc9413" id="r_ad6d1d8e3c2d4f2e71e9ea6214cdc9413"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ad6d1d8e3c2d4f2e71e9ea6214cdc9413">dropFiles</a> (const std::vector&lt; <a class="el" href="../../d5/de7/structAestraUI_1_1DragData.html">DragData</a> &gt; &amp;files, const <a class="el" href="../../d5/d6f/structNUIPoint.html">NUIPoint</a> &amp;position, std::string *refusal=nullptr)</td></tr>
+<tr class="memdesc:ad6d1d8e3c2d4f2e71e9ea6214cdc9413"><td class="mdescLeft">&#160;</td><td class="mdescRight">Files let go over the window by another program: no drag to follow, only where they landed.  <br /></td></tr>
 <tr class="memitem:a00ef2cacbfb8a3ff19b698b039ebdd56" id="r_a00ef2cacbfb8a3ff19b698b039ebdd56"><td class="memItemLeft" align="right" valign="top">std::string&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a00ef2cacbfb8a3ff19b698b039ebdd56">describeDropPoint</a> (const <a class="el" href="../../d5/d6f/structNUIPoint.html">NUIPoint</a> &amp;position)</td></tr>
 <tr class="memitem:a5f4a9d0803f23ce86531b9f154a5e4d7" id="r_a5f4a9d0803f23ce86531b9f154a5e4d7"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a5f4a9d0803f23ce86531b9f154a5e4d7">cancelDrag</a> ()</td></tr>
 <tr class="memitem:a570ea4103cee8af6fcf0d5555ecd9076" id="r_a570ea4103cee8af6fcf0d5555ecd9076"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a570ea4103cee8af6fcf0d5555ecd9076">isDragging</a> () const</td></tr>
@@ -112,7 +114,11 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:a79bcd6842a5eff1a9be83947cfcae9b1" id="r_a79bcd6842a5eff1a9be83947cfcae9b1"><td class="memItemLeft" align="right" valign="top">DropFeedback&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a79bcd6842a5eff1a9be83947cfcae9b1">getCurrentFeedback</a> () const</td></tr>
 <tr class="memitem:a2b80b38e522a33116011efb7359213ee" id="r_a2b80b38e522a33116011efb7359213ee"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a2b80b38e522a33116011efb7359213ee">registerDropTarget</a> (std::weak_ptr&lt; <a class="el" href="../../d3/d88/classAestraUI_1_1IDropTarget.html">IDropTarget</a> &gt; target)</td></tr>
 <tr class="memitem:a64581e9e7434ccb12797e936441f97d1" id="r_a64581e9e7434ccb12797e936441f97d1"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a64581e9e7434ccb12797e936441f97d1">unregisterDropTarget</a> (<a class="el" href="../../d3/d88/classAestraUI_1_1IDropTarget.html">IDropTarget</a> *target)</td></tr>
-<tr class="memitem:a391524093b3ae091416f0dfd36562178" id="r_a391524093b3ae091416f0dfd36562178"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a391524093b3ae091416f0dfd36562178">renderDragGhost</a> (<a class="el" href="../../db/d50/classNUIRenderer.html">NUIRenderer</a> &amp;renderer)</td></tr>
+<tr class="memitem:a1c1b67107d7b4fa884bcecc22896ef91" id="r_a1c1b67107d7b4fa884bcecc22896ef91"><td class="memItemLeft" align="right" valign="top"><a class="el" href="../../d5/d6f/structNUIPoint.html">NUIPoint</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a1c1b67107d7b4fa884bcecc22896ef91">getDragStartPosition</a> () const</td></tr>
+<tr class="memitem:a51e3d73f04c4777464f73f0c6157f179" id="r_a51e3d73f04c4777464f73f0c6157f179"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a51e3d73f04c4777464f73f0c6157f179">targetShowsLanding</a> () const</td></tr>
+<tr class="memdesc:a51e3d73f04c4777464f73f0c6157f179"><td class="mdescLeft">&#160;</td><td class="mdescRight">The target under the pointer takes this drop and is drawing it where it will land.  <br /></td></tr>
+<tr class="memitem:a4687b92f183b2ecc7390a9e3218dca9e" id="r_a4687b92f183b2ecc7390a9e3218dca9e"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a4687b92f183b2ecc7390a9e3218dca9e">lastDropAccepted</a> () const</td></tr>
+<tr class="memdesc:a4687b92f183b2ecc7390a9e3218dca9e"><td class="mdescLeft">&#160;</td><td class="mdescRight">How the last drag ended: taken by a target, or not (refused, released over nothing, cancelled).  <br /></td></tr>
 <tr class="memitem:a4756ac0e41f5d84e5ed1fda4ba15e390" id="r_a4756ac0e41f5d84e5ed1fda4ba15e390"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a4756ac0e41f5d84e5ed1fda4ba15e390">setOnDragStart</a> (std::function&lt; void(const <a class="el" href="../../d5/de7/structAestraUI_1_1DragData.html">DragData</a> &amp;)&gt; callback)</td></tr>
 <tr class="memitem:aebbf6d99120f1429040eecbbdb888e33" id="r_aebbf6d99120f1429040eecbbdb888e33"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aebbf6d99120f1429040eecbbdb888e33">setOnDragEnd</a> (std::function&lt; void(const <a class="el" href="../../d5/de7/structAestraUI_1_1DragData.html">DragData</a> &amp;, const <a class="el" href="../../da/d8b/structAestraUI_1_1DropResult.html">DropResult</a> &amp;)&gt; callback)</td></tr>
 <tr class="memitem:a1a4a7fb2de448425575ec756ca8caeb1" id="r_a1a4a7fb2de448425575ec756ca8caeb1"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a1a4a7fb2de448425575ec756ca8caeb1">setDragThreshold</a> (float threshold)</td></tr>
@@ -127,7 +133,7 @@ Static Public Member Functions</h2></td></tr>
 <div class="textblock"><p>Global drag-and-drop manager (singleton). </p>
 <p>Coordinates drag operations between components. Handles visual feedback and drop target detection. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/dd6/NUIDragDrop_8h_source.html#l00111">111</a> of file <a class="el" href="../../d0/dd6/NUIDragDrop_8h_source.html">NUIDragDrop.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/dd6/NUIDragDrop_8h_source.html#l00123">123</a> of file <a class="el" href="../../d0/dd6/NUIDragDrop_8h_source.html">NUIDragDrop.h</a>.</p>
 </div><a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">Member Function Documentation</h2>
 <a id="ad47924746402485c111cf7e33b04b727" name="ad47924746402485c111cf7e33b04b727"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#ad47924746402485c111cf7e33b04b727">&#9670;&#160;</a></span>beginDrag()</h2>
@@ -153,7 +159,7 @@ Static Public Member Functions</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d5c/NUIDragDrop_8cpp_source.html#l00057">57</a> of file <a class="el" href="../../dc/d5c/NUIDragDrop_8cpp_source.html">NUIDragDrop.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d5c/NUIDragDrop_8cpp_source.html#l00056">56</a> of file <a class="el" href="../../dc/d5c/NUIDragDrop_8cpp_source.html">NUIDragDrop.cpp</a>.</p>
 
 </div>
 </div>
@@ -172,7 +178,7 @@ Static Public Member Functions</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d5c/NUIDragDrop_8cpp_source.html#l00144">144</a> of file <a class="el" href="../../dc/d5c/NUIDragDrop_8cpp_source.html">NUIDragDrop.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d5c/NUIDragDrop_8cpp_source.html#l00180">180</a> of file <a class="el" href="../../dc/d5c/NUIDragDrop_8cpp_source.html">NUIDragDrop.cpp</a>.</p>
 
 </div>
 </div>
@@ -191,7 +197,46 @@ Static Public Member Functions</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d5c/NUIDragDrop_8cpp_source.html#l00302">302</a> of file <a class="el" href="../../dc/d5c/NUIDragDrop_8cpp_source.html">NUIDragDrop.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d5c/NUIDragDrop_8cpp_source.html#l00339">339</a> of file <a class="el" href="../../dc/d5c/NUIDragDrop_8cpp_source.html">NUIDragDrop.cpp</a>.</p>
+
+</div>
+</div>
+<a id="ad6d1d8e3c2d4f2e71e9ea6214cdc9413" name="ad6d1d8e3c2d4f2e71e9ea6214cdc9413"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ad6d1d8e3c2d4f2e71e9ea6214cdc9413">&#9670;&#160;</a></span>dropFiles()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">int AestraUI::NUIDragDropManager::dropFiles </td>
+          <td>(</td>
+          <td class="paramtype">const std::vector&lt; <a class="el" href="../../d5/de7/structAestraUI_1_1DragData.html">DragData</a> &gt; &amp;</td>          <td class="paramname"><span class="paramname"><em>files</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const <a class="el" href="../../d5/d6f/structNUIPoint.html">NUIPoint</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>position</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">std::string *</td>          <td class="paramname"><span class="paramname"><em>refusal</em></span><span class="paramdefsep"> = </span><span class="paramdefval">nullptr</span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Files let go over the window by another program: no drag to follow, only where they landed. </p>
+<p>Returns how many were taken; <code class="param">refusal</code> gets the reason of the last one that was not. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../dc/d5c/NUIDragDrop_8cpp_source.html#l00144">144</a> of file <a class="el" href="../../dc/d5c/NUIDragDrop_8cpp_source.html">NUIDragDrop.cpp</a>.</p>
+
+<p class="reference">References <a class="el" href="../../d0/dd6/NUIDragDrop_8h_source.html#l00110">AestraUI::IDropTarget::onDropAnother()</a>.</p>
+<div id="dynsection-0" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-0-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-0-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../da/d35/classAestraUI_1_1NUIDragDropManager_ad6d1d8e3c2d4f2e71e9ea6214cdc9413_cgraph.svg" width="448" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
 
 </div>
 </div>
@@ -210,7 +255,7 @@ Static Public Member Functions</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d5c/NUIDragDrop_8cpp_source.html#l00100">100</a> of file <a class="el" href="../../dc/d5c/NUIDragDrop_8cpp_source.html">NUIDragDrop.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d5c/NUIDragDrop_8cpp_source.html#l00099">99</a> of file <a class="el" href="../../dc/d5c/NUIDragDrop_8cpp_source.html">NUIDragDrop.cpp</a>.</p>
 
 </div>
 </div>
@@ -237,7 +282,7 @@ Static Public Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d0/dd6/NUIDragDrop_8h_source.html#l00131">131</a> of file <a class="el" href="../../d0/dd6/NUIDragDrop_8h_source.html">NUIDragDrop.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/dd6/NUIDragDrop_8h_source.html#l00147">147</a> of file <a class="el" href="../../d0/dd6/NUIDragDrop_8h_source.html">NUIDragDrop.h</a>.</p>
 
 </div>
 </div>
@@ -264,7 +309,7 @@ Static Public Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d0/dd6/NUIDragDrop_8h_source.html#l00128">128</a> of file <a class="el" href="../../d0/dd6/NUIDragDrop_8h_source.html">NUIDragDrop.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/dd6/NUIDragDrop_8h_source.html#l00144">144</a> of file <a class="el" href="../../d0/dd6/NUIDragDrop_8h_source.html">NUIDragDrop.h</a>.</p>
 
 </div>
 </div>
@@ -291,7 +336,7 @@ Static Public Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d0/dd6/NUIDragDrop_8h_source.html#l00130">130</a> of file <a class="el" href="../../d0/dd6/NUIDragDrop_8h_source.html">NUIDragDrop.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/dd6/NUIDragDrop_8h_source.html#l00146">146</a> of file <a class="el" href="../../d0/dd6/NUIDragDrop_8h_source.html">NUIDragDrop.h</a>.</p>
 
 </div>
 </div>
@@ -318,7 +363,34 @@ Static Public Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d0/dd6/NUIDragDrop_8h_source.html#l00129">129</a> of file <a class="el" href="../../d0/dd6/NUIDragDrop_8h_source.html">NUIDragDrop.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/dd6/NUIDragDrop_8h_source.html#l00145">145</a> of file <a class="el" href="../../d0/dd6/NUIDragDrop_8h_source.html">NUIDragDrop.h</a>.</p>
+
+</div>
+</div>
+<a id="a1c1b67107d7b4fa884bcecc22896ef91" name="a1c1b67107d7b4fa884bcecc22896ef91"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a1c1b67107d7b4fa884bcecc22896ef91">&#9670;&#160;</a></span>getDragStartPosition()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="../../d5/d6f/structNUIPoint.html">NUIPoint</a> AestraUI::NUIDragDropManager::getDragStartPosition </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="../../d0/dd6/NUIDragDrop_8h_source.html#l00154">154</a> of file <a class="el" href="../../d0/dd6/NUIDragDrop_8h_source.html">NUIDragDrop.h</a>.</p>
 
 </div>
 </div>
@@ -345,7 +417,7 @@ Static Public Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d0/dd6/NUIDragDrop_8h_source.html#l00146">146</a> of file <a class="el" href="../../d0/dd6/NUIDragDrop_8h_source.html">NUIDragDrop.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/dd6/NUIDragDrop_8h_source.html#l00166">166</a> of file <a class="el" href="../../d0/dd6/NUIDragDrop_8h_source.html">NUIDragDrop.h</a>.</p>
 
 </div>
 </div>
@@ -372,7 +444,7 @@ Static Public Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d5c/NUIDragDrop_8cpp_source.html#l00050">50</a> of file <a class="el" href="../../dc/d5c/NUIDragDrop_8cpp_source.html">NUIDragDrop.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d5c/NUIDragDrop_8cpp_source.html#l00049">49</a> of file <a class="el" href="../../dc/d5c/NUIDragDrop_8cpp_source.html">NUIDragDrop.cpp</a>.</p>
 
 </div>
 </div>
@@ -399,7 +471,7 @@ Static Public Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d0/dd6/NUIDragDrop_8h_source.html#l00149">149</a> of file <a class="el" href="../../d0/dd6/NUIDragDrop_8h_source.html">NUIDragDrop.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/dd6/NUIDragDrop_8h_source.html#l00169">169</a> of file <a class="el" href="../../d0/dd6/NUIDragDrop_8h_source.html">NUIDragDrop.h</a>.</p>
 
 </div>
 </div>
@@ -426,7 +498,36 @@ Static Public Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d0/dd6/NUIDragDrop_8h_source.html#l00127">127</a> of file <a class="el" href="../../d0/dd6/NUIDragDrop_8h_source.html">NUIDragDrop.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/dd6/NUIDragDrop_8h_source.html#l00143">143</a> of file <a class="el" href="../../d0/dd6/NUIDragDrop_8h_source.html">NUIDragDrop.h</a>.</p>
+
+</div>
+</div>
+<a id="a4687b92f183b2ecc7390a9e3218dca9e" name="a4687b92f183b2ecc7390a9e3218dca9e"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a4687b92f183b2ecc7390a9e3218dca9e">&#9670;&#160;</a></span>lastDropAccepted()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool AestraUI::NUIDragDropManager::lastDropAccepted </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>How the last drag ended: taken by a target, or not (refused, released over nothing, cancelled). </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d0/dd6/NUIDragDrop_8h_source.html#l00158">158</a> of file <a class="el" href="../../d0/dd6/NUIDragDrop_8h_source.html">NUIDragDrop.h</a>.</p>
 
 </div>
 </div>
@@ -445,26 +546,7 @@ Static Public Member Functions</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d5c/NUIDragDrop_8cpp_source.html#l00171">171</a> of file <a class="el" href="../../dc/d5c/NUIDragDrop_8cpp_source.html">NUIDragDrop.cpp</a>.</p>
-
-</div>
-</div>
-<a id="a391524093b3ae091416f0dfd36562178" name="a391524093b3ae091416f0dfd36562178"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a391524093b3ae091416f0dfd36562178">&#9670;&#160;</a></span>renderDragGhost()</h2>
-
-<div class="memitem">
-<div class="memproto">
-      <table class="memname">
-        <tr>
-          <td class="memname">void AestraUI::NUIDragDropManager::renderDragGhost </td>
-          <td>(</td>
-          <td class="paramtype"><a class="el" href="../../db/d50/classNUIRenderer.html">NUIRenderer</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>renderer</em></span></td><td>)</td>
-          <td></td>
-        </tr>
-      </table>
-</div><div class="memdoc">
-
-<p class="definition">Definition at line <a class="el" href="../../dc/d5c/NUIDragDrop_8cpp_source.html#l00361">361</a> of file <a class="el" href="../../dc/d5c/NUIDragDrop_8cpp_source.html">NUIDragDrop.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d5c/NUIDragDrop_8cpp_source.html#l00208">208</a> of file <a class="el" href="../../dc/d5c/NUIDragDrop_8cpp_source.html">NUIDragDrop.cpp</a>.</p>
 
 </div>
 </div>
@@ -491,7 +573,7 @@ Static Public Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d0/dd6/NUIDragDrop_8h_source.html#l00145">145</a> of file <a class="el" href="../../d0/dd6/NUIDragDrop_8h_source.html">NUIDragDrop.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/dd6/NUIDragDrop_8h_source.html#l00165">165</a> of file <a class="el" href="../../d0/dd6/NUIDragDrop_8h_source.html">NUIDragDrop.h</a>.</p>
 
 </div>
 </div>
@@ -518,7 +600,7 @@ Static Public Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d0/dd6/NUIDragDrop_8h_source.html#l00142">142</a> of file <a class="el" href="../../d0/dd6/NUIDragDrop_8h_source.html">NUIDragDrop.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/dd6/NUIDragDrop_8h_source.html#l00162">162</a> of file <a class="el" href="../../d0/dd6/NUIDragDrop_8h_source.html">NUIDragDrop.h</a>.</p>
 
 </div>
 </div>
@@ -545,7 +627,28 @@ Static Public Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d0/dd6/NUIDragDrop_8h_source.html#l00141">141</a> of file <a class="el" href="../../d0/dd6/NUIDragDrop_8h_source.html">NUIDragDrop.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/dd6/NUIDragDrop_8h_source.html#l00161">161</a> of file <a class="el" href="../../d0/dd6/NUIDragDrop_8h_source.html">NUIDragDrop.h</a>.</p>
+
+</div>
+</div>
+<a id="a51e3d73f04c4777464f73f0c6157f179" name="a51e3d73f04c4777464f73f0c6157f179"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a51e3d73f04c4777464f73f0c6157f179">&#9670;&#160;</a></span>targetShowsLanding()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool AestraUI::NUIDragDropManager::targetShowsLanding </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>The target under the pointer takes this drop and is drawing it where it will land. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../dc/d5c/NUIDragDrop_8cpp_source.html#l00398">398</a> of file <a class="el" href="../../dc/d5c/NUIDragDrop_8cpp_source.html">NUIDragDrop.cpp</a>.</p>
 
 </div>
 </div>
@@ -564,7 +667,7 @@ Static Public Member Functions</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d5c/NUIDragDrop_8cpp_source.html#l00190">190</a> of file <a class="el" href="../../dc/d5c/NUIDragDrop_8cpp_source.html">NUIDragDrop.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d5c/NUIDragDrop_8cpp_source.html#l00227">227</a> of file <a class="el" href="../../dc/d5c/NUIDragDrop_8cpp_source.html">NUIDragDrop.cpp</a>.</p>
 
 </div>
 </div>
@@ -583,7 +686,7 @@ Static Public Member Functions</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d5c/NUIDragDrop_8cpp_source.html#l00075">75</a> of file <a class="el" href="../../dc/d5c/NUIDragDrop_8cpp_source.html">NUIDragDrop.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d5c/NUIDragDrop_8cpp_source.html#l00074">74</a> of file <a class="el" href="../../dc/d5c/NUIDragDrop_8cpp_source.html">NUIDragDrop.cpp</a>.</p>
 
 </div>
 </div>

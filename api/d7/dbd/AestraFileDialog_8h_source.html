@@ -129,49 +129,59 @@ $(function(){initNavTree('d7/dbd/AestraFileDialog_8h_source.html','../../',''); 
 <div class="line"><a id="l00061" name="l00061"></a><span class="lineno">   61</span><span class="keyword">public</span>:</div>
 <div class="foldopen" id="foldopen00063" data-start="{" data-end="}">
 <div class="line"><a id="l00063" name="l00063"></a><span class="lineno"><a class="line" href="../../d5/d04/classAestra_1_1PendingFileDialog.html#a2b323f51430d511d269b3e1b9ad2da82">   63</a></span>    <span class="keywordtype">bool</span> <a class="code hl_function" href="../../d5/d04/classAestra_1_1PendingFileDialog.html#a2b323f51430d511d269b3e1b9ad2da82">start</a>(<a class="code hl_typedef" href="../../d8/d94/namespaceAestra.html#a5210b1b9b55a94018221ffec3483d040">FileDialogCall</a> call) {</div>
-<div class="line"><a id="l00064" name="l00064"></a><span class="lineno">   64</span>        <span class="keywordflow">if</span> (isPending()) <span class="keywordflow">return</span> <span class="keyword">false</span>;</div>
-<div class="line"><a id="l00065" name="l00065"></a><span class="lineno">   65</span>        <span class="keyword">auto</span> state = std::make_shared&lt;State&gt;();</div>
-<div class="line"><a id="l00066" name="l00066"></a><span class="lineno">   66</span>        <span class="keyword">const</span> <span class="keywordtype">bool</span> started = <a class="code hl_function" href="../../d8/d94/namespaceAestra.html#a659abf876dabfde58c9ec4c79e81ea4d">runFileDialogDetached</a>(std::move(call), [state](std::string result) {</div>
-<div class="line"><a id="l00067" name="l00067"></a><span class="lineno">   67</span>            std::lock_guard&lt;std::mutex&gt; lock(state-&gt;mutex);</div>
-<div class="line"><a id="l00068" name="l00068"></a><span class="lineno">   68</span>            state-&gt;result = std::move(result);</div>
-<div class="line"><a id="l00069" name="l00069"></a><span class="lineno">   69</span>            state-&gt;done = <span class="keyword">true</span>;</div>
-<div class="line"><a id="l00070" name="l00070"></a><span class="lineno">   70</span>        });</div>
-<div class="line"><a id="l00071" name="l00071"></a><span class="lineno">   71</span>        <span class="keywordflow">if</span> (started) m_state = std::move(state);</div>
-<div class="line"><a id="l00072" name="l00072"></a><span class="lineno">   72</span>        <span class="keywordflow">return</span> started;</div>
-<div class="line"><a id="l00073" name="l00073"></a><span class="lineno">   73</span>    }</div>
+<div class="line"><a id="l00064" name="l00064"></a><span class="lineno">   64</span>        <span class="keywordflow">return</span> <a class="code hl_function" href="../../d5/d04/classAestra_1_1PendingFileDialog.html#ad5dd5103e6ba2e88f1065b4e930c7159">startWith</a>([&amp;call](std::function&lt;<span class="keywordtype">void</span>(std::string)&gt; deliver) {</div>
+<div class="line"><a id="l00065" name="l00065"></a><span class="lineno">   65</span>            <span class="keywordflow">return</span> <a class="code hl_function" href="../../d8/d94/namespaceAestra.html#a659abf876dabfde58c9ec4c79e81ea4d">runFileDialogDetached</a>(std::move(call), std::move(deliver));</div>
+<div class="line"><a id="l00066" name="l00066"></a><span class="lineno">   66</span>        });</div>
+<div class="line"><a id="l00067" name="l00067"></a><span class="lineno">   67</span>    }</div>
 </div>
-<div class="line"><a id="l00074" name="l00074"></a><span class="lineno">   74</span> </div>
-<div class="line"><a id="l00075" name="l00075"></a><span class="lineno">   75</span>    <span class="keywordtype">bool</span> isPending()<span class="keyword"> const </span>{ <span class="keywordflow">return</span> m_state != <span class="keyword">nullptr</span>; }</div>
-<div class="line"><a id="l00076" name="l00076"></a><span class="lineno">   76</span></div>
-<div class="foldopen" id="foldopen00079" data-start="{" data-end="}">
-<div class="line"><a id="l00079" name="l00079"></a><span class="lineno"><a class="line" href="../../d5/d04/classAestra_1_1PendingFileDialog.html#adcce127c6ed4d2f7eec64464252403be">   79</a></span>    std::optional&lt;std::string&gt; <a class="code hl_function" href="../../d5/d04/classAestra_1_1PendingFileDialog.html#adcce127c6ed4d2f7eec64464252403be">takeResult</a>() {</div>
-<div class="line"><a id="l00080" name="l00080"></a><span class="lineno">   80</span>        <span class="keywordflow">if</span> (!m_state) <span class="keywordflow">return</span> std::nullopt;</div>
-<div class="line"><a id="l00081" name="l00081"></a><span class="lineno">   81</span>        std::string result;</div>
-<div class="line"><a id="l00082" name="l00082"></a><span class="lineno">   82</span>        {</div>
-<div class="line"><a id="l00083" name="l00083"></a><span class="lineno">   83</span>            std::lock_guard&lt;std::mutex&gt; lock(m_state-&gt;mutex);</div>
-<div class="line"><a id="l00084" name="l00084"></a><span class="lineno">   84</span>            <span class="keywordflow">if</span> (!m_state-&gt;done) <span class="keywordflow">return</span> std::nullopt;</div>
-<div class="line"><a id="l00085" name="l00085"></a><span class="lineno">   85</span>            result = std::move(m_state-&gt;result);</div>
-<div class="line"><a id="l00086" name="l00086"></a><span class="lineno">   86</span>        }</div>
-<div class="line"><a id="l00087" name="l00087"></a><span class="lineno">   87</span>        m_state.reset();</div>
-<div class="line"><a id="l00088" name="l00088"></a><span class="lineno">   88</span>        <span class="keywordflow">return</span> result;</div>
-<div class="line"><a id="l00089" name="l00089"></a><span class="lineno">   89</span>    }</div>
+<div class="line"><a id="l00068" name="l00068"></a><span class="lineno">   68</span></div>
+<div class="foldopen" id="foldopen00072" data-start="{" data-end="}">
+<div class="line"><a id="l00072" name="l00072"></a><span class="lineno"><a class="line" href="../../d5/d04/classAestra_1_1PendingFileDialog.html#ad5dd5103e6ba2e88f1065b4e930c7159">   72</a></span>    <span class="keywordtype">bool</span> <a class="code hl_function" href="../../d5/d04/classAestra_1_1PendingFileDialog.html#ad5dd5103e6ba2e88f1065b4e930c7159">startWith</a>(<span class="keyword">const</span> std::function&lt;<span class="keywordtype">bool</span>(std::function&lt;<span class="keywordtype">void</span>(std::string)&gt;)&gt;&amp; launch) {</div>
+<div class="line"><a id="l00073" name="l00073"></a><span class="lineno">   73</span>        <span class="keywordflow">if</span> (isPending() || !launch) <span class="keywordflow">return</span> <span class="keyword">false</span>;</div>
+<div class="line"><a id="l00074" name="l00074"></a><span class="lineno">   74</span>        <span class="keyword">auto</span> state = std::make_shared&lt;State&gt;();</div>
+<div class="line"><a id="l00075" name="l00075"></a><span class="lineno">   75</span>        <span class="keyword">const</span> <span class="keywordtype">bool</span> started = launch([state](std::string result) {</div>
+<div class="line"><a id="l00076" name="l00076"></a><span class="lineno">   76</span>            std::lock_guard&lt;std::mutex&gt; lock(state-&gt;mutex);</div>
+<div class="line"><a id="l00077" name="l00077"></a><span class="lineno">   77</span>            <span class="keywordflow">if</span> (state-&gt;done) <span class="keywordflow">return</span>;</div>
+<div class="line"><a id="l00078" name="l00078"></a><span class="lineno">   78</span>            state-&gt;result = std::move(result);</div>
+<div class="line"><a id="l00079" name="l00079"></a><span class="lineno">   79</span>            state-&gt;done = <span class="keyword">true</span>;</div>
+<div class="line"><a id="l00080" name="l00080"></a><span class="lineno">   80</span>        });</div>
+<div class="line"><a id="l00081" name="l00081"></a><span class="lineno">   81</span>        <span class="keywordflow">if</span> (started) m_state = std::move(state);</div>
+<div class="line"><a id="l00082" name="l00082"></a><span class="lineno">   82</span>        <span class="keywordflow">return</span> started;</div>
+<div class="line"><a id="l00083" name="l00083"></a><span class="lineno">   83</span>    }</div>
 </div>
-<div class="line"><a id="l00090" name="l00090"></a><span class="lineno">   90</span> </div>
-<div class="line"><a id="l00091" name="l00091"></a><span class="lineno">   91</span><span class="keyword">private</span>:</div>
-<div class="line"><a id="l00092" name="l00092"></a><span class="lineno">   92</span>    <span class="keyword">struct </span>State {</div>
-<div class="line"><a id="l00093" name="l00093"></a><span class="lineno">   93</span>        std::mutex mutex;</div>
-<div class="line"><a id="l00094" name="l00094"></a><span class="lineno">   94</span>        <span class="keywordtype">bool</span> done = <span class="keyword">false</span>;</div>
-<div class="line"><a id="l00095" name="l00095"></a><span class="lineno">   95</span>        std::string result;</div>
-<div class="line"><a id="l00096" name="l00096"></a><span class="lineno">   96</span>    };</div>
-<div class="line"><a id="l00097" name="l00097"></a><span class="lineno">   97</span>    std::shared_ptr&lt;State&gt; m_state;</div>
-<div class="line"><a id="l00098" name="l00098"></a><span class="lineno">   98</span>};</div>
+<div class="line"><a id="l00084" name="l00084"></a><span class="lineno">   84</span> </div>
+<div class="line"><a id="l00085" name="l00085"></a><span class="lineno">   85</span>    <span class="keywordtype">bool</span> isPending()<span class="keyword"> const </span>{ <span class="keywordflow">return</span> m_state != <span class="keyword">nullptr</span>; }</div>
+<div class="line"><a id="l00086" name="l00086"></a><span class="lineno">   86</span></div>
+<div class="foldopen" id="foldopen00089" data-start="{" data-end="}">
+<div class="line"><a id="l00089" name="l00089"></a><span class="lineno"><a class="line" href="../../d5/d04/classAestra_1_1PendingFileDialog.html#adcce127c6ed4d2f7eec64464252403be">   89</a></span>    std::optional&lt;std::string&gt; <a class="code hl_function" href="../../d5/d04/classAestra_1_1PendingFileDialog.html#adcce127c6ed4d2f7eec64464252403be">takeResult</a>() {</div>
+<div class="line"><a id="l00090" name="l00090"></a><span class="lineno">   90</span>        <span class="keywordflow">if</span> (!m_state) <span class="keywordflow">return</span> std::nullopt;</div>
+<div class="line"><a id="l00091" name="l00091"></a><span class="lineno">   91</span>        std::string result;</div>
+<div class="line"><a id="l00092" name="l00092"></a><span class="lineno">   92</span>        {</div>
+<div class="line"><a id="l00093" name="l00093"></a><span class="lineno">   93</span>            std::lock_guard&lt;std::mutex&gt; lock(m_state-&gt;mutex);</div>
+<div class="line"><a id="l00094" name="l00094"></a><span class="lineno">   94</span>            <span class="keywordflow">if</span> (!m_state-&gt;done) <span class="keywordflow">return</span> std::nullopt;</div>
+<div class="line"><a id="l00095" name="l00095"></a><span class="lineno">   95</span>            result = std::move(m_state-&gt;result);</div>
+<div class="line"><a id="l00096" name="l00096"></a><span class="lineno">   96</span>        }</div>
+<div class="line"><a id="l00097" name="l00097"></a><span class="lineno">   97</span>        m_state.reset();</div>
+<div class="line"><a id="l00098" name="l00098"></a><span class="lineno">   98</span>        <span class="keywordflow">return</span> result;</div>
+<div class="line"><a id="l00099" name="l00099"></a><span class="lineno">   99</span>    }</div>
 </div>
-<div class="line"><a id="l00099" name="l00099"></a><span class="lineno">   99</span> </div>
-<div class="line"><a id="l00100" name="l00100"></a><span class="lineno">  100</span>} <span class="comment">// namespace Aestra</span></div>
-<div class="ttc" id="aclassAestra_1_1IPlatformUtils_html"><div class="ttname"><a href="../../d5/d9d/classAestra_1_1IPlatformUtils.html">Aestra::IPlatformUtils</a></div><div class="ttdef"><b>Definition</b> <a href="../../da/d7c/AestraPlatform_8h_source.html#l00367">AestraPlatform.h:367</a></div></div>
+<div class="line"><a id="l00100" name="l00100"></a><span class="lineno">  100</span> </div>
+<div class="line"><a id="l00101" name="l00101"></a><span class="lineno">  101</span><span class="keyword">private</span>:</div>
+<div class="line"><a id="l00102" name="l00102"></a><span class="lineno">  102</span>    <span class="keyword">struct </span>State {</div>
+<div class="line"><a id="l00103" name="l00103"></a><span class="lineno">  103</span>        std::mutex mutex;</div>
+<div class="line"><a id="l00104" name="l00104"></a><span class="lineno">  104</span>        <span class="keywordtype">bool</span> done = <span class="keyword">false</span>;</div>
+<div class="line"><a id="l00105" name="l00105"></a><span class="lineno">  105</span>        std::string result;</div>
+<div class="line"><a id="l00106" name="l00106"></a><span class="lineno">  106</span>    };</div>
+<div class="line"><a id="l00107" name="l00107"></a><span class="lineno">  107</span>    std::shared_ptr&lt;State&gt; m_state;</div>
+<div class="line"><a id="l00108" name="l00108"></a><span class="lineno">  108</span>};</div>
+</div>
+<div class="line"><a id="l00109" name="l00109"></a><span class="lineno">  109</span> </div>
+<div class="line"><a id="l00110" name="l00110"></a><span class="lineno">  110</span>} <span class="comment">// namespace Aestra</span></div>
+<div class="ttc" id="aclassAestra_1_1IPlatformUtils_html"><div class="ttname"><a href="../../d5/d9d/classAestra_1_1IPlatformUtils.html">Aestra::IPlatformUtils</a></div><div class="ttdef"><b>Definition</b> <a href="../../da/d7c/AestraPlatform_8h_source.html#l00393">AestraPlatform.h:393</a></div></div>
 <div class="ttc" id="aclassAestra_1_1PendingFileDialog_html"><div class="ttname"><a href="../../d5/d04/classAestra_1_1PendingFileDialog.html">Aestra::PendingFileDialog</a></div><div class="ttdoc">A picker owned by a UI component that polls it from onUpdate().</div><div class="ttdef"><b>Definition</b> <a href="#l00060">AestraFileDialog.h:60</a></div></div>
 <div class="ttc" id="aclassAestra_1_1PendingFileDialog_html_a2b323f51430d511d269b3e1b9ad2da82"><div class="ttname"><a href="../../d5/d04/classAestra_1_1PendingFileDialog.html#a2b323f51430d511d269b3e1b9ad2da82">Aestra::PendingFileDialog::start</a></div><div class="ttdeci">bool start(FileDialogCall call)</div><div class="ttdoc">False if a picker from this owner is already open, or no platform layer.</div><div class="ttdef"><b>Definition</b> <a href="#l00063">AestraFileDialog.h:63</a></div></div>
-<div class="ttc" id="aclassAestra_1_1PendingFileDialog_html_adcce127c6ed4d2f7eec64464252403be"><div class="ttname"><a href="../../d5/d04/classAestra_1_1PendingFileDialog.html#adcce127c6ed4d2f7eec64464252403be">Aestra::PendingFileDialog::takeResult</a></div><div class="ttdeci">std::optional&lt; std::string &gt; takeResult()</div><div class="ttdoc">On the UI thread: the picker&#39;s result once it has closed (exactly once), std::nullopt while it is sti...</div><div class="ttdef"><b>Definition</b> <a href="#l00079">AestraFileDialog.h:79</a></div></div>
+<div class="ttc" id="aclassAestra_1_1PendingFileDialog_html_ad5dd5103e6ba2e88f1065b4e930c7159"><div class="ttname"><a href="../../d5/d04/classAestra_1_1PendingFileDialog.html#ad5dd5103e6ba2e88f1065b4e930c7159">Aestra::PendingFileDialog::startWith</a></div><div class="ttdeci">bool startWith(const std::function&lt; bool(std::function&lt; void(std::string)&gt;)&gt; &amp;launch)</div><div class="ttdoc">Start a picker that answers through the deliver callback launch is given, on any thread,...</div><div class="ttdef"><b>Definition</b> <a href="#l00072">AestraFileDialog.h:72</a></div></div>
+<div class="ttc" id="aclassAestra_1_1PendingFileDialog_html_adcce127c6ed4d2f7eec64464252403be"><div class="ttname"><a href="../../d5/d04/classAestra_1_1PendingFileDialog.html#adcce127c6ed4d2f7eec64464252403be">Aestra::PendingFileDialog::takeResult</a></div><div class="ttdeci">std::optional&lt; std::string &gt; takeResult()</div><div class="ttdoc">On the UI thread: the picker&#39;s result once it has closed (exactly once), std::nullopt while it is sti...</div><div class="ttdef"><b>Definition</b> <a href="#l00089">AestraFileDialog.h:89</a></div></div>
 <div class="ttc" id="anamespaceAestra_html"><div class="ttname"><a href="../../d8/d94/namespaceAestra.html">Aestra</a></div><div class="ttdoc">Main application class.</div><div class="ttdef"><b>Definition</b> <a href="../../d7/d7b/AestraAssert_8h_source.html#l00009">AestraAssert.h:9</a></div></div>
 <div class="ttc" id="anamespaceAestra_html_a5210b1b9b55a94018221ffec3483d040"><div class="ttname"><a href="../../d8/d94/namespaceAestra.html#a5210b1b9b55a94018221ffec3483d040">Aestra::FileDialogCall</a></div><div class="ttdeci">std::function&lt; std::string(IPlatformUtils &amp;)&gt; FileDialogCall</div><div class="ttdoc">Run a native file/folder picker without blocking the UI thread.</div><div class="ttdef"><b>Definition</b> <a href="#l00036">AestraFileDialog.h:36</a></div></div>
 <div class="ttc" id="anamespaceAestra_html_a659abf876dabfde58c9ec4c79e81ea4d"><div class="ttname"><a href="../../d8/d94/namespaceAestra.html#a659abf876dabfde58c9ec4c79e81ea4d">Aestra::runFileDialogDetached</a></div><div class="ttdeci">bool runFileDialogDetached(FileDialogCall call, std::function&lt; void(std::string)&gt; deliver)</div><div class="ttdoc">Start call; deliver receives the result (empty = cancelled or no picker) on the worker thread.</div><div class="ttdef"><b>Definition</b> <a href="#l00041">AestraFileDialog.h:41</a></div></div>

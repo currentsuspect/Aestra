@@ -1,10 +1,24 @@
 <map id="Aestra::Audio::AutomationClipLayer::Geometry" name="Aestra::Audio::AutomationClipLayer::Geometry">
-<area shape="rect" id="Node000001" title=" " alt="" coords="109,316,301,360"/>
-<area shape="rect" id="Node000002" href="$da/d4e/structAestraUI_1_1NUIRect.html" title=" " alt="" coords="136,194,274,222"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="207,236,207,316,202,314,203,239"/>
-<area shape="rect" id="Node000003" title=" " alt="" coords="10,5,61,33"/>
-<area shape="poly" id="edge3_Node000001_Node000003" title=" " alt="" coords="25,50,17,88,9,139,11,192,18,218,29,241,48,265,71,285,127,314,122,316,68,289,44,269,24,244,13,219,6,193,4,138,12,87,26,45"/>
-<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="58,42,195,192,191,195,56,47"/>
-<area shape="rect" id="Node000004" title=" " alt="" coords="297,194,435,222"/>
-<area shape="poly" id="edge4_Node000001_Node000004" title=" " alt="" coords="342,231,266,294,235,318,232,313,263,290,337,233"/>
+<area shape="rect" id="Node000001" title=" " alt="" coords="162,410,355,454"/>
+<area shape="rect" id="Node000002" href="$da/d4e/structAestraUI_1_1NUIRect.html" title=" " alt="" coords="127,288,265,316"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="211,328,251,410,245,409,207,332"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="252,99,302,127"/>
+<area shape="poly" id="edge3_Node000001_Node000003" title=" " alt="" coords="235,126,184,144,123,173,92,191,64,213,40,239,20,268,11,287,8,303,11,318,20,335,48,366,84,389,123,405,164,419,159,420,121,410,81,394,45,370,15,338,6,320,3,302,6,285,15,266,35,236,61,209,89,187,120,168,182,139,239,122"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="238,137,226,152,210,188,201,226,198,289,193,287,196,225,205,186,222,150,241,133"/>
+<area shape="rect" id="Node000004" href="$db/d21/structAestra_1_1Audio_1_1AutomationRef.html" title="What an automation lane edits (SPEC&#45;033): the track&#39;s volume or pan, or one knob of one effect." alt="" coords="457,288,671,316"/>
+<area shape="poly" id="edge10_Node000004_Node000003" title=" " alt="" coords="312,133,334,149,357,174,373,197,389,219,414,241,462,267,514,287,508,288,460,272,411,245,385,222,368,200,353,178,330,153,312,138"/>
+<area shape="rect" id="Node000010" href="$d2/d25/structAestraUI_1_1NUIColor.html" title=" " alt="" coords="290,288,433,316"/>
+<area shape="poly" id="edge12_Node000010_Node000003" title=" " alt="" coords="283,140,298,190,318,242,334,266,351,288,346,287,329,269,314,244,292,191,282,145"/>
+<area shape="poly" id="edge4_Node000001_Node000004" title=" " alt="" coords="524,322,377,388,317,412,316,406,375,383,519,323"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="362,99,499,127"/>
+<area shape="poly" id="edge5_Node000004_Node000005" title=" " alt="" coords="445,138,475,188,511,241,553,288,547,287,507,245,470,191,444,144"/>
+<area shape="rect" id="Node000006" title=" " alt="" coords="523,99,597,127"/>
+<area shape="poly" id="edge6_Node000004_Node000006" title=" " alt="" coords="562,141,566,289,561,287,559,144"/>
+<area shape="rect" id="Node000007" title=" " alt="" coords="621,99,696,127"/>
+<area shape="poly" id="edge7_Node000004_Node000007" title=" " alt="" coords="656,140,644,192,621,244,602,269,581,290,578,285,598,266,616,242,639,190,652,144"/>
+<area shape="rect" id="Node000008" title=" " alt="" coords="719,99,806,127"/>
+<area shape="poly" id="edge8_Node000004_Node000008" title=" " alt="" coords="761,140,749,194,736,221,718,245,699,260,679,273,635,290,633,285,676,268,696,256,714,241,731,218,743,192,757,144"/>
+<area shape="rect" id="Node000009" title=" " alt="" coords="693,5,832,50"/>
+<area shape="poly" id="edge9_Node000008_Node000009" title=" " alt="" coords="764,63,765,100,760,97,761,68"/>
+<area shape="poly" id="edge11_Node000001_Node000010" title=" " alt="" coords="344,327,277,411,274,407,339,329"/>
 </map>

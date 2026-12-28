@@ -94,5 +94,24 @@
 </a>
 </g>
 </g>
+<!-- Node6 -->
+<g id="Node000006" class="node">
+<title>Node6</title>
+<g id="a_Node000006"><a xlink:href="../../d8/dc3/namespaceAestraUI_1_1TextSpacing.html#a4674d04c520598f46d2cb9fc4bee6a79" target="_top" xlink:title="Extra room after each letter, in pixels.">
+<polygon fill="white" stroke="#666666" points="474.38,-33.5 351.88,-33.5 351.88,0 474.38,0 474.38,-33.5"/>
+<text xml:space="preserve" text-anchor="start" x="359.88" y="-20" font-family="Helvetica,sans-Serif" font-size="10.00">AestraUI::TextSpacing</text>
+<text xml:space="preserve" text-anchor="middle" x="413.12" y="-7.25" font-family="Helvetica,sans-Serif" font-size="10.00">::tracking</text>
+</a>
+</g>
+</g>
+<!-- Node5&#45;&gt;Node6 -->
+<g id="edge5_Node000005_Node000006" class="edge">
+<title>Node5&#45;&gt;Node6</title>
+<g id="a_edge5_Node000005_Node000006"><a xlink:title=" ">
+<path fill="none" stroke="#63b8ff" d="M314.23,-16.75C322.84,-16.75 331.65,-16.75 340.3,-16.75"/>
+<polygon fill="#63b8ff" stroke="#63b8ff" points="340.03,-20.25 350.03,-16.75 340.03,-13.25 340.03,-20.25"/>
+</a>
+</g>
+</g>
 </g>
 </svg>

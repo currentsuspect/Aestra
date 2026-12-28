@@ -1,0 +1,12 @@
+<map id="Aestra::Audio::PluginPictureFeed::position" name="Aestra::Audio::PluginPictureFeed::position">
+<area shape="rect" id="Node000001" title="Frames captured since the plugin was made. The newest frame is position() &#45; 1." alt="" coords="444,65,645,110"/>
+<area shape="rect" id="Node000002" href="$de/dcc/classAestra_1_1Audio_1_1PluginPictureFeed.html#acbc5a43a902c463239658b0634e3adf5" title="Copies the count frames ending just before end. False when they are not (or no longer) held." alt="" coords="195,5,396,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="431,61,391,53,391,48,437,61"/>
+<area shape="rect" id="Node000003" href="$d8/d10/namespaceAestraUI_1_1EditorKit.html#acc3398bf640adc2cbe04669a438784c5" title="Mono sum of the newest count frames of one side of the plugin, delay frames back." alt="" coords="5,36,147,81"/>
+<area shape="poly" id="edge4_Node000001_Node000003" title=" " alt="" coords="427,83,147,65,147,60,430,78"/>
+<area shape="rect" id="Node000004" href="$d9/d91/classAestraUI_1_1EditorKit_1_1PictureClock.html#a2b08c14d7b34883c656e1b830f9da140" title="True when the plugin has run within the last moments." alt="" coords="214,149,377,194"/>
+<area shape="poly" id="edge5_Node000001_Node000004" title=" " alt="" coords="464,115,365,151,363,146,459,116"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="177,45,148,51,146,46,182,43"/>
+<area shape="poly" id="edge3_Node000003_Node000003" title=" " alt="" coords="110,22,98,17,76,15,56,17,43,21,38,27,39,35,34,35,33,26,40,17,54,11,76,9,100,12,115,20"/>
+<area shape="poly" id="edge6_Node000004_Node000004" title=" " alt="" coords="330,134,318,130,295,128,275,130,262,135,257,141,258,150,254,147,252,139,259,130,274,125,295,123,319,125,335,134"/>
+</map>

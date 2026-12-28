@@ -1,0 +1,9 @@
+<map id="AestraUI::VerbPicture::Room" name="AestraUI::VerbPicture::Room">
+<area shape="rect" id="Node000001" title=" " alt="" coords="100,195,260,240"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="5,5,56,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="28,46,29,77,32,109,41,141,58,170,77,187,102,201,97,202,74,191,53,173,36,143,27,110,24,77,27,51"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="155,5,204,33"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="182,47,182,196,177,195,178,50"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="229,5,397,33"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="310,46,294,109,278,143,258,173,229,197,226,193,254,170,274,140,289,107,307,50"/>
+</map>

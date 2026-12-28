@@ -106,6 +106,7 @@ Public Attributes</h2></td></tr>
 <tr class="memitem:ab24fb8809300328ebb7819fe8ddef881" id="r_ab24fb8809300328ebb7819fe8ddef881"><td class="memItemLeft" align="right" valign="top">size_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ab24fb8809300328ebb7819fe8ddef881">maxBackupFiles</a> {5}</td></tr>
 <tr class="memitem:a8600140aab49a99165006cbc72b5cd56" id="r_a8600140aab49a99165006cbc72b5cd56"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a8600140aab49a99165006cbc72b5cd56">enabled</a> {true}</td></tr>
 <tr class="memitem:a989c97fd732877fe8f1a96adf39ee28b" id="r_a989c97fd732877fe8f1a96adf39ee28b"><td class="memItemLeft" align="right" valign="top"><a class="el" href="../../da/d68/classAestra_1_1Audio_1_1AutosaveManager.html#ac9bbebccf9cff037c9fa44d8cbac2a7a">SerializerFunc</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a989c97fd732877fe8f1a96adf39ee28b">serializer</a></td></tr>
+<tr class="memitem:a1185e3ef4bd746ccfb1b37e0f400f22a" id="r_a1185e3ef4bd746ccfb1b37e0f400f22a"><td class="memItemLeft" align="right" valign="top"><a class="el" href="../../da/d68/classAestra_1_1Audio_1_1AutosaveManager.html#ac9bbebccf9cff037c9fa44d8cbac2a7a">SerializerFunc</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a1185e3ef4bd746ccfb1b37e0f400f22a">syncSerializer</a></td></tr>
 <tr class="memitem:ae2d47ac16059aff5d3c9ea2c3154dd93" id="r_ae2d47ac16059aff5d3c9ea2c3154dd93"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ae2d47ac16059aff5d3c9ea2c3154dd93">captureSnapshotOnCallingThread</a> {false}</td></tr>
 <tr class="memitem:af6d7a08b6e00db85f02154b5be34fe0e" id="r_af6d7a08b6e00db85f02154b5be34fe0e"><td class="memItemLeft" align="right" valign="top">std::string&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#af6d7a08b6e00db85f02154b5be34fe0e">autosavePathOverride</a></td></tr>
 <tr class="memitem:ae9673145a36853d22588d7c4fc9fe50c" id="r_ae9673145a36853d22588d7c4fc9fe50c"><td class="memItemLeft" align="right" valign="top">std::function&lt; void(const std::string &amp;autosavePath)&gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ae9673145a36853d22588d7c4fc9fe50c">onAutosaveCommitted</a></td></tr>
@@ -142,7 +143,7 @@ Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d7/dec/AutosaveManager_8h_source.html#l00079">79</a> of file <a class="el" href="../../d7/dec/AutosaveManager_8h_source.html">AutosaveManager.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d7/dec/AutosaveManager_8h_source.html#l00085">85</a> of file <a class="el" href="../../d7/dec/AutosaveManager_8h_source.html">AutosaveManager.h</a>.</p>
 
 </div>
 </div>
@@ -158,7 +159,7 @@ Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d7/dec/AutosaveManager_8h_source.html#l00073">73</a> of file <a class="el" href="../../d7/dec/AutosaveManager_8h_source.html">AutosaveManager.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d7/dec/AutosaveManager_8h_source.html#l00079">79</a> of file <a class="el" href="../../d7/dec/AutosaveManager_8h_source.html">AutosaveManager.h</a>.</p>
 
 </div>
 </div>
@@ -222,7 +223,7 @@ Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d7/dec/AutosaveManager_8h_source.html#l00082">82</a> of file <a class="el" href="../../d7/dec/AutosaveManager_8h_source.html">AutosaveManager.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d7/dec/AutosaveManager_8h_source.html#l00088">88</a> of file <a class="el" href="../../d7/dec/AutosaveManager_8h_source.html">AutosaveManager.h</a>.</p>
 
 </div>
 </div>
@@ -239,6 +240,22 @@ Public Attributes</h2></td></tr>
 </div><div class="memdoc">
 
 <p class="definition">Definition at line <a class="el" href="../../d7/dec/AutosaveManager_8h_source.html#l00068">68</a> of file <a class="el" href="../../d7/dec/AutosaveManager_8h_source.html">AutosaveManager.h</a>.</p>
+
+</div>
+</div>
+<a id="a1185e3ef4bd746ccfb1b37e0f400f22a" name="a1185e3ef4bd746ccfb1b37e0f400f22a"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a1185e3ef4bd746ccfb1b37e0f400f22a">&#9670;&#160;</a></span>syncSerializer</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="../../da/d68/classAestra_1_1Audio_1_1AutosaveManager.html#ac9bbebccf9cff037c9fa44d8cbac2a7a">SerializerFunc</a> Aestra::Audio::AutosaveManager::Config::syncSerializer</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="../../d7/dec/AutosaveManager_8h_source.html#l00074">74</a> of file <a class="el" href="../../d7/dec/AutosaveManager_8h_source.html">AutosaveManager.h</a>.</p>
 
 </div>
 </div>

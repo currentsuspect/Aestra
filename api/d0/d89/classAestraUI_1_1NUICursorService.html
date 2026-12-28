@@ -119,12 +119,14 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:a0422ff7ac82062e90bc2271faa6a04b7" id="r_a0422ff7ac82062e90bc2271faa6a04b7"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a0422ff7ac82062e90bc2271faa6a04b7">anchorY</a> () const</td></tr>
 <tr class="memitem:a8eed5c414b698d4c5ad042d938951aa5" id="r_a8eed5c414b698d4c5ad042d938951aa5"><td class="memItemLeft" align="right" valign="top"><a class="el" href="../../d9/de7/structAestraUI_1_1NUICursorService_1_1Delta.html">Delta</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a8eed5c414b698d4c5ad042d938951aa5">feedPhysicalMotion</a> (int physX, int physY)</td></tr>
 <tr class="memdesc:a8eed5c414b698d4c5ad042d938951aa5"><td class="mdescLeft">&#160;</td><td class="mdescRight">Feed one raw physical pointer position while captured.  <br /></td></tr>
+<tr class="memitem:a8c1cb6ec294a3b1f1d644a64acd88720" id="r_a8c1cb6ec294a3b1f1d644a64acd88720"><td class="memItemLeft" align="right" valign="top"><a class="el" href="../../d9/de7/structAestraUI_1_1NUICursorService_1_1Delta.html">Delta</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a8c1cb6ec294a3b1f1d644a64acd88720">feedRelativeMotion</a> (int dx, int dy)</td></tr>
+<tr class="memdesc:a8c1cb6ec294a3b1f1d644a64acd88720"><td class="mdescLeft">&#160;</td><td class="mdescRight">Feed one native relative delta while captured on a relative-mode platform (SDL relative lock): the delta IS the semantic drag delta — there is no absolute position to recenter and no warp echo to suppress (the platform suppresses relative-mode warps entirely).  <br /></td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>State machine: Idle &lt;-&gt; Captured. </p>
 <p>One capture at a time (pointer interactions are inherently exclusive); re-begin while captured is treated as a cancel + begin so a lost release event can never wedge the cursor. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d15/NUICursorService_8h_source.html#l00059">59</a> of file <a class="el" href="../../dc/d15/NUICursorService_8h_source.html">NUICursorService.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d15/NUICursorService_8h_source.html#l00062">62</a> of file <a class="el" href="../../dc/d15/NUICursorService_8h_source.html">NUICursorService.h</a>.</p>
 </div><a name="doc-constructors" id="doc-constructors"></a><h2 id="header-doc-constructors" class="groupheader">Constructor &amp; Destructor Documentation</h2>
 <a id="acda833e757dad136e0acf6298c1c0a8e" name="acda833e757dad136e0acf6298c1c0a8e"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#acda833e757dad136e0acf6298c1c0a8e">&#9670;&#160;</a></span>NUICursorService()</h2>
@@ -149,7 +151,7 @@ Public Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d15/NUICursorService_8h_source.html#l00061">61</a> of file <a class="el" href="../../dc/d15/NUICursorService_8h_source.html">NUICursorService.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d15/NUICursorService_8h_source.html#l00064">64</a> of file <a class="el" href="../../dc/d15/NUICursorService_8h_source.html">NUICursorService.h</a>.</p>
 
 </div>
 </div>
@@ -177,7 +179,7 @@ Public Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d15/NUICursorService_8h_source.html#l00087">87</a> of file <a class="el" href="../../dc/d15/NUICursorService_8h_source.html">NUICursorService.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d15/NUICursorService_8h_source.html#l00090">90</a> of file <a class="el" href="../../dc/d15/NUICursorService_8h_source.html">NUICursorService.h</a>.</p>
 
 </div>
 </div>
@@ -207,7 +209,7 @@ Public Member Functions</h2></td></tr>
 <p>Anchored logical cursor position while captured (the grab origin — a point on the control). </p>
 <p>The physical pointer only produces deltas during capture; anything that needs "where the cursor is" (wheel routing, position queries) should see the anchor, not the drifting pointer. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d15/NUICursorService_8h_source.html#l00095">95</a> of file <a class="el" href="../../dc/d15/NUICursorService_8h_source.html">NUICursorService.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d15/NUICursorService_8h_source.html#l00098">98</a> of file <a class="el" href="../../dc/d15/NUICursorService_8h_source.html">NUICursorService.h</a>.</p>
 
 </div>
 </div>
@@ -234,7 +236,7 @@ Public Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d15/NUICursorService_8h_source.html#l00096">96</a> of file <a class="el" href="../../dc/d15/NUICursorService_8h_source.html">NUICursorService.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d15/NUICursorService_8h_source.html#l00099">99</a> of file <a class="el" href="../../dc/d15/NUICursorService_8h_source.html">NUICursorService.h</a>.</p>
 
 </div>
 </div>
@@ -265,9 +267,9 @@ Public Member Functions</h2></td></tr>
 <p>Begin an infinite-drag capture: hides the cursor and confines the pointer. </p>
 <dl class="section return"><dt>Returns</dt><dd>false (no capture started) when called reentrantly from an end/cancel host callback — the old capture must fully transition to idle before a new one may begin. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="../../d6/dfe/NUICursorService_8cpp_source.html#l00006">6</a> of file <a class="el" href="../../d6/dfe/NUICursorService_8cpp_source.html">NUICursorService.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d6/dfe/NUICursorService_8cpp_source.html#l00025">25</a> of file <a class="el" href="../../d6/dfe/NUICursorService_8cpp_source.html">NUICursorService.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d6/dfe/NUICursorService_8cpp_source.html#l00055">cancelDragCapture()</a>.</p>
+<p class="reference">References <a class="el" href="../../d6/dfe/NUICursorService_8cpp_source.html#l00078">cancelDragCapture()</a>.</p>
 <div id="dynsection-0" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-0-summary" class="dynsummary" style="display:block;">
 </div>
@@ -295,9 +297,9 @@ Public Member Functions</h2></td></tr>
 <p>Abort without warping (focus lost, window deactivated, client destroyed mid-drag). </p>
 <p>Unhides and releases the grab; the cursor stays where the platform last had it — the safe fallback when a warp cannot land. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d6/dfe/NUICursorService_8cpp_source.html#l00055">55</a> of file <a class="el" href="../../d6/dfe/NUICursorService_8cpp_source.html">NUICursorService.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d6/dfe/NUICursorService_8cpp_source.html#l00078">78</a> of file <a class="el" href="../../d6/dfe/NUICursorService_8cpp_source.html">NUICursorService.cpp</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d6/dfe/NUICursorService_8cpp_source.html#l00006">beginDragCapture()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../d6/dfe/NUICursorService_8cpp_source.html#l00025">beginDragCapture()</a>.</p>
 <div id="dynsection-1" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
 <div id="dynsection-1-summary" class="dynsummary" style="display:block;">
 </div>
@@ -329,7 +331,7 @@ Public Member Functions</h2></td></tr>
 <p>End the capture: warp to the restore point, then unhide, then release the grab. </p>
 <p><code class="param">restoreX/Y</code> are the client-computed restore coordinates for the policy (KnobCenter/ThumbPosition); ignored for GrabOrigin, which uses the stored begin position. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d6/dfe/NUICursorService_8cpp_source.html#l00036">36</a> of file <a class="el" href="../../d6/dfe/NUICursorService_8cpp_source.html">NUICursorService.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d6/dfe/NUICursorService_8cpp_source.html#l00057">57</a> of file <a class="el" href="../../d6/dfe/NUICursorService_8cpp_source.html">NUICursorService.cpp</a>.</p>
 
 </div>
 </div>
@@ -355,7 +357,33 @@ Public Member Functions</h2></td></tr>
 <p>Feed one raw physical pointer position while captured. </p>
 <p>Returns the semantic drag delta (motion since the last recenter) and, as a side effect, recenters the physical pointer to the anchor via the host so it can never reach the window edge (which would saturate deltas on long drags). The synthetic motion produced by that recenter warp is detected and returned as a zero delta — so the OS pointer becomes a pure implementation detail; widgets consume only the delta. No-op returning {0,0} when not captured. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d6/dfe/NUICursorService_8cpp_source.html#l00068">68</a> of file <a class="el" href="../../d6/dfe/NUICursorService_8cpp_source.html">NUICursorService.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d6/dfe/NUICursorService_8cpp_source.html#l00099">99</a> of file <a class="el" href="../../d6/dfe/NUICursorService_8cpp_source.html">NUICursorService.cpp</a>.</p>
+
+</div>
+</div>
+<a id="a8c1cb6ec294a3b1f1d644a64acd88720" name="a8c1cb6ec294a3b1f1d644a64acd88720"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a8c1cb6ec294a3b1f1d644a64acd88720">&#9670;&#160;</a></span>feedRelativeMotion()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="../../d9/de7/structAestraUI_1_1NUICursorService_1_1Delta.html">NUICursorService::Delta</a> AestraUI::NUICursorService::feedRelativeMotion </td>
+          <td>(</td>
+          <td class="paramtype">int</td>          <td class="paramname"><span class="paramname"><em>dx</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">int</td>          <td class="paramname"><span class="paramname"><em>dy</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Feed one native relative delta while captured on a relative-mode platform (SDL relative lock): the delta IS the semantic drag delta — there is no absolute position to recenter and no warp echo to suppress (the platform suppresses relative-mode warps entirely). </p>
+<p>Routing these through feedPhysicalMotion instead let a real return-to-anchor motion be eaten as a warp echo. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d6/dfe/NUICursorService_8cpp_source.html#l00091">91</a> of file <a class="el" href="../../d6/dfe/NUICursorService_8cpp_source.html">NUICursorService.cpp</a>.</p>
 
 </div>
 </div>
@@ -382,7 +410,7 @@ Public Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d15/NUICursorService_8h_source.html#l00086">86</a> of file <a class="el" href="../../dc/d15/NUICursorService_8h_source.html">NUICursorService.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d15/NUICursorService_8h_source.html#l00089">89</a> of file <a class="el" href="../../dc/d15/NUICursorService_8h_source.html">NUICursorService.h</a>.</p>
 
 </div>
 </div>

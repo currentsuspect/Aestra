@@ -1,11 +1,94 @@
 <map id="AestraContent::wirePluginPresets" name="AestraContent::wirePluginPresets">
-<area shape="rect" id="Node000001" title="AestraContentPresets.cpp: the preset bar&#39;s track name and undo (FD&#45;72)." alt="" coords="5,109,196,154"/>
-<area shape="rect" id="Node000002" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#a808c8483bd77c4fe3f392f38479985f0" title="Access the undo/redo command history." alt="" coords="255,5,462,50"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="143,107,243,60,265,54,260,57,245,65,145,111"/>
-<area shape="rect" id="Node000003" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#a10f853c9ec1cd607bc408aa5d988942f" title="Mark the project as modified." alt="" coords="255,75,462,119"/>
-<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="195,116,242,112,237,114,197,121"/>
-<area shape="rect" id="Node000004" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#a0fde93483b6f0a2ac92c9408caf63155" title="Presets kept in this project only (FD&#45;72 &quot;This project only&quot;): saved in the project file,..." alt="" coords="255,144,462,189"/>
-<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="196,142,242,150,237,151,197,147"/>
-<area shape="rect" id="Node000005" href="$df/d31/classAestra_1_1Audio_1_1CommandHistory.html#a3dc3b072f240d017cdf83e69175ffbc8" title="Push a command that the caller already executed." alt="" coords="244,213,474,258"/>
-<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="144,152,245,199,265,208,260,208,243,203,143,157"/>
+<area shape="rect" id="Node000001" title="AestraContentPresets.cpp: the preset bar&#39;s track name and undo (FD&#45;72)." alt="" coords="5,313,196,358"/>
+<area shape="rect" id="Node000002" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#a808c8483bd77c4fe3f392f38479985f0" title="Access the undo/redo command history." alt="" coords="255,140,462,185"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="117,312,169,253,204,222,242,195,255,189,252,194,245,199,207,226,173,257,121,314"/>
+<area shape="rect" id="Node000003" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#a10f853c9ec1cd607bc408aa5d988942f" title="Mark the project as modified." alt="" coords="255,209,462,254"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="142,311,243,264,264,257,261,261,245,269,146,315"/>
+<area shape="rect" id="Node000004" href="$df/d31/classAestra_1_1Audio_1_1CommandHistory.html#ac0c429d4a7f5e6078bad1d006e743ff3" title="Bumped by every change to either stack (push, undo, redo, clear, truncation)." alt="" coords="244,279,474,323"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="195,321,230,317,226,320,198,325"/>
+<area shape="rect" id="Node000005" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#a0fde93483b6f0a2ac92c9408caf63155" title="Presets kept in this project only (FD&#45;72 &quot;This project only&quot;): saved in the project file,..." alt="" coords="255,348,462,393"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="195,346,242,353,238,356,198,351"/>
+<area shape="rect" id="Node000006" href="$df/d31/classAestra_1_1Audio_1_1CommandHistory.html#a3dc3b072f240d017cdf83e69175ffbc8" title="Push a command that the caller already executed." alt="" coords="244,417,474,462"/>
+<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="143,356,245,403,265,411,260,413,243,407,145,361"/>
+<area shape="rect" id="Node000007" href="$db/d60/classAestraContent.html#a51d063c6f99afefac38b80ae48bea43a" title="AestraContentKnobAutomation.cpp: automate, clear, reset." alt="" coords="246,486,472,514"/>
+<area shape="poly" id="edge6_Node000001_Node000007" title=" " alt="" coords="118,356,172,415,206,446,245,472,258,479,253,481,242,477,203,450,168,419,119,361"/>
+<area shape="rect" id="Node000008" href="$db/d60/classAestraContent.html#aa898dcc2a0431e3b72849883c2d72712" title="Show or hide the mixer panel." alt="" coords="522,460,744,488"/>
+<area shape="poly" id="edge7_Node000007_Node000008" title=" " alt="" coords="471,487,509,485,504,487,473,492"/>
+<area shape="rect" id="Node000035" href="$db/d60/classAestraContent.html#acd45e0922aede06c12894ca10bb42bac" title="Set the active workspace mode." alt="" coords="1052,818,1264,846"/>
+<area shape="poly" id="edge48_Node000007_Node000035" title=" " alt="" coords="390,512,658,636,850,719,1050,797,1092,813,1086,813,1048,802,848,724,656,641,390,517"/>
+<area shape="rect" id="Node000009" href="$db/d60/classAestraContent.html#aa076399851deccb029cfbea3642d1725" title="Open or close a specific workspace overlay." alt="" coords="792,224,1001,252"/>
+<area shape="poly" id="edge8_Node000008_Node000009" title=" " alt="" coords="649,458,866,264,870,261,652,462"/>
+<area shape="rect" id="Node000010" href="$db/d60/classAestraContent.html#a1e0d0671846c7430d1d4c113656dd140" title="Show a panel from its preference: setBounds from resolveSurfacePlacement against the current region,..." alt="" coords="1586,245,1780,290"/>
+<area shape="poly" id="edge9_Node000009_Node000010" title=" " alt="" coords="1001,240,1573,262,1569,265,1001,245"/>
+<area shape="rect" id="Node000013" href="$db/d1a/classAestraUI_1_1NUIComponent.html#a8ff75e00805b13ff9a6babd21f6cc556" title="Window&#45;absolute (V8&#45;X2b Window space): components render and hit&#45;test at bounds_ as&#45;is." alt="" coords="2421,597,2606,642"/>
+<area shape="poly" id="edge23_Node000009_Node000013" title=" " alt="" coords="904,250,925,298,958,370,1004,456,1063,547,1098,592,1135,634,1176,673,1219,708,1266,737,1315,759,1367,773,1422,778,1959,778,2076,778,2168,771,2257,753,2366,715,2424,685,2472,653,2476,651,2426,689,2368,719,2258,758,2168,777,2076,783,1959,784,1422,784,1366,779,1313,764,1263,742,1216,713,1172,677,1131,638,1094,595,1059,550,999,458,953,372,920,300,902,255"/>
+<area shape="rect" id="Node000022" href="$db/d60/classAestraContent.html#a4918ebf33ff5af31af6a61531c632930" title="Whether a workspace overlay is currently on screen." alt="" coords="1058,88,1258,116"/>
+<area shape="poly" id="edge24_Node000009_Node000022" title=" " alt="" coords="914,222,972,180,1047,136,1092,120,1088,123,1050,141,975,185,918,226"/>
+<area shape="rect" id="Node000024" href="$db/d60/classAestraContent.html#ad0290fd113d01c4f8cfcc66a6ac47794" title="Relayout the workspace after a host resize." alt="" coords="1333,427,1514,455"/>
+<area shape="poly" id="edge26_Node000009_Node000024" title=" " alt="" coords="920,250,978,285,1050,321,1128,352,1209,380,1351,422,1346,423,1207,385,1126,357,1048,326,976,290,920,255"/>
+<area shape="rect" id="Node000030" href="$db/d60/classAestraContent.html#a2505125cd9615ff9268078238a50b42a" title="Bring an open panel forward when another panel overlaps it from above; false if it was already in fro..." alt="" coords="1315,143,1532,171"/>
+<area shape="poly" id="edge37_Node000009_Node000030" title=" " alt="" coords="933,222,987,203,1048,186,1177,167,1302,159,1297,161,1178,172,1049,192,988,208,935,226"/>
+<area shape="rect" id="Node000032" href="$db/d60/classAestraContent.html#a7c4ca59b1871c922b297e25471a89727" title="Synchronize overlay state into owned child views." alt="" coords="1049,26,1267,54"/>
+<area shape="poly" id="edge41_Node000009_Node000032" title=" " alt="" coords="905,222,960,153,1001,111,1047,75,1086,58,1082,61,1050,79,1004,115,964,156,909,226"/>
+<area shape="rect" id="Node000034" href="$db/d60/classAestraContent.html#a29cc63245169cefe2237cb56bab66570" title="Toggle the History panel visibility." alt="" coords="1058,267,1258,311"/>
+<area shape="poly" id="edge44_Node000009_Node000034" title=" " alt="" coords="971,250,1045,266,1040,267,972,255"/>
+<area shape="rect" id="Node000011" href="$db/d60/classAestraContent.html#af34b406e2d5b037466124205f95b0543" title="The single placement region for persistent surfaces (V8&#45;C14 step 5)." alt="" coords="1834,597,2082,642"/>
+<area shape="poly" id="edge10_Node000010_Node000011" title=" " alt="" coords="1772,288,1788,301,1806,326,1815,351,1819,375,1818,399,1818,449,1823,475,1836,504,1871,549,1913,588,1908,587,1867,553,1831,506,1818,477,1813,449,1813,399,1813,376,1810,352,1801,329,1784,304,1771,293"/>
+<area shape="rect" id="Node000015" href="$db/d60/classAestraContent.html#a5fe05d59abf371680c7ec9a3bbf12b2a" title="The panel owned for a floating view, or nullptr for other views." alt="" coords="1853,143,2063,171"/>
+<area shape="poly" id="edge14_Node000010_Node000015" title=" " alt="" coords="1740,242,1910,176,1905,178,1742,247"/>
+<area shape="rect" id="Node000016" href="$db/d60/classAestraContent.html#a81eb24bc36ae457b76640a9b4ff0bfa6" title="The stored preference for a floating panel, or its per&#45;panel default when the user never moved,..." alt="" coords="1844,244,2072,272"/>
+<area shape="poly" id="edge15_Node000010_Node000016" title=" " alt="" coords="1780,262,1831,262,1825,263,1781,267"/>
+<area shape="rect" id="Node000020" href="$db/d60/classAestraContent.html#afed05605ab1917406852492f42b71f15" title="A full&#45;area editor takes everything under the transport, over the browser, and ignores stored geometr..." alt="" coords="1868,296,2048,341"/>
+<area shape="poly" id="edge19_Node000010_Node000020" title=" " alt="" coords="1780,283,1855,299,1850,299,1780,288"/>
+<area shape="rect" id="Node000021" href="$d8/d94/namespaceAestra.html#a817ab042598424fcb029737cc375494c" title="The on&#45;screen rect for a stored preference in the current placement region." alt="" coords="1839,364,2076,392"/>
+<area shape="poly" id="edge22_Node000010_Node000021" title=" " alt="" coords="1764,288,1787,300,1802,313,1811,327,1820,339,1835,351,1847,359,1842,358,1832,355,1816,343,1807,330,1798,317,1784,305,1763,293"/>
+<area shape="rect" id="Node000012" href="$db/d60/classAestraContent.html#a747fc3bfb5c3b565623f999c228c9e75" title="Compute the safe workspace rectangle after chrome and sidebars." alt="" coords="2130,546,2367,574"/>
+<area shape="poly" id="edge11_Node000011_Node000012" title=" " alt="" coords="2069,594,2161,578,2166,577,2070,599"/>
+<area shape="rect" id="Node000014" href="$db/d60/classAestraContent.html#a75c1ce436d0185fc1d0acf11d301ee83" title="Get the x coordinate of the visible browser edge." alt="" coords="2155,597,2342,642"/>
+<area shape="poly" id="edge13_Node000011_Node000014" title=" " alt="" coords="2082,617,2142,619,2137,620,2083,622"/>
+<area shape="poly" id="edge12_Node000012_Node000013" title=" " alt="" coords="2318,571,2368,582,2409,594,2403,594,2367,588,2318,577"/>
+<area shape="rect" id="Node000017" href="$d8/d94/namespaceAestra.html#a064d827bf5123cd0035d8888490f8681" title="The preference a surface uses when the store has no entry for it." alt="" coords="2130,244,2367,272"/>
+<area shape="poly" id="edge16_Node000016_Node000017" title=" " alt="" coords="2072,256,2118,258,2112,259,2073,261"/>
+<area shape="rect" id="Node000018" href="$db/d60/classAestraContent.html#afbf0a48523732326319bb02e131fbd24" title="The app&#45;owned surface store, or nullptr before AestraApp provides it." alt="" coords="2146,356,2351,384"/>
+<area shape="poly" id="edge17_Node000016_Node000018" title=" " alt="" coords="2045,270,2083,281,2154,312,2215,348,2209,348,2151,317,2081,286,2045,275"/>
+<area shape="rect" id="Node000019" href="$d4/d29/classAestra_1_1ServiceLocator.html#a8889875c165a6c1682544f47a90d00b1" title="Get a service instance." alt="" coords="2415,356,2612,384"/>
+<area shape="poly" id="edge18_Node000018_Node000019" title=" " alt="" coords="2351,368,2402,370,2397,371,2352,373"/>
+<area shape="poly" id="edge20_Node000020_Node000012" title=" " alt="" coords="2049,330,2084,351,2098,367,2106,384,2111,416,2115,448,2121,465,2132,482,2165,513,2203,539,2198,538,2162,517,2128,485,2116,467,2110,449,2106,416,2101,385,2093,370,2080,355,2048,335"/>
+<area shape="poly" id="edge21_Node000020_Node000013" title=" " alt="" coords="2048,336,2083,351,2108,371,2132,394,2195,437,2248,466,2369,532,2463,590,2458,589,2366,537,2245,471,2193,441,2128,398,2105,375,2081,355,2048,341"/>
+<area shape="rect" id="Node000023" href="$db/d60/classAestraContent.html#a80490e3a29ea786958e85516b1a96246" title="Both truths about a workspace overlay." alt="" coords="1319,75,1528,119"/>
+<area shape="poly" id="edge25_Node000022_Node000023" title=" " alt="" coords="1257,98,1306,99,1301,100,1259,103"/>
+<area shape="poly" id="edge27_Node000024_Node000010" title=" " alt="" coords="1436,425,1493,366,1534,331,1579,300,1588,298,1592,296,1582,305,1538,335,1497,369,1439,429"/>
+<area shape="poly" id="edge29_Node000024_Node000011" title=" " alt="" coords="1434,453,1457,486,1489,528,1532,569,1556,587,1581,601,1639,621,1700,632,1761,636,1821,638,1816,638,1760,642,1699,637,1638,626,1579,606,1553,592,1528,573,1485,532,1452,490,1432,458"/>
+<area shape="poly" id="edge31_Node000024_Node000013" title=" " alt="" coords="1432,453,1452,494,1483,547,1526,601,1553,624,1582,643,1635,667,1692,687,1749,701,1808,712,1928,721,2047,717,2160,705,2264,686,2355,665,2427,648,2432,647,2357,670,2265,692,2161,710,2047,723,1928,726,1808,717,1748,706,1690,692,1633,672,1579,647,1549,628,1523,605,1479,550,1447,497,1430,458"/>
+<area shape="rect" id="Node000025" href="$db/d60/classAestraContent.html#ac3a61a9e4765aadb4e43f89145418a38" title="Clamp an overlay rectangle to the current allowed bounds." alt="" coords="1587,384,1779,429"/>
+<area shape="poly" id="edge28_Node000024_Node000025" title=" " alt="" coords="1514,426,1574,421,1569,422,1515,431"/>
+<area shape="rect" id="Node000026" href="$d8/d94/namespaceAestra.html#a52453273be6d5ac4208f511583e91ef9" title="Width the docked file&#45;browser rail reserves in the workspace." alt="" coords="1580,453,1786,498"/>
+<area shape="poly" id="edge30_Node000024_Node000026" title=" " alt="" coords="1515,450,1568,460,1563,460,1515,456"/>
+<area shape="rect" id="Node000027" href="$d9/d85/classAestra_1_1TransportBar.html#a0caa061d205b94dc10fdf150bc509cd4" title="Width the module row needs with the given optional modules shown." alt="" coords="1606,547,1760,591"/>
+<area shape="poly" id="edge32_Node000024_Node000027" title=" " alt="" coords="1454,453,1625,539,1620,539,1454,458"/>
+<area shape="rect" id="Node000028" href="$db/d60/classAestraContent.html#ada1feaa6b6102383a6b9ae0dfb1d0352" title="Seed rail widths from the surface store on first layout." alt="" coords="1582,315,1784,359"/>
+<area shape="poly" id="edge34_Node000024_Node000028" title=" " alt="" coords="1454,424,1579,369,1601,364,1596,366,1581,374,1456,429"/>
+<area shape="poly" id="edge33_Node000027_Node000027" title=" " alt="" coords="1634,545,1632,536,1641,528,1658,522,1683,520,1711,522,1729,532,1724,531,1710,528,1683,525,1659,527,1644,532,1637,538,1639,548"/>
+<area shape="poly" id="edge36_Node000028_Node000018" title=" " alt="" coords="1758,357,1787,369,1811,387,1820,395,1835,401,1881,412,1929,417,2025,416,2114,403,2190,388,2184,389,2115,408,2025,421,1928,423,1880,417,1833,406,1818,399,1807,391,1784,374,1758,362"/>
+<area shape="rect" id="Node000029" href="$d8/d94/namespaceAestra.html#a5964638a3187994feff993621c5e0539" title="Applies a stored rail width to the live pref." alt="" coords="1852,466,2064,494"/>
+<area shape="poly" id="edge35_Node000028_Node000029" title=" " alt="" coords="1767,357,1787,370,1804,389,1812,409,1819,428,1835,446,1857,460,1851,459,1832,450,1815,431,1807,411,1800,392,1784,374,1767,362"/>
+<area shape="poly" id="edge40_Node000030_Node000015" title=" " alt="" coords="1532,154,1840,156,1835,158,1533,160"/>
+<area shape="rect" id="Node000031" href="$db/d60/classAestraContent.html#a1096286052ffc870193e84cdef3f9b2b" title="True when an open panel has another visible panel overlapping it from above (it is not in front)." alt="" coords="1589,92,1777,120"/>
+<area shape="poly" id="edge38_Node000030_Node000031" title=" " alt="" coords="1497,140,1596,123,1591,125,1499,145"/>
+<area shape="poly" id="edge39_Node000031_Node000015" title=" " alt="" coords="1762,118,1866,139,1861,140,1762,123"/>
+<area shape="rect" id="Node000033" href="$db/d60/classAestraContent.html#a6fd274b754e53823145fc5e77e5633dc" title="Push each panel key&#39;s Closed / Covered / Front look to the transport; redraws only on a change." alt="" coords="1330,5,1517,50"/>
+<area shape="poly" id="edge42_Node000032_Node000033" title=" " alt="" coords="1266,32,1317,32,1312,34,1268,37"/>
+<area shape="poly" id="edge43_Node000033_Node000031" title=" " alt="" coords="1500,48,1623,87,1618,88,1500,53"/>
+<area shape="poly" id="edge45_Node000034_Node000010" title=" " alt="" coords="1257,284,1532,274,1573,274,1568,276,1532,280,1258,289"/>
+<area shape="poly" id="edge46_Node000034_Node000013" title=" " alt="" coords="1257,270,1409,248,1580,230,1757,211,1987,187,2103,181,2210,185,2258,190,2301,200,2338,213,2369,231,2388,248,2399,266,2405,285,2407,305,2408,346,2411,370,2418,395,2459,498,2497,585,2493,582,2454,500,2413,397,2406,371,2403,347,2402,305,2400,286,2394,269,2384,252,2366,235,2336,218,2300,205,2257,196,2210,190,2103,187,1987,192,1758,216,1581,236,1410,253,1259,275"/>
+<area shape="poly" id="edge47_Node000034_Node000024" title=" " alt="" coords="1199,309,1387,419,1382,419,1198,314"/>
+<area shape="poly" id="edge49_Node000035_Node000011" title=" " alt="" coords="1213,815,1853,647,1858,646,1214,820"/>
+<area shape="poly" id="edge50_Node000035_Node000013" title=" " alt="" coords="1264,829,1682,829,1959,829,2023,831,2077,836,2171,845,2215,844,2261,838,2310,823,2366,797,2408,768,2443,730,2472,690,2493,657,2497,654,2476,693,2447,733,2411,772,2369,802,2312,828,2262,843,2216,850,2171,850,2077,841,2022,836,1959,834,1682,834,1264,834"/>
+<area shape="poly" id="edge51_Node000035_Node000024" title=" " alt="" coords="1167,815,1402,469,1407,467,1171,819"/>
+<area shape="rect" id="Node000036" href="$db/d60/classAestraContent.html#a51147e9c1482ed9db100867a265193ff" title="Audition shown or hidden: the hub appears, and the file browser steps aside (and comes back as it was..." alt="" coords="1326,939,1522,983"/>
+<area shape="poly" id="edge52_Node000035_Node000036" title=" " alt="" coords="1180,844,1240,883,1316,924,1333,933,1328,932,1314,929,1238,887,1179,849"/>
+<area shape="rect" id="Node000038" href="$db/d60/classAestraContent.html#a148523f2593cf55bbf1087010ba6bcc1" title="Stop the active file&#45;browser preview." alt="" coords="1328,869,1519,914"/>
+<area shape="poly" id="edge54_Node000035_Node000038" title=" " alt="" coords="1223,843,1316,867,1311,867,1222,849"/>
+<area shape="rect" id="Node000037" href="$db/d60/classAestraContent.html#ab8936da290eb6be6f77d06452760cc14" title="Check whether the left browser area is visible." alt="" coords="1590,939,1776,983"/>
+<area shape="poly" id="edge53_Node000036_Node000037" title=" " alt="" coords="1522,958,1577,961,1572,961,1522,964"/>
 </map>

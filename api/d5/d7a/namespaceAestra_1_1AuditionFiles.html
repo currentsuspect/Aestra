@@ -96,25 +96,58 @@ $(function(){initNavTree('d5/d7a/namespaceAestra_1_1AuditionFiles.html','../../'
 <p>The files Audition lists (FD-26, V81-A): folders to move through and audio to listen to, and nothing else.  
 <a href="#details">More...</a></p>
 <table class="memberdecls">
-<tr class="heading"><td colspan="2"><h2 id="header-nested-classes" class="groupheader"><a id="nested-classes" name="nested-classes"></a>
-Classes</h2></td></tr>
-<tr class="memitem:Entry" id="r_Entry"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../d8/df6/structAestra_1_1AuditionFiles_1_1Entry.html">Entry</a></td></tr>
-<tr class="memitem:Place" id="r_Place"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../d5/d7c/structAestra_1_1AuditionFiles_1_1Place.html">Place</a></td></tr>
+<tr class="heading"><td colspan="2"><h2 id="header-typedef-members" class="groupheader"><a id="typedef-members" name="typedef-members"></a>
+Typedefs</h2></td></tr>
+<tr class="memitem:ac97da6a50fe4c0842ca10835fdb723c0" id="r_ac97da6a50fe4c0842ca10835fdb723c0"><td class="memItemLeft" align="right" valign="top">using&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ac97da6a50fe4c0842ca10835fdb723c0">Entry</a> = <a class="el" href="../../da/d60/structAestra_1_1FilePicking_1_1Entry.html">FilePicking::Entry</a></td></tr>
+<tr class="memitem:a9af0c97ad97cb83bea80703e76a7ff9e" id="r_a9af0c97ad97cb83bea80703e76a7ff9e"><td class="memItemLeft" align="right" valign="top">using&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a9af0c97ad97cb83bea80703e76a7ff9e">Place</a> = <a class="el" href="../../d2/d3d/structAestra_1_1FilePicking_1_1Place.html">FilePicking::Place</a></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-func-members" class="groupheader"><a id="func-members" name="func-members"></a>
 Functions</h2></td></tr>
 <tr class="memitem:a10b77e4f73725da50c22da3235fe351d" id="r_a10b77e4f73725da50c22da3235fe351d"><td class="memItemLeft" align="right" valign="top">std::string&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a10b77e4f73725da50c22da3235fe351d">lower</a> (std::string s)</td></tr>
 <tr class="memitem:a4c44615b175a1e073a7866579b38ad25" id="r_a4c44615b175a1e073a7866579b38ad25"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a4c44615b175a1e073a7866579b38ad25">isAudio</a> (const std::filesystem::path &amp;p)</td></tr>
-<tr class="memitem:a9bc5465bc247aac916885e2c54891f45" id="r_a9bc5465bc247aac916885e2c54891f45"><td class="memItemLeft" align="right" valign="top">std::vector&lt; <a class="el" href="../../d8/df6/structAestra_1_1AuditionFiles_1_1Entry.html">Entry</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a9bc5465bc247aac916885e2c54891f45">list</a> (const std::string &amp;dir)</td></tr>
+<tr class="memitem:a9bc5465bc247aac916885e2c54891f45" id="r_a9bc5465bc247aac916885e2c54891f45"><td class="memItemLeft" align="right" valign="top">std::vector&lt; Entry &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a9bc5465bc247aac916885e2c54891f45">list</a> (const std::string &amp;dir)</td></tr>
 <tr class="memdesc:a9bc5465bc247aac916885e2c54891f45"><td class="mdescLeft">&#160;</td><td class="mdescRight">Folders first, then audio files, each in name order (case-insensitive).  <br /></td></tr>
-<tr class="memitem:aebc3282b36f33a9d2818571a42f913c7" id="r_aebc3282b36f33a9d2818571a42f913c7"><td class="memItemLeft" align="right" valign="top">std::vector&lt; <a class="el" href="../../d5/d7c/structAestra_1_1AuditionFiles_1_1Place.html">Place</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aebc3282b36f33a9d2818571a42f913c7">places</a> (const std::string &amp;projectDir, const std::string &amp;home)</td></tr>
+<tr class="memitem:aebc3282b36f33a9d2818571a42f913c7" id="r_aebc3282b36f33a9d2818571a42f913c7"><td class="memItemLeft" align="right" valign="top">std::vector&lt; Place &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aebc3282b36f33a9d2818571a42f913c7">places</a> (const std::string &amp;projectDir, const std::string &amp;home)</td></tr>
 <tr class="memdesc:aebc3282b36f33a9d2818571a42f913c7"><td class="mdescLeft">&#160;</td><td class="mdescRight">The folders worth jumping to, the ones that exist: the project's own, then the usual places for music.  <br /></td></tr>
 <tr class="memitem:a2b26860855a6504f82b907d9201de09f" id="r_a2b26860855a6504f82b907d9201de09f"><td class="memItemLeft" align="right" valign="top">std::string&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a2b26860855a6504f82b907d9201de09f">sizeLabel</a> (uint64_t bytes)</td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>The files Audition lists (FD-26, V81-A): folders to move through and audio to listen to, and nothing else. </p>
 <p>Plugins, projects, presets and the rest are not things you can listen to, so they are not here. Pure filesystem reads, so it is tested against a temporary folder. </p>
-</div><a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">Function Documentation</h2>
+</div><a name="doc-typedef-members" id="doc-typedef-members"></a><h2 id="header-doc-typedef-members" class="groupheader">Typedef Documentation</h2>
+<a id="ac97da6a50fe4c0842ca10835fdb723c0" name="ac97da6a50fe4c0842ca10835fdb723c0"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ac97da6a50fe4c0842ca10835fdb723c0">&#9670;&#160;</a></span>Entry</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">using Aestra::AuditionFiles::Entry = <a class="el" href="../../da/d60/structAestra_1_1FilePicking_1_1Entry.html">FilePicking::Entry</a></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="../../d6/db9/AuditionFiles_8h_source.html#l00025">25</a> of file <a class="el" href="../../d6/db9/AuditionFiles_8h_source.html">AuditionFiles.h</a>.</p>
+
+</div>
+</div>
+<a id="a9af0c97ad97cb83bea80703e76a7ff9e" name="a9af0c97ad97cb83bea80703e76a7ff9e"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a9af0c97ad97cb83bea80703e76a7ff9e">&#9670;&#160;</a></span>Place</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">using Aestra::AuditionFiles::Place = <a class="el" href="../../d2/d3d/structAestra_1_1FilePicking_1_1Place.html">FilePicking::Place</a></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="../../d6/db9/AuditionFiles_8h_source.html#l00026">26</a> of file <a class="el" href="../../d6/db9/AuditionFiles_8h_source.html">AuditionFiles.h</a>.</p>
+
+</div>
+</div>
+<a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">Function Documentation</h2>
 <a id="a4c44615b175a1e073a7866579b38ad25" name="a4c44615b175a1e073a7866579b38ad25"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a4c44615b175a1e073a7866579b38ad25">&#9670;&#160;</a></span>isAudio()</h2>
 
@@ -138,7 +171,7 @@ Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d6/db9/AuditionFiles_8h_source.html#l00037">37</a> of file <a class="el" href="../../d6/db9/AuditionFiles_8h_source.html">AuditionFiles.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d6/db9/AuditionFiles_8h_source.html#l00030">30</a> of file <a class="el" href="../../d6/db9/AuditionFiles_8h_source.html">AuditionFiles.h</a>.</p>
 
 </div>
 </div>
@@ -152,7 +185,7 @@ Functions</h2></td></tr>
   <td class="mlabels-left">
       <table class="memname">
         <tr>
-          <td class="memname">std::vector&lt; <a class="el" href="../../d8/df6/structAestra_1_1AuditionFiles_1_1Entry.html">Entry</a> &gt; Aestra::AuditionFiles::list </td>
+          <td class="memname">std::vector&lt; Entry &gt; Aestra::AuditionFiles::list </td>
           <td>(</td>
           <td class="paramtype">const std::string &amp;</td>          <td class="paramname"><span class="paramname"><em>dir</em></span></td><td>)</td>
           <td></td>
@@ -168,7 +201,15 @@ Functions</h2></td></tr>
 <p>Folders first, then audio files, each in name order (case-insensitive). </p>
 <p>Hidden entries and everything that is not audio are left out; an unreadable folder lists as empty. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d6/db9/AuditionFiles_8h_source.html#l00045">45</a> of file <a class="el" href="../../d6/db9/AuditionFiles_8h_source.html">AuditionFiles.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d6/db9/AuditionFiles_8h_source.html#l00034">34</a> of file <a class="el" href="../../d6/db9/AuditionFiles_8h_source.html">AuditionFiles.h</a>.</p>
+
+<p class="reference">References <a class="el" href="../../d9/d4c/FilePicking_8h_source.html#l00078">Aestra::FilePicking::list()</a>.</p>
+<div id="dynsection-0" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-0-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-0-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d5/d7a/namespaceAestra_1_1AuditionFiles_a9bc5465bc247aac916885e2c54891f45_cgraph.svg" width="546" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
 
 </div>
 </div>
@@ -195,7 +236,7 @@ Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d6/db9/AuditionFiles_8h_source.html#l00032">32</a> of file <a class="el" href="../../d6/db9/AuditionFiles_8h_source.html">AuditionFiles.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d6/db9/AuditionFiles_8h_source.html#l00028">28</a> of file <a class="el" href="../../d6/db9/AuditionFiles_8h_source.html">AuditionFiles.h</a>.</p>
 
 </div>
 </div>
@@ -209,7 +250,7 @@ Functions</h2></td></tr>
   <td class="mlabels-left">
       <table class="memname">
         <tr>
-          <td class="memname">std::vector&lt; <a class="el" href="../../d5/d7c/structAestra_1_1AuditionFiles_1_1Place.html">Place</a> &gt; Aestra::AuditionFiles::places </td>
+          <td class="memname">std::vector&lt; Place &gt; Aestra::AuditionFiles::places </td>
           <td>(</td>
           <td class="paramtype">const std::string &amp;</td>          <td class="paramname"><span class="paramname"><em>projectDir</em></span>, </td>
         </tr>
@@ -228,7 +269,15 @@ Functions</h2></td></tr>
 
 <p>The folders worth jumping to, the ones that exist: the project's own, then the usual places for music. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d6/db9/AuditionFiles_8h_source.html#l00064">64</a> of file <a class="el" href="../../d6/db9/AuditionFiles_8h_source.html">AuditionFiles.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d6/db9/AuditionFiles_8h_source.html#l00037">37</a> of file <a class="el" href="../../d6/db9/AuditionFiles_8h_source.html">AuditionFiles.h</a>.</p>
+
+<p class="reference">References <a class="el" href="../../d9/d4c/FilePicking_8h_source.html#l00117">Aestra::FilePicking::places()</a>.</p>
+<div id="dynsection-1" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-1-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-1-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d5/d7a/namespaceAestra_1_1AuditionFiles_aebc3282b36f33a9d2818571a42f913c7_cgraph.svg" width="356" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
 
 </div>
 </div>
@@ -255,7 +304,7 @@ Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d6/db9/AuditionFiles_8h_source.html#l00082">82</a> of file <a class="el" href="../../d6/db9/AuditionFiles_8h_source.html">AuditionFiles.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d6/db9/AuditionFiles_8h_source.html#l00041">41</a> of file <a class="el" href="../../d6/db9/AuditionFiles_8h_source.html">AuditionFiles.h</a>.</p>
 
 </div>
 </div>

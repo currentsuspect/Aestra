@@ -1,0 +1,7 @@
+<map id="AestraUI::PluginEditRecorder::recordPending" name="AestraUI::PluginEditRecorder::recordPending">
+<area shape="rect" id="Node000001" title="Now, not after the quiet moment." alt="" coords="262,29,470,74"/>
+<area shape="poly" id="edge1_Node000001_Node000001" title=" " alt="" coords="406,14,392,10,366,8,342,10,327,15,321,21,322,30,318,27,316,19,324,10,341,5,366,3,393,5,412,14"/>
+<area shape="rect" id="Node000002" href="$d4/df3/classAestraUI_1_1PluginEditRecorder.html#af1d44c6e17f06749a862ba056e059942" title="records what is pending: closing the window must not lose the last scroll" alt="" coords="5,29,214,74"/>
+<area shape="poly" id="edge2_Node000001_Node000002" title=" " alt="" coords="244,52,214,54,214,49,249,51"/>
+<area shape="poly" id="edge3_Node000002_Node000002" title=" " alt="" coords="150,14,136,10,109,8,85,10,70,15,64,21,66,30,61,28,59,19,68,10,84,5,110,3,137,5,155,14"/>
+</map>

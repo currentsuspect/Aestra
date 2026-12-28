@@ -1,0 +1,8 @@
+<map id="Aestra::Audio::HeldNotes::endsAll" name="Aestra::Audio::HeldNotes::endsAll">
+<area shape="rect" id="Node000001" title="All Sound Off (120) or All Notes Off (123)." alt="" coords="244,64,428,109"/>
+<area shape="rect" id="Node000002" href="$d8/d09/classAestra_1_1Audio_1_1CLAPPluginInstance.html#a02c6f4380128b55e75cdd4679ecb1716" title="Process audio through the plugin." alt="" coords="5,29,196,74"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="226,71,196,68,196,63,231,70"/>
+<area shape="rect" id="Node000003" href="$d9/dad/classAestra_1_1Audio_1_1VST3PluginInstance.html#a210bfef852e74bf2b1a01d5ef80bf9bc" title="Process audio through the plugin." alt="" coords="6,99,195,143"/>
+<area shape="poly" id="edge3_Node000001_Node000003" title=" " alt="" coords="226,103,196,110,195,104,231,102"/>
+<area shape="poly" id="edge2_Node000002_Node000002" title=" " alt="" coords="137,15,125,10,100,8,79,10,65,15,59,21,61,29,56,29,54,19,62,10,77,5,101,3,126,5,143,13"/>
+</map>

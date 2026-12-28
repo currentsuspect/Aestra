@@ -112,6 +112,8 @@ Public Member Functions</h2></td></tr>
 <tr class="memdesc:adbc6b59ea80b9b1efca3eb534d66ef27"><td class="mdescLeft">&#160;</td><td class="mdescRight">Resolve the audio a clip currently plays.  <br /></td></tr>
 <tr class="memitem:a4f02b217619f2c540dfc913686497f77" id="r_a4f02b217619f2c540dfc913686497f77"><td class="memItemLeft" align="right" valign="top"><a class="el" href="../../dc/d76/structAestra_1_1Audio_1_1ClipRenderService_1_1CommitResult.html">CommitResult</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a4f02b217619f2c540dfc913686497f77">commit</a> (const <a class="el" href="../../d0/d3e/structAestra_1_1Audio_1_1AudioBufferData.html">AudioBufferData</a> &amp;buffer, const std::string &amp;renderDirectory, const std::string &amp;baseName, double lengthBeats, uint32_t mixerChannelId)</td></tr>
 <tr class="memdesc:a4f02b217619f2c540dfc913686497f77"><td class="mdescLeft">&#160;</td><td class="mdescRight">Write <code class="param">buffer</code> to disk and register it as a new source + pattern.  <br /></td></tr>
+<tr class="memitem:a33fe386952db69ef3c98cd9b680568d4" id="r_a33fe386952db69ef3c98cd9b680568d4"><td class="memItemLeft" align="right" valign="top"><a class="el" href="../../dc/d76/structAestra_1_1Audio_1_1ClipRenderService_1_1CommitResult.html">CommitResult</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a33fe386952db69ef3c98cd9b680568d4">commitWrittenFile</a> (const std::string &amp;path, const <a class="el" href="../../d0/d3e/structAestra_1_1Audio_1_1AudioBufferData.html">AudioBufferData</a> &amp;buffer, const std::string &amp;baseName, double lengthBeats, uint32_t mixerChannelId)</td></tr>
+<tr class="memdesc:a33fe386952db69ef3c98cd9b680568d4"><td class="mdescLeft">&#160;</td><td class="mdescRight">Register an already-written rendered file as a new source + pattern.  <br /></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pub-static-methods" class="groupheader"><a id="pub-static-methods" name="pub-static-methods"></a>
 Static Public Member Functions</h2></td></tr>
@@ -127,6 +129,10 @@ Static Public Member Functions</h2></td></tr>
 <tr class="memdesc:a9aba2d82ee03da0a30fa98a659bae336"><td class="mdescLeft">&#160;</td><td class="mdescRight">Apply linear fade-in/fade-out ramps measured in frames.  <br /></td></tr>
 <tr class="memitem:a17e1fdb1725de87c08e240cd7ce80e77" id="r_a17e1fdb1725de87c08e240cd7ce80e77"><td class="memItemLeft" align="right" valign="top">static float&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a17e1fdb1725de87c08e240cd7ce80e77">peakMagnitude</a> (const <a class="el" href="../../d0/d3e/structAestra_1_1Audio_1_1AudioBufferData.html">AudioBufferData</a> &amp;buffer)</td></tr>
 <tr class="memdesc:a17e1fdb1725de87c08e240cd7ce80e77"><td class="mdescLeft">&#160;</td><td class="mdescRight">Peak absolute sample value, or 0 for an empty buffer.  <br /></td></tr>
+<tr class="memitem:a0f305aece76568952349f25cdf6ec543" id="r_a0f305aece76568952349f25cdf6ec543"><td class="memItemLeft" align="right" valign="top">static std::string&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a0f305aece76568952349f25cdf6ec543">writeRenderedFile</a> (const <a class="el" href="../../d0/d3e/structAestra_1_1Audio_1_1AudioBufferData.html">AudioBufferData</a> &amp;buffer, const std::string &amp;renderDirectory, const std::string &amp;baseName)</td></tr>
+<tr class="memdesc:a0f305aece76568952349f25cdf6ec543"><td class="mdescLeft">&#160;</td><td class="mdescRight">Write <code class="param">buffer</code> to a fresh unique file and return its path (empty on failure).  <br /></td></tr>
+<tr class="memitem:a7f17d2c74000e0c077f364a88c4c5eb9" id="r_a7f17d2c74000e0c077f364a88c4c5eb9"><td class="memItemLeft" align="right" valign="top">static bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a7f17d2c74000e0c077f364a88c4c5eb9">writeFloatWav</a> (const std::string &amp;path, const <a class="el" href="../../d0/d3e/structAestra_1_1Audio_1_1AudioBufferData.html">AudioBufferData</a> &amp;buffer)</td></tr>
+<tr class="memdesc:a7f17d2c74000e0c077f364a88c4c5eb9"><td class="mdescLeft">&#160;</td><td class="mdescRight">Write <code class="param">buffer</code> as a float32 WAV (also what Denoise hands its helper).  <br /></td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>Renders <em>source-domain</em> audio into new, committed source files. </p>
@@ -206,9 +212,9 @@ transform them, and hand back a new source that stands on its own", so the file 
 
 <p class="definition">Definition at line <a class="el" href="../../d7/d05/ClipRenderService_8cpp_source.html#l00228">228</a> of file <a class="el" href="../../d7/d05/ClipRenderService_8cpp_source.html">ClipRenderService.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00044">Aestra::Audio::AudioBufferData::interleavedData</a>.</p>
+<p class="reference">References <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00047">Aestra::Audio::AudioBufferData::interleavedData</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d9/dec/RenderAudioClipCommand_8cpp_source.html#l00130">Aestra::Audio::CommitAudioClipEditsCommand::renderBuffer()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../d9/dec/RenderAudioClipCommand_8cpp_source.html#l00144">Aestra::Audio::CommitAudioClipEditsCommand::renderBuffer()</a>.</p>
 <div id="dynsection-0" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
 <div id="dynsection-0-summary" class="dynsummary" style="display:block;">
 </div>
@@ -250,9 +256,9 @@ transform them, and hand back a new source that stands on its own", so the file 
 
 <p class="definition">Definition at line <a class="el" href="../../d7/d05/ClipRenderService_8cpp_source.html#l00219">219</a> of file <a class="el" href="../../d7/d05/ClipRenderService_8cpp_source.html">ClipRenderService.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00044">Aestra::Audio::AudioBufferData::interleavedData</a>.</p>
+<p class="reference">References <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00047">Aestra::Audio::AudioBufferData::interleavedData</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d9/dec/RenderAudioClipCommand_8cpp_source.html#l00130">Aestra::Audio::CommitAudioClipEditsCommand::renderBuffer()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../d9/dec/RenderAudioClipCommand_8cpp_source.html#l00144">Aestra::Audio::CommitAudioClipEditsCommand::renderBuffer()</a>.</p>
 <div id="dynsection-1" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
 <div id="dynsection-1-summary" class="dynsummary" style="display:block;">
 </div>
@@ -294,9 +300,9 @@ transform them, and hand back a new source that stands on its own", so the file 
 
 <p class="definition">Definition at line <a class="el" href="../../d7/d05/ClipRenderService_8cpp_source.html#l00172">172</a> of file <a class="el" href="../../d7/d05/ClipRenderService_8cpp_source.html">ClipRenderService.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00044">Aestra::Audio::AudioBufferData::interleavedData</a>.</p>
+<p class="reference">References <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00047">Aestra::Audio::AudioBufferData::interleavedData</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d9/dec/RenderAudioClipCommand_8cpp_source.html#l00130">Aestra::Audio::CommitAudioClipEditsCommand::renderBuffer()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../d9/dec/RenderAudioClipCommand_8cpp_source.html#l00144">Aestra::Audio::CommitAudioClipEditsCommand::renderBuffer()</a>.</p>
 <div id="dynsection-2" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
 <div id="dynsection-2-summary" class="dynsummary" style="display:block;">
 </div>
@@ -344,14 +350,71 @@ transform them, and hand back a new source that stands on its own", so the file 
 <p>The file lands next to the project's other rendered material under <code class="param">renderDirectory</code>. <code class="param">baseName</code> is only a hint: the final filename is uniquified so two bounces of the same clip never collide.</p>
 <dl class="section return"><dt>Returns</dt><dd>An invalid result if the buffer is unusable or the write failed; no source or pattern is registered in that case. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="../../d7/d05/ClipRenderService_8cpp_source.html#l00375">375</a> of file <a class="el" href="../../d7/d05/ClipRenderService_8cpp_source.html">ClipRenderService.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d7/d05/ClipRenderService_8cpp_source.html#l00447">447</a> of file <a class="el" href="../../d7/d05/ClipRenderService_8cpp_source.html">ClipRenderService.cpp</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d4/d37/BounceInPlaceCommand_8cpp_source.html#l00022">Aestra::Audio::BounceInPlaceCommand::execute()</a>, and <a class="el" href="../../d9/dec/RenderAudioClipCommand_8cpp_source.html#l00014">Aestra::Audio::RenderAudioClipCommand::execute()</a>.</p>
-<div id="dynsection-3" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<p class="reference">References <a class="el" href="../../d7/d05/ClipRenderService_8cpp_source.html#l00399">commitWrittenFile()</a>, and <a class="el" href="../../d7/d05/ClipRenderService_8cpp_source.html#l00375">writeRenderedFile()</a>.</p>
+
+<p class="reference">Referenced by <a class="el" href="../../d4/d37/BounceInPlaceCommand_8cpp_source.html#l00024">Aestra::Audio::BounceInPlaceCommand::execute()</a>, and <a class="el" href="../../d9/dec/RenderAudioClipCommand_8cpp_source.html#l00016">Aestra::Audio::RenderAudioClipCommand::execute()</a>.</p>
+<div id="dynsection-3" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-3-summary" class="dynsummary" style="display:block;">
 </div>
 <div id="dynsection-3-content" class="dyncontent" style="display:none;">
+<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../da/df9/classAestra_1_1Audio_1_1ClipRenderService_a4f02b217619f2c540dfc913686497f77_cgraph.svg" width="100%" height="394"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
+</div>
+<div id="dynsection-4" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-4-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-4-content" class="dyncontent" style="display:none;">
 <div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../da/df9/classAestra_1_1Audio_1_1ClipRenderService_a4f02b217619f2c540dfc913686497f77_icgraph.svg" width="100%" height="412"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
+</div>
+
+</div>
+</div>
+<a id="a33fe386952db69ef3c98cd9b680568d4" name="a33fe386952db69ef3c98cd9b680568d4"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a33fe386952db69ef3c98cd9b680568d4">&#9670;&#160;</a></span>commitWrittenFile()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="../../dc/d76/structAestra_1_1Audio_1_1ClipRenderService_1_1CommitResult.html">ClipRenderService::CommitResult</a> Aestra::Audio::ClipRenderService::commitWrittenFile </td>
+          <td>(</td>
+          <td class="paramtype">const std::string &amp;</td>          <td class="paramname"><span class="paramname"><em>path</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const <a class="el" href="../../d0/d3e/structAestra_1_1Audio_1_1AudioBufferData.html">AudioBufferData</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>buffer</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const std::string &amp;</td>          <td class="paramname"><span class="paramname"><em>baseName</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">double</td>          <td class="paramname"><span class="paramname"><em>lengthBeats</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">uint32_t</td>          <td class="paramname"><span class="paramname"><em>mixerChannelId</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Register an already-written rendered file as a new source + pattern. </p>
+<p>UI/model thread. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d7/d05/ClipRenderService_8cpp_source.html#l00399">399</a> of file <a class="el" href="../../d7/d05/ClipRenderService_8cpp_source.html">ClipRenderService.cpp</a>.</p>
+
+<p class="reference">Referenced by <a class="el" href="../../d7/d05/ClipRenderService_8cpp_source.html#l00447">commit()</a>, <a class="el" href="../../d4/d37/BounceInPlaceCommand_8cpp_source.html#l00024">Aestra::Audio::BounceInPlaceCommand::execute()</a>, and <a class="el" href="../../d9/dec/RenderAudioClipCommand_8cpp_source.html#l00016">Aestra::Audio::RenderAudioClipCommand::execute()</a>.</p>
+<div id="dynsection-5" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-5-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-5-content" class="dyncontent" style="display:none;">
+<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../da/df9/classAestra_1_1Audio_1_1ClipRenderService_a33fe386952db69ef3c98cd9b680568d4_icgraph.svg" width="100%" height="421"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
 </div>
 
 </div>
@@ -393,20 +456,20 @@ transform them, and hand back a new source that stands on its own", so the file 
 
 <p class="definition">Definition at line <a class="el" href="../../d7/d05/ClipRenderService_8cpp_source.html#l00119">119</a> of file <a class="el" href="../../d7/d05/ClipRenderService_8cpp_source.html">ClipRenderService.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00093">Aestra::Audio::AudioBufferData::copyFloats()</a>, and <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00061">Aestra::Audio::AudioBufferData::storedSamples()</a>.</p>
+<p class="reference">References <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00096">Aestra::Audio::AudioBufferData::copyFloats()</a>, and <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00064">Aestra::Audio::AudioBufferData::storedSamples()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d9/dec/RenderAudioClipCommand_8cpp_source.html#l00130">Aestra::Audio::CommitAudioClipEditsCommand::renderBuffer()</a>, and <a class="el" href="../../d9/dec/RenderAudioClipCommand_8cpp_source.html#l00112">Aestra::Audio::ReverseAudioClipCommand::renderBuffer()</a>.</p>
-<div id="dynsection-4" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-4-summary" class="dynsummary" style="display:block;">
+<p class="reference">Referenced by <a class="el" href="../../d3/de4/CommandRegistry_8cpp_source.html#l00174">Aestra::Audio::CommandRegistry::initialize()</a>, <a class="el" href="../../d9/dec/RenderAudioClipCommand_8cpp_source.html#l00144">Aestra::Audio::CommitAudioClipEditsCommand::renderBuffer()</a>, and <a class="el" href="../../d9/dec/RenderAudioClipCommand_8cpp_source.html#l00119">Aestra::Audio::ReverseAudioClipCommand::renderBuffer()</a>.</p>
+<div id="dynsection-6" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-6-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-4-content" class="dyncontent" style="display:none;">
+<div id="dynsection-6-content" class="dyncontent" style="display:none;">
 <div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../da/df9/classAestra_1_1Audio_1_1ClipRenderService_ab2265a8632b5bcf3f9e5221b82ef71dd_cgraph.svg" width="100%" height="365"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
 </div>
-<div id="dynsection-5" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-5-summary" class="dynsummary" style="display:block;">
+<div id="dynsection-7" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-7-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-5-content" class="dyncontent" style="display:none;">
-<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../da/df9/classAestra_1_1Audio_1_1ClipRenderService_ab2265a8632b5bcf3f9e5221b82ef71dd_icgraph.svg" width="480" height="126"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+<div id="dynsection-7-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../da/df9/classAestra_1_1Audio_1_1ClipRenderService_ab2265a8632b5bcf3f9e5221b82ef71dd_icgraph.svg" width="484" height="195"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
 </div>
@@ -438,7 +501,7 @@ transform them, and hand back a new source that stands on its own", so the file 
 
 <p class="definition">Definition at line <a class="el" href="../../d7/d05/ClipRenderService_8cpp_source.html#l00276">276</a> of file <a class="el" href="../../d7/d05/ClipRenderService_8cpp_source.html">ClipRenderService.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00044">Aestra::Audio::AudioBufferData::interleavedData</a>.</p>
+<p class="reference">References <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00047">Aestra::Audio::AudioBufferData::interleavedData</a>.</p>
 
 </div>
 </div>
@@ -473,20 +536,20 @@ transform them, and hand back a new source that stands on its own", so the file 
 
 <p class="definition">Definition at line <a class="el" href="../../d7/d05/ClipRenderService_8cpp_source.html#l00039">39</a> of file <a class="el" href="../../d7/d05/ClipRenderService_8cpp_source.html">ClipRenderService.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d6/d91/ClipInstance_8h_source.html#l00114">Aestra::Audio::ClipEdits::effectiveVarispeed()</a>.</p>
+<p class="reference">References <a class="el" href="../../d6/d91/ClipInstance_8h_source.html#l00123">Aestra::Audio::ClipEdits::effectiveVarispeed()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d9/dec/RenderAudioClipCommand_8cpp_source.html#l00014">Aestra::Audio::RenderAudioClipCommand::execute()</a>, <a class="el" href="../../d9/dec/RenderAudioClipCommand_8cpp_source.html#l00130">Aestra::Audio::CommitAudioClipEditsCommand::renderBuffer()</a>, and <a class="el" href="../../d9/dec/RenderAudioClipCommand_8cpp_source.html#l00112">Aestra::Audio::ReverseAudioClipCommand::renderBuffer()</a>.</p>
-<div id="dynsection-6" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-6-summary" class="dynsummary" style="display:block;">
+<p class="reference">Referenced by <a class="el" href="../../d9/dec/RenderAudioClipCommand_8cpp_source.html#l00016">Aestra::Audio::RenderAudioClipCommand::execute()</a>, <a class="el" href="../../d3/de4/CommandRegistry_8cpp_source.html#l00174">Aestra::Audio::CommandRegistry::initialize()</a>, <a class="el" href="../../d9/dec/RenderAudioClipCommand_8cpp_source.html#l00144">Aestra::Audio::CommitAudioClipEditsCommand::renderBuffer()</a>, <a class="el" href="../../d9/dec/RenderAudioClipCommand_8cpp_source.html#l00119">Aestra::Audio::ReverseAudioClipCommand::renderBuffer()</a>, and <a class="el" href="../../d0/da3/DenoiseService_8cpp_source.html#l00314">Aestra::DenoiseService::request()</a>.</p>
+<div id="dynsection-8" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-8-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-6-content" class="dyncontent" style="display:none;">
-<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../da/df9/classAestra_1_1Audio_1_1ClipRenderService_adbc6b59ea80b9b1efca3eb534d66ef27_cgraph.svg" width="428" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+<div id="dynsection-8-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../da/df9/classAestra_1_1Audio_1_1ClipRenderService_adbc6b59ea80b9b1efca3eb534d66ef27_cgraph.svg" width="650" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
-<div id="dynsection-7" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-7-summary" class="dynsummary" style="display:block;">
+<div id="dynsection-9" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-9-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-7-content" class="dyncontent" style="display:none;">
-<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../da/df9/classAestra_1_1Audio_1_1ClipRenderService_adbc6b59ea80b9b1efca3eb534d66ef27_icgraph.svg" width="100%" height="446"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
+<div id="dynsection-9-content" class="dyncontent" style="display:none;">
+<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../da/df9/classAestra_1_1Audio_1_1ClipRenderService_adbc6b59ea80b9b1efca3eb534d66ef27_icgraph.svg" width="100%" height="550"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
 </div>
 
 </div>
@@ -518,14 +581,119 @@ transform them, and hand back a new source that stands on its own", so the file 
 
 <p class="definition">Definition at line <a class="el" href="../../d7/d05/ClipRenderService_8cpp_source.html#l00149">149</a> of file <a class="el" href="../../d7/d05/ClipRenderService_8cpp_source.html">ClipRenderService.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00044">Aestra::Audio::AudioBufferData::interleavedData</a>.</p>
+<p class="reference">References <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00047">Aestra::Audio::AudioBufferData::interleavedData</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d9/dec/RenderAudioClipCommand_8cpp_source.html#l00112">Aestra::Audio::ReverseAudioClipCommand::renderBuffer()</a>.</p>
-<div id="dynsection-8" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-8-summary" class="dynsummary" style="display:block;">
+<p class="reference">Referenced by <a class="el" href="../../d9/dec/RenderAudioClipCommand_8cpp_source.html#l00119">Aestra::Audio::ReverseAudioClipCommand::renderBuffer()</a>.</p>
+<div id="dynsection-10" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-10-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-8-content" class="dyncontent" style="display:none;">
+<div id="dynsection-10-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../da/df9/classAestra_1_1Audio_1_1ClipRenderService_ad6ddd40d6a2f0c65f1c5ed4e71c8cea6_icgraph.svg" width="452" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
+
+</div>
+</div>
+<a id="a7f17d2c74000e0c077f364a88c4c5eb9" name="a7f17d2c74000e0c077f364a88c4c5eb9"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a7f17d2c74000e0c077f364a88c4c5eb9">&#9670;&#160;</a></span>writeFloatWav()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool Aestra::Audio::ClipRenderService::writeFloatWav </td>
+          <td>(</td>
+          <td class="paramtype">const std::string &amp;</td>          <td class="paramname"><span class="paramname"><em>path</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const <a class="el" href="../../d0/d3e/structAestra_1_1Audio_1_1AudioBufferData.html">AudioBufferData</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>buffer</em></span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Write <code class="param">buffer</code> as a float32 WAV (also what Denoise hands its helper). </p>
+<p>False if it cannot be written. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d7/d05/ClipRenderService_8cpp_source.html#l00319">319</a> of file <a class="el" href="../../d7/d05/ClipRenderService_8cpp_source.html">ClipRenderService.cpp</a>.</p>
+
+<p class="reference">References <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00152">Aestra::Audio::AudioBufferData::expandToFloat()</a>, <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00047">Aestra::Audio::AudioBufferData::interleavedData</a>, and <a class="el" href="../../d7/d05/ClipRenderService_8cpp_source.html#l00319">writeFloatWav()</a>.</p>
+
+<p class="reference">Referenced by <a class="el" href="../../d7/d05/ClipRenderService_8cpp_source.html#l00319">writeFloatWav()</a>, and <a class="el" href="../../d7/d05/ClipRenderService_8cpp_source.html#l00375">writeRenderedFile()</a>.</p>
+<div id="dynsection-11" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-11-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-11-content" class="dyncontent" style="display:none;">
+<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../da/df9/classAestra_1_1Audio_1_1ClipRenderService_a7f17d2c74000e0c077f364a88c4c5eb9_cgraph.svg" width="100%" height="365"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
+</div>
+<div id="dynsection-12" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-12-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-12-content" class="dyncontent" style="display:none;">
+<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../da/df9/classAestra_1_1Audio_1_1ClipRenderService_a7f17d2c74000e0c077f364a88c4c5eb9_icgraph.svg" width="100%" height="412"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
+</div>
+
+</div>
+</div>
+<a id="a0f305aece76568952349f25cdf6ec543" name="a0f305aece76568952349f25cdf6ec543"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a0f305aece76568952349f25cdf6ec543">&#9670;&#160;</a></span>writeRenderedFile()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">std::string Aestra::Audio::ClipRenderService::writeRenderedFile </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="../../d0/d3e/structAestra_1_1Audio_1_1AudioBufferData.html">AudioBufferData</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>buffer</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const std::string &amp;</td>          <td class="paramname"><span class="paramname"><em>renderDirectory</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const std::string &amp;</td>          <td class="paramname"><span class="paramname"><em>baseName</em></span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Write <code class="param">buffer</code> to a fresh unique file and return its path (empty on failure). </p>
+<p>Pure file I/O with no manager state: safe on a worker thread, so a long render's write never lands on the UI thread. commitWrittenFile registers the result. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d7/d05/ClipRenderService_8cpp_source.html#l00375">375</a> of file <a class="el" href="../../d7/d05/ClipRenderService_8cpp_source.html">ClipRenderService.cpp</a>.</p>
+
+<p class="reference">References <a class="el" href="../../d7/d05/ClipRenderService_8cpp_source.html#l00319">writeFloatWav()</a>.</p>
+
+<p class="reference">Referenced by <a class="el" href="../../d7/d05/ClipRenderService_8cpp_source.html#l00447">commit()</a>.</p>
+<div id="dynsection-13" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-13-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-13-content" class="dyncontent" style="display:none;">
+<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../da/df9/classAestra_1_1Audio_1_1ClipRenderService_a0f305aece76568952349f25cdf6ec543_cgraph.svg" width="100%" height="365"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
+</div>
+<div id="dynsection-14" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-14-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-14-content" class="dyncontent" style="display:none;">
+<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../da/df9/classAestra_1_1Audio_1_1ClipRenderService_a0f305aece76568952349f25cdf6ec543_icgraph.svg" width="100%" height="412"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
 </div>
 
 </div>

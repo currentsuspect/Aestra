@@ -157,6 +157,8 @@ Public Member Functions</h2></td></tr>
 <tr class="memdesc:a267accfa4e098834b8952e18b7e4d416"><td class="mdescLeft">&#160;</td><td class="mdescRight">Attach an audio clip path to a unit.  <br /></td></tr>
 <tr class="memitem:ae793ccadd67f4e5029a3482758425e77" id="r_ae793ccadd67f4e5029a3482758425e77"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ae793ccadd67f4e5029a3482758425e77">setUnitSoundSet</a> (UnitID id, const std::string &amp;setName)</td></tr>
 <tr class="memdesc:ae793ccadd67f4e5029a3482758425e77"><td class="mdescLeft">&#160;</td><td class="mdescRight">Point a unit's sound arrows and drawer at a sound set (empty: its own folder).  <br /></td></tr>
+<tr class="memitem:a5a4404176f4a643aa3b7f9b805b863a5" id="r_a5a4404176f4a643aa3b7f9b805b863a5"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a5a4404176f4a643aa3b7f9b805b863a5">setUnitSoundFolder</a> (UnitID id, const std::string &amp;folder)</td></tr>
+<tr class="memdesc:a5a4404176f4a643aa3b7f9b805b863a5"><td class="mdescLeft">&#160;</td><td class="mdescRight">Point a unit's sound arrows and drawer at a kit folder, nested folders included (empty: its own folder).  <br /></td></tr>
 <tr class="memitem:a4d51a016108eec36518ca3634a89c656" id="r_a4d51a016108eec36518ca3634a89c656"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a4d51a016108eec36518ca3634a89c656">setUnitGain</a> (UnitID id, float gain)</td></tr>
 <tr class="memdesc:a4d51a016108eec36518ca3634a89c656"><td class="mdescLeft">&#160;</td><td class="mdescRight">Set the unit's linear output gain (published to the audio snapshot).  <br /></td></tr>
 <tr class="memitem:a97a5eea42527a1122071f21a68d8df7c" id="r_a97a5eea42527a1122071f21a68d8df7c"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a97a5eea42527a1122071f21a68d8df7c">setUnitAudioClipFromDecoded</a> (UnitID id, const std::string &amp;path, std::vector&lt; float &gt; decodedData, uint32_t sampleRate, uint32_t numChannels, std::vector&lt; float &gt; previewWaveform, double durationSeconds)</td></tr>
@@ -185,6 +187,8 @@ Public Member Functions</h2></td></tr>
 <tr class="memdesc:a22c64b6d8114fbf78cb081b811e855b4"><td class="mdescLeft">&#160;</td><td class="mdescRight">The transpose and the units that follow it, for playback.  <br /></td></tr>
 <tr class="memitem:abe251e7c091035cef629fd12841c58f2" id="r_abe251e7c091035cef629fd12841c58f2"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#abe251e7c091035cef629fd12841c58f2">attachPlugin</a> (UnitID id, const std::string &amp;pluginId, std::shared_ptr&lt; <a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html">IPluginInstance</a> &gt; plugin)</td></tr>
 <tr class="memdesc:abe251e7c091035cef629fd12841c58f2"><td class="mdescLeft">&#160;</td><td class="mdescRight">Attach a plugin instance to a unit.  <br /></td></tr>
+<tr class="memitem:a1bc255845150a13840016d0538bc7f61" id="r_a1bc255845150a13840016d0538bc7f61"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a1bc255845150a13840016d0538bc7f61">restartPlugin</a> (UnitID id, std::shared_ptr&lt; <a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html">IPluginInstance</a> &gt; fresh)</td></tr>
+<tr class="memdesc:a1bc255845150a13840016d0538bc7f61"><td class="mdescLeft">&#160;</td><td class="mdescRight">Put <code class="param">fresh</code> (a new, initialized instance of the same plugin) in the place of a unit's crashed plugin, with that plugin's last good settings.  <br /></td></tr>
 <tr class="memitem:ae942d80409bd0b66605e9b48f597b213" id="r_ae942d80409bd0b66605e9b48f597b213"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ae942d80409bd0b66605e9b48f597b213">setUnitPluginState</a> (UnitID id, const std::vector&lt; uint8_t &gt; &amp;state)</td></tr>
 <tr class="memdesc:ae942d80409bd0b66605e9b48f597b213"><td class="mdescLeft">&#160;</td><td class="mdescRight">Replace the serialized plugin state blob for a unit.  <br /></td></tr>
 <tr class="memitem:a20281d7d2f76f2b7380b89cb65a8fe5c" id="r_a20281d7d2f76f2b7380b89cb65a8fe5c"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a20281d7d2f76f2b7380b89cb65a8fe5c">captureUnitPluginState</a> (UnitID id)</td></tr>
@@ -195,8 +199,13 @@ Public Member Functions</h2></td></tr>
 <tr class="memdesc:ab2039c8a3d3d822087073c7860ae7582"><td class="mdescLeft">&#160;</td><td class="mdescRight">Get the plugin identifier attached to a unit.  <br /></td></tr>
 <tr class="memitem:ab81d5561c6aa7f194691299c69f9fbdd" id="r_ab81d5561c6aa7f194691299c69f9fbdd"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ab81d5561c6aa7f194691299c69f9fbdd">getUnitRootMidiNote</a> (UnitID id) const</td></tr>
 <tr class="memdesc:ab81d5561c6aa7f194691299c69f9fbdd"><td class="mdescLeft">&#160;</td><td class="mdescRight">Get the MIDI note that plays a unit's sample untransposed (60 fallback).  <br /></td></tr>
-<tr class="memitem:af077d1b43324e0500f20a611f16da0ee" id="r_af077d1b43324e0500f20a611f16da0ee"><td class="memItemLeft" align="right" valign="top"><a class="el" href="../../d8/d5a/classJSON.html">JSON</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#af077d1b43324e0500f20a611f16da0ee">saveToJSON</a> () const</td></tr>
-<tr class="memdesc:af077d1b43324e0500f20a611f16da0ee"><td class="mdescLeft">&#160;</td><td class="mdescRight">Serialize the manager to <a class="el" href="../../df/dee/classAestra_1_1JSON.html">JSON</a>.  <br /></td></tr>
+<tr class="memitem:a8300b01cb86f02fd7e8ed6d95222d4e5" id="r_a8300b01cb86f02fd7e8ed6d95222d4e5"><td class="memItemLeft" align="right" valign="top"><a class="el" href="../../d8/d5a/classJSON.html">JSON</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a8300b01cb86f02fd7e8ed6d95222d4e5">saveToJSON</a> (const <a class="el" href="../../d8/d80/structAestra_1_1Audio_1_1PluginStateCaptureFn.html">PluginStateCaptureFn</a> *capturer=nullptr) const</td></tr>
+<tr class="memdesc:a8300b01cb86f02fd7e8ed6d95222d4e5"><td class="mdescLeft">&#160;</td><td class="mdescRight">Serialize the manager to <a class="el" href="../../df/dee/classAestra_1_1JSON.html">JSON</a>.  <br /></td></tr>
+<tr class="memitem:ac8364e4bf96c481ef33716ab4e2aeb6b" id="r_ac8364e4bf96c481ef33716ab4e2aeb6b"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ac8364e4bf96c481ef33716ab4e2aeb6b">lastCaptureFailed</a> () const</td></tr>
+<tr class="memdesc:ac8364e4bf96c481ef33716ab4e2aeb6b"><td class="mdescLeft">&#160;</td><td class="mdescRight">True when the most recent <a class="el" href="#a8300b01cb86f02fd7e8ed6d95222d4e5" title="Serialize the manager to JSON.">saveToJSON()</a> could not capture some unit plugin's state.  <br /></td></tr>
+<tr class="memitem:a6997233961a8983d70e829e51b90e410" id="r_a6997233961a8983d70e829e51b90e410"><td class="memItemLeft" align="right" valign="top">const std::vector&lt; std::string &gt; &amp;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a6997233961a8983d70e829e51b90e410">pluginsNotRead</a> () const</td></tr>
+<tr class="memdesc:a6997233961a8983d70e829e51b90e410"><td class="mdescLeft">&#160;</td><td class="mdescRight">The running plugins the most recent <a class="el" href="#a8300b01cb86f02fd7e8ed6d95222d4e5" title="Serialize the manager to JSON.">saveToJSON()</a> could not read, by name (see <a class="el" href="../../d7/d17/classAestra_1_1Audio_1_1EffectChain.html#a9ecdbc107c8500322aed5e5449ce0fc7" title="The running plugins the most recent saveState() could not read, by name.">EffectChain::pluginsNotRead</a>).  <br /></td></tr>
+<tr class="memitem:abe314f9e08da803116bcef478b6adfe6" id="r_abe314f9e08da803116bcef478b6adfe6"><td class="memItemLeft" align="right" valign="top">std::vector&lt; PluginInstancePtr &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#abe314f9e08da803116bcef478b6adfe6">livePluginInstances</a> () const</td></tr>
 <tr class="memitem:ae487cbc1ef884ad19b37ea73e9dc60c4" id="r_ae487cbc1ef884ad19b37ea73e9dc60c4"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ae487cbc1ef884ad19b37ea73e9dc60c4">loadFromJSON</a> (const <a class="el" href="../../d8/d5a/classJSON.html">JSON</a> &amp;json)</td></tr>
 <tr class="memdesc:ae487cbc1ef884ad19b37ea73e9dc60c4"><td class="mdescLeft">&#160;</td><td class="mdescRight">Restore unit state from <a class="el" href="../../df/dee/classAestra_1_1JSON.html">JSON</a>.  <br /></td></tr>
 <tr class="memitem:a7d8e54e224c466986abeceaed9288e82" id="r_a7d8e54e224c466986abeceaed9288e82"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a7d8e54e224c466986abeceaed9288e82">setPatternManager</a> (<a class="el" href="../../d3/d1a/classAestra_1_1Audio_1_1PatternManager.html">PatternManager</a> *pm)</td></tr>
@@ -204,12 +213,16 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:a25dd96311d1ab9a9726a9723f289a320" id="r_a25dd96311d1ab9a9726a9723f289a320"><td class="memItemLeft" align="right" valign="top"><a class="el" href="../../d3/d1a/classAestra_1_1Audio_1_1PatternManager.html">PatternManager</a> *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a25dd96311d1ab9a9726a9723f289a320">getPatternManager</a> () const</td></tr>
 <tr class="memitem:a6c8467163ee1bf8434a63f4e85279d05" id="r_a6c8467163ee1bf8434a63f4e85279d05"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a6c8467163ee1bf8434a63f4e85279d05">publishSnapshot</a> ()</td></tr>
 <tr class="memdesc:a6c8467163ee1bf8434a63f4e85279d05"><td class="mdescLeft">&#160;</td><td class="mdescRight">Publish the current Arsenal state as an immutable snapshot.  <br /></td></tr>
+<tr class="memitem:a7060e74d427b1b65e8b2a4f8725d9e66" id="r_a7060e74d427b1b65e8b2a4f8725d9e66"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a7060e74d427b1b65e8b2a4f8725d9e66">preparePlugins</a> (double sampleRate, uint32_t maxBlockSize)</td></tr>
+<tr class="memdesc:a7060e74d427b1b65e8b2a4f8725d9e66"><td class="mdescLeft">&#160;</td><td class="mdescRight">The rate and largest block every instrument is set up for: the ones here now, and the ones added, copied or loaded later.  <br /></td></tr>
+<tr class="memitem:af5a76baf6652b7f136418c501c1261ec" id="r_af5a76baf6652b7f136418c501c1261ec"><td class="memItemLeft" align="right" valign="top">double&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#af5a76baf6652b7f136418c501c1261ec">sampleRate</a> () const</td></tr>
+<tr class="memitem:a127284f29f51f805d6c07af7a87df952" id="r_a127284f29f51f805d6c07af7a87df952"><td class="memItemLeft" align="right" valign="top">uint32_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a127284f29f51f805d6c07af7a87df952">blockSize</a> () const</td></tr>
 <tr class="memitem:a1110434592543aea3f305d2e17428eca" id="r_a1110434592543aea3f305d2e17428eca"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a1110434592543aea3f305d2e17428eca">setSampleRate</a> (double rate)</td></tr>
 <tr class="memitem:a1c5b82676ebef78c2e9a22fcd5ab2366" id="r_a1c5b82676ebef78c2e9a22fcd5ab2366"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a1c5b82676ebef78c2e9a22fcd5ab2366">setBlockSize</a> (uint32_t size)</td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock">
-<p class="definition">Definition at line <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00242">242</a> of file <a class="el" href="../../d7/d9b/UnitManager_8h_source.html">UnitManager.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00252">252</a> of file <a class="el" href="../../d7/d9b/UnitManager_8h_source.html">UnitManager.h</a>.</p>
 </div><a name="doc-typedef-members" id="doc-typedef-members"></a><h2 id="header-doc-typedef-members" class="groupheader">Member Typedef Documentation</h2>
 <a id="aa1ae2e1b75f14823660103214e0c49df" name="aa1ae2e1b75f14823660103214e0c49df"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#aa1ae2e1b75f14823660103214e0c49df">&#9670;&#160;</a></span>AudioSnapshotRead</h2>
@@ -225,7 +238,7 @@ Public Member Functions</h2></td></tr>
 
 <p>Audio-thread read of the published snapshot: no lock, no allocation, never the last reference. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00256">256</a> of file <a class="el" href="../../d7/d9b/UnitManager_8h_source.html">UnitManager.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00266">266</a> of file <a class="el" href="../../d7/d9b/UnitManager_8h_source.html">UnitManager.h</a>.</p>
 
 </div>
 </div>
@@ -251,9 +264,9 @@ Public Member Functions</h2></td></tr>
 
 <p>Retain a legacy Timeline lane assignment for ownership compatibility. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00614">614</a> of file <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html">UnitManager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00646">646</a> of file <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html">UnitManager.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00331">getUnit()</a>, and <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00282">publishSnapshot()</a>.</p>
+<p class="reference">References <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00379">getUnit()</a>, and <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00330">publishSnapshot()</a>.</p>
 <div id="dynsection-0" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-0-summary" class="dynsummary" style="display:block;">
 </div>
@@ -297,15 +310,42 @@ Public Member Functions</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00797">797</a> of file <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html">UnitManager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00831">831</a> of file <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html">UnitManager.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00331">getUnit()</a>, and <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00282">publishSnapshot()</a>.</p>
+<p class="reference">References <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00379">getUnit()</a>, and <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00330">publishSnapshot()</a>.</p>
 <div id="dynsection-1" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-1-summary" class="dynsummary" style="display:block;">
 </div>
 <div id="dynsection-1-content" class="dyncontent" style="display:none;">
 <div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d4/d49/classAestra_1_1Audio_1_1UnitManager_abe251e7c091035cef629fd12841c58f2_cgraph.svg" width="100%" height="394"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
 </div>
+
+</div>
+</div>
+<a id="a127284f29f51f805d6c07af7a87df952" name="a127284f29f51f805d6c07af7a87df952"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a127284f29f51f805d6c07af7a87df952">&#9670;&#160;</a></span>blockSize()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">uint32_t Aestra::Audio::UnitManager::blockSize </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00476">476</a> of file <a class="el" href="../../d7/d9b/UnitManager_8h_source.html">UnitManager.h</a>.</p>
 
 </div>
 </div>
@@ -326,9 +366,9 @@ Public Member Functions</h2></td></tr>
 
 <p>Capture the current plugin state back into the unit model. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00824">824</a> of file <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html">UnitManager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00874">874</a> of file <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html">UnitManager.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00331">getUnit()</a>, and <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00116">Aestra::Audio::UnitInfo::plugin</a>.</p>
+<p class="reference">References <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00379">getUnit()</a>, and <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00116">Aestra::Audio::UnitInfo::plugin</a>.</p>
 
 <p class="reference">Referenced by <a class="el" href="../../d7/dcb/SamplerEditHistory_8h_source.html#l00029">Aestra::SamplerEditHistory::commit()</a>.</p>
 <div id="dynsection-2" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
@@ -363,11 +403,11 @@ Public Member Functions</h2></td></tr>
 
 <p>Remove every unit from the manager. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00506">506</a> of file <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html">UnitManager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00534">534</a> of file <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html">UnitManager.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00282">publishSnapshot()</a>.</p>
+<p class="reference">References <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00330">publishSnapshot()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00928">loadFromJSON()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l01013">loadFromJSON()</a>.</p>
 <div id="dynsection-4" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-4-summary" class="dynsummary" style="display:block;">
 </div>
@@ -400,9 +440,9 @@ Public Member Functions</h2></td></tr>
 
 <p>Clear legacy Timeline ownership metadata without changing mixer output. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00626">626</a> of file <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html">UnitManager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00658">658</a> of file <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html">UnitManager.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00331">getUnit()</a>, and <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00282">publishSnapshot()</a>.</p>
+<p class="reference">References <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00379">getUnit()</a>, and <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00330">publishSnapshot()</a>.</p>
 <div id="dynsection-6" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-6-summary" class="dynsummary" style="display:block;">
 </div>
@@ -430,11 +470,11 @@ Public Member Functions</h2></td></tr>
 <p>Create a unit with generated defaults. </p>
 <dl class="section return"><dt>Returns</dt><dd>Identifier of the created unit. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00341">341</a> of file <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html">UnitManager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00389">389</a> of file <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html">UnitManager.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00341">createUnit()</a>.</p>
+<p class="reference">References <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00389">createUnit()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00341">createUnit()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00368">createUnit()</a>, and <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00372">duplicateUnit()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00389">createUnit()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00416">createUnit()</a>, and <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00420">duplicateUnit()</a>.</p>
 <div id="dynsection-7" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-7-summary" class="dynsummary" style="display:block;">
 </div>
@@ -479,9 +519,9 @@ Public Member Functions</h2></td></tr>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>Identifier of the created unit. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00368">368</a> of file <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html">UnitManager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00416">416</a> of file <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html">UnitManager.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00341">createUnit()</a>.</p>
+<p class="reference">References <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00389">createUnit()</a>.</p>
 <div id="dynsection-9" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-9-summary" class="dynsummary" style="display:block;">
 </div>
@@ -510,7 +550,7 @@ Public Member Functions</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00345">345</a> of file <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html">UnitManager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00393">393</a> of file <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html">UnitManager.cpp</a>.</p>
 
 </div>
 </div>
@@ -538,14 +578,14 @@ Public Member Functions</h2></td></tr>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>Identifier of the new unit, or 0 if the source is missing. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00372">372</a> of file <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html">UnitManager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00420">420</a> of file <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html">UnitManager.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00341">createUnit()</a>, <a class="el" href="../../da/dc5/PluginManager_8cpp_source.html#l00033">Aestra::Audio::PluginManager::getInstance()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00331">getUnit()</a>, and <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00282">publishSnapshot()</a>.</p>
+<p class="reference">References <a class="el" href="../../da/dc5/PluginManager_8cpp_source.html#l00201">Aestra::Audio::PluginManager::createInstanceById()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00389">createUnit()</a>, <a class="el" href="../../da/dc5/PluginManager_8cpp_source.html#l00033">Aestra::Audio::PluginManager::getInstance()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00379">getUnit()</a>, and <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00330">publishSnapshot()</a>.</p>
 <div id="dynsection-10" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-10-summary" class="dynsummary" style="display:block;">
 </div>
 <div id="dynsection-10-content" class="dyncontent" style="display:none;">
-<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d4/d49/classAestra_1_1Audio_1_1UnitManager_aff0e94c9370a5bc4754d2d123b070c26_cgraph.svg" width="100%" height="509"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
+<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d4/d49/classAestra_1_1Audio_1_1UnitManager_aff0e94c9370a5bc4754d2d123b070c26_cgraph.svg" width="100%" height="587"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
 </div>
 
 </div>
@@ -576,9 +616,9 @@ Public Member Functions</h2></td></tr>
 <p>Get all unit identifiers in display order. </p>
 <dl class="section return"><dt>Returns</dt><dd>Ordered unit identifier list. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00301">301</a> of file <a class="el" href="../../d7/d9b/UnitManager_8h_source.html">UnitManager.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00311">311</a> of file <a class="el" href="../../d7/d9b/UnitManager_8h_source.html">UnitManager.h</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d3/d38/ArsenalRowLanes_8h_source.html#l00038">Aestra::ArsenalRowLanes::noSounds()</a>, <a class="el" href="../../d5/d6d/RoleBus_8h_source.html#l00104">Aestra::Audio::planRoleBus()</a>, and <a class="el" href="../../d5/d6d/RoleBus_8h_source.html#l00071">Aestra::Audio::role_bus_detail::soundsPerChannel()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../d3/d38/ArsenalRowLanes_8h_source.html#l00039">Aestra::ArsenalRowLanes::noSounds()</a>, <a class="el" href="../../d5/d6d/RoleBus_8h_source.html#l00104">Aestra::Audio::planRoleBus()</a>, and <a class="el" href="../../d5/d6d/RoleBus_8h_source.html#l00071">Aestra::Audio::role_bus_detail::soundsPerChannel()</a>.</p>
 <div id="dynsection-11" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
 <div id="dynsection-11-summary" class="dynsummary" style="display:block;">
 </div>
@@ -606,7 +646,7 @@ Public Member Functions</h2></td></tr>
 <p>Build a snapshot of the current unit state for the audio engine. </p>
 <dl class="section return"><dt>Returns</dt><dd>Shared immutable snapshot of unit routing and plugin state. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00323">323</a> of file <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html">UnitManager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00371">371</a> of file <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html">UnitManager.cpp</a>.</p>
 
 </div>
 </div>
@@ -633,7 +673,7 @@ Public Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00407">407</a> of file <a class="el" href="../../d7/d9b/UnitManager_8h_source.html">UnitManager.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00432">432</a> of file <a class="el" href="../../d7/d9b/UnitManager_8h_source.html">UnitManager.h</a>.</p>
 
 </div>
 </div>
@@ -661,9 +701,9 @@ Public Member Functions</h2></td></tr>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>Pointer to the unit, or nullptr when missing. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00331">331</a> of file <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html">UnitManager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00379">379</a> of file <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html">UnitManager.cpp</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00614">assignUnitToTimelineLane()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00797">attachPlugin()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00824">captureUnitPluginState()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00626">clearUnitTimelineLane()</a>, <a class="el" href="../../d3/d38/ArsenalRowLanes_8h_source.html#l00056">Aestra::ArsenalRowLanes::draw()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00372">duplicateUnit()</a>, <a class="el" href="../../d3/d38/ArsenalRowLanes_8h_source.html#l00031">Aestra::ArsenalRowLanes::extraFor()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00565">getUnitMixerChannel()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00830">getUnitPlugin()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00835">getUnitPluginId()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00634">getUnitTimelineLane()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00790">getUnitType()</a>, <a class="el" href="../../d3/de4/CommandRegistry_8cpp_source.html#l00165">Aestra::Audio::CommandRegistry::initialize()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00572">migrateLegacyMixerRoutes()</a>, <a class="el" href="../../d3/d38/ArsenalRowLanes_8h_source.html#l00038">Aestra::ArsenalRowLanes::noSounds()</a>, <a class="el" href="../../d3/d38/ArsenalRowLanes_8h_source.html#l00180">Aestra::ArsenalRowLanes::onKey()</a>, <a class="el" href="../../d3/d38/ArsenalRowLanes_8h_source.html#l00089">Aestra::ArsenalRowLanes::onMouse()</a>, <a class="el" href="../../d5/d6d/RoleBus_8h_source.html#l00104">Aestra::Audio::planRoleBus()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00282">publishSnapshot()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00600">resetMixerChannel()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00849">saveToJSON()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00537">setUnitArmed()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00647">setUnitAudioClip()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00715">setUnitAudioClipFromDecoded()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00771">setUnitColor()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00538">setUnitEnabled()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00486">setUnitFollowsKey()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00640">setUnitGain()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00772">setUnitGroup()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00556">setUnitMixerChannel()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00535">setUnitMute()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00518">setUnitName()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00814">setUnitPluginState()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00525">setUnitRole()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00536">setUnitSolo()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00514">setUnitSoundSet()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00778">setUnitType()</a>, <a class="el" href="../../d5/d6d/RoleBus_8h_source.html#l00071">Aestra::Audio::role_bus_detail::soundsPerChannel()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00531">unitRole()</a>, and <a class="el" href="../../d8/d6e/UnitSignalColor_8h_source.html#l00014">Aestra::unitSignalColor()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00646">assignUnitToTimelineLane()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00831">attachPlugin()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00874">captureUnitPluginState()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00658">clearUnitTimelineLane()</a>, <a class="el" href="../../d3/d38/ArsenalRowLanes_8h_source.html#l00057">Aestra::ArsenalRowLanes::draw()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00420">duplicateUnit()</a>, <a class="el" href="../../d3/d38/ArsenalRowLanes_8h_source.html#l00032">Aestra::ArsenalRowLanes::extraFor()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00597">getUnitMixerChannel()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00880">getUnitPlugin()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00885">getUnitPluginId()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00666">getUnitTimelineLane()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00824">getUnitType()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00604">migrateLegacyMixerRoutes()</a>, <a class="el" href="../../d3/d38/ArsenalRowLanes_8h_source.html#l00039">Aestra::ArsenalRowLanes::noSounds()</a>, <a class="el" href="../../d3/d38/ArsenalRowLanes_8h_source.html#l00181">Aestra::ArsenalRowLanes::onKey()</a>, <a class="el" href="../../d3/d38/ArsenalRowLanes_8h_source.html#l00090">Aestra::ArsenalRowLanes::onMouse()</a>, <a class="el" href="../../d5/d6d/RoleBus_8h_source.html#l00104">Aestra::Audio::planRoleBus()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00330">publishSnapshot()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00632">resetMixerChannel()</a>, <a class="el" href="../../dd/d21/PluginRestart_8cpp_source.html#l00038">restartPlugin()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00909">saveToJSON()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00569">setUnitArmed()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00679">setUnitAudioClip()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00748">setUnitAudioClipFromDecoded()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00805">setUnitColor()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00570">setUnitEnabled()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00514">setUnitFollowsKey()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00672">setUnitGain()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00806">setUnitGroup()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00588">setUnitMixerChannel()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00567">setUnitMute()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00550">setUnitName()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00864">setUnitPluginState()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00557">setUnitRole()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00568">setUnitSolo()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00546">setUnitSoundFolder()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00542">setUnitSoundSet()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00812">setUnitType()</a>, <a class="el" href="../../d5/d6d/RoleBus_8h_source.html#l00071">Aestra::Audio::role_bus_detail::soundsPerChannel()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00563">unitRole()</a>, and <a class="el" href="../../d8/d6e/UnitSignalColor_8h_source.html#l00014">Aestra::unitSignalColor()</a>.</p>
 <div id="dynsection-12" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
 <div id="dynsection-12-summary" class="dynsummary" style="display:block;">
 </div>
@@ -697,7 +737,7 @@ Public Member Functions</h2></td></tr>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>Pointer to the unit, or nullptr when missing. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00336">336</a> of file <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html">UnitManager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00384">384</a> of file <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html">UnitManager.cpp</a>.</p>
 
 </div>
 </div>
@@ -727,7 +767,7 @@ Public Member Functions</h2></td></tr>
 <p>Get the number of units in display order. </p>
 <dl class="section return"><dt>Returns</dt><dd>Unit count. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00296">296</a> of file <a class="el" href="../../d7/d9b/UnitManager_8h_source.html">UnitManager.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00306">306</a> of file <a class="el" href="../../d7/d9b/UnitManager_8h_source.html">UnitManager.h</a>.</p>
 
 </div>
 </div>
@@ -748,9 +788,9 @@ Public Member Functions</h2></td></tr>
 
 <p>Return the unit's stable mixer destination ID (0 means Master). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00565">565</a> of file <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html">UnitManager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00597">597</a> of file <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html">UnitManager.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00331">getUnit()</a>.</p>
+<p class="reference">References <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00379">getUnit()</a>.</p>
 
 <p class="reference">Referenced by <a class="el" href="../../d5/d6d/RoleBus_8h_source.html#l00149">Aestra::Audio::planIncludesUnit()</a>.</p>
 <div id="dynsection-13" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
@@ -785,11 +825,11 @@ Public Member Functions</h2></td></tr>
 
 <p>Get the plugin instance attached to a unit. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00830">830</a> of file <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html">UnitManager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00880">880</a> of file <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html">UnitManager.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00331">getUnit()</a>.</p>
+<p class="reference">References <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00379">getUnit()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00840">getUnitRootMidiNote()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00890">getUnitRootMidiNote()</a>.</p>
 <div id="dynsection-15" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-15-summary" class="dynsummary" style="display:block;">
 </div>
@@ -822,9 +862,9 @@ Public Member Functions</h2></td></tr>
 
 <p>Get the plugin identifier attached to a unit. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00835">835</a> of file <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html">UnitManager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00885">885</a> of file <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html">UnitManager.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00331">getUnit()</a>.</p>
+<p class="reference">References <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00379">getUnit()</a>.</p>
 <div id="dynsection-17" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-17-summary" class="dynsummary" style="display:block;">
 </div>
@@ -851,9 +891,9 @@ Public Member Functions</h2></td></tr>
 
 <p>Get the MIDI note that plays a unit's sample untransposed (60 fallback). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00840">840</a> of file <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html">UnitManager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00890">890</a> of file <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html">UnitManager.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00830">getUnitPlugin()</a>.</p>
+<p class="reference">References <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00880">getUnitPlugin()</a>.</p>
 <div id="dynsection-18" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-18-summary" class="dynsummary" style="display:block;">
 </div>
@@ -880,9 +920,9 @@ Public Member Functions</h2></td></tr>
 
 <p>Get the current Timeline lane assignment, or -1 when none. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00634">634</a> of file <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html">UnitManager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00666">666</a> of file <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html">UnitManager.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00331">getUnit()</a>.</p>
+<p class="reference">References <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00379">getUnit()</a>.</p>
 <div id="dynsection-19" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-19-summary" class="dynsummary" style="display:block;">
 </div>
@@ -909,9 +949,9 @@ Public Member Functions</h2></td></tr>
 
 <p>Get the current content type for a unit. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00790">790</a> of file <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html">UnitManager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00824">824</a> of file <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html">UnitManager.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00331">getUnit()</a>.</p>
+<p class="reference">References <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00379">getUnit()</a>.</p>
 <div id="dynsection-20" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-20-summary" class="dynsummary" style="display:block;">
 </div>
@@ -947,15 +987,64 @@ Public Member Functions</h2></td></tr>
 <p>The project key and global transpose (FD-76). </p>
 <p>UI thread. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00374">374</a> of file <a class="el" href="../../d7/d9b/UnitManager_8h_source.html">UnitManager.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00386">386</a> of file <a class="el" href="../../d7/d9b/UnitManager_8h_source.html">UnitManager.h</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00849">saveToJSON()</a>, and <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00478">setHarmony()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00909">saveToJSON()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00506">setHarmony()</a>, and <a class="el" href="../../d9/d92/SongKey_8cpp_source.html#l00143">Aestra::Audio::Harmony::SongKeyWatch::update()</a>.</p>
 <div id="dynsection-21" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
 <div id="dynsection-21-summary" class="dynsummary" style="display:block;">
 </div>
 <div id="dynsection-21-content" class="dyncontent" style="display:none;">
-<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d4/d49/classAestra_1_1Audio_1_1UnitManager_abeedece05da6d2b9c4fc6f144b29bad1_icgraph.svg" width="460" height="126"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d4/d49/classAestra_1_1Audio_1_1UnitManager_abeedece05da6d2b9c4fc6f144b29bad1_icgraph.svg" width="460" height="195"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
+
+</div>
+</div>
+<a id="ac8364e4bf96c481ef33716ab4e2aeb6b" name="ac8364e4bf96c481ef33716ab4e2aeb6b"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ac8364e4bf96c481ef33716ab4e2aeb6b">&#9670;&#160;</a></span>lastCaptureFailed()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool Aestra::Audio::UnitManager::lastCaptureFailed </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>True when the most recent <a class="el" href="#a8300b01cb86f02fd7e8ed6d95222d4e5" title="Serialize the manager to JSON.">saveToJSON()</a> could not capture some unit plugin's state. </p>
+<p>Ordinary saves keep their previous behaviour (the retained blob is written instead); the FD-104 snapshot gate treats this as snapshot failure and renders in-app. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00421">421</a> of file <a class="el" href="../../d7/d9b/UnitManager_8h_source.html">UnitManager.h</a>.</p>
+
+</div>
+</div>
+<a id="abe314f9e08da803116bcef478b6adfe6" name="abe314f9e08da803116bcef478b6adfe6"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#abe314f9e08da803116bcef478b6adfe6">&#9670;&#160;</a></span>livePluginInstances()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">std::vector&lt; PluginInstancePtr &gt; Aestra::Audio::UnitManager::livePluginInstances </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00899">899</a> of file <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html">UnitManager.cpp</a>.</p>
 
 </div>
 </div>
@@ -976,9 +1065,9 @@ Public Member Functions</h2></td></tr>
 
 <p>Restore unit state from <a class="el" href="../../df/dee/classAestra_1_1JSON.html">JSON</a>. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00928">928</a> of file <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html">UnitManager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l01013">1013</a> of file <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html">UnitManager.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00137">Aestra::Audio::UnitInfo::audioClipPath</a>, <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00144">Aestra::Audio::UnitInfo::audioDurationSeconds</a>, <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00112">Aestra::Audio::UnitInfo::bridgeMode</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00506">clear()</a>, <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00125">Aestra::Audio::UnitInfo::color</a>, <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00157">Aestra::Audio::UnitInfo::defaultPatternId</a>, <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00080">Aestra::Audio::UnitInfo::enabled</a>, <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00163">Aestra::Audio::UnitInfo::followsKeyOverride</a>, <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00127">Aestra::Audio::UnitInfo::gain</a>, <a class="el" href="../../da/dc5/PluginManager_8cpp_source.html#l00033">Aestra::Audio::PluginManager::getInstance()</a>, <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00148">Aestra::Audio::UnitInfo::group</a>, <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00078">Aestra::Audio::UnitInfo::id</a>, <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00133">Aestra::Audio::UnitInfo::isArmed</a>, <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00135">Aestra::Audio::UnitInfo::isEnabled</a>, <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00129">Aestra::Audio::UnitInfo::isMuted</a>, <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00131">Aestra::Audio::UnitInfo::isSolo</a>, <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00092">Aestra::Audio::UnitInfo::legacyMixerRoutePending</a>, <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00123">Aestra::Audio::UnitInfo::name</a>, <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00116">Aestra::Audio::UnitInfo::plugin</a>, <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00118">Aestra::Audio::UnitInfo::pluginId</a>, <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00120">Aestra::Audio::UnitInfo::pluginState</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00282">publishSnapshot()</a>, <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00153">Aestra::Audio::UnitInfo::role</a>, <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00099">Aestra::Audio::UnitInfo::routeMode</a>, <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00142">Aestra::Audio::UnitInfo::soundSet</a>, <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00090">Aestra::Audio::UnitInfo::targetMixerChannelId</a>, <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00088">Aestra::Audio::UnitInfo::targetMixerRoute</a>, and <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00155">Aestra::Audio::UnitInfo::type</a>.</p>
+<p class="reference">References <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00142">Aestra::Audio::UnitInfo::audioClipPath</a>, <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00154">Aestra::Audio::UnitInfo::audioDurationSeconds</a>, <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00112">Aestra::Audio::UnitInfo::bridgeMode</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00534">clear()</a>, <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00130">Aestra::Audio::UnitInfo::color</a>, <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00167">Aestra::Audio::UnitInfo::defaultPatternId</a>, <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00080">Aestra::Audio::UnitInfo::enabled</a>, <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00173">Aestra::Audio::UnitInfo::followsKeyOverride</a>, <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00132">Aestra::Audio::UnitInfo::gain</a>, <a class="el" href="../../da/dc5/PluginManager_8cpp_source.html#l00033">Aestra::Audio::PluginManager::getInstance()</a>, <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00158">Aestra::Audio::UnitInfo::group</a>, <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00078">Aestra::Audio::UnitInfo::id</a>, <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00138">Aestra::Audio::UnitInfo::isArmed</a>, <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00140">Aestra::Audio::UnitInfo::isEnabled</a>, <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00134">Aestra::Audio::UnitInfo::isMuted</a>, <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00136">Aestra::Audio::UnitInfo::isSolo</a>, <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00092">Aestra::Audio::UnitInfo::legacyMixerRoutePending</a>, <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00128">Aestra::Audio::UnitInfo::name</a>, <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00116">Aestra::Audio::UnitInfo::plugin</a>, <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00118">Aestra::Audio::UnitInfo::pluginId</a>, <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00120">Aestra::Audio::UnitInfo::pluginState</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00330">publishSnapshot()</a>, <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00163">Aestra::Audio::UnitInfo::role</a>, <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00099">Aestra::Audio::UnitInfo::routeMode</a>, <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00152">Aestra::Audio::UnitInfo::soundFolder</a>, <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00147">Aestra::Audio::UnitInfo::soundSet</a>, <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00090">Aestra::Audio::UnitInfo::targetMixerChannelId</a>, <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00088">Aestra::Audio::UnitInfo::targetMixerRoute</a>, and <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00165">Aestra::Audio::UnitInfo::type</a>.</p>
 <div id="dynsection-22" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-22-summary" class="dynsummary" style="display:block;">
 </div>
@@ -1005,9 +1094,9 @@ Public Member Functions</h2></td></tr>
 
 <p>Resolve lane-index routes from projects saved before stable mixer IDs existed. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00572">572</a> of file <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html">UnitManager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00604">604</a> of file <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html">UnitManager.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00331">getUnit()</a>, and <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00282">publishSnapshot()</a>.</p>
+<p class="reference">References <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00379">getUnit()</a>, and <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00330">publishSnapshot()</a>.</p>
 <div id="dynsection-23" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-23-summary" class="dynsummary" style="display:block;">
 </div>
@@ -1043,15 +1132,70 @@ Public Member Functions</h2></td></tr>
 <p>The transpose and the units that follow it, for playback. </p>
 <p>Any non-realtime thread. Never null. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00380">380</a> of file <a class="el" href="../../d7/d9b/UnitManager_8h_source.html">UnitManager.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00392">392</a> of file <a class="el" href="../../d7/d9b/UnitManager_8h_source.html">UnitManager.h</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00282">publishSnapshot()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00330">publishSnapshot()</a>.</p>
 <div id="dynsection-24" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
 <div id="dynsection-24-summary" class="dynsummary" style="display:block;">
 </div>
 <div id="dynsection-24-content" class="dyncontent" style="display:none;">
 <div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d4/d49/classAestra_1_1Audio_1_1UnitManager_a22c64b6d8114fbf78cb081b811e855b4_icgraph.svg" width="100%" height="600"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
 </div>
+
+</div>
+</div>
+<a id="a6997233961a8983d70e829e51b90e410" name="a6997233961a8983d70e829e51b90e410"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a6997233961a8983d70e829e51b90e410">&#9670;&#160;</a></span>pluginsNotRead()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">const std::vector&lt; std::string &gt; &amp; Aestra::Audio::UnitManager::pluginsNotRead </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>The running plugins the most recent <a class="el" href="#a8300b01cb86f02fd7e8ed6d95222d4e5" title="Serialize the manager to JSON.">saveToJSON()</a> could not read, by name (see <a class="el" href="../../d7/d17/classAestra_1_1Audio_1_1EffectChain.html#a9ecdbc107c8500322aed5e5449ce0fc7" title="The running plugins the most recent saveState() could not read, by name.">EffectChain::pluginsNotRead</a>). </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00424">424</a> of file <a class="el" href="../../d7/d9b/UnitManager_8h_source.html">UnitManager.h</a>.</p>
+
+</div>
+</div>
+<a id="a7060e74d427b1b65e8b2a4f8725d9e66" name="a7060e74d427b1b65e8b2a4f8725d9e66"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a7060e74d427b1b65e8b2a4f8725d9e66">&#9670;&#160;</a></span>preparePlugins()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">void Aestra::Audio::UnitManager::preparePlugins </td>
+          <td>(</td>
+          <td class="paramtype">double</td>          <td class="paramname"><span class="paramname"><em>sampleRate</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">uint32_t</td>          <td class="paramname"><span class="paramname"><em>maxBlockSize</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>The rate and largest block every instrument is set up for: the ones here now, and the ones added, copied or loaded later. </p>
+<p>Not while audio is running: it sets up each plugin again. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00848">848</a> of file <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html">UnitManager.cpp</a>.</p>
 
 </div>
 </div>
@@ -1073,11 +1217,11 @@ Public Member Functions</h2></td></tr>
 <p>Publish the current Arsenal state as an immutable snapshot. </p>
 <p>Call from the main/control thread whenever Arsenal state changes (unit created/destroyed, route changed, plugin attached, mute/solo/enabled changed). The audio thread reads it through readAudioSnapshotRt() (lock-free pin, nothing freed on the audio thread). <a class="el" href="#a34db3b8d6a06afefdf4711c3d84b63f0" title="Build a snapshot of the current unit state for the audio engine.">getAudioSnapshot()</a> is for control threads: it goes through <a class="el" href="../../df/d6c/classAestra_1_1AtomicSharedPtr.html">AtomicSharedPtr</a>, which is not guaranteed lock-free, and it reports a real-time misuse if the audio thread calls it. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00282">282</a> of file <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html">UnitManager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00330">330</a> of file <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html">UnitManager.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00194">Aestra::Audio::UnitState::enabled</a>, <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00205">Aestra::Audio::UnitState::gain</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00331">getUnit()</a>, <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00192">Aestra::Audio::UnitState::id</a>, <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00207">Aestra::Audio::UnitState::isMuted</a>, <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00209">Aestra::Audio::UnitState::isSolo</a>, <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00203">Aestra::Audio::UnitState::mixerChannelId</a>, <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00380">playbackHarmony()</a>, <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00196">Aestra::Audio::UnitState::plugin</a>, <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00201">Aestra::Audio::UnitState::routeId</a>, and <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00215">Aestra::Audio::UnitState::routeMode</a>.</p>
+<p class="reference">References <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00204">Aestra::Audio::UnitState::enabled</a>, <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00215">Aestra::Audio::UnitState::gain</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00379">getUnit()</a>, <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00202">Aestra::Audio::UnitState::id</a>, <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00217">Aestra::Audio::UnitState::isMuted</a>, <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00219">Aestra::Audio::UnitState::isSolo</a>, <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00213">Aestra::Audio::UnitState::mixerChannelId</a>, <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00392">playbackHarmony()</a>, <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00206">Aestra::Audio::UnitState::plugin</a>, <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00211">Aestra::Audio::UnitState::routeId</a>, and <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00225">Aestra::Audio::UnitState::routeMode</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00614">assignUnitToTimelineLane()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00797">attachPlugin()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00506">clear()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00626">clearUnitTimelineLane()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00372">duplicateUnit()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00928">loadFromJSON()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00572">migrateLegacyMixerRoutes()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00466">removeUnit()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00448">reorderUnit()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00600">resetMixerChannel()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00493">restoreUnit()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00478">setHarmony()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00647">setUnitAudioClip()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00715">setUnitAudioClipFromDecoded()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00538">setUnitEnabled()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00486">setUnitFollowsKey()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00640">setUnitGain()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00772">setUnitGroup()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00556">setUnitMixerChannel()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00535">setUnitMute()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00814">setUnitPluginState()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00536">setUnitSolo()</a>, and <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00778">setUnitType()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00646">assignUnitToTimelineLane()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00831">attachPlugin()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00534">clear()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00658">clearUnitTimelineLane()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00420">duplicateUnit()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l01013">loadFromJSON()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00604">migrateLegacyMixerRoutes()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00494">removeUnit()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00476">reorderUnit()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00632">resetMixerChannel()</a>, <a class="el" href="../../dd/d21/PluginRestart_8cpp_source.html#l00038">restartPlugin()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00521">restoreUnit()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00506">setHarmony()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00679">setUnitAudioClip()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00748">setUnitAudioClipFromDecoded()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00570">setUnitEnabled()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00514">setUnitFollowsKey()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00672">setUnitGain()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00806">setUnitGroup()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00588">setUnitMixerChannel()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00567">setUnitMute()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00864">setUnitPluginState()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00568">setUnitSolo()</a>, and <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00812">setUnitType()</a>.</p>
 <div id="dynsection-25" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-25-summary" class="dynsummary" style="display:block;">
 </div>
@@ -1116,7 +1260,7 @@ Public Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00257">257</a> of file <a class="el" href="../../d7/d9b/UnitManager_8h_source.html">UnitManager.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00267">267</a> of file <a class="el" href="../../d7/d9b/UnitManager_8h_source.html">UnitManager.h</a>.</p>
 
 </div>
 </div>
@@ -1144,9 +1288,9 @@ Public Member Functions</h2></td></tr>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>True when a unit was removed. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00466">466</a> of file <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html">UnitManager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00494">494</a> of file <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html">UnitManager.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00282">publishSnapshot()</a>.</p>
+<p class="reference">References <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00330">publishSnapshot()</a>.</p>
 <div id="dynsection-27" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-27-summary" class="dynsummary" style="display:block;">
 </div>
@@ -1184,9 +1328,9 @@ Public Member Functions</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00448">448</a> of file <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html">UnitManager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00476">476</a> of file <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html">UnitManager.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00282">publishSnapshot()</a>.</p>
+<p class="reference">References <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00330">publishSnapshot()</a>.</p>
 <div id="dynsection-28" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-28-summary" class="dynsummary" style="display:block;">
 </div>
@@ -1213,14 +1357,48 @@ Public Member Functions</h2></td></tr>
 
 <p>Reset units targeting a mixer channel that is being removed. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00600">600</a> of file <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html">UnitManager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00632">632</a> of file <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html">UnitManager.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00331">getUnit()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00282">publishSnapshot()</a>, and <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00090">Aestra::Audio::UnitInfo::targetMixerChannelId</a>.</p>
+<p class="reference">References <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00379">getUnit()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00330">publishSnapshot()</a>, and <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00090">Aestra::Audio::UnitInfo::targetMixerChannelId</a>.</p>
 <div id="dynsection-29" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-29-summary" class="dynsummary" style="display:block;">
 </div>
 <div id="dynsection-29-content" class="dyncontent" style="display:none;">
 <div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d4/d49/classAestra_1_1Audio_1_1UnitManager_a7288d3e0ebca31c8e0fd3926bec63933_cgraph.svg" width="100%" height="394"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
+</div>
+
+</div>
+</div>
+<a id="a1bc255845150a13840016d0538bc7f61" name="a1bc255845150a13840016d0538bc7f61"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a1bc255845150a13840016d0538bc7f61">&#9670;&#160;</a></span>restartPlugin()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool Aestra::Audio::UnitManager::restartPlugin </td>
+          <td>(</td>
+          <td class="paramtype">UnitID</td>          <td class="paramname"><span class="paramname"><em>id</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">std::shared_ptr&lt; <a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html">IPluginInstance</a> &gt;</td>          <td class="paramname"><span class="paramname"><em>fresh</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Put <code class="param">fresh</code> (a new, initialized instance of the same plugin) in the place of a unit's crashed plugin, with that plugin's last good settings. </p>
+<dl class="section return"><dt>Returns</dt><dd>false, with nothing changed, when the plugin has not crashed or <code class="param">fresh</code> refuses them. </dd></dl>
+
+<p class="definition">Definition at line <a class="el" href="../../dd/d21/PluginRestart_8cpp_source.html#l00038">38</a> of file <a class="el" href="../../dd/d21/PluginRestart_8cpp_source.html">PluginRestart.cpp</a>.</p>
+
+<p class="reference">References <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00379">getUnit()</a>, and <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00330">publishSnapshot()</a>.</p>
+<div id="dynsection-30" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-30-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-30-content" class="dyncontent" style="display:none;">
+<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d4/d49/classAestra_1_1Audio_1_1UnitManager_a1bc255845150a13840016d0538bc7f61_cgraph.svg" width="100%" height="394"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
 </div>
 
 </div>
@@ -1246,20 +1424,47 @@ Public Member Functions</h2></td></tr>
 
 <p>Restore a previously removed unit at its original display position. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00493">493</a> of file <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html">UnitManager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00521">521</a> of file <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html">UnitManager.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00078">Aestra::Audio::UnitInfo::id</a>, and <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00282">publishSnapshot()</a>.</p>
-<div id="dynsection-30" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-30-summary" class="dynsummary" style="display:block;">
+<p class="reference">References <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00078">Aestra::Audio::UnitInfo::id</a>, and <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00330">publishSnapshot()</a>.</p>
+<div id="dynsection-31" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-31-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-30-content" class="dyncontent" style="display:none;">
+<div id="dynsection-31-content" class="dyncontent" style="display:none;">
 <div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d4/d49/classAestra_1_1Audio_1_1UnitManager_af487ac79efe36ac1194ccdbe98b6a6c9_cgraph.svg" width="100%" height="394"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
 </div>
 
 </div>
 </div>
-<a id="af077d1b43324e0500f20a611f16da0ee" name="af077d1b43324e0500f20a611f16da0ee"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#af077d1b43324e0500f20a611f16da0ee">&#9670;&#160;</a></span>saveToJSON()</h2>
+<a id="af5a76baf6652b7f136418c501c1261ec" name="af5a76baf6652b7f136418c501c1261ec"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#af5a76baf6652b7f136418c501c1261ec">&#9670;&#160;</a></span>sampleRate()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">double Aestra::Audio::UnitManager::sampleRate </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00475">475</a> of file <a class="el" href="../../d7/d9b/UnitManager_8h_source.html">UnitManager.h</a>.</p>
+
+</div>
+</div>
+<a id="a8300b01cb86f02fd7e8ed6d95222d4e5" name="a8300b01cb86f02fd7e8ed6d95222d4e5"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a8300b01cb86f02fd7e8ed6d95222d4e5">&#9670;&#160;</a></span>saveToJSON()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -1267,7 +1472,7 @@ Public Member Functions</h2></td></tr>
         <tr>
           <td class="memname"><a class="el" href="../../d8/d5a/classJSON.html">JSON</a> Aestra::Audio::UnitManager::saveToJSON </td>
           <td>(</td>
-          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td class="paramtype">const <a class="el" href="../../d8/d80/structAestra_1_1Audio_1_1PluginStateCaptureFn.html">PluginStateCaptureFn</a> *</td>          <td class="paramname"><span class="paramname"><em>capturer</em></span><span class="paramdefsep"> = </span><span class="paramdefval">nullptr</span></td><td>)</td>
           <td> const</td>
         </tr>
       </table>
@@ -1275,14 +1480,14 @@ Public Member Functions</h2></td></tr>
 
 <p>Serialize the manager to <a class="el" href="../../df/dee/classAestra_1_1JSON.html">JSON</a>. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00849">849</a> of file <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html">UnitManager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00909">909</a> of file <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html">UnitManager.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00331">getUnit()</a>, and <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00374">harmony()</a>.</p>
-<div id="dynsection-31" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-31-summary" class="dynsummary" style="display:block;">
+<p class="reference">References <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00379">getUnit()</a>, <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00386">harmony()</a>, and <a class="el" href="../../d8/da5/PluginHost_8h_source.html#l00485">Aestra::Audio::PluginStateCaptureFn::reading</a>.</p>
+<div id="dynsection-32" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-32-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-31-content" class="dyncontent" style="display:none;">
-<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d4/d49/classAestra_1_1Audio_1_1UnitManager_af077d1b43324e0500f20a611f16da0ee_cgraph.svg" width="460" height="126"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+<div id="dynsection-32-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d4/d49/classAestra_1_1Audio_1_1UnitManager_a8300b01cb86f02fd7e8ed6d95222d4e5_cgraph.svg" width="460" height="126"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
 </div>
@@ -1310,7 +1515,7 @@ Public Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00446">446</a> of file <a class="el" href="../../d7/d9b/UnitManager_8h_source.html">UnitManager.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00478">478</a> of file <a class="el" href="../../d7/d9b/UnitManager_8h_source.html">UnitManager.h</a>.</p>
 
 </div>
 </div>
@@ -1339,7 +1544,7 @@ Public Member Functions</h2></td></tr>
 
 <p>Where a new unit's colour comes from (given how many units exist); unset keeps the grey default. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00358">358</a> of file <a class="el" href="../../d7/d9b/UnitManager_8h_source.html">UnitManager.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00370">370</a> of file <a class="el" href="../../d7/d9b/UnitManager_8h_source.html">UnitManager.h</a>.</p>
 
 </div>
 </div>
@@ -1361,13 +1566,13 @@ Public Member Functions</h2></td></tr>
 <p>Set the project key and global transpose; the transpose is brought into range. </p>
 <p>Heard on the next refill. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00478">478</a> of file <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html">UnitManager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00506">506</a> of file <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html">UnitManager.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00374">harmony()</a>, and <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00282">publishSnapshot()</a>.</p>
-<div id="dynsection-32" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-32-summary" class="dynsummary" style="display:block;">
+<p class="reference">References <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00386">harmony()</a>, and <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00330">publishSnapshot()</a>.</p>
+<div id="dynsection-33" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-33-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-32-content" class="dyncontent" style="display:none;">
+<div id="dynsection-33-content" class="dyncontent" style="display:none;">
 <div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d4/d49/classAestra_1_1Audio_1_1UnitManager_a411aa4fa67b8f065cff115a07337b5ea_cgraph.svg" width="100%" height="420"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
 </div>
 
@@ -1398,7 +1603,7 @@ Public Member Functions</h2></td></tr>
 
 <p>Set the <a class="el" href="../../d3/d1a/classAestra_1_1Audio_1_1PatternManager.html" title="Simple in-memory pattern manager.">PatternManager</a> used for auto-creating patterns per unit. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00406">406</a> of file <a class="el" href="../../d7/d9b/UnitManager_8h_source.html">UnitManager.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00431">431</a> of file <a class="el" href="../../d7/d9b/UnitManager_8h_source.html">UnitManager.h</a>.</p>
 
 </div>
 </div>
@@ -1425,7 +1630,7 @@ Public Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00445">445</a> of file <a class="el" href="../../d7/d9b/UnitManager_8h_source.html">UnitManager.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00477">477</a> of file <a class="el" href="../../d7/d9b/UnitManager_8h_source.html">UnitManager.h</a>.</p>
 
 </div>
 </div>
@@ -1450,13 +1655,13 @@ Public Member Functions</h2></td></tr>
 
 <p>Set armed state for a unit. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00537">537</a> of file <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html">UnitManager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00569">569</a> of file <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html">UnitManager.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00331">getUnit()</a>.</p>
-<div id="dynsection-33" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-33-summary" class="dynsummary" style="display:block;">
+<p class="reference">References <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00379">getUnit()</a>.</p>
+<div id="dynsection-34" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-34-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-33-content" class="dyncontent" style="display:none;">
+<div id="dynsection-34-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d4/d49/classAestra_1_1Audio_1_1UnitManager_a14d066559a7400db00b60c51a4c33340_cgraph.svg" width="460" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
@@ -1483,13 +1688,13 @@ Public Member Functions</h2></td></tr>
 
 <p>Attach an audio clip path to a unit. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00647">647</a> of file <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html">UnitManager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00679">679</a> of file <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html">UnitManager.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../da/dc5/PluginManager_8cpp_source.html#l00033">Aestra::Audio::PluginManager::getInstance()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00331">getUnit()</a>, <a class="el" href="../../df/dae/MetadataParser_8cpp_source.html#l00018">Aestra::Audio::MetadataParser::parse()</a>, and <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00282">publishSnapshot()</a>.</p>
-<div id="dynsection-34" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-34-summary" class="dynsummary" style="display:block;">
+<p class="reference">References <a class="el" href="../../da/dc5/PluginManager_8cpp_source.html#l00033">Aestra::Audio::PluginManager::getInstance()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00379">getUnit()</a>, <a class="el" href="../../df/dae/MetadataParser_8cpp_source.html#l00018">Aestra::Audio::MetadataParser::parse()</a>, and <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00330">publishSnapshot()</a>.</p>
+<div id="dynsection-35" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-35-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-34-content" class="dyncontent" style="display:none;">
+<div id="dynsection-35-content" class="dyncontent" style="display:none;">
 <div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d4/d49/classAestra_1_1Audio_1_1UnitManager_a267accfa4e098834b8952e18b7e4d416_cgraph.svg" width="100%" height="484"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
 </div>
 
@@ -1541,13 +1746,13 @@ Public Member Functions</h2></td></tr>
 
 <p>Publish a pre-decoded audio clip to a unit without doing file I/O on the caller. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00715">715</a> of file <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html">UnitManager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00748">748</a> of file <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html">UnitManager.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../da/dc5/PluginManager_8cpp_source.html#l00033">Aestra::Audio::PluginManager::getInstance()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00331">getUnit()</a>, and <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00282">publishSnapshot()</a>.</p>
-<div id="dynsection-35" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-35-summary" class="dynsummary" style="display:block;">
+<p class="reference">References <a class="el" href="../../da/dc5/PluginManager_8cpp_source.html#l00033">Aestra::Audio::PluginManager::getInstance()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00379">getUnit()</a>, and <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00330">publishSnapshot()</a>.</p>
+<div id="dynsection-36" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-36-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-35-content" class="dyncontent" style="display:none;">
+<div id="dynsection-36-content" class="dyncontent" style="display:none;">
 <div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d4/d49/classAestra_1_1Audio_1_1UnitManager_a97a5eea42527a1122071f21a68d8df7c_cgraph.svg" width="100%" height="439"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
 </div>
 
@@ -1574,13 +1779,13 @@ Public Member Functions</h2></td></tr>
 
 <p>Set the UI accent color for a unit. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00771">771</a> of file <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html">UnitManager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00805">805</a> of file <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html">UnitManager.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00331">getUnit()</a>.</p>
-<div id="dynsection-36" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-36-summary" class="dynsummary" style="display:block;">
+<p class="reference">References <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00379">getUnit()</a>.</p>
+<div id="dynsection-37" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-37-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-36-content" class="dyncontent" style="display:none;">
+<div id="dynsection-37-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d4/d49/classAestra_1_1Audio_1_1UnitManager_aadadb3b3da7eef73eb25ca5fc45518ab_cgraph.svg" width="460" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
@@ -1607,13 +1812,13 @@ Public Member Functions</h2></td></tr>
 
 <p>Set enabled state for a unit. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00538">538</a> of file <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html">UnitManager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00570">570</a> of file <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html">UnitManager.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00331">getUnit()</a>, and <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00282">publishSnapshot()</a>.</p>
-<div id="dynsection-37" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-37-summary" class="dynsummary" style="display:block;">
+<p class="reference">References <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00379">getUnit()</a>, and <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00330">publishSnapshot()</a>.</p>
+<div id="dynsection-38" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-38-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-37-content" class="dyncontent" style="display:none;">
+<div id="dynsection-38-content" class="dyncontent" style="display:none;">
 <div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d4/d49/classAestra_1_1Audio_1_1UnitManager_a3452277bf4dabe8eb354f7b18177733f_cgraph.svg" width="100%" height="394"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
 </div>
 
@@ -1640,13 +1845,13 @@ Public Member Functions</h2></td></tr>
 
 <p>Set a unit's "follows key" switch; std::nullopt returns it to the default for its type. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00486">486</a> of file <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html">UnitManager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00514">514</a> of file <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html">UnitManager.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00331">getUnit()</a>, and <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00282">publishSnapshot()</a>.</p>
-<div id="dynsection-38" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-38-summary" class="dynsummary" style="display:block;">
+<p class="reference">References <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00379">getUnit()</a>, and <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00330">publishSnapshot()</a>.</p>
+<div id="dynsection-39" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-39-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-38-content" class="dyncontent" style="display:none;">
+<div id="dynsection-39-content" class="dyncontent" style="display:none;">
 <div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d4/d49/classAestra_1_1Audio_1_1UnitManager_a31ced1168ac5a361455a6198d4f05ee8_cgraph.svg" width="100%" height="394"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
 </div>
 
@@ -1673,13 +1878,13 @@ Public Member Functions</h2></td></tr>
 
 <p>Set the unit's linear output gain (published to the audio snapshot). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00640">640</a> of file <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html">UnitManager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00672">672</a> of file <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html">UnitManager.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00331">getUnit()</a>, and <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00282">publishSnapshot()</a>.</p>
-<div id="dynsection-39" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-39-summary" class="dynsummary" style="display:block;">
+<p class="reference">References <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00379">getUnit()</a>, and <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00330">publishSnapshot()</a>.</p>
+<div id="dynsection-40" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-40-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-39-content" class="dyncontent" style="display:none;">
+<div id="dynsection-40-content" class="dyncontent" style="display:none;">
 <div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d4/d49/classAestra_1_1Audio_1_1UnitManager_a4d51a016108eec36518ca3634a89c656_cgraph.svg" width="100%" height="394"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
 </div>
 
@@ -1706,13 +1911,13 @@ Public Member Functions</h2></td></tr>
 
 <p>Set the unit group classification. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00772">772</a> of file <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html">UnitManager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00806">806</a> of file <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html">UnitManager.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00331">getUnit()</a>, <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00148">Aestra::Audio::UnitInfo::group</a>, and <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00282">publishSnapshot()</a>.</p>
-<div id="dynsection-40" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-40-summary" class="dynsummary" style="display:block;">
+<p class="reference">References <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00379">getUnit()</a>, <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00158">Aestra::Audio::UnitInfo::group</a>, and <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00330">publishSnapshot()</a>.</p>
+<div id="dynsection-41" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-41-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-40-content" class="dyncontent" style="display:none;">
+<div id="dynsection-41-content" class="dyncontent" style="display:none;">
 <div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d4/d49/classAestra_1_1Audio_1_1UnitManager_a29b6a0365013bbdaaea6791b633be488_cgraph.svg" width="100%" height="394"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
 </div>
 
@@ -1739,13 +1944,13 @@ Public Member Functions</h2></td></tr>
 
 <p>Route a unit to a stable mixer channel ID (0 means Master). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00556">556</a> of file <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html">UnitManager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00588">588</a> of file <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html">UnitManager.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00331">getUnit()</a>, and <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00282">publishSnapshot()</a>.</p>
-<div id="dynsection-41" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-41-summary" class="dynsummary" style="display:block;">
+<p class="reference">References <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00379">getUnit()</a>, and <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00330">publishSnapshot()</a>.</p>
+<div id="dynsection-42" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-42-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-41-content" class="dyncontent" style="display:none;">
+<div id="dynsection-42-content" class="dyncontent" style="display:none;">
 <div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d4/d49/classAestra_1_1Audio_1_1UnitManager_a7ca795d93502b59255fb5579578c58bf_cgraph.svg" width="100%" height="394"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
 </div>
 
@@ -1772,13 +1977,13 @@ Public Member Functions</h2></td></tr>
 
 <p>Set muted state for a unit. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00535">535</a> of file <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html">UnitManager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00567">567</a> of file <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html">UnitManager.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00331">getUnit()</a>, and <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00282">publishSnapshot()</a>.</p>
-<div id="dynsection-42" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-42-summary" class="dynsummary" style="display:block;">
+<p class="reference">References <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00379">getUnit()</a>, and <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00330">publishSnapshot()</a>.</p>
+<div id="dynsection-43" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-43-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-42-content" class="dyncontent" style="display:none;">
+<div id="dynsection-43-content" class="dyncontent" style="display:none;">
 <div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d4/d49/classAestra_1_1Audio_1_1UnitManager_afc60b6176a94026262e9468f1e87d87f_cgraph.svg" width="100%" height="394"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
 </div>
 
@@ -1805,13 +2010,13 @@ Public Member Functions</h2></td></tr>
 
 <p>Set the display name for a unit. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00518">518</a> of file <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html">UnitManager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00550">550</a> of file <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html">UnitManager.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00331">getUnit()</a>.</p>
-<div id="dynsection-43" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-43-summary" class="dynsummary" style="display:block;">
+<p class="reference">References <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00379">getUnit()</a>.</p>
+<div id="dynsection-44" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-44-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-43-content" class="dyncontent" style="display:none;">
+<div id="dynsection-44-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d4/d49/classAestra_1_1Audio_1_1UnitManager_a6c71bd03338327cfbea2ce7c91cc8ba6_cgraph.svg" width="460" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
@@ -1838,13 +2043,13 @@ Public Member Functions</h2></td></tr>
 
 <p>Replace the serialized plugin state blob for a unit. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00814">814</a> of file <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html">UnitManager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00864">864</a> of file <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html">UnitManager.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00331">getUnit()</a>, and <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00282">publishSnapshot()</a>.</p>
-<div id="dynsection-44" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-44-summary" class="dynsummary" style="display:block;">
+<p class="reference">References <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00379">getUnit()</a>, and <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00330">publishSnapshot()</a>.</p>
+<div id="dynsection-45" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-45-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-44-content" class="dyncontent" style="display:none;">
+<div id="dynsection-45-content" class="dyncontent" style="display:none;">
 <div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d4/d49/classAestra_1_1Audio_1_1UnitManager_ae942d80409bd0b66605e9b48f597b213_cgraph.svg" width="100%" height="394"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
 </div>
 
@@ -1872,13 +2077,13 @@ Public Member Functions</h2></td></tr>
 <p>Set the unit's role as the user's choice (confirmed: it outranks every name). </p>
 <p>Passing an unknown role clears the choice and the role goes back to whatever the name says. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00525">525</a> of file <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html">UnitManager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00557">557</a> of file <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html">UnitManager.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00331">getUnit()</a>.</p>
-<div id="dynsection-45" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-45-summary" class="dynsummary" style="display:block;">
+<p class="reference">References <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00379">getUnit()</a>.</p>
+<div id="dynsection-46" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-46-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-45-content" class="dyncontent" style="display:none;">
+<div id="dynsection-46-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d4/d49/classAestra_1_1Audio_1_1UnitManager_a251ad33a3fe4ac20e4e28cd910e469a2_cgraph.svg" width="460" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
@@ -1905,14 +2110,47 @@ Public Member Functions</h2></td></tr>
 
 <p>Set solo state for a unit. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00536">536</a> of file <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html">UnitManager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00568">568</a> of file <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html">UnitManager.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00331">getUnit()</a>, and <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00282">publishSnapshot()</a>.</p>
-<div id="dynsection-46" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-46-summary" class="dynsummary" style="display:block;">
+<p class="reference">References <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00379">getUnit()</a>, and <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00330">publishSnapshot()</a>.</p>
+<div id="dynsection-47" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-47-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-46-content" class="dyncontent" style="display:none;">
+<div id="dynsection-47-content" class="dyncontent" style="display:none;">
 <div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d4/d49/classAestra_1_1Audio_1_1UnitManager_a8326e78c84fe3d2959b3a1e9da160015_cgraph.svg" width="100%" height="394"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
+</div>
+
+</div>
+</div>
+<a id="a5a4404176f4a643aa3b7f9b805b863a5" name="a5a4404176f4a643aa3b7f9b805b863a5"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a5a4404176f4a643aa3b7f9b805b863a5">&#9670;&#160;</a></span>setUnitSoundFolder()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">void Aestra::Audio::UnitManager::setUnitSoundFolder </td>
+          <td>(</td>
+          <td class="paramtype">UnitID</td>          <td class="paramname"><span class="paramname"><em>id</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const std::string &amp;</td>          <td class="paramname"><span class="paramname"><em>folder</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Point a unit's sound arrows and drawer at a kit folder, nested folders included (empty: its own folder). </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00546">546</a> of file <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html">UnitManager.cpp</a>.</p>
+
+<p class="reference">References <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00379">getUnit()</a>.</p>
+<div id="dynsection-48" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-48-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-48-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d4/d49/classAestra_1_1Audio_1_1UnitManager_a5a4404176f4a643aa3b7f9b805b863a5_cgraph.svg" width="460" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
 </div>
@@ -1938,13 +2176,13 @@ Public Member Functions</h2></td></tr>
 
 <p>Point a unit's sound arrows and drawer at a sound set (empty: its own folder). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00514">514</a> of file <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html">UnitManager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00542">542</a> of file <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html">UnitManager.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00331">getUnit()</a>.</p>
-<div id="dynsection-47" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-47-summary" class="dynsummary" style="display:block;">
+<p class="reference">References <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00379">getUnit()</a>.</p>
+<div id="dynsection-49" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-49-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-47-content" class="dyncontent" style="display:none;">
+<div id="dynsection-49-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d4/d49/classAestra_1_1Audio_1_1UnitManager_ae793ccadd67f4e5029a3482758425e77_cgraph.svg" width="460" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
@@ -1971,13 +2209,13 @@ Public Member Functions</h2></td></tr>
 
 <p>Set the unit content type and keep its group classification aligned. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00778">778</a> of file <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html">UnitManager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00812">812</a> of file <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html">UnitManager.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00331">getUnit()</a>, and <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00282">publishSnapshot()</a>.</p>
-<div id="dynsection-48" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-48-summary" class="dynsummary" style="display:block;">
+<p class="reference">References <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00379">getUnit()</a>, and <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00330">publishSnapshot()</a>.</p>
+<div id="dynsection-50" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-50-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-48-content" class="dyncontent" style="display:none;">
+<div id="dynsection-50-content" class="dyncontent" style="display:none;">
 <div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d4/d49/classAestra_1_1Audio_1_1UnitManager_ada7baccad9f0048d83e6fd4d0abf2437_cgraph.svg" width="100%" height="394"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
 </div>
 
@@ -2000,13 +2238,13 @@ Public Member Functions</h2></td></tr>
 
 <p>The unit's role, or an unknown role for an unknown unit. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00531">531</a> of file <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html">UnitManager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00563">563</a> of file <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html">UnitManager.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00331">getUnit()</a>.</p>
-<div id="dynsection-49" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-49-summary" class="dynsummary" style="display:block;">
+<p class="reference">References <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00379">getUnit()</a>.</p>
+<div id="dynsection-51" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-51-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-49-content" class="dyncontent" style="display:none;">
+<div id="dynsection-51-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d4/d49/classAestra_1_1Audio_1_1UnitManager_a74ad225424f4d881861d98887cd24c0b_cgraph.svg" width="460" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
@@ -2015,6 +2253,7 @@ Public Member Functions</h2></td></tr>
 <hr/>The documentation for this class was generated from the following files:<ul>
 <li>AestraAudio/include/Models/<a class="el" href="../../d7/d9b/UnitManager_8h_source.html">UnitManager.h</a></li>
 <li>AestraAudio/src/Models/<a class="el" href="../../d0/d70/UnitManager_8cpp_source.html">UnitManager.cpp</a></li>
+<li>AestraAudio/src/Plugin/<a class="el" href="../../dd/d21/PluginRestart_8cpp_source.html">PluginRestart.cpp</a></li>
 </ul>
 </div><!-- contents -->
 </div><!-- doc-content -->

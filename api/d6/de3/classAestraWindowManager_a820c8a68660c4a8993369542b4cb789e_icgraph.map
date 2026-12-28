@@ -1,0 +1,12 @@
+<map id="AestraWindowManager::visibleSheet" name="AestraWindowManager::visibleSheet">
+<area shape="rect" id="Node000001" title="The sheet taking input now (the newest visible one), or nullptr." alt="" coords="475,65,647,110"/>
+<area shape="rect" id="Node000002" href="$d6/de3/classAestraWindowManager.html#ae078d722a15304b5861da6307ea5bc38" title="Initialize the window, renderer, and root component." alt="" coords="5,5,178,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="464,61,427,56,296,40,178,33,178,27,297,35,427,50,469,61"/>
+<area shape="rect" id="Node000003" href="$d6/de3/classAestraWindowManager.html#aea835f08b6193762f0d5e2bf2d5eb629" title="Any dialog, sheet or loading cover is up." alt="" coords="240,65,412,110"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="457,88,413,90,413,85,462,87"/>
+<area shape="rect" id="Node000005" href="$d6/de3/classAestraWindowManager.html#a9f6e595825e2d79b92f33aa1807fdfc1" title="True when some overlay needs rendering every frame regardless of dirtiness: the performance HUD (need..." alt="" coords="226,135,427,179"/>
+<area shape="poly" id="edge5_Node000001_Node000005" title=" " alt="" coords="471,114,405,137,404,131,466,115"/>
+<area shape="poly" id="edge3_Node000003_Node000002" title=" " alt="" coords="223,63,178,52,178,47,228,61"/>
+<area shape="rect" id="Node000004" href="$d6/de3/classAestraWindowManager.html#a0aadf9364d335c3d88d7dc54e9bca1ba" title="Render the current UI frame." alt="" coords="5,75,178,119"/>
+<area shape="poly" id="edge4_Node000003_Node000004" title=" " alt="" coords="222,93,178,96,177,91,228,91"/>
+</map>

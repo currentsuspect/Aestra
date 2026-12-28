@@ -147,11 +147,11 @@ Static Public Member Functions</h2></td></tr>
 <p>Validate and build a command without executing it. </p>
 <p>The front half of <a class="el" href="#a3766cdeeec079d0796e5f982c9aea8df" title="Execute a verb from an already-tokenised flag map.">execute()</a>: schema lookup, unknown-flag rejection, flag validation, and registry build. Batch execution uses this to validate each member against the current state immediately before executing it. Returns nullptr with outStatus/outMessage set on failure. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d8/de8/CommandParser_8cpp_source.html#l00129">129</a> of file <a class="el" href="../../d8/de8/CommandParser_8cpp_source.html">CommandParser.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d8/de8/CommandParser_8cpp_source.html#l00131">131</a> of file <a class="el" href="../../d8/de8/CommandParser_8cpp_source.html">CommandParser.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d3/de4/CommandRegistry_8cpp_source.html#l00143">Aestra::Audio::CommandRegistry::consumeLastBuildError()</a>.</p>
+<p class="reference">References <a class="el" href="../../d3/de4/CommandRegistry_8cpp_source.html#l00152">Aestra::Audio::CommandRegistry::consumeLastBuildError()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d8/de8/CommandParser_8cpp_source.html#l00191">execute()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../d8/de8/CommandParser_8cpp_source.html#l00193">execute()</a>.</p>
 <div id="dynsection-0" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-0-summary" class="dynsummary" style="display:block;">
 </div>
@@ -198,11 +198,11 @@ Static Public Member Functions</h2></td></tr>
 <p>Returns false when it is such a verb but nothing was created (<a class="el" href="#a3766cdeeec079d0796e5f982c9aea8df" title="Execute a verb from an already-tokenised flag map.">execute()</a> threw and was swallowed): the caller must report a failure. Returns true otherwise, with hasCreatedId telling whether there was anything to report.</p>
 <p>One function for single verbs and batch members, so the two cannot report created objects differently. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d8/de8/CommandParser_8cpp_source.html#l00397">397</a> of file <a class="el" href="../../d8/de8/CommandParser_8cpp_source.html">CommandParser.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d8/de8/CommandParser_8cpp_source.html#l00410">410</a> of file <a class="el" href="../../d8/de8/CommandParser_8cpp_source.html">CommandParser.cpp</a>.</p>
 
 <p class="reference">References <a class="el" href="../../d5/dfb/CommandResult_8h_source.html#l00029">Aestra::Audio::CommandResult::createdId</a>, <a class="el" href="../../d5/dfb/CommandResult_8h_source.html#l00036">Aestra::Audio::CommandResult::createdIdText</a>, <a class="el" href="../../d5/dfb/CommandResult_8h_source.html#l00038">Aestra::Audio::CommandResult::createdKind</a>, and <a class="el" href="../../d5/dfb/CommandResult_8h_source.html#l00044">Aestra::Audio::CommandResult::displayText</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d8/de8/CommandParser_8cpp_source.html#l00191">execute()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../d8/de8/CommandParser_8cpp_source.html#l00193">execute()</a>.</p>
 <div id="dynsection-2" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
 <div id="dynsection-2-summary" class="dynsummary" style="display:block;">
 </div>
@@ -244,11 +244,11 @@ Static Public Member Functions</h2></td></tr>
 <p>Execute a verb from an already-tokenised flag map. </p>
 <p>The shared back half of parse(): schema lookup, flag validation, registry build, and execution through <a class="el" href="../../df/d31/classAestra_1_1Audio_1_1CommandHistory.html" title="Manages undo/redo stacks for commands.">CommandHistory</a>. <a class="el" href="../../da/dfd/classAestra_1_1Audio_1_1MuseService.html" title="Muse&#39;s structured machine interface: one JSON request in, one JSON response out.">MuseService</a>'s <a class="el" href="../../df/dee/classAestra_1_1JSON.html">JSON</a> surface enters here so text and structured requests can never diverge in behaviour. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d8/de8/CommandParser_8cpp_source.html#l00191">191</a> of file <a class="el" href="../../d8/de8/CommandParser_8cpp_source.html">CommandParser.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d8/de8/CommandParser_8cpp_source.html#l00193">193</a> of file <a class="el" href="../../d8/de8/CommandParser_8cpp_source.html">CommandParser.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d8/de8/CommandParser_8cpp_source.html#l00129">buildValidated()</a>, <a class="el" href="../../d8/de8/CommandParser_8cpp_source.html#l00397">describeCreated()</a>, <a class="el" href="../../d7/d81/CommandHistory_8cpp_source.html#l00179">Aestra::Audio::CommandHistory::isTransactionActive()</a>, <a class="el" href="../../d7/d81/CommandHistory_8cpp_source.html#l00044">Aestra::Audio::CommandHistory::pushAndExecute()</a>, and <a class="el" href="../../d7/d81/CommandHistory_8cpp_source.html#l00092">Aestra::Audio::CommandHistory::pushExecuted()</a>.</p>
+<p class="reference">References <a class="el" href="../../d8/de8/CommandParser_8cpp_source.html#l00131">buildValidated()</a>, <a class="el" href="../../d8/de8/CommandParser_8cpp_source.html#l00410">describeCreated()</a>, <a class="el" href="../../d7/d81/CommandHistory_8cpp_source.html#l00188">Aestra::Audio::CommandHistory::isTransactionActive()</a>, <a class="el" href="../../d7/d81/CommandHistory_8cpp_source.html#l00050">Aestra::Audio::CommandHistory::pushAndExecute()</a>, and <a class="el" href="../../d7/d81/CommandHistory_8cpp_source.html#l00100">Aestra::Audio::CommandHistory::pushExecuted()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d1/d59/MuseService_8cpp_source.html#l00100">Aestra::Audio::MuseService::handleRequest()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../d1/d59/MuseService_8cpp_source.html#l00151">Aestra::Audio::MuseService::handleRequest()</a>.</p>
 <div id="dynsection-3" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-3-summary" class="dynsummary" style="display:block;">
 </div>
@@ -288,7 +288,7 @@ Static Public Member Functions</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d8/de8/CommandParser_8cpp_source.html#l00092">92</a> of file <a class="el" href="../../d8/de8/CommandParser_8cpp_source.html">CommandParser.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d8/de8/CommandParser_8cpp_source.html#l00094">94</a> of file <a class="el" href="../../d8/de8/CommandParser_8cpp_source.html">CommandParser.cpp</a>.</p>
 
 </div>
 </div>

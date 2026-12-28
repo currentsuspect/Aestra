@@ -1,0 +1,5 @@
+<map id="AestraUI::NUIComponent::renderOpenPopupOverlays" name="AestraUI::NUIComponent::renderOpenPopupOverlays">
+<area shape="rect" id="Node000001" title="Draw every registered open popup (registration order), clip cleared to the full window before each." alt="" coords="5,5,209,50"/>
+<area shape="rect" id="Node000002" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#a54f60f3fc2af410bce11eee76e28cc36" title="Clear the clip rectangle." alt="" coords="257,5,425,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="209,25,243,27,238,28,209,30"/>
+</map>

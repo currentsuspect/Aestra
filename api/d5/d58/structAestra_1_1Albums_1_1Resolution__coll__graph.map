@@ -1,0 +1,18 @@
+<map id="Aestra::Albums::Resolution" name="Aestra::Albums::Resolution">
+<area shape="rect" id="Node000001" title=" " alt="" coords="196,436,393,464"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="5,224,88,251"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="57,263,74,298,96,337,125,377,160,410,184,423,211,435,205,435,181,428,157,414,121,380,92,340,69,300,56,268"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="257,123,343,151"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="322,161,329,174,348,240,355,294,349,348,329,413,311,438,309,433,324,411,344,347,350,294,343,241,324,176,321,166"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="111,224,296,251"/>
+<area shape="poly" id="edge5_Node000005_Node000003" title=" " alt="" coords="270,163,259,177,216,225,212,222,256,173,274,159"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="231,5,369,50"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="301,63,302,123,297,122,299,68"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="206,264,218,335,229,374,248,410,273,436,268,435,243,414,224,376,212,337,203,269"/>
+<area shape="rect" id="Node000006" title=" " alt="" coords="58,123,187,151"/>
+<area shape="poly" id="edge6_Node000005_Node000006" title=" " alt="" coords="117,164,120,183,126,198,138,211,155,222,150,224,135,215,121,201,115,184,116,169"/>
+<area shape="rect" id="Node000007" title=" " alt="" coords="103,14,142,42"/>
+<area shape="poly" id="edge7_Node000006_Node000007" title=" " alt="" coords="123,55,125,123,120,122,122,60"/>
+<area shape="rect" id="Node000008" title=" " alt="" coords="406,224,455,251"/>
+<area shape="poly" id="edge8_Node000001_Node000008" title=" " alt="" coords="428,265,409,338,391,378,366,414,350,427,332,438,330,433,347,423,362,410,386,375,404,336,424,268"/>
+</map>

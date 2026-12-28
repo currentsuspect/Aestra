@@ -1,0 +1,9 @@
+<map id="AestraUI::NUIComponent::Hint" name="AestraUI::NUIComponent::Hint">
+<area shape="rect" id="Node000001" title="A part of a component and what to say about it: &quot;Name&quot;, &quot;Name (key)&quot; or &quot;Name\nhow to use it&quot;." alt="" coords="41,274,225,318"/>
+<area shape="rect" id="Node000002" href="$da/d4e/structAestraUI_1_1NUIRect.html" title=" " alt="" coords="5,173,144,201"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="90,212,124,273,119,273,87,216"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="49,5,100,33"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="76,46,77,173,72,172,73,51"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="167,173,216,201"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="180,213,147,275,143,271,175,215"/>
+</map>

@@ -1,0 +1,23 @@
+<map id="Aestra::Audio::ClipTools::stretchClip" name="Aestra::Audio::ClipTools::stretchClip">
+<area shape="rect" id="Node000001" title="Stretch an audio clip by one of its ends. False when nothing changed, or it is not audio." alt="" coords="5,213,180,258"/>
+<area shape="rect" id="Node000002" href="$df/d31/classAestra_1_1Audio_1_1CommandHistory.html#a9b2c20dd43a4478568567d8445672aa3" title="Begin a transaction." alt="" coords="228,5,458,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="103,212,122,178,150,137,185,96,226,60,237,56,233,60,229,64,189,99,154,140,127,181,108,214"/>
+<area shape="rect" id="Node000003" href="$db/db8/classAestra_1_1Audio_1_1PlaylistModel.html#a2615e7b498918ebcdbe90ed82f900670" title="Get BPM." alt="" coords="241,75,445,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="116,211,165,170,226,129,242,124,238,127,229,134,168,174,120,214"/>
+<area shape="rect" id="Node000004" href="$db/db8/classAestra_1_1Audio_1_1PlaylistModel.html#a451289f1d5433a3c8793fb18b649b8fb" title="Get a clip by ID." alt="" coords="241,144,445,189"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="175,210,247,192,243,195,177,215"/>
+<area shape="rect" id="Node000005" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#a808c8483bd77c4fe3f392f38479985f0" title="Access the undo/redo command history." alt="" coords="239,213,446,258"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="179,233,226,234,221,237,181,238"/>
+<area shape="rect" id="Node000006" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#aacc633d4302bc413e6aead5df052520b" title="Get the playlist model." alt="" coords="239,283,446,327"/>
+<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="176,256,247,277,242,279,176,261"/>
+<area shape="rect" id="Node000007" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#a10f853c9ec1cd607bc408aa5d988942f" title="Mark the project as modified." alt="" coords="239,352,446,397"/>
+<area shape="poly" id="edge6_Node000001_Node000007" title=" " alt="" coords="118,256,168,298,229,337,243,345,238,346,226,342,165,302,118,261"/>
+<area shape="rect" id="Node000008" href="$de/d34/namespaceAestra_1_1Audio_1_1ClipTools.html#af8cddde69a39338959d2eb033df0243d" title="Work out a stretch: drag one end of clip to beat, the other end staying where it is." alt="" coords="256,421,430,466"/>
+<area shape="poly" id="edge7_Node000001_Node000008" title=" " alt="" coords="106,256,127,291,154,331,189,372,229,407,245,418,239,417,226,411,185,376,150,334,122,293,105,261"/>
+<area shape="rect" id="Node000009" href="$d7/d56/structAestra_1_1Audio_1_1ClipEdits.html#a11adbc682b20b39cdbbdba80ac21e840" title="Combined varispeed factor (Speed x 2^(Pitch/12)), clamped to the render envelope." alt="" coords="520,387,693,431"/>
+<area shape="poly" id="edge8_Node000008_Node000009" title=" " alt="" coords="430,430,507,422,502,423,431,435"/>
+<area shape="rect" id="Node000011" href="$d4/d48/namespaceAestra_1_1Audio_1_1TempoFollow.html#a743c981c53b610f35690848aab13b99f" title="How much faster than recorded a clip made at clipBpm plays in a song at songBpm. 1 when either is unk..." alt="" coords="506,456,707,501"/>
+<area shape="poly" id="edge10_Node000008_Node000011" title=" " alt="" coords="431,452,494,463,488,463,430,458"/>
+<area shape="rect" id="Node000010" href="$d7/d56/structAestra_1_1Audio_1_1ClipEdits.html#a24b925c8bf78419e301a202f6dbd4dc6" title="Speed with the song&#45;tempo stretch in it, without Pitch: what the clip editor&#39;s Speed was before clips..." alt="" coords="755,387,929,431"/>
+<area shape="poly" id="edge9_Node000009_Node000010" title=" " alt="" coords="694,406,743,409,737,409,694,412"/>
+</map>

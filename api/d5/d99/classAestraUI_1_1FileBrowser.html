@@ -196,6 +196,12 @@ void&#160;</td><td class="memItemRight" valign="bottom"><b>setCurrentPath</b> (c
 <tr class="memitem:a3fd02cfd665ccd527d8024dab342b0a5" id="r_a3fd02cfd665ccd527d8024dab342b0a5"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a3fd02cfd665ccd527d8024dab342b0a5">setLoadingPlayback</a> (bool loading)</td></tr>
 <tr class="memitem:a05db696e030ca12c4e5c4aaaf9d138e1" id="r_a05db696e030ca12c4e5c4aaaf9d138e1"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a05db696e030ca12c4e5c4aaaf9d138e1">isLoadingPlayback</a> () const</td></tr>
 <tr class="memitem:a58eaff82ce01a2e23f5a51168e3dfcf9" id="r_a58eaff82ce01a2e23f5a51168e3dfcf9"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a58eaff82ce01a2e23f5a51168e3dfcf9">setActivePlaybackPath</a> (const std::string &amp;path)</td></tr>
+<tr class="memitem:ac5f9ddc55d1b3cd7fb7ea518e60003e7" id="r_ac5f9ddc55d1b3cd7fb7ea518e60003e7"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ac5f9ddc55d1b3cd7fb7ea518e60003e7">setSelectionModel</a> (<a class="el" href="../../d2/d3c/classAestra_1_1SelectionModel.html">Aestra::SelectionModel</a> *model)</td></tr>
+<tr class="memdesc:ac5f9ddc55d1b3cd7fb7ea518e60003e7"><td class="mdescLeft">&#160;</td><td class="mdescRight">Join the one selection (Selection System Spec slice 3): rows picked here are the active selection, keyed by path; selecting in any other surface clears them.  <br /></td></tr>
+<tr class="memitem:adeeba321ab1a6919ca64a1dd9522bb4b" id="r_adeeba321ab1a6919ca64a1dd9522bb4b"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#adeeba321ab1a6919ca64a1dd9522bb4b">reconcileSelectionWithModel</a> ()</td></tr>
+<tr class="memdesc:adeeba321ab1a6919ca64a1dd9522bb4b"><td class="mdescLeft">&#160;</td><td class="mdescRight">Settle a selection the browser made by itself (a folder load picking its first row, a restore after a rescan): it joins the model when no other surface holds the selection, and is dropped when one does.  <br /></td></tr>
+<tr class="memitem:a32179bed1c705be4fe75ea3d150c248c" id="r_a32179bed1c705be4fe75ea3d150c248c"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a32179bed1c705be4fe75ea3d150c248c">claimRowSelection</a> ()</td></tr>
+<tr class="memdesc:a32179bed1c705be4fe75ea3d150c248c"><td class="mdescLeft">&#160;</td><td class="mdescRight">A command that reveals a file here ("Show in File Browser") makes its row the one selection.  <br /></td></tr>
 <tr class="memitem:adf0971c332139657addcf67755a99724" id="r_adf0971c332139657addcf67755a99724"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#adf0971c332139657addcf67755a99724">toggleFileSelection</a> (int index, bool ctrlPressed, bool shiftPressed)</td></tr>
 <tr class="memitem:a6acaee389c1c4a2a9558a376b64afcc2" id="r_a6acaee389c1c4a2a9558a376b64afcc2"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a6acaee389c1c4a2a9558a376b64afcc2">clearSelection</a> ()</td></tr>
 <tr class="memitem:aee474e058479e1f1f7f3f539f1e83946" id="r_aee474e058479e1f1f7f3f539f1e83946"><td class="memItemLeft" align="right" valign="top">const std::vector&lt; int &gt; &amp;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aee474e058479e1f1f7f3f539f1e83946">getSelectedIndices</a> () const</td></tr>
@@ -206,6 +212,8 @@ void&#160;</td><td class="memItemRight" valign="bottom"><b>setCurrentPath</b> (c
 <tr class="memitem:a1dd08e0da77954ef21b3a11237b62c06" id="r_a1dd08e0da77954ef21b3a11237b62c06"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a1dd08e0da77954ef21b3a11237b62c06">isSearchBoxFocused</a> () const</td></tr>
 <tr class="memitem:a53e04cfcc232c95d7424b406434297d4" id="r_a53e04cfcc232c95d7424b406434297d4"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a53e04cfcc232c95d7424b406434297d4">blurSearchIfPressOutside</a> (const <a class="el" href="../../d5/d6f/structNUIPoint.html">NUIPoint</a> &amp;pos)</td></tr>
 <tr class="memitem:a1398b4ad800d243e7efab6749116ae02" id="r_a1398b4ad800d243e7efab6749116ae02"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a1398b4ad800d243e7efab6749116ae02">setPreviewPanelVisible</a> (bool visible)</td></tr>
+<tr class="memitem:a93dd49aa08064214f4fcbde1195d7560" id="r_a93dd49aa08064214f4fcbde1195d7560"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a93dd49aa08064214f4fcbde1195d7560">setPreviewHasLoop</a> (bool loop)</td></tr>
+<tr class="memdesc:a93dd49aa08064214f4fcbde1195d7560"><td class="mdescLeft">&#160;</td><td class="mdescRight">before the layout pass that sizes the dock  <br /></td></tr>
 <tr class="memitem:a22c94833cc2341bdb9acc4c8a473a596" id="r_a22c94833cc2341bdb9acc4c8a473a596"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a22c94833cc2341bdb9acc4c8a473a596">isPreviewPanelVisible</a> () const</td></tr>
 <tr class="memitem:a1523e6ddcb90f05fab9fd1ba0d174f97" id="r_a1523e6ddcb90f05fab9fd1ba0d174f97"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a1523e6ddcb90f05fab9fd1ba0d174f97">addToFavorites</a> (const std::string &amp;path)</td></tr>
 <tr class="memitem:a2b4625cb11e9877525b131f7fd4baf25" id="r_a2b4625cb11e9877525b131f7fd4baf25"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a2b4625cb11e9877525b131f7fd4baf25">removeFromFavorites</a> (const std::string &amp;path)</td></tr>
@@ -267,6 +275,7 @@ void&#160;</td><td class="memItemRight" valign="bottom"><b>setCurrentPath</b> (c
 <tr class="memitem:aa9a61bd8301a1f65e5b41bf2d82e1c84" id="r_aa9a61bd8301a1f65e5b41bf2d82e1c84"><td class="memItemLeft" align="right" valign="top"><a class="el" href="../../d0/d3d/structAestraUI_1_1FileBrowser_1_1BrowserLayout.html">BrowserLayout</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aa9a61bd8301a1f65e5b41bf2d82e1c84">computeBrowserLayout</a> () const</td></tr>
 <tr class="memitem:af3016beba5a24eedd2bc3c1ee44d1b45" id="r_af3016beba5a24eedd2bc3c1ee44d1b45"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#af3016beba5a24eedd2bc3c1ee44d1b45">setPlacesOpen</a> (bool open)</td></tr>
 <tr class="memdesc:af3016beba5a24eedd2bc3c1ee44d1b45"><td class="mdescLeft">&#160;</td><td class="mdescRight">Places (FD-47): favourites, the project, the library, this computer and collections, in one list that drops over the rows from the place chip.  <br /></td></tr>
+<tr class="memitem:ac0a7893452766b93c191830a63733872" id="r_ac0a7893452766b93c191830a63733872"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ac0a7893452766b93c191830a63733872">updateNavScrollbarFade</a> (double deltaTime)</td></tr>
 <tr class="memitem:a1aa6b785dd2d91b6cb018cf82823e534" id="r_a1aa6b785dd2d91b6cb018cf82823e534"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a1aa6b785dd2d91b6cb018cf82823e534">isPlacesOpen</a> () const</td></tr>
 <tr class="memitem:afac83733e920f9616bb0632f403a5193" id="r_afac83733e920f9616bb0632f403a5193"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#afac83733e920f9616bb0632f403a5193">selectKind</a> (int kind)</td></tr>
 <tr class="memdesc:afac83733e920f9616bb0632f403a5193"><td class="mdescLeft">&#160;</td><td class="mdescRight">Switch to Sounds, Patterns or Plugins, as a click on the tab does.  <br /></td></tr>
@@ -290,6 +299,10 @@ void&#160;</td><td class="memItemRight" valign="bottom"><b>setCurrentPath</b> (c
 <tr class="memitem:aaf474f0fbea06c774e358d5993793722" id="r_aaf474f0fbea06c774e358d5993793722"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aaf474f0fbea06c774e358d5993793722">setDragOverPlaces</a> (bool over)</td></tr>
 <tr class="memitem:a4e189a8764143f27f0942207d09103fb" id="r_a4e189a8764143f27f0942207d09103fb"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a4e189a8764143f27f0942207d09103fb">isDragOverPlaces</a> () const</td></tr>
 <tr class="inherit_header pub_methods_classAestraUI_1_1NUIComponent"><td colspan="2" onclick="javascript:dynsection.toggleInherit('pub_methods_classAestraUI_1_1NUIComponent')"><span class="dynarrow"><span class="arrowhead closed"></span></span>Public Member Functions inherited from <a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html">AestraUI::NUIComponent</a></td></tr>
+<tr class="memitem:a14325a63766beb12ef93cf90a1533298 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a14325a63766beb12ef93cf90a1533298"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a14325a63766beb12ef93cf90a1533298">renderPopupOverlay</a> (<a class="el" href="../../db/d50/classNUIRenderer.html">NUIRenderer</a> &amp;renderer)</td></tr>
+<tr class="memdesc:a14325a63766beb12ef93cf90a1533298 inherit pub_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">Draw this component's open popup in the root overlay pass.  <br /></td></tr>
+<tr class="memitem:af5c514c4f128fca82d0273881fa49a29 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_af5c514c4f128fca82d0273881fa49a29"><td class="memItemLeft" align="right" valign="top">virtual <a class="el" href="../../dc/dd9/structNUIRect.html">NUIRect</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#af5c514c4f128fca82d0273881fa49a29">popupOverlayBounds</a> () const</td></tr>
+<tr class="memdesc:af5c514c4f128fca82d0273881fa49a29 inherit pub_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">Screen bounds of the open popup for root input routing; empty = the component's popup takes no priority input (or none is open).  <br /></td></tr>
 <tr class="memitem:a0e07dceb5b1f716b527711a6e2d030e6 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a0e07dceb5b1f716b527711a6e2d030e6"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a0e07dceb5b1f716b527711a6e2d030e6">onFocusGained</a> ()</td></tr>
 <tr class="memitem:a98b029cb9cc8c6d727536eee102b515a inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a98b029cb9cc8c6d727536eee102b515a"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a98b029cb9cc8c6d727536eee102b515a">onFocusLost</a> ()</td></tr>
 <tr class="memitem:a25b36823e3134e122baa49daa433688d inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a25b36823e3134e122baa49daa433688d"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a25b36823e3134e122baa49daa433688d">onMouseEnter</a> ()</td></tr>
@@ -330,6 +343,8 @@ void&#160;</td><td class="memItemRight" valign="bottom"><b>setCurrentPath</b> (c
 <tr class="memitem:a76d568c56929af5e9cdcc2c43bfe36e0 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a76d568c56929af5e9cdcc2c43bfe36e0"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a76d568c56929af5e9cdcc2c43bfe36e0">isHitTestVisible</a> () const</td></tr>
 <tr class="memitem:a7c3d3fa7e11af3bb803848e4e18382c1 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a7c3d3fa7e11af3bb803848e4e18382c1"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a7c3d3fa7e11af3bb803848e4e18382c1">setDropPassThrough</a> (bool passThrough)</td></tr>
 <tr class="memitem:a6adc8ea2f3d9b1514bc152e938a820a8 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a6adc8ea2f3d9b1514bc152e938a820a8"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a6adc8ea2f3d9b1514bc152e938a820a8">isDropPassThrough</a> () const</td></tr>
+<tr class="memitem:a767f68c8b09d187f980e835d480530a0 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a767f68c8b09d187f980e835d480530a0"><td class="memItemLeft" align="right" valign="top">virtual bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a767f68c8b09d187f980e835d480530a0">letsDropThroughAt</a> (const <a class="el" href="../../d5/d6f/structNUIPoint.html">NUIPoint</a> &amp;) const</td></tr>
+<tr class="memdesc:a767f68c8b09d187f980e835d480530a0 inherit pub_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">Whether a drop at <code class="param">position</code> goes to what is behind this. A panel showing only a part of itself says no there.  <br /></td></tr>
 <tr class="memitem:aafea3def5ff88c5327bd968901fa3499 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_aafea3def5ff88c5327bd968901fa3499"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#aafea3def5ff88c5327bd968901fa3499">setHovered</a> (bool hovered)</td></tr>
 <tr class="memitem:ac486721abeab2f7382ca16c677d91946 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_ac486721abeab2f7382ca16c677d91946"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#ac486721abeab2f7382ca16c677d91946">isHovered</a> () const</td></tr>
 <tr class="memitem:a7806b54a705431aef593d17880b2c0ec inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a7806b54a705431aef593d17880b2c0ec"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a7806b54a705431aef593d17880b2c0ec">setId</a> (const std::string &amp;id)</td></tr>
@@ -350,9 +365,16 @@ void&#160;</td><td class="memItemRight" valign="bottom"><b>setCurrentPath</b> (c
 <tr class="memitem:ae8ca4f2306a0d6ff0fbffb261b1c436a inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_ae8ca4f2306a0d6ff0fbffb261b1c436a"><td class="memItemLeft" align="right" valign="top">std::shared_ptr&lt; <a class="el" href="../../d6/d1b/classAestraUI_1_1NUITheme.html">NUITheme</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#ae8ca4f2306a0d6ff0fbffb261b1c436a">getTheme</a> () const</td></tr>
 <tr class="memitem:a4dfebf2bb36a871ef2a71e683cc1b01a inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a4dfebf2bb36a871ef2a71e683cc1b01a"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a4dfebf2bb36a871ef2a71e683cc1b01a">setTooltip</a> (const std::string &amp;text)</td></tr>
 <tr class="memitem:a1d87d5d3062bbbbab05b21752e5c2f4d inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a1d87d5d3062bbbbab05b21752e5c2f4d"><td class="memItemLeft" align="right" valign="top">std::string&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a1d87d5d3062bbbbab05b21752e5c2f4d">getTooltip</a> () const</td></tr>
+<tr class="memitem:ae79b38e53546ce264114dd34446bed8d inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_ae79b38e53546ce264114dd34446bed8d"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#ae79b38e53546ce264114dd34446bed8d">hideHintsWithin</a> ()</td></tr>
+<tr class="memdesc:ae79b38e53546ce264114dd34446bed8d inherit pub_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">the hint on screen, if this control or anything inside it put it there  <br /></td></tr>
+<tr class="memitem:af952f5593bc52273da7382c49eec58b0 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_af952f5593bc52273da7382c49eec58b0"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#af952f5593bc52273da7382c49eec58b0">showHints</a> (const <a class="el" href="../../db/d1d/structAestraUI_1_1NUIMouseEvent.html">NUIMouseEvent</a> &amp;event, std::initializer_list&lt; <a class="el" href="../../d6/d2e/structAestraUI_1_1NUIComponent_1_1Hint.html">Hint</a> &gt; hints)</td></tr>
+<tr class="memdesc:af952f5593bc52273da7382c49eec58b0 inherit pub_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">For a component that draws several controls itself: call it with every mouse event.  <br /></td></tr>
+<tr class="memitem:a8a8c321940297f7740504e84d7fa1fa4 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a8a8c321940297f7740504e84d7fa1fa4"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a8a8c321940297f7740504e84d7fa1fa4">showHints</a> (const <a class="el" href="../../db/d1d/structAestraUI_1_1NUIMouseEvent.html">NUIMouseEvent</a> &amp;event, const std::vector&lt; <a class="el" href="../../d6/d2e/structAestraUI_1_1NUIComponent_1_1Hint.html">Hint</a> &gt; &amp;hints)</td></tr>
+<tr class="memitem:acddd3931b146073a386e5aaa16982672 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_acddd3931b146073a386e5aaa16982672"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#acddd3931b146073a386e5aaa16982672">showHints</a> (const <a class="el" href="../../db/d1d/structAestraUI_1_1NUIMouseEvent.html">NUIMouseEvent</a> &amp;event, const <a class="el" href="../../d6/d2e/structAestraUI_1_1NUIComponent_1_1Hint.html">Hint</a> *hints, size_t count)</td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pub-static-methods" class="groupheader"><a id="pub-static-methods" name="pub-static-methods"></a>
 Static Public Member Functions</h2></td></tr>
+<tr class="memitem:a37fbfb5238e1a3221fc474cbd667b1f0" id="r_a37fbfb5238e1a3221fc474cbd667b1f0"><td class="memItemLeft" align="right" valign="top">static uint64_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a37fbfb5238e1a3221fc474cbd667b1f0">rowSelectionKey</a> (const std::string &amp;path)</td></tr>
 <tr class="memitem:a6559e04854809d966857ae66aa38423a" id="r_a6559e04854809d966857ae66aa38423a"><td class="memItemLeft" align="right" valign="top">static int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a6559e04854809d966857ae66aa38423a">kindOf</a> (BrowserNavAction action)</td></tr>
 <tr class="memdesc:a6559e04854809d966857ae66aa38423a"><td class="mdescLeft">&#160;</td><td class="mdescRight">The kind a nav action belongs to: 0 Sounds, 1 Patterns, 2 Plugins.  <br /></td></tr>
 <tr class="inherit_header pub_static_methods_classAestraUI_1_1NUIComponent"><td colspan="2" onclick="javascript:dynsection.toggleInherit('pub_static_methods_classAestraUI_1_1NUIComponent')"><span class="dynarrow"><span class="arrowhead closed"></span></span>Static Public Member Functions inherited from <a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html">AestraUI::NUIComponent</a></td></tr>
@@ -372,6 +394,10 @@ Static Public Member Functions</h2></td></tr>
 <tr class="memitem:a1f583fe21c1d8c1c4269668f2179d68a inherit pub_static_methods_classAestraUI_1_1NUIComponent" id="r_a1f583fe21c1d8c1c4269668f2179d68a"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a1f583fe21c1d8c1c4269668f2179d68a">hideRemoteTooltip</a> (const void *owner=nullptr)</td></tr>
 <tr class="memitem:a1ff31fa2ee1481d8446cd8dbed1ae22a inherit pub_static_methods_classAestraUI_1_1NUIComponent" id="r_a1ff31fa2ee1481d8446cd8dbed1ae22a"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a1ff31fa2ee1481d8446cd8dbed1ae22a">setPopupOpen</a> (const void *popup, bool open)</td></tr>
 <tr class="memdesc:a1ff31fa2ee1481d8446cd8dbed1ae22a inherit pub_static_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">A dropdown, menu or picker tells the tooltip system it is open (or closed).  <br /></td></tr>
+<tr class="memitem:a5a6e98e086c4c4c8dcea66f22e89e538 inherit pub_static_methods_classAestraUI_1_1NUIComponent" id="r_a5a6e98e086c4c4c8dcea66f22e89e538"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a5a6e98e086c4c4c8dcea66f22e89e538">setPopupOverlayOpen</a> (NUIComponent *popup, bool open)</td></tr>
+<tr class="memdesc:a5a6e98e086c4c4c8dcea66f22e89e538 inherit pub_static_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">Like setPopupOpen, plus register the component for the root popup overlay pass: its renderPopupOverlay runs after the whole tree and its popupOverlayBounds takes input priority while open.  <br /></td></tr>
+<tr class="memitem:a1bbaed2606271a3adb2cb5a53956b7c1 inherit pub_static_methods_classAestraUI_1_1NUIComponent" id="r_a1bbaed2606271a3adb2cb5a53956b7c1"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a1bbaed2606271a3adb2cb5a53956b7c1">setPopupOverlayPaintSuspended</a> (bool suspended)</td></tr>
+<tr class="memdesc:a1bbaed2606271a3adb2cb5a53956b7c1 inherit pub_static_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">Suspend/resume overlay painting (registration and input routing are unaffected).  <br /></td></tr>
 <tr class="memitem:a27d88f3457d0d2829a6926a54537e397 inherit pub_static_methods_classAestraUI_1_1NUIComponent" id="r_a27d88f3457d0d2829a6926a54537e397"><td class="memItemLeft" align="right" valign="top">static bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a27d88f3457d0d2829a6926a54537e397">isAnyPopupOpen</a> ()</td></tr>
 <tr class="memitem:ac48c836258df2124192f9587f13c136a inherit pub_static_methods_classAestraUI_1_1NUIComponent" id="r_ac48c836258df2124192f9587f13c136a"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#ac48c836258df2124192f9587f13c136a">renderGlobalTooltip</a> (<a class="el" href="../../db/d50/classNUIRenderer.html">NUIRenderer</a> &amp;renderer, const <a class="el" href="../../dc/dd9/structNUIRect.html">NUIRect</a> &amp;viewport={})</td></tr>
 <tr class="memitem:ab9c91dd10381dda1138303ef088c0237 inherit pub_static_methods_classAestraUI_1_1NUIComponent" id="r_ab9c91dd10381dda1138303ef088c0237"><td class="memItemLeft" align="right" valign="top">static <a class="el" href="../../dc/d46/structAestraUI_1_1NUIComponent_1_1TooltipParts.html">TooltipParts</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#ab9c91dd10381dda1138303ef088c0237">splitTooltipShortcut</a> (const std::string &amp;text)</td></tr>
@@ -403,9 +429,18 @@ Additional Inherited Members</h2></td></tr>
 <tr class="inherit_header pro_methods_classAestraUI_1_1NUIComponent"><td colspan="2" onclick="javascript:dynsection.toggleInherit('pro_methods_classAestraUI_1_1NUIComponent')"><span class="dynarrow"><span class="arrowhead closed"></span></span>Protected Member Functions inherited from <a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html">AestraUI::NUIComponent</a></td></tr>
 <tr class="memitem:a7d834e4ee301d988747826cb43c5d516 inherit pro_methods_classAestraUI_1_1NUIComponent" id="r_a7d834e4ee301d988747826cb43c5d516"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a7d834e4ee301d988747826cb43c5d516">keepAlwaysOnTopLast</a> ()</td></tr>
 <tr class="memitem:a072f590913f5820f1a345cac1e72ffbd inherit pro_methods_classAestraUI_1_1NUIComponent" id="r_a072f590913f5820f1a345cac1e72ffbd"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a072f590913f5820f1a345cac1e72ffbd">renderChildren</a> (<a class="el" href="../../db/d50/classNUIRenderer.html">NUIRenderer</a> &amp;renderer)</td></tr>
+<tr class="memitem:ae1f6acddfde0100887e41cc9b688e464 inherit pro_methods_classAestraUI_1_1NUIComponent" id="r_ae1f6acddfde0100887e41cc9b688e464"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#ae1f6acddfde0100887e41cc9b688e464">renderChildrenWithPopupOverlay</a> (<a class="el" href="../../db/d50/classNUIRenderer.html">NUIRenderer</a> &amp;renderer)</td></tr>
+<tr class="memdesc:ae1f6acddfde0100887e41cc9b688e464 inherit pro_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">Render the children, then run the popup overlay pass.  <br /></td></tr>
 <tr class="memitem:a0dbd9353a71142e2073f6f840b9a9eb4 inherit pro_methods_classAestraUI_1_1NUIComponent" id="r_a0dbd9353a71142e2073f6f840b9a9eb4"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a0dbd9353a71142e2073f6f840b9a9eb4">updateChildren</a> (double deltaTime)</td></tr>
 <tr class="memitem:a28e713b2d80fe90aae6daae79ce64b82 inherit pro_methods_classAestraUI_1_1NUIComponent" id="r_a28e713b2d80fe90aae6daae79ce64b82"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a28e713b2d80fe90aae6daae79ce64b82">containsPoint</a> (const <a class="el" href="../../d5/d6f/structNUIPoint.html">NUIPoint</a> &amp;point) const</td></tr>
 <tr class="memitem:abf059afa666d75cf18a368f713fea011 inherit pro_methods_classAestraUI_1_1NUIComponent" id="r_abf059afa666d75cf18a368f713fea011"><td class="memItemLeft" align="right" valign="top">std::shared_ptr&lt; NUIComponent &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#abf059afa666d75cf18a368f713fea011">findChildAt</a> (const <a class="el" href="../../d5/d6f/structNUIPoint.html">NUIPoint</a> &amp;point)</td></tr>
+<tr class="memitem:a3a51c8721f25f011bed154a12b2c451d inherit pro_methods_classAestraUI_1_1NUIComponent" id="r_a3a51c8721f25f011bed154a12b2c451d"><td class="memItemLeft" align="right" valign="top">virtual bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a3a51c8721f25f011bed154a12b2c451d">subtreeContains</a> (const void *candidate) const</td></tr>
+<tr class="memdesc:a3a51c8721f25f011bed154a12b2c451d inherit pro_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">True if <code class="param">candidate</code> is this component or any descendant (tooltip owners are raw pointers).  <br /></td></tr>
+<tr class="inherit_header pro_static_methods_classAestraUI_1_1NUIComponent"><td colspan="2" onclick="javascript:dynsection.toggleInherit('pro_static_methods_classAestraUI_1_1NUIComponent')"><span class="dynarrow"><span class="arrowhead closed"></span></span>Static Protected Member Functions inherited from <a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html">AestraUI::NUIComponent</a></td></tr>
+<tr class="memitem:ac2c83da533c2ef618fb995652127a80c inherit pro_static_methods_classAestraUI_1_1NUIComponent" id="r_ac2c83da533c2ef618fb995652127a80c"><td class="memItemLeft" align="right" valign="top">static bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#ac2c83da533c2ef618fb995652127a80c">popupOverlayPassActive</a> ()</td></tr>
+<tr class="memdesc:ac2c83da533c2ef618fb995652127a80c inherit pro_static_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">True while a root is rendering its tree with an overlay pass to follow: popup widgets must not draw their lists inline now.  <br /></td></tr>
+<tr class="memitem:a7d2d758ab4883cc2fe0bdce711c47e5d inherit pro_static_methods_classAestraUI_1_1NUIComponent" id="r_a7d2d758ab4883cc2fe0bdce711c47e5d"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a7d2d758ab4883cc2fe0bdce711c47e5d">renderOpenPopupOverlays</a> (<a class="el" href="../../db/d50/classNUIRenderer.html">NUIRenderer</a> &amp;renderer, const <a class="el" href="../../dc/dd9/structNUIRect.html">NUIRect</a> &amp;viewport)</td></tr>
+<tr class="memdesc:a7d2d758ab4883cc2fe0bdce711c47e5d inherit pro_static_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">Draw every registered open popup (registration order), clip cleared to the full window before each.  <br /></td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>File Browser Component. </p>
@@ -433,7 +468,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dd/d72/FileBrowser_8h_source.html#l00321">321</a> of file <a class="el" href="../../dd/d72/FileBrowser_8h_source.html">FileBrowser.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/d72/FileBrowser_8h_source.html#l00334">334</a> of file <a class="el" href="../../dd/d72/FileBrowser_8h_source.html">FileBrowser.h</a>.</p>
 
 </div>
 </div>
@@ -457,7 +492,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dd/d72/FileBrowser_8h_source.html#l00301">301</a> of file <a class="el" href="../../dd/d72/FileBrowser_8h_source.html">FileBrowser.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/d72/FileBrowser_8h_source.html#l00314">314</a> of file <a class="el" href="../../dd/d72/FileBrowser_8h_source.html">FileBrowser.h</a>.</p>
 
 </div>
 </div>
@@ -481,7 +516,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dd/d72/FileBrowser_8h_source.html#l00292">292</a> of file <a class="el" href="../../dd/d72/FileBrowser_8h_source.html">FileBrowser.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/d72/FileBrowser_8h_source.html#l00305">305</a> of file <a class="el" href="../../dd/d72/FileBrowser_8h_source.html">FileBrowser.h</a>.</p>
 
 </div>
 </div>
@@ -509,7 +544,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html#l00019">19</a> of file <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html">FileBrowser.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html#l00021">21</a> of file <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html">FileBrowser.cpp</a>.</p>
 
 </div>
 </div>
@@ -536,7 +571,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html#l00212">212</a> of file <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html">FileBrowser.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html#l00201">201</a> of file <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html">FileBrowser.cpp</a>.</p>
 
 </div>
 </div>
@@ -594,7 +629,7 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html#l02366">2366</a> of file <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html">FileBrowser.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html#l02358">2358</a> of file <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html">FileBrowser.cpp</a>.</p>
 
 </div>
 </div>
@@ -615,7 +650,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Open an inline name editor on the collection's nav row (Enter/click-away commits, Esc cancels). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../db/dcc/FileBrowserLibrary_8cpp_source.html#l00149">149</a> of file <a class="el" href="../../db/dcc/FileBrowserLibrary_8cpp_source.html">FileBrowserLibrary.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../db/dcc/FileBrowserLibrary_8cpp_source.html#l00158">158</a> of file <a class="el" href="../../db/dcc/FileBrowserLibrary_8cpp_source.html">FileBrowserLibrary.cpp</a>.</p>
 
 </div>
 </div>
@@ -634,7 +669,36 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html#l02841">2841</a> of file <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html">FileBrowser.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html#l02833">2833</a> of file <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html">FileBrowser.cpp</a>.</p>
+
+</div>
+</div>
+<a id="a32179bed1c705be4fe75ea3d150c248c" name="a32179bed1c705be4fe75ea3d150c248c"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a32179bed1c705be4fe75ea3d150c248c">&#9670;&#160;</a></span>claimRowSelection()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void AestraUI::FileBrowser::claimRowSelection </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>A command that reveals a file here ("Show in File Browser") makes its row the one selection. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../dd/d72/FileBrowser_8h_source.html#l00203">203</a> of file <a class="el" href="../../dd/d72/FileBrowser_8h_source.html">FileBrowser.h</a>.</p>
 
 </div>
 </div>
@@ -653,7 +717,7 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html#l02336">2336</a> of file <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html">FileBrowser.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html#l02328">2328</a> of file <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html">FileBrowser.cpp</a>.</p>
 
 </div>
 </div>
@@ -672,7 +736,7 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html#l00328">328</a> of file <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html">FileBrowser.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html#l00317">317</a> of file <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html">FileBrowser.cpp</a>.</p>
 
 </div>
 </div>
@@ -693,7 +757,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>false if empty or taken </p>
 
-<p class="definition">Definition at line <a class="el" href="../../db/dcc/FileBrowserLibrary_8cpp_source.html#l00087">87</a> of file <a class="el" href="../../db/dcc/FileBrowserLibrary_8cpp_source.html">FileBrowserLibrary.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../db/dcc/FileBrowserLibrary_8cpp_source.html#l00096">96</a> of file <a class="el" href="../../db/dcc/FileBrowserLibrary_8cpp_source.html">FileBrowserLibrary.cpp</a>.</p>
 
 </div>
 </div>
@@ -714,7 +778,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>untags members; files untouched </p>
 
-<p class="definition">Definition at line <a class="el" href="../../db/dcc/FileBrowserLibrary_8cpp_source.html#l00132">132</a> of file <a class="el" href="../../db/dcc/FileBrowserLibrary_8cpp_source.html">FileBrowserLibrary.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../db/dcc/FileBrowserLibrary_8cpp_source.html#l00141">141</a> of file <a class="el" href="../../db/dcc/FileBrowserLibrary_8cpp_source.html">FileBrowserLibrary.cpp</a>.</p>
 
 </div>
 </div>
@@ -733,7 +797,7 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html#l03044">3044</a> of file <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html">FileBrowser.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html#l03036">3036</a> of file <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html">FileBrowser.cpp</a>.</p>
 
 </div>
 </div>
@@ -760,7 +824,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dd/d72/FileBrowser_8h_source.html#l00394">394</a> of file <a class="el" href="../../dd/d72/FileBrowser_8h_source.html">FileBrowser.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/d72/FileBrowser_8h_source.html#l00408">408</a> of file <a class="el" href="../../dd/d72/FileBrowser_8h_source.html">FileBrowser.h</a>.</p>
 
 </div>
 </div>
@@ -789,7 +853,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>The files and folders in a collection, wherever they live (a sound set's members). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../dd/d72/FileBrowser_8h_source.html#l00235">235</a> of file <a class="el" href="../../dd/d72/FileBrowser_8h_source.html">FileBrowser.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/d72/FileBrowser_8h_source.html#l00248">248</a> of file <a class="el" href="../../dd/d72/FileBrowser_8h_source.html">FileBrowser.h</a>.</p>
 
 </div>
 </div>
@@ -816,7 +880,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dd/d72/FileBrowser_8h_source.html#l00233">233</a> of file <a class="el" href="../../dd/d72/FileBrowser_8h_source.html">FileBrowser.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/d72/FileBrowser_8h_source.html#l00246">246</a> of file <a class="el" href="../../dd/d72/FileBrowser_8h_source.html">FileBrowser.h</a>.</p>
 
 </div>
 </div>
@@ -835,7 +899,7 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html#l00376">376</a> of file <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html">FileBrowser.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html#l00365">365</a> of file <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html">FileBrowser.cpp</a>.</p>
 
 </div>
 </div>
@@ -889,7 +953,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dd/d72/FileBrowser_8h_source.html#l00284">284</a> of file <a class="el" href="../../dd/d72/FileBrowser_8h_source.html">FileBrowser.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/d72/FileBrowser_8h_source.html#l00297">297</a> of file <a class="el" href="../../dd/d72/FileBrowser_8h_source.html">FileBrowser.h</a>.</p>
 
 </div>
 </div>
@@ -908,7 +972,7 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html#l03024">3024</a> of file <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html">FileBrowser.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html#l03016">3016</a> of file <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html">FileBrowser.cpp</a>.</p>
 
 </div>
 </div>
@@ -935,7 +999,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dd/d72/FileBrowser_8h_source.html#l00219">219</a> of file <a class="el" href="../../dd/d72/FileBrowser_8h_source.html">FileBrowser.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/d72/FileBrowser_8h_source.html#l00232">232</a> of file <a class="el" href="../../dd/d72/FileBrowser_8h_source.html">FileBrowser.h</a>.</p>
 
 </div>
 </div>
@@ -962,7 +1026,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dd/d72/FileBrowser_8h_source.html#l00286">286</a> of file <a class="el" href="../../dd/d72/FileBrowser_8h_source.html">FileBrowser.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/d72/FileBrowser_8h_source.html#l00299">299</a> of file <a class="el" href="../../dd/d72/FileBrowser_8h_source.html">FileBrowser.h</a>.</p>
 
 </div>
 </div>
@@ -992,7 +1056,7 @@ Additional Inherited Members</h2></td></tr>
 <p>Library root: the folder the Library categories (User Library, Packs, ...) live under, and where the browser starts. </p>
 <p>It does not restrict navigation. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../dd/d72/FileBrowser_8h_source.html#l00260">260</a> of file <a class="el" href="../../dd/d72/FileBrowser_8h_source.html">FileBrowser.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/d72/FileBrowser_8h_source.html#l00273">273</a> of file <a class="el" href="../../dd/d72/FileBrowser_8h_source.html">FileBrowser.h</a>.</p>
 
 </div>
 </div>
@@ -1019,7 +1083,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dd/d72/FileBrowser_8h_source.html#l00256">256</a> of file <a class="el" href="../../dd/d72/FileBrowser_8h_source.html">FileBrowser.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/d72/FileBrowser_8h_source.html#l00269">269</a> of file <a class="el" href="../../dd/d72/FileBrowser_8h_source.html">FileBrowser.h</a>.</p>
 
 </div>
 </div>
@@ -1048,7 +1112,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Navigation rows as laid out by the last paint (bounds are screen space). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../dd/d72/FileBrowser_8h_source.html#l00383">383</a> of file <a class="el" href="../../dd/d72/FileBrowser_8h_source.html">FileBrowser.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/d72/FileBrowser_8h_source.html#l00397">397</a> of file <a class="el" href="../../dd/d72/FileBrowser_8h_source.html">FileBrowser.h</a>.</p>
 
 </div>
 </div>
@@ -1067,7 +1131,7 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html#l00372">372</a> of file <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html">FileBrowser.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html#l00361">361</a> of file <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html">FileBrowser.cpp</a>.</p>
 
 </div>
 </div>
@@ -1094,7 +1158,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dd/d72/FileBrowser_8h_source.html#l00226">226</a> of file <a class="el" href="../../dd/d72/FileBrowser_8h_source.html">FileBrowser.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/d72/FileBrowser_8h_source.html#l00239">239</a> of file <a class="el" href="../../dd/d72/FileBrowser_8h_source.html">FileBrowser.h</a>.</p>
 
 </div>
 </div>
@@ -1113,7 +1177,7 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html#l02833">2833</a> of file <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html">FileBrowser.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html#l02825">2825</a> of file <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html">FileBrowser.cpp</a>.</p>
 
 </div>
 </div>
@@ -1140,7 +1204,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dd/d72/FileBrowser_8h_source.html#l00285">285</a> of file <a class="el" href="../../dd/d72/FileBrowser_8h_source.html">FileBrowser.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/d72/FileBrowser_8h_source.html#l00298">298</a> of file <a class="el" href="../../dd/d72/FileBrowser_8h_source.html">FileBrowser.h</a>.</p>
 
 </div>
 </div>
@@ -1167,7 +1231,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dd/d72/FileBrowser_8h_source.html#l00196">196</a> of file <a class="el" href="../../dd/d72/FileBrowser_8h_source.html">FileBrowser.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/d72/FileBrowser_8h_source.html#l00208">208</a> of file <a class="el" href="../../dd/d72/FileBrowser_8h_source.html">FileBrowser.h</a>.</p>
 
 </div>
 </div>
@@ -1194,7 +1258,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dd/d72/FileBrowser_8h_source.html#l00317">317</a> of file <a class="el" href="../../dd/d72/FileBrowser_8h_source.html">FileBrowser.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/d72/FileBrowser_8h_source.html#l00330">330</a> of file <a class="el" href="../../dd/d72/FileBrowser_8h_source.html">FileBrowser.h</a>.</p>
 
 </div>
 </div>
@@ -1221,7 +1285,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dd/d72/FileBrowser_8h_source.html#l00272">272</a> of file <a class="el" href="../../dd/d72/FileBrowser_8h_source.html">FileBrowser.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/d72/FileBrowser_8h_source.html#l00285">285</a> of file <a class="el" href="../../dd/d72/FileBrowser_8h_source.html">FileBrowser.h</a>.</p>
 
 </div>
 </div>
@@ -1250,7 +1314,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>The rows actually on screen: getFiles() after search, quick and tag filters. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../dd/d72/FileBrowser_8h_source.html#l00288">288</a> of file <a class="el" href="../../dd/d72/FileBrowser_8h_source.html">FileBrowser.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/d72/FileBrowser_8h_source.html#l00301">301</a> of file <a class="el" href="../../dd/d72/FileBrowser_8h_source.html">FileBrowser.h</a>.</p>
 
 </div>
 </div>
@@ -1273,7 +1337,7 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html#l01759">1759</a> of file <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html">FileBrowser.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html#l01751">1751</a> of file <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html">FileBrowser.cpp</a>.</p>
 
 </div>
 </div>
@@ -1321,7 +1385,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dd/d72/FileBrowser_8h_source.html#l00163">163</a> of file <a class="el" href="../../dd/d72/FileBrowser_8h_source.html">FileBrowser.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/d72/FileBrowser_8h_source.html#l00165">165</a> of file <a class="el" href="../../dd/d72/FileBrowser_8h_source.html">FileBrowser.h</a>.</p>
 
 </div>
 </div>
@@ -1348,7 +1412,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dd/d72/FileBrowser_8h_source.html#l00415">415</a> of file <a class="el" href="../../dd/d72/FileBrowser_8h_source.html">FileBrowser.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/d72/FileBrowser_8h_source.html#l00429">429</a> of file <a class="el" href="../../dd/d72/FileBrowser_8h_source.html">FileBrowser.h</a>.</p>
 
 </div>
 </div>
@@ -1367,7 +1431,7 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../db/dcc/FileBrowserLibrary_8cpp_source.html#l00245">245</a> of file <a class="el" href="../../db/dcc/FileBrowserLibrary_8cpp_source.html">FileBrowserLibrary.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../db/dcc/FileBrowserLibrary_8cpp_source.html#l00254">254</a> of file <a class="el" href="../../db/dcc/FileBrowserLibrary_8cpp_source.html">FileBrowserLibrary.cpp</a>.</p>
 
 </div>
 </div>
@@ -1386,7 +1450,7 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../db/dcc/FileBrowserLibrary_8cpp_source.html#l00224">224</a> of file <a class="el" href="../../db/dcc/FileBrowserLibrary_8cpp_source.html">FileBrowserLibrary.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../db/dcc/FileBrowserLibrary_8cpp_source.html#l00233">233</a> of file <a class="el" href="../../db/dcc/FileBrowserLibrary_8cpp_source.html">FileBrowserLibrary.cpp</a>.</p>
 
 </div>
 </div>
@@ -1413,7 +1477,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dd/d72/FileBrowser_8h_source.html#l00190">190</a> of file <a class="el" href="../../dd/d72/FileBrowser_8h_source.html">FileBrowser.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/d72/FileBrowser_8h_source.html#l00192">192</a> of file <a class="el" href="../../dd/d72/FileBrowser_8h_source.html">FileBrowser.h</a>.</p>
 
 </div>
 </div>
@@ -1459,7 +1523,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dd/d72/FileBrowser_8h_source.html#l00376">376</a> of file <a class="el" href="../../dd/d72/FileBrowser_8h_source.html">FileBrowser.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/d72/FileBrowser_8h_source.html#l00390">390</a> of file <a class="el" href="../../dd/d72/FileBrowser_8h_source.html">FileBrowser.h</a>.</p>
 
 </div>
 </div>
@@ -1482,7 +1546,7 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dc/dac/FileBrowserNavigation_8cpp_source.html#l00393">393</a> of file <a class="el" href="../../dc/dac/FileBrowserNavigation_8cpp_source.html">FileBrowserNavigation.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/dac/FileBrowserNavigation_8cpp_source.html#l00395">395</a> of file <a class="el" href="../../dc/dac/FileBrowserNavigation_8cpp_source.html">FileBrowserNavigation.cpp</a>.</p>
 
 </div>
 </div>
@@ -1509,7 +1573,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dd/d72/FileBrowser_8h_source.html#l00212">212</a> of file <a class="el" href="../../dd/d72/FileBrowser_8h_source.html">FileBrowser.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/d72/FileBrowser_8h_source.html#l00225">225</a> of file <a class="el" href="../../dd/d72/FileBrowser_8h_source.html">FileBrowser.h</a>.</p>
 
 </div>
 </div>
@@ -1536,7 +1600,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dd/d72/FileBrowser_8h_source.html#l00242">242</a> of file <a class="el" href="../../dd/d72/FileBrowser_8h_source.html">FileBrowser.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/d72/FileBrowser_8h_source.html#l00255">255</a> of file <a class="el" href="../../dd/d72/FileBrowser_8h_source.html">FileBrowser.h</a>.</p>
 
 </div>
 </div>
@@ -1555,7 +1619,7 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html#l01187">1187</a> of file <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html">FileBrowser.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html#l01179">1179</a> of file <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html">FileBrowser.cpp</a>.</p>
 
 </div>
 </div>
@@ -1574,7 +1638,7 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html#l02837">2837</a> of file <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html">FileBrowser.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html#l02829">2829</a> of file <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html">FileBrowser.cpp</a>.</p>
 
 </div>
 </div>
@@ -1601,7 +1665,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dd/d72/FileBrowser_8h_source.html#l00315">315</a> of file <a class="el" href="../../dd/d72/FileBrowser_8h_source.html">FileBrowser.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/d72/FileBrowser_8h_source.html#l00328">328</a> of file <a class="el" href="../../dd/d72/FileBrowser_8h_source.html">FileBrowser.h</a>.</p>
 
 </div>
 </div>
@@ -1628,7 +1692,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dd/d72/FileBrowser_8h_source.html#l00255">255</a> of file <a class="el" href="../../dd/d72/FileBrowser_8h_source.html">FileBrowser.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/d72/FileBrowser_8h_source.html#l00268">268</a> of file <a class="el" href="../../dd/d72/FileBrowser_8h_source.html">FileBrowser.h</a>.</p>
 
 </div>
 </div>
@@ -1655,7 +1719,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dd/d72/FileBrowser_8h_source.html#l00318">318</a> of file <a class="el" href="../../dd/d72/FileBrowser_8h_source.html">FileBrowser.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/d72/FileBrowser_8h_source.html#l00331">331</a> of file <a class="el" href="../../dd/d72/FileBrowser_8h_source.html">FileBrowser.h</a>.</p>
 
 </div>
 </div>
@@ -1684,7 +1748,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>The kind a nav action belongs to: 0 Sounds, 1 Patterns, 2 Plugins. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../dc/dac/FileBrowserNavigation_8cpp_source.html#l00018">18</a> of file <a class="el" href="../../dc/dac/FileBrowserNavigation_8cpp_source.html">FileBrowserNavigation.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/dac/FileBrowserNavigation_8cpp_source.html#l00019">19</a> of file <a class="el" href="../../dc/dac/FileBrowserNavigation_8cpp_source.html">FileBrowserNavigation.cpp</a>.</p>
 
 </div>
 </div>
@@ -1711,7 +1775,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dd/d72/FileBrowser_8h_source.html#l00153">153</a> of file <a class="el" href="../../dd/d72/FileBrowser_8h_source.html">FileBrowser.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/d72/FileBrowser_8h_source.html#l00155">155</a> of file <a class="el" href="../../dd/d72/FileBrowser_8h_source.html">FileBrowser.h</a>.</p>
 
 </div>
 </div>
@@ -1730,7 +1794,7 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html#l02901">2901</a> of file <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html">FileBrowser.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html#l02893">2893</a> of file <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html">FileBrowser.cpp</a>.</p>
 
 </div>
 </div>
@@ -1749,7 +1813,7 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html#l00974">974</a> of file <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html">FileBrowser.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html#l00971">971</a> of file <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html">FileBrowser.cpp</a>.</p>
 
 </div>
 </div>
@@ -1768,7 +1832,7 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html#l00960">960</a> of file <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html">FileBrowser.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html#l00957">957</a> of file <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html">FileBrowser.cpp</a>.</p>
 
 </div>
 </div>
@@ -1787,7 +1851,7 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dc/dac/FileBrowserNavigation_8cpp_source.html#l00407">407</a> of file <a class="el" href="../../dc/dac/FileBrowserNavigation_8cpp_source.html">FileBrowserNavigation.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/dac/FileBrowserNavigation_8cpp_source.html#l00409">409</a> of file <a class="el" href="../../dc/dac/FileBrowserNavigation_8cpp_source.html">FileBrowserNavigation.cpp</a>.</p>
 
 </div>
 </div>
@@ -1816,7 +1880,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Reimplemented from <a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html">AestraUI::NUIComponent</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../db/d17/FileBrowserInteraction_8cpp_source.html#l00543">543</a> of file <a class="el" href="../../db/d17/FileBrowserInteraction_8cpp_source.html">FileBrowserInteraction.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../db/d17/FileBrowserInteraction_8cpp_source.html#l00570">570</a> of file <a class="el" href="../../db/d17/FileBrowserInteraction_8cpp_source.html">FileBrowserInteraction.cpp</a>.</p>
 
 </div>
 </div>
@@ -1845,7 +1909,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Reimplemented from <a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html">AestraUI::NUIComponent</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../db/d17/FileBrowserInteraction_8cpp_source.html#l00014">14</a> of file <a class="el" href="../../db/d17/FileBrowserInteraction_8cpp_source.html">FileBrowserInteraction.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../db/d17/FileBrowserInteraction_8cpp_source.html#l00015">15</a> of file <a class="el" href="../../db/d17/FileBrowserInteraction_8cpp_source.html">FileBrowserInteraction.cpp</a>.</p>
 
 </div>
 </div>
@@ -1874,7 +1938,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Reimplemented from <a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html">AestraUI::NUIComponent</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../db/d17/FileBrowserInteraction_8cpp_source.html#l00746">746</a> of file <a class="el" href="../../db/d17/FileBrowserInteraction_8cpp_source.html">FileBrowserInteraction.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../db/d17/FileBrowserInteraction_8cpp_source.html#l00774">774</a> of file <a class="el" href="../../db/d17/FileBrowserInteraction_8cpp_source.html">FileBrowserInteraction.cpp</a>.</p>
 
 </div>
 </div>
@@ -1963,7 +2027,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Reimplemented from <a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html">AestraUI::NUIComponent</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html#l00731">731</a> of file <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html">FileBrowser.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html#l00728">728</a> of file <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html">FileBrowser.cpp</a>.</p>
 
 </div>
 </div>
@@ -1996,7 +2060,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p class="definition">Definition at line <a class="el" href="../../d8/d8e/FileBrowserTheme_8cpp_source.html#l00032">32</a> of file <a class="el" href="../../d8/d8e/FileBrowserTheme_8cpp_source.html">FileBrowserTheme.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d6/dbb/NUIComponent_8cpp_source.html#l00645">AestraUI::NUIComponent::onThemeChanged()</a>.</p>
+<p class="reference">References <a class="el" href="../../d6/dbb/NUIComponent_8cpp_source.html#l00742">AestraUI::NUIComponent::onThemeChanged()</a>.</p>
 <div id="dynsection-2" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-2-summary" class="dynsummary" style="display:block;">
 </div>
@@ -2031,7 +2095,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Reimplemented from <a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html">AestraUI::NUIComponent</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html#l00642">642</a> of file <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html">FileBrowser.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html#l00637">637</a> of file <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html">FileBrowser.cpp</a>.</p>
 
 </div>
 </div>
@@ -2050,7 +2114,7 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html#l01026">1026</a> of file <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html">FileBrowser.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html#l01018">1018</a> of file <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html">FileBrowser.cpp</a>.</p>
 
 </div>
 </div>
@@ -2069,7 +2133,7 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html#l01039">1039</a> of file <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html">FileBrowser.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html#l01031">1031</a> of file <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html">FileBrowser.cpp</a>.</p>
 
 </div>
 </div>
@@ -2099,7 +2163,28 @@ Additional Inherited Members</h2></td></tr>
 <p>Pump background scan results into the model. </p>
 <p>onUpdate() does this every frame; exposed so headless callers (tests) can drive the browser. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../dd/d72/FileBrowser_8h_source.html#l00276">276</a> of file <a class="el" href="../../dd/d72/FileBrowser_8h_source.html">FileBrowser.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/d72/FileBrowser_8h_source.html#l00289">289</a> of file <a class="el" href="../../dd/d72/FileBrowser_8h_source.html">FileBrowser.h</a>.</p>
+
+</div>
+</div>
+<a id="adeeba321ab1a6919ca64a1dd9522bb4b" name="adeeba321ab1a6919ca64a1dd9522bb4b"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#adeeba321ab1a6919ca64a1dd9522bb4b">&#9670;&#160;</a></span>reconcileSelectionWithModel()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">void AestraUI::FileBrowser::reconcileSelectionWithModel </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Settle a selection the browser made by itself (a folder load picking its first row, a restore after a rescan): it joins the model when no other surface holds the selection, and is dropped when one does. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../db/d17/FileBrowserInteraction_8cpp_source.html#l00850">850</a> of file <a class="el" href="../../db/d17/FileBrowserInteraction_8cpp_source.html">FileBrowserInteraction.cpp</a>.</p>
 
 </div>
 </div>
@@ -2118,7 +2203,7 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html#l00924">924</a> of file <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html">FileBrowser.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html#l00921">921</a> of file <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html">FileBrowser.cpp</a>.</p>
 
 </div>
 </div>
@@ -2141,7 +2226,7 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html#l00380">380</a> of file <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html">FileBrowser.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html#l00369">369</a> of file <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html">FileBrowser.cpp</a>.</p>
 
 </div>
 </div>
@@ -2204,7 +2289,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>retags every member </p>
 
-<p class="definition">Definition at line <a class="el" href="../../db/dcc/FileBrowserLibrary_8cpp_source.html#l00107">107</a> of file <a class="el" href="../../db/dcc/FileBrowserLibrary_8cpp_source.html">FileBrowserLibrary.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../db/dcc/FileBrowserLibrary_8cpp_source.html#l00116">116</a> of file <a class="el" href="../../db/dcc/FileBrowserLibrary_8cpp_source.html">FileBrowserLibrary.cpp</a>.</p>
 
 </div>
 </div>
@@ -2225,14 +2310,14 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Hover washes drawn per-frame OUTSIDE the FBO cache, so hover changes never force a cache rebuild (see renderFileList / nav drawRow). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html#l00476">476</a> of file <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html">FileBrowser.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html#l00463">463</a> of file <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html">FileBrowser.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d8/d1c/classAestraUI_1_1NUIRenderer.html#a54f60f3fc2af410bce11eee76e28cc36">AestraUI::NUIRenderer::clearClipRect()</a>, and <a class="el" href="../../d8/d1c/classAestraUI_1_1NUIRenderer.html#a8edd36aab59578f6c121fae6046db289">AestraUI::NUIRenderer::fillRoundedRect()</a>.</p>
+<p class="reference">References <a class="el" href="../../d8/d1c/classAestraUI_1_1NUIRenderer.html#a54f60f3fc2af410bce11eee76e28cc36">AestraUI::NUIRenderer::clearClipRect()</a>, <a class="el" href="../../d8/d1c/classAestraUI_1_1NUIRenderer.html#a8edd36aab59578f6c121fae6046db289">AestraUI::NUIRenderer::fillRoundedRect()</a>, and <a class="el" href="../../d5/d08/NUIDepth_8cpp_source.html#l00191">AestraUI::Depth::hoverFill()</a>.</p>
 <div id="dynsection-3" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-3-summary" class="dynsummary" style="display:block;">
 </div>
 <div id="dynsection-3-content" class="dyncontent" style="display:none;">
-<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d5/d99/classAestraUI_1_1FileBrowser_ab3728bdebc18bd1dcfc38413229e7a68_cgraph.svg" width="396" height="126"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d5/d99/classAestraUI_1_1FileBrowser_ab3728bdebc18bd1dcfc38413229e7a68_cgraph.svg" width="632" height="186"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
 </div>
@@ -2252,7 +2337,34 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../db/dcc/FileBrowserLibrary_8cpp_source.html#l00219">219</a> of file <a class="el" href="../../db/dcc/FileBrowserLibrary_8cpp_source.html">FileBrowserLibrary.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../db/dcc/FileBrowserLibrary_8cpp_source.html#l00228">228</a> of file <a class="el" href="../../db/dcc/FileBrowserLibrary_8cpp_source.html">FileBrowserLibrary.cpp</a>.</p>
+
+</div>
+</div>
+<a id="a37fbfb5238e1a3221fc474cbd667b1f0" name="a37fbfb5238e1a3221fc474cbd667b1f0"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a37fbfb5238e1a3221fc474cbd667b1f0">&#9670;&#160;</a></span>rowSelectionKey()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">uint64_t AestraUI::FileBrowser::rowSelectionKey </td>
+          <td>(</td>
+          <td class="paramtype">const std::string &amp;</td>          <td class="paramname"><span class="paramname"><em>path</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="../../db/d17/FileBrowserInteraction_8cpp_source.html#l00790">790</a> of file <a class="el" href="../../db/d17/FileBrowserInteraction_8cpp_source.html">FileBrowserInteraction.cpp</a>.</p>
 
 </div>
 </div>
@@ -2271,7 +2383,7 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html#l02859">2859</a> of file <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html">FileBrowser.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html#l02851">2851</a> of file <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html">FileBrowser.cpp</a>.</p>
 
 </div>
 </div>
@@ -2292,7 +2404,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>True when the search field is empty (or absent) — the search row's trailing clear button exists only when there is a query to clear. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html#l00324">324</a> of file <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html">FileBrowser.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html#l00313">313</a> of file <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html">FileBrowser.cpp</a>.</p>
 
 </div>
 </div>
@@ -2311,7 +2423,7 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html#l00980">980</a> of file <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html">FileBrowser.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html#l00977">977</a> of file <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html">FileBrowser.cpp</a>.</p>
 
 </div>
 </div>
@@ -2332,9 +2444,9 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Switch to Sounds, Patterns or Plugins, as a click on the tab does. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../dc/dac/FileBrowserNavigation_8cpp_source.html#l00034">34</a> of file <a class="el" href="../../dc/dac/FileBrowserNavigation_8cpp_source.html">FileBrowserNavigation.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/dac/FileBrowserNavigation_8cpp_source.html#l00052">52</a> of file <a class="el" href="../../dc/dac/FileBrowserNavigation_8cpp_source.html">FileBrowserNavigation.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../dc/dac/FileBrowserNavigation_8cpp_source.html#l00026">setPlacesOpen()</a>.</p>
+<p class="reference">References <a class="el" href="../../dc/dac/FileBrowserNavigation_8cpp_source.html#l00041">setPlacesOpen()</a>.</p>
 <div id="dynsection-4" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-4-summary" class="dynsummary" style="display:block;">
 </div>
@@ -2362,7 +2474,7 @@ Additional Inherited Members</h2></td></tr>
 <p>Programmatically select a navigation entry — same pipeline as clicking it (content view swap, nav callback), minus hit-testing. </p>
 <p>Lets host surfaces (e.g. the mixer plugin dropdown's "Browse all plugins") open a specific library section. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../dc/dac/FileBrowserNavigation_8cpp_source.html#l00054">54</a> of file <a class="el" href="../../dc/dac/FileBrowserNavigation_8cpp_source.html">FileBrowserNavigation.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/dac/FileBrowserNavigation_8cpp_source.html#l00072">72</a> of file <a class="el" href="../../dc/dac/FileBrowserNavigation_8cpp_source.html">FileBrowserNavigation.cpp</a>.</p>
 
 </div>
 </div>
@@ -2381,7 +2493,7 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html#l01019">1019</a> of file <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html">FileBrowser.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html#l01011">1011</a> of file <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html">FileBrowser.cpp</a>.</p>
 
 </div>
 </div>
@@ -2410,7 +2522,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Arrow keys play the sound they land on (the preview dock's Auto-play). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../dd/d72/FileBrowser_8h_source.html#l00162">162</a> of file <a class="el" href="../../dd/d72/FileBrowser_8h_source.html">FileBrowser.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/d72/FileBrowser_8h_source.html#l00164">164</a> of file <a class="el" href="../../dd/d72/FileBrowser_8h_source.html">FileBrowser.h</a>.</p>
 
 </div>
 </div>
@@ -2429,7 +2541,7 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html#l00397">397</a> of file <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html">FileBrowser.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html#l00386">386</a> of file <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html">FileBrowser.cpp</a>.</p>
 
 </div>
 </div>
@@ -2475,7 +2587,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dd/d72/FileBrowser_8h_source.html#l00414">414</a> of file <a class="el" href="../../dd/d72/FileBrowser_8h_source.html">FileBrowser.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/d72/FileBrowser_8h_source.html#l00428">428</a> of file <a class="el" href="../../dd/d72/FileBrowser_8h_source.html">FileBrowser.h</a>.</p>
 
 </div>
 </div>
@@ -2521,7 +2633,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dd/d72/FileBrowser_8h_source.html#l00185">185</a> of file <a class="el" href="../../dd/d72/FileBrowser_8h_source.html">FileBrowser.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/d72/FileBrowser_8h_source.html#l00187">187</a> of file <a class="el" href="../../dd/d72/FileBrowser_8h_source.html">FileBrowser.h</a>.</p>
 
 </div>
 </div>
@@ -2548,7 +2660,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dd/d72/FileBrowser_8h_source.html#l00179">179</a> of file <a class="el" href="../../dd/d72/FileBrowser_8h_source.html">FileBrowser.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/d72/FileBrowser_8h_source.html#l00181">181</a> of file <a class="el" href="../../dd/d72/FileBrowser_8h_source.html">FileBrowser.h</a>.</p>
 
 </div>
 </div>
@@ -2575,7 +2687,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dd/d72/FileBrowser_8h_source.html#l00178">178</a> of file <a class="el" href="../../dd/d72/FileBrowser_8h_source.html">FileBrowser.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/d72/FileBrowser_8h_source.html#l00180">180</a> of file <a class="el" href="../../dd/d72/FileBrowser_8h_source.html">FileBrowser.h</a>.</p>
 
 </div>
 </div>
@@ -2602,7 +2714,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dd/d72/FileBrowser_8h_source.html#l00409">409</a> of file <a class="el" href="../../dd/d72/FileBrowser_8h_source.html">FileBrowser.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/d72/FileBrowser_8h_source.html#l00423">423</a> of file <a class="el" href="../../dd/d72/FileBrowser_8h_source.html">FileBrowser.h</a>.</p>
 
 </div>
 </div>
@@ -2629,7 +2741,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dd/d72/FileBrowser_8h_source.html#l00180">180</a> of file <a class="el" href="../../dd/d72/FileBrowser_8h_source.html">FileBrowser.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/d72/FileBrowser_8h_source.html#l00182">182</a> of file <a class="el" href="../../dd/d72/FileBrowser_8h_source.html">FileBrowser.h</a>.</p>
 
 </div>
 </div>
@@ -2656,7 +2768,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dd/d72/FileBrowser_8h_source.html#l00182">182</a> of file <a class="el" href="../../dd/d72/FileBrowser_8h_source.html">FileBrowser.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/d72/FileBrowser_8h_source.html#l00184">184</a> of file <a class="el" href="../../dd/d72/FileBrowser_8h_source.html">FileBrowser.h</a>.</p>
 
 </div>
 </div>
@@ -2683,7 +2795,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dd/d72/FileBrowser_8h_source.html#l00181">181</a> of file <a class="el" href="../../dd/d72/FileBrowser_8h_source.html">FileBrowser.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/d72/FileBrowser_8h_source.html#l00183">183</a> of file <a class="el" href="../../dd/d72/FileBrowser_8h_source.html">FileBrowser.h</a>.</p>
 
 </div>
 </div>
@@ -2704,9 +2816,9 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Places (FD-47): favourites, the project, the library, this computer and collections, in one list that drops over the rows from the place chip. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../dc/dac/FileBrowserNavigation_8cpp_source.html#l00026">26</a> of file <a class="el" href="../../dc/dac/FileBrowserNavigation_8cpp_source.html">FileBrowserNavigation.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/dac/FileBrowserNavigation_8cpp_source.html#l00041">41</a> of file <a class="el" href="../../dc/dac/FileBrowserNavigation_8cpp_source.html">FileBrowserNavigation.cpp</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../dc/dac/FileBrowserNavigation_8cpp_source.html#l00034">selectKind()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../dc/dac/FileBrowserNavigation_8cpp_source.html#l00052">selectKind()</a>.</p>
 <div id="dynsection-5" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
 <div id="dynsection-5-summary" class="dynsummary" style="display:block;">
 </div>
@@ -2741,7 +2853,36 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Set the platform bridge for hover cursor styling (grab on rows). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../dd/d72/FileBrowser_8h_source.html#l00160">160</a> of file <a class="el" href="../../dd/d72/FileBrowser_8h_source.html">FileBrowser.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/d72/FileBrowser_8h_source.html#l00162">162</a> of file <a class="el" href="../../dd/d72/FileBrowser_8h_source.html">FileBrowser.h</a>.</p>
+
+</div>
+</div>
+<a id="a93dd49aa08064214f4fcbde1195d7560" name="a93dd49aa08064214f4fcbde1195d7560"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a93dd49aa08064214f4fcbde1195d7560">&#9670;&#160;</a></span>setPreviewHasLoop()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void AestraUI::FileBrowser::setPreviewHasLoop </td>
+          <td>(</td>
+          <td class="paramtype">bool</td>          <td class="paramname"><span class="paramname"><em>loop</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>before the layout pass that sizes the dock </p>
+
+<p class="definition">Definition at line <a class="el" href="../../dd/d72/FileBrowser_8h_source.html#l00224">224</a> of file <a class="el" href="../../dd/d72/FileBrowser_8h_source.html">FileBrowser.h</a>.</p>
 
 </div>
 </div>
@@ -2760,7 +2901,7 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html#l02355">2355</a> of file <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html">FileBrowser.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html#l02347">2347</a> of file <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html">FileBrowser.cpp</a>.</p>
 
 </div>
 </div>
@@ -2790,7 +2931,7 @@ Additional Inherited Members</h2></td></tr>
 <p>Current Project: supplies the audio files the open project uses. </p>
 <p>The app wires it to the engine's source list; the browser stays engine-agnostic. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../dd/d72/FileBrowser_8h_source.html#l00246">246</a> of file <a class="el" href="../../dd/d72/FileBrowser_8h_source.html">FileBrowser.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/d72/FileBrowser_8h_source.html#l00259">259</a> of file <a class="el" href="../../dd/d72/FileBrowser_8h_source.html">FileBrowser.h</a>.</p>
 
 </div>
 </div>
@@ -2809,7 +2950,7 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html#l02349">2349</a> of file <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html">FileBrowser.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html#l02341">2341</a> of file <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html">FileBrowser.cpp</a>.</p>
 
 </div>
 </div>
@@ -2828,7 +2969,7 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html#l02343">2343</a> of file <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html">FileBrowser.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html#l02335">2335</a> of file <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html">FileBrowser.cpp</a>.</p>
 
 </div>
 </div>
@@ -2847,7 +2988,29 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../db/dcc/FileBrowserLibrary_8cpp_source.html#l00228">228</a> of file <a class="el" href="../../db/dcc/FileBrowserLibrary_8cpp_source.html">FileBrowserLibrary.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../db/dcc/FileBrowserLibrary_8cpp_source.html#l00237">237</a> of file <a class="el" href="../../db/dcc/FileBrowserLibrary_8cpp_source.html">FileBrowserLibrary.cpp</a>.</p>
+
+</div>
+</div>
+<a id="ac5f9ddc55d1b3cd7fb7ea518e60003e7" name="ac5f9ddc55d1b3cd7fb7ea518e60003e7"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ac5f9ddc55d1b3cd7fb7ea518e60003e7">&#9670;&#160;</a></span>setSelectionModel()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">void AestraUI::FileBrowser::setSelectionModel </td>
+          <td>(</td>
+          <td class="paramtype"><a class="el" href="../../d2/d3c/classAestra_1_1SelectionModel.html">Aestra::SelectionModel</a> *</td>          <td class="paramname"><span class="paramname"><em>model</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Join the one selection (Selection System Spec slice 3): rows picked here are the active selection, keyed by path; selecting in any other surface clears them. </p>
+<p>The audition preview is untouched either way. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../db/d17/FileBrowserInteraction_8cpp_source.html#l00792">792</a> of file <a class="el" href="../../db/d17/FileBrowserInteraction_8cpp_source.html">FileBrowserInteraction.cpp</a>.</p>
 
 </div>
 </div>
@@ -2866,7 +3029,7 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html#l01244">1244</a> of file <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html">FileBrowser.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html#l01236">1236</a> of file <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html">FileBrowser.cpp</a>.</p>
 
 </div>
 </div>
@@ -2885,7 +3048,7 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html#l01192">1192</a> of file <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html">FileBrowser.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html#l01184">1184</a> of file <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html">FileBrowser.cpp</a>.</p>
 
 </div>
 </div>
@@ -2912,7 +3075,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dd/d72/FileBrowser_8h_source.html#l00268">268</a> of file <a class="el" href="../../dd/d72/FileBrowser_8h_source.html">FileBrowser.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/d72/FileBrowser_8h_source.html#l00281">281</a> of file <a class="el" href="../../dd/d72/FileBrowser_8h_source.html">FileBrowser.h</a>.</p>
 
 </div>
 </div>
@@ -2931,7 +3094,7 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../db/dcc/FileBrowserLibrary_8cpp_source.html#l00239">239</a> of file <a class="el" href="../../db/dcc/FileBrowserLibrary_8cpp_source.html">FileBrowserLibrary.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../db/dcc/FileBrowserLibrary_8cpp_source.html#l00248">248</a> of file <a class="el" href="../../db/dcc/FileBrowserLibrary_8cpp_source.html">FileBrowserLibrary.cpp</a>.</p>
 
 </div>
 </div>
@@ -2950,7 +3113,7 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html#l01090">1090</a> of file <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html">FileBrowser.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html#l01082">1082</a> of file <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html">FileBrowser.cpp</a>.</p>
 
 </div>
 </div>
@@ -2969,7 +3132,7 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../db/dcc/FileBrowserLibrary_8cpp_source.html#l00235">235</a> of file <a class="el" href="../../db/dcc/FileBrowserLibrary_8cpp_source.html">FileBrowserLibrary.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../db/dcc/FileBrowserLibrary_8cpp_source.html#l00244">244</a> of file <a class="el" href="../../db/dcc/FileBrowserLibrary_8cpp_source.html">FileBrowserLibrary.cpp</a>.</p>
 
 </div>
 </div>
@@ -2996,7 +3159,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dd/d72/FileBrowser_8h_source.html#l00152">152</a> of file <a class="el" href="../../dd/d72/FileBrowser_8h_source.html">FileBrowser.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/d72/FileBrowser_8h_source.html#l00154">154</a> of file <a class="el" href="../../dd/d72/FileBrowser_8h_source.html">FileBrowser.h</a>.</p>
 
 </div>
 </div>
@@ -3015,7 +3178,7 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../db/dcc/FileBrowserLibrary_8cpp_source.html#l00250">250</a> of file <a class="el" href="../../db/dcc/FileBrowserLibrary_8cpp_source.html">FileBrowserLibrary.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../db/dcc/FileBrowserLibrary_8cpp_source.html#l00259">259</a> of file <a class="el" href="../../db/dcc/FileBrowserLibrary_8cpp_source.html">FileBrowserLibrary.cpp</a>.</p>
 
 </div>
 </div>
@@ -3043,7 +3206,7 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html#l02302">2302</a> of file <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html">FileBrowser.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html#l02294">2294</a> of file <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html">FileBrowser.cpp</a>.</p>
 
 </div>
 </div>
@@ -3062,7 +3225,7 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html#l01367">1367</a> of file <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html">FileBrowser.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html#l01359">1359</a> of file <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html">FileBrowser.cpp</a>.</p>
 
 </div>
 </div>
@@ -3085,7 +3248,26 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html#l01769">1769</a> of file <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html">FileBrowser.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html#l01761">1761</a> of file <a class="el" href="../../df/d8c/FileBrowser_8cpp_source.html">FileBrowser.cpp</a>.</p>
+
+</div>
+</div>
+<a id="ac0a7893452766b93c191830a63733872" name="ac0a7893452766b93c191830a63733872"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ac0a7893452766b93c191830a63733872">&#9670;&#160;</a></span>updateNavScrollbarFade()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">void AestraUI::FileBrowser::updateNavScrollbarFade </td>
+          <td>(</td>
+          <td class="paramtype">double</td>          <td class="paramname"><span class="paramname"><em>deltaTime</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="../../dc/dac/FileBrowserNavigation_8cpp_source.html#l00029">29</a> of file <a class="el" href="../../dc/dac/FileBrowserNavigation_8cpp_source.html">FileBrowserNavigation.cpp</a>.</p>
 
 </div>
 </div>
@@ -3104,7 +3286,7 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dc/dac/FileBrowserNavigation_8cpp_source.html#l00014">14</a> of file <a class="el" href="../../dc/dac/FileBrowserNavigation_8cpp_source.html">FileBrowserNavigation.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/dac/FileBrowserNavigation_8cpp_source.html#l00015">15</a> of file <a class="el" href="../../dc/dac/FileBrowserNavigation_8cpp_source.html">FileBrowserNavigation.cpp</a>.</p>
 
 </div>
 </div>

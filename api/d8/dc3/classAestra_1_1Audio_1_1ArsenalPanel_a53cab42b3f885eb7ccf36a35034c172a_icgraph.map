@@ -1,0 +1,5 @@
+<map id="Aestra::Audio::ArsenalPanel::takesCtrlKey" name="Aestra::Audio::ArsenalPanel::takesCtrlKey">
+<area shape="rect" id="Node000001" title="The Ctrl keys the panel answers when no text field is being typed in." alt="" coords="253,5,453,50"/>
+<area shape="rect" id="Node000002" href="$db/d60/classAestraContent.html#a93c11d72cedc0fa43592a62e6d2c23a0" title="Handle global keyboard shortcuts for the workspace." alt="" coords="5,14,205,42"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="234,28,205,30,205,25,240,27"/>
+</map>

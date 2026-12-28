@@ -4,6 +4,7 @@ var classAestra_1_1PlatformWindowLinux =
     [ "create", "d2/d75/classAestra_1_1PlatformWindowLinux.html#acfb729ac2c1fc0981ef17b70515fb781", null ],
     [ "createGLContext", "d2/d75/classAestra_1_1PlatformWindowLinux.html#a4f9a81138f3cd5e54f7ee5e196af8df9", null ],
     [ "destroy", "d2/d75/classAestra_1_1PlatformWindowLinux.html#a4dcfac8a4f2b6ce144f2acbec80c18a2", null ],
+    [ "drawsCursorPictures", "d2/d75/classAestra_1_1PlatformWindowLinux.html#ac20b061b43c8f3bfdcada83503079741", null ],
     [ "getChildWindowSize", "d2/d75/classAestra_1_1PlatformWindowLinux.html#ac475b2a1f740a237e6b8aaef57a7a50b", null ],
     [ "getCurrentModifiers", "d2/d75/classAestra_1_1PlatformWindowLinux.html#a997a90c7135fec577276c184e403a8f4", null ],
     [ "getCursorPosition", "d2/d75/classAestra_1_1PlatformWindowLinux.html#a97b407b16f051fa6dbcc6962a2cfb1e4", null ],
@@ -19,6 +20,7 @@ var classAestra_1_1PlatformWindowLinux =
     [ "isMapped", "d2/d75/classAestra_1_1PlatformWindowLinux.html#ab8d3ca65e49ddf6da655c6579b10ea3e", null ],
     [ "isMaximized", "d2/d75/classAestra_1_1PlatformWindowLinux.html#a861b0df58708383b61c1b8510de3e5c2", null ],
     [ "isMinimized", "d2/d75/classAestra_1_1PlatformWindowLinux.html#abac9e3fd73ecba7fcf3f1301a811d39b", null ],
+    [ "isRelativePointerLocked", "d2/d75/classAestra_1_1PlatformWindowLinux.html#aa6dc02d931032e6e2d3d4b561d0d7d3d", null ],
     [ "isValid", "d2/d75/classAestra_1_1PlatformWindowLinux.html#a9f129c8ce2d45a1aa19ea79c1befd9f7", null ],
     [ "isVisible", "d2/d75/classAestra_1_1PlatformWindowLinux.html#a9496fb26dff4d966429448b58385e5f0", null ],
     [ "lastMouseButtonTimeMs", "d2/d75/classAestra_1_1PlatformWindowLinux.html#a936110a4f4a392db0065b0286569e197", null ],
@@ -27,8 +29,10 @@ var classAestra_1_1PlatformWindowLinux =
     [ "minimize", "d2/d75/classAestra_1_1PlatformWindowLinux.html#a00279105d408899e2159d6029591e2b3", null ],
     [ "placeChildWindow", "d2/d75/classAestra_1_1PlatformWindowLinux.html#ac7ca4632554e5f5db65af05700435772", null ],
     [ "pollEvents", "d2/d75/classAestra_1_1PlatformWindowLinux.html#a60a0d61de9f36141a8165536a65c2730", null ],
-    [ "queryPointer", "d2/d75/classAestra_1_1PlatformWindowLinux.html#a6e0f36f12ae109eddba57e1dbc1a15bb", null ],
+    [ "presentsWithoutTearing", "d2/d75/classAestra_1_1PlatformWindowLinux.html#ae838e49c310835d493425f84486e60e9", null ],
+    [ "queryPointer", "d2/d75/classAestra_1_1PlatformWindowLinux.html#a81be2a3eb3a154d86371eb27a5d49a23", null ],
     [ "reclaimInputFocus", "d2/d75/classAestra_1_1PlatformWindowLinux.html#a6d8bce8407034ec11f19c72efaaa67e7", null ],
+    [ "refreshRate", "d2/d75/classAestra_1_1PlatformWindowLinux.html#a8e7c3ace145e3579c8fa468e85849d15", null ],
     [ "requestClose", "d2/d75/classAestra_1_1PlatformWindowLinux.html#ac6e11ca9b041cbaaf512f764e38597a8", null ],
     [ "requestFocus", "d2/d75/classAestra_1_1PlatformWindowLinux.html#a849644e4c334f4ee6ce746e32a7ff84c", null ],
     [ "restore", "d2/d75/classAestra_1_1PlatformWindowLinux.html#a10857692a3ec403a905af5b86bb91b95", null ],
@@ -36,6 +40,7 @@ var classAestra_1_1PlatformWindowLinux =
     [ "setCloseCallback", "d2/d75/classAestra_1_1PlatformWindowLinux.html#ac4816978c6dd9046d74aa1ebae161fed", null ],
     [ "setCursorClip", "d2/d75/classAestra_1_1PlatformWindowLinux.html#ada8d0d137f7ae0d232c26b813081e4a4", null ],
     [ "setCursorClipRect", "d2/d75/classAestra_1_1PlatformWindowLinux.html#ab4d78844433fd9b03287e91bf0a3b446", null ],
+    [ "setCursorPicture", "d2/d75/classAestra_1_1PlatformWindowLinux.html#acfbfeef68104131ec4d03f722e76b77a", null ],
     [ "setCursorPosition", "d2/d75/classAestra_1_1PlatformWindowLinux.html#a1f72579feee1933917a80b537f181e4c", null ],
     [ "setDPIChangeCallback", "d2/d75/classAestra_1_1PlatformWindowLinux.html#a12639cf6701a8d094b3e893074958007", null ],
     [ "setFocusCallback", "d2/d75/classAestra_1_1PlatformWindowLinux.html#ab8e0d1b8610d0cf64453edcaca0af816", null ],
@@ -54,5 +59,6 @@ var classAestra_1_1PlatformWindowLinux =
     [ "setTitle", "d2/d75/classAestra_1_1PlatformWindowLinux.html#af4fc534b19ac3bd63ea63e622567fbfb", null ],
     [ "setVSync", "d2/d75/classAestra_1_1PlatformWindowLinux.html#a97da0271f5bd133d202a1fb83a4fb8bd", null ],
     [ "show", "d2/d75/classAestra_1_1PlatformWindowLinux.html#a8af69679e38399d7d85143c65a4aeb68", null ],
-    [ "swapBuffers", "d2/d75/classAestra_1_1PlatformWindowLinux.html#a6e4f320e5eaf0589633991811c5291b8", null ]
+    [ "swapBuffers", "d2/d75/classAestra_1_1PlatformWindowLinux.html#a6e4f320e5eaf0589633991811c5291b8", null ],
+    [ "usableScreenArea", "d2/d75/classAestra_1_1PlatformWindowLinux.html#a0674cc0e21df51ce5931297bf76a8648", null ]
 ];

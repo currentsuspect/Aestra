@@ -1,0 +1,5 @@
+<map id="Aestra::Audio::PasteTimeCommand::redo" name="Aestra::Audio::PasteTimeCommand::redo">
+<area shape="rect" id="Node000001" title="Redo the command (must be explicitly implemented) Implementers should consider: is redo() exactly exe..." alt="" coords="238,5,422,50"/>
+<area shape="rect" id="Node000002" href="$d5/d19/classAestra_1_1Audio_1_1PasteTimeCommand.html#a45a33b4171f511a90905414e011071d2" title="Execute the command (first time)." alt="" coords="5,5,190,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="219,28,190,30,190,25,224,27"/>
+</map>

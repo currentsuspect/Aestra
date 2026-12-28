@@ -1,0 +1,5 @@
+<map id="Aestra::Audio::ClipEdits::effectiveVarispeed" name="Aestra::Audio::ClipEdits::effectiveVarispeed">
+<area shape="rect" id="Node000001" title="Combined varispeed factor (Speed x 2^(Pitch/12)), clamped to the render envelope." alt="" coords="5,5,179,50"/>
+<area shape="rect" id="Node000002" href="$d7/d56/structAestra_1_1Audio_1_1ClipEdits.html#a24b925c8bf78419e301a202f6dbd4dc6" title="Speed with the song&#45;tempo stretch in it, without Pitch: what the clip editor&#39;s Speed was before clips..." alt="" coords="227,5,400,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="179,25,214,27,208,28,179,30"/>
+</map>

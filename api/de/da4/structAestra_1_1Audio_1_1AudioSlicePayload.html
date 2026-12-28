@@ -110,11 +110,13 @@ Public Attributes</h2></td></tr>
 <tr class="memitem:a878166618c50c1b5bb60cb3675b42743" id="r_a878166618c50c1b5bb60cb3675b42743"><td class="memItemLeft" align="right" valign="top">double&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a878166618c50c1b5bb60cb3675b42743">startOffsetSeconds</a> {0.0}</td></tr>
 <tr class="memitem:a703d991a63248083c354342d517f83d1" id="r_a703d991a63248083c354342d517f83d1"><td class="memItemLeft" align="right" valign="top">double&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a703d991a63248083c354342d517f83d1">durationSeconds</a> {0.0}</td></tr>
 <tr class="memitem:aa8f09f7a5227d7faa5cce3df40b1decb" id="r_aa8f09f7a5227d7faa5cce3df40b1decb"><td class="memItemLeft" align="right" valign="top">std::vector&lt; <a class="el" href="../../df/d69/structAestra_1_1Audio_1_1AudioSlice.html">AudioSlice</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aa8f09f7a5227d7faa5cce3df40b1decb">slices</a></td></tr>
+<tr class="memitem:a9d53df12d501be2b03cf46e8b39bd66a" id="r_a9d53df12d501be2b03cf46e8b39bd66a"><td class="memItemLeft" align="right" valign="top"><a class="el" href="../../d7/de2/structAestra_1_1Audio_1_1AudioPieceList.html">AudioPieceList</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a9d53df12d501be2b03cf46e8b39bd66a">pieces</a></td></tr>
+<tr class="memdesc:a9d53df12d501be2b03cf46e8b39bd66a"><td class="mdescLeft">&#160;</td><td class="mdescRight">The clip editor's pieces (<a class="el" href="../../db/d12/AudioPieces_8h_source.html">AudioPieces.h</a>): empty = play the source as it is.  <br /></td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>Audio slice payload for patterns. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d2/d78/PatternSource_8h_source.html#l00076">76</a> of file <a class="el" href="../../d2/d78/PatternSource_8h_source.html">PatternSource.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d2/d78/PatternSource_8h_source.html#l00077">77</a> of file <a class="el" href="../../d2/d78/PatternSource_8h_source.html">PatternSource.h</a>.</p>
 </div><a name="doc-variable-members" id="doc-variable-members"></a><h2 id="header-doc-variable-members" class="groupheader">Member Data Documentation</h2>
 <a id="a1aa9ef969ce8c7305b39bca06aa02562" name="a1aa9ef969ce8c7305b39bca06aa02562"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a1aa9ef969ce8c7305b39bca06aa02562">&#9670;&#160;</a></span>audioSourceId</h2>
@@ -128,7 +130,7 @@ Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d2/d78/PatternSource_8h_source.html#l00077">77</a> of file <a class="el" href="../../d2/d78/PatternSource_8h_source.html">PatternSource.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d2/d78/PatternSource_8h_source.html#l00078">78</a> of file <a class="el" href="../../d2/d78/PatternSource_8h_source.html">PatternSource.h</a>.</p>
 
 </div>
 </div>
@@ -144,7 +146,26 @@ Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d2/d78/PatternSource_8h_source.html#l00079">79</a> of file <a class="el" href="../../d2/d78/PatternSource_8h_source.html">PatternSource.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d2/d78/PatternSource_8h_source.html#l00080">80</a> of file <a class="el" href="../../d2/d78/PatternSource_8h_source.html">PatternSource.h</a>.</p>
+
+</div>
+</div>
+<a id="a9d53df12d501be2b03cf46e8b39bd66a" name="a9d53df12d501be2b03cf46e8b39bd66a"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a9d53df12d501be2b03cf46e8b39bd66a">&#9670;&#160;</a></span>pieces</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="../../d7/de2/structAestra_1_1Audio_1_1AudioPieceList.html">AudioPieceList</a> Aestra::Audio::AudioSlicePayload::pieces</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>The clip editor's pieces (<a class="el" href="../../db/d12/AudioPieces_8h_source.html">AudioPieces.h</a>): empty = play the source as it is. </p>
+<p>On the pattern, so every copy of the clip follows it; the recording itself is never rewritten. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d2/d78/PatternSource_8h_source.html#l00084">84</a> of file <a class="el" href="../../d2/d78/PatternSource_8h_source.html">PatternSource.h</a>.</p>
 
 </div>
 </div>
@@ -160,7 +181,7 @@ Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d2/d78/PatternSource_8h_source.html#l00080">80</a> of file <a class="el" href="../../d2/d78/PatternSource_8h_source.html">PatternSource.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d2/d78/PatternSource_8h_source.html#l00081">81</a> of file <a class="el" href="../../d2/d78/PatternSource_8h_source.html">PatternSource.h</a>.</p>
 
 </div>
 </div>
@@ -176,7 +197,7 @@ Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d2/d78/PatternSource_8h_source.html#l00078">78</a> of file <a class="el" href="../../d2/d78/PatternSource_8h_source.html">PatternSource.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d2/d78/PatternSource_8h_source.html#l00079">79</a> of file <a class="el" href="../../d2/d78/PatternSource_8h_source.html">PatternSource.h</a>.</p>
 
 </div>
 </div>

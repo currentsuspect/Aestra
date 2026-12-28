@@ -1,7 +1,9 @@
 <map id="Aestra::Audio::ClipRenderService::extractRegion" name="Aestra::Audio::ClipRenderService::extractRegion">
-<area shape="rect" id="Node000001" title="Copy a frame range out of source into a fresh buffer." alt="" coords="288,40,475,85"/>
-<area shape="rect" id="Node000002" href="$dd/dde/classAestra_1_1Audio_1_1CommitAudioClipEditsCommand.html#a3e074459ab4eaf54e0750ecad0c25aa8" title="Produce the replacement audio for this clip." alt="" coords="5,5,240,50"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="270,48,240,46,240,41,275,47"/>
-<area shape="rect" id="Node000003" href="$d0/d62/classAestra_1_1Audio_1_1ReverseAudioClipCommand.html#a96c8a9f625eea70ef256c3f46ead14fc" title="Produce the replacement audio for this clip." alt="" coords="19,75,226,119"/>
-<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="270,77,227,86,226,80,275,77"/>
+<area shape="rect" id="Node000001" title="Copy a frame range out of source into a fresh buffer." alt="" coords="291,75,478,119"/>
+<area shape="rect" id="Node000002" href="$db/dbe/classAestra_1_1Audio_1_1CommandRegistry.html#a98f09f72ec0a8d2493880dc6f7b4d081" title="Register every Muse command factory once." alt="" coords="5,5,243,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="280,71,211,53,211,48,285,69"/>
+<area shape="rect" id="Node000003" href="$dd/dde/classAestra_1_1Audio_1_1CommitAudioClipEditsCommand.html#a3e074459ab4eaf54e0750ecad0c25aa8" title="Produce the replacement audio for this clip." alt="" coords="7,75,241,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="273,98,242,100,241,94,278,96"/>
+<area shape="rect" id="Node000004" href="$d0/d62/classAestra_1_1Audio_1_1ReverseAudioClipCommand.html#a96c8a9f625eea70ef256c3f46ead14fc" title="Produce the replacement audio for this clip." alt="" coords="21,144,227,189"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="285,123,211,146,210,141,280,125"/>
 </map>

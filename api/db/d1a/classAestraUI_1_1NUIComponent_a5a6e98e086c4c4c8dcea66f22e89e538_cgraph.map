@@ -1,0 +1,5 @@
+<map id="AestraUI::NUIComponent::setPopupOverlayOpen" name="AestraUI::NUIComponent::setPopupOverlayOpen">
+<area shape="rect" id="Node000001" title="Like setPopupOpen, plus register the component for the root popup overlay pass: its renderPopupOverla..." alt="" coords="5,5,190,50"/>
+<area shape="rect" id="Node000002" href="$db/d1a/classAestraUI_1_1NUIComponent.html#a1ff31fa2ee1481d8446cd8dbed1ae22a" title="A dropdown, menu or picker tells the tooltip system it is open (or closed)." alt="" coords="238,5,422,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="190,25,224,27,219,28,190,30"/>
+</map>

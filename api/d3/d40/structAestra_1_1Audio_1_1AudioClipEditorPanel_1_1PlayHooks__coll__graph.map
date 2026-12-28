@@ -1,0 +1,11 @@
+<map id="Aestra::Audio::AudioClipEditorPanel::PlayHooks" name="Aestra::Audio::AudioClipEditorPanel::PlayHooks">
+<area shape="rect" id="Node000001" title="What Play clip and Play song need from the app (CE&#45;2): the preview player and the song&#39;s transport." alt="" coords="339,162,517,207"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="5,5,198,84"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="212,51,266,63,316,82,344,99,369,119,410,162,405,161,366,123,341,103,314,87,264,68,213,57"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="32,131,171,158"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="186,152,340,172,336,175,186,158"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="24,210,179,237"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="194,226,254,225,314,219,366,208,371,207,315,224,254,230,195,231"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="32,266,171,293"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="186,278,249,272,314,256,360,233,398,208,403,206,363,238,316,262,250,277,186,283"/>
+</map>

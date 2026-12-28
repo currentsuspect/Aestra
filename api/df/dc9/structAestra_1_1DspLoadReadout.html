@@ -96,7 +96,7 @@ $(function(){initNavTree('df/dc9/structAestra_1_1DspLoadReadout.html','../../','
 <div id="dynsection-0-summary" class="dynsummary" style="display:block;">
 </div>
 <div id="dynsection-0-content" class="dyncontent" style="display:none;">
-<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../de/d1b/structAestra_1_1DspLoadReadout__coll__graph.svg" width="292" height="228"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../de/d1b/structAestra_1_1DspLoadReadout__coll__graph.svg" width="294" height="251"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 <center><span class="legend">[<a target="top" href="../../graph_legend.html">legend</a>]</span></center></div>
 <table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pub-types" class="groupheader"><a id="pub-types" name="pub-types"></a>
@@ -104,6 +104,10 @@ Public Types</h2></td></tr>
 <tr class="memitem:ac7150af52b5727e2ac0a66a149fa0b6c" id="r_ac7150af52b5727e2ac0a66a149fa0b6c"><td class="memItemLeft" align="right" valign="top">enum class &#160;</td><td class="memItemRight" valign="bottom"><b>Level</b> { <b>Normal</b>
 , <b>Busy</b>
 , <b>Overload</b>
+ }</td></tr>
+<tr class="memitem:aa49b4c92e9fa51f84fbdc510c317246e" id="r_aa49b4c92e9fa51f84fbdc510c317246e"><td class="memItemLeft" align="right" valign="top">enum class &#160;</td><td class="memItemRight" valign="bottom"><b>RegionName</b> { <b>Full</b>
+, <b>Short</b>
+, <b>None</b>
  }</td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pub-methods" class="groupheader"><a id="pub-methods" name="pub-methods"></a>
@@ -116,6 +120,8 @@ Static Public Member Functions</h2></td></tr>
 <tr class="memdesc:a30b07d606955a3618d784c7e3e61ac3b"><td class="mdescLeft">&#160;</td><td class="mdescRight">Percent of the budget the last callback used; 0 when either is unknown.  <br /></td></tr>
 <tr class="memitem:af6ffe110430fb5c3b1e89f1007139255" id="r_af6ffe110430fb5c3b1e89f1007139255"><td class="memItemLeft" align="right" valign="top">static bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#af6ffe110430fb5c3b1e89f1007139255">refreshDue</a> (float candidate, float lastDrawn, double secondsSinceDrawn)</td></tr>
 <tr class="memdesc:af6ffe110430fb5c3b1e89f1007139255"><td class="mdescLeft">&#160;</td><td class="mdescRight">Whether the transport bar should redraw its DSP number now.  <br /></td></tr>
+<tr class="memitem:ac111ebe83e908319e7efd698c487214f" id="r_ac111ebe83e908319e7efd698c487214f"><td class="memItemLeft" align="right" valign="top">static RegionName&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ac111ebe83e908319e7efd698c487214f">regionName</a> (float available, float fullWidth, float shortWidth, float readoutWidth)</td></tr>
+<tr class="memdesc:ac111ebe83e908319e7efd698c487214f"><td class="mdescLeft">&#160;</td><td class="mdescRight">The meter region names itself at its left edge while the readout sits at its right edge, in one row.  <br /></td></tr>
 <tr class="memitem:a56003ed327b21b5e5b8cb49b3947596f" id="r_a56003ed327b21b5e5b8cb49b3947596f"><td class="memItemLeft" align="right" valign="top">static Level&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a56003ed327b21b5e5b8cb49b3947596f">levelFor</a> (float percent)</td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pub-attribs" class="groupheader"><a id="pub-attribs" name="pub-attribs"></a>
@@ -131,6 +137,8 @@ Static Public Attributes</h2></td></tr>
 <tr class="memdesc:a5c013153ef2425f8419ee414c01c4c0a"><td class="mdescLeft">&#160;</td><td class="mdescRight">how often a drifting digit is allowed to redraw the window  <br /></td></tr>
 <tr class="memitem:a5d9d9533a3d20004570afc61b948ea5e" id="r_a5d9d9533a3d20004570afc61b948ea5e"><td class="memItemLeft" align="right" valign="top">static constexpr float&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a5d9d9533a3d20004570afc61b948ea5e">kJumpPoints</a> = 10.0f</td></tr>
 <tr class="memdesc:a5d9d9533a3d20004570afc61b948ea5e"><td class="mdescLeft">&#160;</td><td class="mdescRight">a rise this big is a spike: shown at once  <br /></td></tr>
+<tr class="memitem:a568728734b4ec56a8b4cebf026b90a65" id="r_a568728734b4ec56a8b4cebf026b90a65"><td class="memItemLeft" align="right" valign="top">static constexpr float&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a568728734b4ec56a8b4cebf026b90a65">kNameGap</a> = 8.0f</td></tr>
+<tr class="memdesc:a568728734b4ec56a8b4cebf026b90a65"><td class="mdescLeft">&#160;</td><td class="mdescRight">the least room between the region's name and the readout  <br /></td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock">
@@ -160,6 +168,30 @@ Static Public Attributes</h2></td></tr>
 
 </div>
 </div>
+<a id="aa49b4c92e9fa51f84fbdc510c317246e" name="aa49b4c92e9fa51f84fbdc510c317246e"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aa49b4c92e9fa51f84fbdc510c317246e">&#9670;&#160;</a></span>RegionName</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">enum class Aestra::DspLoadReadout::RegionName</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel strong">strong</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="../../d5/df8/DspLoadReadout_8h_source.html#l00058">58</a> of file <a class="el" href="../../d5/df8/DspLoadReadout_8h_source.html">DspLoadReadout.h</a>.</p>
+
+</div>
+</div>
 <a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">Member Function Documentation</h2>
 <a id="a56003ed327b21b5e5b8cb49b3947596f" name="a56003ed327b21b5e5b8cb49b3947596f"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a56003ed327b21b5e5b8cb49b3947596f">&#9670;&#160;</a></span>levelFor()</h2>
@@ -184,7 +216,7 @@ Static Public Attributes</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d5/df8/DspLoadReadout_8h_source.html#l00058">58</a> of file <a class="el" href="../../d5/df8/DspLoadReadout_8h_source.html">DspLoadReadout.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d5/df8/DspLoadReadout_8h_source.html#l00073">73</a> of file <a class="el" href="../../d5/df8/DspLoadReadout_8h_source.html">DspLoadReadout.h</a>.</p>
 
 </div>
 </div>
@@ -259,6 +291,52 @@ Static Public Attributes</h2></td></tr>
 <p class="definition">Definition at line <a class="el" href="../../d5/df8/DspLoadReadout_8h_source.html#l00045">45</a> of file <a class="el" href="../../d5/df8/DspLoadReadout_8h_source.html">DspLoadReadout.h</a>.</p>
 
 <p class="reference">References <a class="el" href="../../d5/df8/DspLoadReadout_8h_source.html#l00040">kJumpPoints</a>, and <a class="el" href="../../d5/df8/DspLoadReadout_8h_source.html#l00039">kRefreshSeconds</a>.</p>
+
+</div>
+</div>
+<a id="ac111ebe83e908319e7efd698c487214f" name="ac111ebe83e908319e7efd698c487214f"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ac111ebe83e908319e7efd698c487214f">&#9670;&#160;</a></span>regionName()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">RegionName Aestra::DspLoadReadout::regionName </td>
+          <td>(</td>
+          <td class="paramtype">float</td>          <td class="paramname"><span class="paramname"><em>available</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">float</td>          <td class="paramname"><span class="paramname"><em>fullWidth</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">float</td>          <td class="paramname"><span class="paramname"><em>shortWidth</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">float</td>          <td class="paramname"><span class="paramname"><em>readoutWidth</em></span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>The meter region names itself at its left edge while the readout sits at its right edge, in one row. </p>
+<p>When the region is narrow the two met ("OUTDSP 0%", 12 Dec 2026): the name gives way, first to its short form, then entirely; the readout is the live number, so it always keeps its place. <span class="tt">available</span> is the row's inner width. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d5/df8/DspLoadReadout_8h_source.html#l00064">64</a> of file <a class="el" href="../../d5/df8/DspLoadReadout_8h_source.html">DspLoadReadout.h</a>.</p>
+
+<p class="reference">References <a class="el" href="../../d5/df8/DspLoadReadout_8h_source.html#l00059">kNameGap</a>.</p>
 
 </div>
 </div>
@@ -367,6 +445,34 @@ Static Public Attributes</h2></td></tr>
 <p class="definition">Definition at line <a class="el" href="../../d5/df8/DspLoadReadout_8h_source.html#l00040">40</a> of file <a class="el" href="../../d5/df8/DspLoadReadout_8h_source.html">DspLoadReadout.h</a>.</p>
 
 <p class="reference">Referenced by <a class="el" href="../../d5/df8/DspLoadReadout_8h_source.html#l00045">refreshDue()</a>.</p>
+
+</div>
+</div>
+<a id="a568728734b4ec56a8b4cebf026b90a65" name="a568728734b4ec56a8b4cebf026b90a65"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a568728734b4ec56a8b4cebf026b90a65">&#9670;&#160;</a></span>kNameGap</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">float Aestra::DspLoadReadout::kNameGap = 8.0f</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span><span class="mlabel constexpr">constexpr</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>the least room between the region's name and the readout </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d5/df8/DspLoadReadout_8h_source.html#l00059">59</a> of file <a class="el" href="../../d5/df8/DspLoadReadout_8h_source.html">DspLoadReadout.h</a>.</p>
+
+<p class="reference">Referenced by <a class="el" href="../../d5/df8/DspLoadReadout_8h_source.html#l00064">regionName()</a>.</p>
 
 </div>
 </div>

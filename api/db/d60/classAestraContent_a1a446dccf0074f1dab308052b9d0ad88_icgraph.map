@@ -1,0 +1,13 @@
+<map id="AestraContent::stopVersionPreview" name="AestraContent::stopVersionPreview">
+<area shape="rect" id="Node000001" title="Silences a version&#39;s bounce while it still holds the preview voice; every transport Stop calls it." alt="" coords="814,65,1013,110"/>
+<area shape="rect" id="Node000002" href="$db/d60/classAestraContent.html#a3f46086b14acbf0007e9c0235a2f7c49" title="Stop playback based on the current focus mode." alt="" coords="532,35,763,79"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="796,74,763,73,763,68,802,75"/>
+<area shape="rect" id="Node000006" href="$db/d60/classAestraContent.html#a1682faab73a897fa2545677eb81951d9" title="Play a version&#39;s bounce on the shared preview voice (heard in every view), or stop it if it is the on..." alt="" coords="528,103,766,131"/>
+<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="802,100,767,106,767,101,796,100"/>
+<area shape="rect" id="Node000003" href="$d8/d94/namespaceAestra.html#a28859de903ad2d8f0a35a11e74132f03" title="Register the transport." alt="" coords="252,5,468,50"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="513,44,468,41,468,36,518,43"/>
+<area shape="rect" id="Node000005" href="$db/d60/classAestraContent.html#aa2d67aab8ab85aa5c68d72369b31278f" title="Create the transport bar and wire it to the audio engine." alt="" coords="240,74,480,102"/>
+<area shape="poly" id="edge4_Node000002_Node000005" title=" " alt="" coords="513,71,481,77,480,72,519,71"/>
+<area shape="rect" id="Node000004" href="$d8/d94/namespaceAestra.html#a6b7d255f10ad95401cdc9ad5b1710d1f" title="Register the application&#39;s capabilities into a MuseService." alt="" coords="5,5,192,50"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="233,28,193,30,192,25,238,27"/>
+</map>

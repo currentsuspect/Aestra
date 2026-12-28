@@ -1,0 +1,20 @@
+<map id="Aestra::CollectAndSave::Result" name="Aestra::CollectAndSave::Result">
+<area shape="rect" id="Node000001" title=" " alt="" coords="226,344,399,389"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="5,234,55,261"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="62,267,67,269,158,310,246,342,241,344,156,315,65,273,64,272"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="224,123,310,151"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="289,161,296,174,309,220,316,267,317,345,312,342,310,268,304,221,292,176,288,166"/>
+<area shape="rect" id="Node000007" title=" " alt="" coords="79,234,264,261"/>
+<area shape="poly" id="edge7_Node000007_Node000003" title=" " alt="" coords="237,163,227,176,182,235,178,231,223,173,241,159"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="198,5,336,50"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="268,63,270,123,265,122,266,68"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="412,234,472,261"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="419,271,338,346,335,341,414,272"/>
+<area shape="rect" id="Node000006" title=" " alt="" coords="496,234,583,261"/>
+<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="512,270,430,322,376,346,374,341,427,318,507,271"/>
+<area shape="poly" id="edge6_Node000001_Node000007" title=" " alt="" coords="191,271,237,318,273,344,267,343,233,322,189,276"/>
+<area shape="rect" id="Node000008" title=" " alt="" coords="26,123,154,151"/>
+<area shape="poly" id="edge8_Node000007_Node000008" title=" " alt="" coords="85,163,88,183,93,198,111,217,134,232,129,234,107,221,89,201,83,184,84,168"/>
+<area shape="rect" id="Node000009" title=" " alt="" coords="71,14,109,42"/>
+<area shape="poly" id="edge9_Node000008_Node000009" title=" " alt="" coords="91,55,93,123,87,122,89,60"/>
+</map>

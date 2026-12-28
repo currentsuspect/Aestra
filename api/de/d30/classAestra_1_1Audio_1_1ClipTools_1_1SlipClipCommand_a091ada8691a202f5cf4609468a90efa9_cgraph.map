@@ -1,0 +1,5 @@
+<map id="Aestra::Audio::ClipTools::SlipClipCommand::redo" name="Aestra::Audio::ClipTools::SlipClipCommand::redo">
+<area shape="rect" id="Node000001" title="Redo the command (must be explicitly implemented) Implementers should consider: is redo() exactly exe..." alt="" coords="5,5,188,50"/>
+<area shape="rect" id="Node000002" href="$de/d30/classAestra_1_1Audio_1_1ClipTools_1_1SlipClipCommand.html#abebf20bf41946e39592f63dc7cf9c40d" title="Execute the command (first time)." alt="" coords="236,5,440,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="188,25,223,27,218,28,188,30"/>
+</map>

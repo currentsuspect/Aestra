@@ -131,7 +131,7 @@ owns how this user arranges the application." Panel and plugin-editor geometry i
 <p><span class="tt">boolPreferences</span> holds simple preferences keyed by <a class="el" href="../../d8/d2b/namespaceAestra_1_1UISurfaceKeys.html" title="Every key the app reads or writes.">UISurfaceKeys</a> (the mixer inspector since step 3); <span class="tt">listPreferences</span> is reserved for a later step's migration of <a class="el" href="../../d8/d3b/classAestraUI_1_1PluginBrowserPanel.html" title="Comprehensive plugin browser panel.">PluginBrowserPanel</a>'s favorites. <span class="tt">dialogExport</span> is owned by <a class="el" href="../../da/d6d/classExportDialog.html">ExportDialog</a> since step 5d. A placement preference for one persistent surface (a panel or a plugin editor), relative to its placement region: the Window-space rect the surface may occupy. That region is deliberately not called a viewport — the NUI Layout Contract reserves <span class="tt">Viewport</span> for the domain→pixel transform.</p>
 <p>Size is in pixels and position re-anchors (ruled 2026-09-14): a surface keeps the size the user gave it when the region changes, and only its position follows. Every field here is the explicit user preference — never the value layout computes when the preference does not fit. That split is the one <a class="el" href="../../d3/d73/structAestraUI_1_1InspectorCollapseState.html" title="Collapse state for the mixer inspector: explicit intent vs.">InspectorCollapseState</a> already proves for expandedPreference vs. forcedCollapsed, and nothing in this file ever clamps a stored value to fit a region. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d6/d4f/UISurfaceStore_8h_source.html#l00055">55</a> of file <a class="el" href="../../d6/d4f/UISurfaceStore_8h_source.html">UISurfaceStore.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d6/d4f/UISurfaceStore_8h_source.html#l00056">56</a> of file <a class="el" href="../../d6/d4f/UISurfaceStore_8h_source.html">UISurfaceStore.h</a>.</p>
 </div><a name="doc-variable-members" id="doc-variable-members"></a><h2 id="header-doc-variable-members" class="groupheader">Member Data Documentation</h2>
 <a id="aeeb5c4b4b7b0062e288fc4ea31679818" name="aeeb5c4b4b7b0062e288fc4ea31679818"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#aeeb5c4b4b7b0062e288fc4ea31679818">&#9670;&#160;</a></span>anchorX</h2>
@@ -148,9 +148,9 @@ owns how this user arranges the application." Panel and plugin-editor geometry i
 <p>Position as a fraction [0,1] of the region's free space, <span class="tt">(x − region.x) / (region.width − <a class="el" href="#af43d208bc5c6d42608dc6882e99db6f6" title="Pixels.">width</a>)</span>: 0 flush left/top, 1 flush right/bottom, 0.5 centred. </p>
 <p>Measured against free space so a docked surface stays docked and a centred one stays centred when the region changes. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d6/d4f/UISurfaceStore_8h_source.html#l00060">60</a> of file <a class="el" href="../../d6/d4f/UISurfaceStore_8h_source.html">UISurfaceStore.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d6/d4f/UISurfaceStore_8h_source.html#l00061">61</a> of file <a class="el" href="../../d6/d4f/UISurfaceStore_8h_source.html">UISurfaceStore.h</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../dc/d81/UISurfaceResolution_8h_source.html#l00064">Aestra::captureSurfaceGesture()</a>, <a class="el" href="../../dc/d81/UISurfaceResolution_8h_source.html#l00103">Aestra::defaultSurfacePreference()</a>, and <a class="el" href="../../d9/d37/UISurfaceStore_8cpp_source.html#l00312">Aestra::UISurfaceStoreFile::setSurfaceGeometry()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../dc/d81/UISurfaceResolution_8h_source.html#l00064">Aestra::captureSurfaceGesture()</a>, and <a class="el" href="../../dc/d81/UISurfaceResolution_8h_source.html#l00103">Aestra::defaultSurfacePreference()</a>.</p>
 
 </div>
 </div>
@@ -166,7 +166,7 @@ owns how this user arranges the application." Panel and plugin-editor geometry i
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d6/d4f/UISurfaceStore_8h_source.html#l00061">61</a> of file <a class="el" href="../../d6/d4f/UISurfaceStore_8h_source.html">UISurfaceStore.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d6/d4f/UISurfaceStore_8h_source.html#l00062">62</a> of file <a class="el" href="../../d6/d4f/UISurfaceStore_8h_source.html">UISurfaceStore.h</a>.</p>
 
 </div>
 </div>
@@ -182,7 +182,7 @@ owns how this user arranges the application." Panel and plugin-editor geometry i
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d6/d4f/UISurfaceStore_8h_source.html#l00067">67</a> of file <a class="el" href="../../d6/d4f/UISurfaceStore_8h_source.html">UISurfaceStore.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d6/d4f/UISurfaceStore_8h_source.html#l00068">68</a> of file <a class="el" href="../../d6/d4f/UISurfaceStore_8h_source.html">UISurfaceStore.h</a>.</p>
 
 </div>
 </div>
@@ -201,9 +201,9 @@ owns how this user arranges the application." Panel and plugin-editor geometry i
 <p>Unix seconds, updated on every save of this entry. </p>
 <p>Drives the <span class="tt">editor.*</span> pruning pass; <span class="tt">panel.*</span> entries ignore it (see pruneStaleEditorEntries). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d6/d4f/UISurfaceStore_8h_source.html#l00076">76</a> of file <a class="el" href="../../d6/d4f/UISurfaceStore_8h_source.html">UISurfaceStore.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d6/d4f/UISurfaceStore_8h_source.html#l00077">77</a> of file <a class="el" href="../../d6/d4f/UISurfaceStore_8h_source.html">UISurfaceStore.h</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../dc/d81/UISurfaceResolution_8h_source.html#l00090">Aestra::captureMaximizeToggle()</a>, <a class="el" href="../../d2/d95/DockedRailWidths_8h_source.html#l00047">Aestra::importLegacyBrowserRailWidth()</a>, and <a class="el" href="../../dd/de4/AestraContent_8cpp_source.html#l02564">AestraContent::persistDockedRailWidths()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../dc/d81/UISurfaceResolution_8h_source.html#l00090">Aestra::captureMaximizeToggle()</a>, <a class="el" href="../../d2/d95/DockedRailWidths_8h_source.html#l00047">Aestra::importLegacyBrowserRailWidth()</a>, and <a class="el" href="../../dd/de4/AestraContent_8cpp_source.html#l02490">AestraContent::persistDockedRailWidths()</a>.</p>
 
 </div>
 </div>
@@ -222,9 +222,9 @@ owns how this user arranges the application." Panel and plugin-editor geometry i
 <p>Explicit user preference. </p>
 <p>Set only by an actual maximize/restore action or cleared by dragging the maximized surface; never by a layout pass. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d6/d4f/UISurfaceStore_8h_source.html#l00071">71</a> of file <a class="el" href="../../d6/d4f/UISurfaceStore_8h_source.html">UISurfaceStore.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d6/d4f/UISurfaceStore_8h_source.html#l00072">72</a> of file <a class="el" href="../../d6/d4f/UISurfaceStore_8h_source.html">UISurfaceStore.h</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../dd/de4/AestraContent_8cpp_source.html#l00356">AestraContent::applyPanelPreference()</a>, <a class="el" href="../../dc/d81/UISurfaceResolution_8h_source.html#l00090">Aestra::captureMaximizeToggle()</a>, <a class="el" href="../../dc/d81/UISurfaceResolution_8h_source.html#l00103">Aestra::defaultSurfacePreference()</a>, <a class="el" href="../../d9/d37/UISurfaceStore_8cpp_source.html#l00312">Aestra::UISurfaceStoreFile::setSurfaceGeometry()</a>, <a class="el" href="../../dd/de4/AestraContent_8cpp_source.html#l01149">AestraContent::setupArsenalPanels()</a>, and <a class="el" href="../../dd/de4/AestraContent_8cpp_source.html#l03141">AestraContent::updatePanelDrag()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../dd/de4/AestraContent_8cpp_source.html#l00361">AestraContent::applyPanelPreference()</a>, <a class="el" href="../../dc/d81/UISurfaceResolution_8h_source.html#l00090">Aestra::captureMaximizeToggle()</a>, <a class="el" href="../../dc/d81/UISurfaceResolution_8h_source.html#l00103">Aestra::defaultSurfacePreference()</a>, <a class="el" href="../../dd/de4/AestraContent_8cpp_source.html#l01105">AestraContent::setupArsenalPanels()</a>, and <a class="el" href="../../dd/de4/AestraContent_8cpp_source.html#l03068">AestraContent::updatePanelDrag()</a>.</p>
 
 </div>
 </div>
@@ -243,9 +243,9 @@ owns how this user arranges the application." Panel and plugin-editor geometry i
 <p>Pixels. </p>
 <p>The user's requested size, kept even when it is larger than the current region; resolution shrinks what is displayed, never what is stored. Placeholder defaults — per-surface defaults arrive with the step-5 migration. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d6/d4f/UISurfaceStore_8h_source.html#l00066">66</a> of file <a class="el" href="../../d6/d4f/UISurfaceStore_8h_source.html">UISurfaceStore.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d6/d4f/UISurfaceStore_8h_source.html#l00067">67</a> of file <a class="el" href="../../d6/d4f/UISurfaceStore_8h_source.html">UISurfaceStore.h</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../dc/d81/UISurfaceResolution_8h_source.html#l00103">Aestra::defaultSurfacePreference()</a>, <a class="el" href="../../d2/d95/DockedRailWidths_8h_source.html#l00047">Aestra::importLegacyBrowserRailWidth()</a>, <a class="el" href="../../dd/de4/AestraContent_8cpp_source.html#l02564">AestraContent::persistDockedRailWidths()</a>, <a class="el" href="../../d9/d37/UISurfaceStore_8cpp_source.html#l00312">Aestra::UISurfaceStoreFile::setSurfaceGeometry()</a>, <a class="el" href="../../dd/de4/AestraContent_8cpp_source.html#l01149">AestraContent::setupArsenalPanels()</a>, and <a class="el" href="../../dd/de4/AestraContent_8cpp_source.html#l03141">AestraContent::updatePanelDrag()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../dc/d81/UISurfaceResolution_8h_source.html#l00103">Aestra::defaultSurfacePreference()</a>, <a class="el" href="../../d2/d95/DockedRailWidths_8h_source.html#l00047">Aestra::importLegacyBrowserRailWidth()</a>, <a class="el" href="../../dd/de4/AestraContent_8cpp_source.html#l02490">AestraContent::persistDockedRailWidths()</a>, <a class="el" href="../../dd/de4/AestraContent_8cpp_source.html#l01105">AestraContent::setupArsenalPanels()</a>, and <a class="el" href="../../dd/de4/AestraContent_8cpp_source.html#l03068">AestraContent::updatePanelDrag()</a>.</p>
 
 </div>
 </div>

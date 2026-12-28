@@ -138,26 +138,39 @@ $(function(){initNavTree('d5/ddc/LiveMidiQueue_8h_source.html','../../',''); });
 <div class="line"><a id="l00056" name="l00056"></a><span class="lineno">   56</span>        <span class="keywordflow">return</span> <span class="keyword">true</span>;</div>
 <div class="line"><a id="l00057" name="l00057"></a><span class="lineno">   57</span>    }</div>
 </div>
-<div class="line"><a id="l00058" name="l00058"></a><span class="lineno">   58</span> </div>
-<div class="line"><a id="l00059" name="l00059"></a><span class="lineno">   59</span>    <span class="comment">// Public so consumers can bound their drain loops: a producer pushing</span></div>
-<div class="line"><a id="l00060" name="l00060"></a><span class="lineno">   60</span>    <span class="comment">// concurrently can keep pop() succeeding past the queue&#39;s snapshot size,</span></div>
-<div class="line"><a id="l00061" name="l00061"></a><span class="lineno">   61</span>    <span class="comment">// so &quot;drain until empty&quot; is not inherently bounded work.</span></div>
-<div class="line"><a id="l00062" name="l00062"></a><span class="lineno">   62</span>    <span class="keyword">static</span> <span class="keyword">constexpr</span> uint32_t kCapacity = 512; <span class="comment">// power of two; ~= 5s of frantic playing</span></div>
-<div class="line"><a id="l00063" name="l00063"></a><span class="lineno">   63</span> </div>
-<div class="line"><a id="l00064" name="l00064"></a><span class="lineno">   64</span><span class="keyword">private</span>:</div>
-<div class="line"><a id="l00065" name="l00065"></a><span class="lineno">   65</span>    <span class="keyword">static</span> <span class="keyword">constexpr</span> uint32_t kMask = kCapacity - 1;</div>
-<div class="line"><a id="l00066" name="l00066"></a><span class="lineno">   66</span> </div>
-<div class="line"><a id="l00067" name="l00067"></a><span class="lineno">   67</span>    std::array&lt;Event, kCapacity&gt; m_events{};</div>
-<div class="line"><a id="l00068" name="l00068"></a><span class="lineno">   68</span>    std::atomic&lt;uint32_t&gt; m_head{0};</div>
-<div class="line"><a id="l00069" name="l00069"></a><span class="lineno">   69</span>    std::atomic&lt;uint32_t&gt; m_tail{0};</div>
-<div class="line"><a id="l00070" name="l00070"></a><span class="lineno">   70</span>};</div>
+<div class="line"><a id="l00058" name="l00058"></a><span class="lineno">   58</span></div>
+<div class="foldopen" id="foldopen00061" data-start="{" data-end="}">
+<div class="line"><a id="l00061" name="l00061"></a><span class="lineno"><a class="line" href="../../d3/d1d/classAestra_1_1Audio_1_1LiveMidiQueue.html#af46ad725aaaaca97aa13200af500a12b">   61</a></span>    <span class="keywordtype">bool</span> <a class="code hl_function" href="../../d3/d1d/classAestra_1_1Audio_1_1LiveMidiQueue.html#af46ad725aaaaca97aa13200af500a12b">wantsWaking</a>() const noexcept {</div>
+<div class="line"><a id="l00062" name="l00062"></a><span class="lineno">   62</span>        <span class="keyword">const</span> uint32_t head = m_head.load(std::memory_order_acquire);</div>
+<div class="line"><a id="l00063" name="l00063"></a><span class="lineno">   63</span>        uint32_t waiting = 0;</div>
+<div class="line"><a id="l00064" name="l00064"></a><span class="lineno">   64</span>        <span class="keywordflow">for</span> (uint32_t i = m_tail.load(std::memory_order_relaxed); i != head; i = (i + 1) &amp; kMask) {</div>
+<div class="line"><a id="l00065" name="l00065"></a><span class="lineno">   65</span>            <span class="keywordflow">if</span> (((m_events[i].status &amp; 0xF0) == 0x90 &amp;&amp; m_events[i].data2 &gt; 0) || ++waiting &gt;= kCapacity / 2)</div>
+<div class="line"><a id="l00066" name="l00066"></a><span class="lineno">   66</span>                <span class="keywordflow">return</span> <span class="keyword">true</span>;</div>
+<div class="line"><a id="l00067" name="l00067"></a><span class="lineno">   67</span>        }</div>
+<div class="line"><a id="l00068" name="l00068"></a><span class="lineno">   68</span>        <span class="keywordflow">return</span> <span class="keyword">false</span>;</div>
+<div class="line"><a id="l00069" name="l00069"></a><span class="lineno">   69</span>    }</div>
 </div>
-<div class="line"><a id="l00071" name="l00071"></a><span class="lineno">   71</span> </div>
-<div class="line"><a id="l00072" name="l00072"></a><span class="lineno">   72</span>} <span class="comment">// namespace Audio</span></div>
-<div class="line"><a id="l00073" name="l00073"></a><span class="lineno">   73</span>} <span class="comment">// namespace Aestra</span></div>
+<div class="line"><a id="l00070" name="l00070"></a><span class="lineno">   70</span> </div>
+<div class="line"><a id="l00071" name="l00071"></a><span class="lineno">   71</span>    <span class="comment">// Public so consumers can bound their drain loops: a producer pushing</span></div>
+<div class="line"><a id="l00072" name="l00072"></a><span class="lineno">   72</span>    <span class="comment">// concurrently can keep pop() succeeding past the queue&#39;s snapshot size,</span></div>
+<div class="line"><a id="l00073" name="l00073"></a><span class="lineno">   73</span>    <span class="comment">// so &quot;drain until empty&quot; is not inherently bounded work.</span></div>
+<div class="line"><a id="l00074" name="l00074"></a><span class="lineno">   74</span>    <span class="keyword">static</span> <span class="keyword">constexpr</span> uint32_t kCapacity = 512; <span class="comment">// power of two; ~= 5s of frantic playing</span></div>
+<div class="line"><a id="l00075" name="l00075"></a><span class="lineno">   75</span> </div>
+<div class="line"><a id="l00076" name="l00076"></a><span class="lineno">   76</span><span class="keyword">private</span>:</div>
+<div class="line"><a id="l00077" name="l00077"></a><span class="lineno">   77</span>    <span class="keyword">static</span> <span class="keyword">constexpr</span> uint32_t kMask = kCapacity - 1;</div>
+<div class="line"><a id="l00078" name="l00078"></a><span class="lineno">   78</span> </div>
+<div class="line"><a id="l00079" name="l00079"></a><span class="lineno">   79</span>    std::array&lt;Event, kCapacity&gt; m_events{};</div>
+<div class="line"><a id="l00080" name="l00080"></a><span class="lineno">   80</span>    std::atomic&lt;uint32_t&gt; m_head{0};</div>
+<div class="line"><a id="l00081" name="l00081"></a><span class="lineno">   81</span>    std::atomic&lt;uint32_t&gt; m_tail{0};</div>
+<div class="line"><a id="l00082" name="l00082"></a><span class="lineno">   82</span>};</div>
+</div>
+<div class="line"><a id="l00083" name="l00083"></a><span class="lineno">   83</span> </div>
+<div class="line"><a id="l00084" name="l00084"></a><span class="lineno">   84</span>} <span class="comment">// namespace Audio</span></div>
+<div class="line"><a id="l00085" name="l00085"></a><span class="lineno">   85</span>} <span class="comment">// namespace Aestra</span></div>
 <div class="ttc" id="aclassAestra_1_1Audio_1_1LiveMidiQueue_html"><div class="ttname"><a href="../../d3/d1d/classAestra_1_1Audio_1_1LiveMidiQueue.html">Aestra::Audio::LiveMidiQueue</a></div><div class="ttdoc">Lock-free single-producer / single-consumer queue for live MIDI events.</div><div class="ttdef"><b>Definition</b> <a href="#l00027">LiveMidiQueue.h:27</a></div></div>
 <div class="ttc" id="aclassAestra_1_1Audio_1_1LiveMidiQueue_html_a98834605243924294f51f625303cdb7c"><div class="ttname"><a href="../../d3/d1d/classAestra_1_1Audio_1_1LiveMidiQueue.html#a98834605243924294f51f625303cdb7c">Aestra::Audio::LiveMidiQueue::pop</a></div><div class="ttdeci">bool pop(Event &amp;out) noexcept</div><div class="ttdoc">Consumer side (audio thread). Returns false when empty.</div><div class="ttdef"><b>Definition</b> <a href="#l00049">LiveMidiQueue.h:49</a></div></div>
 <div class="ttc" id="aclassAestra_1_1Audio_1_1LiveMidiQueue_html_aa7560e3ae222e657753ac3e1548e489a"><div class="ttname"><a href="../../d3/d1d/classAestra_1_1Audio_1_1LiveMidiQueue.html#aa7560e3ae222e657753ac3e1548e489a">Aestra::Audio::LiveMidiQueue::push</a></div><div class="ttdeci">bool push(const Event &amp;ev) noexcept</div><div class="ttdoc">Producer side (one non-RT thread). Returns false if the queue is full.</div><div class="ttdef"><b>Definition</b> <a href="#l00037">LiveMidiQueue.h:37</a></div></div>
+<div class="ttc" id="aclassAestra_1_1Audio_1_1LiveMidiQueue_html_af46ad725aaaaca97aa13200af500a12b"><div class="ttname"><a href="../../d3/d1d/classAestra_1_1Audio_1_1LiveMidiQueue.html#af46ad725aaaaca97aa13200af500a12b">Aestra::Audio::LiveMidiQueue::wantsWaking</a></div><div class="ttdeci">bool wantsWaking() const noexcept</div><div class="ttdoc">Consumer side: whether what is waiting needs a silent engine to wake up: a note to play,...</div><div class="ttdef"><b>Definition</b> <a href="#l00061">LiveMidiQueue.h:61</a></div></div>
 <div class="ttc" id="anamespaceAestra_html"><div class="ttname"><a href="../../d8/d94/namespaceAestra.html">Aestra</a></div><div class="ttdoc">Main application class.</div><div class="ttdef"><b>Definition</b> <a href="../../d7/d7b/AestraAssert_8h_source.html#l00009">AestraAssert.h:9</a></div></div>
 <div class="ttc" id="astructAestra_1_1Audio_1_1LiveMidiQueue_1_1Event_html"><div class="ttname"><a href="../../d5/dfd/structAestra_1_1Audio_1_1LiveMidiQueue_1_1Event.html">Aestra::Audio::LiveMidiQueue::Event</a></div><div class="ttdef"><b>Definition</b> <a href="#l00029">LiveMidiQueue.h:29</a></div></div>
 <div class="ttc" id="astructAestra_1_1Audio_1_1LiveMidiQueue_1_1Event_html_a257d15857d82df3765a5bb2e6edd7ef1"><div class="ttname"><a href="../../d5/dfd/structAestra_1_1Audio_1_1LiveMidiQueue_1_1Event.html#a257d15857d82df3765a5bb2e6edd7ef1">Aestra::Audio::LiveMidiQueue::Event::data2</a></div><div class="ttdeci">uint8_t data2</div><div class="ttdoc">Second data byte (velocity).</div><div class="ttdef"><b>Definition</b> <a href="#l00033">LiveMidiQueue.h:33</a></div></div>

@@ -101,7 +101,7 @@ $(function(){initNavTree('d3/d51/classAestra_1_1MixerViewModel.html','../../','d
 <div id="dynsection-0-summary" class="dynsummary" style="display:block;">
 </div>
 <div id="dynsection-0-content" class="dyncontent" style="display:none;">
-<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d3/d10/classAestra_1_1MixerViewModel__coll__graph.svg" width="651" height="531"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d3/d10/classAestra_1_1MixerViewModel__coll__graph.svg" width="100%" height="600"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
 <center><span class="legend">[<a target="top" href="../../graph_legend.html">legend</a>]</span></center></div>
 <table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-nested-classes" class="groupheader"><a id="nested-classes" name="nested-classes"></a>
@@ -114,6 +114,8 @@ Public Types</h2></td></tr>
 , <b>Technical</b>
 , <b>Hybrid</b>
  }</td></tr>
+<tr class="memitem:a968f9395b0d0f782229cf68e1af98a97" id="r_a968f9395b0d0f782229cf68e1af98a97"><td class="memItemLeft" align="right" valign="top">using&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a968f9395b0d0f782229cf68e1af98a97">RoutingPlacement</a> = std::pair&lt;uint32_t, std::optional&lt;<a class="el" href="../../d5/d1a/structAestra_1_1Audio_1_1MixerChannel_1_1RoutingPosition.html">Audio::MixerChannel::RoutingPosition</a>&gt;&gt;</td></tr>
+<tr class="memdesc:a968f9395b0d0f782229cf68e1af98a97"><td class="mdescLeft">&#160;</td><td class="mdescRight">Boxes the user placed in the routing graph (an empty position hands the box back to the automatic layout).  <br /></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pub-methods" class="groupheader"><a id="pub-methods" name="pub-methods"></a>
 Public Member Functions</h2></td></tr>
@@ -147,8 +149,10 @@ MixerViewModel &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>opera
 <tr class="memdesc:a5172d5b178ca97c0477d48420e91e5f6"><td class="mdescLeft">&#160;</td><td class="mdescRight">Get master channel.  <br /></td></tr>
 <tr class="memitem:aa931b0061aa0fc3150cb14699e1e7055" id="r_aa931b0061aa0fc3150cb14699e1e7055"><td class="memItemLeft" align="right" valign="top"><a class="el" href="../../d4/d81/structAestra_1_1ChannelViewModel.html">ChannelViewModel</a> *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aa931b0061aa0fc3150cb14699e1e7055">getMaster</a> ()</td></tr>
 <tr class="memitem:ac9d21fe2dbef4fb29d5a53dd604d2abc" id="r_ac9d21fe2dbef4fb29d5a53dd604d2abc"><td class="memItemLeft" align="right" valign="top">const <a class="el" href="../../d4/d81/structAestra_1_1ChannelViewModel.html">ChannelViewModel</a> *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ac9d21fe2dbef4fb29d5a53dd604d2abc">getMaster</a> () const</td></tr>
-<tr class="memitem:ac01158ee2d9d575ce52621581036364e" id="r_ac01158ee2d9d575ce52621581036364e"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ac01158ee2d9d575ce52621581036364e">setSelectedChannelId</a> (int32_t id)</td></tr>
-<tr class="memdesc:ac01158ee2d9d575ce52621581036364e"><td class="mdescLeft">&#160;</td><td class="mdescRight">Set selected channel by ID.  <br /></td></tr>
+<tr class="memitem:a6c1b94823bd9e684866525485976f744" id="r_a6c1b94823bd9e684866525485976f744"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a6c1b94823bd9e684866525485976f744">setSelectedChannelId</a> (int32_t id, bool fromUser=true)</td></tr>
+<tr class="memdesc:a6c1b94823bd9e684866525485976f744"><td class="mdescLeft">&#160;</td><td class="mdescRight">Set selected channel by ID.  <br /></td></tr>
+<tr class="memitem:ac40db6f9094362670049ef21a95498d2" id="r_ac40db6f9094362670049ef21a95498d2"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ac40db6f9094362670049ef21a95498d2">setSelectionModel</a> (<a class="el" href="../../d2/d3c/classAestra_1_1SelectionModel.html">Aestra::SelectionModel</a> *model)</td></tr>
+<tr class="memdesc:ac40db6f9094362670049ef21a95498d2"><td class="mdescLeft">&#160;</td><td class="mdescRight">The one selection model (<a class="el" href="../../d1/d74/structAestra_1_1Selection.html">Selection</a> System Spec): a channel and its timeline track are one entry (TracksAndChannels, keyed by channel id).  <br /></td></tr>
 <tr class="memitem:a407a2748aaebe9bcf262e674bb65a4b2" id="r_a407a2748aaebe9bcf262e674bb65a4b2"><td class="memItemLeft" align="right" valign="top">int32_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a407a2748aaebe9bcf262e674bb65a4b2">getSelectedChannelId</a> () const</td></tr>
 <tr class="memdesc:a407a2748aaebe9bcf262e674bb65a4b2"><td class="mdescLeft">&#160;</td><td class="mdescRight">Get selected channel ID.  <br /></td></tr>
 <tr class="memitem:ac7837c143972296531acdf20241a0bae" id="r_ac7837c143972296531acdf20241a0bae"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ac7837c143972296531acdf20241a0bae">clearClipLatch</a> (uint32_t id)</td></tr>
@@ -167,22 +171,47 @@ MixerViewModel &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>opera
 <tr class="memitem:a8f2d5c156c183ffa711e5703c794a9f8" id="r_a8f2d5c156c183ffa711e5703c794a9f8"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a8f2d5c156c183ffa711e5703c794a9f8">setTrackManager</a> (<a class="el" href="../../de/dca/classAestra_1_1Audio_1_1TrackManager.html">Audio::TrackManager</a> *trackManager)</td></tr>
 <tr class="memdesc:a8f2d5c156c183ffa711e5703c794a9f8"><td class="mdescLeft">&#160;</td><td class="mdescRight">Set the <a class="el" href="../../de/dca/classAestra_1_1Audio_1_1TrackManager.html" title="Track/Channel manager for the audio engine.">TrackManager</a> used for routing validation and commands.  <br /></td></tr>
 <tr class="memitem:ac02975767d56c6f1a269f24ae7f0f42c" id="r_ac02975767d56c6f1a269f24ae7f0f42c"><td class="memItemLeft" align="right" valign="top">std::vector&lt; <a class="el" href="../../da/d8e/structAestra_1_1MixerViewModel_1_1Destination.html">Destination</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ac02975767d56c6f1a269f24ae7f0f42c">getAvailableDestinations</a> (uint32_t excludeId) const</td></tr>
-<tr class="memitem:ac5143fc807d0d2017a55540dc47d5018" id="r_ac5143fc807d0d2017a55540dc47d5018"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ac5143fc807d0d2017a55540dc47d5018">addSend</a> (uint32_t channelId)</td></tr>
-<tr class="memitem:a815f669b7e705d8f95ebd6ea44751653" id="r_a815f669b7e705d8f95ebd6ea44751653"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a815f669b7e705d8f95ebd6ea44751653">addSidechain</a> (uint32_t channelId)</td></tr>
-<tr class="memitem:aeeede3cea0f80222a16010934cd84d56" id="r_aeeede3cea0f80222a16010934cd84d56"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aeeede3cea0f80222a16010934cd84d56">addSend</a> (uint32_t channelId, uint32_t targetId, bool sidechainOnly=false)</td></tr>
+<tr class="memitem:a907782776c0dffe48fa3c3b580a9bd08" id="r_a907782776c0dffe48fa3c3b580a9bd08"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a907782776c0dffe48fa3c3b580a9bd08">addSend</a> (uint32_t channelId, uint32_t targetId, bool sidechainOnly=false, float gain=1.0f)</td></tr>
+<tr class="memdesc:a907782776c0dffe48fa3c3b580a9bd08"><td class="mdescLeft">&#160;</td><td class="mdescRight"><code class="param">gain</code> is linear; a send added from the mixer starts at -12 dB (0.25), which leaves headroom.  <br /></td></tr>
 <tr class="memitem:a88bce69d741f9898b130f271fbc263ce" id="r_a88bce69d741f9898b130f271fbc263ce"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a88bce69d741f9898b130f271fbc263ce">removeSend</a> (uint32_t channelId, uint64_t sendId)</td></tr>
 <tr class="memitem:ab7fba610ec0c2b2f2a44e55e2014f6da" id="r_ab7fba610ec0c2b2f2a44e55e2014f6da"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ab7fba610ec0c2b2f2a44e55e2014f6da">setSendLevel</a> (uint32_t channelId, uint64_t sendId, float linearGain)</td></tr>
+<tr class="memdesc:ab7fba610ec0c2b2f2a44e55e2014f6da"><td class="mdescLeft">&#160;</td><td class="mdescRight">One undo step. After <a class="el" href="#a0464709c744fb6a61f29737c0686cae0" title="Heard at once, no undo step: every move of a drag. End the drag with setSendLevel().">previewSendLevel()</a> calls for the same send, that step goes back to before the first of them.  <br /></td></tr>
+<tr class="memitem:a0464709c744fb6a61f29737c0686cae0" id="r_a0464709c744fb6a61f29737c0686cae0"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a0464709c744fb6a61f29737c0686cae0">previewSendLevel</a> (uint32_t channelId, uint64_t sendId, float linearGain)</td></tr>
+<tr class="memdesc:a0464709c744fb6a61f29737c0686cae0"><td class="mdescLeft">&#160;</td><td class="mdescRight">Heard at once, no undo step: every move of a drag. End the drag with <a class="el" href="#ab7fba610ec0c2b2f2a44e55e2014f6da" title="One undo step. After previewSendLevel() calls for the same send, that step goes back to before the fi...">setSendLevel()</a>.  <br /></td></tr>
+<tr class="memitem:acceb31c282eff809f7587d41c310a3f2" id="r_acceb31c282eff809f7587d41c310a3f2"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#acceb31c282eff809f7587d41c310a3f2">cancelSendLevel</a> ()</td></tr>
+<tr class="memdesc:acceb31c282eff809f7587d41c310a3f2"><td class="mdescLeft">&#160;</td><td class="mdescRight">Drops the drag: the exact level it began at comes back, and it is not an edit.  <br /></td></tr>
+<tr class="memitem:ae3a6f146490a79b0d8e6803999484654" id="r_ae3a6f146490a79b0d8e6803999484654"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ae3a6f146490a79b0d8e6803999484654">cancelFader</a> ()</td></tr>
+<tr class="memdesc:ae3a6f146490a79b0d8e6803999484654"><td class="mdescLeft">&#160;</td><td class="mdescRight">the same for a fader: <a class="el" href="#afa1653b6472a5f2e3e0427407c57f5dd" title="Heard at once, no undo step: every move of a drag. End the drag with setFader().">previewFader()</a> is forgotten  <br /></td></tr>
+<tr class="memitem:ada324cbd7b08167d8c34588e9db85837" id="r_ada324cbd7b08167d8c34588e9db85837"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ada324cbd7b08167d8c34588e9db85837">dragsLevel</a> (uint32_t channelId, uint64_t sendId) const</td></tr>
+<tr class="memdesc:ada324cbd7b08167d8c34588e9db85837"><td class="mdescLeft">&#160;</td><td class="mdescRight">A drag of this level is open: previewed, and not yet kept, dropped or settled.  <br /></td></tr>
+<tr class="memitem:ae304ac208a6f4664a727a3cbe125b5a1" id="r_ae304ac208a6f4664a727a3cbe125b5a1"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ae304ac208a6f4664a727a3cbe125b5a1">settleDrags</a> (bool goOn=false)</td></tr>
+<tr class="memdesc:ae304ac208a6f4664a727a3cbe125b5a1"><td class="mdescLeft">&#160;</td><td class="mdescRight">A level still under the mouse becomes an edit, exactly as if it had been let go.  <br /></td></tr>
+<tr class="memitem:a46465f6ba853fa47e3ada6e57d7127eb" id="r_a46465f6ba853fa47e3ada6e57d7127eb"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a46465f6ba853fa47e3ada6e57d7127eb">dropDrags</a> ()</td></tr>
+<tr class="memdesc:a46465f6ba853fa47e3ada6e57d7127eb"><td class="mdescLeft">&#160;</td><td class="mdescRight">Before a redo: a level still under the mouse goes back.  <br /></td></tr>
 <tr class="memitem:a087090414496fdd71b65bcc72230a5f9" id="r_a087090414496fdd71b65bcc72230a5f9"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a087090414496fdd71b65bcc72230a5f9">setSendDestination</a> (uint32_t channelId, uint64_t sendId, uint32_t targetId)</td></tr>
 <tr class="memitem:a48901029dff17a153691c1fee5dd9b5d" id="r_a48901029dff17a153691c1fee5dd9b5d"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a48901029dff17a153691c1fee5dd9b5d">setSendPostFader</a> (uint32_t channelId, uint64_t sendId, bool postFader)</td></tr>
 <tr class="memitem:a64f3366c4488d656f1d86f20896bfdb5" id="r_a64f3366c4488d656f1d86f20896bfdb5"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a64f3366c4488d656f1d86f20896bfdb5">setSendSidechainOnly</a> (uint32_t channelId, uint64_t sendId, bool sidechainOnly)</td></tr>
 <tr class="memitem:af9d06aae544afdcb5f15e14e7157b41e" id="r_af9d06aae544afdcb5f15e14e7157b41e"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#af9d06aae544afdcb5f15e14e7157b41e">setMainOutputDestination</a> (uint32_t channelId, uint32_t targetId)</td></tr>
 <tr class="memitem:ac496de641b19ab7040058067928a094a" id="r_ac496de641b19ab7040058067928a094a"><td class="memItemLeft" align="right" valign="top">std::string&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ac496de641b19ab7040058067928a094a">getRoutingWarning</a> (uint32_t channelId) const</td></tr>
+<tr class="memitem:a8ec2dba21a60ff5d8d409cbdb2ca8371" id="r_a8ec2dba21a60ff5d8d409cbdb2ca8371"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a8ec2dba21a60ff5d8d409cbdb2ca8371">arrangeRouting</a> (const std::vector&lt; <a class="el" href="#a968f9395b0d0f782229cf68e1af98a97">RoutingPlacement</a> &gt; &amp;boxes)</td></tr>
+<tr class="memitem:a978f84c3188e007e7de515bc87342917" id="r_a978f84c3188e007e7de515bc87342917"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a978f84c3188e007e7de515bc87342917">setFader</a> (uint32_t channelId, float db)</td></tr>
+<tr class="memdesc:a978f84c3188e007e7de515bc87342917"><td class="mdescLeft">&#160;</td><td class="mdescRight">A channel's fader in dB (at or below -90 is silence).  <br /></td></tr>
+<tr class="memitem:afa1653b6472a5f2e3e0427407c57f5dd" id="r_afa1653b6472a5f2e3e0427407c57f5dd"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#afa1653b6472a5f2e3e0427407c57f5dd">previewFader</a> (uint32_t channelId, float db)</td></tr>
+<tr class="memdesc:afa1653b6472a5f2e3e0427407c57f5dd"><td class="mdescLeft">&#160;</td><td class="mdescRight">Heard at once, no undo step: every move of a drag. End the drag with <a class="el" href="#a978f84c3188e007e7de515bc87342917" title="A channel&#39;s fader in dB (at or below -90 is silence).">setFader()</a>.  <br /></td></tr>
 <tr class="memitem:a2c3e5948a52c3488943d7e87bc3ceffb" id="r_a2c3e5948a52c3488943d7e87bc3ceffb"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a2c3e5948a52c3488943d7e87bc3ceffb">toggleMute</a> (uint32_t channelId)</td></tr>
 <tr class="memitem:aba68cc7f593d00badc08629422ada38a" id="r_aba68cc7f593d00badc08629422ada38a"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aba68cc7f593d00badc08629422ada38a">toggleSolo</a> (uint32_t channelId)</td></tr>
 <tr class="memitem:a6b4c00dba320d144ae93089701a88105" id="r_a6b4c00dba320d144ae93089701a88105"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a6b4c00dba320d144ae93089701a88105">setInsertBypass</a> (uint32_t channelId, int slotIndex, bool bypassed)</td></tr>
 <tr class="memitem:aba25cca254ea8a564403f96b99b2ca1d" id="r_aba25cca254ea8a564403f96b99b2ca1d"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aba25cca254ea8a564403f96b99b2ca1d">setInsertMix</a> (uint32_t channelId, int slotIndex, float mix)</td></tr>
+<tr class="memdesc:aba25cca254ea8a564403f96b99b2ca1d"><td class="mdescLeft">&#160;</td><td class="mdescRight">heard at once; finishInsertMix records it  <br /></td></tr>
+<tr class="memitem:aa66df69c729a29f6f6a95df0e9d0ae6d" id="r_aa66df69c729a29f6f6a95df0e9d0ae6d"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aa66df69c729a29f6f6a95df0e9d0ae6d">finishInsertMix</a> ()</td></tr>
+<tr class="memdesc:aa66df69c729a29f6f6a95df0e9d0ae6d"><td class="mdescLeft">&#160;</td><td class="mdescRight">the dry/wet knob was let go: one undo step back to where the drag began  <br /></td></tr>
 <tr class="memitem:a4b3df5895f6359242cdf556552f5e871" id="r_a4b3df5895f6359242cdf556552f5e871"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a4b3df5895f6359242cdf556552f5e871">moveInsert</a> (uint32_t channelId, int fromSlot, int toSlot)</td></tr>
 <tr class="memitem:af3d6e22aff9a43af28cb955e1ab1963d" id="r_af3d6e22aff9a43af28cb955e1ab1963d"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#af3d6e22aff9a43af28cb955e1ab1963d">removeInsert</a> (uint32_t channelId, int slot)</td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-pub-static-methods" class="groupheader"><a id="pub-static-methods" name="pub-static-methods"></a>
+Static Public Member Functions</h2></td></tr>
+<tr class="memitem:a94f3a807c9d77b62c772f3f81428d041" id="r_a94f3a807c9d77b62c772f3f81428d041"><td class="memItemLeft" align="right" valign="top">static uint64_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a94f3a807c9d77b62c772f3f81428d041">channelSelectionKey</a> (int32_t channelId)</td></tr>
+<tr class="memdesc:a94f3a807c9d77b62c772f3f81428d041"><td class="mdescLeft">&#160;</td><td class="mdescRight">The model id for a channel: its id, or a reserved key for the master (0 is the model's "no id").  <br /></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pub-attribs" class="groupheader"><a id="pub-attribs" name="pub-attribs"></a>
 Public Attributes</h2></td></tr>
@@ -190,6 +219,8 @@ Public Attributes</h2></td></tr>
 <tr class="memitem:acf843ce26d5cc0b040fb5a21bb3d5a25" id="r_acf843ce26d5cc0b040fb5a21bb3d5a25"><td class="memItemLeft" align="right" valign="top">std::vector&lt; int &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#acf843ce26d5cc0b040fb5a21bb3d5a25">inputDeviceIds</a></td></tr>
 <tr class="memitem:ab462ab30e4c95ff3604c3272cdcb92e1" id="r_ab462ab30e4c95ff3604c3272cdcb92e1"><td class="memItemLeft" align="right" valign="top"><a class="el" href="../../dc/dcb/classAestra_1_1Events_1_1Signal.html">Aestra::Events::Signal</a>&lt; void &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ab462ab30e4c95ff3604c3272cdcb92e1">graphDirty</a></td></tr>
 <tr class="memitem:aaacaa1687b474756ff6a7508fd97c111" id="r_aaacaa1687b474756ff6a7508fd97c111"><td class="memItemLeft" align="right" valign="top"><a class="el" href="../../dc/dcb/classAestra_1_1Events_1_1Signal.html">Aestra::Events::Signal</a>&lt; void &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aaacaa1687b474756ff6a7508fd97c111">projectModified</a></td></tr>
+<tr class="memitem:af41b70913f95562fd14739f0c830a6db" id="r_af41b70913f95562fd14739f0c830a6db"><td class="memItemLeft" align="right" valign="top">std::function&lt; void(<a class="el" href="../../d8/d9b/classAestra_1_1Audio_1_1MixerChannel.html">Audio::MixerChannel</a> &amp;channel, size_t slot)&gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#af41b70913f95562fd14739f0c830a6db">onRestartInsert</a></td></tr>
+<tr class="memdesc:af41b70913f95562fd14739f0c830a6db"><td class="mdescLeft">&#160;</td><td class="mdescRight">"Restart" was pressed on an insert whose plugin crashed.  <br /></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pub-static-attribs" class="groupheader"><a id="pub-static-attribs" name="pub-static-attribs"></a>
 Static Public Attributes</h2></td></tr>
@@ -202,6 +233,7 @@ Static Public Attributes</h2></td></tr>
 <tr class="memitem:ac0bddb22ff358336a01c7ee7cbc2a8b1" id="r_ac0bddb22ff358336a01c7ee7cbc2a8b1"><td class="memItemLeft" align="right" valign="top">static constexpr float&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ac0bddb22ff358336a01c7ee7cbc2a8b1">LOW_RELEASE_MS</a> = 450.0f</td></tr>
 <tr class="memitem:ad4e36be124603960e078b6f52f4f9e52" id="r_ad4e36be124603960e078b6f52f4f9e52"><td class="memItemLeft" align="right" valign="top">static constexpr float&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ad4e36be124603960e078b6f52f4f9e52">DISPLAY_ATTACK_MS</a> = 5.0f</td></tr>
 <tr class="memitem:ad7bab3ae707ca50e77622bdbaf5a9b86" id="r_ad7bab3ae707ca50e77622bdbaf5a9b86"><td class="memItemLeft" align="right" valign="top">static constexpr float&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ad7bab3ae707ca50e77622bdbaf5a9b86">DISPLAY_RELEASE_MS</a> = 300.0f</td></tr>
+<tr class="memitem:a4a8629510ff1d466fc03bc2e0b166d54" id="r_a4a8629510ff1d466fc03bc2e0b166d54"><td class="memItemLeft" align="right" valign="top">static constexpr uint64_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a4a8629510ff1d466fc03bc2e0b166d54">kMasterSelectionKey</a> = 0xFFFFFFFFFFFFFF01ULL</td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>UI state manager for the mixer panel. </p>
@@ -209,8 +241,27 @@ Static Public Attributes</h2></td></tr>
 <p>Meter smoothing happens in dB space for natural-looking decay. Audio thread writes LINEAR peaks, this class converts to dB and applies smoothing.</p>
 <p>Requirements: 1.3 - Meter values SHALL update at minimum 30 Hz. Requirements: 1.4 - Meter ballistics SHALL use attack ≤10ms, release 300ms. Requirements: 9.1, 9.2, 9.3 - Peak hold and clip latch behavior. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00159">159</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
-</div><a name="doc-enum-members" id="doc-enum-members"></a><h2 id="header-doc-enum-members" class="groupheader">Member Enumeration Documentation</h2>
+<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00163">163</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
+</div><a name="doc-typedef-members" id="doc-typedef-members"></a><h2 id="header-doc-typedef-members" class="groupheader">Member Typedef Documentation</h2>
+<a id="a968f9395b0d0f782229cf68e1af98a97" name="a968f9395b0d0f782229cf68e1af98a97"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a968f9395b0d0f782229cf68e1af98a97">&#9670;&#160;</a></span>RoutingPlacement</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">using <a class="el" href="#a968f9395b0d0f782229cf68e1af98a97">Aestra::MixerViewModel::RoutingPlacement</a> = std::pair&lt;uint32_t, std::optional&lt;<a class="el" href="../../d5/d1a/structAestra_1_1Audio_1_1MixerChannel_1_1RoutingPosition.html">Audio::MixerChannel::RoutingPosition</a>&gt;&gt;</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Boxes the user placed in the routing graph (an empty position hands the box back to the automatic layout). </p>
+
+<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00350">350</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
+
+</div>
+</div>
+<a name="doc-enum-members" id="doc-enum-members"></a><h2 id="header-doc-enum-members" class="groupheader">Member Enumeration Documentation</h2>
 <a id="a7bcee21207cabccafd0b5554aebd506e" name="a7bcee21207cabccafd0b5554aebd506e"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a7bcee21207cabccafd0b5554aebd506e">&#9670;&#160;</a></span>MeterMode</h2>
 
@@ -231,7 +282,7 @@ Static Public Attributes</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00161">161</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00165">165</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
 
 </div>
 </div>
@@ -251,32 +302,13 @@ Static Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l00020">20</a> of file <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html">MixerViewModel.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l00022">22</a> of file <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html">MixerViewModel.cpp</a>.</p>
 
 </div>
 </div>
 <a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">Member Function Documentation</h2>
-<a id="ac5143fc807d0d2017a55540dc47d5018" name="ac5143fc807d0d2017a55540dc47d5018"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#ac5143fc807d0d2017a55540dc47d5018">&#9670;&#160;</a></span>addSend() <span class="overload">[1/2]</span></h2>
-
-<div class="memitem">
-<div class="memproto">
-      <table class="memname">
-        <tr>
-          <td class="memname">void Aestra::MixerViewModel::addSend </td>
-          <td>(</td>
-          <td class="paramtype">uint32_t</td>          <td class="paramname"><span class="paramname"><em>channelId</em></span></td><td>)</td>
-          <td></td>
-        </tr>
-      </table>
-</div><div class="memdoc">
-
-<p class="definition">Definition at line <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l00701">701</a> of file <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html">MixerViewModel.cpp</a>.</p>
-
-</div>
-</div>
-<a id="aeeede3cea0f80222a16010934cd84d56" name="aeeede3cea0f80222a16010934cd84d56"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#aeeede3cea0f80222a16010934cd84d56">&#9670;&#160;</a></span>addSend() <span class="overload">[2/2]</span></h2>
+<a id="a907782776c0dffe48fa3c3b580a9bd08" name="a907782776c0dffe48fa3c3b580a9bd08"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a907782776c0dffe48fa3c3b580a9bd08">&#9670;&#160;</a></span>addSend()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -294,31 +326,165 @@ Static Public Attributes</h2></td></tr>
         <tr>
           <td class="paramkey"></td>
           <td></td>
-          <td class="paramtype">bool</td>          <td class="paramname"><span class="paramname"><em>sidechainOnly</em></span><span class="paramdefsep"> = </span><span class="paramdefval">false</span>&#160;)</td>
+          <td class="paramtype">bool</td>          <td class="paramname"><span class="paramname"><em>sidechainOnly</em></span><span class="paramdefsep"> = </span><span class="paramdefval">false</span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">float</td>          <td class="paramname"><span class="paramname"><em>gain</em></span><span class="paramdefsep"> = </span><span class="paramdefval">1.0f</span>&#160;)</td>
         </tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l00798">798</a> of file <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html">MixerViewModel.cpp</a>.</p>
+<p><code class="param">gain</code> is linear; a send added from the mixer starts at -12 dB (0.25), which leaves headroom. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l00723">723</a> of file <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html">MixerViewModel.cpp</a>.</p>
+
+<p class="reference">References <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l00525">getChannelById()</a>.</p>
+<div id="dynsection-1" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-1-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-1-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d3/d51/classAestra_1_1MixerViewModel_a907782776c0dffe48fa3c3b580a9bd08_cgraph.svg" width="418" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
 
 </div>
 </div>
-<a id="a815f669b7e705d8f95ebd6ea44751653" name="a815f669b7e705d8f95ebd6ea44751653"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a815f669b7e705d8f95ebd6ea44751653">&#9670;&#160;</a></span>addSidechain()</h2>
+<a id="a8ec2dba21a60ff5d8d409cbdb2ca8371" name="a8ec2dba21a60ff5d8d409cbdb2ca8371"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a8ec2dba21a60ff5d8d409cbdb2ca8371">&#9670;&#160;</a></span>arrangeRouting()</h2>
 
 <div class="memitem">
 <div class="memproto">
       <table class="memname">
         <tr>
-          <td class="memname">void Aestra::MixerViewModel::addSidechain </td>
+          <td class="memname">void Aestra::MixerViewModel::arrangeRouting </td>
           <td>(</td>
-          <td class="paramtype">uint32_t</td>          <td class="paramname"><span class="paramname"><em>channelId</em></span></td><td>)</td>
+          <td class="paramtype">const std::vector&lt; <a class="el" href="#a968f9395b0d0f782229cf68e1af98a97">RoutingPlacement</a> &gt; &amp;</td>          <td class="paramname"><span class="paramname"><em>boxes</em></span></td><td>)</td>
           <td></td>
         </tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l00753">753</a> of file <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html">MixerViewModel.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l00828">828</a> of file <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html">MixerViewModel.cpp</a>.</p>
+
+</div>
+</div>
+<a id="ae3a6f146490a79b0d8e6803999484654" name="ae3a6f146490a79b0d8e6803999484654"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ae3a6f146490a79b0d8e6803999484654">&#9670;&#160;</a></span>cancelFader()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">void Aestra::MixerViewModel::cancelFader </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>the same for a fader: <a class="el" href="#afa1653b6472a5f2e3e0427407c57f5dd" title="Heard at once, no undo step: every move of a drag. End the drag with setFader().">previewFader()</a> is forgotten </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l00920">920</a> of file <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html">MixerViewModel.cpp</a>.</p>
+
+<p class="reference">References <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00040">Aestra::ChannelViewModel::channel</a>, <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l00525">getChannelById()</a>, and <a class="el" href="../../d8/d00/MixerChannel_8cpp_source.html#l00041">Aestra::Audio::MixerChannel::setVolume()</a>.</p>
+
+<p class="reference">Referenced by <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l00877">dropDrags()</a>.</p>
+<div id="dynsection-2" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-2-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-2-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d3/d51/classAestra_1_1MixerViewModel_ae3a6f146490a79b0d8e6803999484654_cgraph.svg" width="444" height="126"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
+<div id="dynsection-3" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-3-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-3-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d3/d51/classAestra_1_1MixerViewModel_ae3a6f146490a79b0d8e6803999484654_icgraph.svg" width="418" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
+
+</div>
+</div>
+<a id="acceb31c282eff809f7587d41c310a3f2" name="acceb31c282eff809f7587d41c310a3f2"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#acceb31c282eff809f7587d41c310a3f2">&#9670;&#160;</a></span>cancelSendLevel()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void Aestra::MixerViewModel::cancelSendLevel </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Drops the drag: the exact level it began at comes back, and it is not an edit. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00329">329</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
+
+<p class="reference">References <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l00838">setSendLevel()</a>.</p>
+
+<p class="reference">Referenced by <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l00877">dropDrags()</a>.</p>
+<div id="dynsection-4" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-4-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-4-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d3/d51/classAestra_1_1MixerViewModel_acceb31c282eff809f7587d41c310a3f2_cgraph.svg" width="646" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
+<div id="dynsection-5" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-5-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-5-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d3/d51/classAestra_1_1MixerViewModel_acceb31c282eff809f7587d41c310a3f2_icgraph.svg" width="418" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
+
+</div>
+</div>
+<a id="a94f3a807c9d77b62c772f3f81428d041" name="a94f3a807c9d77b62c772f3f81428d041"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a94f3a807c9d77b62c772f3f81428d041">&#9670;&#160;</a></span>channelSelectionKey()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">uint64_t Aestra::MixerViewModel::channelSelectionKey </td>
+          <td>(</td>
+          <td class="paramtype">int32_t</td>          <td class="paramname"><span class="paramname"><em>channelId</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>The model id for a channel: its id, or a reserved key for the master (0 is the model's "no id"). </p>
+
+<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00274">274</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
+
+<p class="reference">Referenced by <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l01378">setSelectedChannelId()</a>.</p>
+<div id="dynsection-6" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-6-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-6-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d3/d51/classAestra_1_1MixerViewModel_a94f3a807c9d77b62c772f3f81428d041_icgraph.svg" width="418" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
 
 </div>
 </div>
@@ -345,13 +511,13 @@ Static Public Attributes</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l00544">544</a> of file <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html">MixerViewModel.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l00566">566</a> of file <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html">MixerViewModel.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l00506">getChannelById()</a>.</p>
-<div id="dynsection-1" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-1-summary" class="dynsummary" style="display:block;">
+<p class="reference">References <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l00525">getChannelById()</a>.</p>
+<div id="dynsection-7" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-7-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-1-content" class="dyncontent" style="display:none;">
+<div id="dynsection-7-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d3/d51/classAestra_1_1MixerViewModel_ac7837c143972296531acdf20241a0bae_cgraph.svg" width="418" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
@@ -374,7 +540,108 @@ Static Public Attributes</h2></td></tr>
 
 <p>Clear clip latch for master channel. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l00554">554</a> of file <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html">MixerViewModel.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l00576">576</a> of file <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html">MixerViewModel.cpp</a>.</p>
+
+</div>
+</div>
+<a id="ada324cbd7b08167d8c34588e9db85837" name="ada324cbd7b08167d8c34588e9db85837"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ada324cbd7b08167d8c34588e9db85837">&#9670;&#160;</a></span>dragsLevel()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool Aestra::MixerViewModel::dragsLevel </td>
+          <td>(</td>
+          <td class="paramtype">uint32_t</td>          <td class="paramname"><span class="paramname"><em>channelId</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">uint64_t</td>          <td class="paramname"><span class="paramname"><em>sendId</em></span>&#160;) const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>A drag of this level is open: previewed, and not yet kept, dropped or settled. </p>
+<p><code class="param">sendId</code> 0 is the channel's own fader. Whoever holds the mouse asks before ending the drag: after a settle and an undo there is nothing left to keep. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00333">333</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
+
+</div>
+</div>
+<a id="a46465f6ba853fa47e3ada6e57d7127eb" name="a46465f6ba853fa47e3ada6e57d7127eb"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a46465f6ba853fa47e3ada6e57d7127eb">&#9670;&#160;</a></span>dropDrags()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">void Aestra::MixerViewModel::dropDrags </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Before a redo: a level still under the mouse goes back. </p>
+<p>Keeping it would be a new edit, and that empties the redo list. With nothing to redo the drag goes on. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l00877">877</a> of file <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html">MixerViewModel.cpp</a>.</p>
+
+<p class="reference">References <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l00920">cancelFader()</a>, and <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00329">cancelSendLevel()</a>.</p>
+<div id="dynsection-8" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-8-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-8-content" class="dyncontent" style="display:none;">
+<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d3/d51/classAestra_1_1MixerViewModel_a46465f6ba853fa47e3ada6e57d7127eb_cgraph.svg" width="100%" height="410"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
+</div>
+
+</div>
+</div>
+<a id="aa66df69c729a29f6f6a95df0e9d0ae6d" name="aa66df69c729a29f6f6a95df0e9d0ae6d"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aa66df69c729a29f6f6a95df0e9d0ae6d">&#9670;&#160;</a></span>finishInsertMix()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">void Aestra::MixerViewModel::finishInsertMix </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>the dry/wet knob was let go: one undo step back to where the drag began </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l01269">1269</a> of file <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html">MixerViewModel.cpp</a>.</p>
+
+<p class="reference">References <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l00525">getChannelById()</a>.</p>
+
+<p class="reference">Referenced by <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l01248">setInsertMix()</a>.</p>
+<div id="dynsection-9" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-9-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-9-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d3/d51/classAestra_1_1MixerViewModel_aa66df69c729a29f6f6a95df0e9d0ae6d_cgraph.svg" width="418" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
+<div id="dynsection-10" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-10-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-10-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d3/d51/classAestra_1_1MixerViewModel_aa66df69c729a29f6f6a95df0e9d0ae6d_icgraph.svg" width="418" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
 
 </div>
 </div>
@@ -393,7 +660,7 @@ Static Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l00678">678</a> of file <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html">MixerViewModel.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l00700">700</a> of file <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html">MixerViewModel.cpp</a>.</p>
 
 </div>
 </div>
@@ -422,14 +689,16 @@ Static Public Attributes</h2></td></tr>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>Pointer to channel view model, or nullptr if not found </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l00506">506</a> of file <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html">MixerViewModel.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l00525">525</a> of file <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html">MixerViewModel.cpp</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l00544">clearClipLatch()</a>, <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l00524">getSelectedChannel()</a>, and <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l00112">syncFromEngine()</a>.</p>
-<div id="dynsection-2" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-2-summary" class="dynsummary" style="display:block;">
+<p class="reference">References <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00040">Aestra::ChannelViewModel::channel</a>.</p>
+
+<p class="reference">Referenced by <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l00723">addSend()</a>, <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l00920">cancelFader()</a>, <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l00566">clearClipLatch()</a>, <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l01269">finishInsertMix()</a>, <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l00546">getSelectedChannel()</a>, <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l00910">previewFader()</a>, <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l00814">previewSendLevel()</a>, <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l00930">setFader()</a>, <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l01248">setInsertMix()</a>, <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l00838">setSendLevel()</a>, <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l00887">settleDrags()</a>, and <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l00131">syncFromEngine()</a>.</p>
+<div id="dynsection-11" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-11-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-2-content" class="dyncontent" style="display:none;">
-<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d3/d51/classAestra_1_1MixerViewModel_ac43c7f0354f795c8fdf0834c1bd3a0ba_icgraph.svg" width="418" height="195"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+<div id="dynsection-11-content" class="dyncontent" style="display:none;">
+<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d3/d51/classAestra_1_1MixerViewModel_ac43c7f0354f795c8fdf0834c1bd3a0ba_icgraph.svg" width="100%" height="600"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
 </div>
 
 </div>
@@ -449,7 +718,7 @@ Static Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l00515">515</a> of file <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html">MixerViewModel.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l00537">537</a> of file <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html">MixerViewModel.cpp</a>.</p>
 
 </div>
 </div>
@@ -477,7 +746,7 @@ Static Public Attributes</h2></td></tr>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>Pointer to channel, or nullptr if out of range </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l00534">534</a> of file <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html">MixerViewModel.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l00556">556</a> of file <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html">MixerViewModel.cpp</a>.</p>
 
 </div>
 </div>
@@ -496,7 +765,7 @@ Static Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l00539">539</a> of file <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html">MixerViewModel.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l00561">561</a> of file <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html">MixerViewModel.cpp</a>.</p>
 
 </div>
 </div>
@@ -525,7 +794,7 @@ Static Public Attributes</h2></td></tr>
 
 <p>Get channel count (excluding master). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00237">237</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00241">241</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
 
 </div>
 </div>
@@ -552,7 +821,7 @@ Static Public Attributes</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00254">254</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00258">258</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
 
 </div>
 </div>
@@ -579,7 +848,7 @@ Static Public Attributes</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00255">255</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00259">259</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
 
 </div>
 </div>
@@ -606,7 +875,7 @@ Static Public Attributes</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00284">284</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00299">299</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
 
 </div>
 </div>
@@ -633,7 +902,7 @@ Static Public Attributes</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00287">287</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00302">302</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
 
 </div>
 </div>
@@ -660,7 +929,7 @@ Static Public Attributes</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00288">288</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00303">303</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
 
 </div>
 </div>
@@ -679,7 +948,7 @@ Static Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l01090">1090</a> of file <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html">MixerViewModel.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l01139">1139</a> of file <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html">MixerViewModel.cpp</a>.</p>
 
 </div>
 </div>
@@ -701,13 +970,13 @@ Static Public Attributes</h2></td></tr>
 <p>Get currently selected channel. </p>
 <dl class="section return"><dt>Returns</dt><dd>Pointer to selected channel, or nullptr if none selected </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l00524">524</a> of file <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html">MixerViewModel.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l00546">546</a> of file <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html">MixerViewModel.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l00506">getChannelById()</a>.</p>
-<div id="dynsection-3" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-3-summary" class="dynsummary" style="display:block;">
+<p class="reference">References <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l00525">getChannelById()</a>.</p>
+<div id="dynsection-12" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-12-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-3-content" class="dyncontent" style="display:none;">
+<div id="dynsection-12-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d3/d51/classAestra_1_1MixerViewModel_a4da62481ab0e723022fc57a21aa26d4e_cgraph.svg" width="418" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
@@ -728,7 +997,7 @@ Static Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l00529">529</a> of file <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html">MixerViewModel.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l00551">551</a> of file <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html">MixerViewModel.cpp</a>.</p>
 
 </div>
 </div>
@@ -758,7 +1027,7 @@ Static Public Attributes</h2></td></tr>
 <p>Get selected channel ID. </p>
 <dl class="section return"><dt>Returns</dt><dd>Selected channel ID, or -1 if none selected </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00269">269</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00284">284</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
 
 </div>
 </div>
@@ -785,7 +1054,7 @@ Static Public Attributes</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00289">289</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00304">304</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
 
 </div>
 </div>
@@ -813,7 +1082,94 @@ Static Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l01218">1218</a> of file <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html">MixerViewModel.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l01280">1280</a> of file <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html">MixerViewModel.cpp</a>.</p>
+
+</div>
+</div>
+<a id="afa1653b6472a5f2e3e0427407c57f5dd" name="afa1653b6472a5f2e3e0427407c57f5dd"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#afa1653b6472a5f2e3e0427407c57f5dd">&#9670;&#160;</a></span>previewFader()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">void Aestra::MixerViewModel::previewFader </td>
+          <td>(</td>
+          <td class="paramtype">uint32_t</td>          <td class="paramname"><span class="paramname"><em>channelId</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">float</td>          <td class="paramname"><span class="paramname"><em>db</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Heard at once, no undo step: every move of a drag. End the drag with <a class="el" href="#a978f84c3188e007e7de515bc87342917" title="A channel&#39;s fader in dB (at or below -90 is silence).">setFader()</a>. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l00910">910</a> of file <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html">MixerViewModel.cpp</a>.</p>
+
+<p class="reference">References <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00040">Aestra::ChannelViewModel::channel</a>, <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l00525">getChannelById()</a>, <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html#l00147">Aestra::Audio::MixerChannel::getVolume()</a>, and <a class="el" href="../../d8/d00/MixerChannel_8cpp_source.html#l00041">Aestra::Audio::MixerChannel::setVolume()</a>.</p>
+
+<p class="reference">Referenced by <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l00887">settleDrags()</a>.</p>
+<div id="dynsection-13" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-13-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-13-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d3/d51/classAestra_1_1MixerViewModel_afa1653b6472a5f2e3e0427407c57f5dd_cgraph.svg" width="444" height="195"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
+<div id="dynsection-14" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-14-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-14-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d3/d51/classAestra_1_1MixerViewModel_afa1653b6472a5f2e3e0427407c57f5dd_icgraph.svg" width="418" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
+
+</div>
+</div>
+<a id="a0464709c744fb6a61f29737c0686cae0" name="a0464709c744fb6a61f29737c0686cae0"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a0464709c744fb6a61f29737c0686cae0">&#9670;&#160;</a></span>previewSendLevel()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">void Aestra::MixerViewModel::previewSendLevel </td>
+          <td>(</td>
+          <td class="paramtype">uint32_t</td>          <td class="paramname"><span class="paramname"><em>channelId</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">uint64_t</td>          <td class="paramname"><span class="paramname"><em>sendId</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">float</td>          <td class="paramname"><span class="paramname"><em>linearGain</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Heard at once, no undo step: every move of a drag. End the drag with <a class="el" href="#ab7fba610ec0c2b2f2a44e55e2014f6da" title="One undo step. After previewSendLevel() calls for the same send, that step goes back to before the fi...">setSendLevel()</a>. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l00814">814</a> of file <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html">MixerViewModel.cpp</a>.</p>
+
+<p class="reference">References <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l00525">getChannelById()</a>.</p>
+
+<p class="reference">Referenced by <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l00887">settleDrags()</a>.</p>
+<div id="dynsection-15" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-15-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-15-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d3/d51/classAestra_1_1MixerViewModel_a0464709c744fb6a61f29737c0686cae0_cgraph.svg" width="418" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
+<div id="dynsection-16" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-16-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-16-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d3/d51/classAestra_1_1MixerViewModel_a0464709c744fb6a61f29737c0686cae0_icgraph.svg" width="418" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
 
 </div>
 </div>
@@ -834,14 +1190,14 @@ Static Public Attributes</h2></td></tr>
 
 <p>Refresh available inputs from device manager. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l00030">30</a> of file <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html">MixerViewModel.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l00041">41</a> of file <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html">MixerViewModel.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l00394">Aestra::Audio::AudioDeviceManager::getCurrentConfig()</a>, and <a class="el" href="../../d2/d19/AudioDriver_8h_source.html#l00046">Aestra::Audio::AudioStreamConfig::numInputChannels</a>.</p>
-<div id="dynsection-4" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-4-summary" class="dynsummary" style="display:block;">
+<p class="reference">References <a class="el" href="../../d0/de9/AudioDeviceManager_8cpp_source.html#l00481">Aestra::Audio::AudioDeviceManager::getCurrentConfig()</a>, <a class="el" href="../../d2/d19/AudioDriver_8h_source.html#l00048">Aestra::Audio::AudioStreamConfig::numInputChannels</a>, and <a class="el" href="../../df/db6/InputSelection_8h_source.html#l00025">Aestra::Audio::InputSelection::stereoPair()</a>.</p>
+<div id="dynsection-17" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-17-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-4-content" class="dyncontent" style="display:none;">
-<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d3/d51/classAestra_1_1MixerViewModel_a9badcd962584b149e8f6b0f1264f0ca6_cgraph.svg" width="436" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+<div id="dynsection-17-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d3/d51/classAestra_1_1MixerViewModel_a9badcd962584b149e8f6b0f1264f0ca6_cgraph.svg" width="448" height="126"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
 </div>
@@ -865,7 +1221,7 @@ Static Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l01268">1268</a> of file <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html">MixerViewModel.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l01330">1330</a> of file <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html">MixerViewModel.cpp</a>.</p>
 
 </div>
 </div>
@@ -888,7 +1244,7 @@ Static Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l00860">860</a> of file <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html">MixerViewModel.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l00785">785</a> of file <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html">MixerViewModel.cpp</a>.</p>
 
 </div>
 </div>
@@ -910,7 +1266,7 @@ Static Public Attributes</h2></td></tr>
 <p>Get master channel. </p>
 <p>Forget every channel's peak-since-reset and clip latch (the mixer's "Reset peaks"). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l00492">492</a> of file <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html">MixerViewModel.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l00511">511</a> of file <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html">MixerViewModel.cpp</a>.</p>
 
 <p class="reference">References <a class="el" href="../../db/d46/MixerMath_8h_source.html#l00022">Aestra::MixerMath::DB_MIN</a>.</p>
 
@@ -941,7 +1297,49 @@ Static Public Attributes</h2></td></tr>
 
 <p>Set <a class="el" href="../../df/d31/classAestra_1_1Audio_1_1CommandHistory.html" title="Manages undo/redo stacks for commands.">CommandHistory</a> for undo/redo on plugin operations. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00292">292</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00307">307</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
+
+</div>
+</div>
+<a id="a978f84c3188e007e7de515bc87342917" name="a978f84c3188e007e7de515bc87342917"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a978f84c3188e007e7de515bc87342917">&#9670;&#160;</a></span>setFader()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">void Aestra::MixerViewModel::setFader </td>
+          <td>(</td>
+          <td class="paramtype">uint32_t</td>          <td class="paramname"><span class="paramname"><em>channelId</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">float</td>          <td class="paramname"><span class="paramname"><em>db</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>A channel's fader in dB (at or below -90 is silence). </p>
+<p>One undo step; after <a class="el" href="#afa1653b6472a5f2e3e0427407c57f5dd" title="Heard at once, no undo step: every move of a drag. End the drag with setFader().">previewFader()</a> calls for the same channel that step goes back to before the first of them, and setting the value it began at records nothing. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l00930">930</a> of file <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html">MixerViewModel.cpp</a>.</p>
+
+<p class="reference">References <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00040">Aestra::ChannelViewModel::channel</a>, and <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l00525">getChannelById()</a>.</p>
+
+<p class="reference">Referenced by <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l00887">settleDrags()</a>.</p>
+<div id="dynsection-18" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-18-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-18-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d3/d51/classAestra_1_1MixerViewModel_a978f84c3188e007e7de515bc87342917_cgraph.svg" width="418" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
+<div id="dynsection-19" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-19-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-19-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d3/d51/classAestra_1_1MixerViewModel_a978f84c3188e007e7de515bc87342917_icgraph.svg" width="418" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
 
 </div>
 </div>
@@ -969,7 +1367,7 @@ Static Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l01178">1178</a> of file <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html">MixerViewModel.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l01227">1227</a> of file <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html">MixerViewModel.cpp</a>.</p>
 
 </div>
 </div>
@@ -997,7 +1395,17 @@ Static Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l01202">1202</a> of file <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html">MixerViewModel.cpp</a>.</p>
+<p>heard at once; finishInsertMix records it </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l01248">1248</a> of file <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html">MixerViewModel.cpp</a>.</p>
+
+<p class="reference">References <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l01269">finishInsertMix()</a>, and <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l00525">getChannelById()</a>.</p>
+<div id="dynsection-20" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-20-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-20-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d3/d51/classAestra_1_1MixerViewModel_aba25cca254ea8a564403f96b99b2ca1d_cgraph.svg" width="646" height="87"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
 
 </div>
 </div>
@@ -1020,7 +1428,7 @@ Static Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l01006">1006</a> of file <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html">MixerViewModel.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l01047">1047</a> of file <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html">MixerViewModel.cpp</a>.</p>
 
 </div>
 </div>
@@ -1047,7 +1455,7 @@ Static Public Attributes</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00283">283</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00298">298</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
 
 </div>
 </div>
@@ -1066,7 +1474,7 @@ Static Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l00100">100</a> of file <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html">MixerViewModel.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l00119">119</a> of file <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html">MixerViewModel.cpp</a>.</p>
 
 </div>
 </div>
@@ -1089,42 +1497,69 @@ Static Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l00104">104</a> of file <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html">MixerViewModel.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l00123">123</a> of file <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html">MixerViewModel.cpp</a>.</p>
 
 </div>
 </div>
-<a id="ac01158ee2d9d575ce52621581036364e" name="ac01158ee2d9d575ce52621581036364e"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#ac01158ee2d9d575ce52621581036364e">&#9670;&#160;</a></span>setSelectedChannelId()</h2>
+<a id="a6c1b94823bd9e684866525485976f744" name="a6c1b94823bd9e684866525485976f744"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a6c1b94823bd9e684866525485976f744">&#9670;&#160;</a></span>setSelectedChannelId()</h2>
 
 <div class="memitem">
 <div class="memproto">
-<table class="mlabels">
-  <tr>
-  <td class="mlabels-left">
       <table class="memname">
         <tr>
           <td class="memname">void Aestra::MixerViewModel::setSelectedChannelId </td>
           <td>(</td>
-          <td class="paramtype">int32_t</td>          <td class="paramname"><span class="paramname"><em>id</em></span></td><td>)</td>
+          <td class="paramtype">int32_t</td>          <td class="paramname"><span class="paramname"><em>id</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
           <td></td>
+          <td class="paramtype">bool</td>          <td class="paramname"><span class="paramname"><em>fromUser</em></span><span class="paramdefsep"> = </span><span class="paramdefval">true</span>&#160;)</td>
         </tr>
       </table>
-  </td>
-  <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
-  </tr>
-</table>
 </div><div class="memdoc">
 
 <p>Set selected channel by ID. </p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">id</td><td>Channel ID, or -1 to clear selection </td></tr>
+    <tr><td class="paramname">fromUser</td><td>true for a user's pick (it becomes the one selection, spec slice 3); false for a display default (showing the master when nothing is selected), which must never take the selection from another surface. </td></tr>
   </table>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00262">262</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l01378">1378</a> of file <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html">MixerViewModel.cpp</a>.</p>
+
+<p class="reference">References <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00274">channelSelectionKey()</a>.</p>
+<div id="dynsection-21" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-21-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-21-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d3/d51/classAestra_1_1MixerViewModel_a6c1b94823bd9e684866525485976f744_cgraph.svg" width="418" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
+
+</div>
+</div>
+<a id="ac40db6f9094362670049ef21a95498d2" name="ac40db6f9094362670049ef21a95498d2"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ac40db6f9094362670049ef21a95498d2">&#9670;&#160;</a></span>setSelectionModel()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">void Aestra::MixerViewModel::setSelectionModel </td>
+          <td>(</td>
+          <td class="paramtype"><a class="el" href="../../d2/d3c/classAestra_1_1SelectionModel.html">Aestra::SelectionModel</a> *</td>          <td class="paramname"><span class="paramname"><em>model</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>The one selection model (<a class="el" href="../../d1/d74/structAestra_1_1Selection.html">Selection</a> System Spec): a channel and its timeline track are one entry (TracksAndChannels, keyed by channel id). </p>
+<p>Null detaches. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l01370">1370</a> of file <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html">MixerViewModel.cpp</a>.</p>
 
 </div>
 </div>
@@ -1152,7 +1587,7 @@ Static Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l00910">910</a> of file <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html">MixerViewModel.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l00951">951</a> of file <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html">MixerViewModel.cpp</a>.</p>
 
 </div>
 </div>
@@ -1180,7 +1615,25 @@ Static Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l00883">883</a> of file <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html">MixerViewModel.cpp</a>.</p>
+<p>One undo step. After <a class="el" href="#a0464709c744fb6a61f29737c0686cae0" title="Heard at once, no undo step: every move of a drag. End the drag with setSendLevel().">previewSendLevel()</a> calls for the same send, that step goes back to before the first of them. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l00838">838</a> of file <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html">MixerViewModel.cpp</a>.</p>
+
+<p class="reference">References <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l00525">getChannelById()</a>.</p>
+
+<p class="reference">Referenced by <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00329">cancelSendLevel()</a>, and <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l00887">settleDrags()</a>.</p>
+<div id="dynsection-22" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-22-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-22-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d3/d51/classAestra_1_1MixerViewModel_ab7fba610ec0c2b2f2a44e55e2014f6da_cgraph.svg" width="418" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
+<div id="dynsection-23" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-23-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-23-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d3/d51/classAestra_1_1MixerViewModel_ab7fba610ec0c2b2f2a44e55e2014f6da_icgraph.svg" width="646" height="126"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
 
 </div>
 </div>
@@ -1208,7 +1661,7 @@ Static Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l00956">956</a> of file <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html">MixerViewModel.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l00997">997</a> of file <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html">MixerViewModel.cpp</a>.</p>
 
 </div>
 </div>
@@ -1236,7 +1689,37 @@ Static Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l00981">981</a> of file <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html">MixerViewModel.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l01022">1022</a> of file <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html">MixerViewModel.cpp</a>.</p>
+
+</div>
+</div>
+<a id="ae304ac208a6f4664a727a3cbe125b5a1" name="ae304ac208a6f4664a727a3cbe125b5a1"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ae304ac208a6f4664a727a3cbe125b5a1">&#9670;&#160;</a></span>settleDrags()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">void Aestra::MixerViewModel::settleDrags </td>
+          <td>(</td>
+          <td class="paramtype">bool</td>          <td class="paramname"><span class="paramname"><em>goOn</em></span><span class="paramdefsep"> = </span><span class="paramdefval">false</span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>A level still under the mouse becomes an edit, exactly as if it had been let go. </p>
+<p>Call before anything that treats the mix as final: saving, undo. <code class="param">goOn:</code> the drag is still open afterwards, from the level just kept (a save, not an undo). </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l00887">887</a> of file <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html">MixerViewModel.cpp</a>.</p>
+
+<p class="reference">References <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l00525">getChannelById()</a>, <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l00910">previewFader()</a>, <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l00814">previewSendLevel()</a>, <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l00930">setFader()</a>, and <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l00838">setSendLevel()</a>.</p>
+<div id="dynsection-24" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-24-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-24-content" class="dyncontent" style="display:none;">
+<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d3/d51/classAestra_1_1MixerViewModel_ae304ac208a6f4664a727a3cbe125b5a1_cgraph.svg" width="100%" height="547"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
+</div>
 
 </div>
 </div>
@@ -1265,7 +1748,7 @@ Static Public Attributes</h2></td></tr>
 
 <p>Set the <a class="el" href="../../de/dca/classAestra_1_1Audio_1_1TrackManager.html" title="Track/Channel manager for the audio engine.">TrackManager</a> used for routing validation and commands. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00295">295</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00310">310</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
 
 </div>
 </div>
@@ -1298,14 +1781,14 @@ Static Public Attributes</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l00112">112</a> of file <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html">MixerViewModel.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l00131">131</a> of file <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html">MixerViewModel.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l00506">getChannelById()</a>, <a class="el" href="../../d4/dfc/TrackManager_8h_source.html#l02117">Aestra::Audio::TrackManager::getChannelsSnapshot()</a>, <a class="el" href="../../d4/dfc/TrackManager_8h_source.html#l00882">Aestra::Audio::TrackManager::getContinuousParams()</a>, <a class="el" href="../../d4/dfc/TrackManager_8h_source.html#l00122">Aestra::Audio::TrackManager::getMasterChannel()</a>, <a class="el" href="../../d4/dfc/TrackManager_8h_source.html#l00649">Aestra::Audio::TrackManager::getPlaylistModel()</a>, <a class="el" href="../../d1/d7f/ChannelSlotMap_8cpp_source.html#l00025">Aestra::Audio::ChannelSlotMap::getSlotIndex()</a>, <a class="el" href="../../d8/dac/ChannelSlotMap_8h_source.html#l00043">Aestra::Audio::ChannelSlotMap::INVALID_SLOT</a>, <a class="el" href="../../d8/dac/ChannelSlotMap_8h_source.html#l00040">Aestra::Audio::ChannelSlotMap::MASTER_SLOT_INDEX</a>, and <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l00245">Aestra::Audio::PlaylistModel::withLanes()</a>.</p>
-<div id="dynsection-5" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-5-summary" class="dynsummary" style="display:block;">
+<p class="reference">References <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l00525">getChannelById()</a>, <a class="el" href="../../d4/dfc/TrackManager_8h_source.html#l02103">Aestra::Audio::TrackManager::getChannelsSnapshot()</a>, <a class="el" href="../../d4/dfc/TrackManager_8h_source.html#l00885">Aestra::Audio::TrackManager::getContinuousParams()</a>, <a class="el" href="../../d4/dfc/TrackManager_8h_source.html#l01162">Aestra::Audio::TrackManager::getInputChannelCount()</a>, <a class="el" href="../../d4/dfc/TrackManager_8h_source.html#l00115">Aestra::Audio::TrackManager::getMasterChannel()</a>, <a class="el" href="../../d4/dfc/TrackManager_8h_source.html#l00642">Aestra::Audio::TrackManager::getPlaylistModel()</a>, <a class="el" href="../../d1/d7f/ChannelSlotMap_8cpp_source.html#l00025">Aestra::Audio::ChannelSlotMap::getSlotIndex()</a>, <a class="el" href="../../d8/dac/ChannelSlotMap_8h_source.html#l00043">Aestra::Audio::ChannelSlotMap::INVALID_SLOT</a>, <a class="el" href="../../d8/dac/ChannelSlotMap_8h_source.html#l00040">Aestra::Audio::ChannelSlotMap::MASTER_SLOT_INDEX</a>, and <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l00349">Aestra::Audio::PlaylistModel::withLanes()</a>.</p>
+<div id="dynsection-25" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-25-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-5-content" class="dyncontent" style="display:none;">
-<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d3/d51/classAestra_1_1MixerViewModel_a9cb7570e827500d4cf667ba9877edeee_cgraph.svg" width="446" height="472"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+<div id="dynsection-25-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d3/d51/classAestra_1_1MixerViewModel_a9cb7570e827500d4cf667ba9877edeee_cgraph.svg" width="446" height="542"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
 </div>
@@ -1325,7 +1808,7 @@ Static Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l00840">840</a> of file <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html">MixerViewModel.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l00765">765</a> of file <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html">MixerViewModel.cpp</a>.</p>
 
 </div>
 </div>
@@ -1344,7 +1827,7 @@ Static Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l00850">850</a> of file <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html">MixerViewModel.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l00775">775</a> of file <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html">MixerViewModel.cpp</a>.</p>
 
 </div>
 </div>
@@ -1367,7 +1850,7 @@ Static Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l00073">73</a> of file <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html">MixerViewModel.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l00088">88</a> of file <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html">MixerViewModel.cpp</a>.</p>
 
 </div>
 </div>
@@ -1400,7 +1883,7 @@ Static Public Attributes</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l00051">51</a> of file <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html">MixerViewModel.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l00066">66</a> of file <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html">MixerViewModel.cpp</a>.</p>
 
 </div>
 </div>
@@ -1425,7 +1908,7 @@ Static Public Attributes</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00170">170</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00174">174</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
 
 </div>
 </div>
@@ -1449,7 +1932,7 @@ Static Public Attributes</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00171">171</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00175">175</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
 
 </div>
 </div>
@@ -1473,7 +1956,7 @@ Static Public Attributes</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00166">166</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00170">170</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
 
 </div>
 </div>
@@ -1497,7 +1980,7 @@ Static Public Attributes</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00167">167</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00171">171</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
 
 </div>
 </div>
@@ -1513,7 +1996,7 @@ Static Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00328">328</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00371">371</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
 
 </div>
 </div>
@@ -1529,7 +2012,7 @@ Static Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00184">184</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00188">188</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
 
 </div>
 </div>
@@ -1545,7 +2028,31 @@ Static Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00183">183</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00187">187</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
+
+</div>
+</div>
+<a id="a4a8629510ff1d466fc03bc2e0b166d54" name="a4a8629510ff1d466fc03bc2e0b166d54"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a4a8629510ff1d466fc03bc2e0b166d54">&#9670;&#160;</a></span>kMasterSelectionKey</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">uint64_t Aestra::MixerViewModel::kMasterSelectionKey = 0xFFFFFFFFFFFFFF01ULL</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span><span class="mlabel constexpr">constexpr</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00277">277</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
 
 </div>
 </div>
@@ -1569,7 +2076,7 @@ Static Public Attributes</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00168">168</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00172">172</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
 
 </div>
 </div>
@@ -1593,7 +2100,25 @@ Static Public Attributes</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00169">169</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00173">173</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
+
+</div>
+</div>
+<a id="af41b70913f95562fd14739f0c830a6db" name="af41b70913f95562fd14739f0c830a6db"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#af41b70913f95562fd14739f0c830a6db">&#9670;&#160;</a></span>onRestartInsert</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">std::function&lt;void(<a class="el" href="../../d8/d9b/classAestra_1_1Audio_1_1MixerChannel.html">Audio::MixerChannel</a>&amp; channel, size_t slot)&gt; Aestra::MixerViewModel::onRestartInsert</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>"Restart" was pressed on an insert whose plugin crashed. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00374">374</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
 
 </div>
 </div>
@@ -1619,7 +2144,7 @@ Static Public Attributes</h2></td></tr>
 
 <p>Meter smoothing parameters (visual ballistics). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00164">164</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00168">168</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
 
 </div>
 </div>
@@ -1643,7 +2168,7 @@ Static Public Attributes</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00165">165</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00169">169</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
 
 </div>
 </div>
@@ -1659,7 +2184,7 @@ Static Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00329">329</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html#l00372">372</a> of file <a class="el" href="../../dd/dd1/MixerViewModel_8h_source.html">MixerViewModel.h</a>.</p>
 
 </div>
 </div>

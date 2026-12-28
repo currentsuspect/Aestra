@@ -1,0 +1,5 @@
+<map id="Aestra::Audio::InternalPluginBase::isBypassed" name="Aestra::Audio::InternalPluginBase::isBypassed">
+<area shape="rect" id="Node000001" title="The bypass knob, read the way every plugin reads it." alt="" coords="5,5,212,50"/>
+<area shape="rect" id="Node000002" href="$d8/db2/classAestra_1_1Audio_1_1InternalPluginBase.html#a5e40386138c6a18931be96d2dd9c42b6" title="The power button in the plugin&#39;s own window is off. The chain glides to the dry sound; see playOnWhil..." alt="" coords="260,5,466,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="212,25,247,27,242,28,212,30"/>
+</map>

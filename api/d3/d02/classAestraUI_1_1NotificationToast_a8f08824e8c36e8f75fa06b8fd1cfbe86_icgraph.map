@@ -1,0 +1,5 @@
+<map id="AestraUI::NotificationToast::dismissAction" name="AestraUI::NotificationToast::dismissAction">
+<area shape="rect" id="Node000001" title="Removes the action toast without calling any of its callbacks." alt="" coords="248,5,442,50"/>
+<area shape="rect" id="Node000002" href="$d3/d02/classAestraUI_1_1NotificationToast.html#a328d946407a4cee10ae5233f6d4b2c62" title="Removes the action toast if it is one that stays: what it was about is over." alt="" coords="5,5,200,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="229,28,200,30,200,25,235,27"/>
+</map>

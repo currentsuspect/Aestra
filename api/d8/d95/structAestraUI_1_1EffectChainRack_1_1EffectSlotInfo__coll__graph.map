@@ -1,11 +1,11 @@
 <map id="AestraUI::EffectChainRack::EffectSlotInfo" name="AestraUI::EffectChainRack::EffectSlotInfo">
-<area shape="rect" id="Node000001" title=" " alt="" coords="71,267,262,312"/>
+<area shape="rect" id="Node000001" title=" " alt="" coords="71,289,262,334"/>
 <area shape="rect" id="Node000002" title=" " alt="" coords="31,99,118,127"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="80,140,95,190,118,242,140,267,135,266,114,244,90,192,78,145"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="78,140,92,201,103,233,118,264,140,289,134,289,114,267,98,235,87,202,76,145"/>
 <area shape="rect" id="Node000003" title=" " alt="" coords="5,5,144,50"/>
 <area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="75,63,77,99,72,99,74,68"/>
 <area shape="rect" id="Node000004" title=" " alt="" coords="142,99,191,127"/>
-<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="169,141,169,268,164,266,164,144"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="169,141,169,290,164,289,164,144"/>
 <area shape="rect" id="Node000005" title=" " alt="" coords="315,99,365,127"/>
-<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="343,141,338,194,328,221,312,245,290,263,263,276,262,271,287,259,309,241,323,219,333,193,339,145"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="344,140,345,171,341,204,331,238,313,267,290,286,263,299,262,294,287,281,308,264,326,235,336,203,340,171,341,145"/>
 </map>

@@ -1,0 +1,5 @@
+<map id="Aestra::Audio::TempoFollow::readLoop" name="Aestra::Audio::TempoFollow::readLoop">
+<area shape="rect" id="Node000001" title="Read a file as a loop, given the tempo its name or header states." alt="" coords="261,5,462,50"/>
+<area shape="rect" id="Node000002" href="$d1/d11/classAestra_1_1Audio_1_1TrackManagerUI.html#a3a7afb3675aba7df84984e4d843513ad" title="The file as a loop that would follow the tempo; nothing when it is not a loop or the button is off." alt="" coords="5,5,213,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="243,28,213,30,213,25,248,27"/>
+</map>

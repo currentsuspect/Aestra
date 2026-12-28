@@ -134,7 +134,7 @@ $(function(){initNavTree('d3/d2c/AestraFile_8h_source.html','../../',''); });
 <div class="line"><a id="l00040" name="l00040"></a><span class="lineno">   40</span>    CloseHandle(h);</div>
 <div class="line"><a id="l00041" name="l00041"></a><span class="lineno">   41</span>    <span class="keywordflow">return</span> ok;</div>
 <div class="line"><a id="l00042" name="l00042"></a><span class="lineno">   42</span><span class="preprocessor">#else</span></div>
-<div class="line"><a id="l00043" name="l00043"></a><span class="lineno">   43</span>    <span class="keywordtype">int</span> fd = open(path.c_str(), O_WRONLY);</div>
+<div class="line"><a id="l00043" name="l00043"></a><span class="lineno">   43</span>    <span class="keywordtype">int</span> fd = <a class="code hl_function" href="../../dd/d86/namespaceAestra_1_1InAppFilePicker.html#ac721da0712973b4d80be25de2ae71ef4">open</a>(path.c_str(), O_WRONLY);</div>
 <div class="line"><a id="l00044" name="l00044"></a><span class="lineno">   44</span>    <span class="keywordflow">if</span> (fd &lt; 0)</div>
 <div class="line"><a id="l00045" name="l00045"></a><span class="lineno">   45</span>        <span class="keywordflow">return</span> <span class="keyword">false</span>;</div>
 <div class="line"><a id="l00046" name="l00046"></a><span class="lineno">   46</span><span class="preprocessor">#ifdef __APPLE__</span></div>
@@ -164,7 +164,7 @@ $(function(){initNavTree('d3/d2c/AestraFile_8h_source.html','../../',''); });
 <div class="line"><a id="l00070" name="l00070"></a><span class="lineno">   70</span>    CloseHandle(h);</div>
 <div class="line"><a id="l00071" name="l00071"></a><span class="lineno">   71</span>    <span class="keywordflow">return</span> ok;</div>
 <div class="line"><a id="l00072" name="l00072"></a><span class="lineno">   72</span><span class="preprocessor">#else</span></div>
-<div class="line"><a id="l00073" name="l00073"></a><span class="lineno">   73</span>    <span class="keywordtype">int</span> fd = open(parent.c_str(), O_RDONLY | O_DIRECTORY);</div>
+<div class="line"><a id="l00073" name="l00073"></a><span class="lineno">   73</span>    <span class="keywordtype">int</span> fd = <a class="code hl_function" href="../../dd/d86/namespaceAestra_1_1InAppFilePicker.html#ac721da0712973b4d80be25de2ae71ef4">open</a>(parent.c_str(), O_RDONLY | O_DIRECTORY);</div>
 <div class="line"><a id="l00074" name="l00074"></a><span class="lineno">   74</span>    <span class="keywordflow">if</span> (fd &lt; 0)</div>
 <div class="line"><a id="l00075" name="l00075"></a><span class="lineno">   75</span>        <span class="keywordflow">return</span> <span class="keyword">false</span>;</div>
 <div class="line"><a id="l00076" name="l00076"></a><span class="lineno">   76</span><span class="preprocessor">#ifdef __APPLE__</span></div>
@@ -520,6 +520,7 @@ $(function(){initNavTree('d3/d2c/AestraFile_8h_source.html','../../',''); });
 <div class="line"><a id="l00420" name="l00420"></a><span class="lineno">  420</span> </div>
 <div class="line"><a id="l00421" name="l00421"></a><span class="lineno">  421</span>} <span class="comment">// namespace Aestra</span></div>
 <div class="ttc" id="aclassAestra_1_1File_html"><div class="ttname"><a href="../../d9/d59/classAestra_1_1File.html">Aestra::File</a></div><div class="ttdef"><b>Definition</b> <a href="#l00097">AestraFile.h:97</a></div></div>
+<div class="ttc" id="anamespaceAestra_1_1InAppFilePicker_html_ac721da0712973b4d80be25de2ae71ef4"><div class="ttname"><a href="../../dd/d86/namespaceAestra_1_1InAppFilePicker.html#ac721da0712973b4d80be25de2ae71ef4">Aestra::InAppFilePicker::open</a></div><div class="ttdeci">bool open(FilePickerRequest request)</div><div class="ttdoc">Show Aestra&#39;s picker for request. False (and nothing shown) when there is none.</div><div class="ttdef"><b>Definition</b> <a href="../../d1/d6a/InAppFilePicker_8h_source.html#l00050">InAppFilePicker.h:50</a></div></div>
 <div class="ttc" id="anamespaceAestra_html"><div class="ttname"><a href="../../d8/d94/namespaceAestra.html">Aestra</a></div><div class="ttdoc">Main application class.</div><div class="ttdef"><b>Definition</b> <a href="../../d7/d7b/AestraAssert_8h_source.html#l00009">AestraAssert.h:9</a></div></div>
 </div><!-- fragment --></div><!-- contents -->
 </div><!-- doc-content -->

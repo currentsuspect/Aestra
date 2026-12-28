@@ -1,0 +1,9 @@
+<map id="Aestra::DenoiseOutcomeInfo" name="Aestra::DenoiseOutcomeInfo">
+<area shape="rect" id="Node000001" title=" " alt="" coords="5,222,214,250"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="38,99,88,127"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="58,140,59,170,66,197,75,210,88,222,83,222,71,213,61,199,54,171,56,145"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="113,99,199,127"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="150,140,129,199,118,224,114,220,124,197,145,143"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="87,5,225,50"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="157,63,159,100,154,98,155,68"/>
+</map>

@@ -1,0 +1,7 @@
+<map id="AestraUI::Depth::glassReflection" name="AestraUI::Depth::glassReflection">
+<area shape="rect" id="Node000001" title="The fixed pane of glass over a read&#45;only display (graphs, VU faces, scopes)." alt="" coords="5,14,237,42"/>
+<area shape="rect" id="Node000002" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#ab99e077d52eac489ddb46baffabcda37" title="Draw a rectangle outline." alt="" coords="285,5,465,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="237,25,272,28,266,28,237,30"/>
+<area shape="rect" id="Node000003" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#a8edd36aab59578f6c121fae6046db289" title="Draw a filled rounded rectangle." alt="" coords="513,5,681,50"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="465,25,500,28,495,28,466,30"/>
+</map>

@@ -47,7 +47,7 @@
   </g>
 </defs>
 <script type="application/ecmascript">
-var viewWidth = 966;
+var viewWidth = 1151;
 var viewHeight = 250;
 var sectionId = 'dynsection-1';
 </script>
@@ -68,10 +68,10 @@ var sectionId = 'dynsection-1';
 <!-- Node2 -->
 <g id="Node000002" class="node">
 <title>Node2</title>
-<g id="a_Node000002"><a xlink:href="../../da/dfd/classAestra_1_1Audio_1_1MuseService.html#a59ffe55e7bb9da7a1f78a89225b896e3" target="_top" xlink:title="Process one JSON request line and return the JSON response.">
+<g id="a_Node000002"><a xlink:href="../../da/dfd/classAestra_1_1Audio_1_1MuseService.html#a93043b0118e87a21c7d2f0c708571e3f" target="_top" xlink:title="handleRequest() for hosts that can take the answer later.">
 <polygon fill="white" stroke="#666666" points="331.25,-111.5 181.75,-111.5 181.75,-78 331.25,-78 331.25,-111.5"/>
 <text xml:space="preserve" text-anchor="start" x="189.75" y="-98" font-family="Helvetica,sans-Serif" font-size="10.00">Aestra::Audio::MuseService</text>
-<text xml:space="preserve" text-anchor="middle" x="256.5" y="-85.25" font-family="Helvetica,sans-Serif" font-size="10.00">::handleRequest</text>
+<text xml:space="preserve" text-anchor="middle" x="256.5" y="-85.25" font-family="Helvetica,sans-Serif" font-size="10.00">::handleRequestDeferred</text>
 </a>
 </g>
 </g>
@@ -85,9 +85,9 @@ var sectionId = 'dynsection-1';
 </g>
 </g>
 <!-- Node2&#45;&gt;Node2 -->
-<g id="edge9_Node000002_Node000002" class="edge">
+<g id="edge12_Node000002_Node000002" class="edge">
 <title>Node2&#45;&gt;Node2</title>
-<g id="a_edge9_Node000002_Node000002"><a xlink:title=" ">
+<g id="a_edge12_Node000002_Node000002"><a xlink:title=" ">
 <path fill="none" stroke="#63b8ff" d="M223.49,-111.91C217.88,-121.12 228.88,-129.5 256.5,-129.5 272.03,-129.5 282.31,-126.85 287.33,-122.89"/>
 <polygon fill="#63b8ff" stroke="#63b8ff" points="290.7,-123.89 289.21,-113.4 283.84,-122.53 290.7,-123.89"/>
 </a>
@@ -96,10 +96,10 @@ var sectionId = 'dynsection-1';
 <!-- Node3 -->
 <g id="Node000003" class="node">
 <title>Node3</title>
-<g id="a_Node000003"><a xlink:href="../../de/dea/classAestra_1_1Audio_1_1CommandParser.html#a3766cdeeec079d0796e5f982c9aea8df" target="_top" xlink:title="Execute a verb from an already&#45;tokenised flag map.">
-<polygon fill="white" stroke="#666666" points="534.75,-137.5 367.25,-137.5 367.25,-104 534.75,-104 534.75,-137.5"/>
-<text xml:space="preserve" text-anchor="start" x="375.25" y="-124" font-family="Helvetica,sans-Serif" font-size="10.00">Aestra::Audio::CommandParser</text>
-<text xml:space="preserve" text-anchor="middle" x="451" y="-111.25" font-family="Helvetica,sans-Serif" font-size="10.00">::execute</text>
+<g id="a_Node000003"><a xlink:href="../../da/dfd/classAestra_1_1Audio_1_1MuseService.html#a59ffe55e7bb9da7a1f78a89225b896e3" target="_top" xlink:title="Process one JSON request line and return the JSON response.">
+<polygon fill="white" stroke="#666666" points="516.75,-111.5 367.25,-111.5 367.25,-78 516.75,-78 516.75,-111.5"/>
+<text xml:space="preserve" text-anchor="start" x="375.25" y="-98" font-family="Helvetica,sans-Serif" font-size="10.00">Aestra::Audio::MuseService</text>
+<text xml:space="preserve" text-anchor="middle" x="442" y="-85.25" font-family="Helvetica,sans-Serif" font-size="10.00">::handleRequest</text>
 </a>
 </g>
 </g>
@@ -107,37 +107,27 @@ var sectionId = 'dynsection-1';
 <g id="edge2_Node000002_Node000003" class="edge">
 <title>Node2&#45;&gt;Node3</title>
 <g id="a_edge2_Node000002_Node000003"><a xlink:title=" ">
-<path fill="none" stroke="#63b8ff" d="M331.65,-104.77C339.5,-105.82 347.55,-106.91 355.59,-108"/>
-<polygon fill="#63b8ff" stroke="#63b8ff" points="355.04,-111.46 365.42,-109.33 355.97,-104.52 355.04,-111.46"/>
+<path fill="none" stroke="#63b8ff" d="M331.61,-94.75C339.52,-94.75 347.61,-94.75 355.64,-94.75"/>
+<polygon fill="#63b8ff" stroke="#63b8ff" points="355.4,-98.25 365.4,-94.75 355.4,-91.25 355.4,-98.25"/>
 </a>
 </g>
 </g>
-<!-- Node10 -->
-<g id="Node000010" class="node">
-<title>Node10</title>
-<g id="a_Node000010"><a xlink:href="../../da/dfd/classAestra_1_1Audio_1_1MuseService.html#ad026cd99c7a20e8f5f097c14ede90e90" target="_top" xlink:title="The seam the application registers its capabilities into.">
-<polygon fill="white" stroke="#666666" points="525.75,-85.5 376.25,-85.5 376.25,-52 525.75,-52 525.75,-85.5"/>
-<text xml:space="preserve" text-anchor="start" x="384.25" y="-72" font-family="Helvetica,sans-Serif" font-size="10.00">Aestra::Audio::MuseService</text>
-<text xml:space="preserve" text-anchor="middle" x="451" y="-59.25" font-family="Helvetica,sans-Serif" font-size="10.00">::hostVerbs</text>
-</a>
-</g>
-</g>
-<!-- Node2&#45;&gt;Node10 -->
-<g id="edge10_Node000002_Node000010" class="edge">
-<title>Node2&#45;&gt;Node10</title>
-<g id="a_edge10_Node000002_Node000010"><a xlink:title=" ">
-<path fill="none" stroke="#63b8ff" d="M331.65,-84.73C342.42,-83.28 353.58,-81.77 364.55,-80.29"/>
-<polygon fill="#63b8ff" stroke="#63b8ff" points="364.95,-83.77 374.39,-78.96 364.01,-76.83 364.95,-83.77"/>
+<!-- Node3&#45;&gt;Node3 -->
+<g id="edge10_Node000003_Node000003" class="edge">
+<title>Node3&#45;&gt;Node3</title>
+<g id="a_edge10_Node000003_Node000003"><a xlink:title=" ">
+<path fill="none" stroke="#63b8ff" d="M408.65,-111.91C402.99,-121.12 414.1,-129.5 442,-129.5 457.69,-129.5 468.07,-126.85 473.15,-122.89"/>
+<polygon fill="#63b8ff" stroke="#63b8ff" points="476.52,-123.89 475.05,-113.4 469.65,-122.52 476.52,-123.89"/>
 </a>
 </g>
 </g>
 <!-- Node4 -->
 <g id="Node000004" class="node">
 <title>Node4</title>
-<g id="a_Node000004"><a xlink:href="../../de/dea/classAestra_1_1Audio_1_1CommandParser.html#a867df74f8159bfbf8ef7db8366f59012" target="_top" xlink:title="Validate and build a command without executing it.">
-<polygon fill="white" stroke="#666666" points="740.88,-241.5 573.38,-241.5 573.38,-208 740.88,-208 740.88,-241.5"/>
-<text xml:space="preserve" text-anchor="start" x="581.38" y="-228" font-family="Helvetica,sans-Serif" font-size="10.00">Aestra::Audio::CommandParser</text>
-<text xml:space="preserve" text-anchor="middle" x="657.12" y="-215.25" font-family="Helvetica,sans-Serif" font-size="10.00">::buildValidated</text>
+<g id="a_Node000004"><a xlink:href="../../de/dea/classAestra_1_1Audio_1_1CommandParser.html#a3766cdeeec079d0796e5f982c9aea8df" target="_top" xlink:title="Execute a verb from an already&#45;tokenised flag map.">
+<polygon fill="white" stroke="#666666" points="720.25,-137.5 552.75,-137.5 552.75,-104 720.25,-104 720.25,-137.5"/>
+<text xml:space="preserve" text-anchor="start" x="560.75" y="-124" font-family="Helvetica,sans-Serif" font-size="10.00">Aestra::Audio::CommandParser</text>
+<text xml:space="preserve" text-anchor="middle" x="636.5" y="-111.25" font-family="Helvetica,sans-Serif" font-size="10.00">::execute</text>
 </a>
 </g>
 </g>
@@ -145,94 +135,37 @@ var sectionId = 'dynsection-1';
 <g id="edge3_Node000003_Node000004" class="edge">
 <title>Node3&#45;&gt;Node4</title>
 <g id="a_edge3_Node000003_Node000004"><a xlink:title=" ">
-<path fill="none" stroke="#63b8ff" d="M473.64,-137.72C496.63,-155.06 534.57,-181.79 570.75,-198.75 574.29,-200.41 577.97,-202 581.72,-203.51"/>
-<polygon fill="#63b8ff" stroke="#63b8ff" points="580.41,-206.76 591,-207.03 582.89,-200.21 580.41,-206.76"/>
+<path fill="none" stroke="#63b8ff" d="M517.15,-104.77C525,-105.82 533.05,-106.91 541.09,-108"/>
+<polygon fill="#63b8ff" stroke="#63b8ff" points="540.54,-111.46 550.92,-109.33 541.47,-104.52 540.54,-111.46"/>
 </a>
 </g>
 </g>
-<!-- Node6 -->
-<g id="Node000006" class="node">
-<title>Node6</title>
-<g id="a_Node000006"><a xlink:href="../../de/dea/classAestra_1_1Audio_1_1CommandParser.html#af2d5bd28c6bc8ee14df564c64d45ddeb" target="_top" xlink:title="If cmd is a verb that creates something (unit, track, lane, clip, pattern, effect slot),...">
-<polygon fill="white" stroke="#666666" points="740.88,-189.5 573.38,-189.5 573.38,-156 740.88,-156 740.88,-189.5"/>
-<text xml:space="preserve" text-anchor="start" x="581.38" y="-176" font-family="Helvetica,sans-Serif" font-size="10.00">Aestra::Audio::CommandParser</text>
-<text xml:space="preserve" text-anchor="middle" x="657.12" y="-163.25" font-family="Helvetica,sans-Serif" font-size="10.00">::describeCreated</text>
+<!-- Node11 -->
+<g id="Node000011" class="node">
+<title>Node11</title>
+<g id="a_Node000011"><a xlink:href="../../da/dfd/classAestra_1_1Audio_1_1MuseService.html#ad026cd99c7a20e8f5f097c14ede90e90" target="_top" xlink:title="The seam the application registers its capabilities into.">
+<polygon fill="white" stroke="#666666" points="711.25,-85.5 561.75,-85.5 561.75,-52 711.25,-52 711.25,-85.5"/>
+<text xml:space="preserve" text-anchor="start" x="569.75" y="-72" font-family="Helvetica,sans-Serif" font-size="10.00">Aestra::Audio::MuseService</text>
+<text xml:space="preserve" text-anchor="middle" x="636.5" y="-59.25" font-family="Helvetica,sans-Serif" font-size="10.00">::hostVerbs</text>
 </a>
 </g>
 </g>
-<!-- Node3&#45;&gt;Node6 -->
-<g id="edge5_Node000003_Node000006" class="edge">
-<title>Node3&#45;&gt;Node6</title>
-<g id="a_edge5_Node000003_Node000006"><a xlink:title=" ">
-<path fill="none" stroke="#63b8ff" d="M519.69,-137.99C538.22,-142.71 558.46,-147.87 577.54,-152.73"/>
-<polygon fill="#63b8ff" stroke="#63b8ff" points="576.6,-156.1 587.15,-155.18 578.33,-149.32 576.6,-156.1"/>
-</a>
-</g>
-</g>
-<!-- Node7 -->
-<g id="Node000007" class="node">
-<title>Node7</title>
-<g id="a_Node000007"><a xlink:href="../../df/d31/classAestra_1_1Audio_1_1CommandHistory.html#a3c8561b6bcb69509c1f8a34bbad31e1d" target="_top" xlink:title="Check if a transaction is currently active.">
-<polygon fill="white" stroke="#666666" points="743.5,-137.5 570.75,-137.5 570.75,-104 743.5,-104 743.5,-137.5"/>
-<text xml:space="preserve" text-anchor="start" x="578.75" y="-124" font-family="Helvetica,sans-Serif" font-size="10.00">Aestra::Audio::CommandHistory</text>
-<text xml:space="preserve" text-anchor="middle" x="657.12" y="-111.25" font-family="Helvetica,sans-Serif" font-size="10.00">::isTransactionActive</text>
-</a>
-</g>
-</g>
-<!-- Node3&#45;&gt;Node7 -->
-<g id="edge6_Node000003_Node000007" class="edge">
-<title>Node3&#45;&gt;Node7</title>
-<g id="a_edge6_Node000003_Node000007"><a xlink:title=" ">
-<path fill="none" stroke="#63b8ff" d="M535.03,-120.75C542.98,-120.75 551.09,-120.75 559.16,-120.75"/>
-<polygon fill="#63b8ff" stroke="#63b8ff" points="559.01,-124.25 569.01,-120.75 559.01,-117.25 559.01,-124.25"/>
-</a>
-</g>
-</g>
-<!-- Node8 -->
-<g id="Node000008" class="node">
-<title>Node8</title>
-<g id="a_Node000008"><a xlink:href="../../df/d31/classAestra_1_1Audio_1_1CommandHistory.html#a0494915f3f25d5561f652ef5fb4067e5" target="_top" xlink:title="Execute a command and push it to the undo stack Clears the redo stack.">
-<polygon fill="white" stroke="#666666" points="743.5,-85.5 570.75,-85.5 570.75,-52 743.5,-52 743.5,-85.5"/>
-<text xml:space="preserve" text-anchor="start" x="578.75" y="-72" font-family="Helvetica,sans-Serif" font-size="10.00">Aestra::Audio::CommandHistory</text>
-<text xml:space="preserve" text-anchor="middle" x="657.12" y="-59.25" font-family="Helvetica,sans-Serif" font-size="10.00">::pushAndExecute</text>
-</a>
-</g>
-</g>
-<!-- Node3&#45;&gt;Node8 -->
-<g id="edge7_Node000003_Node000008" class="edge">
-<title>Node3&#45;&gt;Node8</title>
-<g id="a_edge7_Node000003_Node000008"><a xlink:title=" ">
-<path fill="none" stroke="#63b8ff" d="M519.69,-103.51C538.22,-98.79 558.46,-93.63 577.54,-88.77"/>
-<polygon fill="#63b8ff" stroke="#63b8ff" points="578.33,-92.18 587.15,-86.32 576.6,-85.4 578.33,-92.18"/>
-</a>
-</g>
-</g>
-<!-- Node9 -->
-<g id="Node000009" class="node">
-<title>Node9</title>
-<g id="a_Node000009"><a xlink:href="../../df/d31/classAestra_1_1Audio_1_1CommandHistory.html#a3dc3b072f240d017cdf83e69175ffbc8" target="_top" xlink:title="Push a command that the caller already executed.">
-<polygon fill="white" stroke="#666666" points="743.5,-33.5 570.75,-33.5 570.75,0 743.5,0 743.5,-33.5"/>
-<text xml:space="preserve" text-anchor="start" x="578.75" y="-20" font-family="Helvetica,sans-Serif" font-size="10.00">Aestra::Audio::CommandHistory</text>
-<text xml:space="preserve" text-anchor="middle" x="657.12" y="-7.25" font-family="Helvetica,sans-Serif" font-size="10.00">::pushExecuted</text>
-</a>
-</g>
-</g>
-<!-- Node3&#45;&gt;Node9 -->
-<g id="edge8_Node000003_Node000009" class="edge">
-<title>Node3&#45;&gt;Node9</title>
-<g id="a_edge8_Node000003_Node000009"><a xlink:title=" ">
-<path fill="none" stroke="#63b8ff" d="M519.8,-103.68C525.08,-101.1 530.14,-98.14 534.75,-94.75 557.38,-78.08 548.04,-59.32 570.75,-42.75 572.34,-41.59 573.99,-40.48 575.67,-39.42"/>
-<polygon fill="#63b8ff" stroke="#63b8ff" points="577.36,-42.48 584.43,-34.59 573.98,-36.35 577.36,-42.48"/>
+<!-- Node3&#45;&gt;Node11 -->
+<g id="edge11_Node000003_Node000011" class="edge">
+<title>Node3&#45;&gt;Node11</title>
+<g id="a_edge11_Node000003_Node000011"><a xlink:title=" ">
+<path fill="none" stroke="#63b8ff" d="M517.15,-84.73C527.92,-83.28 539.08,-81.77 550.05,-80.29"/>
+<polygon fill="#63b8ff" stroke="#63b8ff" points="550.45,-83.77 559.89,-78.96 549.51,-76.83 550.45,-83.77"/>
 </a>
 </g>
 </g>
 <!-- Node5 -->
 <g id="Node000005" class="node">
 <title>Node5</title>
-<g id="a_Node000005"><a xlink:href="../../db/dbe/classAestra_1_1Audio_1_1CommandRegistry.html#ad7b2a4074b0b099b6b8879f5374d971b" target="_top" xlink:title="Take the reason recorded by the most recent failed build.">
-<polygon fill="white" stroke="#666666" points="957.5,-241.5 779.5,-241.5 779.5,-208 957.5,-208 957.5,-241.5"/>
-<text xml:space="preserve" text-anchor="start" x="787.5" y="-228" font-family="Helvetica,sans-Serif" font-size="10.00">Aestra::Audio::CommandRegistry</text>
-<text xml:space="preserve" text-anchor="middle" x="868.5" y="-215.25" font-family="Helvetica,sans-Serif" font-size="10.00">::consumeLastBuildError</text>
+<g id="a_Node000005"><a xlink:href="../../de/dea/classAestra_1_1Audio_1_1CommandParser.html#a867df74f8159bfbf8ef7db8366f59012" target="_top" xlink:title="Validate and build a command without executing it.">
+<polygon fill="white" stroke="#666666" points="926.38,-241.5 758.88,-241.5 758.88,-208 926.38,-208 926.38,-241.5"/>
+<text xml:space="preserve" text-anchor="start" x="766.88" y="-228" font-family="Helvetica,sans-Serif" font-size="10.00">Aestra::Audio::CommandParser</text>
+<text xml:space="preserve" text-anchor="middle" x="842.62" y="-215.25" font-family="Helvetica,sans-Serif" font-size="10.00">::buildValidated</text>
 </a>
 </g>
 </g>
@@ -240,8 +173,103 @@ var sectionId = 'dynsection-1';
 <g id="edge4_Node000004_Node000005" class="edge">
 <title>Node4&#45;&gt;Node5</title>
 <g id="a_edge4_Node000004_Node000005"><a xlink:title=" ">
-<path fill="none" stroke="#63b8ff" d="M741.18,-224.75C749.93,-224.75 758.89,-224.75 767.8,-224.75"/>
-<polygon fill="#63b8ff" stroke="#63b8ff" points="767.53,-228.25 777.53,-224.75 767.53,-221.25 767.53,-228.25"/>
+<path fill="none" stroke="#63b8ff" d="M659.14,-137.72C682.13,-155.06 720.07,-181.79 756.25,-198.75 759.79,-200.41 763.47,-202 767.22,-203.51"/>
+<polygon fill="#63b8ff" stroke="#63b8ff" points="765.91,-206.76 776.5,-207.03 768.39,-200.21 765.91,-206.76"/>
+</a>
+</g>
+</g>
+<!-- Node7 -->
+<g id="Node000007" class="node">
+<title>Node7</title>
+<g id="a_Node000007"><a xlink:href="../../de/dea/classAestra_1_1Audio_1_1CommandParser.html#af2d5bd28c6bc8ee14df564c64d45ddeb" target="_top" xlink:title="If cmd is a verb that creates something (unit, track, lane, clip, pattern, effect slot),...">
+<polygon fill="white" stroke="#666666" points="926.38,-189.5 758.88,-189.5 758.88,-156 926.38,-156 926.38,-189.5"/>
+<text xml:space="preserve" text-anchor="start" x="766.88" y="-176" font-family="Helvetica,sans-Serif" font-size="10.00">Aestra::Audio::CommandParser</text>
+<text xml:space="preserve" text-anchor="middle" x="842.62" y="-163.25" font-family="Helvetica,sans-Serif" font-size="10.00">::describeCreated</text>
+</a>
+</g>
+</g>
+<!-- Node4&#45;&gt;Node7 -->
+<g id="edge6_Node000004_Node000007" class="edge">
+<title>Node4&#45;&gt;Node7</title>
+<g id="a_edge6_Node000004_Node000007"><a xlink:title=" ">
+<path fill="none" stroke="#63b8ff" d="M705.19,-137.99C723.72,-142.71 743.96,-147.87 763.04,-152.73"/>
+<polygon fill="#63b8ff" stroke="#63b8ff" points="762.1,-156.1 772.65,-155.18 763.83,-149.32 762.1,-156.1"/>
+</a>
+</g>
+</g>
+<!-- Node8 -->
+<g id="Node000008" class="node">
+<title>Node8</title>
+<g id="a_Node000008"><a xlink:href="../../df/d31/classAestra_1_1Audio_1_1CommandHistory.html#a3c8561b6bcb69509c1f8a34bbad31e1d" target="_top" xlink:title="Check if a transaction is currently active.">
+<polygon fill="white" stroke="#666666" points="929,-137.5 756.25,-137.5 756.25,-104 929,-104 929,-137.5"/>
+<text xml:space="preserve" text-anchor="start" x="764.25" y="-124" font-family="Helvetica,sans-Serif" font-size="10.00">Aestra::Audio::CommandHistory</text>
+<text xml:space="preserve" text-anchor="middle" x="842.62" y="-111.25" font-family="Helvetica,sans-Serif" font-size="10.00">::isTransactionActive</text>
+</a>
+</g>
+</g>
+<!-- Node4&#45;&gt;Node8 -->
+<g id="edge7_Node000004_Node000008" class="edge">
+<title>Node4&#45;&gt;Node8</title>
+<g id="a_edge7_Node000004_Node000008"><a xlink:title=" ">
+<path fill="none" stroke="#63b8ff" d="M720.53,-120.75C728.48,-120.75 736.59,-120.75 744.66,-120.75"/>
+<polygon fill="#63b8ff" stroke="#63b8ff" points="744.51,-124.25 754.51,-120.75 744.51,-117.25 744.51,-124.25"/>
+</a>
+</g>
+</g>
+<!-- Node9 -->
+<g id="Node000009" class="node">
+<title>Node9</title>
+<g id="a_Node000009"><a xlink:href="../../df/d31/classAestra_1_1Audio_1_1CommandHistory.html#a0494915f3f25d5561f652ef5fb4067e5" target="_top" xlink:title="Execute a command and push it to the undo stack Clears the redo stack.">
+<polygon fill="white" stroke="#666666" points="929,-85.5 756.25,-85.5 756.25,-52 929,-52 929,-85.5"/>
+<text xml:space="preserve" text-anchor="start" x="764.25" y="-72" font-family="Helvetica,sans-Serif" font-size="10.00">Aestra::Audio::CommandHistory</text>
+<text xml:space="preserve" text-anchor="middle" x="842.62" y="-59.25" font-family="Helvetica,sans-Serif" font-size="10.00">::pushAndExecute</text>
+</a>
+</g>
+</g>
+<!-- Node4&#45;&gt;Node9 -->
+<g id="edge8_Node000004_Node000009" class="edge">
+<title>Node4&#45;&gt;Node9</title>
+<g id="a_edge8_Node000004_Node000009"><a xlink:title=" ">
+<path fill="none" stroke="#63b8ff" d="M705.19,-103.51C723.72,-98.79 743.96,-93.63 763.04,-88.77"/>
+<polygon fill="#63b8ff" stroke="#63b8ff" points="763.83,-92.18 772.65,-86.32 762.1,-85.4 763.83,-92.18"/>
+</a>
+</g>
+</g>
+<!-- Node10 -->
+<g id="Node000010" class="node">
+<title>Node10</title>
+<g id="a_Node000010"><a xlink:href="../../df/d31/classAestra_1_1Audio_1_1CommandHistory.html#a3dc3b072f240d017cdf83e69175ffbc8" target="_top" xlink:title="Push a command that the caller already executed.">
+<polygon fill="white" stroke="#666666" points="929,-33.5 756.25,-33.5 756.25,0 929,0 929,-33.5"/>
+<text xml:space="preserve" text-anchor="start" x="764.25" y="-20" font-family="Helvetica,sans-Serif" font-size="10.00">Aestra::Audio::CommandHistory</text>
+<text xml:space="preserve" text-anchor="middle" x="842.62" y="-7.25" font-family="Helvetica,sans-Serif" font-size="10.00">::pushExecuted</text>
+</a>
+</g>
+</g>
+<!-- Node4&#45;&gt;Node10 -->
+<g id="edge9_Node000004_Node000010" class="edge">
+<title>Node4&#45;&gt;Node10</title>
+<g id="a_edge9_Node000004_Node000010"><a xlink:title=" ">
+<path fill="none" stroke="#63b8ff" d="M705.3,-103.68C710.58,-101.1 715.64,-98.14 720.25,-94.75 742.88,-78.08 733.54,-59.32 756.25,-42.75 757.84,-41.59 759.49,-40.48 761.17,-39.42"/>
+<polygon fill="#63b8ff" stroke="#63b8ff" points="762.86,-42.48 769.93,-34.59 759.48,-36.35 762.86,-42.48"/>
+</a>
+</g>
+</g>
+<!-- Node6 -->
+<g id="Node000006" class="node">
+<title>Node6</title>
+<g id="a_Node000006"><a xlink:href="../../db/dbe/classAestra_1_1Audio_1_1CommandRegistry.html#ad7b2a4074b0b099b6b8879f5374d971b" target="_top" xlink:title="Take the reason recorded by the most recent failed build.">
+<polygon fill="white" stroke="#666666" points="1143,-241.5 965,-241.5 965,-208 1143,-208 1143,-241.5"/>
+<text xml:space="preserve" text-anchor="start" x="973" y="-228" font-family="Helvetica,sans-Serif" font-size="10.00">Aestra::Audio::CommandRegistry</text>
+<text xml:space="preserve" text-anchor="middle" x="1054" y="-215.25" font-family="Helvetica,sans-Serif" font-size="10.00">::consumeLastBuildError</text>
+</a>
+</g>
+</g>
+<!-- Node5&#45;&gt;Node6 -->
+<g id="edge5_Node000005_Node000006" class="edge">
+<title>Node5&#45;&gt;Node6</title>
+<g id="a_edge5_Node000005_Node000006"><a xlink:title=" ">
+<path fill="none" stroke="#63b8ff" d="M926.68,-224.75C935.43,-224.75 944.39,-224.75 953.3,-224.75"/>
+<polygon fill="#63b8ff" stroke="#63b8ff" points="953.03,-228.25 963.03,-224.75 953.03,-221.25 953.03,-228.25"/>
 </a>
 </g>
 </g>

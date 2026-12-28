@@ -1,0 +1,9 @@
+<map id="Aestra::Audio::TrackManagerUI::showStartOfNewProject" name="Aestra::Audio::TrackManagerUI::showStartOfNewProject">
+<area shape="rect" id="Node000001" title="A new project&#39;s view: 16 bars across the grid from bar 1, the first track at the top (owner,..." alt="" coords="5,40,213,85"/>
+<area shape="rect" id="Node000002" href="$d1/d11/classAestra_1_1Audio_1_1TrackManagerUI.html#aac45ba72f8cf9dc322309b442d312dac" title="The loop of the project just opened (or the default, the whole song), replacing the last project&#39;s." alt="" coords="261,40,468,85"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="213,60,248,62,243,63,213,65"/>
+<area shape="rect" id="Node000003" href="$d1/d11/classAestra_1_1Audio_1_1TrackManagerUI.html#a85642b88a709b27c0939213eebbd30b8" title="What a ruler click without a drag does: clear the range and turn the loop off." alt="" coords="516,5,723,50"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="468,46,503,43,498,44,469,51"/>
+<area shape="rect" id="Node000004" href="$d1/d11/classAestra_1_1Audio_1_1TrackManagerUI.html#a772728bcb1d0cc42054e6f4949ee23ff" title="The Project preset: keeps the loop on the whole song as it grows and shrinks." alt="" coords="516,75,723,119"/>
+<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="469,74,503,81,498,81,468,79"/>
+</map>

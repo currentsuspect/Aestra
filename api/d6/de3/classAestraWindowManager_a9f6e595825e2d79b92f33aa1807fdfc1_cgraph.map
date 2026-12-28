@@ -1,0 +1,5 @@
+<map id="AestraWindowManager::requiresContinuousRender" name="AestraWindowManager::requiresContinuousRender">
+<area shape="rect" id="Node000001" title="True when some overlay needs rendering every frame regardless of dirtiness: the performance HUD (need..." alt="" coords="5,5,207,50"/>
+<area shape="rect" id="Node000002" href="$d6/de3/classAestraWindowManager.html#a820c8a68660c4a8993369542b4cb789e" title="The sheet taking input now (the newest visible one), or nullptr." alt="" coords="255,5,427,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="207,25,241,27,236,28,207,30"/>
+</map>

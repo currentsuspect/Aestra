@@ -1,0 +1,11 @@
+<map id="AestraUI::UIMixerRoutePicker::renderPopupOverlay" name="AestraUI::UIMixerRoutePicker::renderPopupOverlay">
+<area shape="rect" id="Node000001" title="Draw this component&#39;s open popup in the root overlay pass." alt="" coords="5,109,218,154"/>
+<area shape="rect" id="Node000002" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#a54f60f3fc2af410bce11eee76e28cc36" title="Clear the clip rectangle." alt="" coords="266,5,434,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="161,106,265,60,282,55,277,58,267,65,164,111"/>
+<area shape="rect" id="Node000003" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#a91ed36d4b7fbb90f1d98f0a116b6debc" title="Draw text at the given position." alt="" coords="266,75,434,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="217,114,252,110,247,113,219,119"/>
+<area shape="rect" id="Node000004" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#aa89fb8461f9b876452eee397232544bf" title="Draw text centered within a rectangle." alt="" coords="266,144,434,189"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="218,145,253,151,247,152,219,150"/>
+<area shape="rect" id="Node000005" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#a316c06990c4cb6f5a13fd7de95bca7a4" title="Draw a filled rectangle." alt="" coords="266,213,434,258"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="163,152,267,199,282,207,277,207,265,203,162,157"/>
+</map>

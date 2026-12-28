@@ -1,0 +1,20 @@
+<map id="Aestra::MuseRenderOffload::State::PendingInApp" name="Aestra::MuseRenderOffload::State::PendingInApp">
+<area shape="rect" id="Node000001" title=" " alt="" coords="830,66,1029,111"/>
+<area shape="rect" id="Node000002" href="$d7/d4f/structAestra_1_1MuseRenderOffload_1_1Request.html" title="One request for a snapshot helper." alt="" coords="553,145,753,189"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="748,137,851,111,845,112,750,142"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="234,15,320,42"/>
+<area shape="poly" id="edge9_Node000001_Node000003" title=" " alt="" coords="335,23,427,22,530,26,688,44,832,69,827,70,687,49,529,31,426,27,336,28"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="335,39,530,87,580,113,624,144,619,144,578,118,528,92,335,44"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="5,6,144,51"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="158,26,235,27,231,30,160,31"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="206,85,348,129"/>
+<area shape="poly" id="edge4_Node000002_Node000005" title=" " alt="" coords="363,114,530,138,556,144,550,145,529,143,363,119"/>
+<area shape="rect" id="Node000006" title=" " alt="" coords="193,153,360,181"/>
+<area shape="poly" id="edge5_Node000002_Node000006" title=" " alt="" coords="376,164,555,166,550,168,377,170"/>
+<area shape="rect" id="Node000007" title=" " alt="" coords="194,205,359,249"/>
+<area shape="poly" id="edge6_Node000002_Node000007" title=" " alt="" coords="374,216,529,195,568,189,562,191,530,200,375,221"/>
+<area shape="rect" id="Node000008" title=" " alt="" coords="240,273,314,301"/>
+<area shape="poly" id="edge7_Node000002_Node000008" title=" " alt="" coords="329,283,424,273,477,262,528,246,580,218,622,191,627,189,583,223,530,250,478,267,424,278,330,288"/>
+<area shape="rect" id="Node000009" title=" " alt="" coords="252,327,301,354"/>
+<area shape="poly" id="edge8_Node000002_Node000009" title=" " alt="" coords="317,342,363,343,417,340,474,329,528,308,564,283,595,250,620,217,638,191,642,188,624,220,599,254,568,287,531,313,476,334,418,345,363,348,317,347"/>
+</map>

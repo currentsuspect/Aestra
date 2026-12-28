@@ -1,0 +1,5 @@
+<map id="Aestra::denoiseUnavailableReason" name="Aestra::denoiseUnavailableReason">
+<area shape="rect" id="Node000001" title="Why Denoise is off on this machine, in one plain sentence; empty when it is available." alt="" coords="226,5,426,50"/>
+<area shape="rect" id="Node000002" href="$d6/d6f/classAestra_1_1DenoiseService.html#a16892a6fe5fcdc5b8a78e27ea20adda8" title="UI thread. Denoise clip at attenuationDb (0..100). done is called once when it ends either way." alt="" coords="5,5,178,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="207,28,178,30,178,25,213,27"/>
+</map>

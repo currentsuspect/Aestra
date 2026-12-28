@@ -1,0 +1,11 @@
+<map id="AestraContent::addSoundWhereYouAre" name="AestraContent::addSoundWhereYouAre">
+<area shape="rect" id="Node000001" title="the dock&#39;s Add and File &gt; Import: at the playhead, or a row in the Arsenal" alt="" coords="5,40,234,85"/>
+<area shape="rect" id="Node000002" href="$db/d60/classAestraContent.html#a538fac57bdf982341160f19157474d61" title="A new Arsenal sampler row playing filePath (the preview dock&#39;s Add to Arsenal)." alt="" coords="284,5,479,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="234,45,271,42,265,43,235,50"/>
+<area shape="rect" id="Node000004" href="$db/d60/classAestraContent.html#a628ba7ce29210444a59c970d269cd7c3" title="Load a sample into the currently selected track." alt="" coords="282,75,481,119"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="234,75,269,82,264,82,234,80"/>
+<area shape="rect" id="Node000003" href="$db/d60/classAestraContent.html#a1cf224c60de1b2f4504390cc2bbb0b9d" title="Decode and publish a sample to an Arsenal unit off the UI/drop path." alt="" coords="529,5,728,50"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="479,25,516,27,511,28,480,30"/>
+<area shape="rect" id="Node000005" href="$db/d60/classAestraContent.html#a148523f2593cf55bbf1087010ba6bcc1" title="Stop the active file&#45;browser preview." alt="" coords="534,75,724,119"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="481,94,520,97,515,97,482,100"/>
+</map>

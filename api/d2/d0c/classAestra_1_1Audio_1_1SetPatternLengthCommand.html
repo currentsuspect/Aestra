@@ -112,7 +112,7 @@ $(function(){initNavTree('d2/d0c/classAestra_1_1Audio_1_1SetPatternLengthCommand
 <table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pub-methods" class="groupheader"><a id="pub-methods" name="pub-methods"></a>
 Public Member Functions</h2></td></tr>
-<tr class="memitem:aa2f3290b5dde9ee1063818184b5a93ff" id="r_aa2f3290b5dde9ee1063818184b5a93ff"><td class="memItemLeft" align="right" valign="top">&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aa2f3290b5dde9ee1063818184b5a93ff">SetPatternLengthCommand</a> (<a class="el" href="../../d3/d1a/classAestra_1_1Audio_1_1PatternManager.html">PatternManager</a> &amp;patternManager, <a class="el" href="../../d0/dd3/structAestra_1_1Audio_1_1PatternID.html">PatternID</a> patternId, double beats)</td></tr>
+<tr class="memitem:a9e1fdcde9dcf9bb65976eaafa49912b0" id="r_a9e1fdcde9dcf9bb65976eaafa49912b0"><td class="memItemLeft" align="right" valign="top">&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a9e1fdcde9dcf9bb65976eaafa49912b0">SetPatternLengthCommand</a> (<a class="el" href="../../d3/d1a/classAestra_1_1Audio_1_1PatternManager.html">PatternManager</a> &amp;patternManager, <a class="el" href="../../d0/dd3/structAestra_1_1Audio_1_1PatternID.html">PatternID</a> patternId, double beats, bool markExplicit=false)</td></tr>
 <tr class="memitem:a580f0a2d7a89f55a62a84a8c16744a23" id="r_a580f0a2d7a89f55a62a84a8c16744a23"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a580f0a2d7a89f55a62a84a8c16744a23">execute</a> () override</td></tr>
 <tr class="memdesc:a580f0a2d7a89f55a62a84a8c16744a23"><td class="mdescLeft">&#160;</td><td class="mdescRight">Execute the command (first time).  <br /></td></tr>
 <tr class="memitem:a8946a0511511b32c1392107621deb4f0" id="r_a8946a0511511b32c1392107621deb4f0"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a8946a0511511b32c1392107621deb4f0">undo</a> () override</td></tr>
@@ -147,8 +147,8 @@ Public Member Functions</h2></td></tr>
 
 <p class="definition">Definition at line <a class="el" href="../../dd/d38/SetPatternLengthCommand_8h_source.html#l00018">18</a> of file <a class="el" href="../../dd/d38/SetPatternLengthCommand_8h_source.html">SetPatternLengthCommand.h</a>.</p>
 </div><a name="doc-constructors" id="doc-constructors"></a><h2 id="header-doc-constructors" class="groupheader">Constructor &amp; Destructor Documentation</h2>
-<a id="aa2f3290b5dde9ee1063818184b5a93ff" name="aa2f3290b5dde9ee1063818184b5a93ff"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#aa2f3290b5dde9ee1063818184b5a93ff">&#9670;&#160;</a></span>SetPatternLengthCommand()</h2>
+<a id="a9e1fdcde9dcf9bb65976eaafa49912b0" name="a9e1fdcde9dcf9bb65976eaafa49912b0"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a9e1fdcde9dcf9bb65976eaafa49912b0">&#9670;&#160;</a></span>SetPatternLengthCommand()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -169,7 +169,12 @@ Public Member Functions</h2></td></tr>
         <tr>
           <td class="paramkey"></td>
           <td></td>
-          <td class="paramtype">double</td>          <td class="paramname"><span class="paramname"><em>beats</em></span>&#160;)</td>
+          <td class="paramtype">double</td>          <td class="paramname"><span class="paramname"><em>beats</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">bool</td>          <td class="paramname"><span class="paramname"><em>markExplicit</em></span><span class="paramdefsep"> = </span><span class="paramdefval">false</span>&#160;)</td>
         </tr>
       </table>
   </td>
@@ -211,7 +216,7 @@ Public Member Functions</h2></td></tr>
 
 <p>Reimplemented from <a class="el" href="../../d1/d5e/classAestra_1_1Audio_1_1ICommand.html#a22e8a4fe943a30ec50ff3d83d3bff9ee">Aestra::Audio::ICommand</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../dd/d38/SetPatternLengthCommand_8h_source.html#l00047">47</a> of file <a class="el" href="../../dd/d38/SetPatternLengthCommand_8h_source.html">SetPatternLengthCommand.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/d38/SetPatternLengthCommand_8h_source.html#l00053">53</a> of file <a class="el" href="../../dd/d38/SetPatternLengthCommand_8h_source.html">SetPatternLengthCommand.h</a>.</p>
 
 </div>
 </div>
@@ -242,9 +247,9 @@ Public Member Functions</h2></td></tr>
 
 <p>Implements <a class="el" href="../../d1/d5e/classAestra_1_1Audio_1_1ICommand.html#a659dccd246e1e0dd194b9c65186bd79a">Aestra::Audio::ICommand</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../dd/d38/SetPatternLengthCommand_8h_source.html#l00023">23</a> of file <a class="el" href="../../dd/d38/SetPatternLengthCommand_8h_source.html">SetPatternLengthCommand.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/d38/SetPatternLengthCommand_8h_source.html#l00024">24</a> of file <a class="el" href="../../dd/d38/SetPatternLengthCommand_8h_source.html">SetPatternLengthCommand.h</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../dd/d38/SetPatternLengthCommand_8h_source.html#l00040">redo()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../dd/d38/SetPatternLengthCommand_8h_source.html#l00046">redo()</a>.</p>
 <div id="dynsection-2" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
 <div id="dynsection-2-summary" class="dynsummary" style="display:block;">
 </div>
@@ -281,7 +286,7 @@ Public Member Functions</h2></td></tr>
 
 <p>Implements <a class="el" href="../../d1/d5e/classAestra_1_1Audio_1_1ICommand.html#ae3e1f451745928e912757c133d949589">Aestra::Audio::ICommand</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../dd/d38/SetPatternLengthCommand_8h_source.html#l00045">45</a> of file <a class="el" href="../../dd/d38/SetPatternLengthCommand_8h_source.html">SetPatternLengthCommand.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/d38/SetPatternLengthCommand_8h_source.html#l00051">51</a> of file <a class="el" href="../../dd/d38/SetPatternLengthCommand_8h_source.html">SetPatternLengthCommand.h</a>.</p>
 
 </div>
 </div>
@@ -312,7 +317,7 @@ Public Member Functions</h2></td></tr>
 
 <p>Reimplemented from <a class="el" href="../../d1/d5e/classAestra_1_1Audio_1_1ICommand.html#a75361941c8c0630fb345a45d2e36eb1d">Aestra::Audio::ICommand</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../dd/d38/SetPatternLengthCommand_8h_source.html#l00046">46</a> of file <a class="el" href="../../dd/d38/SetPatternLengthCommand_8h_source.html">SetPatternLengthCommand.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/d38/SetPatternLengthCommand_8h_source.html#l00052">52</a> of file <a class="el" href="../../dd/d38/SetPatternLengthCommand_8h_source.html">SetPatternLengthCommand.h</a>.</p>
 
 </div>
 </div>
@@ -343,9 +348,9 @@ Public Member Functions</h2></td></tr>
 
 <p>Implements <a class="el" href="../../d1/d5e/classAestra_1_1Audio_1_1ICommand.html#a4fd53fa4b883ba1b1b6535d49fb9e381">Aestra::Audio::ICommand</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../dd/d38/SetPatternLengthCommand_8h_source.html#l00040">40</a> of file <a class="el" href="../../dd/d38/SetPatternLengthCommand_8h_source.html">SetPatternLengthCommand.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/d38/SetPatternLengthCommand_8h_source.html#l00046">46</a> of file <a class="el" href="../../dd/d38/SetPatternLengthCommand_8h_source.html">SetPatternLengthCommand.h</a>.</p>
 
-<p class="reference">References <a class="el" href="../../dd/d38/SetPatternLengthCommand_8h_source.html#l00023">execute()</a>.</p>
+<p class="reference">References <a class="el" href="../../dd/d38/SetPatternLengthCommand_8h_source.html#l00024">execute()</a>.</p>
 <div id="dynsection-3" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-3-summary" class="dynsummary" style="display:block;">
 </div>
@@ -382,7 +387,7 @@ Public Member Functions</h2></td></tr>
 
 <p>Implements <a class="el" href="../../d1/d5e/classAestra_1_1Audio_1_1ICommand.html#a7328063595af865922e82ba6feaaf5c3">Aestra::Audio::ICommand</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../dd/d38/SetPatternLengthCommand_8h_source.html#l00032">32</a> of file <a class="el" href="../../dd/d38/SetPatternLengthCommand_8h_source.html">SetPatternLengthCommand.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/d38/SetPatternLengthCommand_8h_source.html#l00037">37</a> of file <a class="el" href="../../dd/d38/SetPatternLengthCommand_8h_source.html">SetPatternLengthCommand.h</a>.</p>
 
 </div>
 </div>

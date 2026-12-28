@@ -116,12 +116,47 @@ Public Member Functions</h2></td></tr>
 <tr class="memdesc:a7a1e8b8b5d72345ca9d76f7ed34ea720"><td class="mdescLeft">&#160;</td><td class="mdescRight">Called when drop occurs.  <br /></td></tr>
 <tr class="memitem:a96f1742ef992a1c5c8d2514c4dd26657" id="r_a96f1742ef992a1c5c8d2514c4dd26657"><td class="memItemLeft" align="right" valign="top">virtual <a class="el" href="../../dc/dd9/structNUIRect.html">NUIRect</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a96f1742ef992a1c5c8d2514c4dd26657">getDropBounds</a> () const =0</td></tr>
 <tr class="memdesc:a96f1742ef992a1c5c8d2514c4dd26657"><td class="mdescLeft">&#160;</td><td class="mdescRight">Get the component's bounds for hit testing.  <br /></td></tr>
+<tr class="memitem:af24f34715a985c9741f898a2c34ee137" id="r_af24f34715a985c9741f898a2c34ee137"><td class="memItemLeft" align="right" valign="top">virtual std::optional&lt; <a class="el" href="../../da/d8b/structAestraUI_1_1DropResult.html">DropResult</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#af24f34715a985c9741f898a2c34ee137">onDropAnother</a> (const <a class="el" href="../../d5/de7/structAestraUI_1_1DragData.html">DragData</a> &amp;, const <a class="el" href="../../d5/d6f/structNUIPoint.html">NUIPoint</a> &amp;, int)</td></tr>
+<tr class="memdesc:af24f34715a985c9741f898a2c34ee137"><td class="mdescLeft">&#160;</td><td class="mdescRight">The next file of a drop of several, whose first landed at <code class="param">position</code> (<code class="param">index</code> counts from 1).  <br /></td></tr>
+<tr class="memitem:ada7a3a6b3a113fc31496d569456e4e10" id="r_ada7a3a6b3a113fc31496d569456e4e10"><td class="memItemLeft" align="right" valign="top">virtual bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ada7a3a6b3a113fc31496d569456e4e10">drawsLandingPreview</a> () const</td></tr>
+<tr class="memdesc:ada7a3a6b3a113fc31496d569456e4e10"><td class="mdescLeft">&#160;</td><td class="mdescRight">True when the target draws the thing itself where it will land (the timeline's clip), so the pointer need not carry it as well.  <br /></td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>Interface for components that can receive drops. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/dd6/NUIDragDrop_8h_source.html#l00072">72</a> of file <a class="el" href="../../d0/dd6/NUIDragDrop_8h_source.html">NUIDragDrop.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/dd6/NUIDragDrop_8h_source.html#l00076">76</a> of file <a class="el" href="../../d0/dd6/NUIDragDrop_8h_source.html">NUIDragDrop.h</a>.</p>
 </div><a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">Member Function Documentation</h2>
+<a id="ada7a3a6b3a113fc31496d569456e4e10" name="ada7a3a6b3a113fc31496d569456e4e10"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ada7a3a6b3a113fc31496d569456e4e10">&#9670;&#160;</a></span>drawsLandingPreview()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">virtual bool AestraUI::IDropTarget::drawsLandingPreview </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel virtual">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>True when the target draws the thing itself where it will land (the timeline's clip), so the pointer need not carry it as well. </p>
+
+<p>Reimplemented in <a class="el" href="../../d1/d11/classAestra_1_1Audio_1_1TrackManagerUI.html#a2b498213bbf709c1d0ea51de978e40ba">Aestra::Audio::TrackManagerUI</a>.</p>
+
+<p class="definition">Definition at line <a class="el" href="../../d0/dd6/NUIDragDrop_8h_source.html#l00114">114</a> of file <a class="el" href="../../d0/dd6/NUIDragDrop_8h_source.html">NUIDragDrop.h</a>.</p>
+
+</div>
+</div>
 <a id="a96f1742ef992a1c5c8d2514c4dd26657" name="a96f1742ef992a1c5c8d2514c4dd26657"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a96f1742ef992a1c5c8d2514c4dd26657">&#9670;&#160;</a></span>getDropBounds()</h2>
 
@@ -279,6 +314,55 @@ Public Member Functions</h2></td></tr>
 <dl class="section return"><dt>Returns</dt><dd>Result of the drop operation </dd></dl>
 
 <p>Implemented in <a class="el" href="../../d8/dc3/classAestra_1_1Audio_1_1ArsenalPanel.html#a96d188406be91124f4c413783ae273d7">Aestra::Audio::ArsenalPanel</a>, <a class="el" href="../../d6/de5/classAestra_1_1Audio_1_1PatternBrowserPanel.html#a04317031cd8c197c7a3919f87336df5d">Aestra::Audio::PatternBrowserPanel</a>, <a class="el" href="../../d2/db1/classAestra_1_1AuditionQueuePage.html#ab0458b6e6c5e127c8bc4204fdfd535dc">Aestra::AuditionQueuePage</a>, <a class="el" href="../../d3/d1a/classAestraUI_1_1UIMixerPanel.html#ab344f8f36dd9531a345623027ca5428c">AestraUI::UIMixerPanel</a>, and <a class="el" href="../../da/d6f/classAestraUI_1_1UnitRow.html#ab2a22e6d50638047c26ab0353bb49107">AestraUI::UnitRow</a>.</p>
+
+</div>
+</div>
+<a id="af24f34715a985c9741f898a2c34ee137" name="af24f34715a985c9741f898a2c34ee137"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#af24f34715a985c9741f898a2c34ee137">&#9670;&#160;</a></span>onDropAnother()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">virtual std::optional&lt; <a class="el" href="../../da/d8b/structAestraUI_1_1DropResult.html">DropResult</a> &gt; AestraUI::IDropTarget::onDropAnother </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="../../d5/de7/structAestraUI_1_1DragData.html">DragData</a> &amp;</td>          <td class="paramname"><span class="paramname"><em></em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const <a class="el" href="../../d5/d6f/structNUIPoint.html">NUIPoint</a> &amp;</td>          <td class="paramname"><span class="paramname"><em></em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">int</td>          <td class="paramname"><span class="paramname"><em></em></span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel virtual">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>The next file of a drop of several, whose first landed at <code class="param">position</code> (<code class="param">index</code> counts from 1). </p>
+<p>A target that has a place of its own for each says how it went; one that holds a single thing leaves it to the target around it. </p>
+
+<p>Reimplemented in <a class="el" href="../../d8/dc3/classAestra_1_1Audio_1_1ArsenalPanel.html#a2421c7e70a2d3ede09edd9a5086e10f1">Aestra::Audio::ArsenalPanel</a>, and <a class="el" href="../../d2/db1/classAestra_1_1AuditionQueuePage.html#ad8d1a63dbe3ac059d18d79898498313d">Aestra::AuditionQueuePage</a>.</p>
+
+<p class="definition">Definition at line <a class="el" href="../../d0/dd6/NUIDragDrop_8h_source.html#l00110">110</a> of file <a class="el" href="../../d0/dd6/NUIDragDrop_8h_source.html">NUIDragDrop.h</a>.</p>
+
+<p class="reference">Referenced by <a class="el" href="../../dc/d5c/NUIDragDrop_8cpp_source.html#l00144">AestraUI::NUIDragDropManager::dropFiles()</a>.</p>
+<div id="dynsection-1" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-1-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-1-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d3/d88/classAestraUI_1_1IDropTarget_af24f34715a985c9741f898a2c34ee137_icgraph.svg" width="448" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
 
 </div>
 </div>

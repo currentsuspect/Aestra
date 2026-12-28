@@ -116,153 +116,240 @@ $(function(){initNavTree('d7/d87/AestraDriftEditor_8cpp_source.html','../../',''
 <div class="line"><a id="l00022" name="l00022"></a><span class="lineno">   22</span> </div>
 <div class="line"><a id="l00023" name="l00023"></a><span class="lineno">   23</span>std::string signedInt(<span class="keywordtype">int</span> v) { <span class="keywordflow">return</span> (v &gt; 0 ? <span class="stringliteral">&quot;+&quot;</span> : <span class="stringliteral">&quot;&quot;</span>) + std::to_string(v); }</div>
 <div class="line"><a id="l00024" name="l00024"></a><span class="lineno">   24</span> </div>
-<div class="line"><a id="l00025" name="l00025"></a><span class="lineno">   25</span>} <span class="comment">// namespace</span></div>
-<div class="line"><a id="l00026" name="l00026"></a><span class="lineno">   26</span> </div>
-<div class="line"><a id="l00027" name="l00027"></a><span class="lineno">   27</span>AestraDriftEditor::AestraDriftEditor(std::shared_ptr&lt;Aestra::Audio::IPluginInstance&gt; instance)</div>
-<div class="line"><a id="l00028" name="l00028"></a><span class="lineno">   28</span>    : m_instance(std::<a class="code hl_function" href="../../d3/dbe/AutomationRegions_8h.html#a9bcad823a9a2f86cdda5fdc0be15250a">move</a>(instance)) {</div>
-<div class="line"><a id="l00029" name="l00029"></a><span class="lineno">   29</span>    setId(<span class="stringliteral">&quot;AestraDriftEditor&quot;</span>);</div>
-<div class="line"><a id="l00030" name="l00030"></a><span class="lineno">   30</span>    setPanelTitle(<span class="stringliteral">&quot;Drift&quot;</span>);</div>
-<div class="line"><a id="l00031" name="l00031"></a><span class="lineno">   31</span>    setTwoRowHeader(<span class="keyword">true</span>);</div>
-<div class="line"><a id="l00032" name="l00032"></a><span class="lineno">   32</span>    setSize(kWinW, kWinH);</div>
-<div class="line"><a id="l00033" name="l00033"></a><span class="lineno">   33</span>    setEnforceParentBounds(<span class="keyword">true</span>);</div>
-<div class="line"><a id="l00034" name="l00034"></a><span class="lineno">   34</span>    <span class="keywordflow">for</span> (<span class="keywordtype">int</span> q : kIntervals) m_intervals.labels.push_back(signedInt(q));</div>
-<div class="line"><a id="l00035" name="l00035"></a><span class="lineno">   35</span>    m_mix.param = Drift::kMix;</div>
-<div class="line"><a id="l00036" name="l00036"></a><span class="lineno">   36</span>    m_mix.label = <span class="stringliteral">&quot;Mix&quot;</span>;</div>
-<div class="line"><a id="l00037" name="l00037"></a><span class="lineno">   37</span>    m_mix.labelWidth = 40.0f;</div>
-<div class="line"><a id="l00038" name="l00038"></a><span class="lineno">   38</span>    layoutControls();</div>
-<div class="line"><a id="l00039" name="l00039"></a><span class="lineno">   39</span>}</div>
-<div class="line"><a id="l00040" name="l00040"></a><span class="lineno">   40</span> </div>
-<div class="line"><a id="l00041" name="l00041"></a><span class="lineno">   41</span><span class="keywordtype">void</span> AestraDriftEditor::setPlatformBridge(NUIPlatformBridge* bridge) {</div>
-<div class="line"><a id="l00042" name="l00042"></a><span class="lineno">   42</span>    AestraPanelWindow::setPlatformBridge(bridge);</div>
+<div class="line"><a id="l00025" name="l00025"></a><span class="lineno">   25</span><span class="keyword">constexpr</span> <span class="keywordtype">double</span> kMomentSeconds = 1.0 / 30.0;</div>
+<div class="line"><a id="l00026" name="l00026"></a><span class="lineno">   26</span><span class="keyword">constexpr</span> <span class="keywordtype">size_t</span> kMoments = 112; <span class="comment">// 3.7 s</span></div>
+<div class="line"><a id="l00027" name="l00027"></a><span class="lineno">   27</span><span class="keyword">constexpr</span> <span class="keywordtype">float</span> kNotesShown = 38.0f;</div>
+<div class="line"><a id="l00028" name="l00028"></a><span class="lineno">   28</span><span class="keyword">constexpr</span> <span class="keywordtype">float</span> kMotionDrawn = 8.0f; <span class="comment">// Motion is at most 25 cents: too small to see at its own size</span></div>
+<div class="line"><a id="l00029" name="l00029"></a><span class="lineno">   29</span>} <span class="comment">// namespace</span></div>
+<div class="line"><a id="l00030" name="l00030"></a><span class="lineno">   30</span> </div>
+<div class="line"><a id="l00031" name="l00031"></a><span class="lineno">   31</span>AestraDriftEditor::AestraDriftEditor(std::shared_ptr&lt;Aestra::Audio::IPluginInstance&gt; instance)</div>
+<div class="line"><a id="l00032" name="l00032"></a><span class="lineno">   32</span>    : m_instance(std::<a class="code hl_function" href="../../d3/dbe/AutomationRegions_8h.html#a9bcad823a9a2f86cdda5fdc0be15250a">move</a>(instance)), m_watch(m_instance), m_moments(kMoments) {</div>
+<div class="line"><a id="l00033" name="l00033"></a><span class="lineno">   33</span>    setId(<span class="stringliteral">&quot;AestraDriftEditor&quot;</span>);</div>
+<div class="line"><a id="l00034" name="l00034"></a><span class="lineno">   34</span>    setPanelTitle(<span class="stringliteral">&quot;Drift&quot;</span>);</div>
+<div class="line"><a id="l00035" name="l00035"></a><span class="lineno">   35</span>    setTwoRowHeader(<span class="keyword">true</span>);</div>
+<div class="line"><a id="l00036" name="l00036"></a><span class="lineno">   36</span>    setSize(kWinW, kWinH);</div>
+<div class="line"><a id="l00037" name="l00037"></a><span class="lineno">   37</span>    setEnforceParentBounds(<span class="keyword">true</span>);</div>
+<div class="line"><a id="l00038" name="l00038"></a><span class="lineno">   38</span>    <span class="keywordflow">for</span> (<span class="keywordtype">int</span> q : kIntervals) m_intervals.labels.push_back(signedInt(q));</div>
+<div class="line"><a id="l00039" name="l00039"></a><span class="lineno">   39</span>    m_mix.param = Drift::kMix;</div>
+<div class="line"><a id="l00040" name="l00040"></a><span class="lineno">   40</span>    m_mix.label = <span class="stringliteral">&quot;Mix&quot;</span>;</div>
+<div class="line"><a id="l00041" name="l00041"></a><span class="lineno">   41</span>    m_mix.labelWidth = 40.0f;</div>
+<div class="line"><a id="l00042" name="l00042"></a><span class="lineno">   42</span>    layoutControls();</div>
 <div class="line"><a id="l00043" name="l00043"></a><span class="lineno">   43</span>}</div>
 <div class="line"><a id="l00044" name="l00044"></a><span class="lineno">   44</span> </div>
-<div class="line"><a id="l00045" name="l00045"></a><span class="lineno">   45</span><span class="keywordtype">void</span> AestraDriftEditor::layoutControls() {</div>
-<div class="line"><a id="l00046" name="l00046"></a><span class="lineno">   46</span>    <span class="keyword">const</span> <span class="keyword">auto</span> b = getBounds();</div>
-<div class="line"><a id="l00047" name="l00047"></a><span class="lineno">   47</span>    <span class="keyword">const</span> <span class="keywordtype">float</span> ox = b.x, oy = b.y + headerHeight();</div>
-<div class="line"><a id="l00048" name="l00048"></a><span class="lineno">   48</span>    m_well = <a class="code hl_struct" href="../../dc/dd9/structNUIRect.html">NUIRect</a>(ox + 12.0f, oy + 12.0f, kWinW - 24.0f, 108.0f);</div>
-<div class="line"><a id="l00049" name="l00049"></a><span class="lineno">   49</span>    m_intervals.rect = <a class="code hl_struct" href="../../dc/dd9/structNUIRect.html">NUIRect</a>(ox + 12.0f, oy + 128.0f, kWinW - 24.0f, 24.0f);</div>
-<div class="line"><a id="l00050" name="l00050"></a><span class="lineno">   50</span>    m_mix.rect = <a class="code hl_struct" href="../../dc/dd9/structNUIRect.html">NUIRect</a>(ox + 12.0f, oy + 274.0f, kWinW - 24.0f, 24.0f);</div>
-<div class="line"><a id="l00051" name="l00051"></a><span class="lineno">   51</span> </div>
-<div class="line"><a id="l00052" name="l00052"></a><span class="lineno">   52</span>    <span class="keyword">using </span>K = EditorKit::EmberKnobBoard;</div>
-<div class="line"><a id="l00053" name="l00053"></a><span class="lineno">   53</span>    <span class="keyword">constexpr</span> <span class="keyword">auto</span> kMedium = EditorKit::KnobSize::Medium;</div>
-<div class="line"><a id="l00054" name="l00054"></a><span class="lineno">   54</span>    m_board.clear();</div>
-<div class="line"><a id="l00055" name="l00055"></a><span class="lineno">   55</span>    m_board.layoutRow({ox + 12.0f, oy + 164.0f}, kWinW - 24.0f,</div>
-<div class="line"><a id="l00056" name="l00056"></a><span class="lineno">   56</span>                      {K::Group{<span class="stringliteral">&quot;Pitch&quot;</span>, {{Drift::kPitch, <span class="stringliteral">&quot;Pitch&quot;</span>, kMedium, <span class="keyword">true</span>}, {Drift::kFine, <span class="stringliteral">&quot;Fine&quot;</span>, kMedium, <span class="keyword">true</span>}}},</div>
-<div class="line"><a id="l00057" name="l00057"></a><span class="lineno">   57</span>                       K::Group{<span class="stringliteral">&quot;Grain&quot;</span>, {{Drift::kGrain, <span class="stringliteral">&quot;Grain&quot;</span>}, {Drift::kTexture, <span class="stringliteral">&quot;Texture&quot;</span>}, {Drift::kSpread, <span class="stringliteral">&quot;Spread&quot;</span>}}},</div>
-<div class="line"><a id="l00058" name="l00058"></a><span class="lineno">   58</span>                       K::Group{<span class="stringliteral">&quot;Motion&quot;</span>, {{Drift::kMotion, <span class="stringliteral">&quot;Motion&quot;</span>}, {Drift::kMotionRate, <span class="stringliteral">&quot;Motion Rate&quot;</span>}}},</div>
-<div class="line"><a id="l00059" name="l00059"></a><span class="lineno">   59</span>                       K::Group{<span class="stringliteral">&quot;Output&quot;</span>, {{Drift::kOutput, <span class="stringliteral">&quot;Output&quot;</span>, kMedium, <span class="keyword">true</span>}}}});</div>
-<div class="line"><a id="l00060" name="l00060"></a><span class="lineno">   60</span>}</div>
-<div class="line"><a id="l00061" name="l00061"></a><span class="lineno">   61</span> </div>
-<div class="line"><a id="l00062" name="l00062"></a><span class="lineno">   62</span><span class="keywordtype">void</span> AestraDriftEditor::drawRuler(<a class="code hl_class" href="../../db/d50/classNUIRenderer.html">NUIRenderer</a>&amp; renderer, <span class="keywordtype">bool</span> bypassed) {</div>
-<div class="line"><a id="l00063" name="l00063"></a><span class="lineno">   63</span>    <span class="keyword">const</span> <span class="keyword">auto</span> c = EditorKit::emberColors();</div>
-<div class="line"><a id="l00064" name="l00064"></a><span class="lineno">   64</span>    <span class="keyword">const</span> <a class="code hl_struct" href="../../dc/dd9/structNUIRect.html">NUIRect</a>&amp; w = m_well;</div>
-<div class="line"><a id="l00065" name="l00065"></a><span class="lineno">   65</span>    EditorKit::drawWell(renderer, w);</div>
-<div class="line"><a id="l00066" name="l00066"></a><span class="lineno">   66</span> </div>
-<div class="line"><a id="l00067" name="l00067"></a><span class="lineno">   67</span>    <span class="keyword">const</span> <span class="keywordtype">float</span> pitchSt = -12.0f + m_instance-&gt;getParameter(Drift::kPitch) * 24.0f;</div>
-<div class="line"><a id="l00068" name="l00068"></a><span class="lineno">   68</span>    <span class="keyword">const</span> <span class="keywordtype">float</span> fineCt = m_instance-&gt;getParameter(Drift::kFine) * 200.0f - 100.0f;</div>
-<div class="line"><a id="l00069" name="l00069"></a><span class="lineno">   69</span>    <span class="keyword">const</span> <span class="keywordtype">float</span> motionV = m_instance-&gt;getParameter(Drift::kMotion);</div>
-<div class="line"><a id="l00070" name="l00070"></a><span class="lineno">   70</span>    <span class="keyword">const</span> <span class="keywordtype">float</span> motionCt = motionV * motionV * 25.0f;</div>
-<div class="line"><a id="l00071" name="l00071"></a><span class="lineno">   71</span>    <span class="keyword">const</span> <span class="keywordtype">float</span> st = pitchSt + fineCt / 100.0f, mot = motionCt / 100.0f;</div>
-<div class="line"><a id="l00072" name="l00072"></a><span class="lineno">   72</span> </div>
-<div class="line"><a id="l00073" name="l00073"></a><span class="lineno">   73</span>    <span class="keyword">auto</span> sx = [&amp;](<span class="keywordtype">float</span> q) { <span class="keywordflow">return</span> w.x + 24.0f + (q + 12.0f) / 24.0f * (w.width - 48.0f); };</div>
-<div class="line"><a id="l00074" name="l00074"></a><span class="lineno">   74</span>    <span class="keyword">const</span> <span class="keywordtype">float</span> ry = w.y + 64.0f;</div>
-<div class="line"><a id="l00075" name="l00075"></a><span class="lineno">   75</span>    <span class="keywordflow">for</span> (<span class="keywordtype">int</span> q = -12; q &lt;= 12; ++q) {</div>
-<div class="line"><a id="l00076" name="l00076"></a><span class="lineno">   76</span>        <span class="keyword">const</span> <span class="keywordtype">bool</span> major = q == -12 || q == -7 || q == -5 || q == 0 || q == 5 || q == 7 || q == 12;</div>
-<div class="line"><a id="l00077" name="l00077"></a><span class="lineno">   77</span>        <span class="keyword">const</span> <span class="keywordtype">float</span> gx = std::round(sx(<span class="keyword">static_cast&lt;</span><span class="keywordtype">float</span><span class="keyword">&gt;</span>(q)));</div>
-<div class="line"><a id="l00078" name="l00078"></a><span class="lineno">   78</span>        renderer.<a class="code hl_function" href="../../db/d50/classNUIRenderer.html#a316c06990c4cb6f5a13fd7de95bca7a4">fillRect</a>(<a class="code hl_struct" href="../../dc/dd9/structNUIRect.html">NUIRect</a>(gx, ry - (major ? 16.0f : 8.0f), 1.0f, major ? 16.0f : 8.0f), major ? c.edge : c.border);</div>
-<div class="line"><a id="l00079" name="l00079"></a><span class="lineno">   79</span>        <span class="keywordflow">if</span> (major) {</div>
-<div class="line"><a id="l00080" name="l00080"></a><span class="lineno">   80</span>            <span class="keyword">const</span> std::string t = signedInt(q);</div>
-<div class="line"><a id="l00081" name="l00081"></a><span class="lineno">   81</span>            <span class="keyword">const</span> <span class="keywordtype">float</span> tw = renderer.<a class="code hl_function" href="../../db/d50/classNUIRenderer.html#abe394d6a3fb11601766324bcd8793ac3">measureText</a>(t, 9.0f).width;</div>
-<div class="line"><a id="l00082" name="l00082"></a><span class="lineno">   82</span>            EditorKit::drawTextLeft(renderer, t, gx - tw * 0.5f, ry + 12.0f, 9.0f, c.inkMuted);</div>
-<div class="line"><a id="l00083" name="l00083"></a><span class="lineno">   83</span>        }</div>
-<div class="line"><a id="l00084" name="l00084"></a><span class="lineno">   84</span>    }</div>
-<div class="line"><a id="l00085" name="l00085"></a><span class="lineno">   85</span>    renderer.<a class="code hl_function" href="../../db/d50/classNUIRenderer.html#a316c06990c4cb6f5a13fd7de95bca7a4">fillRect</a>(<a class="code hl_struct" href="../../dc/dd9/structNUIRect.html">NUIRect</a>(sx(-12.0f), ry, sx(12.0f) - sx(-12.0f), 1.0f), c.edge);</div>
-<div class="line"><a id="l00086" name="l00086"></a><span class="lineno">   86</span>    <span class="keywordflow">if</span> (mot &gt; 0.0f)</div>
-<div class="line"><a id="l00087" name="l00087"></a><span class="lineno">   87</span>        renderer.<a class="code hl_function" href="../../db/d50/classNUIRenderer.html#a316c06990c4cb6f5a13fd7de95bca7a4">fillRect</a>(<a class="code hl_struct" href="../../dc/dd9/structNUIRect.html">NUIRect</a>(sx(st - mot), ry - 26.0f, sx(st + mot) - sx(st - mot), 26.0f), c.selected);</div>
-<div class="line"><a id="l00088" name="l00088"></a><span class="lineno">   88</span>    <span class="keyword">const</span> <span class="keywordtype">float</span> mx = std::round(sx(std::clamp(st, -12.0f, 12.0f)));</div>
-<div class="line"><a id="l00089" name="l00089"></a><span class="lineno">   89</span>    <span class="keyword">const</span> <a class="code hl_struct" href="../../d8/d56/structNUIColor.html">NUIColor</a> marker = bypassed ? c.inkOff : c.secondary;</div>
-<div class="line"><a id="l00090" name="l00090"></a><span class="lineno">   90</span>    renderer.<a class="code hl_function" href="../../db/d50/classNUIRenderer.html#a316c06990c4cb6f5a13fd7de95bca7a4">fillRect</a>(<a class="code hl_struct" href="../../dc/dd9/structNUIRect.html">NUIRect</a>(mx - 1.0f, ry - 30.0f, 3.0f, 30.0f), marker);</div>
-<div class="line"><a id="l00091" name="l00091"></a><span class="lineno">   91</span>    renderer.<a class="code hl_function" href="../../db/d50/classNUIRenderer.html#a316c06990c4cb6f5a13fd7de95bca7a4">fillRect</a>(<a class="code hl_struct" href="../../dc/dd9/structNUIRect.html">NUIRect</a>(mx - 5.0f, ry - 34.0f, 11.0f, 5.0f), marker);</div>
-<div class="line"><a id="l00092" name="l00092"></a><span class="lineno">   92</span> </div>
-<div class="line"><a id="l00093" name="l00093"></a><span class="lineno">   93</span>    <span class="keyword">const</span> std::string pitchText = m_instance-&gt;getParameterDisplay(Drift::kPitch);</div>
-<div class="line"><a id="l00094" name="l00094"></a><span class="lineno">   94</span>    EditorKit::drawTextLeft(renderer, pitchText, w.x + 12.0f, w.y + 16.0f, 16.0f, c.ink);</div>
-<div class="line"><a id="l00095" name="l00095"></a><span class="lineno">   95</span>    std::string detail = m_instance-&gt;getParameterDisplay(Drift::kFine);</div>
-<div class="line"><a id="l00096" name="l00096"></a><span class="lineno">   96</span>    <span class="keywordflow">if</span> (mot &gt; 0.0f) {</div>
-<div class="line"><a id="l00097" name="l00097"></a><span class="lineno">   97</span>        <span class="keywordtype">char</span> buf[32];</div>
-<div class="line"><a id="l00098" name="l00098"></a><span class="lineno">   98</span>        std::snprintf(buf, <span class="keyword">sizeof</span>(buf), <span class="stringliteral">&quot; - motion +/-%d ct&quot;</span>, <span class="keyword">static_cast&lt;</span><span class="keywordtype">int</span><span class="keyword">&gt;</span>(std::lround(mot * 100.0f)));</div>
-<div class="line"><a id="l00099" name="l00099"></a><span class="lineno">   99</span>        detail += buf;</div>
-<div class="line"><a id="l00100" name="l00100"></a><span class="lineno">  100</span>    }</div>
-<div class="line"><a id="l00101" name="l00101"></a><span class="lineno">  101</span>    EditorKit::drawTextLeft(renderer, detail, w.x + 12.0f + renderer.<a class="code hl_function" href="../../db/d50/classNUIRenderer.html#abe394d6a3fb11601766324bcd8793ac3">measureText</a>(pitchText, 16.0f).width + 10.0f,</div>
-<div class="line"><a id="l00102" name="l00102"></a><span class="lineno">  102</span>                            w.y + 17.0f, 11.0f, c.inkMuted);</div>
-<div class="line"><a id="l00103" name="l00103"></a><span class="lineno">  103</span> </div>
-<div class="line"><a id="l00104" name="l00104"></a><span class="lineno">  104</span>    <span class="comment">// Clean until Texture, Motion or Spread colours the sound.</span></div>
-<div class="line"><a id="l00105" name="l00105"></a><span class="lineno">  105</span>    <span class="keyword">const</span> <span class="keywordtype">bool</span> clean = m_instance-&gt;getParameter(Drift::kTexture) &lt; 0.001f &amp;&amp; motionV &lt; 0.001f &amp;&amp;</div>
-<div class="line"><a id="l00106" name="l00106"></a><span class="lineno">  106</span>                       m_instance-&gt;getParameter(Drift::kSpread) &lt; 0.001f;</div>
-<div class="line"><a id="l00107" name="l00107"></a><span class="lineno">  107</span>    <span class="keyword">const</span> std::string chip = clean ? <span class="stringliteral">&quot;CLEAN&quot;</span> : <span class="stringliteral">&quot;COLOUR&quot;</span>;</div>
-<div class="line"><a id="l00108" name="l00108"></a><span class="lineno">  108</span>    <span class="keyword">const</span> <span class="keywordtype">float</span> cw = renderer.<a class="code hl_function" href="../../db/d50/classNUIRenderer.html#abe394d6a3fb11601766324bcd8793ac3">measureText</a>(chip, 10.0f).width + 28.0f;</div>
-<div class="line"><a id="l00109" name="l00109"></a><span class="lineno">  109</span>    <span class="keyword">const</span> <a class="code hl_struct" href="../../dc/dd9/structNUIRect.html">NUIRect</a> chipRect(w.right() - 12.0f - cw, w.y + 8.0f, cw, 18.0f);</div>
-<div class="line"><a id="l00110" name="l00110"></a><span class="lineno">  110</span>    renderer.<a class="code hl_function" href="../../db/d50/classNUIRenderer.html#a316c06990c4cb6f5a13fd7de95bca7a4">fillRect</a>(chipRect, c.raised);</div>
-<div class="line"><a id="l00111" name="l00111"></a><span class="lineno">  111</span>    EditorKit::drawCaps(renderer, chip, chipRect.x + 10.0f, chipRect.y + 9.0f, 10.0f, clean ? c.meter : c.warn);</div>
-<div class="line"><a id="l00112" name="l00112"></a><span class="lineno">  112</span>}</div>
-<div class="line"><a id="l00113" name="l00113"></a><span class="lineno">  113</span> </div>
-<div class="line"><a id="l00114" name="l00114"></a><span class="lineno">  114</span><span class="keywordtype">void</span> AestraDriftEditor::drawContent(<a class="code hl_class" href="../../db/d50/classNUIRenderer.html">NUIRenderer</a>&amp; renderer, <span class="keyword">const</span> <a class="code hl_struct" href="../../dc/dd9/structNUIRect.html">NUIRect</a>&amp; contentRect) {</div>
-<div class="line"><a id="l00115" name="l00115"></a><span class="lineno">  115</span>    (void)contentRect;</div>
-<div class="line"><a id="l00116" name="l00116"></a><span class="lineno">  116</span>    <span class="keywordflow">if</span> (!m_instance) <span class="keywordflow">return</span>;</div>
-<div class="line"><a id="l00117" name="l00117"></a><span class="lineno">  117</span>    layoutControls();</div>
-<div class="line"><a id="l00118" name="l00118"></a><span class="lineno">  118</span>    <span class="keyword">const</span> <span class="keywordtype">bool</span> bypassed = EditorKit::isBypassed(*m_instance, Drift::kBypass);</div>
-<div class="line"><a id="l00119" name="l00119"></a><span class="lineno">  119</span>    drawRuler(renderer, bypassed);</div>
-<div class="line"><a id="l00120" name="l00120"></a><span class="lineno">  120</span> </div>
-<div class="line"><a id="l00121" name="l00121"></a><span class="lineno">  121</span>    <span class="comment">// The interval row shows the interval Pitch is on, if it is on one.</span></div>
-<div class="line"><a id="l00122" name="l00122"></a><span class="lineno">  122</span>    <span class="keyword">const</span> <span class="keywordtype">float</span> pitchSt = -12.0f + m_instance-&gt;getParameter(Drift::kPitch) * 24.0f;</div>
-<div class="line"><a id="l00123" name="l00123"></a><span class="lineno">  123</span>    <span class="keywordtype">int</span> cur = -1;</div>
-<div class="line"><a id="l00124" name="l00124"></a><span class="lineno">  124</span>    <span class="keywordflow">for</span> (<span class="keywordtype">size_t</span> i = 0; i &lt; kIntervals.size(); ++i)</div>
-<div class="line"><a id="l00125" name="l00125"></a><span class="lineno">  125</span>        <span class="keywordflow">if</span> (std::fabs(pitchSt - <span class="keyword">static_cast&lt;</span><span class="keywordtype">float</span><span class="keyword">&gt;</span>(kIntervals[i])) &lt; 0.25f) cur = <span class="keyword">static_cast&lt;</span><span class="keywordtype">int</span><span class="keyword">&gt;</span>(i);</div>
-<div class="line"><a id="l00126" name="l00126"></a><span class="lineno">  126</span>    EditorKit::drawSegmented(renderer, m_intervals.rect, m_intervals.labels.data(), <span class="keyword">static_cast&lt;</span><span class="keywordtype">int</span><span class="keyword">&gt;</span>(m_intervals.labels.size()),</div>
-<div class="line"><a id="l00127" name="l00127"></a><span class="lineno">  127</span>                             cur, hoverPoint() ? m_intervals.hit(*hoverPoint()) : -1, bypassed);</div>
-<div class="line"><a id="l00128" name="l00128"></a><span class="lineno">  128</span>    m_board.draw(renderer, *m_instance, hoverPoint(), knobDragParam(), bypassed);</div>
-<div class="line"><a id="l00129" name="l00129"></a><span class="lineno">  129</span>    m_mix.draw(renderer, *m_instance, hoverPoint(), bypassed);</div>
-<div class="line"><a id="l00130" name="l00130"></a><span class="lineno">  130</span>}</div>
-<div class="line"><a id="l00131" name="l00131"></a><span class="lineno">  131</span> </div>
-<div class="line"><a id="l00132" name="l00132"></a><span class="lineno">  132</span><span class="keywordtype">bool</span> AestraDriftEditor::onMouseEvent(<span class="keyword">const</span> NUIMouseEvent&amp; event) {</div>
-<div class="line"><a id="l00133" name="l00133"></a><span class="lineno">  133</span>    <span class="keywordflow">if</span> (!isVisible()) <span class="keywordflow">return</span> <span class="keyword">false</span>;</div>
-<div class="line"><a id="l00134" name="l00134"></a><span class="lineno">  134</span>    <span class="keywordflow">if</span> (AestraPanelWindow::onMouseEvent(event)) <span class="keywordflow">return</span> <span class="keyword">true</span>;</div>
-<div class="line"><a id="l00135" name="l00135"></a><span class="lineno">  135</span>    <span class="keywordflow">if</span> (!m_instance) <span class="keywordflow">return</span> <span class="keyword">false</span>;</div>
-<div class="line"><a id="l00136" name="l00136"></a><span class="lineno">  136</span>    layoutControls();</div>
-<div class="line"><a id="l00137" name="l00137"></a><span class="lineno">  137</span> </div>
-<div class="line"><a id="l00138" name="l00138"></a><span class="lineno">  138</span>    <span class="comment">// An interval shortcut writes Pitch, as it always has.</span></div>
-<div class="line"><a id="l00139" name="l00139"></a><span class="lineno">  139</span>    <span class="keywordflow">if</span> (event.pressed &amp;&amp; event.button == NUIMouseButton::Left) {</div>
-<div class="line"><a id="l00140" name="l00140"></a><span class="lineno">  140</span>        <span class="keyword">const</span> <span class="keywordtype">int</span> i = m_intervals.hit(event.position);</div>
-<div class="line"><a id="l00141" name="l00141"></a><span class="lineno">  141</span>        <span class="keywordflow">if</span> (i &gt;= 0) {</div>
-<div class="line"><a id="l00142" name="l00142"></a><span class="lineno">  142</span>            m_instance-&gt;setParameter(Drift::kPitch, (<span class="keyword">static_cast&lt;</span><span class="keywordtype">float</span><span class="keyword">&gt;</span>(kIntervals[<span class="keyword">static_cast&lt;</span><span class="keywordtype">size_t</span><span class="keyword">&gt;</span>(i)]) + 12.0f) / 24.0f);</div>
-<div class="line"><a id="l00143" name="l00143"></a><span class="lineno">  143</span>            setDirty();</div>
-<div class="line"><a id="l00144" name="l00144"></a><span class="lineno">  144</span>            <span class="keywordflow">return</span> <span class="keyword">true</span>;</div>
-<div class="line"><a id="l00145" name="l00145"></a><span class="lineno">  145</span>        }</div>
-<div class="line"><a id="l00146" name="l00146"></a><span class="lineno">  146</span>    }</div>
-<div class="line"><a id="l00147" name="l00147"></a><span class="lineno">  147</span> </div>
-<div class="line"><a id="l00148" name="l00148"></a><span class="lineno">  148</span>    std::vector&lt;KnobTarget&gt; knobs;</div>
-<div class="line"><a id="l00149" name="l00149"></a><span class="lineno">  149</span>    <span class="keywordflow">for</span> (<span class="keyword">const</span> <span class="keyword">auto</span>&amp; cell : m_board.cells())</div>
-<div class="line"><a id="l00150" name="l00150"></a><span class="lineno">  150</span>        <span class="keywordflow">if</span> (cell.enabled) knobs.push_back({cell.rect, cell.spec.param});</div>
-<div class="line"><a id="l00151" name="l00151"></a><span class="lineno">  151</span>    <span class="keyword">const</span> <span class="keyword">auto</span> get = [<span class="keyword">this</span>](uint32_t id) { <span class="keywordflow">return</span> m_instance-&gt;getParameter(<span class="keywordtype">id</span>); };</div>
-<div class="line"><a id="l00152" name="l00152"></a><span class="lineno">  152</span>    <span class="keyword">const</span> <span class="keyword">auto</span> set = [<span class="keyword">this</span>](uint32_t id, <span class="keywordtype">float</span> v) { m_instance-&gt;setParameter(<span class="keywordtype">id</span>, v); };</div>
-<div class="line"><a id="l00153" name="l00153"></a><span class="lineno">  153</span>    <span class="keywordflow">if</span> (handleKnobDrag(event, knobs.data(), knobs.size(), kDragRangePx, get, set)) <span class="keywordflow">return</span> <span class="keyword">true</span>;</div>
+<div class="line"><a id="l00045" name="l00045"></a><span class="lineno">   45</span><span class="keywordtype">void</span> AestraDriftEditor::setPlatformBridge(NUIPlatformBridge* bridge) {</div>
+<div class="line"><a id="l00046" name="l00046"></a><span class="lineno">   46</span>    AestraPanelWindow::setPlatformBridge(bridge);</div>
+<div class="line"><a id="l00047" name="l00047"></a><span class="lineno">   47</span>}</div>
+<div class="line"><a id="l00048" name="l00048"></a><span class="lineno">   48</span> </div>
+<div class="line"><a id="l00049" name="l00049"></a><span class="lineno">   49</span><span class="keywordtype">void</span> AestraDriftEditor::layoutControls() {</div>
+<div class="line"><a id="l00050" name="l00050"></a><span class="lineno">   50</span>    <span class="keyword">const</span> <span class="keyword">auto</span> b = getBounds();</div>
+<div class="line"><a id="l00051" name="l00051"></a><span class="lineno">   51</span>    <span class="keyword">const</span> <span class="keywordtype">float</span> ox = b.x, oy = b.y + headerHeight();</div>
+<div class="line"><a id="l00052" name="l00052"></a><span class="lineno">   52</span>    m_well = <a class="code hl_struct" href="../../dc/dd9/structNUIRect.html">NUIRect</a>(ox + 12.0f, oy + 12.0f, kWinW - 24.0f, 220.0f);</div>
+<div class="line"><a id="l00053" name="l00053"></a><span class="lineno">   53</span>    m_intervals.rect = <a class="code hl_struct" href="../../dc/dd9/structNUIRect.html">NUIRect</a>(ox + 12.0f, oy + 240.0f, kWinW - 24.0f, 24.0f);</div>
+<div class="line"><a id="l00054" name="l00054"></a><span class="lineno">   54</span>    m_mix.rect = <a class="code hl_struct" href="../../dc/dd9/structNUIRect.html">NUIRect</a>(ox + 12.0f, oy + 386.0f, kWinW - 24.0f, 24.0f);</div>
+<div class="line"><a id="l00055" name="l00055"></a><span class="lineno">   55</span> </div>
+<div class="line"><a id="l00056" name="l00056"></a><span class="lineno">   56</span>    <span class="keyword">using </span>K = EditorKit::EmberKnobBoard;</div>
+<div class="line"><a id="l00057" name="l00057"></a><span class="lineno">   57</span>    <span class="keyword">constexpr</span> <span class="keyword">auto</span> kMedium = EditorKit::KnobSize::Medium;</div>
+<div class="line"><a id="l00058" name="l00058"></a><span class="lineno">   58</span>    m_board.clear();</div>
+<div class="line"><a id="l00059" name="l00059"></a><span class="lineno">   59</span>    m_board.layoutRow({ox + 12.0f, oy + 276.0f}, kWinW - 24.0f,</div>
+<div class="line"><a id="l00060" name="l00060"></a><span class="lineno">   60</span>                      {K::Group{<span class="stringliteral">&quot;Pitch&quot;</span>, {{Drift::kPitch, <span class="stringliteral">&quot;Pitch&quot;</span>, kMedium, <span class="keyword">true</span>}, {Drift::kFine, <span class="stringliteral">&quot;Fine&quot;</span>, kMedium, <span class="keyword">true</span>}}},</div>
+<div class="line"><a id="l00061" name="l00061"></a><span class="lineno">   61</span>                       K::Group{<span class="stringliteral">&quot;Grain&quot;</span>, {{Drift::kGrain, <span class="stringliteral">&quot;Grain&quot;</span>}, {Drift::kTexture, <span class="stringliteral">&quot;Texture&quot;</span>}, {Drift::kSpread, <span class="stringliteral">&quot;Spread&quot;</span>}}},</div>
+<div class="line"><a id="l00062" name="l00062"></a><span class="lineno">   62</span>                       K::Group{<span class="stringliteral">&quot;Motion&quot;</span>, {{Drift::kMotion, <span class="stringliteral">&quot;Motion&quot;</span>}, {Drift::kMotionRate, <span class="stringliteral">&quot;Motion Rate&quot;</span>}}},</div>
+<div class="line"><a id="l00063" name="l00063"></a><span class="lineno">   63</span>                       K::Group{<span class="stringliteral">&quot;Output&quot;</span>, {{Drift::kOutput, <span class="stringliteral">&quot;Output&quot;</span>, kMedium, <span class="keyword">true</span>}}}});</div>
+<div class="line"><a id="l00064" name="l00064"></a><span class="lineno">   64</span>}</div>
+<div class="line"><a id="l00065" name="l00065"></a><span class="lineno">   65</span> </div>
+<div class="line"><a id="l00066" name="l00066"></a><span class="lineno">   66</span><span class="keywordtype">void</span> AestraDriftEditor::onUpdate(<span class="keywordtype">double</span> deltaTime) {</div>
+<div class="line"><a id="l00067" name="l00067"></a><span class="lineno">   67</span>    AestraPanelWindow::onUpdate(deltaTime);</div>
+<div class="line"><a id="l00068" name="l00068"></a><span class="lineno">   68</span>    m_clock += deltaTime;</div>
+<div class="line"><a id="l00069" name="l00069"></a><span class="lineno">   69</span>    <span class="keywordflow">if</span> (m_clock &lt; kMomentSeconds || !m_instance) <span class="keywordflow">return</span>;</div>
+<div class="line"><a id="l00070" name="l00070"></a><span class="lineno">   70</span>    <span class="keyword">const</span> <span class="keyword">auto</span>* feed = m_watch.feed();</div>
+<div class="line"><a id="l00071" name="l00071"></a><span class="lineno">   71</span>    Moment moment;</div>
+<div class="line"><a id="l00072" name="l00072"></a><span class="lineno">   72</span>    <span class="keywordflow">if</span> (m_running.update(feed, m_clock) &amp;&amp;</div>
+<div class="line"><a id="l00073" name="l00073"></a><span class="lineno">   73</span>        EditorKit::readMono(*feed, <span class="keyword">false</span>, EditorKit::PictureSpectrum::kFft, m_samples)) {</div>
+<div class="line"><a id="l00074" name="l00074"></a><span class="lineno">   74</span>        EditorKit::PictureSpectrum::Levels <a class="code hl_function" href="../../d1/d1c/namespaceAestraUI_1_1PreviewWindow.html#a3829df8a34c4c82c56d937693cbbc3c7">levels</a>;</div>
+<div class="line"><a id="l00075" name="l00075"></a><span class="lineno">   75</span>        m_spectrum.measure(m_samples.data(), feed-&gt;sampleRate(), levels);</div>
+<div class="line"><a id="l00076" name="l00076"></a><span class="lineno">   76</span>        moment.notes = EditorKit::notesIn(m_spectrum.magnitudes(), feed-&gt;sampleRate());</div>
+<div class="line"><a id="l00077" name="l00077"></a><span class="lineno">   77</span>    }</div>
+<div class="line"><a id="l00078" name="l00078"></a><span class="lineno">   78</span>    moment.shift = -12.0f + m_instance-&gt;getParameter(Drift::kPitch) * 24.0f + m_instance-&gt;getParameter(Drift::kFine) * 2.0f - 1.0f;</div>
+<div class="line"><a id="l00079" name="l00079"></a><span class="lineno">   79</span>    <span class="keyword">const</span> <span class="keywordtype">float</span> depth = m_instance-&gt;getParameter(Drift::kMotion);</div>
+<div class="line"><a id="l00080" name="l00080"></a><span class="lineno">   80</span>    <span class="keywordflow">if</span> (<span class="keyword">auto</span> drift = std::dynamic_pointer_cast&lt;Drift&gt;(m_instance))</div>
+<div class="line"><a id="l00081" name="l00081"></a><span class="lineno">   81</span>        moment.motion = std::sin(6.2831853f * drift-&gt;getMotionPhase()) * depth * depth * 0.25f;</div>
+<div class="line"><a id="l00082" name="l00082"></a><span class="lineno">   82</span>    moment.spread = m_instance-&gt;getParameter(Drift::kSpread);</div>
+<div class="line"><a id="l00083" name="l00083"></a><span class="lineno">   83</span>    <span class="keyword">const</span> <span class="keywordtype">int</span> due = std::min(<span class="keyword">static_cast&lt;</span><span class="keywordtype">int</span><span class="keyword">&gt;</span>(m_clock / kMomentSeconds), <span class="keyword">static_cast&lt;</span><span class="keywordtype">int</span><span class="keyword">&gt;</span>(kMoments));</div>
+<div class="line"><a id="l00084" name="l00084"></a><span class="lineno">   84</span>    m_clock = std::fmod(m_clock, kMomentSeconds);</div>
+<div class="line"><a id="l00085" name="l00085"></a><span class="lineno">   85</span>    <span class="keywordflow">for</span> (<span class="keywordtype">int</span> n = 0; n &lt; due; ++n) {</div>
+<div class="line"><a id="l00086" name="l00086"></a><span class="lineno">   86</span>        std::rotate(m_moments.begin(), m_moments.begin() + 1, m_moments.end());</div>
+<div class="line"><a id="l00087" name="l00087"></a><span class="lineno">   87</span>        m_moments.back() = moment;</div>
+<div class="line"><a id="l00088" name="l00088"></a><span class="lineno">   88</span>    }</div>
+<div class="line"><a id="l00089" name="l00089"></a><span class="lineno">   89</span> </div>
+<div class="line"><a id="l00090" name="l00090"></a><span class="lineno">   90</span>    <span class="comment">// Slide to where the notes are when they no longer fit, a whole octave at a time so it settles.</span></div>
+<div class="line"><a id="l00091" name="l00091"></a><span class="lineno">   91</span>    <span class="keywordtype">float</span> sum = 0.0f, count = 0.0f;</div>
+<div class="line"><a id="l00092" name="l00092"></a><span class="lineno">   92</span>    <span class="keywordflow">for</span> (<span class="keyword">const</span> <span class="keyword">auto</span>&amp; m : m_moments)</div>
+<div class="line"><a id="l00093" name="l00093"></a><span class="lineno">   93</span>        <span class="keywordflow">for</span> (<span class="keyword">const</span> <span class="keyword">auto</span>&amp; note : m.notes) {</div>
+<div class="line"><a id="l00094" name="l00094"></a><span class="lineno">   94</span>            sum += note.note + m.shift * 0.5f;</div>
+<div class="line"><a id="l00095" name="l00095"></a><span class="lineno">   95</span>            count += 1.0f;</div>
+<div class="line"><a id="l00096" name="l00096"></a><span class="lineno">   96</span>        }</div>
+<div class="line"><a id="l00097" name="l00097"></a><span class="lineno">   97</span>    <span class="keywordflow">if</span> (count &gt; 0.0f) {</div>
+<div class="line"><a id="l00098" name="l00098"></a><span class="lineno">   98</span>        <span class="keyword">const</span> <span class="keywordtype">float</span> middle = sum / count, shown = m_lowest + kNotesShown * 0.5f;</div>
+<div class="line"><a id="l00099" name="l00099"></a><span class="lineno">   99</span>        <span class="keywordflow">if</span> (std::fabs(middle - shown) &gt; 9.0f)</div>
+<div class="line"><a id="l00100" name="l00100"></a><span class="lineno">  100</span>            m_lowest = std::clamp(12.0f * std::round((middle - kNotesShown * 0.5f) / 12.0f), 12.0f, 84.0f);</div>
+<div class="line"><a id="l00101" name="l00101"></a><span class="lineno">  101</span>    }</div>
+<div class="line"><a id="l00102" name="l00102"></a><span class="lineno">  102</span>    repaint();</div>
+<div class="line"><a id="l00103" name="l00103"></a><span class="lineno">  103</span>}</div>
+<div class="line"><a id="l00104" name="l00104"></a><span class="lineno">  104</span> </div>
+<div class="line"><a id="l00105" name="l00105"></a><span class="lineno">  105</span><span class="keywordtype">void</span> AestraDriftEditor::drawPicture(<a class="code hl_class" href="../../db/d50/classNUIRenderer.html">NUIRenderer</a>&amp; renderer, <span class="keywordtype">bool</span> bypassed) {</div>
+<div class="line"><a id="l00106" name="l00106"></a><span class="lineno">  106</span>    <span class="keyword">const</span> <span class="keyword">auto</span> c = EditorKit::emberColors();</div>
+<div class="line"><a id="l00107" name="l00107"></a><span class="lineno">  107</span>    <span class="keyword">const</span> <a class="code hl_struct" href="../../dc/dd9/structNUIRect.html">NUIRect</a>&amp; w = m_well;</div>
+<div class="line"><a id="l00108" name="l00108"></a><span class="lineno">  108</span>    EditorKit::drawWell(renderer, w);</div>
+<div class="line"><a id="l00109" name="l00109"></a><span class="lineno">  109</span>    <span class="keyword">const</span> <span class="keywordtype">float</span> motionV = m_instance-&gt;getParameter(Drift::kMotion);</div>
+<div class="line"><a id="l00110" name="l00110"></a><span class="lineno">  110</span>    <span class="keyword">const</span> <span class="keywordtype">float</span> mot = motionV * motionV * 0.25f;</div>
+<div class="line"><a id="l00111" name="l00111"></a><span class="lineno">  111</span> </div>
+<div class="line"><a id="l00112" name="l00112"></a><span class="lineno">  112</span>    <span class="comment">// Rows of notes, the black keys shaded and every C named.</span></div>
+<div class="line"><a id="l00113" name="l00113"></a><span class="lineno">  113</span>    <span class="keyword">const</span> <a class="code hl_struct" href="../../dc/dd9/structNUIRect.html">NUIRect</a> p(w.x + 40.0f, w.y + 32.0f, w.width - 54.0f, w.height - 54.0f);</div>
+<div class="line"><a id="l00114" name="l00114"></a><span class="lineno">  114</span>    <span class="keyword">const</span> <span class="keywordtype">float</span> rowH = p.height / kNotesShown;</div>
+<div class="line"><a id="l00115" name="l00115"></a><span class="lineno">  115</span>    <span class="keyword">const</span> <span class="keyword">auto</span> yOf = [&amp;](<span class="keywordtype">float</span> note) { <span class="keywordflow">return</span> p.bottom() - (note - m_lowest + 0.5f) * rowH; };</div>
+<div class="line"><a id="l00116" name="l00116"></a><span class="lineno">  116</span>    <span class="keywordflow">for</span> (<span class="keywordtype">int</span> row = 0; row &lt; static_cast&lt;int&gt;(kNotesShown); ++row) {</div>
+<div class="line"><a id="l00117" name="l00117"></a><span class="lineno">  117</span>        <span class="keyword">const</span> <span class="keywordtype">int</span> note = <span class="keyword">static_cast&lt;</span><span class="keywordtype">int</span><span class="keyword">&gt;</span>(m_lowest) + row, key = note % 12;</div>
+<div class="line"><a id="l00118" name="l00118"></a><span class="lineno">  118</span>        <span class="keywordflow">if</span> (key == 1 || key == 3 || key == 6 || key == 8 || key == 10)</div>
+<div class="line"><a id="l00119" name="l00119"></a><span class="lineno">  119</span>            renderer.<a class="code hl_function" href="../../db/d50/classNUIRenderer.html#a316c06990c4cb6f5a13fd7de95bca7a4">fillRect</a>(<a class="code hl_struct" href="../../dc/dd9/structNUIRect.html">NUIRect</a>(p.x, yOf(<span class="keyword">static_cast&lt;</span><span class="keywordtype">float</span><span class="keyword">&gt;</span>(note)) - rowH * 0.5f, p.width, rowH), c.gridMinor);</div>
+<div class="line"><a id="l00120" name="l00120"></a><span class="lineno">  120</span>        <span class="keywordflow">if</span> (key != 0) <span class="keywordflow">continue</span>;</div>
+<div class="line"><a id="l00121" name="l00121"></a><span class="lineno">  121</span>        renderer.<a class="code hl_function" href="../../db/d50/classNUIRenderer.html#a316c06990c4cb6f5a13fd7de95bca7a4">fillRect</a>(<a class="code hl_struct" href="../../dc/dd9/structNUIRect.html">NUIRect</a>(p.x, std::round(yOf(<span class="keyword">static_cast&lt;</span><span class="keywordtype">float</span><span class="keyword">&gt;</span>(note)) + rowH * 0.5f), p.width, 1.0f), c.gridMajor);</div>
+<div class="line"><a id="l00122" name="l00122"></a><span class="lineno">  122</span>        EditorKit::drawTextRight(renderer, <span class="stringliteral">&quot;C&quot;</span> + std::to_string(note / 12 - 1), p.x - 8.0f, yOf(<span class="keyword">static_cast&lt;</span><span class="keywordtype">float</span><span class="keyword">&gt;</span>(note)),</div>
+<div class="line"><a id="l00123" name="l00123"></a><span class="lineno">  123</span>                                 10.0f, c.inkMuted);</div>
+<div class="line"><a id="l00124" name="l00124"></a><span class="lineno">  124</span>    }</div>
+<div class="line"><a id="l00125" name="l00125"></a><span class="lineno">  125</span> </div>
+<div class="line"><a id="l00126" name="l00126"></a><span class="lineno">  126</span>    <span class="comment">// The notes as they were (bone) and where they are now (teal), three and a half seconds of them.</span></div>
+<div class="line"><a id="l00127" name="l00127"></a><span class="lineno">  127</span>    <span class="keyword">const</span> <span class="keywordtype">float</span> step = p.width / <span class="keyword">static_cast&lt;</span><span class="keywordtype">float</span><span class="keyword">&gt;</span>(kMoments);</div>
+<div class="line"><a id="l00128" name="l00128"></a><span class="lineno">  128</span>    <span class="keywordflow">for</span> (<span class="keywordtype">size_t</span> i = 0; i &lt; kMoments; ++i) {</div>
+<div class="line"><a id="l00129" name="l00129"></a><span class="lineno">  129</span>        <span class="keyword">const</span> Moment&amp; moment = m_moments[i];</div>
+<div class="line"><a id="l00130" name="l00130"></a><span class="lineno">  130</span>        <span class="keyword">const</span> <span class="keywordtype">float</span> x = p.x + <span class="keyword">static_cast&lt;</span><span class="keywordtype">float</span><span class="keyword">&gt;</span>(i) * step;</div>
+<div class="line"><a id="l00131" name="l00131"></a><span class="lineno">  131</span>        <span class="keyword">const</span> <span class="keyword">auto</span> mark = [&amp;](<span class="keywordtype">float</span> note, <span class="keywordtype">float</span> thick, <a class="code hl_struct" href="../../d8/d56/structNUIColor.html">NUIColor</a> color) {</div>
+<div class="line"><a id="l00132" name="l00132"></a><span class="lineno">  132</span>            <span class="keyword">const</span> <span class="keywordtype">float</span> y = yOf(note);</div>
+<div class="line"><a id="l00133" name="l00133"></a><span class="lineno">  133</span>            <span class="keywordflow">if</span> (y &gt; p.y &amp;&amp; y &lt; p.bottom()) renderer.<a class="code hl_function" href="../../db/d50/classNUIRenderer.html#a316c06990c4cb6f5a13fd7de95bca7a4">fillRect</a>(<a class="code hl_struct" href="../../dc/dd9/structNUIRect.html">NUIRect</a>(x, y - thick * 0.5f, step + 0.5f, thick), color);</div>
+<div class="line"><a id="l00134" name="l00134"></a><span class="lineno">  134</span>        };</div>
+<div class="line"><a id="l00135" name="l00135"></a><span class="lineno">  135</span>        <span class="keywordflow">for</span> (<span class="keyword">const</span> <span class="keyword">auto</span>&amp; note : moment.notes) {</div>
+<div class="line"><a id="l00136" name="l00136"></a><span class="lineno">  136</span>            <span class="keyword">const</span> <span class="keywordtype">float</span> strong = std::clamp((note.db + 54.0f) / 42.0f, 0.25f, 1.0f);</div>
+<div class="line"><a id="l00137" name="l00137"></a><span class="lineno">  137</span>            mark(note.note, 3.0f, bypassed ? c.inkOff : c.inkSoft.withAlpha(0.6f * strong));</div>
+<div class="line"><a id="l00138" name="l00138"></a><span class="lineno">  138</span>            <span class="keywordflow">if</span> (bypassed) <span class="keywordflow">continue</span>;</div>
+<div class="line"><a id="l00139" name="l00139"></a><span class="lineno">  139</span>            <span class="keyword">const</span> <span class="keywordtype">float</span> <a class="code hl_function" href="../../d1/d1c/namespaceAestraUI_1_1PreviewWindow.html#a5ffd04d383d8e9676150add831ae31ad">at</a> = note.note + moment.shift + moment.motion * kMotionDrawn;</div>
+<div class="line"><a id="l00140" name="l00140"></a><span class="lineno">  140</span>            <span class="keywordflow">if</span> (moment.spread &gt; 0.02f) { <span class="comment">// the two sides, pulled apart</span></div>
+<div class="line"><a id="l00141" name="l00141"></a><span class="lineno">  141</span>                mark(at - moment.spread * 0.6f, 2.5f, c.meter.withAlpha(0.8f * strong));</div>
+<div class="line"><a id="l00142" name="l00142"></a><span class="lineno">  142</span>                mark(at + moment.spread * 0.6f, 2.5f, c.meter.withAlpha(0.8f * strong));</div>
+<div class="line"><a id="l00143" name="l00143"></a><span class="lineno">  143</span>            } <span class="keywordflow">else</span> {</div>
+<div class="line"><a id="l00144" name="l00144"></a><span class="lineno">  144</span>                mark(at, 4.0f, c.meter.withAlpha(strong));</div>
+<div class="line"><a id="l00145" name="l00145"></a><span class="lineno">  145</span>            }</div>
+<div class="line"><a id="l00146" name="l00146"></a><span class="lineno">  146</span>        }</div>
+<div class="line"><a id="l00147" name="l00147"></a><span class="lineno">  147</span>    }</div>
+<div class="line"><a id="l00148" name="l00148"></a><span class="lineno">  148</span>    <span class="keywordflow">if</span> (mot * 100.0f &gt;= 0.5f) {</div>
+<div class="line"><a id="l00149" name="l00149"></a><span class="lineno">  149</span>        <span class="keywordtype">char</span> buf[64];</div>
+<div class="line"><a id="l00150" name="l00150"></a><span class="lineno">  150</span>        std::snprintf(buf, <span class="keyword">sizeof</span>(buf), <span class="stringliteral">&quot;Motion \xC2\xB1%d ct, drawn 8x larger&quot;</span>, <span class="keyword">static_cast&lt;</span><span class="keywordtype">int</span><span class="keyword">&gt;</span>(std::lround(mot * 100.0f)));</div>
+<div class="line"><a id="l00151" name="l00151"></a><span class="lineno">  151</span>        EditorKit::drawTextLeft(renderer, buf, p.x, w.bottom() - 11.0f, 10.0f, c.inkMuted);</div>
+<div class="line"><a id="l00152" name="l00152"></a><span class="lineno">  152</span>    }</div>
+<div class="line"><a id="l00153" name="l00153"></a><span class="lineno">  153</span>    EditorKit::drawLegend(renderer, p.right(), w.bottom() - 11.0f, {{c.inkSoft, <span class="stringliteral">&quot;Your sound&quot;</span>}, {c.meter, <span class="stringliteral">&quot;Where it is now&quot;</span>}});</div>
 <div class="line"><a id="l00154" name="l00154"></a><span class="lineno">  154</span> </div>
-<div class="line"><a id="l00155" name="l00155"></a><span class="lineno">  155</span>    <span class="keywordflow">if</span> (m_mix.onMouse(event, *m_instance)) {</div>
-<div class="line"><a id="l00156" name="l00156"></a><span class="lineno">  156</span>        setDirty();</div>
-<div class="line"><a id="l00157" name="l00157"></a><span class="lineno">  157</span>        <span class="keywordflow">return</span> <span class="keyword">true</span>;</div>
-<div class="line"><a id="l00158" name="l00158"></a><span class="lineno">  158</span>    }</div>
-<div class="line"><a id="l00159" name="l00159"></a><span class="lineno">  159</span>    <span class="keywordflow">return</span> consumeInsideBounds(event);</div>
-<div class="line"><a id="l00160" name="l00160"></a><span class="lineno">  160</span>}</div>
-<div class="line"><a id="l00161" name="l00161"></a><span class="lineno">  161</span> </div>
-<div class="line"><a id="l00162" name="l00162"></a><span class="lineno">  162</span><span class="keywordtype">void</span> AestraDriftEditor::onResize(<span class="keywordtype">int</span> width, <span class="keywordtype">int</span> height) {</div>
-<div class="line"><a id="l00163" name="l00163"></a><span class="lineno">  163</span>    AestraPanelWindow::onResize(width, height);</div>
-<div class="line"><a id="l00164" name="l00164"></a><span class="lineno">  164</span>    layoutControls();</div>
-<div class="line"><a id="l00165" name="l00165"></a><span class="lineno">  165</span>}</div>
-<div class="line"><a id="l00166" name="l00166"></a><span class="lineno">  166</span> </div>
-<div class="line"><a id="l00167" name="l00167"></a><span class="lineno">  167</span>} <span class="comment">// namespace AestraUI</span></div>
+<div class="line"><a id="l00155" name="l00155"></a><span class="lineno">  155</span>    <span class="keyword">const</span> std::string pitchText = m_instance-&gt;getParameterDisplay(Drift::kPitch);</div>
+<div class="line"><a id="l00156" name="l00156"></a><span class="lineno">  156</span>    EditorKit::drawTextLeft(renderer, pitchText, w.x + 12.0f, w.y + 16.0f, 16.0f, c.ink);</div>
+<div class="line"><a id="l00157" name="l00157"></a><span class="lineno">  157</span>    <span class="keyword">const</span> std::string detail = m_instance-&gt;getParameterDisplay(Drift::kFine);</div>
+<div class="line"><a id="l00158" name="l00158"></a><span class="lineno">  158</span>    EditorKit::drawTextLeft(renderer, detail, w.x + 12.0f + renderer.<a class="code hl_function" href="../../db/d50/classNUIRenderer.html#abe394d6a3fb11601766324bcd8793ac3">measureText</a>(pitchText, 16.0f).width + 10.0f,</div>
+<div class="line"><a id="l00159" name="l00159"></a><span class="lineno">  159</span>                            w.y + 17.0f, 11.0f, c.inkMuted);</div>
+<div class="line"><a id="l00160" name="l00160"></a><span class="lineno">  160</span> </div>
+<div class="line"><a id="l00161" name="l00161"></a><span class="lineno">  161</span>    <span class="comment">// Clean until Texture, Motion or Spread colours the sound.</span></div>
+<div class="line"><a id="l00162" name="l00162"></a><span class="lineno">  162</span>    <span class="keyword">const</span> <span class="keywordtype">bool</span> clean = m_instance-&gt;getParameter(Drift::kTexture) &lt; 0.001f &amp;&amp; motionV &lt; 0.001f &amp;&amp;</div>
+<div class="line"><a id="l00163" name="l00163"></a><span class="lineno">  163</span>                       m_instance-&gt;getParameter(Drift::kSpread) &lt; 0.001f;</div>
+<div class="line"><a id="l00164" name="l00164"></a><span class="lineno">  164</span>    <span class="keyword">const</span> std::string chip = clean ? <span class="stringliteral">&quot;CLEAN&quot;</span> : <span class="stringliteral">&quot;COLOUR&quot;</span>;</div>
+<div class="line"><a id="l00165" name="l00165"></a><span class="lineno">  165</span>    <span class="keyword">const</span> <span class="keywordtype">float</span> cw = renderer.<a class="code hl_function" href="../../db/d50/classNUIRenderer.html#abe394d6a3fb11601766324bcd8793ac3">measureText</a>(chip, 10.0f).width + 28.0f;</div>
+<div class="line"><a id="l00166" name="l00166"></a><span class="lineno">  166</span>    <span class="keyword">const</span> <a class="code hl_struct" href="../../dc/dd9/structNUIRect.html">NUIRect</a> chipRect(w.right() - 12.0f - cw, w.y + 8.0f, cw, 18.0f);</div>
+<div class="line"><a id="l00167" name="l00167"></a><span class="lineno">  167</span>    renderer.<a class="code hl_function" href="../../db/d50/classNUIRenderer.html#a316c06990c4cb6f5a13fd7de95bca7a4">fillRect</a>(chipRect, c.raised);</div>
+<div class="line"><a id="l00168" name="l00168"></a><span class="lineno">  168</span>    EditorKit::drawCaps(renderer, chip, chipRect.x + 10.0f, chipRect.y + 9.0f, 10.0f, clean ? c.meter : c.warn);</div>
+<div class="line"><a id="l00169" name="l00169"></a><span class="lineno">  169</span>}</div>
+<div class="line"><a id="l00170" name="l00170"></a><span class="lineno">  170</span> </div>
+<div class="line"><a id="l00171" name="l00171"></a><span class="lineno">  171</span><span class="keywordtype">void</span> AestraDriftEditor::drawContent(<a class="code hl_class" href="../../db/d50/classNUIRenderer.html">NUIRenderer</a>&amp; renderer, <span class="keyword">const</span> <a class="code hl_struct" href="../../dc/dd9/structNUIRect.html">NUIRect</a>&amp; contentRect) {</div>
+<div class="line"><a id="l00172" name="l00172"></a><span class="lineno">  172</span>    (void)contentRect;</div>
+<div class="line"><a id="l00173" name="l00173"></a><span class="lineno">  173</span>    <span class="keywordflow">if</span> (!m_instance) <span class="keywordflow">return</span>;</div>
+<div class="line"><a id="l00174" name="l00174"></a><span class="lineno">  174</span>    layoutControls();</div>
+<div class="line"><a id="l00175" name="l00175"></a><span class="lineno">  175</span>    <span class="keyword">const</span> <span class="keywordtype">bool</span> bypassed = EditorKit::isBypassed(*m_instance, Drift::kBypass);</div>
+<div class="line"><a id="l00176" name="l00176"></a><span class="lineno">  176</span>    drawPicture(renderer, bypassed);</div>
+<div class="line"><a id="l00177" name="l00177"></a><span class="lineno">  177</span> </div>
+<div class="line"><a id="l00178" name="l00178"></a><span class="lineno">  178</span>    <span class="comment">// The interval row shows the interval Pitch is on, if it is on one.</span></div>
+<div class="line"><a id="l00179" name="l00179"></a><span class="lineno">  179</span>    <span class="keyword">const</span> <span class="keywordtype">float</span> pitchSt = -12.0f + m_instance-&gt;getParameter(Drift::kPitch) * 24.0f;</div>
+<div class="line"><a id="l00180" name="l00180"></a><span class="lineno">  180</span>    <span class="keywordtype">int</span> cur = -1;</div>
+<div class="line"><a id="l00181" name="l00181"></a><span class="lineno">  181</span>    <span class="keywordflow">for</span> (<span class="keywordtype">size_t</span> i = 0; i &lt; kIntervals.size(); ++i)</div>
+<div class="line"><a id="l00182" name="l00182"></a><span class="lineno">  182</span>        <span class="keywordflow">if</span> (std::fabs(pitchSt - <span class="keyword">static_cast&lt;</span><span class="keywordtype">float</span><span class="keyword">&gt;</span>(kIntervals[i])) &lt; 0.25f) cur = <span class="keyword">static_cast&lt;</span><span class="keywordtype">int</span><span class="keyword">&gt;</span>(i);</div>
+<div class="line"><a id="l00183" name="l00183"></a><span class="lineno">  183</span>    EditorKit::drawSegmented(renderer, m_intervals.rect, m_intervals.labels.data(), <span class="keyword">static_cast&lt;</span><span class="keywordtype">int</span><span class="keyword">&gt;</span>(m_intervals.labels.size()),</div>
+<div class="line"><a id="l00184" name="l00184"></a><span class="lineno">  184</span>                             cur, hoverPoint() ? m_intervals.hit(*hoverPoint()) : -1, bypassed);</div>
+<div class="line"><a id="l00185" name="l00185"></a><span class="lineno">  185</span>    m_board.draw(renderer, *m_instance, hoverPoint(), knobDragParam(), bypassed);</div>
+<div class="line"><a id="l00186" name="l00186"></a><span class="lineno">  186</span>    m_mix.draw(renderer, *m_instance, hoverPoint(), bypassed);</div>
+<div class="line"><a id="l00187" name="l00187"></a><span class="lineno">  187</span>}</div>
+<div class="line"><a id="l00188" name="l00188"></a><span class="lineno">  188</span> </div>
+<div class="foldopen" id="foldopen00189" data-start="{" data-end="}">
+<div class="line"><a id="l00189" name="l00189"></a><span class="lineno"><a class="line" href="../../d8/d64/classAestraUI_1_1AestraDriftEditor.html#a9827ed9b83dbbae63323c72d541e3680">  189</a></span><span class="keywordtype">void</span> <a class="code hl_function" href="../../d8/d64/classAestraUI_1_1AestraDriftEditor.html#a9827ed9b83dbbae63323c72d541e3680">AestraDriftEditor::collectHints</a>(std::vector&lt;Hint&gt;&amp; hints)<span class="keyword"> const </span>{</div>
+<div class="line"><a id="l00190" name="l00190"></a><span class="lineno">  190</span>    <span class="keyword">const</span> <span class="keyword">auto</span> what = [](uint32_t id) -&gt; <span class="keyword">const</span> <span class="keywordtype">char</span>* {</div>
+<div class="line"><a id="l00191" name="l00191"></a><span class="lineno">  191</span>        <span class="keywordflow">switch</span> (<span class="keywordtype">id</span>) {</div>
+<div class="line"><a id="l00192" name="l00192"></a><span class="lineno">  192</span>        <span class="keywordflow">case</span> Drift::kPitch: <span class="keywordflow">return</span> <span class="stringliteral">&quot;Pitch\nUp or down in semitones, without changing the speed&quot;</span>;</div>
+<div class="line"><a id="l00193" name="l00193"></a><span class="lineno">  193</span>        <span class="keywordflow">case</span> Drift::kFine: <span class="keywordflow">return</span> <span class="stringliteral">&quot;Fine\nSmall pitch changes, in cents&quot;</span>;</div>
+<div class="line"><a id="l00194" name="l00194"></a><span class="lineno">  194</span>        <span class="keywordflow">case</span> Drift::kGrain: <span class="keywordflow">return</span> <span class="stringliteral">&quot;Grain\nThe length of the slices the sound is rebuilt from&quot;</span>;</div>
+<div class="line"><a id="l00195" name="l00195"></a><span class="lineno">  195</span>        <span class="keywordflow">case</span> Drift::kTexture: <span class="keywordflow">return</span> <span class="stringliteral">&quot;Texture\nFrom smooth to grainy&quot;</span>;</div>
+<div class="line"><a id="l00196" name="l00196"></a><span class="lineno">  196</span>        <span class="keywordflow">case</span> Drift::kSpread: <span class="keywordflow">return</span> <span class="stringliteral">&quot;Spread\nWidens the sound across left and right&quot;</span>;</div>
+<div class="line"><a id="l00197" name="l00197"></a><span class="lineno">  197</span>        <span class="keywordflow">case</span> Drift::kMotion: <span class="keywordflow">return</span> <span class="stringliteral">&quot;Motion\nLets the pitch drift by itself&quot;</span>;</div>
+<div class="line"><a id="l00198" name="l00198"></a><span class="lineno">  198</span>        <span class="keywordflow">case</span> Drift::kMotionRate: <span class="keywordflow">return</span> <span class="stringliteral">&quot;Motion rate\nHow fast it drifts&quot;</span>;</div>
+<div class="line"><a id="l00199" name="l00199"></a><span class="lineno">  199</span>        <span class="keywordflow">case</span> Drift::kOutput: <span class="keywordflow">return</span> <span class="stringliteral">&quot;Output\nThe level after the effect&quot;</span>;</div>
+<div class="line"><a id="l00200" name="l00200"></a><span class="lineno">  200</span>        <span class="keywordflow">case</span> Drift::kMix: <span class="keywordflow">return</span> <span class="stringliteral">&quot;Mix\nHow much of the effect you hear against the dry sound&quot;</span>;</div>
+<div class="line"><a id="l00201" name="l00201"></a><span class="lineno">  201</span>        <span class="keywordflow">default</span>: <span class="keywordflow">return</span> <span class="keyword">nullptr</span>;</div>
+<div class="line"><a id="l00202" name="l00202"></a><span class="lineno">  202</span>        }</div>
+<div class="line"><a id="l00203" name="l00203"></a><span class="lineno">  203</span>    };</div>
+<div class="line"><a id="l00204" name="l00204"></a><span class="lineno">  204</span>    <span class="keyword">const</span> <span class="keyword">auto</span> add = [&amp;](<span class="keyword">const</span> <a class="code hl_struct" href="../../da/d4e/structAestraUI_1_1NUIRect.html">NUIRect</a>&amp; area, uint32_t id) {</div>
+<div class="line"><a id="l00205" name="l00205"></a><span class="lineno">  205</span>        <span class="keywordflow">if</span> (<span class="keyword">const</span> <span class="keywordtype">char</span>* text = what(<span class="keywordtype">id</span>)) hints.push_back({area, text});</div>
+<div class="line"><a id="l00206" name="l00206"></a><span class="lineno">  206</span>    };</div>
+<div class="line"><a id="l00207" name="l00207"></a><span class="lineno">  207</span>    <span class="keywordflow">for</span> (<span class="keyword">const</span> <span class="keyword">auto</span>&amp; cell : m_board.cells()) add(cell.rect, cell.spec.param);</div>
+<div class="line"><a id="l00208" name="l00208"></a><span class="lineno">  208</span>    hints.push_back({m_intervals.rect, <span class="stringliteral">&quot;Intervals\nSets Pitch to a musical step&quot;</span>});</div>
+<div class="line"><a id="l00209" name="l00209"></a><span class="lineno">  209</span>    add(m_mix.rect, m_mix.param);</div>
+<div class="line"><a id="l00210" name="l00210"></a><span class="lineno">  210</span>}</div>
+</div>
+<div class="line"><a id="l00211" name="l00211"></a><span class="lineno">  211</span> </div>
+<div class="line"><a id="l00212" name="l00212"></a><span class="lineno">  212</span><span class="keywordtype">bool</span> AestraDriftEditor::onMouseEvent(<span class="keyword">const</span> <a class="code hl_struct" href="../../db/d1d/structAestraUI_1_1NUIMouseEvent.html">NUIMouseEvent</a>&amp; event) {</div>
+<div class="line"><a id="l00213" name="l00213"></a><span class="lineno">  213</span>    <span class="keywordflow">if</span> (!isVisible()) <span class="keywordflow">return</span> <span class="keyword">false</span>;</div>
+<div class="line"><a id="l00214" name="l00214"></a><span class="lineno">  214</span>    <span class="keywordflow">if</span> (AestraPanelWindow::onMouseEvent(event)) <span class="keywordflow">return</span> <span class="keyword">true</span>;</div>
+<div class="line"><a id="l00215" name="l00215"></a><span class="lineno">  215</span>    <span class="keywordflow">if</span> (!m_instance) <span class="keywordflow">return</span> <span class="keyword">false</span>;</div>
+<div class="line"><a id="l00216" name="l00216"></a><span class="lineno">  216</span>    layoutControls();</div>
+<div class="line"><a id="l00217" name="l00217"></a><span class="lineno">  217</span> </div>
+<div class="line"><a id="l00218" name="l00218"></a><span class="lineno">  218</span>    <span class="comment">// An interval shortcut writes Pitch, as it always has.</span></div>
+<div class="line"><a id="l00219" name="l00219"></a><span class="lineno">  219</span>    <span class="keywordflow">if</span> (event.pressed &amp;&amp; event.button == NUIMouseButton::Left) {</div>
+<div class="line"><a id="l00220" name="l00220"></a><span class="lineno">  220</span>        <span class="keyword">const</span> <span class="keywordtype">int</span> i = m_intervals.hit(event.position);</div>
+<div class="line"><a id="l00221" name="l00221"></a><span class="lineno">  221</span>        <span class="keywordflow">if</span> (i &gt;= 0) {</div>
+<div class="line"><a id="l00222" name="l00222"></a><span class="lineno">  222</span>            m_instance-&gt;setParameter(Drift::kPitch, (<span class="keyword">static_cast&lt;</span><span class="keywordtype">float</span><span class="keyword">&gt;</span>(kIntervals[<span class="keyword">static_cast&lt;</span><span class="keywordtype">size_t</span><span class="keyword">&gt;</span>(i)]) + 12.0f) / 24.0f);</div>
+<div class="line"><a id="l00223" name="l00223"></a><span class="lineno">  223</span>            setDirty();</div>
+<div class="line"><a id="l00224" name="l00224"></a><span class="lineno">  224</span>            <span class="keywordflow">return</span> <span class="keyword">true</span>;</div>
+<div class="line"><a id="l00225" name="l00225"></a><span class="lineno">  225</span>        }</div>
+<div class="line"><a id="l00226" name="l00226"></a><span class="lineno">  226</span>    }</div>
+<div class="line"><a id="l00227" name="l00227"></a><span class="lineno">  227</span> </div>
+<div class="line"><a id="l00228" name="l00228"></a><span class="lineno">  228</span>    std::vector&lt;KnobTarget&gt; knobs;</div>
+<div class="line"><a id="l00229" name="l00229"></a><span class="lineno">  229</span>    <span class="keywordflow">for</span> (<span class="keyword">const</span> <span class="keyword">auto</span>&amp; cell : m_board.cells())</div>
+<div class="line"><a id="l00230" name="l00230"></a><span class="lineno">  230</span>        <span class="keywordflow">if</span> (cell.enabled) knobs.push_back({cell.rect, cell.spec.param});</div>
+<div class="line"><a id="l00231" name="l00231"></a><span class="lineno">  231</span>    <span class="keyword">const</span> <span class="keyword">auto</span> get = [<span class="keyword">this</span>](uint32_t id) { <span class="keywordflow">return</span> m_instance-&gt;getParameter(<span class="keywordtype">id</span>); };</div>
+<div class="line"><a id="l00232" name="l00232"></a><span class="lineno">  232</span>    <span class="keyword">const</span> <span class="keyword">auto</span> set = [<span class="keyword">this</span>](uint32_t id, <span class="keywordtype">float</span> v) { m_instance-&gt;setParameter(<span class="keywordtype">id</span>, v); };</div>
+<div class="line"><a id="l00233" name="l00233"></a><span class="lineno">  233</span>    <span class="keywordflow">if</span> (handleKnobDrag(event, knobs.data(), knobs.size(), kDragRangePx, get, set)) <span class="keywordflow">return</span> <span class="keyword">true</span>;</div>
+<div class="line"><a id="l00234" name="l00234"></a><span class="lineno">  234</span> </div>
+<div class="line"><a id="l00235" name="l00235"></a><span class="lineno">  235</span>    <span class="keywordflow">if</span> (knobMenuAt(event, m_mix.rect, m_mix.param) || m_mix.onMouse(event, *m_instance)) {</div>
+<div class="line"><a id="l00236" name="l00236"></a><span class="lineno">  236</span>        setDirty();</div>
+<div class="line"><a id="l00237" name="l00237"></a><span class="lineno">  237</span>        <span class="keywordflow">return</span> <span class="keyword">true</span>;</div>
+<div class="line"><a id="l00238" name="l00238"></a><span class="lineno">  238</span>    }</div>
+<div class="line"><a id="l00239" name="l00239"></a><span class="lineno">  239</span>    <span class="keywordflow">return</span> consumeInsideBounds(event);</div>
+<div class="line"><a id="l00240" name="l00240"></a><span class="lineno">  240</span>}</div>
+<div class="line"><a id="l00241" name="l00241"></a><span class="lineno">  241</span> </div>
+<div class="line"><a id="l00242" name="l00242"></a><span class="lineno">  242</span><span class="keywordtype">void</span> AestraDriftEditor::onResize(<span class="keywordtype">int</span> width, <span class="keywordtype">int</span> height) {</div>
+<div class="line"><a id="l00243" name="l00243"></a><span class="lineno">  243</span>    AestraPanelWindow::onResize(width, height);</div>
+<div class="line"><a id="l00244" name="l00244"></a><span class="lineno">  244</span>    layoutControls();</div>
+<div class="line"><a id="l00245" name="l00245"></a><span class="lineno">  245</span>}</div>
+<div class="line"><a id="l00246" name="l00246"></a><span class="lineno">  246</span> </div>
+<div class="line"><a id="l00247" name="l00247"></a><span class="lineno">  247</span>} <span class="comment">// namespace AestraUI</span></div>
 <div class="ttc" id="aAutomationRegions_8h_html_a9bcad823a9a2f86cdda5fdc0be15250a"><div class="ttname"><a href="../../d3/dbe/AutomationRegions_8h.html#a9bcad823a9a2f86cdda5fdc0be15250a">Aestra::Audio::AutomationRegions::move</a></div><div class="ttdeci">bool move(AutomationCurve &amp;curve, uint64_t id, double deltaBeats)</div><div class="ttdoc">Move region id by deltaBeats. False (nothing changed) if it would start before 0 or land on another r...</div><div class="ttdef"><b>Definition</b> <a href="../../d3/dbe/AutomationRegions_8h_source.html#l00093">AutomationRegions.h:93</a></div></div>
+<div class="ttc" id="aclassAestraUI_1_1AestraDriftEditor_html_a9827ed9b83dbbae63323c72d541e3680"><div class="ttname"><a href="../../d8/d64/classAestraUI_1_1AestraDriftEditor.html#a9827ed9b83dbbae63323c72d541e3680">AestraUI::AestraDriftEditor::collectHints</a></div><div class="ttdeci">void collectHints(std::vector&lt; Hint &gt; &amp;hints) const override</div><div class="ttdoc">What this window&#39;s own controls do, for the hint under a resting pointer: &quot;Name\nwhat it does&quot;.</div><div class="ttdef"><b>Definition</b> <a href="#l00189">AestraDriftEditor.cpp:189</a></div></div>
 <div class="ttc" id="aclassNUIRenderer_html"><div class="ttname"><a href="../../db/d50/classNUIRenderer.html">NUIRenderer</a></div><div class="ttdoc">Abstract renderer interface for the Aestra UI framework.</div><div class="ttdef"><b>Definition</b> <a href="../../de/d2d/NUIRenderer_8h_source.html#l00021">NUIRenderer.h:21</a></div></div>
 <div class="ttc" id="aclassNUIRenderer_html_a316c06990c4cb6f5a13fd7de95bca7a4"><div class="ttname"><a href="../../db/d50/classNUIRenderer.html#a316c06990c4cb6f5a13fd7de95bca7a4">NUIRenderer::fillRect</a></div><div class="ttdeci">virtual void fillRect(const NUIRect &amp;rect, const NUIColor &amp;color)=0</div><div class="ttdoc">Draw a filled rectangle.</div></div>
 <div class="ttc" id="aclassNUIRenderer_html_abe394d6a3fb11601766324bcd8793ac3"><div class="ttname"><a href="../../db/d50/classNUIRenderer.html#abe394d6a3fb11601766324bcd8793ac3">NUIRenderer::measureText</a></div><div class="ttdeci">virtual NUISize measureText(const std::string &amp;text, float fontSize)=0</div><div class="ttdoc">Measure text dimensions.</div></div>
+<div class="ttc" id="anamespaceAestraUI_1_1PreviewWindow_html_a3829df8a34c4c82c56d937693cbbc3c7"><div class="ttname"><a href="../../d1/d1c/namespaceAestraUI_1_1PreviewWindow.html#a3829df8a34c4c82c56d937693cbbc3c7">AestraUI::PreviewWindow::levels</a></div><div class="ttdeci">std::vector&lt; float &gt; levels(const std::vector&lt; float &gt; &amp;samples, uint32_t channels, uint32_t sampleRate)</div><div class="ttdoc">Peak level per slice, 0..1, averaged across channels.</div><div class="ttdef"><b>Definition</b> <a href="../../d4/db1/PreviewWindow_8h_source.html#l00036">PreviewWindow.h:36</a></div></div>
+<div class="ttc" id="anamespaceAestraUI_1_1PreviewWindow_html_a5ffd04d383d8e9676150add831ae31ad"><div class="ttname"><a href="../../d1/d1c/namespaceAestraUI_1_1PreviewWindow.html#a5ffd04d383d8e9676150add831ae31ad">AestraUI::PreviewWindow::at</a></div><div class="ttdeci">Window at(double playhead, double lengthSeconds)</div><div class="ttdoc">The seconds to draw: all of a short sound; of a longer one, one span that keeps the playhead in its m...</div><div class="ttdef"><b>Definition</b> <a href="../../d4/db1/PreviewWindow_8h_source.html#l00052">PreviewWindow.h:52</a></div></div>
+<div class="ttc" id="astructAestraUI_1_1NUIMouseEvent_html"><div class="ttname"><a href="../../db/d1d/structAestraUI_1_1NUIMouseEvent.html">AestraUI::NUIMouseEvent</a></div><div class="ttdef"><b>Definition</b> <a href="../../dc/d90/NUITypes_8h_source.html#l00442">NUITypes.h:442</a></div></div>
+<div class="ttc" id="astructAestraUI_1_1NUIRect_html"><div class="ttname"><a href="../../da/d4e/structAestraUI_1_1NUIRect.html">AestraUI::NUIRect</a></div><div class="ttdef"><b>Definition</b> <a href="../../dc/d90/NUITypes_8h_source.html#l00058">NUITypes.h:58</a></div></div>
 <div class="ttc" id="astructNUIColor_html"><div class="ttname"><a href="../../d8/d56/structNUIColor.html">NUIColor</a></div><div class="ttdef"><b>Definition</b> <a href="../../dc/d90/NUITypes_8h_source.html#l00098">NUITypes.h:98</a></div></div>
 <div class="ttc" id="astructNUIRect_html"><div class="ttname"><a href="../../dc/dd9/structNUIRect.html">NUIRect</a></div><div class="ttdef"><b>Definition</b> <a href="../../dc/d90/NUITypes_8h_source.html#l00058">NUITypes.h:58</a></div></div>
 </div><!-- fragment --></div><!-- contents -->

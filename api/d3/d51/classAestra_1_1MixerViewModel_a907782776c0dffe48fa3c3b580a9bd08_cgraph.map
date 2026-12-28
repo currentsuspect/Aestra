@@ -1,0 +1,5 @@
+<map id="Aestra::MixerViewModel::addSend" name="Aestra::MixerViewModel::addSend">
+<area shape="rect" id="Node000001" title="gain is linear; a send added from the mixer starts at &#45;12 dB (0.25), which leaves headroom." alt="" coords="5,5,185,50"/>
+<area shape="rect" id="Node000002" href="$d3/d51/classAestra_1_1MixerViewModel.html#ac43c7f0354f795c8fdf0834c1bd3a0ba" title="Get channel by ID." alt="" coords="233,5,412,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="185,25,220,27,214,28,185,30"/>
+</map>

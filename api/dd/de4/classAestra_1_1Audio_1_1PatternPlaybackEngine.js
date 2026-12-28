@@ -4,7 +4,6 @@ var classAestra_1_1Audio_1_1PatternPlaybackEngine =
     [ "SchedulingStats", "d7/d98/structAestra_1_1Audio_1_1PatternPlaybackEngine_1_1SchedulingStats.html", "d7/d98/structAestra_1_1Audio_1_1PatternPlaybackEngine_1_1SchedulingStats" ],
     [ "InstanceSnapshot", "d6/df3/structAestra_1_1Audio_1_1PatternPlaybackEngine_1_1InstanceSnapshot.html", null ],
     [ "PatternPlaybackEngine", "dd/de4/classAestra_1_1Audio_1_1PatternPlaybackEngine.html#a41ed854f06ce360e2b3bcefe07771ac5", null ],
-    [ "cancelPatternInstance", "dd/de4/classAestra_1_1Audio_1_1PatternPlaybackEngine.html#a2b34a84171856b61b3df9308a37b8825", null ],
     [ "clearScheduledInstances", "dd/de4/classAestra_1_1Audio_1_1PatternPlaybackEngine.html#aff1a4e0952563ea158cd48104e3dde38", null ],
     [ "contentFingerprint", "dd/de4/classAestra_1_1Audio_1_1PatternPlaybackEngine.html#affd3122592a6708abaff3da9809f7fd2", null ],
     [ "getActiveInstanceCount", "dd/de4/classAestra_1_1Audio_1_1PatternPlaybackEngine.html#a6f960e1ef3397a7a9e27bc611194d562", null ],
@@ -18,8 +17,10 @@ var classAestra_1_1Audio_1_1PatternPlaybackEngine =
     [ "refillWindow", "dd/de4/classAestra_1_1Audio_1_1PatternPlaybackEngine.html#aa54017c72670cc708de638a0fa28e9c0", null ],
     [ "refillWindow", "dd/de4/classAestra_1_1Audio_1_1PatternPlaybackEngine.html#a61d37a9f648c0e8ffa6fad83728630e3", null ],
     [ "removePatternInstance", "dd/de4/classAestra_1_1Audio_1_1PatternPlaybackEngine.html#a54dd8e4432b826123bfab7358b029a7e", null ],
+    [ "retimeScheduledInstances", "dd/de4/classAestra_1_1Audio_1_1PatternPlaybackEngine.html#af19cfb61c1f8253b5ca9f5c1f546d2a9", null ],
     [ "rewindScheduledInstances", "dd/de4/classAestra_1_1Audio_1_1PatternPlaybackEngine.html#ab5fe99cf5fa482111f0386497e58c931", null ],
     [ "schedulePatternInstance", "dd/de4/classAestra_1_1Audio_1_1PatternPlaybackEngine.html#aabca685e25a6dec33629e1b860d31671", null ],
+    [ "scheduleSnapshot", "dd/de4/classAestra_1_1Audio_1_1PatternPlaybackEngine.html#afbb257f867fbea807834c5822e956b19", null ],
     [ "snapshotInstances", "dd/de4/classAestra_1_1Audio_1_1PatternPlaybackEngine.html#a737beff53184c664be53ae58124d46b6", null ],
     [ "updatePatternInstance", "dd/de4/classAestra_1_1Audio_1_1PatternPlaybackEngine.html#a12e976086bc55221c1a34567745c06a0", null ]
 ];

@@ -123,10 +123,13 @@ Public Member Functions</h2></td></tr>
 <tr class="memdesc:a054437827bbf8d4cda98b022cb03669e"><td class="mdescLeft">&#160;</td><td class="mdescRight">Create the Arsenal sequencer panel.  <br /></td></tr>
 <tr class="memitem:a9ebac6a3fb72a7a5332da7a397f4cadc" id="r_a9ebac6a3fb72a7a5332da7a397f4cadc"><td class="memItemLeft" align="right" valign="top">&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a9ebac6a3fb72a7a5332da7a397f4cadc">~ArsenalPanel</a> () override</td></tr>
 <tr class="memdesc:a9ebac6a3fb72a7a5332da7a397f4cadc"><td class="mdescLeft">&#160;</td><td class="mdescRight">Destroy the Arsenal sequencer panel.  <br /></td></tr>
-<tr class="memitem:ad0272af2020e23cd94658d1e4beacfe5" id="r_ad0272af2020e23cd94658d1e4beacfe5"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ad0272af2020e23cd94658d1e4beacfe5">onRender</a> (<a class="el" href="../../d8/d1c/classAestraUI_1_1NUIRenderer.html">AestraUI::NUIRenderer</a> &amp;renderer) override</td></tr>
-<tr class="memdesc:ad0272af2020e23cd94658d1e4beacfe5"><td class="mdescLeft">&#160;</td><td class="mdescRight">Render the Arsenal panel and unit rows.  <br /></td></tr>
+<tr class="memitem:a79bb2b125f981516dbff27a970c38e1e" id="r_a79bb2b125f981516dbff27a970c38e1e"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a79bb2b125f981516dbff27a970c38e1e">renderContent</a> (<a class="el" href="../../d8/d1c/classAestraUI_1_1NUIRenderer.html">AestraUI::NUIRenderer</a> &amp;renderer) override</td></tr>
+<tr class="memdesc:a79bb2b125f981516dbff27a970c38e1e"><td class="mdescLeft">&#160;</td><td class="mdescRight">Render the Arsenal panel and unit rows.  <br /></td></tr>
 <tr class="memitem:aa94a93c30f05a4177c1cd16390cf7706" id="r_aa94a93c30f05a4177c1cd16390cf7706"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aa94a93c30f05a4177c1cd16390cf7706">renderDragPreview</a> (<a class="el" href="../../d8/d1c/classAestraUI_1_1NUIRenderer.html">AestraUI::NUIRenderer</a> &amp;renderer)</td></tr>
 <tr class="memdesc:aa94a93c30f05a4177c1cd16390cf7706"><td class="mdescLeft">&#160;</td><td class="mdescRight">Drag-hover ghost: dashed "new unit" outline while dragging a sample over empty Arsenal space.  <br /></td></tr>
+<tr class="memitem:a2aa84bdb50a7a7536fb93efdae2d51c0" id="r_a2aa84bdb50a7a7536fb93efdae2d51c0"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a2aa84bdb50a7a7536fb93efdae2d51c0">noteUnitLoading</a> (UnitID unitId)</td></tr>
+<tr class="memdesc:a2aa84bdb50a7a7536fb93efdae2d51c0"><td class="mdescLeft">&#160;</td><td class="mdescRight">A sound is on its way into <code class="param">unitId</code>, and how that ended (the row shows it while it loads and as it lands).  <br /></td></tr>
+<tr class="memitem:ac9eea3f12245631d1177f2e584a99ce4" id="r_ac9eea3f12245631d1177f2e584a99ce4"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ac9eea3f12245631d1177f2e584a99ce4">noteUnitLoaded</a> (UnitID unitId, bool ok)</td></tr>
 <tr class="memitem:a79cf0baf59f24dda73437f10fbf65a54" id="r_a79cf0baf59f24dda73437f10fbf65a54"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a79cf0baf59f24dda73437f10fbf65a54">onResize</a> (int width, int height) override</td></tr>
 <tr class="memdesc:a79cf0baf59f24dda73437f10fbf65a54"><td class="mdescLeft">&#160;</td><td class="mdescRight">Relayout the panel after a resize.  <br /></td></tr>
 <tr class="memitem:ac56717dac7db62d01ac48aa6b235e78e" id="r_ac56717dac7db62d01ac48aa6b235e78e"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ac56717dac7db62d01ac48aa6b235e78e">onUpdate</a> (double dt) override</td></tr>
@@ -143,6 +146,8 @@ Public Member Functions</h2></td></tr>
 <tr class="memdesc:ac208b153c685fd2a3d0a5d27e49becc7"><td class="mdescLeft">&#160;</td><td class="mdescRight">Clear drag state when the cursor leaves the panel.  <br /></td></tr>
 <tr class="memitem:a96d188406be91124f4c413783ae273d7" id="r_a96d188406be91124f4c413783ae273d7"><td class="memItemLeft" align="right" valign="top"><a class="el" href="../../da/d8b/structAestraUI_1_1DropResult.html">AestraUI::DropResult</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a96d188406be91124f4c413783ae273d7">onDrop</a> (const <a class="el" href="../../d5/de7/structAestraUI_1_1DragData.html">AestraUI::DragData</a> &amp;data, const <a class="el" href="../../dd/d25/structAestraUI_1_1NUIPoint.html">AestraUI::NUIPoint</a> &amp;position) override</td></tr>
 <tr class="memdesc:a96d188406be91124f4c413783ae273d7"><td class="mdescLeft">&#160;</td><td class="mdescRight">Commit a drop operation onto the Arsenal panel.  <br /></td></tr>
+<tr class="memitem:a2421c7e70a2d3ede09edd9a5086e10f1" id="r_a2421c7e70a2d3ede09edd9a5086e10f1"><td class="memItemLeft" align="right" valign="top">std::optional&lt; <a class="el" href="../../da/d8b/structAestraUI_1_1DropResult.html">AestraUI::DropResult</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a2421c7e70a2d3ede09edd9a5086e10f1">onDropAnother</a> (const <a class="el" href="../../d5/de7/structAestraUI_1_1DragData.html">AestraUI::DragData</a> &amp;data, const <a class="el" href="../../dd/d25/structAestraUI_1_1NUIPoint.html">AestraUI::NUIPoint</a> &amp;, int) override</td></tr>
+<tr class="memdesc:a2421c7e70a2d3ede09edd9a5086e10f1"><td class="mdescLeft">&#160;</td><td class="mdescRight">Over no row: every further sound gets a row of its own, never the place of the one before it.  <br /></td></tr>
 <tr class="memitem:a064277d47b41a3935f244a9e5e50ff35" id="r_a064277d47b41a3935f244a9e5e50ff35"><td class="memItemLeft" align="right" valign="top"><a class="el" href="../../da/d4e/structAestraUI_1_1NUIRect.html">AestraUI::NUIRect</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a064277d47b41a3935f244a9e5e50ff35">getDropBounds</a> () const override</td></tr>
 <tr class="memdesc:a064277d47b41a3935f244a9e5e50ff35"><td class="mdescLeft">&#160;</td><td class="mdescRight">Get the drop target bounds for the Arsenal panel.  <br /></td></tr>
 <tr class="memitem:adeb1609a296597c46ac498882afcf457" id="r_adeb1609a296597c46ac498882afcf457"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#adeb1609a296597c46ac498882afcf457">registerDropTargets</a> (bool reorder=false)</td></tr>
@@ -153,6 +158,8 @@ Public Member Functions</h2></td></tr>
 <tr class="memdesc:afcb4b10be1a700b9e7c2998f9d7c541f"><td class="mdescLeft">&#160;</td><td class="mdescRight">Rebuild the UI rows from the current <a class="el" href="../../d4/d49/classAestra_1_1Audio_1_1UnitManager.html">UnitManager</a> state.  <br /></td></tr>
 <tr class="memitem:a6413e1cd6063f31736ae026d26011a2f" id="r_a6413e1cd6063f31736ae026d26011a2f"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a6413e1cd6063f31736ae026d26011a2f">resetToDefault</a> ()</td></tr>
 <tr class="memdesc:a6413e1cd6063f31736ae026d26011a2f"><td class="mdescLeft">&#160;</td><td class="mdescRight"><a class="el" href="../../d9/d59/classAestra_1_1File.html">File</a> &gt; New Project: the project was emptied; recreate Pattern 1 and Sampler 1 and drop selections.  <br /></td></tr>
+<tr class="memitem:a70ff759594dfbf6f9e080eeaf9b04387" id="r_a70ff759594dfbf6f9e080eeaf9b04387"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a70ff759594dfbf6f9e080eeaf9b04387">setSelectionModel</a> (<a class="el" href="../../d2/d3c/classAestra_1_1SelectionModel.html">SelectionModel</a> *model)</td></tr>
+<tr class="memdesc:a70ff759594dfbf6f9e080eeaf9b04387"><td class="mdescLeft">&#160;</td><td class="mdescRight">The one selection model (<a class="el" href="../../d1/d74/structAestra_1_1Selection.html">Selection</a> System Spec 2.1). Null restores the panel's own model.  <br /></td></tr>
 <tr class="memitem:a4a935a8cf733c2f3f73e5a3325ffb6f3" id="r_a4a935a8cf733c2f3f73e5a3325ffb6f3"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a4a935a8cf733c2f3f73e5a3325ffb6f3">setPatternBrowser</a> (class <a class="el" href="../../d6/de5/classAestra_1_1Audio_1_1PatternBrowserPanel.html">PatternBrowserPanel</a> *browser)</td></tr>
 <tr class="memdesc:a4a935a8cf733c2f3f73e5a3325ffb6f3"><td class="mdescLeft">&#160;</td><td class="mdescRight">Bind the pattern browser used for bidirectional pattern sync.  <br /></td></tr>
 <tr class="memitem:aabded31db5191dc40f6eeb98d4054eb8" id="r_aabded31db5191dc40f6eeb98d4054eb8"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aabded31db5191dc40f6eeb98d4054eb8">setActivePattern</a> (<a class="el" href="../../d0/dd3/structAestra_1_1Audio_1_1PatternID.html">PatternID</a> patternId)</td></tr>
@@ -166,9 +173,10 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:a2b797be1d2ce41d7335588b38e0f0747" id="r_a2b797be1d2ce41d7335588b38e0f0747"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a2b797be1d2ce41d7335588b38e0f0747">getStepCount</a> () const</td></tr>
 <tr class="memdesc:a2b797be1d2ce41d7335588b38e0f0747"><td class="mdescLeft">&#160;</td><td class="mdescRight">Get the visible step count for Arsenal rows.  <br /></td></tr>
 <tr class="memitem:af9125de6335c75569b3bcbbc48b058f2" id="r_af9125de6335c75569b3bcbbc48b058f2"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#af9125de6335c75569b3bcbbc48b058f2">copySelectedPattern</a> ()</td></tr>
-<tr class="memdesc:af9125de6335c75569b3bcbbc48b058f2"><td class="mdescLeft">&#160;</td><td class="mdescRight">Copy notes from the selected unit into the local clipboard.  <br /></td></tr>
+<tr class="memdesc:af9125de6335c75569b3bcbbc48b058f2"><td class="mdescLeft">&#160;</td><td class="mdescRight">Copy the selected unit's pads in the open pattern.  <br /></td></tr>
 <tr class="memitem:aa25fcc7b11ea29f5a00382d1c0c2ce7b" id="r_aa25fcc7b11ea29f5a00382d1c0c2ce7b"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aa25fcc7b11ea29f5a00382d1c0c2ce7b">pastePattern</a> ()</td></tr>
-<tr class="memdesc:aa25fcc7b11ea29f5a00382d1c0c2ce7b"><td class="mdescLeft">&#160;</td><td class="mdescRight">Paste clipboard notes into the selected unit.  <br /></td></tr>
+<tr class="memdesc:aa25fcc7b11ea29f5a00382d1c0c2ce7b"><td class="mdescLeft">&#160;</td><td class="mdescRight">Give the selected unit the copied pads.  <br /></td></tr>
+<tr class="memitem:a7081d054526fcb077f2623ffbfad983d" id="r_a7081d054526fcb077f2623ffbfad983d"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a7081d054526fcb077f2623ffbfad983d">setOnConfirmPaste</a> (ConfirmDialogRequest callback)</td></tr>
 <tr class="memitem:aa10e696e8f6f551fc0a36983ab399b85" id="r_aa10e696e8f6f551fc0a36983ab399b85"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aa10e696e8f6f551fc0a36983ab399b85">setOnRequestEditor</a> (std::function&lt; void(UnitID)&gt; cb)</td></tr>
 <tr class="memdesc:aa10e696e8f6f551fc0a36983ab399b85"><td class="mdescLeft">&#160;</td><td class="mdescRight">Set the callback used to open a unit editor.  <br /></td></tr>
 <tr class="memitem:a94772aa48b1d3ad2ec0e8f37cc6defb6" id="r_a94772aa48b1d3ad2ec0e8f37cc6defb6"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a94772aa48b1d3ad2ec0e8f37cc6defb6">setOnRequestPatternEditor</a> (std::function&lt; void(<a class="el" href="../../d0/dd3/structAestra_1_1Audio_1_1PatternID.html">PatternID</a>, UnitID)&gt; cb)</td></tr>
@@ -177,6 +185,8 @@ Public Member Functions</h2></td></tr>
 <tr class="memdesc:abb143f560bc10f04539cf39333571552"><td class="mdescLeft">&#160;</td><td class="mdescRight">Set the callback used to request sample loading.  <br /></td></tr>
 <tr class="memitem:a0b4348700a31c1dc99177fc4930da533" id="r_a0b4348700a31c1dc99177fc4930da533"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a0b4348700a31c1dc99177fc4930da533">setOnStepGestureEnd</a> (std::function&lt; void(UnitID)&gt; cb)</td></tr>
 <tr class="memdesc:a0b4348700a31c1dc99177fc4930da533"><td class="mdescLeft">&#160;</td><td class="mdescRight">A pad on this row was pressed and released (the "no sound yet" notice asks whether the unit is silent).  <br /></td></tr>
+<tr class="memitem:ae993077502c7c7c3a2d0d513c142dde3" id="r_ae993077502c7c7c3a2d0d513c142dde3"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ae993077502c7c7c3a2d0d513c142dde3">setOnRestartPlugin</a> (std::function&lt; void(UnitID)&gt; cb)</td></tr>
+<tr class="memdesc:ae993077502c7c7c3a2d0d513c142dde3"><td class="mdescLeft">&#160;</td><td class="mdescRight">"Restart" was pressed on a unit whose plugin crashed.  <br /></td></tr>
 <tr class="memitem:a9f099ef167178dd8f0cd4416cedc824c" id="r_a9f099ef167178dd8f0cd4416cedc824c"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a9f099ef167178dd8f0cd4416cedc824c">setOnUnitAdded</a> (std::function&lt; void(UnitID)&gt; cb)</td></tr>
 <tr class="memdesc:a9f099ef167178dd8f0cd4416cedc824c"><td class="mdescLeft">&#160;</td><td class="mdescRight">A unit was just added with "+ Add a sound" (the app hands the keys to the Arsenal so F2 and Delete act on it).  <br /></td></tr>
 <tr class="memitem:ae408f30843e8ac3573b8497f1f1e40c0" id="r_ae408f30843e8ac3573b8497f1f1e40c0"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ae408f30843e8ac3573b8497f1f1e40c0">isUnitEmpty</a> (UnitID id) const</td></tr>
@@ -189,6 +199,8 @@ Public Member Functions</h2></td></tr>
 <tr class="memdesc:adaa65612f95a6457b66df0e961ae8833"><td class="mdescLeft">&#160;</td><td class="mdescRight">Opens the type list under "+ Add a sound" (the only instrument/plugin choice the Arsenal offers).  <br /></td></tr>
 <tr class="memitem:a58606018ba74ba27a289f8a20ff346ea" id="r_a58606018ba74ba27a289f8a20ff346ea"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a58606018ba74ba27a289f8a20ff346ea">setKeepClear</a> (const <a class="el" href="../../da/d4e/structAestraUI_1_1NUIRect.html">AestraUI::NUIRect</a> &amp;rect)</td></tr>
 <tr class="memdesc:a58606018ba74ba27a289f8a20ff346ea"><td class="mdescLeft">&#160;</td><td class="mdescRight">A window-space rectangle (a toast) the list must not run under: the list's bottom edge rises above it and the list scrolls to stay clear.  <br /></td></tr>
+<tr class="memitem:a58840abd608795a13243a73ddf65d9d4" id="r_a58840abd608795a13243a73ddf65d9d4"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a58840abd608795a13243a73ddf65d9d4">followTransport</a> ()</td></tr>
+<tr class="memdesc:a58840abd608795a13243a73ddf65d9d4"><td class="mdescLeft">&#160;</td><td class="mdescRight">Every frame: redraws the panel while the playhead moves, and once more when it stops.  <br /></td></tr>
 <tr class="memitem:a53e39a23dacea2bc56686cfd066e3e5f" id="r_a53e39a23dacea2bc56686cfd066e3e5f"><td class="memItemLeft" align="right" valign="top">float&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a53e39a23dacea2bc56686cfd066e3e5f">bottomInset</a> () const</td></tr>
 <tr class="memitem:a0a10c8557607ffd5046f535a458c2089" id="r_a0a10c8557607ffd5046f535a458c2089"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a0a10c8557607ffd5046f535a458c2089">setOnRequestSampleEditor</a> (std::function&lt; void(UnitID)&gt; cb)</td></tr>
 <tr class="memdesc:a0a10c8557607ffd5046f535a458c2089"><td class="mdescLeft">&#160;</td><td class="mdescRight">Set the callback used to open the sample editor.  <br /></td></tr>
@@ -201,8 +213,9 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:ab4639dc800c14c8a6e78d460a6c60977" id="r_ab4639dc800c14c8a6e78d460a6c60977"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ab4639dc800c14c8a6e78d460a6c60977">setSoundSetProviders</a> (std::function&lt; std::vector&lt; std::string &gt;()&gt; names, std::function&lt; std::vector&lt; std::string &gt;(const std::string &amp;)&gt; members, std::function&lt; void(UnitID, const std::string &amp;)&gt; chosen)</td></tr>
 <tr class="memdesc:ab4639dc800c14c8a6e78d460a6c60977"><td class="mdescLeft">&#160;</td><td class="mdescRight">Sound sets (V81-AR2): the collections a row's drawer can walk, a collection's members, and a unit's choice.  <br /></td></tr>
 <tr class="memitem:a70c162af3e6a37e8b76efd0b17479485" id="r_a70c162af3e6a37e8b76efd0b17479485"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a70c162af3e6a37e8b76efd0b17479485">setOnSampleDroppedToUnit</a> (std::function&lt; void(UnitID, const std::string &amp;)&gt; cb)</td></tr>
-<tr class="memitem:ac233b243d8906945add371c46478c6cf" id="r_ac233b243d8906945add371c46478c6cf"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ac233b243d8906945add371c46478c6cf">setOnKitFolderSelected</a> (std::function&lt; void(const std::string &amp;)&gt; cb)</td></tr>
-<tr class="memdesc:ac233b243d8906945add371c46478c6cf"><td class="mdescLeft">&#160;</td><td class="mdescRight">Open a selected kit folder in the <a class="el" href="../../d9/d59/classAestra_1_1File.html">File</a> Browser without creating Arsenal state.  <br /></td></tr>
+<tr class="memdesc:a70c162af3e6a37e8b76efd0b17479485"><td class="mdescLeft">&#160;</td><td class="mdescRight">Also handed a MIDI file: its notes go to that unit, or with unit 0 (dropped on the floor) to the one being edited.  <br /></td></tr>
+<tr class="memitem:af84020cd9d1d645a888646d4da88684e" id="r_af84020cd9d1d645a888646d4da88684e"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#af84020cd9d1d645a888646d4da88684e">setOnLoadIntoUnit</a> (std::function&lt; void(UnitID, const std::string &amp;, bool folder)&gt; cb)</td></tr>
+<tr class="memdesc:af84020cd9d1d645a888646d4da88684e"><td class="mdescLeft">&#160;</td><td class="mdescRight">Open a selected kit folder in the <a class="el" href="../../d9/d59/classAestra_1_1File.html">File</a> Browser without creating Arsenal state.  <br /></td></tr>
 <tr class="memitem:a6d91e96ad7f852f700bc629b0fa32ab4" id="r_a6d91e96ad7f852f700bc629b0fa32ab4"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a6d91e96ad7f852f700bc629b0fa32ab4">setOnNotify</a> (std::function&lt; void(const std::string &amp;)&gt; cb)</td></tr>
 <tr class="memdesc:a6d91e96ad7f852f700bc629b0fa32ab4"><td class="mdescLeft">&#160;</td><td class="mdescRight">A short line for the user after an action (a bus created): the app shows it as a toast.  <br /></td></tr>
 <tr class="memitem:a0969942d233ef3fc99dbfd2fba715700" id="r_a0969942d233ef3fc99dbfd2fba715700"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a0969942d233ef3fc99dbfd2fba715700">setOnSelectedUnitChanged</a> (std::function&lt; void(UnitID)&gt; cb)</td></tr>
@@ -225,6 +238,10 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:adc1971770357f44520ff2b763d96c483 inherit pub_methods_classAestra_1_1Audio_1_1WindowPanel" id="r_adc1971770357f44520ff2b763d96c483"><td class="memItemLeft" align="right" valign="top">std::shared_ptr&lt; <a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html">AestraUI::NUIComponent</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../dc/d3e/classAestra_1_1Audio_1_1WindowPanel.html#adc1971770357f44520ff2b763d96c483">getContent</a> () const</td></tr>
 <tr class="memitem:a5c417437464ed47013683029fdc9c147 inherit pub_methods_classAestra_1_1Audio_1_1WindowPanel" id="r_a5c417437464ed47013683029fdc9c147"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../dc/d3e/classAestra_1_1Audio_1_1WindowPanel.html#a5c417437464ed47013683029fdc9c147">setMinimized</a> (bool minimized)</td></tr>
 <tr class="memitem:a413ce409df3f0d7d8049972dc4678edf inherit pub_methods_classAestra_1_1Audio_1_1WindowPanel" id="r_a413ce409df3f0d7d8049972dc4678edf"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../dc/d3e/classAestra_1_1Audio_1_1WindowPanel.html#a413ce409df3f0d7d8049972dc4678edf">isMinimized</a> () const</td></tr>
+<tr class="memitem:ae36332e5d3213612eedf67362e6a77b6 inherit pub_methods_classAestra_1_1Audio_1_1WindowPanel" id="r_ae36332e5d3213612eedf67362e6a77b6"><td class="memItemLeft" align="right" valign="top"><a class="el" href="../../da/d4e/structAestraUI_1_1NUIRect.html">AestraUI::NUIRect</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../dc/d3e/classAestra_1_1Audio_1_1WindowPanel.html#ae36332e5d3213612eedf67362e6a77b6">getShownBounds</a> () const</td></tr>
+<tr class="memdesc:ae36332e5d3213612eedf67362e6a77b6 inherit pub_methods_classAestra_1_1Audio_1_1WindowPanel"><td class="mdescLeft">&#160;</td><td class="mdescRight">Where the panel is on screen: its title bar when rolled up (it keeps its full bounds to open again), else its bounds.  <br /></td></tr>
+<tr class="memitem:ab1d55676b70e65fb0b6bd0054715016a inherit pub_methods_classAestra_1_1Audio_1_1WindowPanel" id="r_ab1d55676b70e65fb0b6bd0054715016a"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../dc/d3e/classAestra_1_1Audio_1_1WindowPanel.html#ab1d55676b70e65fb0b6bd0054715016a">letsDropThroughAt</a> (const <a class="el" href="../../dd/d25/structAestraUI_1_1NUIPoint.html">AestraUI::NUIPoint</a> &amp;position) const override</td></tr>
+<tr class="memdesc:ab1d55676b70e65fb0b6bd0054715016a inherit pub_methods_classAestra_1_1Audio_1_1WindowPanel"><td class="mdescLeft">&#160;</td><td class="mdescRight">Whether a drop at <code class="param">position</code> goes to what is behind this. A panel showing only a part of itself says no there.  <br /></td></tr>
 <tr class="memitem:a1ef005d341b7061b08b68b6edfaff1d6 inherit pub_methods_classAestra_1_1Audio_1_1WindowPanel" id="r_a1ef005d341b7061b08b68b6edfaff1d6"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../dc/d3e/classAestra_1_1Audio_1_1WindowPanel.html#a1ef005d341b7061b08b68b6edfaff1d6">setMaximized</a> (bool maximized)</td></tr>
 <tr class="memitem:a1bf4539fb6424a2567ca5513c5f97dfb inherit pub_methods_classAestra_1_1Audio_1_1WindowPanel" id="r_a1bf4539fb6424a2567ca5513c5f97dfb"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../dc/d3e/classAestra_1_1Audio_1_1WindowPanel.html#a1bf4539fb6424a2567ca5513c5f97dfb">isMaximized</a> () const</td></tr>
 <tr class="memitem:ab65b66016d3326cee658c5eb3ecadbf5 inherit pub_methods_classAestra_1_1Audio_1_1WindowPanel" id="r_ab65b66016d3326cee658c5eb3ecadbf5"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../dc/d3e/classAestra_1_1Audio_1_1WindowPanel.html#ab65b66016d3326cee658c5eb3ecadbf5">toggleMinimize</a> ()</td></tr>
@@ -239,8 +256,17 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:affdacc20b20a8d06b64b5f2db0979d39 inherit pub_methods_classAestra_1_1Audio_1_1WindowPanel" id="r_affdacc20b20a8d06b64b5f2db0979d39"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../dc/d3e/classAestra_1_1Audio_1_1WindowPanel.html#affdacc20b20a8d06b64b5f2db0979d39">isUserPositioned</a> () const</td></tr>
 <tr class="memitem:aecdc43fe5467f593b16c3cbf78a91668 inherit pub_methods_classAestra_1_1Audio_1_1WindowPanel" id="r_aecdc43fe5467f593b16c3cbf78a91668"><td class="memItemLeft" align="right" valign="top">float&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../dc/d3e/classAestra_1_1Audio_1_1WindowPanel.html#aecdc43fe5467f593b16c3cbf78a91668">getExpandedHeight</a> () const</td></tr>
 <tr class="memitem:a355e29ebf73010e00d5019566aa65b71 inherit pub_methods_classAestra_1_1Audio_1_1WindowPanel" id="r_a355e29ebf73010e00d5019566aa65b71"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../dc/d3e/classAestra_1_1Audio_1_1WindowPanel.html#a355e29ebf73010e00d5019566aa65b71">setUserPositioned</a> (bool positioned)</td></tr>
-<tr class="memitem:a07801e40b80eeb9a0ccb76034f2f1e6b inherit pub_methods_classAestra_1_1Audio_1_1WindowPanel" id="r_a07801e40b80eeb9a0ccb76034f2f1e6b"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../dc/d3e/classAestra_1_1Audio_1_1WindowPanel.html#a07801e40b80eeb9a0ccb76034f2f1e6b">onRender</a> (<a class="el" href="../../d8/d1c/classAestraUI_1_1NUIRenderer.html">AestraUI::NUIRenderer</a> &amp;renderer) override</td></tr>
+<tr class="memitem:ab91c15dcba8c9eaf13bf16a263346961 inherit pub_methods_classAestra_1_1Audio_1_1WindowPanel" id="r_ab91c15dcba8c9eaf13bf16a263346961"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../dc/d3e/classAestra_1_1Audio_1_1WindowPanel.html#ab91c15dcba8c9eaf13bf16a263346961">onRender</a> (<a class="el" href="../../d8/d1c/classAestraUI_1_1NUIRenderer.html">AestraUI::NUIRenderer</a> &amp;renderer) final</td></tr>
+<tr class="memdesc:ab91c15dcba8c9eaf13bf16a263346961 inherit pub_methods_classAestra_1_1Audio_1_1WindowPanel"><td class="mdescLeft">&#160;</td><td class="mdescRight">Final: draws <a class="el" href="../../dc/d3e/classAestra_1_1Audio_1_1WindowPanel.html#a6f9953351ae7b6ff3dd36da7e0b663e3" title="What the panel draws: the frame and children by default.">renderContent()</a> inside the open/close motion, so everything a panel draws scales and fades together.  <br /></td></tr>
+<tr class="memitem:a3a2c446b442591b894197e2babcfae6b inherit pub_methods_classAestra_1_1Audio_1_1WindowPanel" id="r_a3a2c446b442591b894197e2babcfae6b"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../dc/d3e/classAestra_1_1Audio_1_1WindowPanel.html#a3a2c446b442591b894197e2babcfae6b">isOnScreen</a> () const</td></tr>
+<tr class="memdesc:a3a2c446b442591b894197e2babcfae6b inherit pub_methods_classAestra_1_1Audio_1_1WindowPanel"><td class="mdescLeft">&#160;</td><td class="mdescRight">Visible, or still fading out after a close (draw your extras while this is true, not only while isVisible()).  <br /></td></tr>
+<tr class="memitem:a5bbdd5e96c9e7f6541e9c77e7c5c99e8 inherit pub_methods_classAestra_1_1Audio_1_1WindowPanel" id="r_a5bbdd5e96c9e7f6541e9c77e7c5c99e8"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../dc/d3e/classAestra_1_1Audio_1_1WindowPanel.html#a5bbdd5e96c9e7f6541e9c77e7c5c99e8">hides</a> (const <a class="el" href="../../da/d4e/structAestraUI_1_1NUIRect.html">AestraUI::NUIRect</a> &amp;area) const</td></tr>
+<tr class="memdesc:a5bbdd5e96c9e7f6541e9c77e7c5c99e8 inherit pub_methods_classAestra_1_1Audio_1_1WindowPanel"><td class="mdescLeft">&#160;</td><td class="mdescRight">Nothing under <code class="param">area</code> shows: the panel's body is an opaque square-cornered rectangle, once it has opened.  <br /></td></tr>
+<tr class="memitem:a33f99284a5919a9ea6eabf636ce80e2f inherit pub_methods_classAestra_1_1Audio_1_1WindowPanel" id="r_a33f99284a5919a9ea6eabf636ce80e2f"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../dc/d3e/classAestra_1_1Audio_1_1WindowPanel.html#a33f99284a5919a9ea6eabf636ce80e2f">setVisible</a> (bool visible)</td></tr>
+<tr class="memdesc:a33f99284a5919a9ea6eabf636ce80e2f inherit pub_methods_classAestra_1_1Audio_1_1WindowPanel"><td class="mdescLeft">&#160;</td><td class="mdescRight">Opens or closes with motion (fade + scale, theme durations).  <br /></td></tr>
 <tr class="memitem:a309739c5a7bdb71d1b050e103bdbf9ad inherit pub_methods_classAestra_1_1Audio_1_1WindowPanel" id="r_a309739c5a7bdb71d1b050e103bdbf9ad"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../dc/d3e/classAestra_1_1Audio_1_1WindowPanel.html#a309739c5a7bdb71d1b050e103bdbf9ad">onResize</a> (int width, int height) override</td></tr>
+<tr class="memitem:a8587eeb2a6f50b179e1d56825fccae5f inherit pub_methods_classAestra_1_1Audio_1_1WindowPanel" id="r_a8587eeb2a6f50b179e1d56825fccae5f"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../dc/d3e/classAestra_1_1Audio_1_1WindowPanel.html#a8587eeb2a6f50b179e1d56825fccae5f">onThemeChanged</a> (const <a class="el" href="../../d1/d57/structAestraUI_1_1NUIThemeProperties.html">AestraUI::NUIThemeProperties</a> &amp;theme) override</td></tr>
+<tr class="memdesc:a8587eeb2a6f50b179e1d56825fccae5f inherit pub_methods_classAestra_1_1Audio_1_1WindowPanel"><td class="mdescLeft">&#160;</td><td class="mdescRight">A theme change re-reads every colour the header keeps (the icons, and the buttons' hover and pressed fills): they were built once in the constructor, so after a switch to another theme they kept the old one's colours (near-black icons on a dark panel).  <br /></td></tr>
 <tr class="memitem:a7638c88cbc52fcc1ee6495350b6108a0 inherit pub_methods_classAestra_1_1Audio_1_1WindowPanel" id="r_a7638c88cbc52fcc1ee6495350b6108a0"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../dc/d3e/classAestra_1_1Audio_1_1WindowPanel.html#a7638c88cbc52fcc1ee6495350b6108a0">onMouseEvent</a> (const <a class="el" href="../../db/d1d/structAestraUI_1_1NUIMouseEvent.html">AestraUI::NUIMouseEvent</a> &amp;event) override</td></tr>
 <tr class="memitem:a207d3f8c56b8a931586219ade8cc8c95 inherit pub_methods_classAestra_1_1Audio_1_1WindowPanel" id="r_a207d3f8c56b8a931586219ade8cc8c95"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../dc/d3e/classAestra_1_1Audio_1_1WindowPanel.html#a207d3f8c56b8a931586219ade8cc8c95">setFullWindow</a> (bool fullWindow)</td></tr>
 <tr class="memdesc:a207d3f8c56b8a931586219ade8cc8c95 inherit pub_methods_classAestra_1_1Audio_1_1WindowPanel"><td class="mdescLeft">&#160;</td><td class="mdescRight">Full-area editor mode: the panel fills the workspace under the transport, over the browser.  <br /></td></tr>
@@ -263,6 +289,10 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:a90b4ca57ac1a10d0ecbb4dddb9e03b48 inherit pub_methods_classAestra_1_1Audio_1_1WindowPanel" id="r_a90b4ca57ac1a10d0ecbb4dddb9e03b48"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../dc/d3e/classAestra_1_1Audio_1_1WindowPanel.html#a90b4ca57ac1a10d0ecbb4dddb9e03b48">setMinimumPanelSize</a> (float width, float height)</td></tr>
 <tr class="memitem:afa8acf148d8623ae87fa76356ed7be61 inherit pub_methods_classAestra_1_1Audio_1_1WindowPanel" id="r_afa8acf148d8623ae87fa76356ed7be61"><td class="memItemLeft" align="right" valign="top">AestraUI::NUICursorStyle&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../dc/d3e/classAestra_1_1Audio_1_1WindowPanel.html#afa8acf148d8623ae87fa76356ed7be61">getResizeCursorStyleForPoint</a> (const <a class="el" href="../../dd/d25/structAestraUI_1_1NUIPoint.html">AestraUI::NUIPoint</a> &amp;point) const</td></tr>
 <tr class="inherit_header pub_methods_classAestraUI_1_1NUIComponent"><td colspan="2" onclick="javascript:dynsection.toggleInherit('pub_methods_classAestraUI_1_1NUIComponent')"><span class="dynarrow"><span class="arrowhead closed"></span></span>Public Member Functions inherited from <a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html">AestraUI::NUIComponent</a></td></tr>
+<tr class="memitem:a14325a63766beb12ef93cf90a1533298 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a14325a63766beb12ef93cf90a1533298"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a14325a63766beb12ef93cf90a1533298">renderPopupOverlay</a> (<a class="el" href="../../db/d50/classNUIRenderer.html">NUIRenderer</a> &amp;renderer)</td></tr>
+<tr class="memdesc:a14325a63766beb12ef93cf90a1533298 inherit pub_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">Draw this component's open popup in the root overlay pass.  <br /></td></tr>
+<tr class="memitem:af5c514c4f128fca82d0273881fa49a29 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_af5c514c4f128fca82d0273881fa49a29"><td class="memItemLeft" align="right" valign="top">virtual <a class="el" href="../../dc/dd9/structNUIRect.html">NUIRect</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#af5c514c4f128fca82d0273881fa49a29">popupOverlayBounds</a> () const</td></tr>
+<tr class="memdesc:af5c514c4f128fca82d0273881fa49a29 inherit pub_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">Screen bounds of the open popup for root input routing; empty = the component's popup takes no priority input (or none is open).  <br /></td></tr>
 <tr class="memitem:a0e07dceb5b1f716b527711a6e2d030e6 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a0e07dceb5b1f716b527711a6e2d030e6"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a0e07dceb5b1f716b527711a6e2d030e6">onFocusGained</a> ()</td></tr>
 <tr class="memitem:a98b029cb9cc8c6d727536eee102b515a inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a98b029cb9cc8c6d727536eee102b515a"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a98b029cb9cc8c6d727536eee102b515a">onFocusLost</a> ()</td></tr>
 <tr class="memitem:a25b36823e3134e122baa49daa433688d inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a25b36823e3134e122baa49daa433688d"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a25b36823e3134e122baa49daa433688d">onMouseEnter</a> ()</td></tr>
@@ -322,13 +352,25 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:a7579fe99c601e80fa822d7bcc623901f inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a7579fe99c601e80fa822d7bcc623901f"><td class="memItemLeft" align="right" valign="top">float&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a7579fe99c601e80fa822d7bcc623901f">getOpacity</a> () const</td></tr>
 <tr class="memitem:ae78c8d88544a10c21cff6bd302328a3a inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_ae78c8d88544a10c21cff6bd302328a3a"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#ae78c8d88544a10c21cff6bd302328a3a">setTheme</a> (std::shared_ptr&lt; <a class="el" href="../../d6/d1b/classAestraUI_1_1NUITheme.html">NUITheme</a> &gt; theme)</td></tr>
 <tr class="memitem:ae8ca4f2306a0d6ff0fbffb261b1c436a inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_ae8ca4f2306a0d6ff0fbffb261b1c436a"><td class="memItemLeft" align="right" valign="top">std::shared_ptr&lt; <a class="el" href="../../d6/d1b/classAestraUI_1_1NUITheme.html">NUITheme</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#ae8ca4f2306a0d6ff0fbffb261b1c436a">getTheme</a> () const</td></tr>
-<tr class="memitem:a4685e1bd30fd0f50650effa1ac46b41c inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a4685e1bd30fd0f50650effa1ac46b41c"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a4685e1bd30fd0f50650effa1ac46b41c">onThemeChanged</a> (const <a class="el" href="../../d1/d57/structAestraUI_1_1NUIThemeProperties.html">NUIThemeProperties</a> &amp;theme)</td></tr>
-<tr class="memdesc:a4685e1bd30fd0f50650effa1ac46b41c inherit pub_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">Refresh cached theme state, then propagate the change to descendants.  <br /></td></tr>
 <tr class="memitem:a4dfebf2bb36a871ef2a71e683cc1b01a inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a4dfebf2bb36a871ef2a71e683cc1b01a"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a4dfebf2bb36a871ef2a71e683cc1b01a">setTooltip</a> (const std::string &amp;text)</td></tr>
 <tr class="memitem:a1d87d5d3062bbbbab05b21752e5c2f4d inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a1d87d5d3062bbbbab05b21752e5c2f4d"><td class="memItemLeft" align="right" valign="top">std::string&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a1d87d5d3062bbbbab05b21752e5c2f4d">getTooltip</a> () const</td></tr>
+<tr class="memitem:ae79b38e53546ce264114dd34446bed8d inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_ae79b38e53546ce264114dd34446bed8d"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#ae79b38e53546ce264114dd34446bed8d">hideHintsWithin</a> ()</td></tr>
+<tr class="memdesc:ae79b38e53546ce264114dd34446bed8d inherit pub_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">the hint on screen, if this control or anything inside it put it there  <br /></td></tr>
+<tr class="memitem:af952f5593bc52273da7382c49eec58b0 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_af952f5593bc52273da7382c49eec58b0"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#af952f5593bc52273da7382c49eec58b0">showHints</a> (const <a class="el" href="../../db/d1d/structAestraUI_1_1NUIMouseEvent.html">NUIMouseEvent</a> &amp;event, std::initializer_list&lt; <a class="el" href="../../d6/d2e/structAestraUI_1_1NUIComponent_1_1Hint.html">Hint</a> &gt; hints)</td></tr>
+<tr class="memdesc:af952f5593bc52273da7382c49eec58b0 inherit pub_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">For a component that draws several controls itself: call it with every mouse event.  <br /></td></tr>
+<tr class="memitem:a8a8c321940297f7740504e84d7fa1fa4 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a8a8c321940297f7740504e84d7fa1fa4"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a8a8c321940297f7740504e84d7fa1fa4">showHints</a> (const <a class="el" href="../../db/d1d/structAestraUI_1_1NUIMouseEvent.html">NUIMouseEvent</a> &amp;event, const std::vector&lt; <a class="el" href="../../d6/d2e/structAestraUI_1_1NUIComponent_1_1Hint.html">Hint</a> &gt; &amp;hints)</td></tr>
+<tr class="memitem:acddd3931b146073a386e5aaa16982672 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_acddd3931b146073a386e5aaa16982672"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#acddd3931b146073a386e5aaa16982672">showHints</a> (const <a class="el" href="../../db/d1d/structAestraUI_1_1NUIMouseEvent.html">NUIMouseEvent</a> &amp;event, const <a class="el" href="../../d6/d2e/structAestraUI_1_1NUIComponent_1_1Hint.html">Hint</a> *hints, size_t count)</td></tr>
+<tr class="inherit_header pub_methods_classAestraUI_1_1IDropTarget"><td colspan="2" onclick="javascript:dynsection.toggleInherit('pub_methods_classAestraUI_1_1IDropTarget')"><span class="dynarrow"><span class="arrowhead closed"></span></span>Public Member Functions inherited from <a class="el" href="../../d3/d88/classAestraUI_1_1IDropTarget.html">AestraUI::IDropTarget</a></td></tr>
+<tr class="memitem:ada7a3a6b3a113fc31496d569456e4e10 inherit pub_methods_classAestraUI_1_1IDropTarget" id="r_ada7a3a6b3a113fc31496d569456e4e10"><td class="memItemLeft" align="right" valign="top">virtual bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../d3/d88/classAestraUI_1_1IDropTarget.html#ada7a3a6b3a113fc31496d569456e4e10">drawsLandingPreview</a> () const</td></tr>
+<tr class="memdesc:ada7a3a6b3a113fc31496d569456e4e10 inherit pub_methods_classAestraUI_1_1IDropTarget"><td class="mdescLeft">&#160;</td><td class="mdescRight">True when the target draws the thing itself where it will land (the timeline's clip), so the pointer need not carry it as well.  <br /></td></tr>
 </table><table class="memberdecls">
-<tr class="heading"><td colspan="2"><h2 id="header-inherited" class="groupheader"><a id="inherited" name="inherited"></a>
-Additional Inherited Members</h2></td></tr>
+<tr class="heading"><td colspan="2"><h2 id="header-pub-static-methods" class="groupheader"><a id="pub-static-methods" name="pub-static-methods"></a>
+Static Public Member Functions</h2></td></tr>
+<tr class="memitem:a53cab42b3f885eb7ccf36a35034c172a" id="r_a53cab42b3f885eb7ccf36a35034c172a"><td class="memItemLeft" align="right" valign="top">static bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a53cab42b3f885eb7ccf36a35034c172a">takesCtrlKey</a> (::AestraUI::NUIKeyCode key)</td></tr>
+<tr class="memdesc:a53cab42b3f885eb7ccf36a35034c172a"><td class="mdescLeft">&#160;</td><td class="mdescRight">The Ctrl keys the panel answers when no text field is being typed in.  <br /></td></tr>
+<tr class="inherit_header pub_static_methods_classAestra_1_1Audio_1_1WindowPanel"><td colspan="2" onclick="javascript:dynsection.toggleInherit('pub_static_methods_classAestra_1_1Audio_1_1WindowPanel')"><span class="dynarrow"><span class="arrowhead closed"></span></span>Static Public Member Functions inherited from <a class="el" href="../../dc/d3e/classAestra_1_1Audio_1_1WindowPanel.html">Aestra::Audio::WindowPanel</a></td></tr>
+<tr class="memitem:afaa5a1d43d3e72b94d173f7abe35bba2 inherit pub_static_methods_classAestra_1_1Audio_1_1WindowPanel" id="r_afaa5a1d43d3e72b94d173f7abe35bba2"><td class="memItemLeft" align="right" valign="top">static bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../dc/d3e/classAestra_1_1Audio_1_1WindowPanel.html#afaa5a1d43d3e72b94d173f7abe35bba2">renderClosing</a> (<a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html">AestraUI::NUIComponent</a> &amp;layer, <a class="el" href="../../d8/d1c/classAestraUI_1_1NUIRenderer.html">AestraUI::NUIRenderer</a> &amp;renderer)</td></tr>
+<tr class="memdesc:afaa5a1d43d3e72b94d173f7abe35bba2 inherit pub_static_methods_classAestra_1_1Audio_1_1WindowPanel"><td class="mdescLeft">&#160;</td><td class="mdescRight">Draws the fading copies of panels in <code class="param">layer</code> that are closing. True while any is still moving (repaint).  <br /></td></tr>
 <tr class="inherit_header pub_static_methods_classAestraUI_1_1NUIComponent"><td colspan="2" onclick="javascript:dynsection.toggleInherit('pub_static_methods_classAestraUI_1_1NUIComponent')"><span class="dynarrow"><span class="arrowhead closed"></span></span>Static Public Member Functions inherited from <a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html">AestraUI::NUIComponent</a></td></tr>
 <tr class="memitem:a2c997dcc987fff37c232e9c7a56668b7 inherit pub_static_methods_classAestraUI_1_1NUIComponent" id="r_a2c997dcc987fff37c232e9c7a56668b7"><td class="memItemLeft" align="right" valign="top">static bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a2c997dcc987fff37c232e9c7a56668b7">dispatchMouseEvent</a> (NUIComponent *target, const <a class="el" href="../../db/d1d/structAestraUI_1_1NUIMouseEvent.html">NUIMouseEvent</a> &amp;event)</td></tr>
 <tr class="memitem:a4dd1724438d9b1af8398b36256c01042 inherit pub_static_methods_classAestraUI_1_1NUIComponent" id="r_a4dd1724438d9b1af8398b36256c01042"><td class="memItemLeft" align="right" valign="top">static const NUIComponent *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a4dd1724438d9b1af8398b36256c01042">heldPressOwner</a> ()</td></tr>
@@ -346,6 +388,10 @@ Additional Inherited Members</h2></td></tr>
 <tr class="memitem:a1f583fe21c1d8c1c4269668f2179d68a inherit pub_static_methods_classAestraUI_1_1NUIComponent" id="r_a1f583fe21c1d8c1c4269668f2179d68a"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a1f583fe21c1d8c1c4269668f2179d68a">hideRemoteTooltip</a> (const void *owner=nullptr)</td></tr>
 <tr class="memitem:a1ff31fa2ee1481d8446cd8dbed1ae22a inherit pub_static_methods_classAestraUI_1_1NUIComponent" id="r_a1ff31fa2ee1481d8446cd8dbed1ae22a"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a1ff31fa2ee1481d8446cd8dbed1ae22a">setPopupOpen</a> (const void *popup, bool open)</td></tr>
 <tr class="memdesc:a1ff31fa2ee1481d8446cd8dbed1ae22a inherit pub_static_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">A dropdown, menu or picker tells the tooltip system it is open (or closed).  <br /></td></tr>
+<tr class="memitem:a5a6e98e086c4c4c8dcea66f22e89e538 inherit pub_static_methods_classAestraUI_1_1NUIComponent" id="r_a5a6e98e086c4c4c8dcea66f22e89e538"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a5a6e98e086c4c4c8dcea66f22e89e538">setPopupOverlayOpen</a> (NUIComponent *popup, bool open)</td></tr>
+<tr class="memdesc:a5a6e98e086c4c4c8dcea66f22e89e538 inherit pub_static_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">Like setPopupOpen, plus register the component for the root popup overlay pass: its renderPopupOverlay runs after the whole tree and its popupOverlayBounds takes input priority while open.  <br /></td></tr>
+<tr class="memitem:a1bbaed2606271a3adb2cb5a53956b7c1 inherit pub_static_methods_classAestraUI_1_1NUIComponent" id="r_a1bbaed2606271a3adb2cb5a53956b7c1"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a1bbaed2606271a3adb2cb5a53956b7c1">setPopupOverlayPaintSuspended</a> (bool suspended)</td></tr>
+<tr class="memdesc:a1bbaed2606271a3adb2cb5a53956b7c1 inherit pub_static_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">Suspend/resume overlay painting (registration and input routing are unaffected).  <br /></td></tr>
 <tr class="memitem:a27d88f3457d0d2829a6926a54537e397 inherit pub_static_methods_classAestraUI_1_1NUIComponent" id="r_a27d88f3457d0d2829a6926a54537e397"><td class="memItemLeft" align="right" valign="top">static bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a27d88f3457d0d2829a6926a54537e397">isAnyPopupOpen</a> ()</td></tr>
 <tr class="memitem:ac48c836258df2124192f9587f13c136a inherit pub_static_methods_classAestraUI_1_1NUIComponent" id="r_ac48c836258df2124192f9587f13c136a"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#ac48c836258df2124192f9587f13c136a">renderGlobalTooltip</a> (<a class="el" href="../../db/d50/classNUIRenderer.html">NUIRenderer</a> &amp;renderer, const <a class="el" href="../../dc/dd9/structNUIRect.html">NUIRect</a> &amp;viewport={})</td></tr>
 <tr class="memitem:ab9c91dd10381dda1138303ef088c0237 inherit pub_static_methods_classAestraUI_1_1NUIComponent" id="r_ab9c91dd10381dda1138303ef088c0237"><td class="memItemLeft" align="right" valign="top">static <a class="el" href="../../dc/d46/structAestraUI_1_1NUIComponent_1_1TooltipParts.html">TooltipParts</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#ab9c91dd10381dda1138303ef088c0237">splitTooltipShortcut</a> (const std::string &amp;text)</td></tr>
@@ -364,6 +410,9 @@ Additional Inherited Members</h2></td></tr>
 <tr class="memitem:a2fcd72d9bfc37efa75f736b64e2cf8e0 inherit pub_static_methods_classAestraUI_1_1NUIComponent" id="r_a2fcd72d9bfc37efa75f736b64e2cf8e0"><td class="memItemLeft" align="right" valign="top">static const <a class="el" href="../../d1/d33/structAestraUI_1_1TooltipState.html">TooltipState</a> &amp;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a2fcd72d9bfc37efa75f736b64e2cf8e0">getGlobalTooltipState</a> ()</td></tr>
 <tr class="memitem:a7c0eefbb0906e4a3732cc101938f50fe inherit pub_static_methods_classAestraUI_1_1NUIComponent" id="r_a7c0eefbb0906e4a3732cc101938f50fe"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a7c0eefbb0906e4a3732cc101938f50fe">setCursorCaptureActive</a> (bool active)</td></tr>
 <tr class="memitem:ada1e54ce302d575496f0109d41633f5e inherit pub_static_methods_classAestraUI_1_1NUIComponent" id="r_ada1e54ce302d575496f0109d41633f5e"><td class="memItemLeft" align="right" valign="top">static bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#ada1e54ce302d575496f0109d41633f5e">isCursorCaptureActive</a> ()</td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-inherited" class="groupheader"><a id="inherited" name="inherited"></a>
+Additional Inherited Members</h2></td></tr>
 <tr class="inherit_header pub_attribs_classAestraUI_1_1NUIComponent"><td colspan="2" onclick="javascript:dynsection.toggleInherit('pub_attribs_classAestraUI_1_1NUIComponent')"><span class="dynarrow"><span class="arrowhead closed"></span></span>Public Attributes inherited from <a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html">AestraUI::NUIComponent</a></td></tr>
 <tr class="memitem:a1ae675c5a181ae05a45c97a294db9b2c inherit pub_attribs_classAestraUI_1_1NUIComponent" id="r_a1ae675c5a181ae05a45c97a294db9b2c"><td class="memItemLeft" align="right" valign="top">NUIMouseCallback&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a1ae675c5a181ae05a45c97a294db9b2c">onMouseDown</a></td></tr>
 <tr class="memitem:a82dec9206e3253597e8144527d2a5a20 inherit pub_attribs_classAestraUI_1_1NUIComponent" id="r_a82dec9206e3253597e8144527d2a5a20"><td class="memItemLeft" align="right" valign="top">NUIMouseCallback&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a82dec9206e3253597e8144527d2a5a20">onMouseUp</a></td></tr>
@@ -371,17 +420,29 @@ Additional Inherited Members</h2></td></tr>
 <tr class="memitem:a3a46a7ac1726b0f887a1d09c8bf61501 inherit pub_attribs_classAestraUI_1_1NUIComponent" id="r_a3a46a7ac1726b0f887a1d09c8bf61501"><td class="memItemLeft" align="right" valign="top">NUIMouseCallback&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a3a46a7ac1726b0f887a1d09c8bf61501">onMouseWheel</a></td></tr>
 <tr class="memitem:ab9dfcfc13ea5ec2199829791bdcc6f8c inherit pub_attribs_classAestraUI_1_1NUIComponent" id="r_ab9dfcfc13ea5ec2199829791bdcc6f8c"><td class="memItemLeft" align="right" valign="top">NUIKeyCallback&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#ab9dfcfc13ea5ec2199829791bdcc6f8c">onKeyDown</a></td></tr>
 <tr class="memitem:a01999c2f7dfce0d4067d3b235cf6a601 inherit pub_attribs_classAestraUI_1_1NUIComponent" id="r_a01999c2f7dfce0d4067d3b235cf6a601"><td class="memItemLeft" align="right" valign="top">NUIKeyCallback&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a01999c2f7dfce0d4067d3b235cf6a601">onKeyUp</a></td></tr>
+<tr class="inherit_header pro_methods_classAestra_1_1Audio_1_1WindowPanel"><td colspan="2" onclick="javascript:dynsection.toggleInherit('pro_methods_classAestra_1_1Audio_1_1WindowPanel')"><span class="dynarrow"><span class="arrowhead closed"></span></span>Protected Member Functions inherited from <a class="el" href="../../dc/d3e/classAestra_1_1Audio_1_1WindowPanel.html">Aestra::Audio::WindowPanel</a></td></tr>
+<tr class="memitem:a6a36cb21c92bb1e9b6d36f9c830c979d inherit pro_methods_classAestra_1_1Audio_1_1WindowPanel" id="r_a6a36cb21c92bb1e9b6d36f9c830c979d"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../dc/d3e/classAestra_1_1Audio_1_1WindowPanel.html#a6a36cb21c92bb1e9b6d36f9c830c979d">onClosed</a> ()</td></tr>
+<tr class="memdesc:a6a36cb21c92bb1e9b6d36f9c830c979d inherit pro_methods_classAestra_1_1Audio_1_1WindowPanel"><td class="mdescLeft">&#160;</td><td class="mdescRight">Runs once when setVisible(false) closes an open panel, whatever asked for the close (its X, a menu, a key).  <br /></td></tr>
 <tr class="inherit_header pro_methods_classAestraUI_1_1NUIComponent"><td colspan="2" onclick="javascript:dynsection.toggleInherit('pro_methods_classAestraUI_1_1NUIComponent')"><span class="dynarrow"><span class="arrowhead closed"></span></span>Protected Member Functions inherited from <a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html">AestraUI::NUIComponent</a></td></tr>
 <tr class="memitem:a7d834e4ee301d988747826cb43c5d516 inherit pro_methods_classAestraUI_1_1NUIComponent" id="r_a7d834e4ee301d988747826cb43c5d516"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a7d834e4ee301d988747826cb43c5d516">keepAlwaysOnTopLast</a> ()</td></tr>
 <tr class="memitem:a072f590913f5820f1a345cac1e72ffbd inherit pro_methods_classAestraUI_1_1NUIComponent" id="r_a072f590913f5820f1a345cac1e72ffbd"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a072f590913f5820f1a345cac1e72ffbd">renderChildren</a> (<a class="el" href="../../db/d50/classNUIRenderer.html">NUIRenderer</a> &amp;renderer)</td></tr>
+<tr class="memitem:ae1f6acddfde0100887e41cc9b688e464 inherit pro_methods_classAestraUI_1_1NUIComponent" id="r_ae1f6acddfde0100887e41cc9b688e464"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#ae1f6acddfde0100887e41cc9b688e464">renderChildrenWithPopupOverlay</a> (<a class="el" href="../../db/d50/classNUIRenderer.html">NUIRenderer</a> &amp;renderer)</td></tr>
+<tr class="memdesc:ae1f6acddfde0100887e41cc9b688e464 inherit pro_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">Render the children, then run the popup overlay pass.  <br /></td></tr>
 <tr class="memitem:a0dbd9353a71142e2073f6f840b9a9eb4 inherit pro_methods_classAestraUI_1_1NUIComponent" id="r_a0dbd9353a71142e2073f6f840b9a9eb4"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a0dbd9353a71142e2073f6f840b9a9eb4">updateChildren</a> (double deltaTime)</td></tr>
 <tr class="memitem:a28e713b2d80fe90aae6daae79ce64b82 inherit pro_methods_classAestraUI_1_1NUIComponent" id="r_a28e713b2d80fe90aae6daae79ce64b82"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a28e713b2d80fe90aae6daae79ce64b82">containsPoint</a> (const <a class="el" href="../../d5/d6f/structNUIPoint.html">NUIPoint</a> &amp;point) const</td></tr>
 <tr class="memitem:abf059afa666d75cf18a368f713fea011 inherit pro_methods_classAestraUI_1_1NUIComponent" id="r_abf059afa666d75cf18a368f713fea011"><td class="memItemLeft" align="right" valign="top">std::shared_ptr&lt; NUIComponent &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#abf059afa666d75cf18a368f713fea011">findChildAt</a> (const <a class="el" href="../../d5/d6f/structNUIPoint.html">NUIPoint</a> &amp;point)</td></tr>
+<tr class="memitem:a3a51c8721f25f011bed154a12b2c451d inherit pro_methods_classAestraUI_1_1NUIComponent" id="r_a3a51c8721f25f011bed154a12b2c451d"><td class="memItemLeft" align="right" valign="top">virtual bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a3a51c8721f25f011bed154a12b2c451d">subtreeContains</a> (const void *candidate) const</td></tr>
+<tr class="memdesc:a3a51c8721f25f011bed154a12b2c451d inherit pro_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">True if <code class="param">candidate</code> is this component or any descendant (tooltip owners are raw pointers).  <br /></td></tr>
+<tr class="inherit_header pro_static_methods_classAestraUI_1_1NUIComponent"><td colspan="2" onclick="javascript:dynsection.toggleInherit('pro_static_methods_classAestraUI_1_1NUIComponent')"><span class="dynarrow"><span class="arrowhead closed"></span></span>Static Protected Member Functions inherited from <a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html">AestraUI::NUIComponent</a></td></tr>
+<tr class="memitem:ac2c83da533c2ef618fb995652127a80c inherit pro_static_methods_classAestraUI_1_1NUIComponent" id="r_ac2c83da533c2ef618fb995652127a80c"><td class="memItemLeft" align="right" valign="top">static bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#ac2c83da533c2ef618fb995652127a80c">popupOverlayPassActive</a> ()</td></tr>
+<tr class="memdesc:ac2c83da533c2ef618fb995652127a80c inherit pro_static_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">True while a root is rendering its tree with an overlay pass to follow: popup widgets must not draw their lists inline now.  <br /></td></tr>
+<tr class="memitem:a7d2d758ab4883cc2fe0bdce711c47e5d inherit pro_static_methods_classAestraUI_1_1NUIComponent" id="r_a7d2d758ab4883cc2fe0bdce711c47e5d"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a7d2d758ab4883cc2fe0bdce711c47e5d">renderOpenPopupOverlays</a> (<a class="el" href="../../db/d50/classNUIRenderer.html">NUIRenderer</a> &amp;renderer, const <a class="el" href="../../dc/dd9/structNUIRect.html">NUIRect</a> &amp;viewport)</td></tr>
+<tr class="memdesc:a7d2d758ab4883cc2fe0bdce711c47e5d inherit pro_static_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">Draw every registered open popup (registration order), clip cleared to the full window before each.  <br /></td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>The Arsenal: Unit-Based Sequencer Window Standardized as a <a class="el" href="../../dc/d3e/classAestra_1_1Audio_1_1WindowPanel.html" title="WindowPanel - A dockable window panel with title bar.">WindowPanel</a> (v3.1). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html#l00031">31</a> of file <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html">ArsenalPanel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html#l00034">34</a> of file <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html">ArsenalPanel.h</a>.</p>
 </div><a name="doc-typedef-members" id="doc-typedef-members"></a><h2 id="header-doc-typedef-members" class="groupheader">Member Typedef Documentation</h2>
 <a id="a12b12477e388f221757059e5e12c30f7" name="a12b12477e388f221757059e5e12c30f7"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a12b12477e388f221757059e5e12c30f7">&#9670;&#160;</a></span>ConfirmDialogRequest</h2>
@@ -397,7 +458,7 @@ Additional Inherited Members</h2></td></tr>
 <b>Initial value:</b><div class="fragment"><div class="line"> std::function&lt;void(<span class="keyword">const</span> std::string&amp;, <span class="keyword">const</span> std::string&amp;, <span class="keyword">const</span> std::string&amp;,</div>
 <div class="line">                                                     std::function&lt;<span class="keywordtype">void</span>(<span class="keywordtype">bool</span>)&gt;)&gt;</div>
 </div><!-- fragment -->
-<p class="definition">Definition at line <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html#l00050">50</a> of file <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html">ArsenalPanel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html#l00056">56</a> of file <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html">ArsenalPanel.h</a>.</p>
 
 </div>
 </div>
@@ -419,14 +480,14 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Create the Arsenal sequencer panel. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html#l00162">162</a> of file <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html">ArsenalPanel.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html#l00167">167</a> of file <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html">ArsenalPanel.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../de/d6c/ServiceLocator_8h_source.html#l00081">Aestra::ServiceLocator::get()</a>, <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html#l00309">refreshUnits()</a>, and <a class="el" href="../../da/d5c/WindowPanel_8h_source.html#l00058">Aestra::Audio::WindowPanel::setKeyOwnerRole()</a>.</p>
+<p class="reference">References <a class="el" href="../../de/d6c/ServiceLocator_8h_source.html#l00081">Aestra::ServiceLocator::get()</a>, <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html#l00318">refreshUnits()</a>, and <a class="el" href="../../da/d5c/WindowPanel_8h_source.html#l00068">Aestra::Audio::WindowPanel::setKeyOwnerRole()</a>.</p>
 <div id="dynsection-2" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-2-summary" class="dynsummary" style="display:block;">
 </div>
 <div id="dynsection-2-content" class="dyncontent" style="display:none;">
-<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d8/dc3/classAestra_1_1Audio_1_1ArsenalPanel_a054437827bbf8d4cda98b022cb03669e_cgraph.svg" width="100%" height="498"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
+<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d8/dc3/classAestra_1_1Audio_1_1ArsenalPanel_a054437827bbf8d4cda98b022cb03669e_cgraph.svg" width="100%" height="550"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
 </div>
 
 </div>
@@ -456,9 +517,9 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Destroy the Arsenal sequencer panel. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html#l00200">200</a> of file <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html">ArsenalPanel.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html#l00209">209</a> of file <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html">ArsenalPanel.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html#l01253">unregisterDropTargets()</a>.</p>
+<p class="reference">References <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html#l00878">unregisterDropTargets()</a>.</p>
 <div id="dynsection-3" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-3-summary" class="dynsummary" style="display:block;">
 </div>
@@ -492,7 +553,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html#l00121">121</a> of file <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html">ArsenalPanel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html#l00136">136</a> of file <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html">ArsenalPanel.h</a>.</p>
 
 </div>
 </div>
@@ -511,9 +572,9 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p>Copy notes from the selected unit into the local clipboard. </p>
+<p>Copy the selected unit's pads in the open pattern. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html#l01733">1733</a> of file <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html">ArsenalPanel.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d6/ddc/ArsenalPanelSelection_8cpp_source.html#l00584">584</a> of file <a class="el" href="../../d6/ddc/ArsenalPanelSelection_8cpp_source.html">ArsenalPanelSelection.cpp</a>.</p>
 
 </div>
 </div>
@@ -534,15 +595,37 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Empty units; with <code class="param">withStepsOnly</code>, only those that have a step in the active pattern (they are the ones that play silence). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html#l00624">624</a> of file <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html">ArsenalPanel.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html#l00575">575</a> of file <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html">ArsenalPanel.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html#l00614">isUnitEmpty()</a>.</p>
+<p class="reference">References <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html#l00565">isUnitEmpty()</a>.</p>
 <div id="dynsection-4" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-4-summary" class="dynsummary" style="display:block;">
 </div>
 <div id="dynsection-4-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d8/dc3/classAestra_1_1Audio_1_1ArsenalPanel_ae985e27975dc050d2fb8e518e0053caf_cgraph.svg" width="460" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
+
+</div>
+</div>
+<a id="a58840abd608795a13243a73ddf65d9d4" name="a58840abd608795a13243a73ddf65d9d4"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a58840abd608795a13243a73ddf65d9d4">&#9670;&#160;</a></span>followTransport()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">void Aestra::Audio::ArsenalPanel::followTransport </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Every frame: redraws the panel while the playhead moves, and once more when it stops. </p>
+<p>Redrawing always kept the whole window drawing at full speed for as long as the Arsenal was open. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../db/d61/ArsenalPanelScenes_8cpp_source.html#l00048">48</a> of file <a class="el" href="../../db/d61/ArsenalPanelScenes_8cpp_source.html">ArsenalPanelScenes.cpp</a>.</p>
 
 </div>
 </div>
@@ -571,7 +654,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Get the active pattern edited by Arsenal. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html#l00088">88</a> of file <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html">ArsenalPanel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html#l00092">92</a> of file <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html">ArsenalPanel.h</a>.</p>
 
 </div>
 </div>
@@ -602,14 +685,14 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Implements <a class="el" href="../../d3/d88/classAestraUI_1_1IDropTarget.html#a96f1742ef992a1c5c8d2514c4dd26657">AestraUI::IDropTarget</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html#l01703">1703</a> of file <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html">ArsenalPanel.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html#l01306">1306</a> of file <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html">ArsenalPanel.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d9/d36/NUIComponent_8h_source.html#l00072">AestraUI::NUIComponent::getBounds()</a>.</p>
+<p class="reference">References <a class="el" href="../../da/d5c/WindowPanel_8h_source.html#l00045">Aestra::Audio::WindowPanel::getShownBounds()</a>.</p>
 <div id="dynsection-5" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-5-summary" class="dynsummary" style="display:block;">
 </div>
 <div id="dynsection-5-content" class="dyncontent" style="display:none;">
-<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d8/dc3/classAestra_1_1Audio_1_1ArsenalPanel_a064277d47b41a3935f244a9e5e50ff35_cgraph.svg" width="444" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d8/dc3/classAestra_1_1Audio_1_1ArsenalPanel_a064277d47b41a3935f244a9e5e50ff35_cgraph.svg" width="100%" height="300"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
 </div>
 
 </div>
@@ -619,9 +702,6 @@ Additional Inherited Members</h2></td></tr>
 
 <div class="memitem">
 <div class="memproto">
-<table class="mlabels">
-  <tr>
-  <td class="mlabels-left">
       <table class="memname">
         <tr>
           <td class="memname">UnitID Aestra::Audio::ArsenalPanel::getSelectedUnitId </td>
@@ -630,16 +710,11 @@ Additional Inherited Members</h2></td></tr>
           <td> const</td>
         </tr>
       </table>
-  </td>
-  <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
-  </tr>
-</table>
 </div><div class="memdoc">
 
 <p>Get the currently selected unit identifier. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html#l00156">156</a> of file <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html">ArsenalPanel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d6/ddc/ArsenalPanelSelection_8cpp_source.html#l00123">123</a> of file <a class="el" href="../../d6/ddc/ArsenalPanelSelection_8cpp_source.html">ArsenalPanelSelection.cpp</a>.</p>
 
 </div>
 </div>
@@ -668,7 +743,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Get the visible step count for Arsenal rows. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html#l00093">93</a> of file <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html">ArsenalPanel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html#l00097">97</a> of file <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html">ArsenalPanel.h</a>.</p>
 
 </div>
 </div>
@@ -698,7 +773,7 @@ Additional Inherited Members</h2></td></tr>
 <p>Set the callback used when an audio sample is dropped onto a unit. </p>
 <p>While a sound drawer is open the app routes typing here first, before global shortcuts and musical typing. Typing the sound drawer or a pattern rename owns: the app asks here before its global shortcuts (Space plays!). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html#l00131">131</a> of file <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html">ArsenalPanel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html#l00146">146</a> of file <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html">ArsenalPanel.h</a>.</p>
 
 </div>
 </div>
@@ -719,15 +794,75 @@ Additional Inherited Members</h2></td></tr>
 
 <p>True when the unit makes no sound yet (<a class="el" href="../../da/dd8/ArsenalEmptyNotice_8h_source.html">ArsenalEmptyNotice.h</a> defines "empty" per unit type). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html#l00614">614</a> of file <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html">ArsenalPanel.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html#l00565">565</a> of file <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html">ArsenalPanel.cpp</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html#l00624">emptyUnits()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html#l00575">emptyUnits()</a>.</p>
 <div id="dynsection-6" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
 <div id="dynsection-6-summary" class="dynsummary" style="display:block;">
 </div>
 <div id="dynsection-6-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d8/dc3/classAestra_1_1Audio_1_1ArsenalPanel_ae408f30843e8ac3573b8497f1f1e40c0_icgraph.svg" width="460" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
+
+</div>
+</div>
+<a id="ac9eea3f12245631d1177f2e584a99ce4" name="ac9eea3f12245631d1177f2e584a99ce4"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ac9eea3f12245631d1177f2e584a99ce4">&#9670;&#160;</a></span>noteUnitLoaded()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void Aestra::Audio::ArsenalPanel::noteUnitLoaded </td>
+          <td>(</td>
+          <td class="paramtype">UnitID</td>          <td class="paramname"><span class="paramname"><em>unitId</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">bool</td>          <td class="paramname"><span class="paramname"><em>ok</em></span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html#l00048">48</a> of file <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html">ArsenalPanel.h</a>.</p>
+
+</div>
+</div>
+<a id="a2aa84bdb50a7a7536fb93efdae2d51c0" name="a2aa84bdb50a7a7536fb93efdae2d51c0"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a2aa84bdb50a7a7536fb93efdae2d51c0">&#9670;&#160;</a></span>noteUnitLoading()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void Aestra::Audio::ArsenalPanel::noteUnitLoading </td>
+          <td>(</td>
+          <td class="paramtype">UnitID</td>          <td class="paramname"><span class="paramname"><em>unitId</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>A sound is on its way into <code class="param">unitId</code>, and how that ended (the row shows it while it loads and as it lands). </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html#l00047">47</a> of file <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html">ArsenalPanel.h</a>.</p>
 
 </div>
 </div>
@@ -762,9 +897,9 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Implements <a class="el" href="../../d3/d88/classAestraUI_1_1IDropTarget.html#aa15505ba354c1931dfdd9a02ba321858">AestraUI::IDropTarget</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html#l01551">1551</a> of file <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html">ArsenalPanel.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html#l01172">1172</a> of file <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html">ArsenalPanel.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html#l01555">onDragOver()</a>.</p>
+<p class="reference">References <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html#l01176">onDragOver()</a>.</p>
 <div id="dynsection-7" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-7-summary" class="dynsummary" style="display:block;">
 </div>
@@ -801,7 +936,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Implements <a class="el" href="../../d3/d88/classAestraUI_1_1IDropTarget.html#a306ccccae926817614c9c545104bf77e">AestraUI::IDropTarget</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html#l01576">1576</a> of file <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html">ArsenalPanel.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html#l01188">1188</a> of file <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html">ArsenalPanel.cpp</a>.</p>
 
 </div>
 </div>
@@ -836,9 +971,9 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Implements <a class="el" href="../../d3/d88/classAestraUI_1_1IDropTarget.html#a8319ed1c3d74b57348c7f658c555c389">AestraUI::IDropTarget</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html#l01555">1555</a> of file <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html">ArsenalPanel.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html#l01176">1176</a> of file <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html">ArsenalPanel.cpp</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html#l01551">onDragEnter()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html#l01172">onDragEnter()</a>.</p>
 <div id="dynsection-8" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
 <div id="dynsection-8-summary" class="dynsummary" style="display:block;">
 </div>
@@ -879,14 +1014,70 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Implements <a class="el" href="../../d3/d88/classAestraUI_1_1IDropTarget.html#a7a1e8b8b5d72345ca9d76f7ed34ea720">AestraUI::IDropTarget</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html#l01598">1598</a> of file <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html">ArsenalPanel.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html#l01207">1207</a> of file <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html">ArsenalPanel.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html#l00309">refreshUnits()</a>.</p>
+<p class="reference">References <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html#l00318">refreshUnits()</a>.</p>
+
+<p class="reference">Referenced by <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html#l00068">onDropAnother()</a>.</p>
 <div id="dynsection-9" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-9-summary" class="dynsummary" style="display:block;">
 </div>
 <div id="dynsection-9-content" class="dyncontent" style="display:none;">
-<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d8/dc3/classAestra_1_1Audio_1_1ArsenalPanel_a96d188406be91124f4c413783ae273d7_cgraph.svg" width="100%" height="498"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
+<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d8/dc3/classAestra_1_1Audio_1_1ArsenalPanel_a96d188406be91124f4c413783ae273d7_cgraph.svg" width="100%" height="550"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
+</div>
+<div id="dynsection-10" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-10-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-10-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d8/dc3/classAestra_1_1Audio_1_1ArsenalPanel_a96d188406be91124f4c413783ae273d7_icgraph.svg" width="460" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
+
+</div>
+</div>
+<a id="a2421c7e70a2d3ede09edd9a5086e10f1" name="a2421c7e70a2d3ede09edd9a5086e10f1"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a2421c7e70a2d3ede09edd9a5086e10f1">&#9670;&#160;</a></span>onDropAnother()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">std::optional&lt; <a class="el" href="../../da/d8b/structAestraUI_1_1DropResult.html">AestraUI::DropResult</a> &gt; Aestra::Audio::ArsenalPanel::onDropAnother </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="../../d5/de7/structAestraUI_1_1DragData.html">AestraUI::DragData</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>data</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const <a class="el" href="../../dd/d25/structAestraUI_1_1NUIPoint.html">AestraUI::NUIPoint</a> &amp;</td>          <td class="paramname"><span class="paramname"><em></em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">int</td>          <td class="paramname"><span class="paramname"><em></em></span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel override">override</span><span class="mlabel virtual">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Over no row: every further sound gets a row of its own, never the place of the one before it. </p>
+
+<p>Reimplemented from <a class="el" href="../../d3/d88/classAestraUI_1_1IDropTarget.html#af24f34715a985c9741f898a2c34ee137">AestraUI::IDropTarget</a>.</p>
+
+<p class="definition">Definition at line <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html#l00068">68</a> of file <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html">ArsenalPanel.h</a>.</p>
+
+<p class="reference">References <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html#l01207">onDrop()</a>.</p>
+<div id="dynsection-11" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-11-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-11-content" class="dyncontent" style="display:none;">
+<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d8/dc3/classAestra_1_1Audio_1_1ArsenalPanel_a2421c7e70a2d3ede09edd9a5086e10f1_cgraph.svg" width="100%" height="550"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
 </div>
 
 </div>
@@ -916,7 +1107,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Reimplemented from <a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html">AestraUI::NUIComponent</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html#l02008">2008</a> of file <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html">ArsenalPanel.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html#l01518">1518</a> of file <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html">ArsenalPanel.cpp</a>.</p>
 
 </div>
 </div>
@@ -947,53 +1138,14 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Reimplemented from <a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html">AestraUI::NUIComponent</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html#l01795">1795</a> of file <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html">ArsenalPanel.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html#l01336">1336</a> of file <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html">ArsenalPanel.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../de/d6c/ServiceLocator_8h_source.html#l00081">Aestra::ServiceLocator::get()</a>, <a class="el" href="../../d9/d36/NUIComponent_8h_source.html#l00072">AestraUI::NUIComponent::getBounds()</a>, <a class="el" href="../../d5/d9d/classAestra_1_1IPlatformUtils.html#a9af28fa56d1b8522774b294c279ef922">Aestra::IPlatformUtils::selectFolderDialog()</a>, <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html#l00950">setActivePattern()</a>, and <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html#l00068">Aestra::ArsenalSceneStrip::Action::swingCommit</a>.</p>
-<div id="dynsection-10" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-10-summary" class="dynsummary" style="display:block;">
+<p class="reference">References <a class="el" href="../../de/d6c/ServiceLocator_8h_source.html#l00081">Aestra::ServiceLocator::get()</a>, <a class="el" href="../../d9/d36/NUIComponent_8h_source.html#l00089">AestraUI::NUIComponent::getBounds()</a>, <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html#l00616">setActivePattern()</a>, and <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html#l00072">Aestra::ArsenalSceneStrip::Action::swingCommit</a>.</p>
+<div id="dynsection-12" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-12-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-10-content" class="dyncontent" style="display:none;">
-<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d8/dc3/classAestra_1_1Audio_1_1ArsenalPanel_a5c9ac77599f4bd13c12f7b9dd2bbc805_cgraph.svg" width="100%" height="562"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
-</div>
-
-</div>
-</div>
-<a id="ad0272af2020e23cd94658d1e4beacfe5" name="ad0272af2020e23cd94658d1e4beacfe5"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#ad0272af2020e23cd94658d1e4beacfe5">&#9670;&#160;</a></span>onRender()</h2>
-
-<div class="memitem">
-<div class="memproto">
-<table class="mlabels">
-  <tr>
-  <td class="mlabels-left">
-      <table class="memname">
-        <tr>
-          <td class="memname">void Aestra::Audio::ArsenalPanel::onRender </td>
-          <td>(</td>
-          <td class="paramtype"><a class="el" href="../../d8/d1c/classAestraUI_1_1NUIRenderer.html">AestraUI::NUIRenderer</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>renderer</em></span></td><td>)</td>
-          <td></td>
-        </tr>
-      </table>
-  </td>
-  <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel override">override</span><span class="mlabel virtual">virtual</span></span>  </td>
-  </tr>
-</table>
-</div><div class="memdoc">
-
-<p>Render the Arsenal panel and unit rows. </p>
-
-<p>Reimplemented from <a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html">AestraUI::NUIComponent</a>.</p>
-
-<p class="definition">Definition at line <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html#l01061">1061</a> of file <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html">ArsenalPanel.cpp</a>.</p>
-
-<p class="reference">References <a class="el" href="../../d4/d98/ArsenalRackDraw_8h_source.html#l00029">Aestra::drawArsenalRackHeaders()</a>, <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html#l00121">Aestra::ArsenalSceneStrip::quietDefaults()</a>, <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html#l00309">refreshUnits()</a>, and <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html#l01581">renderDragPreview()</a>.</p>
-<div id="dynsection-11" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-11-summary" class="dynsummary" style="display:block;">
-</div>
-<div id="dynsection-11-content" class="dyncontent" style="display:none;">
-<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d8/dc3/classAestra_1_1Audio_1_1ArsenalPanel_ad0272af2020e23cd94658d1e4beacfe5_cgraph.svg" width="100%" height="600"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
+<div id="dynsection-12-content" class="dyncontent" style="display:none;">
+<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d8/dc3/classAestra_1_1Audio_1_1ArsenalPanel_a5c9ac77599f4bd13c12f7b9dd2bbc805_cgraph.svg" width="100%" height="550"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
 </div>
 
 </div>
@@ -1029,7 +1181,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Reimplemented from <a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html">AestraUI::NUIComponent</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html#l01169">1169</a> of file <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html">ArsenalPanel.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html#l00795">795</a> of file <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html">ArsenalPanel.cpp</a>.</p>
 
 </div>
 </div>
@@ -1060,7 +1212,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Reimplemented from <a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html">AestraUI::NUIComponent</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html#l01183">1183</a> of file <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html">ArsenalPanel.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html#l00807">807</a> of file <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html">ArsenalPanel.cpp</a>.</p>
 
 </div>
 </div>
@@ -1081,7 +1233,15 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Opens the type list under "+ Add a sound" (the only instrument/plugin choice the Arsenal offers). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html#l00637">637</a> of file <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html">ArsenalPanel.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/d63/ArsenalPanelKit_8cpp_source.html#l00074">74</a> of file <a class="el" href="../../df/d63/ArsenalPanelKit_8cpp_source.html">ArsenalPanelKit.cpp</a>.</p>
+
+<p class="reference">Referenced by <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html#l00318">refreshUnits()</a>.</p>
+<div id="dynsection-13" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-13-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-13-content" class="dyncontent" style="display:none;">
+<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d8/dc3/classAestra_1_1Audio_1_1ArsenalPanel_adaa65612f95a6457b66df0e961ae8833_icgraph.svg" width="100%" height="550"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
+</div>
 
 </div>
 </div>
@@ -1100,17 +1260,10 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p>Paste clipboard notes into the selected unit. </p>
+<p>Give the selected unit the copied pads. </p>
+<p>Pads it already has are replaced, and asked about first. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html#l01755">1755</a> of file <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html">ArsenalPanel.cpp</a>.</p>
-
-<p class="reference">References <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html#l00309">refreshUnits()</a>.</p>
-<div id="dynsection-12" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-12-summary" class="dynsummary" style="display:block;">
-</div>
-<div id="dynsection-12-content" class="dyncontent" style="display:none;">
-<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d8/dc3/classAestra_1_1Audio_1_1ArsenalPanel_aa25fcc7b11ea29f5a00382d1c0c2ce7b_cgraph.svg" width="100%" height="498"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
-</div>
+<p class="definition">Definition at line <a class="el" href="../../d6/ddc/ArsenalPanelSelection_8cpp_source.html#l00597">597</a> of file <a class="el" href="../../d6/ddc/ArsenalPanelSelection_8cpp_source.html">ArsenalPanelSelection.cpp</a>.</p>
 
 </div>
 </div>
@@ -1131,22 +1284,22 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Rebuild the UI rows from the current <a class="el" href="../../d4/d49/classAestra_1_1Audio_1_1UnitManager.html">UnitManager</a> state. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html#l00309">309</a> of file <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html">ArsenalPanel.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html#l00318">318</a> of file <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html">ArsenalPanel.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../da/dc5/PluginManager_8cpp_source.html#l00033">Aestra::Audio::PluginManager::getInstance()</a>, <a class="el" href="../../da/dc5/PluginManager_8cpp_source.html#l00285">Aestra::Audio::PluginManager::getPluginsByType()</a>, <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html#l00309">refreshUnits()</a>, <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html#l01222">registerDropTargets()</a>, and <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html#l01253">unregisterDropTargets()</a>.</p>
+<p class="reference">References <a class="el" href="../../da/dc5/PluginManager_8cpp_source.html#l00033">Aestra::Audio::PluginManager::getInstance()</a>, <a class="el" href="../../da/dc5/PluginManager_8cpp_source.html#l00293">Aestra::Audio::PluginManager::getPluginsByType()</a>, <a class="el" href="../../df/d63/ArsenalPanelKit_8cpp_source.html#l00074">openSoundTypePicker()</a>, <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html#l00318">refreshUnits()</a>, <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html#l00847">registerDropTargets()</a>, and <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html#l00878">unregisterDropTargets()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html#l00162">ArsenalPanel()</a>, <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html#l01598">onDrop()</a>, <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html#l01061">onRender()</a>, <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html#l01755">pastePattern()</a>, <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html#l00309">refreshUnits()</a>, <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html#l00071">resetToDefault()</a>, and <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html#l00950">setActivePattern()</a>.</p>
-<div id="dynsection-13" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-13-summary" class="dynsummary" style="display:block;">
-</div>
-<div id="dynsection-13-content" class="dyncontent" style="display:none;">
-<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d8/dc3/classAestra_1_1Audio_1_1ArsenalPanel_afcb4b10be1a700b9e7c2998f9d7c541f_cgraph.svg" width="472" height="264"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
-</div>
-<div id="dynsection-14" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<p class="reference">Referenced by <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html#l00167">ArsenalPanel()</a>, <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html#l01207">onDrop()</a>, <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html#l00318">refreshUnits()</a>, <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html#l00694">renderContent()</a>, <a class="el" href="../../d6/ddc/ArsenalPanelSelection_8cpp_source.html#l00260">resetToDefault()</a>, and <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html#l00616">setActivePattern()</a>.</p>
+<div id="dynsection-14" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-14-summary" class="dynsummary" style="display:block;">
 </div>
 <div id="dynsection-14-content" class="dyncontent" style="display:none;">
-<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d8/dc3/classAestra_1_1Audio_1_1ArsenalPanel_afcb4b10be1a700b9e7c2998f9d7c541f_icgraph.svg" width="100%" height="600"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d8/dc3/classAestra_1_1Audio_1_1ArsenalPanel_afcb4b10be1a700b9e7c2998f9d7c541f_cgraph.svg" width="472" height="334"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
+<div id="dynsection-15" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-15-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-15-content" class="dyncontent" style="display:none;">
+<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d8/dc3/classAestra_1_1Audio_1_1ArsenalPanel_afcb4b10be1a700b9e7c2998f9d7c541f_icgraph.svg" width="100%" height="550"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
 </div>
 
 </div>
@@ -1168,14 +1321,53 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Register the panel and current rows for lifecycle-scoped drag/drop. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html#l01222">1222</a> of file <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html">ArsenalPanel.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html#l00847">847</a> of file <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html">ArsenalPanel.cpp</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html#l00309">refreshUnits()</a>.</p>
-<div id="dynsection-15" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-15-summary" class="dynsummary" style="display:block;">
+<p class="reference">Referenced by <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html#l00318">refreshUnits()</a>.</p>
+<div id="dynsection-16" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-16-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-15-content" class="dyncontent" style="display:none;">
-<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d8/dc3/classAestra_1_1Audio_1_1ArsenalPanel_adeb1609a296597c46ac498882afcf457_icgraph.svg" width="100%" height="600"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
+<div id="dynsection-16-content" class="dyncontent" style="display:none;">
+<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d8/dc3/classAestra_1_1Audio_1_1ArsenalPanel_adeb1609a296597c46ac498882afcf457_icgraph.svg" width="100%" height="550"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
+</div>
+
+</div>
+</div>
+<a id="a79bb2b125f981516dbff27a970c38e1e" name="a79bb2b125f981516dbff27a970c38e1e"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a79bb2b125f981516dbff27a970c38e1e">&#9670;&#160;</a></span>renderContent()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void Aestra::Audio::ArsenalPanel::renderContent </td>
+          <td>(</td>
+          <td class="paramtype"><a class="el" href="../../d8/d1c/classAestraUI_1_1NUIRenderer.html">AestraUI::NUIRenderer</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>renderer</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel override">override</span><span class="mlabel virtual">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Render the Arsenal panel and unit rows. </p>
+
+<p>Reimplemented from <a class="el" href="../../dc/d3e/classAestra_1_1Audio_1_1WindowPanel.html#a6f9953351ae7b6ff3dd36da7e0b663e3">Aestra::Audio::WindowPanel</a>.</p>
+
+<p class="definition">Definition at line <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html#l00694">694</a> of file <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html">ArsenalPanel.cpp</a>.</p>
+
+<p class="reference">References <a class="el" href="../../d4/d98/ArsenalRackDraw_8h_source.html#l00030">Aestra::drawArsenalRackHeaders()</a>, <a class="el" href="../../da/d5c/WindowPanel_8h_source.html#l00099">Aestra::Audio::WindowPanel::isOnScreen()</a>, <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html#l00125">Aestra::ArsenalSceneStrip::quietDefaults()</a>, <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html#l00318">refreshUnits()</a>, <a class="el" href="../../da/d5c/WindowPanel_8h_source.html#l00155">Aestra::Audio::WindowPanel::renderContent()</a>, and <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html#l01193">renderDragPreview()</a>.</p>
+<div id="dynsection-17" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-17-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-17-content" class="dyncontent" style="display:none;">
+<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d8/dc3/classAestra_1_1Audio_1_1ArsenalPanel_a79bb2b125f981516dbff27a970c38e1e_cgraph.svg" width="100%" height="600"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
 </div>
 
 </div>
@@ -1197,21 +1389,21 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Drag-hover ghost: dashed "new unit" outline while dragging a sample over empty Arsenal space. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html#l01581">1581</a> of file <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html">ArsenalPanel.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html#l01193">1193</a> of file <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html">ArsenalPanel.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d4/d98/ArsenalRackDraw_8h_source.html#l00119">Aestra::drawArsenalDropGhost()</a>, and <a class="el" href="../../d9/d36/NUIComponent_8h_source.html#l00072">AestraUI::NUIComponent::getBounds()</a>.</p>
+<p class="reference">References <a class="el" href="../../de/dfd/ArsenalArrivals_8h_source.html#l00025">Aestra::arsenalLandingSlot()</a>, <a class="el" href="../../de/dfd/ArsenalArrivals_8h_source.html#l00045">Aestra::drawArsenalInsertLine()</a>, <a class="el" href="../../d8/d1c/classAestraUI_1_1NUIRenderer.html#a8edd36aab59578f6c121fae6046db289">AestraUI::NUIRenderer::fillRoundedRect()</a>, and <a class="el" href="../../da/d5c/WindowPanel_8h_source.html#l00099">Aestra::Audio::WindowPanel::isOnScreen()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html#l01061">onRender()</a>.</p>
-<div id="dynsection-16" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-16-summary" class="dynsummary" style="display:block;">
+<p class="reference">Referenced by <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html#l00694">renderContent()</a>.</p>
+<div id="dynsection-18" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-18-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-16-content" class="dyncontent" style="display:none;">
-<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d8/dc3/classAestra_1_1Audio_1_1ArsenalPanel_aa94a93c30f05a4177c1cd16390cf7706_cgraph.svg" width="100%" height="446"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
+<div id="dynsection-18-content" class="dyncontent" style="display:none;">
+<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d8/dc3/classAestra_1_1Audio_1_1ArsenalPanel_aa94a93c30f05a4177c1cd16390cf7706_cgraph.svg" width="100%" height="457"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
 </div>
-<div id="dynsection-17" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-17-summary" class="dynsummary" style="display:block;">
+<div id="dynsection-19" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-19-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-17-content" class="dyncontent" style="display:none;">
+<div id="dynsection-19-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d8/dc3/classAestra_1_1Audio_1_1ArsenalPanel_aa94a93c30f05a4177c1cd16390cf7706_icgraph.svg" width="460" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
@@ -1242,7 +1434,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>The same action as the row's Load Sample menu item. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html#l00115">115</a> of file <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html">ArsenalPanel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html#l00127">127</a> of file <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html">ArsenalPanel.h</a>.</p>
 
 </div>
 </div>
@@ -1251,9 +1443,6 @@ Additional Inherited Members</h2></td></tr>
 
 <div class="memitem">
 <div class="memproto">
-<table class="mlabels">
-  <tr>
-  <td class="mlabels-left">
       <table class="memname">
         <tr>
           <td class="memname">void Aestra::Audio::ArsenalPanel::resetToDefault </td>
@@ -1262,23 +1451,18 @@ Additional Inherited Members</h2></td></tr>
           <td></td>
         </tr>
       </table>
-  </td>
-  <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
-  </tr>
-</table>
 </div><div class="memdoc">
 
 <p><a class="el" href="../../d9/d59/classAestra_1_1File.html">File</a> &gt; New Project: the project was emptied; recreate Pattern 1 and Sampler 1 and drop selections. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html#l00071">71</a> of file <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html">ArsenalPanel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d6/ddc/ArsenalPanelSelection_8cpp_source.html#l00260">260</a> of file <a class="el" href="../../d6/ddc/ArsenalPanelSelection_8cpp_source.html">ArsenalPanelSelection.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html#l00309">refreshUnits()</a>.</p>
-<div id="dynsection-18" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-18-summary" class="dynsummary" style="display:block;">
+<p class="reference">References <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html#l00318">refreshUnits()</a>.</p>
+<div id="dynsection-20" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-20-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-18-content" class="dyncontent" style="display:none;">
-<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d8/dc3/classAestra_1_1Audio_1_1ArsenalPanel_a6413e1cd6063f31736ae026d26011a2f_cgraph.svg" width="100%" height="498"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
+<div id="dynsection-20-content" class="dyncontent" style="display:none;">
+<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d8/dc3/classAestra_1_1Audio_1_1ArsenalPanel_a6413e1cd6063f31736ae026d26011a2f_cgraph.svg" width="100%" height="550"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
 </div>
 
 </div>
@@ -1300,21 +1484,21 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Set the active pattern edited by Arsenal. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html#l00950">950</a> of file <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html">ArsenalPanel.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html#l00616">616</a> of file <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html">ArsenalPanel.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html#l00309">refreshUnits()</a>.</p>
+<p class="reference">References <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html#l00318">refreshUnits()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html#l01795">onMouseEvent()</a>.</p>
-<div id="dynsection-19" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-19-summary" class="dynsummary" style="display:block;">
+<p class="reference">Referenced by <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html#l01336">onMouseEvent()</a>.</p>
+<div id="dynsection-21" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-21-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-19-content" class="dyncontent" style="display:none;">
-<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d8/dc3/classAestra_1_1Audio_1_1ArsenalPanel_aabded31db5191dc40f6eeb98d4054eb8_cgraph.svg" width="100%" height="498"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
+<div id="dynsection-21-content" class="dyncontent" style="display:none;">
+<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d8/dc3/classAestra_1_1Audio_1_1ArsenalPanel_aabded31db5191dc40f6eeb98d4054eb8_cgraph.svg" width="100%" height="550"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
 </div>
-<div id="dynsection-20" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-20-summary" class="dynsummary" style="display:block;">
+<div id="dynsection-22" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-22-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-20-content" class="dyncontent" style="display:none;">
+<div id="dynsection-22-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d8/dc3/classAestra_1_1Audio_1_1ArsenalPanel_aabded31db5191dc40f6eeb98d4054eb8_icgraph.svg" width="460" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
@@ -1338,7 +1522,7 @@ Additional Inherited Members</h2></td></tr>
 <p>A window-space rectangle (a toast) the list must not run under: the list's bottom edge rises above it and the list scrolls to stay clear. </p>
 <p>An empty rectangle releases it. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html#l00643">643</a> of file <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html">ArsenalPanel.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html#l00588">588</a> of file <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html">ArsenalPanel.cpp</a>.</p>
 
 </div>
 </div>
@@ -1365,7 +1549,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html#l00154">154</a> of file <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html">ArsenalPanel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html#l00171">171</a> of file <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html">ArsenalPanel.h</a>.</p>
 
 </div>
 </div>
@@ -1392,12 +1576,12 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html#l00052">52</a> of file <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html">ArsenalPanel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html#l00058">58</a> of file <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html">ArsenalPanel.h</a>.</p>
 
 </div>
 </div>
-<a id="ac233b243d8906945add371c46478c6cf" name="ac233b243d8906945add371c46478c6cf"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#ac233b243d8906945add371c46478c6cf">&#9670;&#160;</a></span>setOnKitFolderSelected()</h2>
+<a id="a7081d054526fcb077f2623ffbfad983d" name="a7081d054526fcb077f2623ffbfad983d"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a7081d054526fcb077f2623ffbfad983d">&#9670;&#160;</a></span>setOnConfirmPaste()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -1406,9 +1590,36 @@ Additional Inherited Members</h2></td></tr>
   <td class="mlabels-left">
       <table class="memname">
         <tr>
-          <td class="memname">void Aestra::Audio::ArsenalPanel::setOnKitFolderSelected </td>
+          <td class="memname">void Aestra::Audio::ArsenalPanel::setOnConfirmPaste </td>
           <td>(</td>
-          <td class="paramtype">std::function&lt; void(const std::string &amp;)&gt;</td>          <td class="paramname"><span class="paramname"><em>cb</em></span></td><td>)</td>
+          <td class="paramtype">ConfirmDialogRequest</td>          <td class="paramname"><span class="paramname"><em>callback</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html#l00103">103</a> of file <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html">ArsenalPanel.h</a>.</p>
+
+</div>
+</div>
+<a id="af84020cd9d1d645a888646d4da88684e" name="af84020cd9d1d645a888646d4da88684e"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#af84020cd9d1d645a888646d4da88684e">&#9670;&#160;</a></span>setOnLoadIntoUnit()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void Aestra::Audio::ArsenalPanel::setOnLoadIntoUnit </td>
+          <td>(</td>
+          <td class="paramtype">std::function&lt; void(UnitID, const std::string &amp;, bool folder)&gt;</td>          <td class="paramname"><span class="paramname"><em>cb</em></span></td><td>)</td>
           <td></td>
         </tr>
       </table>
@@ -1420,8 +1631,9 @@ Additional Inherited Members</h2></td></tr>
 </div><div class="memdoc">
 
 <p>Open a selected kit folder in the <a class="el" href="../../d9/d59/classAestra_1_1File.html">File</a> Browser without creating Arsenal state. </p>
+<p>Browse a folder chose a folder of sounds (<code class="param">folder</code> true) or one sound to load into <code class="param">unit</code> (<a class="el" href="../../df/d63/ArsenalPanelKit_8cpp_source.html">ArsenalPanelKit.cpp</a>). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html#l00137">137</a> of file <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html">ArsenalPanel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html#l00154">154</a> of file <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html">ArsenalPanel.h</a>.</p>
 
 </div>
 </div>
@@ -1450,7 +1662,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>A short line for the user after an action (a bus created): the app shows it as a toast. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html#l00139">139</a> of file <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html">ArsenalPanel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html#l00156">156</a> of file <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html">ArsenalPanel.h</a>.</p>
 
 </div>
 </div>
@@ -1479,7 +1691,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Set the callback fired when the active pattern is edited. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html#l00150">150</a> of file <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html">ArsenalPanel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html#l00167">167</a> of file <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html">ArsenalPanel.h</a>.</p>
 
 </div>
 </div>
@@ -1509,7 +1721,7 @@ Additional Inherited Members</h2></td></tr>
 <p>Set the callback fired when the active pattern changes. </p>
 <p>Set the callback fired by the header's "Place in timeline" button (the pattern to place). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html#l00153">153</a> of file <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html">ArsenalPanel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html#l00170">170</a> of file <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html">ArsenalPanel.h</a>.</p>
 
 </div>
 </div>
@@ -1538,7 +1750,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Set the callback used for generic plugin drops. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html#l00125">125</a> of file <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html">ArsenalPanel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html#l00140">140</a> of file <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html">ArsenalPanel.h</a>.</p>
 
 </div>
 </div>
@@ -1567,7 +1779,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Set the callback used for plugin drops onto a specific unit. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html#l00127">127</a> of file <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html">ArsenalPanel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html#l00142">142</a> of file <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html">ArsenalPanel.h</a>.</p>
 
 </div>
 </div>
@@ -1596,7 +1808,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Fired while the user clicks/drags the progress header to cue the playhead (#831). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html#l00144">144</a> of file <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html">ArsenalPanel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html#l00161">161</a> of file <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html">ArsenalPanel.h</a>.</p>
 
 </div>
 </div>
@@ -1623,7 +1835,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html#l00158">158</a> of file <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html">ArsenalPanel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html#l00175">175</a> of file <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html">ArsenalPanel.h</a>.</p>
 
 </div>
 </div>
@@ -1652,7 +1864,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Set the callback used to open a unit editor. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html#l00101">101</a> of file <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html">ArsenalPanel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html#l00111">111</a> of file <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html">ArsenalPanel.h</a>.</p>
 
 </div>
 </div>
@@ -1681,7 +1893,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Set the callback used to request sample loading. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html#l00105">105</a> of file <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html">ArsenalPanel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html#l00115">115</a> of file <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html">ArsenalPanel.h</a>.</p>
 
 </div>
 </div>
@@ -1710,7 +1922,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Set the callback used to open a pattern in the Piano Roll. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html#l00103">103</a> of file <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html">ArsenalPanel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html#l00113">113</a> of file <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html">ArsenalPanel.h</a>.</p>
 
 </div>
 </div>
@@ -1739,7 +1951,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Set the callback used to activate playback before editing. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html#l00148">148</a> of file <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html">ArsenalPanel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html#l00165">165</a> of file <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html">ArsenalPanel.h</a>.</p>
 
 </div>
 </div>
@@ -1768,7 +1980,36 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Set the callback used to open the sample editor. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html#l00123">123</a> of file <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html">ArsenalPanel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html#l00138">138</a> of file <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html">ArsenalPanel.h</a>.</p>
+
+</div>
+</div>
+<a id="ae993077502c7c7c3a2d0d513c142dde3" name="ae993077502c7c7c3a2d0d513c142dde3"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ae993077502c7c7c3a2d0d513c142dde3">&#9670;&#160;</a></span>setOnRestartPlugin()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void Aestra::Audio::ArsenalPanel::setOnRestartPlugin </td>
+          <td>(</td>
+          <td class="paramtype">std::function&lt; void(UnitID)&gt;</td>          <td class="paramname"><span class="paramname"><em>cb</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>"Restart" was pressed on a unit whose plugin crashed. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html#l00119">119</a> of file <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html">ArsenalPanel.h</a>.</p>
 
 </div>
 </div>
@@ -1795,7 +2036,9 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html#l00135">135</a> of file <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html">ArsenalPanel.h</a>.</p>
+<p>Also handed a MIDI file: its notes go to that unit, or with unit 0 (dropped on the floor) to the one being edited. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html#l00151">151</a> of file <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html">ArsenalPanel.h</a>.</p>
 
 </div>
 </div>
@@ -1824,7 +2067,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Set the callback fired when unit selection changes. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html#l00141">141</a> of file <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html">ArsenalPanel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html#l00158">158</a> of file <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html">ArsenalPanel.h</a>.</p>
 
 </div>
 </div>
@@ -1853,7 +2096,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>A pad on this row was pressed and released (the "no sound yet" notice asks whether the unit is silent). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html#l00107">107</a> of file <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html">ArsenalPanel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html#l00117">117</a> of file <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html">ArsenalPanel.h</a>.</p>
 
 </div>
 </div>
@@ -1882,7 +2125,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>A unit was just added with "+ Add a sound" (the app hands the keys to the Arsenal so F2 and Delete act on it). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html#l00109">109</a> of file <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html">ArsenalPanel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html#l00121">121</a> of file <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html">ArsenalPanel.h</a>.</p>
 
 </div>
 </div>
@@ -1911,7 +2154,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Bind the pattern browser used for bidirectional pattern sync. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html#l00080">80</a> of file <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html">ArsenalPanel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html#l00084">84</a> of file <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html">ArsenalPanel.h</a>.</p>
 
 </div>
 </div>
@@ -1932,7 +2175,28 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Select the Arsenal unit used for editing and clipboard actions. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html#l00965">965</a> of file <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html">ArsenalPanel.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d6/ddc/ArsenalPanelSelection_8cpp_source.html#l00568">568</a> of file <a class="el" href="../../d6/ddc/ArsenalPanelSelection_8cpp_source.html">ArsenalPanelSelection.cpp</a>.</p>
+
+</div>
+</div>
+<a id="a70ff759594dfbf6f9e080eeaf9b04387" name="a70ff759594dfbf6f9e080eeaf9b04387"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a70ff759594dfbf6f9e080eeaf9b04387">&#9670;&#160;</a></span>setSelectionModel()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">void Aestra::Audio::ArsenalPanel::setSelectionModel </td>
+          <td>(</td>
+          <td class="paramtype"><a class="el" href="../../d2/d3c/classAestra_1_1SelectionModel.html">SelectionModel</a> *</td>          <td class="paramname"><span class="paramname"><em>model</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>The one selection model (<a class="el" href="../../d1/d74/structAestra_1_1Selection.html">Selection</a> System Spec 2.1). Null restores the panel's own model. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d6/ddc/ArsenalPanelSelection_8cpp_source.html#l00046">46</a> of file <a class="el" href="../../d6/ddc/ArsenalPanelSelection_8cpp_source.html">ArsenalPanelSelection.cpp</a>.</p>
 
 </div>
 </div>
@@ -1970,13 +2234,13 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Sound sets (V81-AR2): the collections a row's drawer can walk, a collection's members, and a unit's choice. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html#l00133">133</a> of file <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html">ArsenalPanel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html#l00148">148</a> of file <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html">ArsenalPanel.h</a>.</p>
 
 <p class="reference">Referenced by <a class="el" href="../../d2/da8/ArsenalSoundSetWiring_8h_source.html#l00017">Aestra::wireArsenalSoundSets()</a>.</p>
-<div id="dynsection-21" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-21-summary" class="dynsummary" style="display:block;">
+<div id="dynsection-23" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-23-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-21-content" class="dyncontent" style="display:none;">
+<div id="dynsection-23-content" class="dyncontent" style="display:none;">
 <div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d8/dc3/classAestra_1_1Audio_1_1ArsenalPanel_ab4639dc800c14c8a6e78d460a6c60977_icgraph.svg" width="100%" height="300"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
 </div>
 
@@ -1999,7 +2263,44 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Set the visible step count for Arsenal rows. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html#l00989">989</a> of file <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html">ArsenalPanel.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html#l00631">631</a> of file <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html">ArsenalPanel.cpp</a>.</p>
+
+</div>
+</div>
+<a id="a53cab42b3f885eb7ccf36a35034c172a" name="a53cab42b3f885eb7ccf36a35034c172a"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a53cab42b3f885eb7ccf36a35034c172a">&#9670;&#160;</a></span>takesCtrlKey()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool Aestra::Audio::ArsenalPanel::takesCtrlKey </td>
+          <td>(</td>
+          <td class="paramtype">::AestraUI::NUIKeyCode</td>          <td class="paramname"><span class="paramname"><em>key</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>The Ctrl keys the panel answers when no text field is being typed in. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html#l00105">105</a> of file <a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html">ArsenalPanel.h</a>.</p>
+
+<p class="reference">Referenced by <a class="el" href="../../dd/de4/AestraContent_8cpp_source.html#l04482">AestraContent::onKeyEvent()</a>.</p>
+<div id="dynsection-24" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-24-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-24-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d8/dc3/classAestra_1_1Audio_1_1ArsenalPanel_a53cab42b3f885eb7ccf36a35034c172a_icgraph.svg" width="459" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
 
 </div>
 </div>
@@ -2020,14 +2321,14 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Unregister the panel and current rows from drag/drop. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html#l01253">1253</a> of file <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html">ArsenalPanel.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html#l00878">878</a> of file <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html">ArsenalPanel.cpp</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html#l00309">refreshUnits()</a>, and <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html#l00200">~ArsenalPanel()</a>.</p>
-<div id="dynsection-22" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-22-summary" class="dynsummary" style="display:block;">
+<p class="reference">Referenced by <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html#l00318">refreshUnits()</a>, and <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html#l00209">~ArsenalPanel()</a>.</p>
+<div id="dynsection-25" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-25-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-22-content" class="dyncontent" style="display:none;">
-<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d8/dc3/classAestra_1_1Audio_1_1ArsenalPanel_ad164b5928ab64d33251225dd2e90c4c0_icgraph.svg" width="100%" height="600"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
+<div id="dynsection-25-content" class="dyncontent" style="display:none;">
+<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d8/dc3/classAestra_1_1Audio_1_1ArsenalPanel_ad164b5928ab64d33251225dd2e90c4c0_icgraph.svg" width="100%" height="550"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
 </div>
 
 </div>
@@ -2035,7 +2336,9 @@ Additional Inherited Members</h2></td></tr>
 <hr/>The documentation for this class was generated from the following files:<ul>
 <li>Source/Panels/<a class="el" href="../../d2/d36/ArsenalPanel_8h_source.html">ArsenalPanel.h</a></li>
 <li>Source/Panels/<a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html">ArsenalPanel.cpp</a></li>
+<li>Source/Panels/<a class="el" href="../../df/d63/ArsenalPanelKit_8cpp_source.html">ArsenalPanelKit.cpp</a></li>
 <li>Source/Panels/<a class="el" href="../../db/d61/ArsenalPanelScenes_8cpp_source.html">ArsenalPanelScenes.cpp</a></li>
+<li>Source/Panels/<a class="el" href="../../d6/ddc/ArsenalPanelSelection_8cpp_source.html">ArsenalPanelSelection.cpp</a></li>
 </ul>
 </div><!-- contents -->
 </div><!-- doc-content -->

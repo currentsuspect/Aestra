@@ -1,0 +1,15 @@
+<map id="Aestra::Audio::AudioPieces::RenderedPieces" name="Aestra::Audio::AudioPieces::RenderedPieces">
+<area shape="rect" id="Node000001" title="What the clip editor&#39;s Play clip hears: the clip&#39;s pieces as stereo audio at the source&#39;s rate." alt="" coords="118,307,314,352"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="5,207,155,234"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="110,242,191,306,186,308,108,247"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="6,106,56,134"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="30,147,36,166,41,181,63,205,57,207,37,184,30,167,30,152"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="80,106,208,134"/>
+<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="128,150,110,184,93,208,88,205,106,181,131,145"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="125,5,163,33"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="145,46,147,106,141,105,143,51"/>
+<area shape="rect" id="Node000006" title=" " alt="" coords="179,207,253,234"/>
+<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="218,248,218,308,214,305,214,252"/>
+<area shape="rect" id="Node000007" title=" " alt="" coords="278,207,352,234"/>
+<area shape="poly" id="edge6_Node000001_Node000007" title=" " alt="" coords="303,246,278,285,250,309,248,305,274,282,299,249"/>
+</map>

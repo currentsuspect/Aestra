@@ -101,7 +101,7 @@ $(function(){initNavTree('de/dd0/structAestra_1_1Audio_1_1AutomationHeaderReadou
 <div id="dynsection-0-summary" class="dynsummary" style="display:block;">
 </div>
 <div id="dynsection-0-content" class="dyncontent" style="display:none;">
-<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d9/dc5/structAestra_1_1Audio_1_1AutomationHeaderReadout__coll__graph.svg" width="286" height="251"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d9/dc5/structAestra_1_1Audio_1_1AutomationHeaderReadout__coll__graph.svg" width="308" height="272"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 <center><span class="legend">[<a target="top" href="../../graph_legend.html">legend</a>]</span></center></div>
 <table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pub-attribs" class="groupheader"><a id="pub-attribs" name="pub-attribs"></a>
@@ -110,12 +110,14 @@ Public Attributes</h2></td></tr>
 <tr class="memitem:a2de6c7e3175b3c5113f64d50432e3d5f" id="r_a2de6c7e3175b3c5113f64d50432e3d5f"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a2de6c7e3175b3c5113f64d50432e3d5f">isNode</a> {false}</td></tr>
 <tr class="memitem:a4087d6e5b376cbd9ab528c4cece6a648" id="r_a4087d6e5b376cbd9ab528c4cece6a648"><td class="memItemLeft" align="right" valign="top">std::string&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a4087d6e5b376cbd9ab528c4cece6a648">delta</a></td></tr>
 <tr class="memdesc:a4087d6e5b376cbd9ab528c4cece6a648"><td class="mdescLeft">&#160;</td><td class="mdescRight">For a node: how far it sits from its neighbour, e.g.  <br /></td></tr>
+<tr class="memitem:a911ef124e0c6c7629a249a523846f184" id="r_a911ef124e0c6c7629a249a523846f184"><td class="memItemLeft" align="right" valign="top">double&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a911ef124e0c6c7629a249a523846f184">neighbour</a> {0.0}</td></tr>
+<tr class="memdesc:a911ef124e0c6c7629a249a523846f184"><td class="mdescLeft">&#160;</td><td class="mdescRight">the value it was compared with, when there is a delta  <br /></td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>What the row header's level readout shows. </p>
 <p>With exactly ONE node selected on the edited curve it is that node's level: the click means "where is this one", usually to compare it with its neighbour, and it follows the node live while it is dragged. With none, or several, it is the level at the playhead, as before. <code class="param">isNode</code> tells the header to mark the number as a node's (a small square, like the node itself). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../db/d37/AutomationLaneEditing_8h_source.html#l00023">23</a> of file <a class="el" href="../../db/d37/AutomationLaneEditing_8h_source.html">AutomationLaneEditing.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../db/d37/AutomationLaneEditing_8h_source.html#l00026">26</a> of file <a class="el" href="../../db/d37/AutomationLaneEditing_8h_source.html">AutomationLaneEditing.h</a>.</p>
 </div><a name="doc-variable-members" id="doc-variable-members"></a><h2 id="header-doc-variable-members" class="groupheader">Member Data Documentation</h2>
 <a id="a4087d6e5b376cbd9ab528c4cece6a648" name="a4087d6e5b376cbd9ab528c4cece6a648"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a4087d6e5b376cbd9ab528c4cece6a648">&#9670;&#160;</a></span>delta</h2>
@@ -132,7 +134,7 @@ Public Attributes</h2></td></tr>
 <p>For a node: how far it sits from its neighbour, e.g. </p>
 <p>"+3.2 dB vs prev"; "vs next" for the first node; empty when it is the only node. The reason for clicking a node is usually to compare it with the one next to it. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../db/d37/AutomationLaneEditing_8h_source.html#l00028">28</a> of file <a class="el" href="../../db/d37/AutomationLaneEditing_8h_source.html">AutomationLaneEditing.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../db/d37/AutomationLaneEditing_8h_source.html#l00031">31</a> of file <a class="el" href="../../db/d37/AutomationLaneEditing_8h_source.html">AutomationLaneEditing.h</a>.</p>
 
 </div>
 </div>
@@ -148,7 +150,25 @@ Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../db/d37/AutomationLaneEditing_8h_source.html#l00025">25</a> of file <a class="el" href="../../db/d37/AutomationLaneEditing_8h_source.html">AutomationLaneEditing.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../db/d37/AutomationLaneEditing_8h_source.html#l00028">28</a> of file <a class="el" href="../../db/d37/AutomationLaneEditing_8h_source.html">AutomationLaneEditing.h</a>.</p>
+
+</div>
+</div>
+<a id="a911ef124e0c6c7629a249a523846f184" name="a911ef124e0c6c7629a249a523846f184"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a911ef124e0c6c7629a249a523846f184">&#9670;&#160;</a></span>neighbour</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">double Aestra::Audio::AutomationHeaderReadout::neighbour {0.0}</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>the value it was compared with, when there is a delta </p>
+
+<p class="definition">Definition at line <a class="el" href="../../db/d37/AutomationLaneEditing_8h_source.html#l00032">32</a> of file <a class="el" href="../../db/d37/AutomationLaneEditing_8h_source.html">AutomationLaneEditing.h</a>.</p>
 
 </div>
 </div>
@@ -164,7 +184,7 @@ Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../db/d37/AutomationLaneEditing_8h_source.html#l00024">24</a> of file <a class="el" href="../../db/d37/AutomationLaneEditing_8h_source.html">AutomationLaneEditing.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../db/d37/AutomationLaneEditing_8h_source.html#l00027">27</a> of file <a class="el" href="../../db/d37/AutomationLaneEditing_8h_source.html">AutomationLaneEditing.h</a>.</p>
 
 </div>
 </div>

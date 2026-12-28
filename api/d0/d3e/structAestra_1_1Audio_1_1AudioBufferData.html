@@ -150,7 +150,7 @@ Public Attributes</h2></td></tr>
 <div class="textblock"><p>Audio buffer data for clip sources. </p>
 <p>Samples live in exactly one of three storages. Decoded audio is float32 (4 bytes per sample), which is most of a session's memory: a 4-minute stereo track is ~92 MB. When a buffer's samples are exactly the values of 16- or 24-bit PCM (a 16/24-bit WAV or FLAC), <a class="el" href="#aa0c6860c7c7225c96a29917107047ed1" title="Keep the samples as 16- or 24-bit PCM when that loses nothing.">tryCompact()</a> keeps them as that PCM (2 or 3 bytes per sample) and everything reads them back through <a class="el" href="#aa9e50e44f1a3704408300a571d2491cb" title="Copy count interleaved samples starting at firstSample as float.">copyFloats()</a>. The conversion is exact, so what the engine plays is bit-identical; a buffer that is not exactly representable (MP3, a rendered float result, anything processed) stays float32 untouched. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00041">41</a> of file <a class="el" href="../../de/d7d/ClipSource_8h_source.html">ClipSource.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00044">44</a> of file <a class="el" href="../../de/d7d/ClipSource_8h_source.html">ClipSource.h</a>.</p>
 </div><a name="doc-enum-members" id="doc-enum-members"></a><h2 id="header-doc-enum-members" class="groupheader">Member Enumeration Documentation</h2>
 <a id="abe362aa423b72cc02253981031c18e2c" name="abe362aa423b72cc02253981031c18e2c"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#abe362aa423b72cc02253981031c18e2c">&#9670;&#160;</a></span>Storage</h2>
@@ -172,7 +172,7 @@ Public Attributes</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00042">42</a> of file <a class="el" href="../../de/d7d/ClipSource_8h_source.html">ClipSource.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00045">45</a> of file <a class="el" href="../../de/d7d/ClipSource_8h_source.html">ClipSource.h</a>.</p>
 
 </div>
 </div>
@@ -212,11 +212,11 @@ Public Attributes</h2></td></tr>
 <p>Copy <code class="param">count</code> interleaved samples starting at <code class="param">firstSample</code> as float. </p>
 <p>Out-of-range samples are 0. Allocation-free (callable from the audio thread). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00093">93</a> of file <a class="el" href="../../de/d7d/ClipSource_8h_source.html">ClipSource.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00096">96</a> of file <a class="el" href="../../de/d7d/ClipSource_8h_source.html">ClipSource.h</a>.</p>
 
-<p class="reference">References <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00044">interleavedData</a>, <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00045">pcm16</a>, <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00046">pcm24</a>, and <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00061">storedSamples()</a>.</p>
+<p class="reference">References <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00047">interleavedData</a>, <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00048">pcm16</a>, <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00049">pcm24</a>, and <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00064">storedSamples()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d7/d05/ClipRenderService_8cpp_source.html#l00119">Aestra::Audio::ClipRenderService::extractRegion()</a>, <a class="el" href="../../db/d48/SilenceDetector_8cpp_source.html#l00018">Aestra::Audio::SilenceDetector::frameLevelsDb()</a>, <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00129">peakAbs()</a>, and <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00119">toFloat()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../d7/d05/ClipRenderService_8cpp_source.html#l00119">Aestra::Audio::ClipRenderService::extractRegion()</a>, <a class="el" href="../../db/d48/SilenceDetector_8cpp_source.html#l00018">Aestra::Audio::SilenceDetector::frameLevelsDb()</a>, <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00132">peakAbs()</a>, and <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00122">toFloat()</a>.</p>
 <div id="dynsection-1" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-1-summary" class="dynsummary" style="display:block;">
 </div>
@@ -227,7 +227,7 @@ Public Attributes</h2></td></tr>
 <div id="dynsection-2-summary" class="dynsummary" style="display:block;">
 </div>
 <div id="dynsection-2-content" class="dyncontent" style="display:none;">
-<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d0/d3e/structAestra_1_1Audio_1_1AudioBufferData_aa9e50e44f1a3704408300a571d2491cb_icgraph.svg" width="100%" height="550"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
+<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d0/d3e/structAestra_1_1Audio_1_1AudioBufferData_aa9e50e44f1a3704408300a571d2491cb_icgraph.svg" width="100%" height="600"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
 </div>
 
 </div>
@@ -255,7 +255,7 @@ Public Attributes</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00052">52</a> of file <a class="el" href="../../de/d7d/ClipSource_8h_source.html">ClipSource.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00055">55</a> of file <a class="el" href="../../de/d7d/ClipSource_8h_source.html">ClipSource.h</a>.</p>
 
 </div>
 </div>
@@ -284,14 +284,22 @@ Public Attributes</h2></td></tr>
 
 <p>Becomes float32 again (e.g. before an in-place edit). No-op if already float. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00149">149</a> of file <a class="el" href="../../de/d7d/ClipSource_8h_source.html">ClipSource.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00152">152</a> of file <a class="el" href="../../de/d7d/ClipSource_8h_source.html">ClipSource.h</a>.</p>
 
-<p class="reference">References <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00044">interleavedData</a>, <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00045">pcm16</a>, <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00046">pcm24</a>, and <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00119">toFloat()</a>.</p>
+<p class="reference">References <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00047">interleavedData</a>, <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00048">pcm16</a>, <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00049">pcm24</a>, and <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00122">toFloat()</a>.</p>
+
+<p class="reference">Referenced by <a class="el" href="../../d7/d05/ClipRenderService_8cpp_source.html#l00319">Aestra::Audio::ClipRenderService::writeFloatWav()</a>.</p>
 <div id="dynsection-3" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-3-summary" class="dynsummary" style="display:block;">
 </div>
 <div id="dynsection-3-content" class="dyncontent" style="display:none;">
 <div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d0/d3e/structAestra_1_1Audio_1_1AudioBufferData_a5d6ea33d8815f2e60d935153506495ba_cgraph.svg" width="100%" height="365"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
+</div>
+<div id="dynsection-4" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-4-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-4-content" class="dyncontent" style="display:none;">
+<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d0/d3e/structAestra_1_1Audio_1_1AudioBufferData_a5d6ea33d8815f2e60d935153506495ba_icgraph.svg" width="100%" height="412"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
 </div>
 
 </div>
@@ -319,7 +327,7 @@ Public Attributes</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00058">58</a> of file <a class="el" href="../../de/d7d/ClipSource_8h_source.html">ClipSource.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00061">61</a> of file <a class="el" href="../../de/d7d/ClipSource_8h_source.html">ClipSource.h</a>.</p>
 
 </div>
 </div>
@@ -346,7 +354,7 @@ Public Attributes</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00077">77</a> of file <a class="el" href="../../de/d7d/ClipSource_8h_source.html">ClipSource.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00080">80</a> of file <a class="el" href="../../de/d7d/ClipSource_8h_source.html">ClipSource.h</a>.</p>
 
 </div>
 </div>
@@ -376,13 +384,13 @@ Public Attributes</h2></td></tr>
 <p>Largest finite |sample| in the buffer (0 when empty). </p>
 <p>Walks compact storage in small slices, so it never builds a whole-file float copy. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00129">129</a> of file <a class="el" href="../../de/d7d/ClipSource_8h_source.html">ClipSource.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00132">132</a> of file <a class="el" href="../../de/d7d/ClipSource_8h_source.html">ClipSource.h</a>.</p>
 
-<p class="reference">References <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00093">copyFloats()</a>, <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00044">interleavedData</a>, and <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00061">storedSamples()</a>.</p>
-<div id="dynsection-4" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-4-summary" class="dynsummary" style="display:block;">
+<p class="reference">References <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00096">copyFloats()</a>, <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00047">interleavedData</a>, and <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00064">storedSamples()</a>.</p>
+<div id="dynsection-5" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-5-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-4-content" class="dyncontent" style="display:none;">
+<div id="dynsection-5-content" class="dyncontent" style="display:none;">
 <div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d0/d3e/structAestra_1_1Audio_1_1AudioBufferData_a9e550fc6255b3def12b8a032f705137e_cgraph.svg" width="100%" height="365"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
 </div>
 
@@ -413,9 +421,9 @@ Public Attributes</h2></td></tr>
 
 <p>Bytes of sample memory this buffer holds. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00073">73</a> of file <a class="el" href="../../de/d7d/ClipSource_8h_source.html">ClipSource.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00076">76</a> of file <a class="el" href="../../de/d7d/ClipSource_8h_source.html">ClipSource.h</a>.</p>
 
-<p class="reference">References <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00044">interleavedData</a>, <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00045">pcm16</a>, and <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00046">pcm24</a>.</p>
+<p class="reference">References <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00047">interleavedData</a>, <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00048">pcm16</a>, and <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00049">pcm24</a>.</p>
 
 </div>
 </div>
@@ -444,9 +452,9 @@ Public Attributes</h2></td></tr>
 
 <p>One sample as float, by interleaved index. For occasional reads; use <a class="el" href="#aa9e50e44f1a3704408300a571d2491cb" title="Copy count interleaved samples starting at firstSample as float.">copyFloats()</a> in loops. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00080">80</a> of file <a class="el" href="../../de/d7d/ClipSource_8h_source.html">ClipSource.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00083">83</a> of file <a class="el" href="../../de/d7d/ClipSource_8h_source.html">ClipSource.h</a>.</p>
 
-<p class="reference">References <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00044">interleavedData</a>, <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00045">pcm16</a>, and <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00046">pcm24</a>.</p>
+<p class="reference">References <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00047">interleavedData</a>, <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00048">pcm16</a>, and <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00049">pcm24</a>.</p>
 
 </div>
 </div>
@@ -475,16 +483,16 @@ Public Attributes</h2></td></tr>
 
 <p>Samples held (frames x channels), whichever storage holds them. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00061">61</a> of file <a class="el" href="../../de/d7d/ClipSource_8h_source.html">ClipSource.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00064">64</a> of file <a class="el" href="../../de/d7d/ClipSource_8h_source.html">ClipSource.h</a>.</p>
 
-<p class="reference">References <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00044">interleavedData</a>, <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00045">pcm16</a>, and <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00046">pcm24</a>.</p>
+<p class="reference">References <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00047">interleavedData</a>, <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00048">pcm16</a>, and <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00049">pcm24</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00093">copyFloats()</a>, <a class="el" href="../../d7/d05/ClipRenderService_8cpp_source.html#l00119">Aestra::Audio::ClipRenderService::extractRegion()</a>, <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00129">peakAbs()</a>, and <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00119">toFloat()</a>.</p>
-<div id="dynsection-5" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-5-summary" class="dynsummary" style="display:block;">
+<p class="reference">Referenced by <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00096">copyFloats()</a>, <a class="el" href="../../d7/d05/ClipRenderService_8cpp_source.html#l00119">Aestra::Audio::ClipRenderService::extractRegion()</a>, <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00132">peakAbs()</a>, and <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00122">toFloat()</a>.</p>
+<div id="dynsection-6" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-6-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-5-content" class="dyncontent" style="display:none;">
-<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d0/d3e/structAestra_1_1Audio_1_1AudioBufferData_af123515ee60574c3012d431a418a814e_icgraph.svg" width="100%" height="550"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
+<div id="dynsection-6-content" class="dyncontent" style="display:none;">
+<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d0/d3e/structAestra_1_1Audio_1_1AudioBufferData_af123515ee60574c3012d431a418a814e_icgraph.svg" width="100%" height="600"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
 </div>
 
 </div>
@@ -514,22 +522,22 @@ Public Attributes</h2></td></tr>
 
 <p>Every sample as float (a copy). Large for long audio: prefer <a class="el" href="#aa9e50e44f1a3704408300a571d2491cb" title="Copy count interleaved samples starting at firstSample as float.">copyFloats()</a> over a window. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00119">119</a> of file <a class="el" href="../../de/d7d/ClipSource_8h_source.html">ClipSource.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00122">122</a> of file <a class="el" href="../../de/d7d/ClipSource_8h_source.html">ClipSource.h</a>.</p>
 
-<p class="reference">References <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00093">copyFloats()</a>, <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00044">interleavedData</a>, and <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00061">storedSamples()</a>.</p>
+<p class="reference">References <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00096">copyFloats()</a>, <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00047">interleavedData</a>, and <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00064">storedSamples()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00149">expandToFloat()</a>.</p>
-<div id="dynsection-6" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-6-summary" class="dynsummary" style="display:block;">
-</div>
-<div id="dynsection-6-content" class="dyncontent" style="display:none;">
-<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d0/d3e/structAestra_1_1Audio_1_1AudioBufferData_ae5b7f4854c2092c03d871e80210c588e_cgraph.svg" width="100%" height="365"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
-</div>
-<div id="dynsection-7" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<p class="reference">Referenced by <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00152">expandToFloat()</a>.</p>
+<div id="dynsection-7" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-7-summary" class="dynsummary" style="display:block;">
 </div>
 <div id="dynsection-7-content" class="dyncontent" style="display:none;">
-<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d0/d3e/structAestra_1_1Audio_1_1AudioBufferData_ae5b7f4854c2092c03d871e80210c588e_icgraph.svg" width="444" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d0/d3e/structAestra_1_1Audio_1_1AudioBufferData_ae5b7f4854c2092c03d871e80210c588e_cgraph.svg" width="100%" height="365"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
+</div>
+<div id="dynsection-8" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-8-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-8-content" class="dyncontent" style="display:none;">
+<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d0/d3e/structAestra_1_1Audio_1_1AudioBufferData_ae5b7f4854c2092c03d871e80210c588e_icgraph.svg" width="100%" height="412"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
 </div>
 
 </div>
@@ -560,9 +568,9 @@ Public Attributes</h2></td></tr>
 <p>Keep the samples as 16- or 24-bit PCM when that loses nothing. </p>
 <dl class="section return"><dt>Returns</dt><dd>true if the buffer is now compact. Verified sample by sample: any value that is not exactly k / 2^15 (or k / 2^23) with an integer k in range, including NaN and anything over full scale, leaves the buffer float32 and unchanged. Main/import thread only. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00164">164</a> of file <a class="el" href="../../de/d7d/ClipSource_8h_source.html">ClipSource.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00167">167</a> of file <a class="el" href="../../de/d7d/ClipSource_8h_source.html">ClipSource.h</a>.</p>
 
-<p class="reference">References <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00044">interleavedData</a>, <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00045">pcm16</a>, and <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00046">pcm24</a>.</p>
+<p class="reference">References <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00047">interleavedData</a>, <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00048">pcm16</a>, and <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00049">pcm24</a>.</p>
 
 </div>
 </div>
@@ -581,9 +589,9 @@ Public Attributes</h2></td></tr>
 
 <p>Float32 storage; EMPTY once the buffer is compact. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00044">44</a> of file <a class="el" href="../../de/d7d/ClipSource_8h_source.html">ClipSource.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00047">47</a> of file <a class="el" href="../../de/d7d/ClipSource_8h_source.html">ClipSource.h</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d7/d05/ClipRenderService_8cpp_source.html#l00228">Aestra::Audio::ClipRenderService::applyFades()</a>, <a class="el" href="../../d7/d05/ClipRenderService_8cpp_source.html#l00219">Aestra::Audio::ClipRenderService::applyGain()</a>, <a class="el" href="../../d7/d05/ClipRenderService_8cpp_source.html#l00172">Aestra::Audio::ClipRenderService::applyPlaybackRate()</a>, <a class="el" href="../../dc/dd3/WaveformCache_8cpp_source.html#l00024">Aestra::Audio::WaveformCache::buildFromBuffer()</a>, <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00093">copyFloats()</a>, <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00149">expandToFloat()</a>, <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00129">peakAbs()</a>, <a class="el" href="../../d7/d05/ClipRenderService_8cpp_source.html#l00276">Aestra::Audio::ClipRenderService::peakMagnitude()</a>, <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00073">residentBytes()</a>, <a class="el" href="../../d7/d05/ClipRenderService_8cpp_source.html#l00149">Aestra::Audio::ClipRenderService::reverseInPlace()</a>, <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00080">sampleAt()</a>, <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00061">storedSamples()</a>, <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00119">toFloat()</a>, and <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00164">tryCompact()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../d7/d05/ClipRenderService_8cpp_source.html#l00228">Aestra::Audio::ClipRenderService::applyFades()</a>, <a class="el" href="../../d7/d05/ClipRenderService_8cpp_source.html#l00219">Aestra::Audio::ClipRenderService::applyGain()</a>, <a class="el" href="../../d7/d05/ClipRenderService_8cpp_source.html#l00172">Aestra::Audio::ClipRenderService::applyPlaybackRate()</a>, <a class="el" href="../../dc/dd3/WaveformCache_8cpp_source.html#l00024">Aestra::Audio::WaveformCache::buildFromBuffer()</a>, <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00096">copyFloats()</a>, <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00152">expandToFloat()</a>, <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00132">peakAbs()</a>, <a class="el" href="../../d7/d05/ClipRenderService_8cpp_source.html#l00276">Aestra::Audio::ClipRenderService::peakMagnitude()</a>, <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00076">residentBytes()</a>, <a class="el" href="../../d7/d05/ClipRenderService_8cpp_source.html#l00149">Aestra::Audio::ClipRenderService::reverseInPlace()</a>, <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00083">sampleAt()</a>, <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00064">storedSamples()</a>, <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00122">toFloat()</a>, <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00167">tryCompact()</a>, and <a class="el" href="../../d7/d05/ClipRenderService_8cpp_source.html#l00319">Aestra::Audio::ClipRenderService::writeFloatWav()</a>.</p>
 
 </div>
 </div>
@@ -599,7 +607,7 @@ Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00049">49</a> of file <a class="el" href="../../de/d7d/ClipSource_8h_source.html">ClipSource.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00052">52</a> of file <a class="el" href="../../de/d7d/ClipSource_8h_source.html">ClipSource.h</a>.</p>
 
 </div>
 </div>
@@ -615,7 +623,7 @@ Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00050">50</a> of file <a class="el" href="../../de/d7d/ClipSource_8h_source.html">ClipSource.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00053">53</a> of file <a class="el" href="../../de/d7d/ClipSource_8h_source.html">ClipSource.h</a>.</p>
 
 </div>
 </div>
@@ -633,9 +641,9 @@ Public Attributes</h2></td></tr>
 
 <p>Storage::Pcm16. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00045">45</a> of file <a class="el" href="../../de/d7d/ClipSource_8h_source.html">ClipSource.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00048">48</a> of file <a class="el" href="../../de/d7d/ClipSource_8h_source.html">ClipSource.h</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00093">copyFloats()</a>, <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00149">expandToFloat()</a>, <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00073">residentBytes()</a>, <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00080">sampleAt()</a>, <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00061">storedSamples()</a>, and <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00164">tryCompact()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00096">copyFloats()</a>, <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00152">expandToFloat()</a>, <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00076">residentBytes()</a>, <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00083">sampleAt()</a>, <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00064">storedSamples()</a>, and <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00167">tryCompact()</a>.</p>
 
 </div>
 </div>
@@ -653,9 +661,9 @@ Public Attributes</h2></td></tr>
 
 <p>Storage::Pcm24, little-endian, 3 bytes per sample. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00046">46</a> of file <a class="el" href="../../de/d7d/ClipSource_8h_source.html">ClipSource.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00049">49</a> of file <a class="el" href="../../de/d7d/ClipSource_8h_source.html">ClipSource.h</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00093">copyFloats()</a>, <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00149">expandToFloat()</a>, <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00073">residentBytes()</a>, <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00080">sampleAt()</a>, <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00061">storedSamples()</a>, and <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00164">tryCompact()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00096">copyFloats()</a>, <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00152">expandToFloat()</a>, <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00076">residentBytes()</a>, <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00083">sampleAt()</a>, <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00064">storedSamples()</a>, and <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00167">tryCompact()</a>.</p>
 
 </div>
 </div>
@@ -671,7 +679,7 @@ Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00048">48</a> of file <a class="el" href="../../de/d7d/ClipSource_8h_source.html">ClipSource.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00051">51</a> of file <a class="el" href="../../de/d7d/ClipSource_8h_source.html">ClipSource.h</a>.</p>
 
 </div>
 </div>
@@ -687,7 +695,7 @@ Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00047">47</a> of file <a class="el" href="../../de/d7d/ClipSource_8h_source.html">ClipSource.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00050">50</a> of file <a class="el" href="../../de/d7d/ClipSource_8h_source.html">ClipSource.h</a>.</p>
 
 </div>
 </div>

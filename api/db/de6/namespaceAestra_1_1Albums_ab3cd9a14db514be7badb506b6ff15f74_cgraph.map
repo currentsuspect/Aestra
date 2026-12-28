@@ -1,0 +1,9 @@
+<map id="Aestra::Albums::relinkFile" name="Aestra::Albums::relinkFile">
+<area shape="rect" id="Node000001" title="Points a link at its new place: the same as linkFile / linkProject, so a relink keeps identity the sa..." alt="" coords="5,32,194,60"/>
+<area shape="rect" id="Node000002" href="$db/de6/namespaceAestra_1_1Albums.html#a944836fdc40c218458118e1396db3be8" title="A link to filePath as seen from the album folder, with its size, fingerprint and hash." alt="" coords="242,32,417,60"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="194,43,229,46,224,46,194,48"/>
+<area shape="rect" id="Node000003" href="$db/de6/namespaceAestra_1_1Albums.html#a4ab16a6cc0ebce4c86627c7444badf2b" title="SHA&#45;256 of the whole file, as 64 lower&#45;case hex characters." alt="" coords="472,5,653,33"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="417,33,459,31,454,32,418,38"/>
+<area shape="rect" id="Node000004" href="$db/de6/namespaceAestra_1_1Albums.html#a2c6e5b2a88696e8642d8b10260fd2f3a" title="Size and fingerprint of a file." alt="" coords="465,57,660,85"/>
+<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="417,53,452,59,447,59,417,58"/>
+</map>

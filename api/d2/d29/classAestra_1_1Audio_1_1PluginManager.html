@@ -98,10 +98,18 @@ $(function(){initNavTree('d2/d29/classAestra_1_1Audio_1_1PluginManager.html','..
 
 <p><code>#include &lt;<a class="el" href="../../d0/db3/PluginManager_8h_source.html">PluginManager.h</a>&gt;</code></p>
 <table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-pub-types" class="groupheader"><a id="pub-types" name="pub-types"></a>
+Public Types</h2></td></tr>
+<tr class="memitem:a766b429730f0b2237490dbc46af0539a" id="r_a766b429730f0b2237490dbc46af0539a"><td class="memItemLeft" align="right" valign="top">enum class &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a766b429730f0b2237490dbc46af0539a">InitialScan</a> { <b>Start</b>
+, <b>Defer</b>
+ }</td></tr>
+<tr class="memdesc:a766b429730f0b2237490dbc46af0539a"><td class="mdescLeft">&#160;</td><td class="mdescRight">Initialize the plugin manager.  <a href="#a766b429730f0b2237490dbc46af0539a">More...</a><br /></td></tr>
+</table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pub-methods" class="groupheader"><a id="pub-methods" name="pub-methods"></a>
 Public Member Functions</h2></td></tr>
-<tr class="memitem:abbaac8d8fef536d6949f29e0bfa126c6" id="r_abbaac8d8fef536d6949f29e0bfa126c6"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#abbaac8d8fef536d6949f29e0bfa126c6">initialize</a> ()</td></tr>
-<tr class="memdesc:abbaac8d8fef536d6949f29e0bfa126c6"><td class="mdescLeft">&#160;</td><td class="mdescRight">Initialize the plugin manager.  <br /></td></tr>
+<tr class="memitem:a3132ab51e053fbefc6606e8bd1366ac4" id="r_a3132ab51e053fbefc6606e8bd1366ac4"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a3132ab51e053fbefc6606e8bd1366ac4">initialize</a> (<a class="el" href="#a766b429730f0b2237490dbc46af0539a">InitialScan</a> initialScan=InitialScan::Start)</td></tr>
+<tr class="memitem:a72cf580333492a64df86741122ea347e" id="r_a72cf580333492a64df86741122ea347e"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a72cf580333492a64df86741122ea347e">initialScanDeferred</a> () const</td></tr>
+<tr class="memdesc:a72cf580333492a64df86741122ea347e"><td class="mdescLeft">&#160;</td><td class="mdescRight">True when initialize(InitialScan::Defer) found no usable plugin cache, so the caller owes the first scan.  <br /></td></tr>
 <tr class="memitem:ae12c05938b291151871537bd02c2c92e" id="r_ae12c05938b291151871537bd02c2c92e"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ae12c05938b291151871537bd02c2c92e">shutdown</a> ()</td></tr>
 <tr class="memdesc:ae12c05938b291151871537bd02c2c92e"><td class="mdescLeft">&#160;</td><td class="mdescRight">Shutdown the plugin manager.  <br /></td></tr>
 <tr class="memitem:a7c449f228120171264b2e6cfe00da24b" id="r_a7c449f228120171264b2e6cfe00da24b"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a7c449f228120171264b2e6cfe00da24b">isInitialized</a> () const</td></tr>
@@ -172,7 +180,37 @@ Static Public Member Functions</h2></td></tr>
 <div class="ttc" id="aclassAestra_1_1Audio_1_1PluginManager_html_a2b16ad3e0f43d5b9a12690af12156878"><div class="ttname"><a href="#a2b16ad3e0f43d5b9a12690af12156878">Aestra::Audio::PluginManager::getInstance</a></div><div class="ttdeci">static PluginManager &amp; getInstance()</div><div class="ttdoc">Get the singleton instance.</div><div class="ttdef"><b>Definition</b> <a href="../../da/dc5/PluginManager_8cpp_source.html#l00033">PluginManager.cpp:33</a></div></div>
 </div><!-- fragment --> 
 <p class="definition">Definition at line <a class="el" href="../../d0/db3/PluginManager_8h_source.html#l00047">47</a> of file <a class="el" href="../../d0/db3/PluginManager_8h_source.html">PluginManager.h</a>.</p>
-</div><a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">Member Function Documentation</h2>
+</div><a name="doc-enum-members" id="doc-enum-members"></a><h2 id="header-doc-enum-members" class="groupheader">Member Enumeration Documentation</h2>
+<a id="a766b429730f0b2237490dbc46af0539a" name="a766b429730f0b2237490dbc46af0539a"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a766b429730f0b2237490dbc46af0539a">&#9670;&#160;</a></span>InitialScan</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">enum class <a class="el" href="#a766b429730f0b2237490dbc46af0539a">Aestra::Audio::PluginManager::InitialScan</a></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel strong">strong</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Initialize the plugin manager. </p>
+<p>Call once at application startup. Sets up format-specific factories and initializes COM (on Windows for VST3).</p>
+<p>When no plugin cache exists, the first scan starts here by default (InitialScan::Start). A caller that shows the result passes InitialScan::Defer and runs that scan itself, through the path that republishes what it finds (the app: <a class="el" href="../../db/d60/classAestraContent.html#a558373c4ba9ebc163b2ee8361dc1cf79" title="Scan for plugins (the library&#39;s Scan button, the finders&#39; &quot;Scan for plugins&quot;); one at a time.">AestraContent::scanPlugins</a>, #1514); <a class="el" href="#a72cf580333492a64df86741122ea347e" title="True when initialize(InitialScan::Defer) found no usable plugin cache, so the caller owes the first s...">initialScanDeferred()</a> says one is owed.</p>
+<dl class="section return"><dt>Returns</dt><dd>true on success </dd></dl>
+
+<p class="definition">Definition at line <a class="el" href="../../d0/db3/PluginManager_8h_source.html#l00066">66</a> of file <a class="el" href="../../d0/db3/PluginManager_8h_source.html">PluginManager.h</a>.</p>
+
+</div>
+</div>
+<a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">Member Function Documentation</h2>
 <a id="a48c405b4bbf034c8e2a8e3a2aab246b0" name="a48c405b4bbf034c8e2a8e3a2aab246b0"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a48c405b4bbf034c8e2a8e3a2aab246b0">&#9670;&#160;</a></span>createInstance()</h2>
 
@@ -197,14 +235,14 @@ Static Public Member Functions</h2></td></tr>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>Shared pointer to plugin instance, or nullptr on failure </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="../../da/dc5/PluginManager_8cpp_source.html#l00167">167</a> of file <a class="el" href="../../da/dc5/PluginManager_8cpp_source.html">PluginManager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../da/dc5/PluginManager_8cpp_source.html#l00175">175</a> of file <a class="el" href="../../da/dc5/PluginManager_8cpp_source.html">PluginManager.cpp</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../da/dc5/PluginManager_8cpp_source.html#l00193">createInstanceById()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../da/dc5/PluginManager_8cpp_source.html#l00201">createInstanceById()</a>.</p>
 <div id="dynsection-0" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
 <div id="dynsection-0-summary" class="dynsummary" style="display:block;">
 </div>
 <div id="dynsection-0-content" class="dyncontent" style="display:none;">
-<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d2/d29/classAestra_1_1Audio_1_1PluginManager_a48c405b4bbf034c8e2a8e3a2aab246b0_icgraph.svg" width="100%" height="300"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
+<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d2/d29/classAestra_1_1Audio_1_1PluginManager_a48c405b4bbf034c8e2a8e3a2aab246b0_icgraph.svg" width="100%" height="394"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
 </div>
 
 </div>
@@ -237,9 +275,9 @@ Static Public Member Functions</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="../../da/dc5/PluginManager_8cpp_source.html#l00209">209</a> of file <a class="el" href="../../da/dc5/PluginManager_8cpp_source.html">PluginManager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../da/dc5/PluginManager_8cpp_source.html#l00217">217</a> of file <a class="el" href="../../da/dc5/PluginManager_8cpp_source.html">PluginManager.cpp</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../da/dc5/PluginManager_8cpp_source.html#l00227">createInstanceByIdAsync()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../da/dc5/PluginManager_8cpp_source.html#l00235">createInstanceByIdAsync()</a>.</p>
 <div id="dynsection-1" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
 <div id="dynsection-1-summary" class="dynsummary" style="display:block;">
 </div>
@@ -273,11 +311,11 @@ Static Public Member Functions</h2></td></tr>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>Shared pointer to plugin instance, or nullptr if not found </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="../../da/dc5/PluginManager_8cpp_source.html#l00193">193</a> of file <a class="el" href="../../da/dc5/PluginManager_8cpp_source.html">PluginManager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../da/dc5/PluginManager_8cpp_source.html#l00201">201</a> of file <a class="el" href="../../da/dc5/PluginManager_8cpp_source.html">PluginManager.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../da/dc5/PluginManager_8cpp_source.html#l00167">createInstance()</a>, and <a class="el" href="../../da/dc5/PluginManager_8cpp_source.html#l00277">findPlugin()</a>.</p>
+<p class="reference">References <a class="el" href="../../da/dc5/PluginManager_8cpp_source.html#l00175">createInstance()</a>, and <a class="el" href="../../da/dc5/PluginManager_8cpp_source.html#l00285">findPlugin()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d1/d19/EffectChain_8cpp_source.html#l00849">Aestra::Audio::EffectChain::loadState()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00420">Aestra::Audio::UnitManager::duplicateUnit()</a>, and <a class="el" href="../../d1/d19/EffectChain_8cpp_source.html#l00768">Aestra::Audio::EffectChain::loadState()</a>.</p>
 <div id="dynsection-2" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-2-summary" class="dynsummary" style="display:block;">
 </div>
@@ -288,7 +326,7 @@ Static Public Member Functions</h2></td></tr>
 <div id="dynsection-3-summary" class="dynsummary" style="display:block;">
 </div>
 <div id="dynsection-3-content" class="dyncontent" style="display:none;">
-<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d2/d29/classAestra_1_1Audio_1_1PluginManager_a44cee57644631d1a05358e91b0d4bd16_icgraph.svg" width="463" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d2/d29/classAestra_1_1Audio_1_1PluginManager_a44cee57644631d1a05358e91b0d4bd16_icgraph.svg" width="472" height="126"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
 </div>
@@ -314,9 +352,9 @@ Static Public Member Functions</h2></td></tr>
 
 <p>Create instance by plugin ID asynchronously. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../da/dc5/PluginManager_8cpp_source.html#l00227">227</a> of file <a class="el" href="../../da/dc5/PluginManager_8cpp_source.html">PluginManager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../da/dc5/PluginManager_8cpp_source.html#l00235">235</a> of file <a class="el" href="../../da/dc5/PluginManager_8cpp_source.html">PluginManager.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../da/dc5/PluginManager_8cpp_source.html#l00209">createInstanceAsync()</a>, and <a class="el" href="../../da/dc5/PluginManager_8cpp_source.html#l00277">findPlugin()</a>.</p>
+<p class="reference">References <a class="el" href="../../da/dc5/PluginManager_8cpp_source.html#l00217">createInstanceAsync()</a>, and <a class="el" href="../../da/dc5/PluginManager_8cpp_source.html#l00285">findPlugin()</a>.</p>
 <div id="dynsection-4" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-4-summary" class="dynsummary" style="display:block;">
 </div>
@@ -350,7 +388,7 @@ Static Public Member Functions</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="../../da/dc5/PluginManager_8cpp_source.html#l00238">238</a> of file <a class="el" href="../../da/dc5/PluginManager_8cpp_source.html">PluginManager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../da/dc5/PluginManager_8cpp_source.html#l00246">246</a> of file <a class="el" href="../../da/dc5/PluginManager_8cpp_source.html">PluginManager.cpp</a>.</p>
 
 </div>
 </div>
@@ -372,14 +410,14 @@ Static Public Member Functions</h2></td></tr>
 <p>Find plugin by ID. </p>
 <dl class="section return"><dt>Returns</dt><dd>Pointer to plugin info, or nullptr if not found </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="../../da/dc5/PluginManager_8cpp_source.html#l00277">277</a> of file <a class="el" href="../../da/dc5/PluginManager_8cpp_source.html">PluginManager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../da/dc5/PluginManager_8cpp_source.html#l00285">285</a> of file <a class="el" href="../../da/dc5/PluginManager_8cpp_source.html">PluginManager.cpp</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../da/dc5/PluginManager_8cpp_source.html#l00193">createInstanceById()</a>, and <a class="el" href="../../da/dc5/PluginManager_8cpp_source.html#l00227">createInstanceByIdAsync()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../da/dc5/PluginManager_8cpp_source.html#l00201">createInstanceById()</a>, and <a class="el" href="../../da/dc5/PluginManager_8cpp_source.html#l00235">createInstanceByIdAsync()</a>.</p>
 <div id="dynsection-5" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
 <div id="dynsection-5-summary" class="dynsummary" style="display:block;">
 </div>
 <div id="dynsection-5-content" class="dyncontent" style="display:none;">
-<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d2/d29/classAestra_1_1Audio_1_1PluginManager_a901766321e58187df55f0ff50294e1f6_icgraph.svg" width="100%" height="394"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
+<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d2/d29/classAestra_1_1Audio_1_1PluginManager_a901766321e58187df55f0ff50294e1f6_icgraph.svg" width="100%" height="420"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
 </div>
 
 </div>
@@ -401,7 +439,7 @@ Static Public Member Functions</h2></td></tr>
 
 <p>Get count of active instances. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../da/dc5/PluginManager_8cpp_source.html#l00261">261</a> of file <a class="el" href="../../da/dc5/PluginManager_8cpp_source.html">PluginManager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../da/dc5/PluginManager_8cpp_source.html#l00269">269</a> of file <a class="el" href="../../da/dc5/PluginManager_8cpp_source.html">PluginManager.cpp</a>.</p>
 
 </div>
 </div>
@@ -422,7 +460,7 @@ Static Public Member Functions</h2></td></tr>
 
 <p>Get all active plugin instances. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../da/dc5/PluginManager_8cpp_source.html#l00249">249</a> of file <a class="el" href="../../da/dc5/PluginManager_8cpp_source.html">PluginManager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../da/dc5/PluginManager_8cpp_source.html#l00257">257</a> of file <a class="el" href="../../da/dc5/PluginManager_8cpp_source.html">PluginManager.cpp</a>.</p>
 
 </div>
 </div>
@@ -449,7 +487,7 @@ Static Public Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d0/db3/PluginManager_8h_source.html#l00171">171</a> of file <a class="el" href="../../d0/db3/PluginManager_8h_source.html">PluginManager.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/db3/PluginManager_8h_source.html#l00181">181</a> of file <a class="el" href="../../d0/db3/PluginManager_8h_source.html">PluginManager.h</a>.</p>
 
 </div>
 </div>
@@ -476,7 +514,7 @@ Static Public Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d0/db3/PluginManager_8h_source.html#l00165">165</a> of file <a class="el" href="../../d0/db3/PluginManager_8h_source.html">PluginManager.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/db3/PluginManager_8h_source.html#l00175">175</a> of file <a class="el" href="../../d0/db3/PluginManager_8h_source.html">PluginManager.h</a>.</p>
 
 </div>
 </div>
@@ -505,9 +543,9 @@ Static Public Member Functions</h2></td></tr>
 
 <p>Get all effects plugins. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/db3/PluginManager_8h_source.html#l00150">150</a> of file <a class="el" href="../../d0/db3/PluginManager_8h_source.html">PluginManager.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/db3/PluginManager_8h_source.html#l00160">160</a> of file <a class="el" href="../../d0/db3/PluginManager_8h_source.html">PluginManager.h</a>.</p>
 
-<p class="reference">References <a class="el" href="../../da/dc5/PluginManager_8cpp_source.html#l00285">getPluginsByType()</a>.</p>
+<p class="reference">References <a class="el" href="../../da/dc5/PluginManager_8cpp_source.html#l00293">getPluginsByType()</a>.</p>
 <div id="dynsection-6" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-6-summary" class="dynsummary" style="display:block;">
 </div>
@@ -544,7 +582,7 @@ Static Public Member Functions</h2></td></tr>
 
 <p class="definition">Definition at line <a class="el" href="../../da/dc5/PluginManager_8cpp_source.html#l00033">33</a> of file <a class="el" href="../../da/dc5/PluginManager_8cpp_source.html">PluginManager.cpp</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d5/d62/AestraContentPluginCatalog_8cpp_source.html#l00015">AestraContent::buildMixerCatalogEntries()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00372">Aestra::Audio::UnitManager::duplicateUnit()</a>, <a class="el" href="../../dd/d40/DuplicateTrackCommand_8h_source.html#l00030">Aestra::Audio::DuplicateTrackCommand::execute()</a>, <a class="el" href="../../d3/de4/CommandRegistry_8cpp_source.html#l00165">Aestra::Audio::CommandRegistry::initialize()</a>, <a class="el" href="../../dd/de4/AestraContent_8cpp_source.html#l04288">AestraContent::loadEffectToSelectedTrack()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00928">Aestra::Audio::UnitManager::loadFromJSON()</a>, <a class="el" href="../../dd/de4/AestraContent_8cpp_source.html#l04394">AestraContent::loadInstrumentIntoArsenalUnit()</a>, <a class="el" href="../../dd/de4/AestraContent_8cpp_source.html#l04350">AestraContent::loadInstrumentToArsenal()</a>, <a class="el" href="../../dd/de4/AestraContent_8cpp_source.html#l01655">AestraContent::onUpdate()</a>, <a class="el" href="../../dd/de4/AestraContent_8cpp_source.html#l04457">AestraContent::refreshPluginList()</a>, <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html#l00309">Aestra::Audio::ArsenalPanel::refreshUnits()</a>, <a class="el" href="../../d5/d62/AestraContentPluginCatalog_8cpp_source.html#l00153">AestraContent::scanPlugins()</a>, <a class="el" href="../../dd/de4/AestraContent_8cpp_source.html#l04333">AestraContent::setPluginTempo()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00647">Aestra::Audio::UnitManager::setUnitAudioClip()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00715">Aestra::Audio::UnitManager::setUnitAudioClipFromDecoded()</a>, <a class="el" href="../../db/d11/AestraApp_8cpp_source.html#l01607">AestraApp::shutdown()</a>, and <a class="el" href="../../dd/de4/AestraContent_8cpp_source.html#l00255">AestraContent::~AestraContent()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../d5/d62/AestraContentPluginCatalog_8cpp_source.html#l00015">AestraContent::buildMixerCatalogEntries()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00420">Aestra::Audio::UnitManager::duplicateUnit()</a>, <a class="el" href="../../dd/d40/DuplicateTrackCommand_8h_source.html#l00030">Aestra::Audio::DuplicateTrackCommand::execute()</a>, <a class="el" href="../../dd/de4/AestraContent_8cpp_source.html#l04225">AestraContent::loadEffectToSelectedTrack()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l01013">Aestra::Audio::UnitManager::loadFromJSON()</a>, <a class="el" href="../../dd/de4/AestraContent_8cpp_source.html#l04331">AestraContent::loadInstrumentIntoArsenalUnit()</a>, <a class="el" href="../../dd/de4/AestraContent_8cpp_source.html#l04287">AestraContent::loadInstrumentToArsenal()</a>, <a class="el" href="../../dd/de4/AestraContent_8cpp_source.html#l04394">AestraContent::refreshPluginList()</a>, <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html#l00318">Aestra::Audio::ArsenalPanel::refreshUnits()</a>, <a class="el" href="../../d5/d62/AestraContentPluginCatalog_8cpp_source.html#l00158">AestraContent::scanPlugins()</a>, <a class="el" href="../../dd/de4/AestraContent_8cpp_source.html#l04270">AestraContent::setPluginTempo()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00679">Aestra::Audio::UnitManager::setUnitAudioClip()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00748">Aestra::Audio::UnitManager::setUnitAudioClipFromDecoded()</a>, <a class="el" href="../../db/d11/AestraApp_8cpp_source.html#l01947">AestraApp::shutdown()</a>, and <a class="el" href="../../dd/de4/AestraContent_8cpp_source.html#l00257">AestraContent::~AestraContent()</a>.</p>
 <div id="dynsection-7" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
 <div id="dynsection-7-summary" class="dynsummary" style="display:block;">
 </div>
@@ -579,9 +617,9 @@ Static Public Member Functions</h2></td></tr>
 
 <p>Get all instrument plugins. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/db3/PluginManager_8h_source.html#l00155">155</a> of file <a class="el" href="../../d0/db3/PluginManager_8h_source.html">PluginManager.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/db3/PluginManager_8h_source.html#l00165">165</a> of file <a class="el" href="../../d0/db3/PluginManager_8h_source.html">PluginManager.h</a>.</p>
 
-<p class="reference">References <a class="el" href="../../da/dc5/PluginManager_8cpp_source.html#l00285">getPluginsByType()</a>.</p>
+<p class="reference">References <a class="el" href="../../da/dc5/PluginManager_8cpp_source.html#l00293">getPluginsByType()</a>.</p>
 <div id="dynsection-8" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-8-summary" class="dynsummary" style="display:block;">
 </div>
@@ -608,7 +646,7 @@ Static Public Member Functions</h2></td></tr>
 
 <p>Get plugins by format. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../da/dc5/PluginManager_8cpp_source.html#l00294">294</a> of file <a class="el" href="../../da/dc5/PluginManager_8cpp_source.html">PluginManager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../da/dc5/PluginManager_8cpp_source.html#l00302">302</a> of file <a class="el" href="../../da/dc5/PluginManager_8cpp_source.html">PluginManager.cpp</a>.</p>
 
 </div>
 </div>
@@ -629,14 +667,14 @@ Static Public Member Functions</h2></td></tr>
 
 <p>Get plugins by type. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../da/dc5/PluginManager_8cpp_source.html#l00285">285</a> of file <a class="el" href="../../da/dc5/PluginManager_8cpp_source.html">PluginManager.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../da/dc5/PluginManager_8cpp_source.html#l00293">293</a> of file <a class="el" href="../../da/dc5/PluginManager_8cpp_source.html">PluginManager.cpp</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d0/db3/PluginManager_8h_source.html#l00150">getEffectPlugins()</a>, <a class="el" href="../../d0/db3/PluginManager_8h_source.html#l00155">getInstrumentPlugins()</a>, and <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html#l00309">Aestra::Audio::ArsenalPanel::refreshUnits()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../d0/db3/PluginManager_8h_source.html#l00160">getEffectPlugins()</a>, <a class="el" href="../../d0/db3/PluginManager_8h_source.html#l00165">getInstrumentPlugins()</a>, and <a class="el" href="../../dc/d18/ArsenalPanel_8cpp_source.html#l00318">Aestra::Audio::ArsenalPanel::refreshUnits()</a>.</p>
 <div id="dynsection-9" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
 <div id="dynsection-9-summary" class="dynsummary" style="display:block;">
 </div>
 <div id="dynsection-9-content" class="dyncontent" style="display:none;">
-<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d2/d29/classAestra_1_1Audio_1_1PluginManager_af65cee7dc449bfd7a2b017cc80f057ea_icgraph.svg" width="100%" height="600"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
+<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d2/d29/classAestra_1_1Audio_1_1PluginManager_af65cee7dc449bfd7a2b017cc80f057ea_icgraph.svg" width="100%" height="568"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
 </div>
 
 </div>
@@ -666,14 +704,14 @@ Static Public Member Functions</h2></td></tr>
 
 <p>Get the plugin scanner. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/db3/PluginManager_8h_source.html#l00084">84</a> of file <a class="el" href="../../d0/db3/PluginManager_8h_source.html">PluginManager.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/db3/PluginManager_8h_source.html#l00094">94</a> of file <a class="el" href="../../d0/db3/PluginManager_8h_source.html">PluginManager.h</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d5/d62/AestraContentPluginCatalog_8cpp_source.html#l00015">AestraContent::buildMixerCatalogEntries()</a>, and <a class="el" href="../../dd/de4/AestraContent_8cpp_source.html#l01655">AestraContent::onUpdate()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../d5/d62/AestraContentPluginCatalog_8cpp_source.html#l00015">AestraContent::buildMixerCatalogEntries()</a>.</p>
 <div id="dynsection-10" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
 <div id="dynsection-10-summary" class="dynsummary" style="display:block;">
 </div>
 <div id="dynsection-10-content" class="dyncontent" style="display:none;">
-<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d2/d29/classAestra_1_1Audio_1_1PluginManager_aab327c998caf714e1f3010e9af72f8b2_icgraph.svg" width="100%" height="522"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
+<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d2/d29/classAestra_1_1Audio_1_1PluginManager_aab327c998caf714e1f3010e9af72f8b2_icgraph.svg" width="100%" height="484"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
 </div>
 
 </div>
@@ -701,12 +739,12 @@ Static Public Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d0/db3/PluginManager_8h_source.html#l00085">85</a> of file <a class="el" href="../../d0/db3/PluginManager_8h_source.html">PluginManager.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/db3/PluginManager_8h_source.html#l00095">95</a> of file <a class="el" href="../../d0/db3/PluginManager_8h_source.html">PluginManager.h</a>.</p>
 
 </div>
 </div>
-<a id="abbaac8d8fef536d6949f29e0bfa126c6" name="abbaac8d8fef536d6949f29e0bfa126c6"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#abbaac8d8fef536d6949f29e0bfa126c6">&#9670;&#160;</a></span>initialize()</h2>
+<a id="a3132ab51e053fbefc6606e8bd1366ac4" name="a3132ab51e053fbefc6606e8bd1366ac4"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a3132ab51e053fbefc6606e8bd1366ac4">&#9670;&#160;</a></span>initialize()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -714,17 +752,42 @@ Static Public Member Functions</h2></td></tr>
         <tr>
           <td class="memname">bool Aestra::Audio::PluginManager::initialize </td>
           <td>(</td>
-          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td class="paramtype"><a class="el" href="#a766b429730f0b2237490dbc46af0539a">InitialScan</a></td>          <td class="paramname"><span class="paramname"><em>initialScan</em></span><span class="paramdefsep"> = </span><span class="paramdefval">InitialScan::Start</span></td><td>)</td>
           <td></td>
         </tr>
       </table>
 </div><div class="memdoc">
 
-<p>Initialize the plugin manager. </p>
-<p>Call once at application startup. Sets up format-specific factories and initializes COM (on Windows for VST3).</p>
-<dl class="section return"><dt>Returns</dt><dd>true on success </dd></dl>
-
 <p class="definition">Definition at line <a class="el" href="../../da/dc5/PluginManager_8cpp_source.html#l00044">44</a> of file <a class="el" href="../../da/dc5/PluginManager_8cpp_source.html">PluginManager.cpp</a>.</p>
+
+</div>
+</div>
+<a id="a72cf580333492a64df86741122ea347e" name="a72cf580333492a64df86741122ea347e"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a72cf580333492a64df86741122ea347e">&#9670;&#160;</a></span>initialScanDeferred()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool Aestra::Audio::PluginManager::initialScanDeferred </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>True when initialize(InitialScan::Defer) found no usable plugin cache, so the caller owes the first scan. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d0/db3/PluginManager_8h_source.html#l00072">72</a> of file <a class="el" href="../../d0/db3/PluginManager_8h_source.html">PluginManager.h</a>.</p>
 
 </div>
 </div>
@@ -753,7 +816,7 @@ Static Public Member Functions</h2></td></tr>
 
 <p>Check if manager is initialized. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/db3/PluginManager_8h_source.html#l00075">75</a> of file <a class="el" href="../../d0/db3/PluginManager_8h_source.html">PluginManager.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/db3/PluginManager_8h_source.html#l00085">85</a> of file <a class="el" href="../../d0/db3/PluginManager_8h_source.html">PluginManager.h</a>.</p>
 
 </div>
 </div>
@@ -782,7 +845,7 @@ Static Public Member Functions</h2></td></tr>
 
 <p>Set default block size for new instances. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/db3/PluginManager_8h_source.html#l00170">170</a> of file <a class="el" href="../../d0/db3/PluginManager_8h_source.html">PluginManager.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/db3/PluginManager_8h_source.html#l00180">180</a> of file <a class="el" href="../../d0/db3/PluginManager_8h_source.html">PluginManager.h</a>.</p>
 
 </div>
 </div>
@@ -811,7 +874,7 @@ Static Public Member Functions</h2></td></tr>
 
 <p>Set default sample rate for new instances. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/db3/PluginManager_8h_source.html#l00164">164</a> of file <a class="el" href="../../d0/db3/PluginManager_8h_source.html">PluginManager.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/db3/PluginManager_8h_source.html#l00174">174</a> of file <a class="el" href="../../d0/db3/PluginManager_8h_source.html">PluginManager.h</a>.</p>
 
 </div>
 </div>
@@ -833,15 +896,7 @@ Static Public Member Functions</h2></td></tr>
 <p>Shutdown the plugin manager. </p>
 <p>Call at application exit. Destroys all active instances and cleans up format-specific resources. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../da/dc5/PluginManager_8cpp_source.html#l00112">112</a> of file <a class="el" href="../../da/dc5/PluginManager_8cpp_source.html">PluginManager.cpp</a>.</p>
-
-<p class="reference">Referenced by <a class="el" href="../../db/d11/AestraApp_8cpp_source.html#l01607">AestraApp::shutdown()</a>.</p>
-<div id="dynsection-11" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-11-summary" class="dynsummary" style="display:block;">
-</div>
-<div id="dynsection-11-content" class="dyncontent" style="display:none;">
-<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d2/d29/classAestra_1_1Audio_1_1PluginManager_ae12c05938b291151871537bd02c2c92e_icgraph.svg" width="432" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
-</div>
+<p class="definition">Definition at line <a class="el" href="../../da/dc5/PluginManager_8cpp_source.html#l00120">120</a> of file <a class="el" href="../../da/dc5/PluginManager_8cpp_source.html">PluginManager.cpp</a>.</p>
 
 </div>
 </div>

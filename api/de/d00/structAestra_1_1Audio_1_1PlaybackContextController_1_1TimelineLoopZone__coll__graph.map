@@ -1,0 +1,7 @@
+<map id="Aestra::Audio::PlaybackContextController::TimelineLoopZone" name="Aestra::Audio::PlaybackContextController::TimelineLoopZone">
+<area shape="rect" id="Node000001" title="The timeline loop region (song beats), as the timeline ruler sets it." alt="" coords="5,128,232,173"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="36,5,102,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="65,46,67,76,73,103,91,128,86,128,68,105,61,77,63,51"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="143,5,192,33"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="161,46,141,105,130,130,126,126,136,103,157,49"/>
+</map>

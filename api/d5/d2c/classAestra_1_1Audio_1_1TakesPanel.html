@@ -120,6 +120,8 @@ Classes</h2></td></tr>
 <tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">One step of the open version, newest first: what the dock lists, and what a click goes back to.  <a href="../../d2/d55/structAestra_1_1Audio_1_1TakesPanel_1_1StepEntry.html#details">More...</a><br /></td></tr>
 <tr class="memitem:BounceCard" id="r_BounceCard"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../d5/df4/structAestra_1_1Audio_1_1TakesPanel_1_1BounceCard.html">BounceCard</a></td></tr>
 <tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">A version's bounce, when it has one: its file and what the card shows. Read once per refresh, not per frame.  <a href="../../d5/df4/structAestra_1_1Audio_1_1TakesPanel_1_1BounceCard.html#details">More...</a><br /></td></tr>
+<tr class="memitem:DockParts" id="r_DockParts"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../da/db1/structAestra_1_1Audio_1_1TakesPanel_1_1DockParts.html">DockParts</a></td></tr>
+<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">The dock's parts as laid out now (window space, scrolled): one column, top to bottom, that never overlaps.  <a href="../../da/db1/structAestra_1_1Audio_1_1TakesPanel_1_1DockParts.html#details">More...</a><br /></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pub-types" class="groupheader"><a id="pub-types" name="pub-types"></a>
 Public Types</h2></td></tr>
@@ -134,7 +136,8 @@ Public Types</h2></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pub-methods" class="groupheader"><a id="pub-methods" name="pub-methods"></a>
 Public Member Functions</h2></td></tr>
-<tr class="memitem:add74fb1547bf8a3a7a1d20ed54ffe733" id="r_add74fb1547bf8a3a7a1d20ed54ffe733"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#add74fb1547bf8a3a7a1d20ed54ffe733">onRender</a> (<a class="el" href="../../d8/d1c/classAestraUI_1_1NUIRenderer.html">AestraUI::NUIRenderer</a> &amp;renderer) override</td></tr>
+<tr class="memitem:a21e5d4403f8e2fcf88b64ac8aa5b9584" id="r_a21e5d4403f8e2fcf88b64ac8aa5b9584"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a21e5d4403f8e2fcf88b64ac8aa5b9584">renderContent</a> (<a class="el" href="../../d8/d1c/classAestraUI_1_1NUIRenderer.html">AestraUI::NUIRenderer</a> &amp;renderer) override</td></tr>
+<tr class="memdesc:a21e5d4403f8e2fcf88b64ac8aa5b9584"><td class="mdescLeft">&#160;</td><td class="mdescRight">What the panel draws: the frame and children by default.  <br /></td></tr>
 <tr class="memitem:a108c7fba0c470537581113c49e217e78" id="r_a108c7fba0c470537581113c49e217e78"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a108c7fba0c470537581113c49e217e78">onMouseEvent</a> (const <a class="el" href="../../db/d1d/structAestraUI_1_1NUIMouseEvent.html">AestraUI::NUIMouseEvent</a> &amp;event) override</td></tr>
 <tr class="memitem:abaaca9a167f62be57f78fddbacc2d412" id="r_abaaca9a167f62be57f78fddbacc2d412"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#abaaca9a167f62be57f78fddbacc2d412">onKeyEvent</a> (const <a class="el" href="../../dd/d88/structAestraUI_1_1NUIKeyEvent.html">AestraUI::NUIKeyEvent</a> &amp;event) override</td></tr>
 <tr class="memdesc:abaaca9a167f62be57f78fddbacc2d412"><td class="mdescLeft">&#160;</td><td class="mdescRight">Focused key delivery (text input arrives here while renaming).  <br /></td></tr>
@@ -164,6 +167,10 @@ Public Member Functions</h2></td></tr>
 <tr class="memdesc:ac10dcf70fe7c862d6096a5e9621ae7cc"><td class="mdescLeft">&#160;</td><td class="mdescRight">The open version's live steps (the command history), for the dock.  <br /></td></tr>
 <tr class="memitem:a771b900e5a9f9db7246a267ed893495c" id="r_a771b900e5a9f9db7246a267ed893495c"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a771b900e5a9f9db7246a267ed893495c">setOnStepActivated</a> (std::function&lt; void(const <a class="el" href="../../d2/d55/structAestra_1_1Audio_1_1TakesPanel_1_1StepEntry.html">StepEntry</a> &amp;)&gt; cb)</td></tr>
 <tr class="memdesc:a771b900e5a9f9db7246a267ed893495c"><td class="mdescLeft">&#160;</td><td class="mdescRight">A step in the dock was clicked: go back (or forward) to it.  <br /></td></tr>
+<tr class="memitem:a6a30dfa32a25a938297a230738af5051" id="r_a6a30dfa32a25a938297a230738af5051"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a6a30dfa32a25a938297a230738af5051">showsUnsavedTimeline</a> () const</td></tr>
+<tr class="memdesc:a6a30dfa32a25a938297a230738af5051"><td class="mdescLeft">&#160;</td><td class="mdescRight">A project never saved has no versions but still has a history: it shows as the unsaved timeline (lane + steps).  <br /></td></tr>
+<tr class="memitem:a64d97b7d7c7b6e81ebf2dbdd429f5fbd" id="r_a64d97b7d7c7b6e81ebf2dbdd429f5fbd"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a64d97b7d7c7b6e81ebf2dbdd429f5fbd">getStepRowCenter</a> (int index, <a class="el" href="../../dd/d25/structAestraUI_1_1NUIPoint.html">AestraUI::NUIPoint</a> &amp;out) const</td></tr>
+<tr class="memdesc:a64d97b7d7c7b6e81ebf2dbdd429f5fbd"><td class="mdescLeft">&#160;</td><td class="mdescRight">Centre of step row <code class="param">index</code> (newest first) when the steps list is on screen; false otherwise.  <br /></td></tr>
 <tr class="memitem:ab30137b95e7771b6ac9e0901d0a6b07f" id="r_ab30137b95e7771b6ac9e0901d0a6b07f"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ab30137b95e7771b6ac9e0901d0a6b07f">setUnsavedProvider</a> (std::function&lt; <a class="el" href="../../d3/db2/structAestra_1_1Audio_1_1TakesPanel_1_1UnsavedInfo.html">UnsavedInfo</a>()&gt; provider)</td></tr>
 <tr class="memdesc:ab30137b95e7771b6ac9e0901d0a6b07f"><td class="mdescLeft">&#160;</td><td class="mdescRight">How many steps have been made since the open version was saved (the timeline's dashed tail).  <br /></td></tr>
 <tr class="memitem:a168767abd8b69cf6d9709f2295ac0355" id="r_a168767abd8b69cf6d9709f2295ac0355"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a168767abd8b69cf6d9709f2295ac0355">setBounceProvider</a> (std::function&lt; std::optional&lt; <a class="el" href="../../d5/df4/structAestra_1_1Audio_1_1TakesPanel_1_1BounceCard.html">BounceCard</a> &gt;(const <a class="el" href="../../d6/d74/structTakeManager_1_1TakeEntry.html">TakeManager::TakeEntry</a> &amp;)&gt; provider)</td></tr>
@@ -176,7 +183,14 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:acc2fe95a2512d76d79ef25247cb9306e" id="r_acc2fe95a2512d76d79ef25247cb9306e"><td class="memItemLeft" align="right" valign="top">const <a class="el" href="../../d5/df4/structAestra_1_1Audio_1_1TakesPanel_1_1BounceCard.html">BounceCard</a> *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#acc2fe95a2512d76d79ef25247cb9306e">getDockBounce</a> () const</td></tr>
 <tr class="memdesc:acc2fe95a2512d76d79ef25247cb9306e"><td class="mdescLeft">&#160;</td><td class="mdescRight">The bounce card shown in the dock for the version in view, when it has one.  <br /></td></tr>
 <tr class="memitem:a3c8f539c429f471e8d77501bcc846217" id="r_a3c8f539c429f471e8d77501bcc846217"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a3c8f539c429f471e8d77501bcc846217">getBouncePlayCenter</a> (<a class="el" href="../../dd/d25/structAestraUI_1_1NUIPoint.html">AestraUI::NUIPoint</a> &amp;out) const</td></tr>
-<tr class="memdesc:a3c8f539c429f471e8d77501bcc846217"><td class="mdescLeft">&#160;</td><td class="mdescRight">Where the card's play button is, for the version in view (false when it has no bounce).  <br /></td></tr>
+<tr class="memdesc:a3c8f539c429f471e8d77501bcc846217"><td class="mdescLeft">&#160;</td><td class="mdescRight">Where the card's play button is, for the version in view (false when it has no bounce or it is scrolled away).  <br /></td></tr>
+<tr class="memitem:a681421b2ee20b1a4bcd27e8b06f78747" id="r_a681421b2ee20b1a4bcd27e8b06f78747"><td class="memItemLeft" align="right" valign="top"><a class="el" href="../../da/db1/structAestra_1_1Audio_1_1TakesPanel_1_1DockParts.html">DockParts</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a681421b2ee20b1a4bcd27e8b06f78747">getDockParts</a> () const</td></tr>
+<tr class="memitem:ae2f477b33e41bea929202e94512a2df5" id="r_ae2f477b33e41bea929202e94512a2df5"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ae2f477b33e41bea929202e94512a2df5">scrollDock</a> (float pixels)</td></tr>
+<tr class="memdesc:ae2f477b33e41bea929202e94512a2df5"><td class="mdescLeft">&#160;</td><td class="mdescRight">Scroll the dock's column by <code class="param">pixels</code> (down is positive); the wheel over the dock does the same.  <br /></td></tr>
+<tr class="memitem:a1d4af584f3e232fc9813a073530a8116" id="r_a1d4af584f3e232fc9813a073530a8116"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a1d4af584f3e232fc9813a073530a8116">getDockButtonCenter</a> (const std::string &amp;id, <a class="el" href="../../dd/d25/structAestraUI_1_1NUIPoint.html">AestraUI::NUIPoint</a> &amp;out) const</td></tr>
+<tr class="memdesc:a1d4af584f3e232fc9813a073530a8116"><td class="mdescLeft">&#160;</td><td class="mdescRight">Where a dock button is (by id: "save", "newbranch", "bounce", "open"...); false when absent or scrolled away.  <br /></td></tr>
+<tr class="memitem:ab4a341bf67db5eaad2d6955ecc99f6db" id="r_ab4a341bf67db5eaad2d6955ecc99f6db"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ab4a341bf67db5eaad2d6955ecc99f6db">getSnapshotRowCenter</a> (int index, <a class="el" href="../../dd/d25/structAestraUI_1_1NUIPoint.html">AestraUI::NUIPoint</a> &amp;out) const</td></tr>
+<tr class="memdesc:ab4a341bf67db5eaad2d6955ecc99f6db"><td class="mdescLeft">&#160;</td><td class="mdescRight">Centre of a rescued-session row; false when absent or scrolled away.  <br /></td></tr>
 <tr class="memitem:a1fed1502478cc7cf5f2a3504ac0cec78" id="r_a1fed1502478cc7cf5f2a3504ac0cec78"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a1fed1502478cc7cf5f2a3504ac0cec78">setBringOverProvider</a> (std::function&lt; std::optional&lt; <a class="el" href="../../d4/d0b/structAestra_1_1BringOverCard.html">BringOverCard</a> &gt;(const std::string &amp;takeId)&gt; provider)</td></tr>
 <tr class="memdesc:a1fed1502478cc7cf5f2a3504ac0cec78"><td class="mdescLeft">&#160;</td><td class="mdescRight">Bring over: the card for an older version (what it has that could come across), or nothing when it cannot be read.  <br /></td></tr>
 <tr class="memitem:a3ba38c3e9c125617b510bfc32f53e5ed" id="r_a3ba38c3e9c125617b510bfc32f53e5ed"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a3ba38c3e9c125617b510bfc32f53e5ed">setOnBringOver</a> (std::function&lt; bool(const std::string &amp;takeId, const std::vector&lt; <a class="el" href="../../d5/d3f/structAestra_1_1BringOverCard_1_1Row.html">BringOverCard::Row</a> &gt; &amp;chosen)&gt; cb)</td></tr>
@@ -221,6 +235,8 @@ Public Member Functions</h2></td></tr>
 <tr class="memdesc:abfc134e3b84ec6a73e90376f39ffafcd"><td class="mdescLeft">&#160;</td><td class="mdescRight">Current rename edit buffer.  <br /></td></tr>
 <tr class="memitem:a58ea39dad6f518de05b8f55a09c79feb" id="r_a58ea39dad6f518de05b8f55a09c79feb"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a58ea39dad6f518de05b8f55a09c79feb">getTimelineNodeCenter</a> (int row, <a class="el" href="../../dd/d25/structAestraUI_1_1NUIPoint.html">AestraUI::NUIPoint</a> &amp;out) const</td></tr>
 <tr class="memdesc:a58ea39dad6f518de05b8f55a09c79feb"><td class="mdescLeft">&#160;</td><td class="mdescRight">Window-space centre of a version's node on the timeline; false when it is not laid out.  <br /></td></tr>
+<tr class="memitem:a7bd3e20885e3d054eff4412f0930b587" id="r_a7bd3e20885e3d054eff4412f0930b587"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a7bd3e20885e3d054eff4412f0930b587">setSelectionModel</a> (<a class="el" href="../../d2/d3c/classAestra_1_1SelectionModel.html">SelectionModel</a> *model)</td></tr>
+<tr class="memdesc:a7bd3e20885e3d054eff4412f0930b587"><td class="mdescLeft">&#160;</td><td class="mdescRight">Join the one selection (<a class="el" href="../../d1/d74/structAestra_1_1Selection.html">Selection</a> System Spec slice 3): a version or snapshot picked here is the active selection, and selecting in any other surface clears this panel's.  <br /></td></tr>
 <tr class="memitem:a9b68719279483c8f55925c826eb8270a" id="r_a9b68719279483c8f55925c826eb8270a"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a9b68719279483c8f55925c826eb8270a">selectTake</a> (int index)</td></tr>
 <tr class="memdesc:a9b68719279483c8f55925c826eb8270a"><td class="mdescLeft">&#160;</td><td class="mdescRight">Select a version (clears any snapshot selection).  <br /></td></tr>
 <tr class="memitem:a52a6d002b04d0b1409a525b02b0c2b29" id="r_a52a6d002b04d0b1409a525b02b0c2b29"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a52a6d002b04d0b1409a525b02b0c2b29">selectSnapshot</a> (int index)</td></tr>
@@ -253,6 +269,10 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:adc1971770357f44520ff2b763d96c483 inherit pub_methods_classAestra_1_1Audio_1_1WindowPanel" id="r_adc1971770357f44520ff2b763d96c483"><td class="memItemLeft" align="right" valign="top">std::shared_ptr&lt; <a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html">AestraUI::NUIComponent</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../dc/d3e/classAestra_1_1Audio_1_1WindowPanel.html#adc1971770357f44520ff2b763d96c483">getContent</a> () const</td></tr>
 <tr class="memitem:a5c417437464ed47013683029fdc9c147 inherit pub_methods_classAestra_1_1Audio_1_1WindowPanel" id="r_a5c417437464ed47013683029fdc9c147"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../dc/d3e/classAestra_1_1Audio_1_1WindowPanel.html#a5c417437464ed47013683029fdc9c147">setMinimized</a> (bool minimized)</td></tr>
 <tr class="memitem:a413ce409df3f0d7d8049972dc4678edf inherit pub_methods_classAestra_1_1Audio_1_1WindowPanel" id="r_a413ce409df3f0d7d8049972dc4678edf"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../dc/d3e/classAestra_1_1Audio_1_1WindowPanel.html#a413ce409df3f0d7d8049972dc4678edf">isMinimized</a> () const</td></tr>
+<tr class="memitem:ae36332e5d3213612eedf67362e6a77b6 inherit pub_methods_classAestra_1_1Audio_1_1WindowPanel" id="r_ae36332e5d3213612eedf67362e6a77b6"><td class="memItemLeft" align="right" valign="top"><a class="el" href="../../da/d4e/structAestraUI_1_1NUIRect.html">AestraUI::NUIRect</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../dc/d3e/classAestra_1_1Audio_1_1WindowPanel.html#ae36332e5d3213612eedf67362e6a77b6">getShownBounds</a> () const</td></tr>
+<tr class="memdesc:ae36332e5d3213612eedf67362e6a77b6 inherit pub_methods_classAestra_1_1Audio_1_1WindowPanel"><td class="mdescLeft">&#160;</td><td class="mdescRight">Where the panel is on screen: its title bar when rolled up (it keeps its full bounds to open again), else its bounds.  <br /></td></tr>
+<tr class="memitem:ab1d55676b70e65fb0b6bd0054715016a inherit pub_methods_classAestra_1_1Audio_1_1WindowPanel" id="r_ab1d55676b70e65fb0b6bd0054715016a"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../dc/d3e/classAestra_1_1Audio_1_1WindowPanel.html#ab1d55676b70e65fb0b6bd0054715016a">letsDropThroughAt</a> (const <a class="el" href="../../dd/d25/structAestraUI_1_1NUIPoint.html">AestraUI::NUIPoint</a> &amp;position) const override</td></tr>
+<tr class="memdesc:ab1d55676b70e65fb0b6bd0054715016a inherit pub_methods_classAestra_1_1Audio_1_1WindowPanel"><td class="mdescLeft">&#160;</td><td class="mdescRight">Whether a drop at <code class="param">position</code> goes to what is behind this. A panel showing only a part of itself says no there.  <br /></td></tr>
 <tr class="memitem:a1ef005d341b7061b08b68b6edfaff1d6 inherit pub_methods_classAestra_1_1Audio_1_1WindowPanel" id="r_a1ef005d341b7061b08b68b6edfaff1d6"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../dc/d3e/classAestra_1_1Audio_1_1WindowPanel.html#a1ef005d341b7061b08b68b6edfaff1d6">setMaximized</a> (bool maximized)</td></tr>
 <tr class="memitem:a1bf4539fb6424a2567ca5513c5f97dfb inherit pub_methods_classAestra_1_1Audio_1_1WindowPanel" id="r_a1bf4539fb6424a2567ca5513c5f97dfb"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../dc/d3e/classAestra_1_1Audio_1_1WindowPanel.html#a1bf4539fb6424a2567ca5513c5f97dfb">isMaximized</a> () const</td></tr>
 <tr class="memitem:ab65b66016d3326cee658c5eb3ecadbf5 inherit pub_methods_classAestra_1_1Audio_1_1WindowPanel" id="r_ab65b66016d3326cee658c5eb3ecadbf5"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../dc/d3e/classAestra_1_1Audio_1_1WindowPanel.html#ab65b66016d3326cee658c5eb3ecadbf5">toggleMinimize</a> ()</td></tr>
@@ -267,8 +287,17 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:affdacc20b20a8d06b64b5f2db0979d39 inherit pub_methods_classAestra_1_1Audio_1_1WindowPanel" id="r_affdacc20b20a8d06b64b5f2db0979d39"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../dc/d3e/classAestra_1_1Audio_1_1WindowPanel.html#affdacc20b20a8d06b64b5f2db0979d39">isUserPositioned</a> () const</td></tr>
 <tr class="memitem:aecdc43fe5467f593b16c3cbf78a91668 inherit pub_methods_classAestra_1_1Audio_1_1WindowPanel" id="r_aecdc43fe5467f593b16c3cbf78a91668"><td class="memItemLeft" align="right" valign="top">float&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../dc/d3e/classAestra_1_1Audio_1_1WindowPanel.html#aecdc43fe5467f593b16c3cbf78a91668">getExpandedHeight</a> () const</td></tr>
 <tr class="memitem:a355e29ebf73010e00d5019566aa65b71 inherit pub_methods_classAestra_1_1Audio_1_1WindowPanel" id="r_a355e29ebf73010e00d5019566aa65b71"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../dc/d3e/classAestra_1_1Audio_1_1WindowPanel.html#a355e29ebf73010e00d5019566aa65b71">setUserPositioned</a> (bool positioned)</td></tr>
-<tr class="memitem:a07801e40b80eeb9a0ccb76034f2f1e6b inherit pub_methods_classAestra_1_1Audio_1_1WindowPanel" id="r_a07801e40b80eeb9a0ccb76034f2f1e6b"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../dc/d3e/classAestra_1_1Audio_1_1WindowPanel.html#a07801e40b80eeb9a0ccb76034f2f1e6b">onRender</a> (<a class="el" href="../../d8/d1c/classAestraUI_1_1NUIRenderer.html">AestraUI::NUIRenderer</a> &amp;renderer) override</td></tr>
+<tr class="memitem:ab91c15dcba8c9eaf13bf16a263346961 inherit pub_methods_classAestra_1_1Audio_1_1WindowPanel" id="r_ab91c15dcba8c9eaf13bf16a263346961"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../dc/d3e/classAestra_1_1Audio_1_1WindowPanel.html#ab91c15dcba8c9eaf13bf16a263346961">onRender</a> (<a class="el" href="../../d8/d1c/classAestraUI_1_1NUIRenderer.html">AestraUI::NUIRenderer</a> &amp;renderer) final</td></tr>
+<tr class="memdesc:ab91c15dcba8c9eaf13bf16a263346961 inherit pub_methods_classAestra_1_1Audio_1_1WindowPanel"><td class="mdescLeft">&#160;</td><td class="mdescRight">Final: draws <a class="el" href="../../dc/d3e/classAestra_1_1Audio_1_1WindowPanel.html#a6f9953351ae7b6ff3dd36da7e0b663e3" title="What the panel draws: the frame and children by default.">renderContent()</a> inside the open/close motion, so everything a panel draws scales and fades together.  <br /></td></tr>
+<tr class="memitem:a3a2c446b442591b894197e2babcfae6b inherit pub_methods_classAestra_1_1Audio_1_1WindowPanel" id="r_a3a2c446b442591b894197e2babcfae6b"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../dc/d3e/classAestra_1_1Audio_1_1WindowPanel.html#a3a2c446b442591b894197e2babcfae6b">isOnScreen</a> () const</td></tr>
+<tr class="memdesc:a3a2c446b442591b894197e2babcfae6b inherit pub_methods_classAestra_1_1Audio_1_1WindowPanel"><td class="mdescLeft">&#160;</td><td class="mdescRight">Visible, or still fading out after a close (draw your extras while this is true, not only while isVisible()).  <br /></td></tr>
+<tr class="memitem:a5bbdd5e96c9e7f6541e9c77e7c5c99e8 inherit pub_methods_classAestra_1_1Audio_1_1WindowPanel" id="r_a5bbdd5e96c9e7f6541e9c77e7c5c99e8"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../dc/d3e/classAestra_1_1Audio_1_1WindowPanel.html#a5bbdd5e96c9e7f6541e9c77e7c5c99e8">hides</a> (const <a class="el" href="../../da/d4e/structAestraUI_1_1NUIRect.html">AestraUI::NUIRect</a> &amp;area) const</td></tr>
+<tr class="memdesc:a5bbdd5e96c9e7f6541e9c77e7c5c99e8 inherit pub_methods_classAestra_1_1Audio_1_1WindowPanel"><td class="mdescLeft">&#160;</td><td class="mdescRight">Nothing under <code class="param">area</code> shows: the panel's body is an opaque square-cornered rectangle, once it has opened.  <br /></td></tr>
+<tr class="memitem:a33f99284a5919a9ea6eabf636ce80e2f inherit pub_methods_classAestra_1_1Audio_1_1WindowPanel" id="r_a33f99284a5919a9ea6eabf636ce80e2f"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../dc/d3e/classAestra_1_1Audio_1_1WindowPanel.html#a33f99284a5919a9ea6eabf636ce80e2f">setVisible</a> (bool visible)</td></tr>
+<tr class="memdesc:a33f99284a5919a9ea6eabf636ce80e2f inherit pub_methods_classAestra_1_1Audio_1_1WindowPanel"><td class="mdescLeft">&#160;</td><td class="mdescRight">Opens or closes with motion (fade + scale, theme durations).  <br /></td></tr>
 <tr class="memitem:a309739c5a7bdb71d1b050e103bdbf9ad inherit pub_methods_classAestra_1_1Audio_1_1WindowPanel" id="r_a309739c5a7bdb71d1b050e103bdbf9ad"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../dc/d3e/classAestra_1_1Audio_1_1WindowPanel.html#a309739c5a7bdb71d1b050e103bdbf9ad">onResize</a> (int width, int height) override</td></tr>
+<tr class="memitem:a8587eeb2a6f50b179e1d56825fccae5f inherit pub_methods_classAestra_1_1Audio_1_1WindowPanel" id="r_a8587eeb2a6f50b179e1d56825fccae5f"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../dc/d3e/classAestra_1_1Audio_1_1WindowPanel.html#a8587eeb2a6f50b179e1d56825fccae5f">onThemeChanged</a> (const <a class="el" href="../../d1/d57/structAestraUI_1_1NUIThemeProperties.html">AestraUI::NUIThemeProperties</a> &amp;theme) override</td></tr>
+<tr class="memdesc:a8587eeb2a6f50b179e1d56825fccae5f inherit pub_methods_classAestra_1_1Audio_1_1WindowPanel"><td class="mdescLeft">&#160;</td><td class="mdescRight">A theme change re-reads every colour the header keeps (the icons, and the buttons' hover and pressed fills): they were built once in the constructor, so after a switch to another theme they kept the old one's colours (near-black icons on a dark panel).  <br /></td></tr>
 <tr class="memitem:a7638c88cbc52fcc1ee6495350b6108a0 inherit pub_methods_classAestra_1_1Audio_1_1WindowPanel" id="r_a7638c88cbc52fcc1ee6495350b6108a0"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../dc/d3e/classAestra_1_1Audio_1_1WindowPanel.html#a7638c88cbc52fcc1ee6495350b6108a0">onMouseEvent</a> (const <a class="el" href="../../db/d1d/structAestraUI_1_1NUIMouseEvent.html">AestraUI::NUIMouseEvent</a> &amp;event) override</td></tr>
 <tr class="memitem:a207d3f8c56b8a931586219ade8cc8c95 inherit pub_methods_classAestra_1_1Audio_1_1WindowPanel" id="r_a207d3f8c56b8a931586219ade8cc8c95"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../dc/d3e/classAestra_1_1Audio_1_1WindowPanel.html#a207d3f8c56b8a931586219ade8cc8c95">setFullWindow</a> (bool fullWindow)</td></tr>
 <tr class="memdesc:a207d3f8c56b8a931586219ade8cc8c95 inherit pub_methods_classAestra_1_1Audio_1_1WindowPanel"><td class="mdescLeft">&#160;</td><td class="mdescRight">Full-area editor mode: the panel fills the workspace under the transport, over the browser.  <br /></td></tr>
@@ -291,6 +320,10 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:a90b4ca57ac1a10d0ecbb4dddb9e03b48 inherit pub_methods_classAestra_1_1Audio_1_1WindowPanel" id="r_a90b4ca57ac1a10d0ecbb4dddb9e03b48"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../dc/d3e/classAestra_1_1Audio_1_1WindowPanel.html#a90b4ca57ac1a10d0ecbb4dddb9e03b48">setMinimumPanelSize</a> (float width, float height)</td></tr>
 <tr class="memitem:afa8acf148d8623ae87fa76356ed7be61 inherit pub_methods_classAestra_1_1Audio_1_1WindowPanel" id="r_afa8acf148d8623ae87fa76356ed7be61"><td class="memItemLeft" align="right" valign="top">AestraUI::NUICursorStyle&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../dc/d3e/classAestra_1_1Audio_1_1WindowPanel.html#afa8acf148d8623ae87fa76356ed7be61">getResizeCursorStyleForPoint</a> (const <a class="el" href="../../dd/d25/structAestraUI_1_1NUIPoint.html">AestraUI::NUIPoint</a> &amp;point) const</td></tr>
 <tr class="inherit_header pub_methods_classAestraUI_1_1NUIComponent"><td colspan="2" onclick="javascript:dynsection.toggleInherit('pub_methods_classAestraUI_1_1NUIComponent')"><span class="dynarrow"><span class="arrowhead closed"></span></span>Public Member Functions inherited from <a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html">AestraUI::NUIComponent</a></td></tr>
+<tr class="memitem:a14325a63766beb12ef93cf90a1533298 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a14325a63766beb12ef93cf90a1533298"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a14325a63766beb12ef93cf90a1533298">renderPopupOverlay</a> (<a class="el" href="../../db/d50/classNUIRenderer.html">NUIRenderer</a> &amp;renderer)</td></tr>
+<tr class="memdesc:a14325a63766beb12ef93cf90a1533298 inherit pub_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">Draw this component's open popup in the root overlay pass.  <br /></td></tr>
+<tr class="memitem:af5c514c4f128fca82d0273881fa49a29 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_af5c514c4f128fca82d0273881fa49a29"><td class="memItemLeft" align="right" valign="top">virtual <a class="el" href="../../dc/dd9/structNUIRect.html">NUIRect</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#af5c514c4f128fca82d0273881fa49a29">popupOverlayBounds</a> () const</td></tr>
+<tr class="memdesc:af5c514c4f128fca82d0273881fa49a29 inherit pub_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">Screen bounds of the open popup for root input routing; empty = the component's popup takes no priority input (or none is open).  <br /></td></tr>
 <tr class="memitem:a976977f15facb63ff80c487baefba4c4 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a976977f15facb63ff80c487baefba4c4"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a976977f15facb63ff80c487baefba4c4">onUpdate</a> (double deltaTime)</td></tr>
 <tr class="memitem:a0e07dceb5b1f716b527711a6e2d030e6 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a0e07dceb5b1f716b527711a6e2d030e6"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a0e07dceb5b1f716b527711a6e2d030e6">onFocusGained</a> ()</td></tr>
 <tr class="memitem:a98b029cb9cc8c6d727536eee102b515a inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a98b029cb9cc8c6d727536eee102b515a"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a98b029cb9cc8c6d727536eee102b515a">onFocusLost</a> ()</td></tr>
@@ -351,13 +384,23 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:a7579fe99c601e80fa822d7bcc623901f inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a7579fe99c601e80fa822d7bcc623901f"><td class="memItemLeft" align="right" valign="top">float&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a7579fe99c601e80fa822d7bcc623901f">getOpacity</a> () const</td></tr>
 <tr class="memitem:ae78c8d88544a10c21cff6bd302328a3a inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_ae78c8d88544a10c21cff6bd302328a3a"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#ae78c8d88544a10c21cff6bd302328a3a">setTheme</a> (std::shared_ptr&lt; <a class="el" href="../../d6/d1b/classAestraUI_1_1NUITheme.html">NUITheme</a> &gt; theme)</td></tr>
 <tr class="memitem:ae8ca4f2306a0d6ff0fbffb261b1c436a inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_ae8ca4f2306a0d6ff0fbffb261b1c436a"><td class="memItemLeft" align="right" valign="top">std::shared_ptr&lt; <a class="el" href="../../d6/d1b/classAestraUI_1_1NUITheme.html">NUITheme</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#ae8ca4f2306a0d6ff0fbffb261b1c436a">getTheme</a> () const</td></tr>
-<tr class="memitem:a4685e1bd30fd0f50650effa1ac46b41c inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a4685e1bd30fd0f50650effa1ac46b41c"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a4685e1bd30fd0f50650effa1ac46b41c">onThemeChanged</a> (const <a class="el" href="../../d1/d57/structAestraUI_1_1NUIThemeProperties.html">NUIThemeProperties</a> &amp;theme)</td></tr>
-<tr class="memdesc:a4685e1bd30fd0f50650effa1ac46b41c inherit pub_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">Refresh cached theme state, then propagate the change to descendants.  <br /></td></tr>
 <tr class="memitem:a4dfebf2bb36a871ef2a71e683cc1b01a inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a4dfebf2bb36a871ef2a71e683cc1b01a"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a4dfebf2bb36a871ef2a71e683cc1b01a">setTooltip</a> (const std::string &amp;text)</td></tr>
 <tr class="memitem:a1d87d5d3062bbbbab05b21752e5c2f4d inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a1d87d5d3062bbbbab05b21752e5c2f4d"><td class="memItemLeft" align="right" valign="top">std::string&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a1d87d5d3062bbbbab05b21752e5c2f4d">getTooltip</a> () const</td></tr>
+<tr class="memitem:ae79b38e53546ce264114dd34446bed8d inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_ae79b38e53546ce264114dd34446bed8d"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#ae79b38e53546ce264114dd34446bed8d">hideHintsWithin</a> ()</td></tr>
+<tr class="memdesc:ae79b38e53546ce264114dd34446bed8d inherit pub_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">the hint on screen, if this control or anything inside it put it there  <br /></td></tr>
+<tr class="memitem:af952f5593bc52273da7382c49eec58b0 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_af952f5593bc52273da7382c49eec58b0"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#af952f5593bc52273da7382c49eec58b0">showHints</a> (const <a class="el" href="../../db/d1d/structAestraUI_1_1NUIMouseEvent.html">NUIMouseEvent</a> &amp;event, std::initializer_list&lt; <a class="el" href="../../d6/d2e/structAestraUI_1_1NUIComponent_1_1Hint.html">Hint</a> &gt; hints)</td></tr>
+<tr class="memdesc:af952f5593bc52273da7382c49eec58b0 inherit pub_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">For a component that draws several controls itself: call it with every mouse event.  <br /></td></tr>
+<tr class="memitem:a8a8c321940297f7740504e84d7fa1fa4 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a8a8c321940297f7740504e84d7fa1fa4"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a8a8c321940297f7740504e84d7fa1fa4">showHints</a> (const <a class="el" href="../../db/d1d/structAestraUI_1_1NUIMouseEvent.html">NUIMouseEvent</a> &amp;event, const std::vector&lt; <a class="el" href="../../d6/d2e/structAestraUI_1_1NUIComponent_1_1Hint.html">Hint</a> &gt; &amp;hints)</td></tr>
+<tr class="memitem:acddd3931b146073a386e5aaa16982672 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_acddd3931b146073a386e5aaa16982672"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#acddd3931b146073a386e5aaa16982672">showHints</a> (const <a class="el" href="../../db/d1d/structAestraUI_1_1NUIMouseEvent.html">NUIMouseEvent</a> &amp;event, const <a class="el" href="../../d6/d2e/structAestraUI_1_1NUIComponent_1_1Hint.html">Hint</a> *hints, size_t count)</td></tr>
 </table><table class="memberdecls">
-<tr class="heading"><td colspan="2"><h2 id="header-inherited" class="groupheader"><a id="inherited" name="inherited"></a>
-Additional Inherited Members</h2></td></tr>
+<tr class="heading"><td colspan="2"><h2 id="header-pub-static-methods" class="groupheader"><a id="pub-static-methods" name="pub-static-methods"></a>
+Static Public Member Functions</h2></td></tr>
+<tr class="memitem:ad8e7fe8cf52bfa0cb7edacd6475beb7d" id="r_ad8e7fe8cf52bfa0cb7edacd6475beb7d"><td class="memItemLeft" align="right" valign="top">static uint64_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ad8e7fe8cf52bfa0cb7edacd6475beb7d">takeSelectionKey</a> (const std::string &amp;takeId)</td></tr>
+<tr class="memdesc:ad8e7fe8cf52bfa0cb7edacd6475beb7d"><td class="mdescLeft">&#160;</td><td class="mdescRight">The model id of a version row (by take id) and of a snapshot row (by path).  <br /></td></tr>
+<tr class="memitem:ac6b026afe49f32e7549668e461f9baf0" id="r_ac6b026afe49f32e7549668e461f9baf0"><td class="memItemLeft" align="right" valign="top">static uint64_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ac6b026afe49f32e7549668e461f9baf0">snapshotSelectionKey</a> (const std::string &amp;path)</td></tr>
+<tr class="inherit_header pub_static_methods_classAestra_1_1Audio_1_1WindowPanel"><td colspan="2" onclick="javascript:dynsection.toggleInherit('pub_static_methods_classAestra_1_1Audio_1_1WindowPanel')"><span class="dynarrow"><span class="arrowhead closed"></span></span>Static Public Member Functions inherited from <a class="el" href="../../dc/d3e/classAestra_1_1Audio_1_1WindowPanel.html">Aestra::Audio::WindowPanel</a></td></tr>
+<tr class="memitem:afaa5a1d43d3e72b94d173f7abe35bba2 inherit pub_static_methods_classAestra_1_1Audio_1_1WindowPanel" id="r_afaa5a1d43d3e72b94d173f7abe35bba2"><td class="memItemLeft" align="right" valign="top">static bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../dc/d3e/classAestra_1_1Audio_1_1WindowPanel.html#afaa5a1d43d3e72b94d173f7abe35bba2">renderClosing</a> (<a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html">AestraUI::NUIComponent</a> &amp;layer, <a class="el" href="../../d8/d1c/classAestraUI_1_1NUIRenderer.html">AestraUI::NUIRenderer</a> &amp;renderer)</td></tr>
+<tr class="memdesc:afaa5a1d43d3e72b94d173f7abe35bba2 inherit pub_static_methods_classAestra_1_1Audio_1_1WindowPanel"><td class="mdescLeft">&#160;</td><td class="mdescRight">Draws the fading copies of panels in <code class="param">layer</code> that are closing. True while any is still moving (repaint).  <br /></td></tr>
 <tr class="inherit_header pub_static_methods_classAestraUI_1_1NUIComponent"><td colspan="2" onclick="javascript:dynsection.toggleInherit('pub_static_methods_classAestraUI_1_1NUIComponent')"><span class="dynarrow"><span class="arrowhead closed"></span></span>Static Public Member Functions inherited from <a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html">AestraUI::NUIComponent</a></td></tr>
 <tr class="memitem:a2c997dcc987fff37c232e9c7a56668b7 inherit pub_static_methods_classAestraUI_1_1NUIComponent" id="r_a2c997dcc987fff37c232e9c7a56668b7"><td class="memItemLeft" align="right" valign="top">static bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a2c997dcc987fff37c232e9c7a56668b7">dispatchMouseEvent</a> (NUIComponent *target, const <a class="el" href="../../db/d1d/structAestraUI_1_1NUIMouseEvent.html">NUIMouseEvent</a> &amp;event)</td></tr>
 <tr class="memitem:a4dd1724438d9b1af8398b36256c01042 inherit pub_static_methods_classAestraUI_1_1NUIComponent" id="r_a4dd1724438d9b1af8398b36256c01042"><td class="memItemLeft" align="right" valign="top">static const NUIComponent *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a4dd1724438d9b1af8398b36256c01042">heldPressOwner</a> ()</td></tr>
@@ -375,6 +418,10 @@ Additional Inherited Members</h2></td></tr>
 <tr class="memitem:a1f583fe21c1d8c1c4269668f2179d68a inherit pub_static_methods_classAestraUI_1_1NUIComponent" id="r_a1f583fe21c1d8c1c4269668f2179d68a"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a1f583fe21c1d8c1c4269668f2179d68a">hideRemoteTooltip</a> (const void *owner=nullptr)</td></tr>
 <tr class="memitem:a1ff31fa2ee1481d8446cd8dbed1ae22a inherit pub_static_methods_classAestraUI_1_1NUIComponent" id="r_a1ff31fa2ee1481d8446cd8dbed1ae22a"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a1ff31fa2ee1481d8446cd8dbed1ae22a">setPopupOpen</a> (const void *popup, bool open)</td></tr>
 <tr class="memdesc:a1ff31fa2ee1481d8446cd8dbed1ae22a inherit pub_static_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">A dropdown, menu or picker tells the tooltip system it is open (or closed).  <br /></td></tr>
+<tr class="memitem:a5a6e98e086c4c4c8dcea66f22e89e538 inherit pub_static_methods_classAestraUI_1_1NUIComponent" id="r_a5a6e98e086c4c4c8dcea66f22e89e538"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a5a6e98e086c4c4c8dcea66f22e89e538">setPopupOverlayOpen</a> (NUIComponent *popup, bool open)</td></tr>
+<tr class="memdesc:a5a6e98e086c4c4c8dcea66f22e89e538 inherit pub_static_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">Like setPopupOpen, plus register the component for the root popup overlay pass: its renderPopupOverlay runs after the whole tree and its popupOverlayBounds takes input priority while open.  <br /></td></tr>
+<tr class="memitem:a1bbaed2606271a3adb2cb5a53956b7c1 inherit pub_static_methods_classAestraUI_1_1NUIComponent" id="r_a1bbaed2606271a3adb2cb5a53956b7c1"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a1bbaed2606271a3adb2cb5a53956b7c1">setPopupOverlayPaintSuspended</a> (bool suspended)</td></tr>
+<tr class="memdesc:a1bbaed2606271a3adb2cb5a53956b7c1 inherit pub_static_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">Suspend/resume overlay painting (registration and input routing are unaffected).  <br /></td></tr>
 <tr class="memitem:a27d88f3457d0d2829a6926a54537e397 inherit pub_static_methods_classAestraUI_1_1NUIComponent" id="r_a27d88f3457d0d2829a6926a54537e397"><td class="memItemLeft" align="right" valign="top">static bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a27d88f3457d0d2829a6926a54537e397">isAnyPopupOpen</a> ()</td></tr>
 <tr class="memitem:ac48c836258df2124192f9587f13c136a inherit pub_static_methods_classAestraUI_1_1NUIComponent" id="r_ac48c836258df2124192f9587f13c136a"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#ac48c836258df2124192f9587f13c136a">renderGlobalTooltip</a> (<a class="el" href="../../db/d50/classNUIRenderer.html">NUIRenderer</a> &amp;renderer, const <a class="el" href="../../dc/dd9/structNUIRect.html">NUIRect</a> &amp;viewport={})</td></tr>
 <tr class="memitem:ab9c91dd10381dda1138303ef088c0237 inherit pub_static_methods_classAestraUI_1_1NUIComponent" id="r_ab9c91dd10381dda1138303ef088c0237"><td class="memItemLeft" align="right" valign="top">static <a class="el" href="../../dc/d46/structAestraUI_1_1NUIComponent_1_1TooltipParts.html">TooltipParts</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#ab9c91dd10381dda1138303ef088c0237">splitTooltipShortcut</a> (const std::string &amp;text)</td></tr>
@@ -393,6 +440,9 @@ Additional Inherited Members</h2></td></tr>
 <tr class="memitem:a2fcd72d9bfc37efa75f736b64e2cf8e0 inherit pub_static_methods_classAestraUI_1_1NUIComponent" id="r_a2fcd72d9bfc37efa75f736b64e2cf8e0"><td class="memItemLeft" align="right" valign="top">static const <a class="el" href="../../d1/d33/structAestraUI_1_1TooltipState.html">TooltipState</a> &amp;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a2fcd72d9bfc37efa75f736b64e2cf8e0">getGlobalTooltipState</a> ()</td></tr>
 <tr class="memitem:a7c0eefbb0906e4a3732cc101938f50fe inherit pub_static_methods_classAestraUI_1_1NUIComponent" id="r_a7c0eefbb0906e4a3732cc101938f50fe"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a7c0eefbb0906e4a3732cc101938f50fe">setCursorCaptureActive</a> (bool active)</td></tr>
 <tr class="memitem:ada1e54ce302d575496f0109d41633f5e inherit pub_static_methods_classAestraUI_1_1NUIComponent" id="r_ada1e54ce302d575496f0109d41633f5e"><td class="memItemLeft" align="right" valign="top">static bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#ada1e54ce302d575496f0109d41633f5e">isCursorCaptureActive</a> ()</td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-inherited" class="groupheader"><a id="inherited" name="inherited"></a>
+Additional Inherited Members</h2></td></tr>
 <tr class="inherit_header pub_attribs_classAestraUI_1_1NUIComponent"><td colspan="2" onclick="javascript:dynsection.toggleInherit('pub_attribs_classAestraUI_1_1NUIComponent')"><span class="dynarrow"><span class="arrowhead closed"></span></span>Public Attributes inherited from <a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html">AestraUI::NUIComponent</a></td></tr>
 <tr class="memitem:a1ae675c5a181ae05a45c97a294db9b2c inherit pub_attribs_classAestraUI_1_1NUIComponent" id="r_a1ae675c5a181ae05a45c97a294db9b2c"><td class="memItemLeft" align="right" valign="top">NUIMouseCallback&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a1ae675c5a181ae05a45c97a294db9b2c">onMouseDown</a></td></tr>
 <tr class="memitem:a82dec9206e3253597e8144527d2a5a20 inherit pub_attribs_classAestraUI_1_1NUIComponent" id="r_a82dec9206e3253597e8144527d2a5a20"><td class="memItemLeft" align="right" valign="top">NUIMouseCallback&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a82dec9206e3253597e8144527d2a5a20">onMouseUp</a></td></tr>
@@ -403,16 +453,25 @@ Additional Inherited Members</h2></td></tr>
 <tr class="inherit_header pro_methods_classAestraUI_1_1NUIComponent"><td colspan="2" onclick="javascript:dynsection.toggleInherit('pro_methods_classAestraUI_1_1NUIComponent')"><span class="dynarrow"><span class="arrowhead closed"></span></span>Protected Member Functions inherited from <a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html">AestraUI::NUIComponent</a></td></tr>
 <tr class="memitem:a7d834e4ee301d988747826cb43c5d516 inherit pro_methods_classAestraUI_1_1NUIComponent" id="r_a7d834e4ee301d988747826cb43c5d516"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a7d834e4ee301d988747826cb43c5d516">keepAlwaysOnTopLast</a> ()</td></tr>
 <tr class="memitem:a072f590913f5820f1a345cac1e72ffbd inherit pro_methods_classAestraUI_1_1NUIComponent" id="r_a072f590913f5820f1a345cac1e72ffbd"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a072f590913f5820f1a345cac1e72ffbd">renderChildren</a> (<a class="el" href="../../db/d50/classNUIRenderer.html">NUIRenderer</a> &amp;renderer)</td></tr>
+<tr class="memitem:ae1f6acddfde0100887e41cc9b688e464 inherit pro_methods_classAestraUI_1_1NUIComponent" id="r_ae1f6acddfde0100887e41cc9b688e464"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#ae1f6acddfde0100887e41cc9b688e464">renderChildrenWithPopupOverlay</a> (<a class="el" href="../../db/d50/classNUIRenderer.html">NUIRenderer</a> &amp;renderer)</td></tr>
+<tr class="memdesc:ae1f6acddfde0100887e41cc9b688e464 inherit pro_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">Render the children, then run the popup overlay pass.  <br /></td></tr>
 <tr class="memitem:a0dbd9353a71142e2073f6f840b9a9eb4 inherit pro_methods_classAestraUI_1_1NUIComponent" id="r_a0dbd9353a71142e2073f6f840b9a9eb4"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a0dbd9353a71142e2073f6f840b9a9eb4">updateChildren</a> (double deltaTime)</td></tr>
 <tr class="memitem:a28e713b2d80fe90aae6daae79ce64b82 inherit pro_methods_classAestraUI_1_1NUIComponent" id="r_a28e713b2d80fe90aae6daae79ce64b82"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a28e713b2d80fe90aae6daae79ce64b82">containsPoint</a> (const <a class="el" href="../../d5/d6f/structNUIPoint.html">NUIPoint</a> &amp;point) const</td></tr>
 <tr class="memitem:abf059afa666d75cf18a368f713fea011 inherit pro_methods_classAestraUI_1_1NUIComponent" id="r_abf059afa666d75cf18a368f713fea011"><td class="memItemLeft" align="right" valign="top">std::shared_ptr&lt; NUIComponent &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#abf059afa666d75cf18a368f713fea011">findChildAt</a> (const <a class="el" href="../../d5/d6f/structNUIPoint.html">NUIPoint</a> &amp;point)</td></tr>
+<tr class="memitem:a3a51c8721f25f011bed154a12b2c451d inherit pro_methods_classAestraUI_1_1NUIComponent" id="r_a3a51c8721f25f011bed154a12b2c451d"><td class="memItemLeft" align="right" valign="top">virtual bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a3a51c8721f25f011bed154a12b2c451d">subtreeContains</a> (const void *candidate) const</td></tr>
+<tr class="memdesc:a3a51c8721f25f011bed154a12b2c451d inherit pro_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">True if <code class="param">candidate</code> is this component or any descendant (tooltip owners are raw pointers).  <br /></td></tr>
+<tr class="inherit_header pro_static_methods_classAestraUI_1_1NUIComponent"><td colspan="2" onclick="javascript:dynsection.toggleInherit('pro_static_methods_classAestraUI_1_1NUIComponent')"><span class="dynarrow"><span class="arrowhead closed"></span></span>Static Protected Member Functions inherited from <a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html">AestraUI::NUIComponent</a></td></tr>
+<tr class="memitem:ac2c83da533c2ef618fb995652127a80c inherit pro_static_methods_classAestraUI_1_1NUIComponent" id="r_ac2c83da533c2ef618fb995652127a80c"><td class="memItemLeft" align="right" valign="top">static bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#ac2c83da533c2ef618fb995652127a80c">popupOverlayPassActive</a> ()</td></tr>
+<tr class="memdesc:ac2c83da533c2ef618fb995652127a80c inherit pro_static_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">True while a root is rendering its tree with an overlay pass to follow: popup widgets must not draw their lists inline now.  <br /></td></tr>
+<tr class="memitem:a7d2d758ab4883cc2fe0bdce711c47e5d inherit pro_static_methods_classAestraUI_1_1NUIComponent" id="r_a7d2d758ab4883cc2fe0bdce711c47e5d"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a7d2d758ab4883cc2fe0bdce711c47e5d">renderOpenPopupOverlays</a> (<a class="el" href="../../db/d50/classNUIRenderer.html">NUIRenderer</a> &amp;renderer, const <a class="el" href="../../dc/dd9/structNUIRect.html">NUIRect</a> &amp;viewport)</td></tr>
+<tr class="memdesc:a7d2d758ab4883cc2fe0bdce711c47e5d inherit pro_static_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">Draw every registered open popup (registration order), clip cleared to the full window before each.  <br /></td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>Workspace panel for project Takes — named, versioned project states. </p>
 <p>Answers "which version of the work do I want?" (the History panel answers "what actions did I perform?"). Lists the takes manifest with lineage indentation, lets the user create, open, rename, duplicate and branch takes, and exposes recent automatic save snapshots as a recovery section.</p>
 <p>The panel owns no project logic: data arrives through providers and every action is delegated through a callback so the app layer keeps its save-before-switch safety rules in one place. Callbacks return false on failure and the panel surfaces a status line. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../df/dc9/TakesPanel_8h_source.html#l00035">35</a> of file <a class="el" href="../../df/dc9/TakesPanel_8h_source.html">TakesPanel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/dc9/TakesPanel_8h_source.html#l00037">37</a> of file <a class="el" href="../../df/dc9/TakesPanel_8h_source.html">TakesPanel.h</a>.</p>
 </div><a name="doc-typedef-members" id="doc-typedef-members"></a><h2 id="header-doc-typedef-members" class="groupheader">Member Typedef Documentation</h2>
 <a id="add9fd036d28cea98403cb95dde2c1b1f" name="add9fd036d28cea98403cb95dde2c1b1f"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#add9fd036d28cea98403cb95dde2c1b1f">&#9670;&#160;</a></span>OpenVersionResult</h2>
@@ -428,7 +487,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>What asking for a version came to (<a class="el" href="../../de/d20/namespaceAestra_1_1VersionEdits.html#a7d742b6b6a2bb55c7659c7046f7f41a1" title="What asking for a version came to: opened, the user declined the prompt, or the switch failed.">VersionEdits::OpenOutcome</a>): declining is not failing. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../df/dc9/TakesPanel_8h_source.html#l00055">55</a> of file <a class="el" href="../../df/dc9/TakesPanel_8h_source.html">TakesPanel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/dc9/TakesPanel_8h_source.html#l00057">57</a> of file <a class="el" href="../../df/dc9/TakesPanel_8h_source.html">TakesPanel.h</a>.</p>
 
 </div>
 </div>
@@ -444,7 +503,7 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../df/dc9/TakesPanel_8h_source.html#l00058">58</a> of file <a class="el" href="../../df/dc9/TakesPanel_8h_source.html">TakesPanel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/dc9/TakesPanel_8h_source.html#l00060">60</a> of file <a class="el" href="../../df/dc9/TakesPanel_8h_source.html">TakesPanel.h</a>.</p>
 
 </div>
 </div>
@@ -460,7 +519,7 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../df/dc9/TakesPanel_8h_source.html#l00102">102</a> of file <a class="el" href="../../df/dc9/TakesPanel_8h_source.html">TakesPanel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/dc9/TakesPanel_8h_source.html#l00104">104</a> of file <a class="el" href="../../df/dc9/TakesPanel_8h_source.html">TakesPanel.h</a>.</p>
 
 </div>
 </div>
@@ -476,7 +535,7 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../df/dc9/TakesPanel_8h_source.html#l00057">57</a> of file <a class="el" href="../../df/dc9/TakesPanel_8h_source.html">TakesPanel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/dc9/TakesPanel_8h_source.html#l00059">59</a> of file <a class="el" href="../../df/dc9/TakesPanel_8h_source.html">TakesPanel.h</a>.</p>
 
 </div>
 </div>
@@ -496,7 +555,7 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00061">61</a> of file <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html">TakesPanel.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00113">113</a> of file <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html">TakesPanel.cpp</a>.</p>
 
 </div>
 </div>
@@ -518,11 +577,11 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Start inline rename for the selected version. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00410">410</a> of file <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html">TakesPanel.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00624">624</a> of file <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html">TakesPanel.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00410">beginRenameSelected()</a>, <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00141">getDockVersion()</a>, and <a class="el" href="../../d1/d64/UnitRowLook_8h_source.html#l00033">AestraUI::UnitRowLook::Row::name</a>.</p>
+<p class="reference">References <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00624">beginRenameSelected()</a>, and <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00196">getDockVersion()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00410">beginRenameSelected()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00624">beginRenameSelected()</a>.</p>
 <div id="dynsection-2" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-2-summary" class="dynsummary" style="display:block;">
 </div>
@@ -555,11 +614,11 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Abandon the inline rename. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00439">439</a> of file <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html">TakesPanel.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00655">655</a> of file <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html">TakesPanel.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00439">cancelRename()</a>.</p>
+<p class="reference">References <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00655">cancelRename()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00439">cancelRename()</a>, <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00451">handleKeyEvent()</a>, <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00274">selectSnapshot()</a>, and <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00265">selectTake()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00655">cancelRename()</a>, <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00667">handleKeyEvent()</a>, <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00473">selectSnapshot()</a>, and <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00463">selectTake()</a>.</p>
 <div id="dynsection-4" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-4-summary" class="dynsummary" style="display:block;">
 </div>
@@ -598,7 +657,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../df/dc9/TakesPanel_8h_source.html#l00132">132</a> of file <a class="el" href="../../df/dc9/TakesPanel_8h_source.html">TakesPanel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/dc9/TakesPanel_8h_source.html#l00153">153</a> of file <a class="el" href="../../df/dc9/TakesPanel_8h_source.html">TakesPanel.h</a>.</p>
 
 </div>
 </div>
@@ -619,11 +678,11 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Commit the inline rename buffer. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00424">424</a> of file <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html">TakesPanel.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00640">640</a> of file <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html">TakesPanel.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00424">commitRename()</a>.</p>
+<p class="reference">References <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00640">commitRename()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00424">commitRename()</a>, and <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00451">handleKeyEvent()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00640">commitRename()</a>, and <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00667">handleKeyEvent()</a>.</p>
 <div id="dynsection-6" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-6-summary" class="dynsummary" style="display:block;">
 </div>
@@ -656,11 +715,11 @@ Additional Inherited Members</h2></td></tr>
 
 <p>bring over what is checked </p>
 
-<p class="definition">Definition at line <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00324">324</a> of file <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html">TakesPanel.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00525">525</a> of file <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html">TakesPanel.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00324">confirmBringOver()</a>.</p>
+<p class="reference">References <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00525">confirmBringOver()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00324">confirmBringOver()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00525">confirmBringOver()</a>.</p>
 <div id="dynsection-8" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-8-summary" class="dynsummary" style="display:block;">
 </div>
@@ -691,13 +750,13 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p>Where the card's play button is, for the version in view (false when it has no bounce). </p>
+<p>Where the card's play button is, for the version in view (false when it has no bounce or it is scrolled away). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00156">156</a> of file <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html">TakesPanel.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00211">211</a> of file <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html">TakesPanel.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00156">getBouncePlayCenter()</a>.</p>
+<p class="reference">References <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00211">getBouncePlayCenter()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00156">getBouncePlayCenter()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00211">getBouncePlayCenter()</a>.</p>
 <div id="dynsection-10" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-10-summary" class="dynsummary" style="display:block;">
 </div>
@@ -736,7 +795,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../df/dc9/TakesPanel_8h_source.html#l00134">134</a> of file <a class="el" href="../../df/dc9/TakesPanel_8h_source.html">TakesPanel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/dc9/TakesPanel_8h_source.html#l00155">155</a> of file <a class="el" href="../../df/dc9/TakesPanel_8h_source.html">TakesPanel.h</a>.</p>
 
 </div>
 </div>
@@ -759,7 +818,7 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00343">343</a> of file <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html">TakesPanel.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00544">544</a> of file <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html">TakesPanel.cpp</a>.</p>
 
 </div>
 </div>
@@ -784,11 +843,11 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Where a row's check box and a card button are, for tests and hit-testing (false when the card is closed). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00336">336</a> of file <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html">TakesPanel.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00537">537</a> of file <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html">TakesPanel.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00336">getBringOverRowCenter()</a>.</p>
+<p class="reference">References <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00537">getBringOverRowCenter()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00336">getBringOverRowCenter()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00537">getBringOverRowCenter()</a>.</p>
 <div id="dynsection-12" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-12-summary" class="dynsummary" style="display:block;">
 </div>
@@ -821,11 +880,11 @@ Additional Inherited Members</h2></td></tr>
 
 <p>The bounce card shown in the dock for the version in view, when it has one. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00148">148</a> of file <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html">TakesPanel.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00203">203</a> of file <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html">TakesPanel.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00148">getDockBounce()</a>, and <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00141">getDockVersion()</a>.</p>
+<p class="reference">References <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00203">getDockBounce()</a>, and <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00196">getDockVersion()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00148">getDockBounce()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00203">getDockBounce()</a>, and <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00699">renderContent()</a>.</p>
 <div id="dynsection-14" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-14-summary" class="dynsummary" style="display:block;">
 </div>
@@ -836,8 +895,68 @@ Additional Inherited Members</h2></td></tr>
 <div id="dynsection-15-summary" class="dynsummary" style="display:block;">
 </div>
 <div id="dynsection-15-content" class="dyncontent" style="display:none;">
-<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d5/d2c/classAestra_1_1Audio_1_1TakesPanel_acc2fe95a2512d76d79ef25247cb9306e_icgraph.svg" width="199" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d5/d2c/classAestra_1_1Audio_1_1TakesPanel_acc2fe95a2512d76d79ef25247cb9306e_icgraph.svg" width="434" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
+
+</div>
+</div>
+<a id="a1d4af584f3e232fc9813a073530a8116" name="a1d4af584f3e232fc9813a073530a8116"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a1d4af584f3e232fc9813a073530a8116">&#9670;&#160;</a></span>getDockButtonCenter()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool Aestra::Audio::TakesPanel::getDockButtonCenter </td>
+          <td>(</td>
+          <td class="paramtype">const std::string &amp;</td>          <td class="paramname"><span class="paramname"><em>id</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype"><a class="el" href="../../dd/d25/structAestraUI_1_1NUIPoint.html">AestraUI::NUIPoint</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>out</em></span>&#160;) const</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Where a dock button is (by id: "save", "newbranch", "bounce", "open"...); false when absent or scrolled away. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00239">239</a> of file <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html">TakesPanel.cpp</a>.</p>
+
+<p class="reference">References <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00239">getDockButtonCenter()</a>.</p>
+
+<p class="reference">Referenced by <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00239">getDockButtonCenter()</a>.</p>
+<div id="dynsection-16" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-16-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-16-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d5/d2c/classAestra_1_1Audio_1_1TakesPanel_a1d4af584f3e232fc9813a073530a8116_cgraph.svg" width="199" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
+<div id="dynsection-17" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-17-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-17-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d5/d2c/classAestra_1_1Audio_1_1TakesPanel_a1d4af584f3e232fc9813a073530a8116_icgraph.svg" width="199" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
+
+</div>
+</div>
+<a id="a681421b2ee20b1a4bcd27e8b06f78747" name="a681421b2ee20b1a4bcd27e8b06f78747"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a681421b2ee20b1a4bcd27e8b06f78747">&#9670;&#160;</a></span>getDockParts()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="../../da/db1/structAestra_1_1Audio_1_1TakesPanel_1_1DockParts.html">TakesPanel::DockParts</a> Aestra::Audio::TakesPanel::getDockParts </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00218">218</a> of file <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html">TakesPanel.cpp</a>.</p>
 
 </div>
 </div>
@@ -858,21 +977,21 @@ Additional Inherited Members</h2></td></tr>
 
 <p>The version the dock shows: the selected one, else the open one, or -1. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00141">141</a> of file <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html">TakesPanel.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00196">196</a> of file <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html">TakesPanel.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00141">getDockVersion()</a>.</p>
+<p class="reference">References <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00196">getDockVersion()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00410">beginRenameSelected()</a>, <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00148">getDockBounce()</a>, <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00141">getDockVersion()</a>, <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00385">requestBranchSelected()</a>, <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00309">requestBringOver()</a>, <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00392">requestDeleteSelected()</a>, <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00378">requestDuplicateSelected()</a>, and <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00365">requestOpenSelected()</a>.</p>
-<div id="dynsection-16" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-16-summary" class="dynsummary" style="display:block;">
+<p class="reference">Referenced by <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00624">beginRenameSelected()</a>, <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00203">getDockBounce()</a>, <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00196">getDockVersion()</a>, <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00699">renderContent()</a>, <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00599">requestBranchSelected()</a>, <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00510">requestBringOver()</a>, <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00606">requestDeleteSelected()</a>, <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00592">requestDuplicateSelected()</a>, and <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00579">requestOpenSelected()</a>.</p>
+<div id="dynsection-18" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-18-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-16-content" class="dyncontent" style="display:none;">
+<div id="dynsection-18-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d5/d2c/classAestra_1_1Audio_1_1TakesPanel_a84a7ecf96a151314fc88a735f78883ae_cgraph.svg" width="199" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
-<div id="dynsection-17" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-17-summary" class="dynsummary" style="display:block;">
+<div id="dynsection-19" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-19-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-17-content" class="dyncontent" style="display:none;">
+<div id="dynsection-19-content" class="dyncontent" style="display:none;">
 <div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d5/d2c/classAestra_1_1Audio_1_1TakesPanel_a84a7ecf96a151314fc88a735f78883ae_icgraph.svg" width="100%" height="600"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
 </div>
 
@@ -903,7 +1022,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Current rename edit buffer. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../df/dc9/TakesPanel_8h_source.html#l00175">175</a> of file <a class="el" href="../../df/dc9/TakesPanel_8h_source.html">TakesPanel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/dc9/TakesPanel_8h_source.html#l00196">196</a> of file <a class="el" href="../../df/dc9/TakesPanel_8h_source.html">TakesPanel.h</a>.</p>
 
 </div>
 </div>
@@ -932,7 +1051,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Selected snapshot row index, or -1. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../df/dc9/TakesPanel_8h_source.html#l00167">167</a> of file <a class="el" href="../../df/dc9/TakesPanel_8h_source.html">TakesPanel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/dc9/TakesPanel_8h_source.html#l00188">188</a> of file <a class="el" href="../../df/dc9/TakesPanel_8h_source.html">TakesPanel.h</a>.</p>
 
 </div>
 </div>
@@ -961,7 +1080,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Selected version row index, or -1. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../df/dc9/TakesPanel_8h_source.html#l00165">165</a> of file <a class="el" href="../../df/dc9/TakesPanel_8h_source.html">TakesPanel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/dc9/TakesPanel_8h_source.html#l00186">186</a> of file <a class="el" href="../../df/dc9/TakesPanel_8h_source.html">TakesPanel.h</a>.</p>
 
 </div>
 </div>
@@ -990,7 +1109,48 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Number of recovery snapshot rows currently held. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../df/dc9/TakesPanel_8h_source.html#l00163">163</a> of file <a class="el" href="../../df/dc9/TakesPanel_8h_source.html">TakesPanel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/dc9/TakesPanel_8h_source.html#l00184">184</a> of file <a class="el" href="../../df/dc9/TakesPanel_8h_source.html">TakesPanel.h</a>.</p>
+
+</div>
+</div>
+<a id="ab4a341bf67db5eaad2d6955ecc99f6db" name="ab4a341bf67db5eaad2d6955ecc99f6db"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ab4a341bf67db5eaad2d6955ecc99f6db">&#9670;&#160;</a></span>getSnapshotRowCenter()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool Aestra::Audio::TakesPanel::getSnapshotRowCenter </td>
+          <td>(</td>
+          <td class="paramtype">int</td>          <td class="paramname"><span class="paramname"><em>index</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype"><a class="el" href="../../dd/d25/structAestraUI_1_1NUIPoint.html">AestraUI::NUIPoint</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>out</em></span>&#160;) const</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Centre of a rescued-session row; false when absent or scrolled away. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00249">249</a> of file <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html">TakesPanel.cpp</a>.</p>
+
+<p class="reference">References <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00249">getSnapshotRowCenter()</a>.</p>
+
+<p class="reference">Referenced by <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00249">getSnapshotRowCenter()</a>.</p>
+<div id="dynsection-20" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-20-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-20-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d5/d2c/classAestra_1_1Audio_1_1TakesPanel_ab4a341bf67db5eaad2d6955ecc99f6db_cgraph.svg" width="199" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
+<div id="dynsection-21" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-21-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-21-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d5/d2c/classAestra_1_1Audio_1_1TakesPanel_ab4a341bf67db5eaad2d6955ecc99f6db_icgraph.svg" width="199" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
 
 </div>
 </div>
@@ -1019,7 +1179,48 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Status line shown at the bottom of the panel (empty when clear). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../df/dc9/TakesPanel_8h_source.html#l00171">171</a> of file <a class="el" href="../../df/dc9/TakesPanel_8h_source.html">TakesPanel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/dc9/TakesPanel_8h_source.html#l00192">192</a> of file <a class="el" href="../../df/dc9/TakesPanel_8h_source.html">TakesPanel.h</a>.</p>
+
+</div>
+</div>
+<a id="a64d97b7d7c7b6e81ebf2dbdd429f5fbd" name="a64d97b7d7c7b6e81ebf2dbdd429f5fbd"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a64d97b7d7c7b6e81ebf2dbdd429f5fbd">&#9670;&#160;</a></span>getStepRowCenter()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool Aestra::Audio::TakesPanel::getStepRowCenter </td>
+          <td>(</td>
+          <td class="paramtype">int</td>          <td class="paramname"><span class="paramname"><em>index</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype"><a class="el" href="../../dd/d25/structAestraUI_1_1NUIPoint.html">AestraUI::NUIPoint</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>out</em></span>&#160;) const</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Centre of step row <code class="param">index</code> (newest first) when the steps list is on screen; false otherwise. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00449">449</a> of file <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html">TakesPanel.cpp</a>.</p>
+
+<p class="reference">References <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00449">getStepRowCenter()</a>.</p>
+
+<p class="reference">Referenced by <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00449">getStepRowCenter()</a>.</p>
+<div id="dynsection-22" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-22-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-22-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d5/d2c/classAestra_1_1Audio_1_1TakesPanel_a64d97b7d7c7b6e81ebf2dbdd429f5fbd_cgraph.svg" width="199" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
+<div id="dynsection-23" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-23-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-23-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d5/d2c/classAestra_1_1Audio_1_1TakesPanel_a64d97b7d7c7b6e81ebf2dbdd429f5fbd_icgraph.svg" width="199" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
 
 </div>
 </div>
@@ -1048,7 +1249,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Version entry for a row (row order = manifest order). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../df/dc9/TakesPanel_8h_source.html#l00159">159</a> of file <a class="el" href="../../df/dc9/TakesPanel_8h_source.html">TakesPanel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/dc9/TakesPanel_8h_source.html#l00180">180</a> of file <a class="el" href="../../df/dc9/TakesPanel_8h_source.html">TakesPanel.h</a>.</p>
 
 </div>
 </div>
@@ -1077,7 +1278,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Number of version rows currently held (manifest order). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../df/dc9/TakesPanel_8h_source.html#l00157">157</a> of file <a class="el" href="../../df/dc9/TakesPanel_8h_source.html">TakesPanel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/dc9/TakesPanel_8h_source.html#l00178">178</a> of file <a class="el" href="../../df/dc9/TakesPanel_8h_source.html">TakesPanel.h</a>.</p>
 
 </div>
 </div>
@@ -1106,7 +1307,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Lineage depth of a version. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../df/dc9/TakesPanel_8h_source.html#l00161">161</a> of file <a class="el" href="../../df/dc9/TakesPanel_8h_source.html">TakesPanel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/dc9/TakesPanel_8h_source.html#l00182">182</a> of file <a class="el" href="../../df/dc9/TakesPanel_8h_source.html">TakesPanel.h</a>.</p>
 
 </div>
 </div>
@@ -1131,21 +1332,21 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Window-space centre of a version's node on the timeline; false when it is not laid out. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00246">246</a> of file <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html">TakesPanel.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00436">436</a> of file <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html">TakesPanel.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00246">getTimelineNodeCenter()</a>, and <a class="el" href="../../d1/d8f/VersionsTimeline_8h_source.html#l00038">Aestra::VersionsTimeline::Result::nodes</a>.</p>
+<p class="reference">References <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00436">getTimelineNodeCenter()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00246">getTimelineNodeCenter()</a>.</p>
-<div id="dynsection-18" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-18-summary" class="dynsummary" style="display:block;">
+<p class="reference">Referenced by <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00436">getTimelineNodeCenter()</a>.</p>
+<div id="dynsection-24" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-24-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-18-content" class="dyncontent" style="display:none;">
+<div id="dynsection-24-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d5/d2c/classAestra_1_1Audio_1_1TakesPanel_a58ea39dad6f518de05b8f55a09c79feb_cgraph.svg" width="199" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
-<div id="dynsection-19" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-19-summary" class="dynsummary" style="display:block;">
+<div id="dynsection-25" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-25-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-19-content" class="dyncontent" style="display:none;">
+<div id="dynsection-25-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d5/d2c/classAestra_1_1Audio_1_1TakesPanel_a58ea39dad6f518de05b8f55a09c79feb_icgraph.svg" width="199" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
@@ -1169,21 +1370,21 @@ Additional Inherited Members</h2></td></tr>
 <p>Handle keys while an inline rename is active. </p>
 <p>Returns true if consumed. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00451">451</a> of file <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html">TakesPanel.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00667">667</a> of file <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html">TakesPanel.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00439">cancelRename()</a>, <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00424">commitRename()</a>, and <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00451">handleKeyEvent()</a>.</p>
+<p class="reference">References <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00655">cancelRename()</a>, <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00640">commitRename()</a>, and <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00667">handleKeyEvent()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00451">handleKeyEvent()</a>, and <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00447">onKeyEvent()</a>.</p>
-<div id="dynsection-20" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-20-summary" class="dynsummary" style="display:block;">
+<p class="reference">Referenced by <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00667">handleKeyEvent()</a>, and <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00663">onKeyEvent()</a>.</p>
+<div id="dynsection-26" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-26-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-20-content" class="dyncontent" style="display:none;">
+<div id="dynsection-26-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d5/d2c/classAestra_1_1Audio_1_1TakesPanel_a2cf0aa890ef61a1cd7bf52f35aca5ec6_cgraph.svg" width="434" height="174"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
-<div id="dynsection-21" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-21-summary" class="dynsummary" style="display:block;">
+<div id="dynsection-27" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-27-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-21-content" class="dyncontent" style="display:none;">
+<div id="dynsection-27-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d5/d2c/classAestra_1_1Audio_1_1TakesPanel_a2cf0aa890ef61a1cd7bf52f35aca5ec6_icgraph.svg" width="434" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
@@ -1212,7 +1413,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../df/dc9/TakesPanel_8h_source.html#l00133">133</a> of file <a class="el" href="../../df/dc9/TakesPanel_8h_source.html">TakesPanel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/dc9/TakesPanel_8h_source.html#l00154">154</a> of file <a class="el" href="../../df/dc9/TakesPanel_8h_source.html">TakesPanel.h</a>.</p>
 
 </div>
 </div>
@@ -1241,7 +1442,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>True while an inline rename edit is active. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../df/dc9/TakesPanel_8h_source.html#l00173">173</a> of file <a class="el" href="../../df/dc9/TakesPanel_8h_source.html">TakesPanel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/dc9/TakesPanel_8h_source.html#l00194">194</a> of file <a class="el" href="../../df/dc9/TakesPanel_8h_source.html">TakesPanel.h</a>.</p>
 
 </div>
 </div>
@@ -1272,21 +1473,21 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Reimplemented from <a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html">AestraUI::NUIComponent</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00447">447</a> of file <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html">TakesPanel.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00663">663</a> of file <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html">TakesPanel.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00451">handleKeyEvent()</a>, and <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00447">onKeyEvent()</a>.</p>
+<p class="reference">References <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00667">handleKeyEvent()</a>, and <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00663">onKeyEvent()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00447">onKeyEvent()</a>.</p>
-<div id="dynsection-22" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-22-summary" class="dynsummary" style="display:block;">
+<p class="reference">Referenced by <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00663">onKeyEvent()</a>.</p>
+<div id="dynsection-28" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-28-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-22-content" class="dyncontent" style="display:none;">
+<div id="dynsection-28-content" class="dyncontent" style="display:none;">
 <div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d5/d2c/classAestra_1_1Audio_1_1TakesPanel_abaaca9a167f62be57f78fddbacc2d412_cgraph.svg" width="100%" height="430"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
 </div>
-<div id="dynsection-23" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-23-summary" class="dynsummary" style="display:block;">
+<div id="dynsection-29" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-29-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-23-content" class="dyncontent" style="display:none;">
+<div id="dynsection-29-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d5/d2c/classAestra_1_1Audio_1_1TakesPanel_abaaca9a167f62be57f78fddbacc2d412_icgraph.svg" width="199" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
@@ -1317,36 +1518,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Reimplemented from <a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html">AestraUI::NUIComponent</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00780">780</a> of file <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html">TakesPanel.cpp</a>.</p>
-
-</div>
-</div>
-<a id="add74fb1547bf8a3a7a1d20ed54ffe733" name="add74fb1547bf8a3a7a1d20ed54ffe733"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#add74fb1547bf8a3a7a1d20ed54ffe733">&#9670;&#160;</a></span>onRender()</h2>
-
-<div class="memitem">
-<div class="memproto">
-<table class="mlabels">
-  <tr>
-  <td class="mlabels-left">
-      <table class="memname">
-        <tr>
-          <td class="memname">void Aestra::Audio::TakesPanel::onRender </td>
-          <td>(</td>
-          <td class="paramtype"><a class="el" href="../../d8/d1c/classAestraUI_1_1NUIRenderer.html">AestraUI::NUIRenderer</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>renderer</em></span></td><td>)</td>
-          <td></td>
-        </tr>
-      </table>
-  </td>
-  <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel override">override</span><span class="mlabel virtual">virtual</span></span>  </td>
-  </tr>
-</table>
-</div><div class="memdoc">
-
-<p>Reimplemented from <a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html">AestraUI::NUIComponent</a>.</p>
-
-<p class="definition">Definition at line <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00483">483</a> of file <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html">TakesPanel.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l01074">1074</a> of file <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html">TakesPanel.cpp</a>.</p>
 
 </div>
 </div>
@@ -1368,22 +1540,70 @@ Additional Inherited Members</h2></td></tr>
 <p>Rebuild rows from the providers. </p>
 <p>Call after any take operation. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00067">67</a> of file <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html">TakesPanel.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00119">119</a> of file <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html">TakesPanel.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00067">refreshTakes()</a>.</p>
+<p class="reference">References <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00119">refreshTakes()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00067">refreshTakes()</a>, and <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00365">requestOpenSelected()</a>.</p>
-<div id="dynsection-24" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-24-summary" class="dynsummary" style="display:block;">
+<p class="reference">Referenced by <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00119">refreshTakes()</a>, and <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00579">requestOpenSelected()</a>.</p>
+<div id="dynsection-30" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-30-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-24-content" class="dyncontent" style="display:none;">
+<div id="dynsection-30-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d5/d2c/classAestra_1_1Audio_1_1TakesPanel_a57f688bd5b43068b1462e1f9315c08ed_cgraph.svg" width="199" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
-<div id="dynsection-25" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-25-summary" class="dynsummary" style="display:block;">
+<div id="dynsection-31" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-31-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-25-content" class="dyncontent" style="display:none;">
+<div id="dynsection-31-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d5/d2c/classAestra_1_1Audio_1_1TakesPanel_a57f688bd5b43068b1462e1f9315c08ed_icgraph.svg" width="434" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
+
+</div>
+</div>
+<a id="a21e5d4403f8e2fcf88b64ac8aa5b9584" name="a21e5d4403f8e2fcf88b64ac8aa5b9584"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a21e5d4403f8e2fcf88b64ac8aa5b9584">&#9670;&#160;</a></span>renderContent()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void Aestra::Audio::TakesPanel::renderContent </td>
+          <td>(</td>
+          <td class="paramtype"><a class="el" href="../../d8/d1c/classAestraUI_1_1NUIRenderer.html">AestraUI::NUIRenderer</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>renderer</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel override">override</span><span class="mlabel virtual">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>What the panel draws: the frame and children by default. </p>
+<p>Panels that draw more override this (not onRender) and call <a class="el" href="../../dc/d3e/classAestra_1_1Audio_1_1WindowPanel.html#a6f9953351ae7b6ff3dd36da7e0b663e3" title="What the panel draws: the frame and children by default.">WindowPanel::renderContent</a> first. </p>
+
+<p>Reimplemented from <a class="el" href="../../dc/d3e/classAestra_1_1Audio_1_1WindowPanel.html#a6f9953351ae7b6ff3dd36da7e0b663e3">Aestra::Audio::WindowPanel</a>.</p>
+
+<p class="definition">Definition at line <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00699">699</a> of file <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html">TakesPanel.cpp</a>.</p>
+
+<p class="reference">References <a class="el" href="../../d5/d08/NUIDepth_8cpp_source.html#l00028">AestraUI::Depth::bed()</a>, <a class="el" href="../../d5/d7e/NUIDepth_8h_source.html#l00104">AestraUI::Depth::Radius::button()</a>, <a class="el" href="../../de/d2d/NUIRenderer_8h_source.html#l00351">AestraUI::NUIRenderer::calculateTextY()</a>, <a class="el" href="../../d8/d1c/classAestraUI_1_1NUIRenderer.html#a54f60f3fc2af410bce11eee76e28cc36">AestraUI::NUIRenderer::clearClipRect()</a>, <a class="el" href="../../d8/d1c/classAestraUI_1_1NUIRenderer.html#a8287a2b8a0d43d3eb03d7354121b4a95">AestraUI::NUIRenderer::drawLine()</a>, <a class="el" href="../../d8/d1c/classAestraUI_1_1NUIRenderer.html#a91ed36d4b7fbb90f1d98f0a116b6debc">AestraUI::NUIRenderer::drawText()</a>, <a class="el" href="../../d8/d1c/classAestraUI_1_1NUIRenderer.html#aa89fb8461f9b876452eee397232544bf">AestraUI::NUIRenderer::drawTextCentered()</a>, <a class="el" href="../../d8/d1c/classAestraUI_1_1NUIRenderer.html#a6ac3309ac29927b53f81c6150fc44d6e">AestraUI::NUIRenderer::fillCircle()</a>, <a class="el" href="../../d8/d1c/classAestraUI_1_1NUIRenderer.html#a316c06990c4cb6f5a13fd7de95bca7a4">AestraUI::NUIRenderer::fillRect()</a>, <a class="el" href="../../d8/d1c/classAestraUI_1_1NUIRenderer.html#a8edd36aab59578f6c121fae6046db289">AestraUI::NUIRenderer::fillRoundedRect()</a>, <a class="el" href="../../d7/d7b/AuditionFit_8h_source.html#l00016">Aestra::fitText()</a>, <a class="el" href="../../d9/d36/NUIComponent_8h_source.html#l00089">AestraUI::NUIComponent::getBounds()</a>, <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00203">getDockBounce()</a>, <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00196">getDockVersion()</a>, <a class="el" href="../../de/db1/VersionsDock_8h_source.html#l00029">Aestra::VersionsDock::kGap</a>, <a class="el" href="../../de/db1/VersionsDock_8h_source.html#l00030">Aestra::VersionsDock::kSideInset</a>, <a class="el" href="../../d4/df2/VersionBounce_8h_source.html#l00092">Aestra::VersionBounce::lengthLabel()</a>, <a class="el" href="../../d8/d1c/classAestraUI_1_1NUIRenderer.html#abe394d6a3fb11601766324bcd8793ac3">AestraUI::NUIRenderer::measureText()</a>, <a class="el" href="../../d5/d7e/NUIDepth_8h_source.html#l00101">AestraUI::Depth::Radius::medium</a>, <a class="el" href="../../d5/d08/NUIDepth_8cpp_source.html#l00054">AestraUI::Depth::object()</a>, <a class="el" href="../../d1/d8f/VersionsTimeline_8h_source.html#l00120">Aestra::VersionsTimeline::placeTailAndChip()</a>, <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00699">renderContent()</a>, <a class="el" href="../../da/d5c/WindowPanel_8h_source.html#l00155">Aestra::Audio::WindowPanel::renderContent()</a>, and <a class="el" href="../../de/db1/VersionsDock_8h_source.html#l00042">Aestra::VersionsDock::Result::scroll</a>.</p>
+
+<p class="reference">Referenced by <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00699">renderContent()</a>.</p>
+<div id="dynsection-32" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-32-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-32-content" class="dyncontent" style="display:none;">
+<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d5/d2c/classAestra_1_1Audio_1_1TakesPanel_a21e5d4403f8e2fcf88b64ac8aa5b9584_cgraph.svg" width="100%" height="600"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
+</div>
+<div id="dynsection-33" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-33-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-33-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d5/d2c/classAestra_1_1Audio_1_1TakesPanel_a21e5d4403f8e2fcf88b64ac8aa5b9584_icgraph.svg" width="199" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
 </div>
@@ -1403,7 +1623,7 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00352">352</a> of file <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html">TakesPanel.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00566">566</a> of file <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html">TakesPanel.cpp</a>.</p>
 
 </div>
 </div>
@@ -1424,21 +1644,21 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Branch from the selected version and switch to the branch. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00385">385</a> of file <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html">TakesPanel.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00599">599</a> of file <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html">TakesPanel.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00141">getDockVersion()</a>, and <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00385">requestBranchSelected()</a>.</p>
+<p class="reference">References <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00196">getDockVersion()</a>, and <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00599">requestBranchSelected()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00385">requestBranchSelected()</a>.</p>
-<div id="dynsection-26" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-26-summary" class="dynsummary" style="display:block;">
+<p class="reference">Referenced by <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00599">requestBranchSelected()</a>.</p>
+<div id="dynsection-34" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-34-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-26-content" class="dyncontent" style="display:none;">
+<div id="dynsection-34-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d5/d2c/classAestra_1_1Audio_1_1TakesPanel_ad60488350712ed95bca3bcf7979c780a_cgraph.svg" width="434" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
-<div id="dynsection-27" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-27-summary" class="dynsummary" style="display:block;">
+<div id="dynsection-35" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-35-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-27-content" class="dyncontent" style="display:none;">
+<div id="dynsection-35-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d5/d2c/classAestra_1_1Audio_1_1TakesPanel_ad60488350712ed95bca3bcf7979c780a_icgraph.svg" width="199" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
@@ -1461,21 +1681,21 @@ Additional Inherited Members</h2></td></tr>
 
 <p>open the card for the version in view </p>
 
-<p class="definition">Definition at line <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00309">309</a> of file <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html">TakesPanel.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00510">510</a> of file <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html">TakesPanel.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00141">getDockVersion()</a>, and <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00309">requestBringOver()</a>.</p>
+<p class="reference">References <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00196">getDockVersion()</a>, and <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00510">requestBringOver()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00309">requestBringOver()</a>.</p>
-<div id="dynsection-28" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-28-summary" class="dynsummary" style="display:block;">
+<p class="reference">Referenced by <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00510">requestBringOver()</a>.</p>
+<div id="dynsection-36" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-36-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-28-content" class="dyncontent" style="display:none;">
+<div id="dynsection-36-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d5/d2c/classAestra_1_1Audio_1_1TakesPanel_aedb44b69e8a5d9e37f7b327e9eb6e38e_cgraph.svg" width="434" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
-<div id="dynsection-29" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-29-summary" class="dynsummary" style="display:block;">
+<div id="dynsection-37" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-37-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-29-content" class="dyncontent" style="display:none;">
+<div id="dynsection-37-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d5/d2c/classAestra_1_1Audio_1_1TakesPanel_aedb44b69e8a5d9e37f7b327e9eb6e38e_icgraph.svg" width="199" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
@@ -1498,21 +1718,21 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Create a new version from the current state. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00296">296</a> of file <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html">TakesPanel.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00497">497</a> of file <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html">TakesPanel.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00296">requestCreateTake()</a>.</p>
+<p class="reference">References <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00497">requestCreateTake()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00296">requestCreateTake()</a>.</p>
-<div id="dynsection-30" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-30-summary" class="dynsummary" style="display:block;">
+<p class="reference">Referenced by <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00497">requestCreateTake()</a>.</p>
+<div id="dynsection-38" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-38-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-30-content" class="dyncontent" style="display:none;">
+<div id="dynsection-38-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d5/d2c/classAestra_1_1Audio_1_1TakesPanel_add8be6b7fa725f92fed407963d14e1ff_cgraph.svg" width="199" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
-<div id="dynsection-31" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-31-summary" class="dynsummary" style="display:block;">
+<div id="dynsection-39" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-39-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-31-content" class="dyncontent" style="display:none;">
+<div id="dynsection-39-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d5/d2c/classAestra_1_1Audio_1_1TakesPanel_add8be6b7fa725f92fed407963d14e1ff_icgraph.svg" width="199" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
@@ -1535,21 +1755,21 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Delete the selected version (refused for the open one). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00392">392</a> of file <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html">TakesPanel.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00606">606</a> of file <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html">TakesPanel.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00141">getDockVersion()</a>, and <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00392">requestDeleteSelected()</a>.</p>
+<p class="reference">References <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00196">getDockVersion()</a>, and <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00606">requestDeleteSelected()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00392">requestDeleteSelected()</a>.</p>
-<div id="dynsection-32" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-32-summary" class="dynsummary" style="display:block;">
+<p class="reference">Referenced by <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00606">requestDeleteSelected()</a>.</p>
+<div id="dynsection-40" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-40-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-32-content" class="dyncontent" style="display:none;">
+<div id="dynsection-40-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d5/d2c/classAestra_1_1Audio_1_1TakesPanel_ad3ff3883f3bf98aef14cbfd6a966c8d7_cgraph.svg" width="434" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
-<div id="dynsection-33" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-33-summary" class="dynsummary" style="display:block;">
+<div id="dynsection-41" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-41-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-33-content" class="dyncontent" style="display:none;">
+<div id="dynsection-41-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d5/d2c/classAestra_1_1Audio_1_1TakesPanel_ad3ff3883f3bf98aef14cbfd6a966c8d7_icgraph.svg" width="199" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
@@ -1572,21 +1792,21 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Duplicate the selected version (stays on the current one). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00378">378</a> of file <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html">TakesPanel.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00592">592</a> of file <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html">TakesPanel.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00141">getDockVersion()</a>, and <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00378">requestDuplicateSelected()</a>.</p>
+<p class="reference">References <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00196">getDockVersion()</a>, and <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00592">requestDuplicateSelected()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00378">requestDuplicateSelected()</a>.</p>
-<div id="dynsection-34" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-34-summary" class="dynsummary" style="display:block;">
+<p class="reference">Referenced by <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00592">requestDuplicateSelected()</a>.</p>
+<div id="dynsection-42" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-42-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-34-content" class="dyncontent" style="display:none;">
+<div id="dynsection-42-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d5/d2c/classAestra_1_1Audio_1_1TakesPanel_acc9201074da0aec2bdd51f2848150748_cgraph.svg" width="443" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
-<div id="dynsection-35" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-35-summary" class="dynsummary" style="display:block;">
+<div id="dynsection-43" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-43-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-35-content" class="dyncontent" style="display:none;">
+<div id="dynsection-43-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d5/d2c/classAestra_1_1Audio_1_1TakesPanel_acc9201074da0aec2bdd51f2848150748_icgraph.svg" width="207" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
@@ -1609,21 +1829,21 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Open the selected version. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00365">365</a> of file <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html">TakesPanel.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00579">579</a> of file <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html">TakesPanel.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00141">getDockVersion()</a>, <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00067">refreshTakes()</a>, and <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00365">requestOpenSelected()</a>.</p>
+<p class="reference">References <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00196">getDockVersion()</a>, <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00119">refreshTakes()</a>, and <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00579">requestOpenSelected()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00365">requestOpenSelected()</a>.</p>
-<div id="dynsection-36" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-36-summary" class="dynsummary" style="display:block;">
+<p class="reference">Referenced by <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00579">requestOpenSelected()</a>.</p>
+<div id="dynsection-44" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-44-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-36-content" class="dyncontent" style="display:none;">
+<div id="dynsection-44-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d5/d2c/classAestra_1_1Audio_1_1TakesPanel_a456381a1e9b75f230f0277dcb965f3f2_cgraph.svg" width="434" height="174"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
-<div id="dynsection-37" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-37-summary" class="dynsummary" style="display:block;">
+<div id="dynsection-45" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-45-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-37-content" class="dyncontent" style="display:none;">
+<div id="dynsection-45-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d5/d2c/classAestra_1_1Audio_1_1TakesPanel_a456381a1e9b75f230f0277dcb965f3f2_icgraph.svg" width="199" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
@@ -1646,21 +1866,21 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Restore the selected recovery snapshot. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00404">404</a> of file <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html">TakesPanel.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00618">618</a> of file <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html">TakesPanel.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00404">requestRestoreSelectedSnapshot()</a>.</p>
+<p class="reference">References <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00618">requestRestoreSelectedSnapshot()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00404">requestRestoreSelectedSnapshot()</a>.</p>
-<div id="dynsection-38" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-38-summary" class="dynsummary" style="display:block;">
+<p class="reference">Referenced by <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00618">requestRestoreSelectedSnapshot()</a>.</p>
+<div id="dynsection-46" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-46-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-38-content" class="dyncontent" style="display:none;">
+<div id="dynsection-46-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d5/d2c/classAestra_1_1Audio_1_1TakesPanel_a266d4977817287c2e4d6c2c061bff03a_cgraph.svg" width="255" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
-<div id="dynsection-39" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-39-summary" class="dynsummary" style="display:block;">
+<div id="dynsection-47" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-47-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-39-content" class="dyncontent" style="display:none;">
+<div id="dynsection-47-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d5/d2c/classAestra_1_1Audio_1_1TakesPanel_a266d4977817287c2e4d6c2c061bff03a_icgraph.svg" width="255" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
@@ -1683,21 +1903,21 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Save the current state into the open version. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00361">361</a> of file <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html">TakesPanel.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00575">575</a> of file <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html">TakesPanel.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00361">requestSaveActiveTake()</a>.</p>
+<p class="reference">References <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00575">requestSaveActiveTake()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00361">requestSaveActiveTake()</a>.</p>
-<div id="dynsection-40" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-40-summary" class="dynsummary" style="display:block;">
+<p class="reference">Referenced by <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00575">requestSaveActiveTake()</a>.</p>
+<div id="dynsection-48" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-48-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-40-content" class="dyncontent" style="display:none;">
+<div id="dynsection-48-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d5/d2c/classAestra_1_1Audio_1_1TakesPanel_a96d16e09c197c8e0ac8e68b6b5a62a34_cgraph.svg" width="199" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
-<div id="dynsection-41" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-41-summary" class="dynsummary" style="display:block;">
+<div id="dynsection-49" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-49-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-41-content" class="dyncontent" style="display:none;">
+<div id="dynsection-49-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d5/d2c/classAestra_1_1Audio_1_1TakesPanel_a96d16e09c197c8e0ac8e68b6b5a62a34_icgraph.svg" width="199" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
@@ -1720,22 +1940,59 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Save the current state to a new branch. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00300">300</a> of file <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html">TakesPanel.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00501">501</a> of file <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html">TakesPanel.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00300">requestSaveToNewBranch()</a>.</p>
+<p class="reference">References <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00501">requestSaveToNewBranch()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00300">requestSaveToNewBranch()</a>.</p>
-<div id="dynsection-42" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-42-summary" class="dynsummary" style="display:block;">
+<p class="reference">Referenced by <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00501">requestSaveToNewBranch()</a>.</p>
+<div id="dynsection-50" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-50-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-42-content" class="dyncontent" style="display:none;">
+<div id="dynsection-50-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d5/d2c/classAestra_1_1Audio_1_1TakesPanel_a0975794c99530b492b0bfa22e481ac12_cgraph.svg" width="210" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
-<div id="dynsection-43" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-43-summary" class="dynsummary" style="display:block;">
+<div id="dynsection-51" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-51-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-43-content" class="dyncontent" style="display:none;">
+<div id="dynsection-51-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d5/d2c/classAestra_1_1Audio_1_1TakesPanel_a0975794c99530b492b0bfa22e481ac12_icgraph.svg" width="210" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
+
+</div>
+</div>
+<a id="ae2f477b33e41bea929202e94512a2df5" name="ae2f477b33e41bea929202e94512a2df5"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ae2f477b33e41bea929202e94512a2df5">&#9670;&#160;</a></span>scrollDock()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">void Aestra::Audio::TakesPanel::scrollDock </td>
+          <td>(</td>
+          <td class="paramtype">float</td>          <td class="paramname"><span class="paramname"><em>pixels</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Scroll the dock's column by <code class="param">pixels</code> (down is positive); the wheel over the dock does the same. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00232">232</a> of file <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html">TakesPanel.cpp</a>.</p>
+
+<p class="reference">References <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00232">scrollDock()</a>.</p>
+
+<p class="reference">Referenced by <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00232">scrollDock()</a>.</p>
+<div id="dynsection-52" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-52-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-52-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d5/d2c/classAestra_1_1Audio_1_1TakesPanel_ae2f477b33e41bea929202e94512a2df5_cgraph.svg" width="199" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
+<div id="dynsection-53" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-53-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-53-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d5/d2c/classAestra_1_1Audio_1_1TakesPanel_ae2f477b33e41bea929202e94512a2df5_icgraph.svg" width="199" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
 </div>
@@ -1758,21 +2015,21 @@ Additional Inherited Members</h2></td></tr>
 <p>Select a snapshot row (clears any version selection). </p>
 <p>-1 clears. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00274">274</a> of file <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html">TakesPanel.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00473">473</a> of file <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html">TakesPanel.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00439">cancelRename()</a>, and <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00274">selectSnapshot()</a>.</p>
+<p class="reference">References <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00655">cancelRename()</a>, and <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00473">selectSnapshot()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00274">selectSnapshot()</a>.</p>
-<div id="dynsection-44" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-44-summary" class="dynsummary" style="display:block;">
+<p class="reference">Referenced by <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00473">selectSnapshot()</a>.</p>
+<div id="dynsection-54" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-54-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-44-content" class="dyncontent" style="display:none;">
+<div id="dynsection-54-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d5/d2c/classAestra_1_1Audio_1_1TakesPanel_a52a6d002b04d0b1409a525b02b0c2b29_cgraph.svg" width="434" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
-<div id="dynsection-45" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-45-summary" class="dynsummary" style="display:block;">
+<div id="dynsection-55" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-55-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-45-content" class="dyncontent" style="display:none;">
+<div id="dynsection-55-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d5/d2c/classAestra_1_1Audio_1_1TakesPanel_a52a6d002b04d0b1409a525b02b0c2b29_icgraph.svg" width="199" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
@@ -1796,21 +2053,21 @@ Additional Inherited Members</h2></td></tr>
 <p>Select a version (clears any snapshot selection). </p>
 <p>-1 clears. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00265">265</a> of file <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html">TakesPanel.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00463">463</a> of file <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html">TakesPanel.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00439">cancelRename()</a>, and <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00265">selectTake()</a>.</p>
+<p class="reference">References <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00655">cancelRename()</a>, and <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00463">selectTake()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00265">selectTake()</a>.</p>
-<div id="dynsection-46" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-46-summary" class="dynsummary" style="display:block;">
+<p class="reference">Referenced by <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l00463">selectTake()</a>.</p>
+<div id="dynsection-56" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-56-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-46-content" class="dyncontent" style="display:none;">
+<div id="dynsection-56-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d5/d2c/classAestra_1_1Audio_1_1TakesPanel_a9b68719279483c8f55925c826eb8270a_cgraph.svg" width="434" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
-<div id="dynsection-47" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-47-summary" class="dynsummary" style="display:block;">
+<div id="dynsection-57" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-57-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-47-content" class="dyncontent" style="display:none;">
+<div id="dynsection-57-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d5/d2c/classAestra_1_1Audio_1_1TakesPanel_a9b68719279483c8f55925c826eb8270a_icgraph.svg" width="199" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
@@ -1839,7 +2096,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../df/dc9/TakesPanel_8h_source.html#l00120">120</a> of file <a class="el" href="../../df/dc9/TakesPanel_8h_source.html">TakesPanel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/dc9/TakesPanel_8h_source.html#l00126">126</a> of file <a class="el" href="../../df/dc9/TakesPanel_8h_source.html">TakesPanel.h</a>.</p>
 
 </div>
 </div>
@@ -1866,7 +2123,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../df/dc9/TakesPanel_8h_source.html#l00114">114</a> of file <a class="el" href="../../df/dc9/TakesPanel_8h_source.html">TakesPanel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/dc9/TakesPanel_8h_source.html#l00120">120</a> of file <a class="el" href="../../df/dc9/TakesPanel_8h_source.html">TakesPanel.h</a>.</p>
 
 </div>
 </div>
@@ -1895,13 +2152,13 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Bring over: the card for an older version (what it has that could come across), or nothing when it cannot be read. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../df/dc9/TakesPanel_8h_source.html#l00127">127</a> of file <a class="el" href="../../df/dc9/TakesPanel_8h_source.html">TakesPanel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/dc9/TakesPanel_8h_source.html#l00148">148</a> of file <a class="el" href="../../df/dc9/TakesPanel_8h_source.html">TakesPanel.h</a>.</p>
 
 <p class="reference">Referenced by <a class="el" href="../../d2/db3/VersionsPanelWiring_8h_source.html#l00081">Aestra::wireBringOver()</a>.</p>
-<div id="dynsection-48" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-48-summary" class="dynsummary" style="display:block;">
+<div id="dynsection-58" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-58-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-48-content" class="dyncontent" style="display:none;">
+<div id="dynsection-58-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d5/d2c/classAestra_1_1Audio_1_1TakesPanel_a1fed1502478cc7cf5f2a3504ac0cec78_icgraph.svg" width="411" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
@@ -1932,13 +2189,13 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Render the open version's mix to its bounce. Slow (a few seconds per minute of music), so the panel says so first. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../df/dc9/TakesPanel_8h_source.html#l00118">118</a> of file <a class="el" href="../../df/dc9/TakesPanel_8h_source.html">TakesPanel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/dc9/TakesPanel_8h_source.html#l00124">124</a> of file <a class="el" href="../../df/dc9/TakesPanel_8h_source.html">TakesPanel.h</a>.</p>
 
 <p class="reference">Referenced by <a class="el" href="../../d2/db3/VersionsPanelWiring_8h_source.html#l00063">Aestra::wireVersionBounces()</a>.</p>
-<div id="dynsection-49" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-49-summary" class="dynsummary" style="display:block;">
+<div id="dynsection-59" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-59-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-49-content" class="dyncontent" style="display:none;">
+<div id="dynsection-59-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d5/d2c/classAestra_1_1Audio_1_1TakesPanel_afe0a90f31dd93cf642b74ca56ab67f01_icgraph.svg" width="448" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
@@ -1969,7 +2226,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Branch: duplicate a take and continue working on the branch. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../df/dc9/TakesPanel_8h_source.html#l00091">91</a> of file <a class="el" href="../../df/dc9/TakesPanel_8h_source.html">TakesPanel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/dc9/TakesPanel_8h_source.html#l00093">93</a> of file <a class="el" href="../../df/dc9/TakesPanel_8h_source.html">TakesPanel.h</a>.</p>
 
 </div>
 </div>
@@ -1998,13 +2255,13 @@ Additional Inherited Members</h2></td></tr>
 
 <p>The chosen rows were confirmed: bring them into the open version (one undo step). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../df/dc9/TakesPanel_8h_source.html#l00129">129</a> of file <a class="el" href="../../df/dc9/TakesPanel_8h_source.html">TakesPanel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/dc9/TakesPanel_8h_source.html#l00150">150</a> of file <a class="el" href="../../df/dc9/TakesPanel_8h_source.html">TakesPanel.h</a>.</p>
 
 <p class="reference">Referenced by <a class="el" href="../../d2/db3/VersionsPanelWiring_8h_source.html#l00081">Aestra::wireBringOver()</a>.</p>
-<div id="dynsection-50" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-50-summary" class="dynsummary" style="display:block;">
+<div id="dynsection-60" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-60-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-50-content" class="dyncontent" style="display:none;">
+<div id="dynsection-60-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d5/d2c/classAestra_1_1Audio_1_1TakesPanel_a3ba38c3e9c125617b510bfc32f53e5ed_icgraph.svg" width="411" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
@@ -2035,7 +2292,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Capture the current project state as a new take. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../df/dc9/TakesPanel_8h_source.html#l00077">77</a> of file <a class="el" href="../../df/dc9/TakesPanel_8h_source.html">TakesPanel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/dc9/TakesPanel_8h_source.html#l00079">79</a> of file <a class="el" href="../../df/dc9/TakesPanel_8h_source.html">TakesPanel.h</a>.</p>
 
 </div>
 </div>
@@ -2064,7 +2321,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Delete a non-active take. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../df/dc9/TakesPanel_8h_source.html#l00089">89</a> of file <a class="el" href="../../df/dc9/TakesPanel_8h_source.html">TakesPanel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/dc9/TakesPanel_8h_source.html#l00091">91</a> of file <a class="el" href="../../df/dc9/TakesPanel_8h_source.html">TakesPanel.h</a>.</p>
 
 </div>
 </div>
@@ -2093,7 +2350,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Duplicate a take without activating it. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../df/dc9/TakesPanel_8h_source.html#l00087">87</a> of file <a class="el" href="../../df/dc9/TakesPanel_8h_source.html">TakesPanel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/dc9/TakesPanel_8h_source.html#l00089">89</a> of file <a class="el" href="../../df/dc9/TakesPanel_8h_source.html">TakesPanel.h</a>.</p>
 
 </div>
 </div>
@@ -2122,7 +2379,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Open (restore) a take after safely saving the current one. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../df/dc9/TakesPanel_8h_source.html#l00081">81</a> of file <a class="el" href="../../df/dc9/TakesPanel_8h_source.html">TakesPanel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/dc9/TakesPanel_8h_source.html#l00083">83</a> of file <a class="el" href="../../df/dc9/TakesPanel_8h_source.html">TakesPanel.h</a>.</p>
 
 </div>
 </div>
@@ -2151,7 +2408,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Called after every refresh of the rows, so things that mirror the versions (the title-bar chip) stay current. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../df/dc9/TakesPanel_8h_source.html#l00140">140</a> of file <a class="el" href="../../df/dc9/TakesPanel_8h_source.html">TakesPanel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/dc9/TakesPanel_8h_source.html#l00161">161</a> of file <a class="el" href="../../df/dc9/TakesPanel_8h_source.html">TakesPanel.h</a>.</p>
 
 </div>
 </div>
@@ -2180,7 +2437,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Rename a take. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../df/dc9/TakesPanel_8h_source.html#l00083">83</a> of file <a class="el" href="../../df/dc9/TakesPanel_8h_source.html">TakesPanel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/dc9/TakesPanel_8h_source.html#l00085">85</a> of file <a class="el" href="../../df/dc9/TakesPanel_8h_source.html">TakesPanel.h</a>.</p>
 
 </div>
 </div>
@@ -2209,7 +2466,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Restore a recovery snapshot after safely saving the current take. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../df/dc9/TakesPanel_8h_source.html#l00146">146</a> of file <a class="el" href="../../df/dc9/TakesPanel_8h_source.html">TakesPanel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/dc9/TakesPanel_8h_source.html#l00167">167</a> of file <a class="el" href="../../df/dc9/TakesPanel_8h_source.html">TakesPanel.h</a>.</p>
 
 </div>
 </div>
@@ -2238,7 +2495,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Save the current state into the active take's snapshot. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../df/dc9/TakesPanel_8h_source.html#l00079">79</a> of file <a class="el" href="../../df/dc9/TakesPanel_8h_source.html">TakesPanel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/dc9/TakesPanel_8h_source.html#l00081">81</a> of file <a class="el" href="../../df/dc9/TakesPanel_8h_source.html">TakesPanel.h</a>.</p>
 
 </div>
 </div>
@@ -2267,7 +2524,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Save the current state to a new branch (a branch of its own, starting at the open version). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../df/dc9/TakesPanel_8h_source.html#l00093">93</a> of file <a class="el" href="../../df/dc9/TakesPanel_8h_source.html">TakesPanel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/dc9/TakesPanel_8h_source.html#l00095">95</a> of file <a class="el" href="../../df/dc9/TakesPanel_8h_source.html">TakesPanel.h</a>.</p>
 
 </div>
 </div>
@@ -2296,13 +2553,13 @@ Additional Inherited Members</h2></td></tr>
 
 <p>A step in the dock was clicked: go back (or forward) to it. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../df/dc9/TakesPanel_8h_source.html#l00106">106</a> of file <a class="el" href="../../df/dc9/TakesPanel_8h_source.html">TakesPanel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/dc9/TakesPanel_8h_source.html#l00108">108</a> of file <a class="el" href="../../df/dc9/TakesPanel_8h_source.html">TakesPanel.h</a>.</p>
 
 <p class="reference">Referenced by <a class="el" href="../../d2/db3/VersionsPanelWiring_8h_source.html#l00047">Aestra::wireVersionsDock()</a>.</p>
-<div id="dynsection-51" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-51-summary" class="dynsummary" style="display:block;">
+<div id="dynsection-61" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-61-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-51-content" class="dyncontent" style="display:none;">
+<div id="dynsection-61-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d5/d2c/classAestra_1_1Audio_1_1TakesPanel_a771b900e5a9f9db7246a267ed893495c_icgraph.svg" width="434" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
@@ -2333,13 +2590,13 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Play the bounce, or stop it when it is the one playing; returns whether it is playing afterwards. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../df/dc9/TakesPanel_8h_source.html#l00116">116</a> of file <a class="el" href="../../df/dc9/TakesPanel_8h_source.html">TakesPanel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/dc9/TakesPanel_8h_source.html#l00122">122</a> of file <a class="el" href="../../df/dc9/TakesPanel_8h_source.html">TakesPanel.h</a>.</p>
 
 <p class="reference">Referenced by <a class="el" href="../../d2/db3/VersionsPanelWiring_8h_source.html#l00063">Aestra::wireVersionBounces()</a>.</p>
-<div id="dynsection-52" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-52-summary" class="dynsummary" style="display:block;">
+<div id="dynsection-62" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-62-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-52-content" class="dyncontent" style="display:none;">
+<div id="dynsection-62-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d5/d2c/classAestra_1_1Audio_1_1TakesPanel_a44fcdf974163432bc7bb1f4dc29b43c8_icgraph.svg" width="448" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
@@ -2370,14 +2627,52 @@ Additional Inherited Members</h2></td></tr>
 
 <p>The project's name, shown beside the branch chip. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../df/dc9/TakesPanel_8h_source.html#l00143">143</a> of file <a class="el" href="../../df/dc9/TakesPanel_8h_source.html">TakesPanel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/dc9/TakesPanel_8h_source.html#l00164">164</a> of file <a class="el" href="../../df/dc9/TakesPanel_8h_source.html">TakesPanel.h</a>.</p>
 
 <p class="reference">Referenced by <a class="el" href="../../d2/db3/VersionsPanelWiring_8h_source.html#l00047">Aestra::wireVersionsDock()</a>.</p>
-<div id="dynsection-53" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-53-summary" class="dynsummary" style="display:block;">
+<div id="dynsection-63" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-63-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-53-content" class="dyncontent" style="display:none;">
+<div id="dynsection-63-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d5/d2c/classAestra_1_1Audio_1_1TakesPanel_abfad4385bd340c87aa953bd66edf38af_icgraph.svg" width="434" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
+
+</div>
+</div>
+<a id="a7bd3e20885e3d054eff4412f0930b587" name="a7bd3e20885e3d054eff4412f0930b587"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a7bd3e20885e3d054eff4412f0930b587">&#9670;&#160;</a></span>setSelectionModel()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">void Aestra::Audio::TakesPanel::setSelectionModel </td>
+          <td>(</td>
+          <td class="paramtype"><a class="el" href="../../d2/d3c/classAestra_1_1SelectionModel.html">SelectionModel</a> *</td>          <td class="paramname"><span class="paramname"><em>model</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Join the one selection (<a class="el" href="../../d1/d74/structAestra_1_1Selection.html">Selection</a> System Spec slice 3): a version or snapshot picked here is the active selection, and selecting in any other surface clears this panel's. </p>
+<p>Null leaves the panel standalone. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l01187">1187</a> of file <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html">TakesPanel.cpp</a>.</p>
+
+<p class="reference">References <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l01187">setSelectionModel()</a>.</p>
+
+<p class="reference">Referenced by <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l01187">setSelectionModel()</a>.</p>
+<div id="dynsection-64" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-64-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-64-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d5/d2c/classAestra_1_1Audio_1_1TakesPanel_a7bd3e20885e3d054eff4412f0930b587_cgraph.svg" width="199" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
+<div id="dynsection-65" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-65-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-65-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d5/d2c/classAestra_1_1Audio_1_1TakesPanel_a7bd3e20885e3d054eff4412f0930b587_icgraph.svg" width="199" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
 </div>
@@ -2407,7 +2702,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Bind the recovery-snapshot source (automatic save history). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../df/dc9/TakesPanel_8h_source.html#l00074">74</a> of file <a class="el" href="../../df/dc9/TakesPanel_8h_source.html">TakesPanel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/dc9/TakesPanel_8h_source.html#l00076">76</a> of file <a class="el" href="../../df/dc9/TakesPanel_8h_source.html">TakesPanel.h</a>.</p>
 
 </div>
 </div>
@@ -2436,13 +2731,13 @@ Additional Inherited Members</h2></td></tr>
 
 <p>The open version's live steps (the command history), for the dock. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../df/dc9/TakesPanel_8h_source.html#l00104">104</a> of file <a class="el" href="../../df/dc9/TakesPanel_8h_source.html">TakesPanel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/dc9/TakesPanel_8h_source.html#l00106">106</a> of file <a class="el" href="../../df/dc9/TakesPanel_8h_source.html">TakesPanel.h</a>.</p>
 
 <p class="reference">Referenced by <a class="el" href="../../d2/db3/VersionsPanelWiring_8h_source.html#l00047">Aestra::wireVersionsDock()</a>.</p>
-<div id="dynsection-54" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-54-summary" class="dynsummary" style="display:block;">
+<div id="dynsection-66" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-66-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-54-content" class="dyncontent" style="display:none;">
+<div id="dynsection-66-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d5/d2c/classAestra_1_1Audio_1_1TakesPanel_ac10dcf70fe7c862d6096a5e9621ae7cc_icgraph.svg" width="434" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
@@ -2473,7 +2768,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Bind the manifest source (typically <a class="el" href="../../df/db6/classTakeManager.html#a80febfa550c9e4c5f35cdb15bd6ea6cc" title="Loads the manifest from disk.">TakeManager::loadManifest</a>). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../df/dc9/TakesPanel_8h_source.html#l00072">72</a> of file <a class="el" href="../../df/dc9/TakesPanel_8h_source.html">TakesPanel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/dc9/TakesPanel_8h_source.html#l00074">74</a> of file <a class="el" href="../../df/dc9/TakesPanel_8h_source.html">TakesPanel.h</a>.</p>
 
 </div>
 </div>
@@ -2502,7 +2797,108 @@ Additional Inherited Members</h2></td></tr>
 
 <p>How many steps have been made since the open version was saved (the timeline's dashed tail). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../df/dc9/TakesPanel_8h_source.html#l00108">108</a> of file <a class="el" href="../../df/dc9/TakesPanel_8h_source.html">TakesPanel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/dc9/TakesPanel_8h_source.html#l00114">114</a> of file <a class="el" href="../../df/dc9/TakesPanel_8h_source.html">TakesPanel.h</a>.</p>
+
+</div>
+</div>
+<a id="a6a30dfa32a25a938297a230738af5051" name="a6a30dfa32a25a938297a230738af5051"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a6a30dfa32a25a938297a230738af5051">&#9670;&#160;</a></span>showsUnsavedTimeline()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool Aestra::Audio::TakesPanel::showsUnsavedTimeline </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>A project never saved has no versions but still has a history: it shows as the unsaved timeline (lane + steps). </p>
+
+<p class="definition">Definition at line <a class="el" href="../../df/dc9/TakesPanel_8h_source.html#l00110">110</a> of file <a class="el" href="../../df/dc9/TakesPanel_8h_source.html">TakesPanel.h</a>.</p>
+
+</div>
+</div>
+<a id="ac6b026afe49f32e7549668e461f9baf0" name="ac6b026afe49f32e7549668e461f9baf0"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ac6b026afe49f32e7549668e461f9baf0">&#9670;&#160;</a></span>snapshotSelectionKey()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">uint64_t Aestra::Audio::TakesPanel::snapshotSelectionKey </td>
+          <td>(</td>
+          <td class="paramtype">const std::string &amp;</td>          <td class="paramname"><span class="paramname"><em>path</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l01185">1185</a> of file <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html">TakesPanel.cpp</a>.</p>
+
+</div>
+</div>
+<a id="ad8e7fe8cf52bfa0cb7edacd6475beb7d" name="ad8e7fe8cf52bfa0cb7edacd6475beb7d"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ad8e7fe8cf52bfa0cb7edacd6475beb7d">&#9670;&#160;</a></span>takeSelectionKey()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">uint64_t Aestra::Audio::TakesPanel::takeSelectionKey </td>
+          <td>(</td>
+          <td class="paramtype">const std::string &amp;</td>          <td class="paramname"><span class="paramname"><em>takeId</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>The model id of a version row (by take id) and of a snapshot row (by path). </p>
+
+<p class="definition">Definition at line <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l01184">1184</a> of file <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html">TakesPanel.cpp</a>.</p>
+
+<p class="reference">References <a class="el" href="../../d7/db6/SelectionId_8h_source.html#l00025">Aestra::selectionIdFromString()</a>, and <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l01184">takeSelectionKey()</a>.</p>
+
+<p class="reference">Referenced by <a class="el" href="../../da/dc7/TakesPanel_8cpp_source.html#l01184">takeSelectionKey()</a>.</p>
+<div id="dynsection-67" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-67-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-67-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d5/d2c/classAestra_1_1Audio_1_1TakesPanel_ad8e7fe8cf52bfa0cb7edacd6475beb7d_cgraph.svg" width="460" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
+<div id="dynsection-68" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-68-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-68-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d5/d2c/classAestra_1_1Audio_1_1TakesPanel_ad8e7fe8cf52bfa0cb7edacd6475beb7d_icgraph.svg" width="199" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
 
 </div>
 </div>

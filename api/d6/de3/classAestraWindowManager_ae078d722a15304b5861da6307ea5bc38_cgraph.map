@@ -1,5 +1,16 @@
 <map id="AestraWindowManager::initialize" name="AestraWindowManager::initialize">
-<area shape="rect" id="Node000001" title="Initialize the window, renderer, and root component." alt="" coords="5,5,178,50"/>
+<area shape="rect" id="Node000001" title="Initialize the window, renderer, and root component." alt="" coords="5,165,178,210"/>
 <area shape="rect" id="Node000002" href="$d6/de3/classAestraWindowManager.html#ab6d44af5445d7b2b3aae3db91222a313" title="Hide the active dropdown menu if present." alt="" coords="226,5,398,50"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="178,25,213,27,208,28,178,30"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="110,163,159,113,190,85,224,60,236,56,232,59,227,65,194,89,163,116,114,167"/>
+<area shape="rect" id="Node000003" href="$d6/de3/classAestraWindowManager.html#aea835f08b6193762f0d5e2bf2d5eb629" title="Any dialog, sheet or loading cover is up." alt="" coords="226,75,398,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="146,163,243,124,240,128,149,167"/>
+<area shape="rect" id="Node000004" href="$d6/de3/classAestraWindowManager.html#a820c8a68660c4a8993369542b4cb789e" title="The sheet taking input now (the newest visible one), or nullptr." alt="" coords="446,105,618,150"/>
+<area shape="poly" id="edge7_Node000001_Node000004" title=" " alt="" coords="178,173,432,139,429,144,179,179"/>
+<area shape="rect" id="Node000005" href="$d9/d6d/classAestra_1_1ModalSheet.html#a61ef1cfe84ef4b82df91a10a2afe1f90" title="A printable character, routed explicitly while root input is blocked (search fields)." alt="" coords="238,195,386,239"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="178,197,225,204,220,206,179,202"/>
+<area shape="rect" id="Node000006" href="$d7/d14/namespaceAestra_1_1CharacterRoute.html#a3432506ccd355631bb2d8402dbb3f947" title=" " alt="" coords="226,264,398,309"/>
+<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="139,208,227,249,242,257,237,258,225,254,138,213"/>
+<area shape="rect" id="Node000007" href="$d6/de3/classAestraWindowManager.html#a0994a0e8cba553157e5a468143592286" title="Recovery, missing audio, confirm or About is up: they block the root and have no field to type in." alt="" coords="226,333,398,378"/>
+<area shape="poly" id="edge6_Node000001_Node000007" title=" " alt="" coords="111,208,161,263,193,292,227,319,236,326,231,325,224,323,189,297,157,267,110,213"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="398,106,433,113,428,114,399,112"/>
 </map>

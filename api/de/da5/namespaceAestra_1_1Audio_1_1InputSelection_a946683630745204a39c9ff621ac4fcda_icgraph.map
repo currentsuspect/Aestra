@@ -1,0 +1,5 @@
+<map id="Aestra::Audio::InputSelection::stereoPair" name="Aestra::Audio::InputSelection::stereoPair">
+<area shape="rect" id="Node000001" title="The pair whose left side is hardware input left (0&#45;based); its right side is the next input." alt="" coords="233,5,442,50"/>
+<area shape="rect" id="Node000002" href="$d3/d51/classAestra_1_1MixerViewModel.html#a9badcd962584b149e8f6b0f1264f0ca6" title="Refresh available inputs from device manager." alt="" coords="5,5,185,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="214,28,185,30,185,25,220,27"/>
+</map>

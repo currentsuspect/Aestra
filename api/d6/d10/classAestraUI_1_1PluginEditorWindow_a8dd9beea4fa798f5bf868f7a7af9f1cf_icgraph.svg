@@ -51,7 +51,7 @@
 <!-- Node3 -->
 <g id="Node000003" class="node">
 <title>Node3</title>
-<g id="a_Node000003"><a xlink:href="../../d6/d10/classAestraUI_1_1PluginEditorWindow.html#a4885dadf0e32a37fce5112302587ec3b" target="_top" xlink:title="Open editor for a plugin instance.">
+<g id="a_Node000003"><a xlink:href="../../d6/d10/classAestraUI_1_1PluginEditorWindow.html#a2caa247cbbd0ade7cee535ccb7b6c60c" target="_top" xlink:title="Open editor for a plugin instance.">
 <polygon fill="white" stroke="#666666" points="161.5,-85.5 0,-85.5 0,-52 161.5,-52 161.5,-85.5"/>
 <text xml:space="preserve" text-anchor="start" x="8" y="-72" font-family="Helvetica,sans-Serif" font-size="10.00">AestraUI::PluginEditorWindow</text>
 <text xml:space="preserve" text-anchor="middle" x="80.75" y="-59.25" font-family="Helvetica,sans-Serif" font-size="10.00">::open</text>

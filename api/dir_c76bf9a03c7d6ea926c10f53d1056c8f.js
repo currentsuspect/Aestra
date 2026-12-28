@@ -37,5 +37,6 @@ var dir_c76bf9a03c7d6ea926c10f53d1056c8f =
     [ "SessionLog.cpp", "dc/d63/SessionLog_8cpp_source.html", null ],
     [ "SplitClipCommand.cpp", "d6/d62/SplitClipCommand_8cpp_source.html", null ],
     [ "ThawTrackCommand.cpp", "db/dfe/ThawTrackCommand_8cpp_source.html", null ],
+    [ "TimeRangeCommand.cpp", "d5/da4/TimeRangeCommand_8cpp_source.html", null ],
     [ "UpdateNoteCommand.cpp", "d3/d9f/UpdateNoteCommand_8cpp_source.html", null ]
 ];

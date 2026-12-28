@@ -1,0 +1,9 @@
+<map id="Aestra::ArsenalResponsive::Right" name="Aestra::ArsenalResponsive::Right">
+<area shape="rect" id="Node000001" title="The right end of the scene strip for a given strip width." alt="" coords="8,151,203,195"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="5,5,56,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="33,46,42,86,58,125,79,150,73,151,54,128,37,88,32,51"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="80,5,130,33"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="107,47,108,151,103,150,103,50"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="154,5,246,33"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="197,46,186,88,166,128,141,153,138,148,162,125,182,86,193,50"/>
+</map>

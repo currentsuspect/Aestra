@@ -1,4 +1,7 @@
 <map id="Aestra::Audio::CreateTrackWithLaneCommand::execute" name="Aestra::Audio::CreateTrackWithLaneCommand::execute">
 <area shape="rect" id="Node000001" title="Execute the command (first time)." alt="" coords="5,29,214,74"/>
-<area shape="poly" id="edge1_Node000001_Node000001" title=" " alt="" coords="70,28,68,19,75,10,89,5,110,3,132,5,147,14,142,14,131,10,109,8,90,10,78,15,73,21,75,30"/>
+<area shape="poly" id="edge1_Node000001_Node000001" title=" " alt="" coords="62,28,61,19,69,10,85,5,110,3,136,5,154,14,149,14,135,10,109,8,86,10,72,15,66,21,67,30"/>
+<area shape="rect" id="Node000002" href="$de/d10/classAestra_1_1Audio_1_1CreateTrackWithLaneCommand.html#a0bd4258a78fb2ff776597812482bd80b" title="Redo the command (must be explicitly implemented) Implementers should consider: is redo() exactly exe..." alt="" coords="262,29,455,74"/>
+<area shape="poly" id="edge2_Node000001_Node000002" title=" " alt="" coords="214,49,248,51,243,52,214,54"/>
+<area shape="poly" id="edge3_Node000002_Node000002" title=" " alt="" coords="311,27,310,19,318,10,334,5,358,3,385,5,403,14,397,14,384,10,358,8,335,10,321,15,315,21,316,30"/>
 </map>

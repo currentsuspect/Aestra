@@ -1,5 +1,7 @@
 <map id="Aestra::Audio::PlaylistModel::createLaneWithId" name="Aestra::Audio::PlaylistModel::createLaneWithId">
-<area shape="rect" id="Node000001" title="Create a lane restoring a serialized identity (#446)." alt="" coords="258,5,462,50"/>
+<area shape="rect" id="Node000001" title="Create a lane restoring a serialized identity (#446)." alt="" coords="258,40,462,85"/>
 <area shape="rect" id="Node000002" href="$db/db8/classAestra_1_1Audio_1_1PlaylistModel.html#a13fea5fc5ad7ffd58d3abdc5da43eb4d" title="Create a new playlist lane." alt="" coords="5,5,210,50"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="240,28,210,30,210,25,245,27"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="240,47,210,44,210,39,245,46"/>
+<area shape="rect" id="Node000003" href="$db/db8/classAestra_1_1Audio_1_1PlaylistModel.html#a428f7bf7bbef799d89f6457ec55c142c" title="Put a removed lane back whole: its id, its clips (each found by id again), its curves,..." alt="" coords="5,75,210,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="240,79,211,86,210,80,245,78"/>
 </map>

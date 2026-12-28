@@ -1,0 +1,5 @@
+<map id="Aestra::Audio::PluginPictureFeed::read" name="Aestra::Audio::PluginPictureFeed::read">
+<area shape="rect" id="Node000001" title="Copies the count frames ending just before end. False when they are not (or no longer) held." alt="" coords="5,5,207,50"/>
+<area shape="rect" id="Node000002" href="$de/dcc/classAestra_1_1Audio_1_1PluginPictureFeed.html#a703c78c111d425d005fbb56b79147c43" title="Frames captured since the plugin was made. The newest frame is position() &#45; 1." alt="" coords="255,5,456,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="207,25,242,27,237,28,207,30"/>
+</map>

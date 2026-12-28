@@ -11,7 +11,7 @@
 <area shape="poly" id="edge6_Node000002_Node000007" title=" " alt="" coords="437,174,538,196,533,196,437,179"/>
 <area shape="rect" id="Node000004" href="$d2/d29/classAestra_1_1Audio_1_1PluginManager.html#a2b16ad3e0f43d5b9a12690af12156878" title="Get the singleton instance." alt="" coords="775,144,989,189"/>
 <area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="719,123,778,140,773,140,719,128"/>
-<area shape="rect" id="Node000005" href="$d5/d75/classAestra_1_1Audio_1_1PluginScanner.html#affcef3fc60ee455dd741b4a672df5155" title="Get all scanned plugins." alt="" coords="778,75,986,119"/>
+<area shape="rect" id="Node000005" href="$d5/d75/classAestra_1_1Audio_1_1PluginScanner.html#a9f77b636f5e64c485027bb70e4b74963" title="Get all scanned plugins." alt="" coords="778,75,986,119"/>
 <area shape="poly" id="edge4_Node000003_Node000005" title=" " alt="" coords="723,98,765,99,759,100,724,103"/>
 <area shape="rect" id="Node000006" href="$d2/d29/classAestra_1_1Audio_1_1PluginManager.html#aab327c998caf714e1f3010e9af72f8b2" title="Get the plugin scanner." alt="" coords="775,5,989,50"/>
 <area shape="poly" id="edge5_Node000003_Node000006" title=" " alt="" coords="706,77,786,56,791,54,707,82"/>

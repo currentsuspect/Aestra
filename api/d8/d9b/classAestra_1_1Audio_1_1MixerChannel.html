@@ -98,6 +98,11 @@ $(function(){initNavTree('d8/d9b/classAestra_1_1Audio_1_1MixerChannel.html','../
 
 <p><code>#include &lt;<a class="el" href="../../d9/d8f/MixerChannel_8h_source.html">MixerChannel.h</a>&gt;</code></p>
 <table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-nested-classes" class="groupheader"><a id="nested-classes" name="nested-classes"></a>
+Classes</h2></td></tr>
+<tr class="memitem:RoutingPosition" id="r_RoutingPosition"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../d5/d1a/structAestra_1_1Audio_1_1MixerChannel_1_1RoutingPosition.html">RoutingPosition</a></td></tr>
+<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">Where the user put this channel's box in the routing graph (graph units).  <a href="../../d5/d1a/structAestra_1_1Audio_1_1MixerChannel_1_1RoutingPosition.html#details">More...</a><br /></td></tr>
+</table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pub-types" class="groupheader"><a id="pub-types" name="pub-types"></a>
 Public Types</h2></td></tr>
 <tr class="memitem:a995507996787315914d1f2da71bb6145" id="r_a995507996787315914d1f2da71bb6145"><td class="memItemLeft" align="right" valign="top">using&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a995507996787315914d1f2da71bb6145">CommandSink</a> = std::function&lt;bool(const <a class="el" href="../../d7/d99/structAestra_1_1Audio_1_1AudioQueueCommand.html">AudioQueueCommand</a>&amp;)&gt;</td></tr>
@@ -166,12 +171,14 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:a9990f0c5cd6d6816344b4e2833eea9b7" id="r_a9990f0c5cd6d6816344b4e2833eea9b7"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a9990f0c5cd6d6816344b4e2833eea9b7">isMonitoringEnabled</a> () const</td></tr>
 <tr class="memdesc:a9990f0c5cd6d6816344b4e2833eea9b7"><td class="mdescLeft">&#160;</td><td class="mdescRight">Check whether input monitoring is enabled.  <br /></td></tr>
 <tr class="memitem:ac36deaf2cc0254c148bb8d34697f8b04" id="r_ac36deaf2cc0254c148bb8d34697f8b04"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ac36deaf2cc0254c148bb8d34697f8b04">setInputChannelIndex</a> (int index)</td></tr>
-<tr class="memdesc:ac36deaf2cc0254c148bb8d34697f8b04"><td class="mdescLeft">&#160;</td><td class="mdescRight">Select the monitored input channel index (-2 = Auto, -1 = None, &gt;=0 = explicit input).  <br /></td></tr>
+<tr class="memdesc:ac36deaf2cc0254c148bb8d34697f8b04"><td class="mdescLeft">&#160;</td><td class="mdescRight">Choose what the track listens to: one input, a stereo pair, Auto or None (see <a class="el" href="../../de/da5/namespaceAestra_1_1Audio_1_1InputSelection.html" title="What a mixer track listens to, kept in one saved number (MixerChannel::getInputChannelIndex): 0,...">InputSelection</a>).  <br /></td></tr>
 <tr class="memitem:a32f725977ab1248909d0d976f87d5c93" id="r_a32f725977ab1248909d0d976f87d5c93"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a32f725977ab1248909d0d976f87d5c93">getInputChannelIndex</a> () const</td></tr>
-<tr class="memdesc:a32f725977ab1248909d0d976f87d5c93"><td class="mdescLeft">&#160;</td><td class="mdescRight">Get the monitored input channel index (-2 = Auto, -1 = None, &gt;=0 = explicit input).  <br /></td></tr>
+<tr class="memdesc:a32f725977ab1248909d0d976f87d5c93"><td class="mdescLeft">&#160;</td><td class="mdescRight">What the track listens to (see <a class="el" href="../../de/da5/namespaceAestra_1_1Audio_1_1InputSelection.html" title="What a mixer track listens to, kept in one saved number (MixerChannel::getInputChannelIndex): 0,...">InputSelection</a>).  <br /></td></tr>
 <tr class="memitem:a6781147073033e025eda672de66d88fd" id="r_a6781147073033e025eda672de66d88fd"><td class="memItemLeft" align="right" valign="top"><a class="el" href="../../d3/d1c/structAestra_1_1Audio_1_1FrozenTrackState.html">FrozenTrackState</a> &amp;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a6781147073033e025eda672de66d88fd">frozenTrack</a> ()</td></tr>
 <tr class="memdesc:a6781147073033e025eda672de66d88fd"><td class="mdescLeft">&#160;</td><td class="mdescRight">What freeze did to this track, saved with the project so thaw works after a reopen (V83-E11).  <br /></td></tr>
 <tr class="memitem:a97c233ee3ce0d3ee7230cf5b1d3f6098" id="r_a97c233ee3ce0d3ee7230cf5b1d3f6098"><td class="memItemLeft" align="right" valign="top">const <a class="el" href="../../d3/d1c/structAestra_1_1Audio_1_1FrozenTrackState.html">FrozenTrackState</a> &amp;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a97c233ee3ce0d3ee7230cf5b1d3f6098">frozenTrack</a> () const</td></tr>
+<tr class="memitem:aca41be22c3596fc75346b906c942f872" id="r_aca41be22c3596fc75346b906c942f872"><td class="memItemLeft" align="right" valign="top">const std::optional&lt; <a class="el" href="../../d5/d1a/structAestra_1_1Audio_1_1MixerChannel_1_1RoutingPosition.html">RoutingPosition</a> &gt; &amp;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aca41be22c3596fc75346b906c942f872">routingPosition</a> () const</td></tr>
+<tr class="memitem:ad274b0042803cac412e15a5294479ed5" id="r_ad274b0042803cac412e15a5294479ed5"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ad274b0042803cac412e15a5294479ed5">setRoutingPosition</a> (std::optional&lt; <a class="el" href="../../d5/d1a/structAestra_1_1Audio_1_1MixerChannel_1_1RoutingPosition.html">RoutingPosition</a> &gt; position)</td></tr>
 <tr class="memitem:a924066822fc7cf5396e8b40e3196218d" id="r_a924066822fc7cf5396e8b40e3196218d"><td class="memItemLeft" align="right" valign="top">float&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a924066822fc7cf5396e8b40e3196218d">getLastCorrelation</a> () const</td></tr>
 <tr class="memdesc:a924066822fc7cf5396e8b40e3196218d"><td class="mdescLeft">&#160;</td><td class="mdescRight">Get the last stereo correlation value reported by the bus.  <br /></td></tr>
 <tr class="memitem:a09edc74639b18465410fac12288b3988" id="r_a09edc74639b18465410fac12288b3988"><td class="memItemLeft" align="right" valign="top"><a class="el" href="../../dd/dcd/classAestra_1_1Audio_1_1MixerBus.html">MixerBus</a> *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a09edc74639b18465410fac12288b3988">getMixerBus</a> ()</td></tr>
@@ -222,7 +229,7 @@ Public Member Functions</h2></td></tr>
 <li>DSP Effects &amp; Quality Settings </li>
 </ul>
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html#l00112">112</a> of file <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html">MixerChannel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html#l00114">114</a> of file <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html">MixerChannel.h</a>.</p>
 </div><a name="doc-typedef-members" id="doc-typedef-members"></a><h2 id="header-doc-typedef-members" class="groupheader">Member Typedef Documentation</h2>
 <a id="a995507996787315914d1f2da71bb6145" name="a995507996787315914d1f2da71bb6145"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a995507996787315914d1f2da71bb6145">&#9670;&#160;</a></span>CommandSink</h2>
@@ -239,7 +246,7 @@ Public Member Functions</h2></td></tr>
 <p>Set the audio-thread command sink used for RT-safe updates. </p>
 <p>Returns true when accepted. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html#l00214">214</a> of file <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html">MixerChannel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html#l00224">224</a> of file <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html">MixerChannel.h</a>.</p>
 
 </div>
 </div>
@@ -338,7 +345,7 @@ Public Member Functions</h2></td></tr>
 
 <p>Positional lookup for a stable sendId; -1 when absent. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d8/d00/MixerChannel_8cpp_source.html#l00241">241</a> of file <a class="el" href="../../d8/d00/MixerChannel_8cpp_source.html">MixerChannel.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d8/d00/MixerChannel_8cpp_source.html#l00235">235</a> of file <a class="el" href="../../d8/d00/MixerChannel_8cpp_source.html">MixerChannel.cpp</a>.</p>
 
 <p class="reference">Referenced by <a class="el" href="../../dc/d64/RoutingCommands_8h_source.html#l00174">Aestra::Audio::EditSendCommand::execute()</a>, and <a class="el" href="../../dc/d64/RoutingCommands_8h_source.html#l00125">Aestra::Audio::RemoveSendCommand::execute()</a>.</p>
 <div id="dynsection-1" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
@@ -376,7 +383,7 @@ Public Member Functions</h2></td></tr>
 <p>What freeze did to this track, saved with the project so thaw works after a reopen (V83-E11). </p>
 <p>Control thread only. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html#l00194">194</a> of file <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html">MixerChannel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html#l00196">196</a> of file <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html">MixerChannel.h</a>.</p>
 
 <p class="reference">Referenced by <a class="el" href="../../db/dfe/ThawTrackCommand_8cpp_source.html#l00042">Aestra::Audio::ThawTrackCommand::execute()</a>, and <a class="el" href="../../db/dfe/ThawTrackCommand_8cpp_source.html#l00073">Aestra::Audio::ThawTrackCommand::undo()</a>.</p>
 <div id="dynsection-2" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
@@ -411,7 +418,7 @@ Public Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html#l00195">195</a> of file <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html">MixerChannel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html#l00197">197</a> of file <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html">MixerChannel.h</a>.</p>
 
 </div>
 </div>
@@ -440,14 +447,14 @@ Public Member Functions</h2></td></tr>
 
 <p>Get the dense numeric channel identifier. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html#l00122">122</a> of file <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html">MixerChannel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html#l00124">124</a> of file <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html">MixerChannel.h</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d4/dcc/RoutingModel_8cpp_source.html#l00022">Aestra::Audio::RoutingModel::capture()</a>, <a class="el" href="../../d9/d65/MuseStubs_8cpp_source.html#l00107">Aestra::Audio::DeleteTrackCommand::execute()</a>, <a class="el" href="../../d3/de4/CommandRegistry_8cpp_source.html#l00165">Aestra::Audio::CommandRegistry::initialize()</a>, and <a class="el" href="../../de/dab/CreateTrackWithLaneCommand_8cpp_source.html#l00071">Aestra::Audio::CreateTrackWithLaneCommand::redo()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../d4/dcc/RoutingModel_8cpp_source.html#l00022">Aestra::Audio::RoutingModel::capture()</a>, and <a class="el" href="../../d9/d65/MuseStubs_8cpp_source.html#l00107">Aestra::Audio::DeleteTrackCommand::execute()</a>.</p>
 <div id="dynsection-3" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
 <div id="dynsection-3-summary" class="dynsummary" style="display:block;">
 </div>
 <div id="dynsection-3-content" class="dyncontent" style="display:none;">
-<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d8/d9b/classAestra_1_1Audio_1_1MixerChannel_aa8dcc69c79ea17dbdda639e14771608c_icgraph.svg" width="502" height="288"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d8/d9b/classAestra_1_1Audio_1_1MixerChannel_aa8dcc69c79ea17dbdda639e14771608c_icgraph.svg" width="471" height="126"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
 </div>
@@ -477,7 +484,7 @@ Public Member Functions</h2></td></tr>
 
 <p>Get the UI accent color. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html#l00136">136</a> of file <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html">MixerChannel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html#l00138">138</a> of file <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html">MixerChannel.h</a>.</p>
 
 </div>
 </div>
@@ -506,9 +513,9 @@ Public Member Functions</h2></td></tr>
 
 <p>Access the insert-effect chain. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html#l00239">239</a> of file <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html">MixerChannel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html#l00249">249</a> of file <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html">MixerChannel.h</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d3/de4/CommandRegistry_8cpp_source.html#l00165">Aestra::Audio::CommandRegistry::initialize()</a>, and <a class="el" href="../../dd/de4/AestraContent_8cpp_source.html#l04288">AestraContent::loadEffectToSelectedTrack()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../dd/de4/AestraContent_8cpp_source.html#l04225">AestraContent::loadEffectToSelectedTrack()</a>, and <a class="el" href="../../d5/d3f/PluginUIController_8cpp_source.html#l00344">AestraUI::PluginUIController::openInsertEditor()</a>.</p>
 <div id="dynsection-4" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
 <div id="dynsection-4-summary" class="dynsummary" style="display:block;">
 </div>
@@ -543,7 +550,7 @@ Public Member Functions</h2></td></tr>
 
 <p>Access the insert-effect chain. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html#l00241">241</a> of file <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html">MixerChannel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html#l00251">251</a> of file <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html">MixerChannel.h</a>.</p>
 
 </div>
 </div>
@@ -572,7 +579,7 @@ Public Member Functions</h2></td></tr>
 
 <p>The channel's effect chain snapshot, owned by <a class="el" href="../../d7/d17/classAestra_1_1Audio_1_1EffectChain.html">EffectChain</a>. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html#l00281">281</a> of file <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html">MixerChannel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html#l00291">291</a> of file <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html">MixerChannel.h</a>.</p>
 
 <p class="reference">Referenced by <a class="el" href="../../d7/d53/AudioGraphBuilder_8cpp_source.html#l00124">Aestra::Audio::AudioGraphBuilder::buildFromTrackManager()</a>.</p>
 <div id="dynsection-5" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
@@ -609,7 +616,7 @@ Public Member Functions</h2></td></tr>
 
 <p>Get the UUID-style channel identifier. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html#l00120">120</a> of file <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html">MixerChannel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html#l00122">122</a> of file <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html">MixerChannel.h</a>.</p>
 
 </div>
 </div>
@@ -636,9 +643,9 @@ Public Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p>Get the monitored input channel index (-2 = Auto, -1 = None, &gt;=0 = explicit input). </p>
+<p>What the track listens to (see <a class="el" href="../../de/da5/namespaceAestra_1_1Audio_1_1InputSelection.html" title="What a mixer track listens to, kept in one saved number (MixerChannel::getInputChannelIndex): 0,...">InputSelection</a>). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html#l00191">191</a> of file <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html">MixerChannel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html#l00193">193</a> of file <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html">MixerChannel.h</a>.</p>
 
 </div>
 </div>
@@ -667,7 +674,7 @@ Public Member Functions</h2></td></tr>
 
 <p>Get the last stereo correlation value reported by the bus. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html#l00203">203</a> of file <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html">MixerChannel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html#l00213">213</a> of file <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html">MixerChannel.h</a>.</p>
 
 </div>
 </div>
@@ -696,9 +703,9 @@ Public Member Functions</h2></td></tr>
 
 <p>Get the primary output destination identifier. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html#l00251">251</a> of file <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html">MixerChannel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html#l00261">261</a> of file <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html">MixerChannel.h</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d5/d6d/RoleBus_8h_source.html#l00062">Aestra::Audio::role_bus_detail::alreadyGrouped()</a>, <a class="el" href="../../d4/dfc/TrackManager_8h_source.html#l00581">Aestra::Audio::TrackManager::canRouteTo()</a>, <a class="el" href="../../d4/dcc/RoutingModel_8cpp_source.html#l00022">Aestra::Audio::RoutingModel::capture()</a>, and <a class="el" href="../../dc/d64/RoutingCommands_8h_source.html#l00030">Aestra::Audio::SetMainOutputCommand::execute()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../d5/d6d/RoleBus_8h_source.html#l00062">Aestra::Audio::role_bus_detail::alreadyGrouped()</a>, <a class="el" href="../../d4/dfc/TrackManager_8h_source.html#l00574">Aestra::Audio::TrackManager::canRouteTo()</a>, <a class="el" href="../../d4/dcc/RoutingModel_8cpp_source.html#l00022">Aestra::Audio::RoutingModel::capture()</a>, and <a class="el" href="../../dc/d64/RoutingCommands_8h_source.html#l00030">Aestra::Audio::SetMainOutputCommand::execute()</a>.</p>
 <div id="dynsection-6" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
 <div id="dynsection-6-summary" class="dynsummary" style="display:block;">
 </div>
@@ -733,7 +740,7 @@ Public Member Functions</h2></td></tr>
 
 <p>Access the owned mixer bus. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html#l00209">209</a> of file <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html">MixerChannel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html#l00219">219</a> of file <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html">MixerChannel.h</a>.</p>
 
 </div>
 </div>
@@ -762,7 +769,7 @@ Public Member Functions</h2></td></tr>
 
 <p>Access the owned mixer bus. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html#l00211">211</a> of file <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html">MixerChannel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html#l00221">221</a> of file <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html">MixerChannel.h</a>.</p>
 
 </div>
 </div>
@@ -791,9 +798,9 @@ Public Member Functions</h2></td></tr>
 
 <p>Get the display name shown in the UI. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html#l00132">132</a> of file <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html">MixerChannel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html#l00134">134</a> of file <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html">MixerChannel.h</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d4/dcc/RoutingModel_8cpp_source.html#l00022">Aestra::Audio::RoutingModel::capture()</a>, <a class="el" href="../../d9/d65/MuseStubs_8cpp_source.html#l00107">Aestra::Audio::DeleteTrackCommand::execute()</a>, <a class="el" href="../../d9/d65/MuseStubs_8cpp_source.html#l00202">Aestra::Audio::RenameTrackCommand::execute()</a>, <a class="el" href="../../d1/d40/RenameCommand_8h_source.html#l00059">Aestra::Audio::RenameCommand::forChannel()</a>, <a class="el" href="../../dd/de4/AestraContent_8cpp_source.html#l04288">AestraContent::loadEffectToSelectedTrack()</a>, and <a class="el" href="../../de/d7b/UIMixerPanel_8cpp_source.html#l01148">AestraUI::UIMixerPanel::onDrop()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../d4/dcc/RoutingModel_8cpp_source.html#l00022">Aestra::Audio::RoutingModel::capture()</a>, <a class="el" href="../../d9/d65/MuseStubs_8cpp_source.html#l00107">Aestra::Audio::DeleteTrackCommand::execute()</a>, <a class="el" href="../../d9/d65/MuseStubs_8cpp_source.html#l00202">Aestra::Audio::RenameTrackCommand::execute()</a>, <a class="el" href="../../d1/d40/RenameCommand_8h_source.html#l00059">Aestra::Audio::RenameCommand::forChannel()</a>, <a class="el" href="../../dd/de4/AestraContent_8cpp_source.html#l04225">AestraContent::loadEffectToSelectedTrack()</a>, and <a class="el" href="../../de/d7b/UIMixerPanel_8cpp_source.html#l01160">AestraUI::UIMixerPanel::onDrop()</a>.</p>
 <div id="dynsection-7" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
 <div id="dynsection-7-summary" class="dynsummary" style="display:block;">
 </div>
@@ -828,7 +835,7 @@ Public Member Functions</h2></td></tr>
 
 <p>Get stereo pan. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html#l00149">149</a> of file <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html">MixerChannel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html#l00151">151</a> of file <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html">MixerChannel.h</a>.</p>
 
 </div>
 </div>
@@ -852,12 +859,12 @@ Public Member Functions</h2></td></tr>
 
 <p class="definition">Definition at line <a class="el" href="../../d8/d00/MixerChannel_8cpp_source.html#l00164">164</a> of file <a class="el" href="../../d8/d00/MixerChannel_8cpp_source.html">MixerChannel.cpp</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d4/dfc/TrackManager_8h_source.html#l00581">Aestra::Audio::TrackManager::canRouteTo()</a>, <a class="el" href="../../d4/dcc/RoutingModel_8cpp_source.html#l00022">Aestra::Audio::RoutingModel::capture()</a>, <a class="el" href="../../dc/d64/RoutingCommands_8h_source.html#l00072">Aestra::Audio::AddSendCommand::execute()</a>, <a class="el" href="../../dc/d64/RoutingCommands_8h_source.html#l00174">Aestra::Audio::EditSendCommand::execute()</a>, <a class="el" href="../../dc/d64/RoutingCommands_8h_source.html#l00125">Aestra::Audio::RemoveSendCommand::execute()</a>, and <a class="el" href="../../d3/de4/CommandRegistry_8cpp_source.html#l00165">Aestra::Audio::CommandRegistry::initialize()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../d4/dfc/TrackManager_8h_source.html#l00574">Aestra::Audio::TrackManager::canRouteTo()</a>, <a class="el" href="../../d4/dcc/RoutingModel_8cpp_source.html#l00022">Aestra::Audio::RoutingModel::capture()</a>, <a class="el" href="../../dc/d64/RoutingCommands_8h_source.html#l00072">Aestra::Audio::AddSendCommand::execute()</a>, <a class="el" href="../../dc/d64/RoutingCommands_8h_source.html#l00174">Aestra::Audio::EditSendCommand::execute()</a>, and <a class="el" href="../../dc/d64/RoutingCommands_8h_source.html#l00125">Aestra::Audio::RemoveSendCommand::execute()</a>.</p>
 <div id="dynsection-8" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
 <div id="dynsection-8-summary" class="dynsummary" style="display:block;">
 </div>
 <div id="dynsection-8-content" class="dyncontent" style="display:none;">
-<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d8/d9b/classAestra_1_1Audio_1_1MixerChannel_a8d71d598a1c2a2cfac6df269776ee594_icgraph.svg" width="100%" height="588"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
+<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d8/d9b/classAestra_1_1Audio_1_1MixerChannel_a8d71d598a1c2a2cfac6df269776ee594_icgraph.svg" width="100%" height="550"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
 </div>
 
 </div>
@@ -887,7 +894,7 @@ Public Member Functions</h2></td></tr>
 
 <p>Get the track color palette index (-1 = unset). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html#l00140">140</a> of file <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html">MixerChannel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html#l00142">142</a> of file <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html">MixerChannel.h</a>.</p>
 
 </div>
 </div>
@@ -916,7 +923,7 @@ Public Member Functions</h2></td></tr>
 
 <p>Get the channel trim offset in dB. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html#l00157">157</a> of file <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html">MixerChannel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html#l00159">159</a> of file <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html">MixerChannel.h</a>.</p>
 
 </div>
 </div>
@@ -945,7 +952,7 @@ Public Member Functions</h2></td></tr>
 
 <p>Get the persisted UUID for the channel. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html#l00127">127</a> of file <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html">MixerChannel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html#l00129">129</a> of file <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html">MixerChannel.h</a>.</p>
 
 </div>
 </div>
@@ -974,7 +981,15 @@ Public Member Functions</h2></td></tr>
 
 <p>Get channel output volume. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html#l00145">145</a> of file <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html">MixerChannel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html#l00147">147</a> of file <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html">MixerChannel.h</a>.</p>
+
+<p class="reference">Referenced by <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l00910">Aestra::MixerViewModel::previewFader()</a>.</p>
+<div id="dynsection-9" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-9-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-9-content" class="dyncontent" style="display:none;">
+<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d8/d9b/classAestra_1_1Audio_1_1MixerChannel_af7572ab272dd50f4aac32c6f58a911d6_icgraph.svg" width="100%" height="300"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
+</div>
 
 </div>
 </div>
@@ -1003,7 +1018,7 @@ Public Member Functions</h2></td></tr>
 
 <p>Get stereo width. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html#l00153">153</a> of file <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html">MixerChannel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html#l00155">155</a> of file <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html">MixerChannel.h</a>.</p>
 
 </div>
 </div>
@@ -1029,7 +1044,7 @@ Public Member Functions</h2></td></tr>
 <p>Insert a send route at a position (undo of removeSend). </p>
 <p>Preserves the route's sendId. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d8/d00/MixerChannel_8cpp_source.html#l00191">191</a> of file <a class="el" href="../../d8/d00/MixerChannel_8cpp_source.html">MixerChannel.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d8/d00/MixerChannel_8cpp_source.html#l00189">189</a> of file <a class="el" href="../../d8/d00/MixerChannel_8cpp_source.html">MixerChannel.cpp</a>.</p>
 
 </div>
 </div>
@@ -1058,7 +1073,7 @@ Public Member Functions</h2></td></tr>
 
 <p>Check whether the channel is armed. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html#l00177">177</a> of file <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html">MixerChannel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html#l00179">179</a> of file <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html">MixerChannel.h</a>.</p>
 
 </div>
 </div>
@@ -1087,7 +1102,7 @@ Public Member Functions</h2></td></tr>
 
 <p>Check whether input monitoring is enabled. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html#l00184">184</a> of file <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html">MixerChannel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html#l00186">186</a> of file <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html">MixerChannel.h</a>.</p>
 
 </div>
 </div>
@@ -1116,7 +1131,7 @@ Public Member Functions</h2></td></tr>
 
 <p>Check mute state. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html#l00161">161</a> of file <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html">MixerChannel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html#l00163">163</a> of file <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html">MixerChannel.h</a>.</p>
 
 </div>
 </div>
@@ -1145,7 +1160,7 @@ Public Member Functions</h2></td></tr>
 
 <p>Check solo state. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html#l00165">165</a> of file <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html">MixerChannel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html#l00167">167</a> of file <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html">MixerChannel.h</a>.</p>
 
 </div>
 </div>
@@ -1174,7 +1189,7 @@ Public Member Functions</h2></td></tr>
 
 <p>Check solo-safe state. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html#l00169">169</a> of file <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html">MixerChannel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html#l00171">171</a> of file <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html">MixerChannel.h</a>.</p>
 
 </div>
 </div>
@@ -1201,7 +1216,7 @@ Public Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html#l00224">224</a> of file <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html">MixerChannel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html#l00234">234</a> of file <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html">MixerChannel.h</a>.</p>
 
 </div>
 </div>
@@ -1228,7 +1243,7 @@ Public Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html#l00223">223</a> of file <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html">MixerChannel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html#l00233">233</a> of file <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html">MixerChannel.h</a>.</p>
 
 </div>
 </div>
@@ -1249,13 +1264,13 @@ Public Member Functions</h2></td></tr>
 
 <p>Remove the send with the given stable sendId. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d8/d00/MixerChannel_8cpp_source.html#l00231">231</a> of file <a class="el" href="../../d8/d00/MixerChannel_8cpp_source.html">MixerChannel.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d8/d00/MixerChannel_8cpp_source.html#l00225">225</a> of file <a class="el" href="../../d8/d00/MixerChannel_8cpp_source.html">MixerChannel.cpp</a>.</p>
 
 <p class="reference">Referenced by <a class="el" href="../../dc/d64/RoutingCommands_8h_source.html#l00125">Aestra::Audio::RemoveSendCommand::execute()</a>.</p>
-<div id="dynsection-9" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-9-summary" class="dynsummary" style="display:block;">
+<div id="dynsection-10" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-10-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-9-content" class="dyncontent" style="display:none;">
+<div id="dynsection-10-content" class="dyncontent" style="display:none;">
 <div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d8/d9b/classAestra_1_1Audio_1_1MixerChannel_a8052061d1ca743786d95a5a9de34f96e_icgraph.svg" width="100%" height="300"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
 </div>
 
@@ -1278,7 +1293,7 @@ Public Member Functions</h2></td></tr>
 
 <p>Replace all send routes from an off-audio-thread snapshot. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d8/d00/MixerChannel_8cpp_source.html#l00216">216</a> of file <a class="el" href="../../d8/d00/MixerChannel_8cpp_source.html">MixerChannel.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d8/d00/MixerChannel_8cpp_source.html#l00212">212</a> of file <a class="el" href="../../d8/d00/MixerChannel_8cpp_source.html">MixerChannel.cpp</a>.</p>
 
 </div>
 </div>
@@ -1307,7 +1322,7 @@ Public Member Functions</h2></td></tr>
 
 <p>Reset all plugins in the effect chain (panic/hard reset). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html#l00248">248</a> of file <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html">MixerChannel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html#l00258">258</a> of file <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html">MixerChannel.h</a>.</p>
 
 </div>
 </div>
@@ -1327,6 +1342,33 @@ Public Member Functions</h2></td></tr>
 </div><div class="memdoc">
 
 <p class="definition">Definition at line <a class="el" href="../../d8/d00/MixerChannel_8cpp_source.html#l00117">117</a> of file <a class="el" href="../../d8/d00/MixerChannel_8cpp_source.html">MixerChannel.cpp</a>.</p>
+
+</div>
+</div>
+<a id="aca41be22c3596fc75346b906c942f872" name="aca41be22c3596fc75346b906c942f872"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aca41be22c3596fc75346b906c942f872">&#9670;&#160;</a></span>routingPosition()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">const std::optional&lt; <a class="el" href="../../d5/d1a/structAestra_1_1Audio_1_1MixerChannel_1_1RoutingPosition.html">RoutingPosition</a> &gt; &amp; Aestra::Audio::MixerChannel::routingPosition </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html#l00204">204</a> of file <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html">MixerChannel.h</a>.</p>
 
 </div>
 </div>
@@ -1355,7 +1397,7 @@ Public Member Functions</h2></td></tr>
 
 <p>Arm or disarm the channel. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html#l00172">172</a> of file <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html">MixerChannel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html#l00174">174</a> of file <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html">MixerChannel.h</a>.</p>
 
 </div>
 </div>
@@ -1403,7 +1445,7 @@ Public Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html#l00215">215</a> of file <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html">MixerChannel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html#l00225">225</a> of file <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html">MixerChannel.h</a>.</p>
 
 </div>
 </div>
@@ -1430,7 +1472,7 @@ Public Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html#l00243">243</a> of file <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html">MixerChannel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html#l00253">253</a> of file <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html">MixerChannel.h</a>.</p>
 
 </div>
 </div>
@@ -1457,9 +1499,9 @@ Public Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p>Select the monitored input channel index (-2 = Auto, -1 = None, &gt;=0 = explicit input). </p>
+<p>Choose what the track listens to: one input, a stereo pair, Auto or None (see <a class="el" href="../../de/da5/namespaceAestra_1_1Audio_1_1InputSelection.html" title="What a mixer track listens to, kept in one saved number (MixerChannel::getInputChannelIndex): 0,...">InputSelection</a>). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html#l00186">186</a> of file <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html">MixerChannel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html#l00188">188</a> of file <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html">MixerChannel.h</a>.</p>
 
 </div>
 </div>
@@ -1489,7 +1531,7 @@ Public Member Functions</h2></td></tr>
 <p>Set callback used to refresh input monitoring snapshots after route-affecting changes. </p>
 <p>NOTE: Must be set before audio engine processing starts. Caller is responsible for thread safety. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html#l00230">230</a> of file <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html">MixerChannel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html#l00240">240</a> of file <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html">MixerChannel.h</a>.</p>
 
 </div>
 </div>
@@ -1518,13 +1560,13 @@ Public Member Functions</h2></td></tr>
 
 <p>Set the primary output destination identifier. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html#l00286">286</a> of file <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html">MixerChannel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html#l00296">296</a> of file <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html">MixerChannel.h</a>.</p>
 
 <p class="reference">Referenced by <a class="el" href="../../dc/d64/RoutingCommands_8h_source.html#l00030">Aestra::Audio::SetMainOutputCommand::execute()</a>.</p>
-<div id="dynsection-10" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-10-summary" class="dynsummary" style="display:block;">
+<div id="dynsection-11" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-11-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-10-content" class="dyncontent" style="display:none;">
+<div id="dynsection-11-content" class="dyncontent" style="display:none;">
 <div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d8/d9b/classAestra_1_1Audio_1_1MixerChannel_ab54ca09fd219de23fa5a33a732ee995e_icgraph.svg" width="100%" height="300"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
 </div>
 
@@ -1555,7 +1597,7 @@ Public Member Functions</h2></td></tr>
 
 <p>Enable or disable input monitoring. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html#l00179">179</a> of file <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html">MixerChannel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html#l00181">181</a> of file <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html">MixerChannel.h</a>.</p>
 
 </div>
 </div>
@@ -1600,10 +1642,10 @@ Public Member Functions</h2></td></tr>
 <p class="definition">Definition at line <a class="el" href="../../d8/d00/MixerChannel_8cpp_source.html#l00029">29</a> of file <a class="el" href="../../d8/d00/MixerChannel_8cpp_source.html">MixerChannel.cpp</a>.</p>
 
 <p class="reference">Referenced by <a class="el" href="../../d9/d65/MuseStubs_8cpp_source.html#l00202">Aestra::Audio::RenameTrackCommand::execute()</a>, <a class="el" href="../../d9/d65/MuseStubs_8cpp_source.html#l00227">Aestra::Audio::RenameTrackCommand::redo()</a>, and <a class="el" href="../../d9/d65/MuseStubs_8cpp_source.html#l00215">Aestra::Audio::RenameTrackCommand::undo()</a>.</p>
-<div id="dynsection-11" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-11-summary" class="dynsummary" style="display:block;">
+<div id="dynsection-12" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-12-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-11-content" class="dyncontent" style="display:none;">
+<div id="dynsection-12-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d8/d9b/classAestra_1_1Audio_1_1MixerChannel_a3e9e8dbd3f46e36faa541b8f9986a5c4_icgraph.svg" width="468" height="195"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
@@ -1655,7 +1697,34 @@ Public Member Functions</h2></td></tr>
 
 <p>Apply quality settings to the channel. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html#l00236">236</a> of file <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html">MixerChannel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html#l00246">246</a> of file <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html">MixerChannel.h</a>.</p>
+
+</div>
+</div>
+<a id="ad274b0042803cac412e15a5294479ed5" name="ad274b0042803cac412e15a5294479ed5"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ad274b0042803cac412e15a5294479ed5">&#9670;&#160;</a></span>setRoutingPosition()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void Aestra::Audio::MixerChannel::setRoutingPosition </td>
+          <td>(</td>
+          <td class="paramtype">std::optional&lt; <a class="el" href="../../d5/d1a/structAestra_1_1Audio_1_1MixerChannel_1_1RoutingPosition.html">RoutingPosition</a> &gt;</td>          <td class="paramname"><span class="paramname"><em>position</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html#l00205">205</a> of file <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html">MixerChannel.h</a>.</p>
 
 </div>
 </div>
@@ -1681,13 +1750,13 @@ Public Member Functions</h2></td></tr>
 <p>Replace the send with the given stable sendId. </p>
 <p>The replacement keeps the existing sendId (identity is owned by the channel). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d8/d00/MixerChannel_8cpp_source.html#l00202">202</a> of file <a class="el" href="../../d8/d00/MixerChannel_8cpp_source.html">MixerChannel.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d8/d00/MixerChannel_8cpp_source.html#l00198">198</a> of file <a class="el" href="../../d8/d00/MixerChannel_8cpp_source.html">MixerChannel.cpp</a>.</p>
 
 <p class="reference">Referenced by <a class="el" href="../../dc/d64/RoutingCommands_8h_source.html#l00174">Aestra::Audio::EditSendCommand::execute()</a>.</p>
-<div id="dynsection-12" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-12-summary" class="dynsummary" style="display:block;">
+<div id="dynsection-13" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-13-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-12-content" class="dyncontent" style="display:none;">
+<div id="dynsection-13-content" class="dyncontent" style="display:none;">
 <div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d8/d9b/classAestra_1_1Audio_1_1MixerChannel_a3f06f52249e5bd9285bd63bd43430ec3_icgraph.svg" width="100%" height="300"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
 </div>
 
@@ -1760,7 +1829,7 @@ Public Member Functions</h2></td></tr>
 
 <p>Set the track color palette index (-1 = unset). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html#l00138">138</a> of file <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html">MixerChannel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html#l00140">140</a> of file <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html">MixerChannel.h</a>.</p>
 
 </div>
 </div>
@@ -1789,7 +1858,7 @@ Public Member Functions</h2></td></tr>
 
 <p>Set the channel trim offset (dB, pre-fader gain stage). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html#l00155">155</a> of file <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html">MixerChannel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html#l00157">157</a> of file <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html">MixerChannel.h</a>.</p>
 
 </div>
 </div>
@@ -1818,7 +1887,7 @@ Public Member Functions</h2></td></tr>
 
 <p>Override the persisted UUID for the channel. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html#l00125">125</a> of file <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html">MixerChannel.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html#l00127">127</a> of file <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html">MixerChannel.h</a>.</p>
 
 </div>
 </div>
@@ -1840,6 +1909,14 @@ Public Member Functions</h2></td></tr>
 <p>Set channel output volume. </p>
 
 <p class="definition">Definition at line <a class="el" href="../../d8/d00/MixerChannel_8cpp_source.html#l00041">41</a> of file <a class="el" href="../../d8/d00/MixerChannel_8cpp_source.html">MixerChannel.cpp</a>.</p>
+
+<p class="reference">Referenced by <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l00920">Aestra::MixerViewModel::cancelFader()</a>, and <a class="el" href="../../d5/d10/MixerViewModel_8cpp_source.html#l00910">Aestra::MixerViewModel::previewFader()</a>.</p>
+<div id="dynsection-14" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-14-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-14-content" class="dyncontent" style="display:none;">
+<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d8/d9b/classAestra_1_1Audio_1_1MixerChannel_aaf744d7a2a7d2450252424fb99c080cf_icgraph.svg" width="100%" height="394"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
+</div>
 
 </div>
 </div>

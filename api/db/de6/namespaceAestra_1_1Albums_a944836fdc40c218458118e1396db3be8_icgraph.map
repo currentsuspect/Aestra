@@ -1,0 +1,5 @@
+<map id="Aestra::Albums::linkFile" name="Aestra::Albums::linkFile">
+<area shape="rect" id="Node000001" title="A link to filePath as seen from the album folder, with its size, fingerprint and hash." alt="" coords="242,5,417,33"/>
+<area shape="rect" id="Node000002" href="$db/de6/namespaceAestra_1_1Albums.html#ab3cd9a14db514be7badb506b6ff15f74" title="Points a link at its new place: the same as linkFile / linkProject, so a relink keeps identity the sa..." alt="" coords="5,5,194,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="224,19,194,22,194,17,229,19"/>
+</map>

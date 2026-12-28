@@ -396,7 +396,7 @@ $(function(){initNavTree('d4/dba/UIMixerKnob_8cpp_source.html','../../',''); });
 <div class="line"><a id="l00302" name="l00302"></a><span class="lineno">  302</span>        <span class="keywordflow">if</span> (m_platformBridge) {</div>
 <div class="line"><a id="l00303" name="l00303"></a><span class="lineno">  303</span>            m_lastDragY = <span class="keyword">event</span>.position.y;</div>
 <div class="line"><a id="l00304" name="l00304"></a><span class="lineno">  304</span>            m_platformBridge-&gt;beginCursorCapture(</div>
-<div class="line"><a id="l00305" name="l00305"></a><span class="lineno">  305</span>                <span class="keyword">this</span>, NUICursorRestorePolicy::KnobCenter,</div>
+<div class="line"><a id="l00305" name="l00305"></a><span class="lineno">  305</span>                <span class="keyword">this</span>, NUICursorRestorePolicy::GrabOrigin, <span class="comment">// the pointer comes back exactly where it was pressed (owner, 13 Dec 2026)</span></div>
 <div class="line"><a id="l00306" name="l00306"></a><span class="lineno">  306</span>                <span class="keyword">static_cast&lt;</span><span class="keywordtype">int</span><span class="keyword">&gt;</span>(event.position.x), <span class="keyword">static_cast&lt;</span><span class="keywordtype">int</span><span class="keyword">&gt;</span>(event.position.y));</div>
 <div class="line"><a id="l00307" name="l00307"></a><span class="lineno">  307</span>        }</div>
 <div class="line"><a id="l00308" name="l00308"></a><span class="lineno">  308</span> </div>

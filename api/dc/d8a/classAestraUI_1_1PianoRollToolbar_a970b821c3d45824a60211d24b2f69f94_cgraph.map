@@ -1,5 +1,7 @@
 <map id="AestraUI::PianoRollToolbar::applyHarmonyContextEdit" name="AestraUI::PianoRollToolbar::applyHarmonyContextEdit">
-<area shape="rect" id="Node000001" title="Apply a user&#45;originated harmony edit and notify the owning panel." alt="" coords="5,5,207,50"/>
-<area shape="rect" id="Node000002" href="$dc/d8a/classAestraUI_1_1PianoRollToolbar.html#a4becd6f400c143b2fe8c29cc237117c4" title="Set the harmony context without treating the update as a user edit." alt="" coords="255,5,448,50"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="207,25,242,27,236,28,207,30"/>
+<area shape="rect" id="Node000001" title="Apply a user&#45;originated harmony edit and notify the owning panel." alt="" coords="5,29,207,74"/>
+<area shape="poly" id="edge1_Node000001_Node000001" title=" " alt="" coords="59,28,58,19,66,10,82,5,106,3,133,5,150,14,145,14,131,10,106,8,83,10,69,15,63,21,64,29"/>
+<area shape="rect" id="Node000002" href="$dc/d8a/classAestraUI_1_1PianoRollToolbar.html#a4becd6f400c143b2fe8c29cc237117c4" title="Set the harmony context without treating the update as a user edit." alt="" coords="255,29,448,74"/>
+<area shape="poly" id="edge2_Node000001_Node000002" title=" " alt="" coords="207,49,242,51,236,52,207,54"/>
+<area shape="poly" id="edge3_Node000002_Node000002" title=" " alt="" coords="305,27,303,19,311,10,327,5,351,3,378,5,395,14,390,14,377,10,351,8,328,10,314,15,308,21,309,30"/>
 </map>

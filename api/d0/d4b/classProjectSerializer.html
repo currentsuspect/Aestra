@@ -117,14 +117,27 @@ Public Types</h2></td></tr>
 , <b>Mismatch</b>
  }</td></tr>
 <tr class="memdesc:a2efc2e03f6c36944463cea9acaae84bb"><td class="mdescLeft">&#160;</td><td class="mdescRight">Content-integrity verdict for a loaded project file (#263).  <a href="#a2efc2e03f6c36944463cea9acaae84bb">More...</a><br /></td></tr>
+<tr class="memitem:a82d6646d7fdc4bf5776c8b85ff0d3167" id="r_a82d6646d7fdc4bf5776c8b85ff0d3167"><td class="memItemLeft" align="right" valign="top">using&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a82d6646d7fdc4bf5776c8b85ff0d3167">MainThreadPoster</a> = std::function&lt;bool(std::function&lt;void()&gt;)&gt;</td></tr>
+<tr class="memitem:aee6af89d9131397553b1a9b741e21e8e" id="r_aee6af89d9131397553b1a9b741e21e8e"><td class="memItemLeft" align="right" valign="top">using&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aee6af89d9131397553b1a9b741e21e8e">TempoPlayheadSampler</a> = std::function&lt;std::pair&lt;double, double&gt;()&gt;</td></tr>
+<tr class="memitem:a31db62afcd9ac1cb08e55283c03087cf" id="r_a31db62afcd9ac1cb08e55283c03087cf"><td class="memItemLeft" align="right" valign="top">using&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a31db62afcd9ac1cb08e55283c03087cf">AbandonCheck</a> = std::function&lt;bool()&gt;</td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pub-static-methods" class="groupheader"><a id="pub-static-methods" name="pub-static-methods"></a>
 Static Public Member Functions</h2></td></tr>
-<tr class="memitem:ac2b3415361a3462a036442877f3354d5" id="r_ac2b3415361a3462a036442877f3354d5"><td class="memItemLeft" align="right" valign="top">static bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ac2b3415361a3462a036442877f3354d5">save</a> (const std::string &amp;path, const std::shared_ptr&lt; <a class="el" href="../../de/dca/classAestra_1_1Audio_1_1TrackManager.html">Aestra::Audio::TrackManager</a> &gt; &amp;trackManager, double tempo, double playheadSeconds, const <a class="el" href="../../d8/d6c/structProjectSerializer_1_1UIState.html">UIState</a> *uiState=nullptr)</td></tr>
-<tr class="memitem:aa53035ef9cab7960faf711d01ccbc8dd" id="r_aa53035ef9cab7960faf711d01ccbc8dd"><td class="memItemLeft" align="right" valign="top">static <a class="el" href="../../dc/dd2/structProjectSerializer_1_1SerializeResult.html">SerializeResult</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aa53035ef9cab7960faf711d01ccbc8dd">serialize</a> (const std::shared_ptr&lt; <a class="el" href="../../de/dca/classAestra_1_1Audio_1_1TrackManager.html">Aestra::Audio::TrackManager</a> &gt; &amp;trackManager, double tempo, double playheadSeconds, int indentSpaces=2, const <a class="el" href="../../d8/d6c/structProjectSerializer_1_1UIState.html">UIState</a> *uiState=nullptr)</td></tr>
+<tr class="memitem:a7b9ca16e3871fd2398770b59c8799048" id="r_a7b9ca16e3871fd2398770b59c8799048"><td class="memItemLeft" align="right" valign="top">static bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a7b9ca16e3871fd2398770b59c8799048">save</a> (const std::string &amp;path, const std::shared_ptr&lt; <a class="el" href="../../de/dca/classAestra_1_1Audio_1_1TrackManager.html">Aestra::Audio::TrackManager</a> &gt; &amp;trackManager, double tempo, double playheadSeconds, const <a class="el" href="../../d8/d6c/structProjectSerializer_1_1UIState.html">UIState</a> *uiState=nullptr, std::vector&lt; std::string &gt; *pluginsNotRead=nullptr)</td></tr>
+<tr class="memdesc:a7b9ca16e3871fd2398770b59c8799048"><td class="mdescLeft">&#160;</td><td class="mdescRight">added to: plugins saved with older settings  <br /></td></tr>
+<tr class="memitem:a05d7f8821d2c7a56f729e93467688411" id="r_a05d7f8821d2c7a56f729e93467688411"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a05d7f8821d2c7a56f729e93467688411">stampIntegrity</a> (<a class="el" href="../../df/dee/classAestra_1_1JSON.html">Aestra::JSON</a> &amp;root)</td></tr>
+<tr class="memdesc:a05d7f8821d2c7a56f729e93467688411"><td class="mdescLeft">&#160;</td><td class="mdescRight">Write the content checksum into a project's <a class="el" href="../../d8/d5a/classJSON.html">JSON</a>: the last thing done to it before it is written.  <br /></td></tr>
+<tr class="memitem:aca6aafc0a74b353d5749a0be0d499d4e" id="r_aca6aafc0a74b353d5749a0be0d499d4e"><td class="memItemLeft" align="right" valign="top">static <a class="el" href="../../dc/dd2/structProjectSerializer_1_1SerializeResult.html">SerializeResult</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aca6aafc0a74b353d5749a0be0d499d4e">serialize</a> (const std::shared_ptr&lt; <a class="el" href="../../de/dca/classAestra_1_1Audio_1_1TrackManager.html">Aestra::Audio::TrackManager</a> &gt; &amp;trackManager, double tempo, double playheadSeconds, int indentSpaces=2, const <a class="el" href="../../d8/d6c/structProjectSerializer_1_1UIState.html">UIState</a> *uiState=nullptr, const <a class="el" href="../../d8/d80/structAestra_1_1Audio_1_1PluginStateCaptureFn.html">Aestra::Audio::PluginStateCaptureFn</a> *capturer=nullptr)</td></tr>
+<tr class="memitem:a261c3efe8320248170b044a13e1c58ee" id="r_a261c3efe8320248170b044a13e1c58ee"><td class="memItemLeft" align="right" valign="top">static std::vector&lt; Aestra::Audio::PluginInstancePtr &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a261c3efe8320248170b044a13e1c58ee">collectPluginStateTargets</a> (const std::shared_ptr&lt; <a class="el" href="../../de/dca/classAestra_1_1Audio_1_1TrackManager.html">Aestra::Audio::TrackManager</a> &gt; &amp;trackManager)</td></tr>
+<tr class="memitem:a15049fbaffcd976c387fa598927abdae" id="r_a15049fbaffcd976c387fa598927abdae"><td class="memItemLeft" align="right" valign="top">static <a class="el" href="../../dc/dd2/structProjectSerializer_1_1SerializeResult.html">SerializeResult</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a15049fbaffcd976c387fa598927abdae">serializeWithAsyncPluginCapture</a> (const std::shared_ptr&lt; <a class="el" href="../../de/dca/classAestra_1_1Audio_1_1TrackManager.html">Aestra::Audio::TrackManager</a> &gt; &amp;trackManager, double tempo, double playheadSeconds, int indentSpaces=2, const <a class="el" href="../../d8/d6c/structProjectSerializer_1_1UIState.html">UIState</a> *uiState=nullptr, const MainThreadPoster &amp;postToMain={}, std::chrono::seconds hopTimeout=std::chrono::seconds(10), const TempoPlayheadSampler &amp;tempoPlayheadSampler={}, const AbandonCheck &amp;shouldAbandon={})</td></tr>
+<tr class="memitem:a28f023ac5cd818fb5af1f936203ee7d0" id="r_a28f023ac5cd818fb5af1f936203ee7d0"><td class="memTemplParams" colspan="2">template&lt;typename T&gt; </td></tr>
+<tr class="memitem:a28f023ac5cd818fb5af1f936203ee7d0 template"><td class="memItemLeft" align="right" valign="top">static bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a28f023ac5cd818fb5af1f936203ee7d0">waitForHop</a> (std::future&lt; T &gt; &amp;future, std::chrono::seconds timeout, const AbandonCheck &amp;shouldAbandon)</td></tr>
 <tr class="memitem:a355952925d002d3e6d3913c170609a73" id="r_a355952925d002d3e6d3913c170609a73"><td class="memItemLeft" align="right" valign="top">static bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a355952925d002d3e6d3913c170609a73">writeAtomically</a> (const std::string &amp;path, const std::string &amp;contents)</td></tr>
+<tr class="memitem:a4af62529532a9735288887eb1ae74126" id="r_a4af62529532a9735288887eb1ae74126"><td class="memItemLeft" align="right" valign="top">static bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a4af62529532a9735288887eb1ae74126">verifyWrittenProject</a> (const std::string &amp;path)</td></tr>
+<tr class="memitem:acc673f8219b17c5d28aaa5bbba274b27" id="r_acc673f8219b17c5d28aaa5bbba274b27"><td class="memItemLeft" align="right" valign="top">static std::vector&lt; std::string &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#acc673f8219b17c5d28aaa5bbba274b27">listOrphanedRollbacks</a> (const std::string &amp;projectPath)</td></tr>
+<tr class="memitem:a46c03859d13a1ef52002a861bcfa4a21" id="r_a46c03859d13a1ef52002a861bcfa4a21"><td class="memItemLeft" align="right" valign="top">static bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a46c03859d13a1ef52002a861bcfa4a21">replayJournalFile</a> (const std::string &amp;journalPath, std::string &amp;outSnapshotJson, uint64_t &amp;outRecoveredUpToMs)</td></tr>
 <tr class="memitem:a4aac22cb36e44c83acad9b342dd3c797" id="r_a4aac22cb36e44c83acad9b342dd3c797"><td class="memItemLeft" align="right" valign="top">static <a class="el" href="../../d8/ddf/structProjectSerializer_1_1LoadResult.html">LoadResult</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a4aac22cb36e44c83acad9b342dd3c797">load</a> (const std::string &amp;path, const std::shared_ptr&lt; <a class="el" href="../../de/dca/classAestra_1_1Audio_1_1TrackManager.html">Aestra::Audio::TrackManager</a> &gt; &amp;trackManager)</td></tr>
-<tr class="memitem:a3012ec0f8942300d4dd651abbc5cbaeb" id="r_a3012ec0f8942300d4dd651abbc5cbaeb"><td class="memItemLeft" align="right" valign="top">static <a class="el" href="../../d8/ddf/structProjectSerializer_1_1LoadResult.html">LoadResult</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a3012ec0f8942300d4dd651abbc5cbaeb">load</a> (const std::string &amp;path, const std::shared_ptr&lt; <a class="el" href="../../de/dca/classAestra_1_1Audio_1_1TrackManager.html">Aestra::Audio::TrackManager</a> &gt; &amp;trackManager, const std::string &amp;assetBasePath)</td></tr>
+<tr class="memitem:aed046a1816f83afa65969f5a53633c88" id="r_aed046a1816f83afa65969f5a53633c88"><td class="memItemLeft" align="right" valign="top">static <a class="el" href="../../d8/ddf/structProjectSerializer_1_1LoadResult.html">LoadResult</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aed046a1816f83afa65969f5a53633c88">load</a> (const std::string &amp;path, const std::shared_ptr&lt; <a class="el" href="../../de/dca/classAestra_1_1Audio_1_1TrackManager.html">Aestra::Audio::TrackManager</a> &gt; &amp;trackManager, const std::string &amp;assetBasePath, const <a class="el" href="../../d7/d7f/classAestra_1_1Audio_1_1DecodedProjectAssets.html">Aestra::Audio::DecodedProjectAssets</a> *predecoded=nullptr)</td></tr>
 <tr class="memitem:ab0017f4e381f9eb654b39ef13ac72f90" id="r_ab0017f4e381f9eb654b39ef13ac72f90"><td class="memItemLeft" align="right" valign="top">static <a class="el" href="../../dd/d7c/structProjectSerializer_1_1CandidateLoadResult.html">CandidateLoadResult</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ab0017f4e381f9eb654b39ef13ac72f90">loadFirstValid</a> (const std::vector&lt; std::string &gt; &amp;candidatePaths, const std::shared_ptr&lt; <a class="el" href="../../de/dca/classAestra_1_1Audio_1_1TrackManager.html">Aestra::Audio::TrackManager</a> &gt; &amp;trackManager, const std::string &amp;assetBasePath)</td></tr>
 <tr class="memitem:a676df83ae6245846dd7d90b4ea62000f" id="r_a676df83ae6245846dd7d90b4ea62000f"><td class="memItemLeft" align="right" valign="top">static std::string&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a676df83ae6245846dd7d90b4ea62000f">getHistoryDirectory</a> (const std::string &amp;projectPath)</td></tr>
 <tr class="memitem:ad89bf642ffc433c087e9144863dab3ca" id="r_ad89bf642ffc433c087e9144863dab3ca"><td class="memItemLeft" align="right" valign="top">static std::vector&lt; <a class="el" href="../../d3/d98/structProjectSerializer_1_1HistoryEntry.html">HistoryEntry</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ad89bf642ffc433c087e9144863dab3ca">listHistory</a> (const std::string &amp;projectPath)</td></tr>
@@ -133,13 +146,62 @@ Static Public Member Functions</h2></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pub-static-attribs" class="groupheader"><a id="pub-static-attribs" name="pub-static-attribs"></a>
 Static Public Attributes</h2></td></tr>
-<tr class="memitem:a3fec829df67eb829523d6e694decdb66" id="r_a3fec829df67eb829523d6e694decdb66"><td class="memItemLeft" align="right" valign="top">static constexpr int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a3fec829df67eb829523d6e694decdb66">PROJECT_VERSION_CURRENT</a> = 4</td></tr>
-<tr class="memitem:aa959ef7fe63710717ec7e18d6091801f" id="r_aa959ef7fe63710717ec7e18d6091801f"><td class="memItemLeft" align="right" valign="top">static constexpr int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aa959ef7fe63710717ec7e18d6091801f">PROJECT_VERSION_MIN_SUPPORTED</a> = 1</td></tr>
+<tr class="memitem:a3fec829df67eb829523d6e694decdb66" id="r_a3fec829df67eb829523d6e694decdb66"><td class="memItemLeft" align="right" valign="top">static constexpr int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a3fec829df67eb829523d6e694decdb66">PROJECT_VERSION_CURRENT</a> = ::Aestra::ProjectVersion::kCurrent</td></tr>
+<tr class="memitem:aa959ef7fe63710717ec7e18d6091801f" id="r_aa959ef7fe63710717ec7e18d6091801f"><td class="memItemLeft" align="right" valign="top">static constexpr int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aa959ef7fe63710717ec7e18d6091801f">PROJECT_VERSION_MIN_SUPPORTED</a> = ::Aestra::ProjectVersion::kMinSupported</td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock">
-<p class="definition">Definition at line <a class="el" href="../../db/d69/ProjectSerializer_8h_source.html#l00048">48</a> of file <a class="el" href="../../db/d69/ProjectSerializer_8h_source.html">ProjectSerializer.h</a>.</p>
-</div><a name="doc-enum-members" id="doc-enum-members"></a><h2 id="header-doc-enum-members" class="groupheader">Member Enumeration Documentation</h2>
+<p class="definition">Definition at line <a class="el" href="../../db/d69/ProjectSerializer_8h_source.html#l00057">57</a> of file <a class="el" href="../../db/d69/ProjectSerializer_8h_source.html">ProjectSerializer.h</a>.</p>
+</div><a name="doc-typedef-members" id="doc-typedef-members"></a><h2 id="header-doc-typedef-members" class="groupheader">Member Typedef Documentation</h2>
+<a id="a31db62afcd9ac1cb08e55283c03087cf" name="a31db62afcd9ac1cb08e55283c03087cf"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a31db62afcd9ac1cb08e55283c03087cf">&#9670;&#160;</a></span>AbandonCheck</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">using ProjectSerializer::AbandonCheck = std::function&lt;bool()&gt;</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="../../db/d69/ProjectSerializer_8h_source.html#l00230">230</a> of file <a class="el" href="../../db/d69/ProjectSerializer_8h_source.html">ProjectSerializer.h</a>.</p>
+
+</div>
+</div>
+<a id="a82d6646d7fdc4bf5776c8b85ff0d3167" name="a82d6646d7fdc4bf5776c8b85ff0d3167"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a82d6646d7fdc4bf5776c8b85ff0d3167">&#9670;&#160;</a></span>MainThreadPoster</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">using ProjectSerializer::MainThreadPoster = std::function&lt;bool(std::function&lt;void()&gt;)&gt;</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="../../db/d69/ProjectSerializer_8h_source.html#l00222">222</a> of file <a class="el" href="../../db/d69/ProjectSerializer_8h_source.html">ProjectSerializer.h</a>.</p>
+
+</div>
+</div>
+<a id="aee6af89d9131397553b1a9b741e21e8e" name="aee6af89d9131397553b1a9b741e21e8e"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aee6af89d9131397553b1a9b741e21e8e">&#9670;&#160;</a></span>TempoPlayheadSampler</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">using ProjectSerializer::TempoPlayheadSampler = std::function&lt;std::pair&lt;double, double&gt;()&gt;</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="../../db/d69/ProjectSerializer_8h_source.html#l00227">227</a> of file <a class="el" href="../../db/d69/ProjectSerializer_8h_source.html">ProjectSerializer.h</a>.</p>
+
+</div>
+</div>
+<a name="doc-enum-members" id="doc-enum-members"></a><h2 id="header-doc-enum-members" class="groupheader">Member Enumeration Documentation</h2>
 <a id="a2efc2e03f6c36944463cea9acaae84bb" name="a2efc2e03f6c36944463cea9acaae84bb"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a2efc2e03f6c36944463cea9acaae84bb">&#9670;&#160;</a></span>LoadIntegrity</h2>
 
@@ -167,11 +229,38 @@ Static Public Attributes</h2></td></tr>
 <li>Mismatch: content changed since save; load proceeds non-destructively with a loud warning (structural corruption still hard-fails through the existing validators). </li>
 </ul>
 
-<p class="definition">Definition at line <a class="el" href="../../db/d69/ProjectSerializer_8h_source.html#l00099">99</a> of file <a class="el" href="../../db/d69/ProjectSerializer_8h_source.html">ProjectSerializer.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../db/d69/ProjectSerializer_8h_source.html#l00109">109</a> of file <a class="el" href="../../db/d69/ProjectSerializer_8h_source.html">ProjectSerializer.h</a>.</p>
 
 </div>
 </div>
 <a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">Member Function Documentation</h2>
+<a id="a261c3efe8320248170b044a13e1c58ee" name="a261c3efe8320248170b044a13e1c58ee"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a261c3efe8320248170b044a13e1c58ee">&#9670;&#160;</a></span>collectPluginStateTargets()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">std::vector&lt; PluginInstancePtr &gt; ProjectSerializer::collectPluginStateTargets </td>
+          <td>(</td>
+          <td class="paramtype">const std::shared_ptr&lt; <a class="el" href="../../de/dca/classAestra_1_1Audio_1_1TrackManager.html">Aestra::Audio::TrackManager</a> &gt; &amp;</td>          <td class="paramname"><span class="paramname"><em>trackManager</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="../../d2/d27/ProjectSerializer_8cpp_source.html#l00873">873</a> of file <a class="el" href="../../d2/d27/ProjectSerializer_8cpp_source.html">ProjectSerializer.cpp</a>.</p>
+
+</div>
+</div>
 <a id="a676df83ae6245846dd7d90b4ea62000f" name="a676df83ae6245846dd7d90b4ea62000f"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a676df83ae6245846dd7d90b4ea62000f">&#9670;&#160;</a></span>getHistoryDirectory()</h2>
 
@@ -195,7 +284,7 @@ Static Public Attributes</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d2/d27/ProjectSerializer_8cpp_source.html#l02836">2836</a> of file <a class="el" href="../../d2/d27/ProjectSerializer_8cpp_source.html">ProjectSerializer.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d2/d27/ProjectSerializer_8cpp_source.html#l03032">3032</a> of file <a class="el" href="../../d2/d27/ProjectSerializer_8cpp_source.html">ProjectSerializer.cpp</a>.</p>
 
 </div>
 </div>
@@ -222,7 +311,34 @@ Static Public Attributes</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d2/d27/ProjectSerializer_8cpp_source.html#l02840">2840</a> of file <a class="el" href="../../d2/d27/ProjectSerializer_8cpp_source.html">ProjectSerializer.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d2/d27/ProjectSerializer_8cpp_source.html#l03036">3036</a> of file <a class="el" href="../../d2/d27/ProjectSerializer_8cpp_source.html">ProjectSerializer.cpp</a>.</p>
+
+</div>
+</div>
+<a id="acc673f8219b17c5d28aaa5bbba274b27" name="acc673f8219b17c5d28aaa5bbba274b27"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#acc673f8219b17c5d28aaa5bbba274b27">&#9670;&#160;</a></span>listOrphanedRollbacks()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">std::vector&lt; std::string &gt; ProjectSerializer::listOrphanedRollbacks </td>
+          <td>(</td>
+          <td class="paramtype">const std::string &amp;</td>          <td class="paramname"><span class="paramname"><em>projectPath</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="../../d2/d27/ProjectSerializer_8cpp_source.html#l00723">723</a> of file <a class="el" href="../../d2/d27/ProjectSerializer_8cpp_source.html">ProjectSerializer.cpp</a>.</p>
 
 </div>
 </div>
@@ -253,12 +369,12 @@ Static Public Attributes</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d2/d27/ProjectSerializer_8cpp_source.html#l01223">1223</a> of file <a class="el" href="../../d2/d27/ProjectSerializer_8cpp_source.html">ProjectSerializer.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d2/d27/ProjectSerializer_8cpp_source.html#l01419">1419</a> of file <a class="el" href="../../d2/d27/ProjectSerializer_8cpp_source.html">ProjectSerializer.cpp</a>.</p>
 
 </div>
 </div>
-<a id="a3012ec0f8942300d4dd651abbc5cbaeb" name="a3012ec0f8942300d4dd651abbc5cbaeb"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a3012ec0f8942300d4dd651abbc5cbaeb">&#9670;&#160;</a></span>load() <span class="overload">[2/2]</span></h2>
+<a id="aed046a1816f83afa65969f5a53633c88" name="aed046a1816f83afa65969f5a53633c88"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aed046a1816f83afa65969f5a53633c88">&#9670;&#160;</a></span>load() <span class="overload">[2/2]</span></h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -279,7 +395,12 @@ Static Public Attributes</h2></td></tr>
         <tr>
           <td class="paramkey"></td>
           <td></td>
-          <td class="paramtype">const std::string &amp;</td>          <td class="paramname"><span class="paramname"><em>assetBasePath</em></span>&#160;)</td>
+          <td class="paramtype">const std::string &amp;</td>          <td class="paramname"><span class="paramname"><em>assetBasePath</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const <a class="el" href="../../d7/d7f/classAestra_1_1Audio_1_1DecodedProjectAssets.html">Aestra::Audio::DecodedProjectAssets</a> *</td>          <td class="paramname"><span class="paramname"><em>predecoded</em></span><span class="paramdefsep"> = </span><span class="paramdefval">nullptr</span>&#160;)</td>
         </tr>
       </table>
   </td>
@@ -289,7 +410,7 @@ Static Public Attributes</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d2/d27/ProjectSerializer_8cpp_source.html#l01245">1245</a> of file <a class="el" href="../../d2/d27/ProjectSerializer_8cpp_source.html">ProjectSerializer.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d2/d27/ProjectSerializer_8cpp_source.html#l01441">1441</a> of file <a class="el" href="../../d2/d27/ProjectSerializer_8cpp_source.html">ProjectSerializer.cpp</a>.</p>
 
 </div>
 </div>
@@ -325,12 +446,48 @@ Static Public Attributes</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d2/d27/ProjectSerializer_8cpp_source.html#l01229">1229</a> of file <a class="el" href="../../d2/d27/ProjectSerializer_8cpp_source.html">ProjectSerializer.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d2/d27/ProjectSerializer_8cpp_source.html#l01425">1425</a> of file <a class="el" href="../../d2/d27/ProjectSerializer_8cpp_source.html">ProjectSerializer.cpp</a>.</p>
 
 </div>
 </div>
-<a id="ac2b3415361a3462a036442877f3354d5" name="ac2b3415361a3462a036442877f3354d5"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#ac2b3415361a3462a036442877f3354d5">&#9670;&#160;</a></span>save()</h2>
+<a id="a46c03859d13a1ef52002a861bcfa4a21" name="a46c03859d13a1ef52002a861bcfa4a21"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a46c03859d13a1ef52002a861bcfa4a21">&#9670;&#160;</a></span>replayJournalFile()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool ProjectSerializer::replayJournalFile </td>
+          <td>(</td>
+          <td class="paramtype">const std::string &amp;</td>          <td class="paramname"><span class="paramname"><em>journalPath</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">std::string &amp;</td>          <td class="paramname"><span class="paramname"><em>outSnapshotJson</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">uint64_t &amp;</td>          <td class="paramname"><span class="paramname"><em>outRecoveredUpToMs</em></span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="../../d2/d27/ProjectSerializer_8cpp_source.html#l00714">714</a> of file <a class="el" href="../../d2/d27/ProjectSerializer_8cpp_source.html">ProjectSerializer.cpp</a>.</p>
+
+</div>
+</div>
+<a id="a7b9ca16e3871fd2398770b59c8799048" name="a7b9ca16e3871fd2398770b59c8799048"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a7b9ca16e3871fd2398770b59c8799048">&#9670;&#160;</a></span>save()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -361,7 +518,12 @@ Static Public Attributes</h2></td></tr>
         <tr>
           <td class="paramkey"></td>
           <td></td>
-          <td class="paramtype">const <a class="el" href="../../d8/d6c/structProjectSerializer_1_1UIState.html">UIState</a> *</td>          <td class="paramname"><span class="paramname"><em>uiState</em></span><span class="paramdefsep"> = </span><span class="paramdefval">nullptr</span>&#160;)</td>
+          <td class="paramtype">const <a class="el" href="../../d8/d6c/structProjectSerializer_1_1UIState.html">UIState</a> *</td>          <td class="paramname"><span class="paramname"><em>uiState</em></span><span class="paramdefsep"> = </span><span class="paramdefval">nullptr</span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">std::vector&lt; std::string &gt; *</td>          <td class="paramname"><span class="paramname"><em>pluginsNotRead</em></span><span class="paramdefsep"> = </span><span class="paramdefval">nullptr</span>&#160;)</td>
         </tr>
       </table>
   </td>
@@ -371,12 +533,14 @@ Static Public Attributes</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d2/d27/ProjectSerializer_8cpp_source.html#l01188">1188</a> of file <a class="el" href="../../d2/d27/ProjectSerializer_8cpp_source.html">ProjectSerializer.cpp</a>.</p>
+<p>added to: plugins saved with older settings </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d2/d27/ProjectSerializer_8cpp_source.html#l01384">1384</a> of file <a class="el" href="../../d2/d27/ProjectSerializer_8cpp_source.html">ProjectSerializer.cpp</a>.</p>
 
 </div>
 </div>
-<a id="aa53035ef9cab7960faf711d01ccbc8dd" name="aa53035ef9cab7960faf711d01ccbc8dd"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#aa53035ef9cab7960faf711d01ccbc8dd">&#9670;&#160;</a></span>serialize()</h2>
+<a id="aca6aafc0a74b353d5749a0be0d499d4e" name="aca6aafc0a74b353d5749a0be0d499d4e"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aca6aafc0a74b353d5749a0be0d499d4e">&#9670;&#160;</a></span>serialize()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -407,7 +571,12 @@ Static Public Attributes</h2></td></tr>
         <tr>
           <td class="paramkey"></td>
           <td></td>
-          <td class="paramtype">const <a class="el" href="../../d8/d6c/structProjectSerializer_1_1UIState.html">UIState</a> *</td>          <td class="paramname"><span class="paramname"><em>uiState</em></span><span class="paramdefsep"> = </span><span class="paramdefval">nullptr</span>&#160;)</td>
+          <td class="paramtype">const <a class="el" href="../../d8/d6c/structProjectSerializer_1_1UIState.html">UIState</a> *</td>          <td class="paramname"><span class="paramname"><em>uiState</em></span><span class="paramdefsep"> = </span><span class="paramdefval">nullptr</span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const <a class="el" href="../../d8/d80/structAestra_1_1Audio_1_1PluginStateCaptureFn.html">Aestra::Audio::PluginStateCaptureFn</a> *</td>          <td class="paramname"><span class="paramname"><em>capturer</em></span><span class="paramdefsep"> = </span><span class="paramdefval">nullptr</span>&#160;)</td>
         </tr>
       </table>
   </td>
@@ -417,7 +586,73 @@ Static Public Attributes</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d2/d27/ProjectSerializer_8cpp_source.html#l00783">783</a> of file <a class="el" href="../../d2/d27/ProjectSerializer_8cpp_source.html">ProjectSerializer.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d2/d27/ProjectSerializer_8cpp_source.html#l00904">904</a> of file <a class="el" href="../../d2/d27/ProjectSerializer_8cpp_source.html">ProjectSerializer.cpp</a>.</p>
+
+</div>
+</div>
+<a id="a15049fbaffcd976c387fa598927abdae" name="a15049fbaffcd976c387fa598927abdae"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a15049fbaffcd976c387fa598927abdae">&#9670;&#160;</a></span>serializeWithAsyncPluginCapture()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="../../dc/dd2/structProjectSerializer_1_1SerializeResult.html">ProjectSerializer::SerializeResult</a> ProjectSerializer::serializeWithAsyncPluginCapture </td>
+          <td>(</td>
+          <td class="paramtype">const std::shared_ptr&lt; <a class="el" href="../../de/dca/classAestra_1_1Audio_1_1TrackManager.html">Aestra::Audio::TrackManager</a> &gt; &amp;</td>          <td class="paramname"><span class="paramname"><em>trackManager</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">double</td>          <td class="paramname"><span class="paramname"><em>tempo</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">double</td>          <td class="paramname"><span class="paramname"><em>playheadSeconds</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">int</td>          <td class="paramname"><span class="paramname"><em>indentSpaces</em></span><span class="paramdefsep"> = </span><span class="paramdefval">2</span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const <a class="el" href="../../d8/d6c/structProjectSerializer_1_1UIState.html">UIState</a> *</td>          <td class="paramname"><span class="paramname"><em>uiState</em></span><span class="paramdefsep"> = </span><span class="paramdefval">nullptr</span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const MainThreadPoster &amp;</td>          <td class="paramname"><span class="paramname"><em>postToMain</em></span><span class="paramdefsep"> = </span><span class="paramdefval">{}</span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">std::chrono::seconds</td>          <td class="paramname"><span class="paramname"><em>hopTimeout</em></span><span class="paramdefsep"> = </span><span class="paramdefval">std::chrono::seconds(10)</span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const TempoPlayheadSampler &amp;</td>          <td class="paramname"><span class="paramname"><em>tempoPlayheadSampler</em></span><span class="paramdefsep"> = </span><span class="paramdefval">{}</span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const AbandonCheck &amp;</td>          <td class="paramname"><span class="paramname"><em>shouldAbandon</em></span><span class="paramdefsep"> = </span><span class="paramdefval">{}</span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="../../d2/d27/ProjectSerializer_8cpp_source.html#l01313">1313</a> of file <a class="el" href="../../d2/d27/ProjectSerializer_8cpp_source.html">ProjectSerializer.cpp</a>.</p>
 
 </div>
 </div>
@@ -451,7 +686,101 @@ Static Public Attributes</h2></td></tr>
 <p>Configure the .history directory caps (issue #274). </p>
 <p>History snapshots are pruned so the directory keeps at most <code class="param">maxEntries</code> snapshots AND stays within <code class="param">maxTotalBytes</code> on disk, whichever is hit first; the newest snapshot is always retained. Defaults are 50 entries / 512 MB. Applies to subsequent saves. Thread-safe. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d2/d27/ProjectSerializer_8cpp_source.html#l02827">2827</a> of file <a class="el" href="../../d2/d27/ProjectSerializer_8cpp_source.html">ProjectSerializer.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d2/d27/ProjectSerializer_8cpp_source.html#l03023">3023</a> of file <a class="el" href="../../d2/d27/ProjectSerializer_8cpp_source.html">ProjectSerializer.cpp</a>.</p>
+
+</div>
+</div>
+<a id="a05d7f8821d2c7a56f729e93467688411" name="a05d7f8821d2c7a56f729e93467688411"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a05d7f8821d2c7a56f729e93467688411">&#9670;&#160;</a></span>stampIntegrity()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void ProjectSerializer::stampIntegrity </td>
+          <td>(</td>
+          <td class="paramtype"><a class="el" href="../../df/dee/classAestra_1_1JSON.html">Aestra::JSON</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>root</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Write the content checksum into a project's <a class="el" href="../../d8/d5a/classJSON.html">JSON</a>: the last thing done to it before it is written. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d2/d27/ProjectSerializer_8cpp_source.html#l01377">1377</a> of file <a class="el" href="../../d2/d27/ProjectSerializer_8cpp_source.html">ProjectSerializer.cpp</a>.</p>
+
+</div>
+</div>
+<a id="a4af62529532a9735288887eb1ae74126" name="a4af62529532a9735288887eb1ae74126"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a4af62529532a9735288887eb1ae74126">&#9670;&#160;</a></span>verifyWrittenProject()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool ProjectSerializer::verifyWrittenProject </td>
+          <td>(</td>
+          <td class="paramtype">const std::string &amp;</td>          <td class="paramname"><span class="paramname"><em>path</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="../../d2/d27/ProjectSerializer_8cpp_source.html#l00719">719</a> of file <a class="el" href="../../d2/d27/ProjectSerializer_8cpp_source.html">ProjectSerializer.cpp</a>.</p>
+
+</div>
+</div>
+<a id="a28f023ac5cd818fb5af1f936203ee7d0" name="a28f023ac5cd818fb5af1f936203ee7d0"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a28f023ac5cd818fb5af1f936203ee7d0">&#9670;&#160;</a></span>waitForHop()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<div class="memtemplate">
+template&lt;typename T&gt; </div>
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool ProjectSerializer::waitForHop </td>
+          <td>(</td>
+          <td class="paramtype">std::future&lt; T &gt; &amp;</td>          <td class="paramname"><span class="paramname"><em>future</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">std::chrono::seconds</td>          <td class="paramname"><span class="paramname"><em>timeout</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const AbandonCheck &amp;</td>          <td class="paramname"><span class="paramname"><em>shouldAbandon</em></span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="../../db/d69/ProjectSerializer_8h_source.html#l00245">245</a> of file <a class="el" href="../../db/d69/ProjectSerializer_8h_source.html">ProjectSerializer.h</a>.</p>
 
 </div>
 </div>
@@ -482,7 +811,7 @@ Static Public Attributes</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d2/d27/ProjectSerializer_8cpp_source.html#l01184">1184</a> of file <a class="el" href="../../d2/d27/ProjectSerializer_8cpp_source.html">ProjectSerializer.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d2/d27/ProjectSerializer_8cpp_source.html#l01373">1373</a> of file <a class="el" href="../../d2/d27/ProjectSerializer_8cpp_source.html">ProjectSerializer.cpp</a>.</p>
 
 </div>
 </div>
@@ -497,7 +826,7 @@ Static Public Attributes</h2></td></tr>
   <td class="mlabels-left">
       <table class="memname">
         <tr>
-          <td class="memname">int ProjectSerializer::PROJECT_VERSION_CURRENT = 4</td>
+          <td class="memname">int ProjectSerializer::PROJECT_VERSION_CURRENT = ::Aestra::ProjectVersion::kCurrent</td>
         </tr>
       </table>
   </td>
@@ -507,7 +836,7 @@ Static Public Attributes</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../db/d69/ProjectSerializer_8h_source.html#l00050">50</a> of file <a class="el" href="../../db/d69/ProjectSerializer_8h_source.html">ProjectSerializer.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../db/d69/ProjectSerializer_8h_source.html#l00059">59</a> of file <a class="el" href="../../db/d69/ProjectSerializer_8h_source.html">ProjectSerializer.h</a>.</p>
 
 </div>
 </div>
@@ -521,7 +850,7 @@ Static Public Attributes</h2></td></tr>
   <td class="mlabels-left">
       <table class="memname">
         <tr>
-          <td class="memname">int ProjectSerializer::PROJECT_VERSION_MIN_SUPPORTED = 1</td>
+          <td class="memname">int ProjectSerializer::PROJECT_VERSION_MIN_SUPPORTED = ::Aestra::ProjectVersion::kMinSupported</td>
         </tr>
       </table>
   </td>
@@ -531,7 +860,7 @@ Static Public Attributes</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../db/d69/ProjectSerializer_8h_source.html#l00051">51</a> of file <a class="el" href="../../db/d69/ProjectSerializer_8h_source.html">ProjectSerializer.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../db/d69/ProjectSerializer_8h_source.html#l00060">60</a> of file <a class="el" href="../../db/d69/ProjectSerializer_8h_source.html">ProjectSerializer.h</a>.</p>
 
 </div>
 </div>

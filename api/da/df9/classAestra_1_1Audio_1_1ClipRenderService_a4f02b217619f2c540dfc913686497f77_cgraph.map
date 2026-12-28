@@ -1,19 +1,19 @@
 <map id="Aestra::Audio::ClipRenderService::commit" name="Aestra::Audio::ClipRenderService::commit">
-<area shape="rect" id="Node000001" title="Write buffer to disk and register it as a new source + pattern." alt="" coords="5,133,193,173"/>
-<area shape="rect" id="Node000002" href="$d3/d1a/classAestra_1_1Audio_1_1PatternManager.html#a4213fb303f26d646b6b418b203723e31" title="Create an audio pattern." alt="" coords="241,37,461,77"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="152,131,284,80,286,85,154,136"/>
-<area shape="rect" id="Node000004" href="$d6/d0f/classAestra_1_1Audio_1_1SourceManager.html#a6fff22f797d8e03841f60afdcda1bf7a" title="Create or replace a source for a recorded take." alt="" coords="242,133,461,173"/>
-<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="194,151,228,151,228,156,194,156"/>
-<area shape="rect" id="Node000008" href="$d3/d1a/classAestra_1_1Audio_1_1PatternManager.html#a054ad8e9a176915d83d883854fa19d5c" title="Route an audio pattern to a stable mixer channel ID (0 means Master)." alt="" coords="241,229,461,269"/>
-<area shape="poly" id="edge7_Node000001_Node000008" title=" " alt="" coords="154,171,286,222,284,227,152,176"/>
-<area shape="rect" id="Node000003" href="$d3/d1a/classAestra_1_1Audio_1_1PatternManager.html#a06fe24536a8be9e7c0d7acf64da1b3ae" title="Create an audio pattern restoring a serialized identity (#446)." alt="" coords="509,5,729,45"/>
-<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="461,42,495,37,496,43,462,47"/>
-<area shape="rect" id="Node000005" href="$d6/d0f/classAestra_1_1Audio_1_1SourceManager.html#a8d8c3b6f0853d13fea0b514f800caf2a" title="Canonical entry point for handing decoded audio to a managed source." alt="" coords="510,69,729,109"/>
-<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="435,131,521,110,523,115,437,136"/>
-<area shape="rect" id="Node000006" href="$d6/d0f/classAestra_1_1Audio_1_1SourceManager.html#a313c3de5cc2eb2b11a0f947ebe89d11e" title="Get or create a source for a file path." alt="" coords="510,133,729,173"/>
-<area shape="poly" id="edge5_Node000004_Node000006" title=" " alt="" coords="461,151,496,151,496,156,461,156"/>
-<area shape="rect" id="Node000007" href="$d6/d0f/classAestra_1_1Audio_1_1SourceManager.html#a9df135788c4b7117579dc103b01d9f94" title="Get a source by ID." alt="" coords="510,197,729,237"/>
-<area shape="poly" id="edge6_Node000004_Node000007" title=" " alt="" coords="437,171,523,192,521,197,435,176"/>
-<area shape="rect" id="Node000009" href="$d3/d1a/classAestra_1_1Audio_1_1PatternManager.html#a77910950ec791176dd209ba9c83e219a" title="Get a pattern by ID (returns nullptr if not found)" alt="" coords="509,261,729,301"/>
-<area shape="poly" id="edge8_Node000008_Node000009" title=" " alt="" coords="462,260,496,264,495,269,461,265"/>
+<area shape="rect" id="Node000001" title="Write buffer to disk and register it as a new source + pattern." alt="" coords="5,40,193,85"/>
+<area shape="rect" id="Node000002" href="$da/df9/classAestra_1_1Audio_1_1ClipRenderService.html#a33fe386952db69ef3c98cd9b680568d4" title="Register an already&#45;written rendered file as a new source + pattern." alt="" coords="241,5,439,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="192,46,228,43,222,45,194,51"/>
+<area shape="rect" id="Node000003" href="$da/df9/classAestra_1_1Audio_1_1ClipRenderService.html#a0f305aece76568952349f25cdf6ec543" title="Write buffer to a fresh unique file and return its path (empty on failure)." alt="" coords="242,75,438,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="193,73,229,80,224,81,193,79"/>
+<area shape="rect" id="Node000004" href="$da/df9/classAestra_1_1Audio_1_1ClipRenderService.html#a7f17d2c74000e0c077f364a88c4c5eb9" title="Write buffer as a float32 WAV (also what Denoise hands its helper)." alt="" coords="487,75,674,119"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="438,94,474,97,469,97,438,100"/>
+<area shape="poly" id="edge9_Node000004_Node000004" title=" " alt="" coords="536,73,534,65,542,56,557,50,581,48,606,51,623,60,618,59,605,56,581,53,558,55,545,60,539,66,540,76"/>
+<area shape="rect" id="Node000005" href="$d0/d3e/structAestra_1_1Audio_1_1AudioBufferData.html#a5d6ea33d8815f2e60d935153506495ba" title="Becomes float32 again (e.g. before an in&#45;place edit). No&#45;op if already float." alt="" coords="722,75,915,119"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="675,94,709,97,704,97,675,100"/>
+<area shape="rect" id="Node000006" href="$d0/d3e/structAestra_1_1Audio_1_1AudioBufferData.html#ae5b7f4854c2092c03d871e80210c588e" title="Every sample as float (a copy). Large for long audio: prefer copyFloats() over a window." alt="" coords="963,75,1155,119"/>
+<area shape="poly" id="edge5_Node000005_Node000006" title=" " alt="" coords="915,94,950,97,944,97,915,100"/>
+<area shape="rect" id="Node000007" href="$d0/d3e/structAestra_1_1Audio_1_1AudioBufferData.html#aa9e50e44f1a3704408300a571d2491cb" title="Copy count interleaved samples starting at firstSample as float." alt="" coords="1203,44,1395,89"/>
+<area shape="poly" id="edge6_Node000006_Node000007" title=" " alt="" coords="1155,82,1185,81,1190,80,1156,87"/>
+<area shape="rect" id="Node000008" href="$d0/d3e/structAestra_1_1Audio_1_1AudioBufferData.html#af123515ee60574c3012d431a418a814e" title="Samples held (frames x channels), whichever storage holds them." alt="" coords="1443,75,1636,119"/>
+<area shape="poly" id="edge8_Node000006_Node000008" title=" " alt="" coords="1155,97,1203,98,1395,98,1425,100,1431,100,1395,104,1203,104,1155,103"/>
+<area shape="poly" id="edge7_Node000007_Node000008" title=" " alt="" coords="1396,76,1430,83,1425,83,1396,81"/>
 </map>

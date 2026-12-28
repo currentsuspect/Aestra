@@ -1,0 +1,9 @@
+<map id="Aestra::KitFolderLoad" name="Aestra::KitFolderLoad">
+<area shape="rect" id="Node000001" title="&quot;Browse a folder&quot; in the Arsenal loads a folder of sounds into a sampler (owner, 16 Dec 2026): every ..." alt="" coords="76,151,236,178"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="5,5,65,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="35,46,43,88,51,107,62,125,78,138,98,150,93,151,75,143,58,128,46,110,38,89,34,51"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="137,5,176,33"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="159,47,159,151,154,149,154,50"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="245,5,294,33"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="270,47,263,89,255,110,242,128,226,142,207,153,205,148,223,138,238,125,250,107,258,88,267,51"/>
+</map>

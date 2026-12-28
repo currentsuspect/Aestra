@@ -1,0 +1,7 @@
+<map id="Aestra::Audio::LoopTake" name="Aestra::Audio::LoopTake">
+<area shape="rect" id="Node000001" title="What a take does at the loop&#39;s end, settled when it starts: go round this region (beats),..." alt="" coords="5,128,182,156"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="29,5,78,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="65,46,92,127,86,128,61,50"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="102,5,168,33"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="128,47,100,129,96,126,123,48"/>
+</map>

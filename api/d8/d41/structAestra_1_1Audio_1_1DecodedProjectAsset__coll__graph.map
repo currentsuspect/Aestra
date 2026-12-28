@@ -1,0 +1,38 @@
+<map id="Aestra::Audio::DecodedProjectAsset" name="Aestra::Audio::DecodedProjectAsset">
+<area shape="rect" id="Node000001" title="One decoded file, with the file&#39;s size and write time at the moment it was read." alt="" coords="1516,407,1735,452"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="1198,347,1394,392"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="1410,384,1493,398,1527,407,1521,407,1492,403,1410,389"/>
+<area shape="rect" id="Node000003" href="$d0/d3e/structAestra_1_1Audio_1_1AudioBufferData.html" title="Audio buffer data for clip sources." alt="" coords="901,216,1124,244"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="1057,248,1252,347,1246,347,1056,254"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="501,216,651,244"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="666,227,903,229,898,231,667,232"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="200,104,250,132"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="264,109,311,106,365,108,420,120,447,130,471,145,482,158,485,172,487,185,495,197,522,215,516,215,492,201,482,187,480,173,477,160,468,149,444,135,419,125,364,113,311,111,267,114"/>
+<area shape="rect" id="Node000006" title=" " alt="" coords="161,297,289,325"/>
+<area shape="poly" id="edge5_Node000004_Node000006" title=" " alt="" coords="258,286,312,261,360,248,410,239,503,231,498,233,410,244,361,253,314,266,261,291"/>
+<area shape="rect" id="Node000008" title=" " alt="" coords="493,328,659,356"/>
+<area shape="poly" id="edge9_Node000008_Node000006" title=" " alt="" coords="286,327,313,332,406,341,496,344,490,345,406,346,313,337,286,332"/>
+<area shape="rect" id="Node000010" title=" " alt="" coords="493,272,659,300"/>
+<area shape="poly" id="edge12_Node000010_Node000006" title=" " alt="" coords="304,303,495,290,491,293,305,308"/>
+<area shape="rect" id="Node000007" title=" " alt="" coords="5,404,44,432"/>
+<area shape="poly" id="edge6_Node000006_Node000007" title=" " alt="" coords="56,398,197,323,197,328,59,403"/>
+<area shape="rect" id="Node000015" title=" " alt="" coords="313,429,469,457"/>
+<area shape="poly" id="edge17_Node000015_Node000007" title=" " alt="" coords="58,422,68,423,197,434,315,441,310,443,197,439,67,428,60,427"/>
+<area shape="poly" id="edge7_Node000003_Node000008" title=" " alt="" coords="674,340,773,331,825,322,876,308,909,294,941,277,991,245,996,243,944,281,912,299,878,313,826,327,774,337,674,345"/>
+<area shape="rect" id="Node000009" title=" " alt="" coords="192,381,258,409"/>
+<area shape="poly" id="edge8_Node000008_Node000009" title=" " alt="" coords="273,392,364,386,469,372,533,357,538,356,470,377,365,392,274,397"/>
+<area shape="poly" id="edge10_Node000003_Node000010" title=" " alt="" coords="674,278,772,270,876,258,958,244,953,245,877,263,773,276,675,283"/>
+<area shape="rect" id="Node000011" title=" " alt="" coords="192,160,258,188"/>
+<area shape="poly" id="edge11_Node000010_Node000011" title=" " alt="" coords="273,175,391,186,442,194,471,202,481,215,485,228,487,241,495,253,522,271,516,271,492,257,482,243,479,230,477,217,468,207,441,199,390,191,274,180"/>
+<area shape="rect" id="Node000012" title=" " alt="" coords="540,25,612,53"/>
+<area shape="poly" id="edge13_Node000003_Node000012" title=" " alt="" coords="626,30,681,28,746,30,814,42,847,52,878,66,923,99,961,141,989,182,1007,216,1002,214,984,185,956,144,920,103,875,71,845,57,812,47,745,36,681,33,628,36"/>
+<area shape="rect" id="Node000013" title=" " alt="" coords="539,104,613,132"/>
+<area shape="poly" id="edge14_Node000003_Node000013" title=" " alt="" coords="628,114,744,121,812,132,878,149,911,162,943,180,995,216,990,215,941,184,909,167,876,154,811,137,744,127,629,120"/>
+<area shape="rect" id="Node000014" title=" " alt="" coords="539,160,613,188"/>
+<area shape="poly" id="edge15_Node000003_Node000014" title=" " alt="" coords="628,175,743,184,877,201,948,215,942,216,876,206,742,190,629,180"/>
+<area shape="poly" id="edge16_Node000002_Node000015" title=" " alt="" coords="485,433,1197,375,1198,380,485,438"/>
+<area shape="rect" id="Node000016" title=" " alt="" coords="1253,416,1340,444"/>
+<area shape="poly" id="edge18_Node000001_Node000016" title=" " alt="" coords="1355,427,1518,430,1513,430,1355,432"/>
+<area shape="rect" id="Node000017" title=" " alt="" coords="1239,472,1353,500"/>
+<area shape="poly" id="edge19_Node000001_Node000017" title=" " alt="" coords="1369,475,1492,458,1527,453,1532,452,1493,463,1370,481"/>
+</map>

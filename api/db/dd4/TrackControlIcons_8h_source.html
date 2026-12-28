@@ -95,45 +95,47 @@ $(function(){initNavTree('db/dd4/TrackControlIcons_8h_source.html','../../','');
 <div class="fragment"><div class="line"><a id="l00001" name="l00001"></a><span class="lineno">    1</span><span class="comment">// © 2026 Aestra Studios — All Rights Reserved. Licensed for personal &amp; educational use only.</span></div>
 <div class="line"><a id="l00002" name="l00002"></a><span class="lineno">    2</span><span class="preprocessor">#pragma once</span></div>
 <div class="line"><a id="l00003" name="l00003"></a><span class="lineno">    3</span> </div>
-<div class="line"><a id="l00004" name="l00004"></a><span class="lineno">    4</span><span class="comment">// Mute/solo/record/monitor glyphs, authored on a 24x24 grid and shared by every</span></div>
-<div class="line"><a id="l00005" name="l00005"></a><span class="lineno">    5</span><span class="comment">// surface that offers those controls — the mixer strips (UIMixerButtonRow) and the</span></div>
-<div class="line"><a id="l00006" name="l00006"></a><span class="lineno">    6</span><span class="comment">// arrangement track headers (Source/Components/TrackUIComponent.cpp). They lived as</span></div>
-<div class="line"><a id="l00007" name="l00007"></a><span class="lineno">    7</span><span class="comment">// byte-identical copies in both files, which made &quot;one icon language&quot; a promise the</span></div>
-<div class="line"><a id="l00008" name="l00008"></a><span class="lineno">    8</span><span class="comment">// comments made and nothing enforced; a stroke-width nudge in one would silently</span></div>
-<div class="line"><a id="l00009" name="l00009"></a><span class="lineno">    9</span><span class="comment">// drift from the other. One definition, one place to edit.</span></div>
-<div class="line"><a id="l00010" name="l00010"></a><span class="lineno">   10</span><span class="comment">//</span></div>
-<div class="line"><a id="l00011" name="l00011"></a><span class="lineno">   11</span><span class="comment">// Colours are `currentColor` on purpose: NUISVGRenderer tints by overwriting the RGB</span></div>
-<div class="line"><a id="l00012" name="l00012"></a><span class="lineno">   12</span><span class="comment">// of every opaque pixel, so any literal colour here would be discarded anyway, and</span></div>
-<div class="line"><a id="l00013" name="l00013"></a><span class="lineno">   13</span><span class="comment">// transparent regions (alpha 0) survive as holes.</span></div>
-<div class="line"><a id="l00014" name="l00014"></a><span class="lineno">   14</span> </div>
-<div class="line"><a id="l00015" name="l00015"></a><span class="lineno">   15</span><span class="keyword">namespace </span>AestraUI {</div>
+<div class="line"><a id="l00004" name="l00004"></a><span class="lineno">    4</span><span class="preprocessor">#include &quot;../Core/NUIAppIcons.h&quot;</span></div>
+<div class="line"><a id="l00005" name="l00005"></a><span class="lineno">    5</span> </div>
+<div class="line"><a id="l00006" name="l00006"></a><span class="lineno">    6</span><span class="comment">// Mute/solo/record/monitor glyphs, authored on a 24x24 grid and shared by every</span></div>
+<div class="line"><a id="l00007" name="l00007"></a><span class="lineno">    7</span><span class="comment">// surface that offers those controls — the mixer strips (UIMixerButtonRow) and the</span></div>
+<div class="line"><a id="l00008" name="l00008"></a><span class="lineno">    8</span><span class="comment">// arrangement track headers (Source/Components/TrackUIComponent.cpp). They lived as</span></div>
+<div class="line"><a id="l00009" name="l00009"></a><span class="lineno">    9</span><span class="comment">// byte-identical copies in both files, which made &quot;one icon language&quot; a promise the</span></div>
+<div class="line"><a id="l00010" name="l00010"></a><span class="lineno">   10</span><span class="comment">// comments made and nothing enforced; a stroke-width nudge in one would silently</span></div>
+<div class="line"><a id="l00011" name="l00011"></a><span class="lineno">   11</span><span class="comment">// drift from the other. One definition, one place to edit.</span></div>
+<div class="line"><a id="l00012" name="l00012"></a><span class="lineno">   12</span><span class="comment">//</span></div>
+<div class="line"><a id="l00013" name="l00013"></a><span class="lineno">   13</span><span class="comment">// Colours are `currentColor` on purpose: NUISVGRenderer tints by overwriting the RGB</span></div>
+<div class="line"><a id="l00014" name="l00014"></a><span class="lineno">   14</span><span class="comment">// of every opaque pixel, so any literal colour here would be discarded anyway, and</span></div>
+<div class="line"><a id="l00015" name="l00015"></a><span class="lineno">   15</span><span class="comment">// transparent regions (alpha 0) survive as holes.</span></div>
 <div class="line"><a id="l00016" name="l00016"></a><span class="lineno">   16</span> </div>
-<div class="line"><a id="l00017" name="l00017"></a><span class="lineno">   17</span><span class="keyword">inline</span> <span class="keyword">constexpr</span> <span class="keyword">const</span> <span class="keywordtype">char</span>* kMuteIconSvg =</div>
-<div class="line"><a id="l00018" name="l00018"></a><span class="lineno">   18</span>    R<span class="stringliteral">&quot;(&lt;svg viewBox=&quot;0 0 24 24&quot; xmlns=&quot;http://www.w3.org/2000/svg&quot;&gt;&lt;path d=&quot;M4 9v6h4l5 4.5v-15L8 9H4z&quot; fill=&quot;currentColor&quot;/&gt;&lt;path d=&quot;M16 9.5 21 14.5 M21 9.5 16 14.5&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;1.9&quot; stroke-linecap=&quot;round&quot; fill=&quot;none&quot;/&gt;&lt;/svg&gt;)&quot;;</span></div>
-<div class="line"><a id="l00019" name="l00019"></a><span class="lineno">   19</span><span class="stringliteral"></span> </div>
-<div class="line"><a id="l00020" name="l00020"></a><span class="lineno">   20</span><span class="stringliteral"></span><span class="keyword">inline</span> <span class="keyword">constexpr</span> <span class="keyword">const</span> <span class="keywordtype">char</span>* kSoloIconSvg =</div>
-<div class="line"><a id="l00021" name="l00021"></a><span class="lineno">   21</span>    R<span class="stringliteral">&quot;(&lt;svg viewBox=&quot;0 0 24 24&quot; xmlns=&quot;http://www.w3.org/2000/svg&quot;&gt;&lt;path d=&quot;M12 4.5a7.5 7.5 0 0 0-7.5 7.5v5.2a1.8 1.8 0 0 0 1.8 1.8h1.2a1 1 0 0 0 1-1v-4.2a1 1 0 0 0-1-1H6.5V12a5.5 5.5 0 0 1 11 0v.8h-1a1 1 0 0 0-1 1V18a1 1 0 0 0 1 1h1.2a1.8 1.8 0 0 0 1.8-1.8V12A7.5 7.5 0 0 0 12 4.5z&quot; fill=&quot;currentColor&quot;/&gt;&lt;/svg&gt;)&quot;;</span></div>
-<div class="line"><a id="l00022" name="l00022"></a><span class="lineno">   22</span><span class="stringliteral"></span> </div>
-<div class="line"><a id="l00023" name="l00023"></a><span class="lineno">   23</span><span class="stringliteral"></span><span class="keyword">inline</span> <span class="keyword">constexpr</span> <span class="keyword">const</span> <span class="keywordtype">char</span>* kRecordIconSvg =</div>
-<div class="line"><a id="l00024" name="l00024"></a><span class="lineno">   24</span>    R<span class="stringliteral">&quot;(&lt;svg viewBox=&quot;0 0 24 24&quot; xmlns=&quot;http://www.w3.org/2000/svg&quot;&gt;&lt;circle cx=&quot;12&quot; cy=&quot;12&quot; r=&quot;7.2&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot;/&gt;&lt;circle cx=&quot;12&quot; cy=&quot;12&quot; r=&quot;3.4&quot; fill=&quot;currentColor&quot;/&gt;&lt;/svg&gt;)&quot;;</span></div>
-<div class="line"><a id="l00025" name="l00025"></a><span class="lineno">   25</span><span class="stringliteral"></span> </div>
-<div class="line"><a id="l00026" name="l00026"></a><span class="lineno">   26</span><span class="stringliteral"></span><span class="comment">// Track headers only — the mixer strips have no monitor toggle.</span></div>
-<div class="line"><a id="l00027" name="l00027"></a><span class="lineno">   27</span><span class="keyword">inline</span> <span class="keyword">constexpr</span> <span class="keyword">const</span> <span class="keywordtype">char</span>* kMonitorIconSvg =</div>
-<div class="line"><a id="l00028" name="l00028"></a><span class="lineno">   28</span>    R<span class="stringliteral">&quot;(&lt;svg viewBox=&quot;0 0 24 24&quot; xmlns=&quot;http://www.w3.org/2000/svg&quot;&gt;&lt;path d=&quot;M3 12h3.2l2.2-5.5 3.4 11 2.2-5.5H21&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot;/&gt;&lt;/svg&gt;)&quot;;</span></div>
-<div class="line"><a id="l00029" name="l00029"></a><span class="lineno">   29</span><span class="stringliteral"></span> </div>
-<div class="line"><a id="l00030" name="l00030"></a><span class="lineno">   30</span><span class="stringliteral"></span><span class="comment">// FD-14 scope §10: lane-stack glyph for the track-header lane count</span></div>
-<div class="line"><a id="l00031" name="l00031"></a><span class="lineno">   31</span><span class="comment">// (three lane rows; drawn paths, so no font-glyph dependency).</span></div>
-<div class="line"><a id="l00032" name="l00032"></a><span class="lineno">   32</span><span class="keyword">inline</span> <span class="keyword">constexpr</span> <span class="keyword">const</span> <span class="keywordtype">char</span>* kLaneStackIconSvg =</div>
-<div class="line"><a id="l00033" name="l00033"></a><span class="lineno">   33</span>    R<span class="stringliteral">&quot;(&lt;svg viewBox=&quot;0 0 24 24&quot; xmlns=&quot;http://www.w3.org/2000/svg&quot;&gt;&lt;rect x=&quot;3&quot; y=&quot;4.6&quot; width=&quot;18&quot; height=&quot;4.2&quot; rx=&quot;1.1&quot; fill=&quot;currentColor&quot;/&gt;&lt;rect x=&quot;3&quot; y=&quot;9.9&quot; width=&quot;18&quot; height=&quot;4.2&quot; rx=&quot;1.1&quot; fill=&quot;currentColor&quot;/&gt;&lt;rect x=&quot;3&quot; y=&quot;15.2&quot; width=&quot;18&quot; height=&quot;4.2&quot; rx=&quot;1.1&quot; fill=&quot;currentColor&quot;/&gt;&lt;/svg&gt;)&quot;;</span></div>
-<div class="line"><a id="l00034" name="l00034"></a><span class="lineno">   34</span><span class="stringliteral"></span> </div>
-<div class="line"><a id="l00035" name="l00035"></a><span class="lineno">   35</span><span class="stringliteral"></span><span class="comment">// FD-14 scope §10: expansion chevrons for the track header. Up = expanded</span></div>
-<div class="line"><a id="l00036" name="l00036"></a><span class="lineno">   36</span><span class="comment">// (reveal lanes), down = collapsed (primary lane only).</span></div>
-<div class="line"><a id="l00037" name="l00037"></a><span class="lineno">   37</span><span class="keyword">inline</span> <span class="keyword">constexpr</span> <span class="keyword">const</span> <span class="keywordtype">char</span>* kChevronUpSvg =</div>
-<div class="line"><a id="l00038" name="l00038"></a><span class="lineno">   38</span>    R<span class="stringliteral">&quot;(&lt;svg viewBox=&quot;0 0 24 24&quot; xmlns=&quot;http://www.w3.org/2000/svg&quot;&gt;&lt;path d=&quot;M6 14.5 12 8.5 18 14.5&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot;/&gt;&lt;/svg&gt;)&quot;;</span></div>
-<div class="line"><a id="l00039" name="l00039"></a><span class="lineno">   39</span><span class="stringliteral"></span><span class="keyword">inline</span> <span class="keyword">constexpr</span> <span class="keyword">const</span> <span class="keywordtype">char</span>* kChevronDownSvg =</div>
-<div class="line"><a id="l00040" name="l00040"></a><span class="lineno">   40</span>    R<span class="stringliteral">&quot;(&lt;svg viewBox=&quot;0 0 24 24&quot; xmlns=&quot;http://www.w3.org/2000/svg&quot;&gt;&lt;path d=&quot;M6 9.5 12 15.5 18 9.5&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot;/&gt;&lt;/svg&gt;)&quot;;</span></div>
-<div class="line"><a id="l00041" name="l00041"></a><span class="lineno">   41</span><span class="stringliteral"></span> </div>
-<div class="line"><a id="l00042" name="l00042"></a><span class="lineno">   42</span><span class="stringliteral">} </span><span class="comment">// namespace AestraUI</span></div>
+<div class="line"><a id="l00017" name="l00017"></a><span class="lineno">   17</span><span class="keyword">namespace </span>AestraUI {</div>
+<div class="line"><a id="l00018" name="l00018"></a><span class="lineno">   18</span> </div>
+<div class="line"><a id="l00019" name="l00019"></a><span class="lineno">   19</span><span class="keyword">inline</span> <span class="keyword">constexpr</span> <span class="keyword">const</span> <span class="keywordtype">char</span>* kMuteIconSvg =</div>
+<div class="line"><a id="l00020" name="l00020"></a><span class="lineno">   20</span>    Icons::kMute;</div>
+<div class="line"><a id="l00021" name="l00021"></a><span class="lineno">   21</span> </div>
+<div class="line"><a id="l00022" name="l00022"></a><span class="lineno">   22</span><span class="keyword">inline</span> <span class="keyword">constexpr</span> <span class="keyword">const</span> <span class="keywordtype">char</span>* kSoloIconSvg =</div>
+<div class="line"><a id="l00023" name="l00023"></a><span class="lineno">   23</span>    Icons::kSolo;</div>
+<div class="line"><a id="l00024" name="l00024"></a><span class="lineno">   24</span> </div>
+<div class="line"><a id="l00025" name="l00025"></a><span class="lineno">   25</span><span class="keyword">inline</span> <span class="keyword">constexpr</span> <span class="keyword">const</span> <span class="keywordtype">char</span>* kRecordIconSvg =</div>
+<div class="line"><a id="l00026" name="l00026"></a><span class="lineno">   26</span>    Icons::kRecord;</div>
+<div class="line"><a id="l00027" name="l00027"></a><span class="lineno">   27</span> </div>
+<div class="line"><a id="l00028" name="l00028"></a><span class="lineno">   28</span><span class="comment">// Track headers only — the mixer strips have no monitor toggle.</span></div>
+<div class="line"><a id="l00029" name="l00029"></a><span class="lineno">   29</span><span class="keyword">inline</span> <span class="keyword">constexpr</span> <span class="keyword">const</span> <span class="keywordtype">char</span>* kMonitorIconSvg =</div>
+<div class="line"><a id="l00030" name="l00030"></a><span class="lineno">   30</span>    Icons::kMonitor;</div>
+<div class="line"><a id="l00031" name="l00031"></a><span class="lineno">   31</span> </div>
+<div class="line"><a id="l00032" name="l00032"></a><span class="lineno">   32</span><span class="comment">// FD-14 scope §10: lane-stack glyph for the track-header lane count</span></div>
+<div class="line"><a id="l00033" name="l00033"></a><span class="lineno">   33</span><span class="comment">// (three lane rows; drawn paths, so no font-glyph dependency).</span></div>
+<div class="line"><a id="l00034" name="l00034"></a><span class="lineno">   34</span><span class="keyword">inline</span> <span class="keyword">constexpr</span> <span class="keyword">const</span> <span class="keywordtype">char</span>* kLaneStackIconSvg =</div>
+<div class="line"><a id="l00035" name="l00035"></a><span class="lineno">   35</span>    Icons::kLanes;</div>
+<div class="line"><a id="l00036" name="l00036"></a><span class="lineno">   36</span> </div>
+<div class="line"><a id="l00037" name="l00037"></a><span class="lineno">   37</span><span class="comment">// FD-14 scope §10: expansion chevrons for the track header. Up = expanded</span></div>
+<div class="line"><a id="l00038" name="l00038"></a><span class="lineno">   38</span><span class="comment">// (reveal lanes), down = collapsed (primary lane only).</span></div>
+<div class="line"><a id="l00039" name="l00039"></a><span class="lineno">   39</span><span class="keyword">inline</span> <span class="keyword">constexpr</span> <span class="keyword">const</span> <span class="keywordtype">char</span>* kChevronUpSvg =</div>
+<div class="line"><a id="l00040" name="l00040"></a><span class="lineno">   40</span>    Icons::kChevronUp;</div>
+<div class="line"><a id="l00041" name="l00041"></a><span class="lineno">   41</span><span class="keyword">inline</span> <span class="keyword">constexpr</span> <span class="keyword">const</span> <span class="keywordtype">char</span>* kChevronDownSvg =</div>
+<div class="line"><a id="l00042" name="l00042"></a><span class="lineno">   42</span>    Icons::kChevronDown;</div>
+<div class="line"><a id="l00043" name="l00043"></a><span class="lineno">   43</span> </div>
+<div class="line"><a id="l00044" name="l00044"></a><span class="lineno">   44</span>} <span class="comment">// namespace AestraUI</span></div>
 </div><!-- fragment --></div><!-- contents -->
 </div><!-- doc-content -->
 </div><!-- container -->

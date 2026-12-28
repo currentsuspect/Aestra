@@ -1,0 +1,5 @@
+<map id="Aestra::Audio::AutomationClipLayer::hasSelectedClip" name="Aestra::Audio::AutomationClipLayer::hasSelectedClip">
+<area shape="rect" id="Node000001" title="Prompt 1 B: is a clip selected (header or body press)?" alt="" coords="266,5,460,50"/>
+<area shape="rect" id="Node000002" href="$dc/de6/classAestra_1_1Audio_1_1AutomationClipLayer.html#a1a17e61ccff479e96a1176452ce0f954" title="Deletes the selected clip (its points and region) from lane — the same AutomationRegions::remove the ..." alt="" coords="5,5,218,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="247,28,218,30,218,25,252,28"/>
+</map>

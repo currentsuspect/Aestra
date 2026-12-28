@@ -101,7 +101,7 @@ $(function(){initNavTree('d7/dee/structAestraUI_1_1PluginUIController_1_1PresetC
 <div id="dynsection-0-summary" class="dynsummary" style="display:block;">
 </div>
 <div id="dynsection-0-content" class="dyncontent" style="display:none;">
-<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d6/df1/structAestraUI_1_1PluginUIController_1_1PresetContext__coll__graph.svg" width="100%" height="516"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
+<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d6/df1/structAestraUI_1_1PluginUIController_1_1PresetContext__coll__graph.svg" width="100%" height="600"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
 <center><span class="legend">[<a target="top" href="../../graph_legend.html">legend</a>]</span></center></div>
 <table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pub-attribs" class="groupheader"><a id="pub-attribs" name="pub-attribs"></a>
@@ -110,6 +110,12 @@ Public Attributes</h2></td></tr>
 <tr class="memitem:a3b5c935cf7aa59a85cf24e82cf88722b" id="r_a3b5c935cf7aa59a85cf24e82cf88722b"><td class="memItemLeft" align="right" valign="top">std::string&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a3b5c935cf7aa59a85cf24e82cf88722b">where</a></td></tr>
 <tr class="memdesc:a3b5c935cf7aa59a85cf24e82cf88722b"><td class="mdescLeft">&#160;</td><td class="mdescRight">Where it sits, for the header's context text: "Channel 1 · Insert 2". Empty shows nothing.  <br /></td></tr>
 <tr class="memitem:aef747306f2ac6472f50559042bc70d12" id="r_aef747306f2ac6472f50559042bc70d12"><td class="memItemLeft" align="right" valign="top">std::function&lt; void(std::shared_ptr&lt; <a class="el" href="../../d1/d5e/classAestra_1_1Audio_1_1ICommand.html">Aestra::Audio::ICommand</a> &gt;)&gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aef747306f2ac6472f50559042bc70d12">record</a></td></tr>
+<tr class="memitem:a45ddc4e38a2695dc39d237197f2df2fa" id="r_a45ddc4e38a2695dc39d237197f2df2fa"><td class="memItemLeft" align="right" valign="top">std::function&lt; uint64_t()&gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a45ddc4e38a2695dc39d237197f2df2fa">historyVersion</a></td></tr>
+<tr class="memdesc:a45ddc4e38a2695dc39d237197f2df2fa"><td class="mdescLeft">&#160;</td><td class="mdescRight">CommandHistory::mutationCount.  <br /></td></tr>
+<tr class="memitem:a15bcba020c253b1e65084a706daf8437" id="r_a15bcba020c253b1e65084a706daf8437"><td class="memItemLeft" align="right" valign="top">std::function&lt; std::vector&lt; uint32_t &gt;()&gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a15bcba020c253b1e65084a706daf8437">automated</a></td></tr>
+<tr class="memdesc:a15bcba020c253b1e65084a706daf8437"><td class="mdescLeft">&#160;</td><td class="mdescRight">parameters of this plugin that automation drives  <br /></td></tr>
+<tr class="memitem:a18bf737d7cf22cdab56fda3f883cf480" id="r_a18bf737d7cf22cdab56fda3f883cf480"><td class="memItemLeft" align="right" valign="top">std::function&lt; void(uint32_t param, const <a class="el" href="../../d5/d6f/structNUIPoint.html">NUIPoint</a> &amp;at)&gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a18bf737d7cf22cdab56fda3f883cf480">knobMenu</a></td></tr>
+<tr class="memdesc:a18bf737d7cf22cdab56fda3f883cf480"><td class="mdescLeft">&#160;</td><td class="mdescRight">a right-click on one of its knobs  <br /></td></tr>
 <tr class="memitem:a2a7386a968e6fc76f3a1a4fdbef7d023" id="r_a2a7386a968e6fc76f3a1a4fdbef7d023"><td class="memItemLeft" align="right" valign="top"><a class="el" href="../../d0/dcc/classAestra_1_1Audio_1_1Presets_1_1PresetSession.html#a99d7222d4cb96da02152c43f2887e4d1">Aestra::Audio::Presets::PresetSession::ProjectPresets</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a2a7386a968e6fc76f3a1a4fdbef7d023">projectPresets</a></td></tr>
 <tr class="memitem:ac3dff6c87b5db4f3ee218be776dff75b" id="r_ac3dff6c87b5db4f3ee218be776dff75b"><td class="memItemLeft" align="right" valign="top">Aestra::Audio::Presets::PresetSession::SaveToProject&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ac3dff6c87b5db4f3ee218be776dff75b">saveToProject</a></td></tr>
 </table>
@@ -117,8 +123,68 @@ Public Attributes</h2></td></tr>
 <div class="textblock"><p>What the preset bar needs to know about a plugin that is opening (FD-72): the track it is on, where its undo steps go, and the project's own presets. </p>
 <p>Nothing returned = no bar for that plugin. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d21/PluginUIController_8h_source.html#l00147">147</a> of file <a class="el" href="../../dc/d21/PluginUIController_8h_source.html">PluginUIController.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d21/PluginUIController_8h_source.html#l00148">148</a> of file <a class="el" href="../../dc/d21/PluginUIController_8h_source.html">PluginUIController.h</a>.</p>
 </div><a name="doc-variable-members" id="doc-variable-members"></a><h2 id="header-doc-variable-members" class="groupheader">Member Data Documentation</h2>
+<a id="a15bcba020c253b1e65084a706daf8437" name="a15bcba020c253b1e65084a706daf8437"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a15bcba020c253b1e65084a706daf8437">&#9670;&#160;</a></span>automated</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">std::function&lt;std::vector&lt;uint32_t&gt;()&gt; AestraUI::PluginUIController::PresetContext::automated</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>parameters of this plugin that automation drives </p>
+
+<p class="definition">Definition at line <a class="el" href="../../dc/d21/PluginUIController_8h_source.html#l00154">154</a> of file <a class="el" href="../../dc/d21/PluginUIController_8h_source.html">PluginUIController.h</a>.</p>
+
+<p class="reference">Referenced by <a class="el" href="../../d5/d24/AestraContentPresets_8cpp_source.html#l00077">AestraContent::wirePluginPresets()</a>.</p>
+
+</div>
+</div>
+<a id="a45ddc4e38a2695dc39d237197f2df2fa" name="a45ddc4e38a2695dc39d237197f2df2fa"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a45ddc4e38a2695dc39d237197f2df2fa">&#9670;&#160;</a></span>historyVersion</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">std::function&lt;uint64_t()&gt; AestraUI::PluginUIController::PresetContext::historyVersion</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>CommandHistory::mutationCount. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../dc/d21/PluginUIController_8h_source.html#l00153">153</a> of file <a class="el" href="../../dc/d21/PluginUIController_8h_source.html">PluginUIController.h</a>.</p>
+
+<p class="reference">Referenced by <a class="el" href="../../d5/d24/AestraContentPresets_8cpp_source.html#l00077">AestraContent::wirePluginPresets()</a>.</p>
+
+</div>
+</div>
+<a id="a18bf737d7cf22cdab56fda3f883cf480" name="a18bf737d7cf22cdab56fda3f883cf480"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a18bf737d7cf22cdab56fda3f883cf480">&#9670;&#160;</a></span>knobMenu</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">std::function&lt;void(uint32_t param, const <a class="el" href="../../d5/d6f/structNUIPoint.html">NUIPoint</a>&amp; at)&gt; AestraUI::PluginUIController::PresetContext::knobMenu</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>a right-click on one of its knobs </p>
+
+<p class="definition">Definition at line <a class="el" href="../../dc/d21/PluginUIController_8h_source.html#l00155">155</a> of file <a class="el" href="../../dc/d21/PluginUIController_8h_source.html">PluginUIController.h</a>.</p>
+
+<p class="reference">Referenced by <a class="el" href="../../d5/d24/AestraContentPresets_8cpp_source.html#l00077">AestraContent::wirePluginPresets()</a>.</p>
+
+</div>
+</div>
 <a id="a2a7386a968e6fc76f3a1a4fdbef7d023" name="a2a7386a968e6fc76f3a1a4fdbef7d023"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a2a7386a968e6fc76f3a1a4fdbef7d023">&#9670;&#160;</a></span>projectPresets</h2>
 
@@ -131,7 +197,7 @@ Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d21/PluginUIController_8h_source.html#l00152">152</a> of file <a class="el" href="../../dc/d21/PluginUIController_8h_source.html">PluginUIController.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d21/PluginUIController_8h_source.html#l00156">156</a> of file <a class="el" href="../../dc/d21/PluginUIController_8h_source.html">PluginUIController.h</a>.</p>
 
 </div>
 </div>
@@ -147,7 +213,7 @@ Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d21/PluginUIController_8h_source.html#l00151">151</a> of file <a class="el" href="../../dc/d21/PluginUIController_8h_source.html">PluginUIController.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d21/PluginUIController_8h_source.html#l00152">152</a> of file <a class="el" href="../../dc/d21/PluginUIController_8h_source.html">PluginUIController.h</a>.</p>
 
 </div>
 </div>
@@ -163,7 +229,7 @@ Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d21/PluginUIController_8h_source.html#l00153">153</a> of file <a class="el" href="../../dc/d21/PluginUIController_8h_source.html">PluginUIController.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d21/PluginUIController_8h_source.html#l00157">157</a> of file <a class="el" href="../../dc/d21/PluginUIController_8h_source.html">PluginUIController.h</a>.</p>
 
 </div>
 </div>
@@ -179,7 +245,7 @@ Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d21/PluginUIController_8h_source.html#l00148">148</a> of file <a class="el" href="../../dc/d21/PluginUIController_8h_source.html">PluginUIController.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d21/PluginUIController_8h_source.html#l00149">149</a> of file <a class="el" href="../../dc/d21/PluginUIController_8h_source.html">PluginUIController.h</a>.</p>
 
 </div>
 </div>
@@ -197,9 +263,9 @@ Public Attributes</h2></td></tr>
 
 <p>Where it sits, for the header's context text: "Channel 1 · Insert 2". Empty shows nothing. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d21/PluginUIController_8h_source.html#l00150">150</a> of file <a class="el" href="../../dc/d21/PluginUIController_8h_source.html">PluginUIController.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d21/PluginUIController_8h_source.html#l00151">151</a> of file <a class="el" href="../../dc/d21/PluginUIController_8h_source.html">PluginUIController.h</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d5/d24/AestraContentPresets_8cpp_source.html#l00055">AestraContent::wirePluginPresets()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../d5/d24/AestraContentPresets_8cpp_source.html#l00077">AestraContent::wirePluginPresets()</a>.</p>
 
 </div>
 </div>

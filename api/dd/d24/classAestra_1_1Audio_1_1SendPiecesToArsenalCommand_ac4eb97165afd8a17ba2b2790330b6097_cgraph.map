@@ -1,0 +1,5 @@
+<map id="Aestra::Audio::SendPiecesToArsenalCommand::redo" name="Aestra::Audio::SendPiecesToArsenalCommand::redo">
+<area shape="rect" id="Node000001" title="Redo the command (must be explicitly implemented) Implementers should consider: is redo() exactly exe..." alt="" coords="5,5,196,50"/>
+<area shape="rect" id="Node000002" href="$dd/d24/classAestra_1_1Audio_1_1SendPiecesToArsenalCommand.html#a7bbaeaa9c54ac912cd0b712f4c3612b8" title="Execute the command (first time)." alt="" coords="244,5,454,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="196,25,231,27,225,28,196,30"/>
+</map>

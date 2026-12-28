@@ -1,43 +1,45 @@
 <map id="Aestra::Audio::InternalPluginBase::getParameter" name="Aestra::Audio::InternalPluginBase::getParameter">
-<area shape="rect" id="Node000001" title="Get current parameter value (normalized 0&#45;1)." alt="" coords="308,684,514,729"/>
-<area shape="rect" id="Node000002" href="$d8/db2/classAestra_1_1Audio_1_1InternalPluginBase.html#a794dcbca5ac35391f7091d18c2639a85" title="Display formatting." alt="" coords="29,5,236,50"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="403,668,387,534,357,352,337,261,314,178,287,110,273,84,258,64,237,48,235,43,262,60,277,81,292,108,319,176,342,260,362,351,392,533,408,669"/>
-<area shape="rect" id="Node000003" href="$d7/db4/classAestra_1_1Audio_1_1Plugins_1_1AestraComp.html#a5775d7cbca1a3a6c5eb57abd72a0a053" title="Get parameter value as display string." alt="" coords="5,75,260,119"/>
-<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="402,668,384,548,352,387,333,306,310,233,285,174,258,133,246,122,244,117,262,130,290,171,315,231,338,305,358,386,389,547,407,669"/>
-<area shape="rect" id="Node000004" href="$dc/de5/classAestra_1_1Audio_1_1Plugins_1_1AestraDelay.html#aa1090348c29e19ce1c9fbdd63c92a23e" title="Get parameter value as display string." alt="" coords="6,144,259,189"/>
-<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="407,668,402,575,395,515,382,450,363,383,337,317,302,256,258,203,246,192,244,187,262,199,307,253,342,315,368,381,387,448,400,514,407,575,413,669"/>
-<area shape="rect" id="Node000005" href="$d3/d79/classAestra_1_1Audio_1_1Plugins_1_1AestraDrift.html#a84ae5bc1784d508a9714273c7520b48c" title="Get parameter value as display string." alt="" coords="10,213,255,258"/>
-<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="405,668,396,586,373,479,354,423,329,368,297,317,258,272,245,261,243,256,261,268,301,314,333,366,359,421,378,478,401,585,410,669"/>
-<area shape="rect" id="Node000006" href="$db/d0e/classAestra_1_1Audio_1_1Plugins_1_1AestraEQ.html#a9ee3187056c30c06be3ed03531023450" title="Get parameter value as display string." alt="" coords="15,283,250,327"/>
-<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="402,668,389,599,363,511,344,464,321,419,292,378,258,342,244,330,242,325,261,338,296,375,325,417,349,462,368,509,394,598,408,669"/>
-<area shape="rect" id="Node000007" href="$d1/d96/classAestra_1_1Audio_1_1Plugins_1_1AestraFilter.html#a55e787a452978f0dda7e6fb027cc438d" title="Get parameter value as display string." alt="" coords="32,352,233,413"/>
-<area shape="poly" id="edge6_Node000001_Node000007" title=" " alt="" coords="397,669,379,616,350,551,310,484,285,454,258,427,234,410,232,405,261,423,289,450,314,481,354,548,383,614,402,669"/>
-<area shape="rect" id="Node000008" href="$df/d51/classAestra_1_1Audio_1_1Plugins_1_1AestraLFO.html#a11821b089f46bdd3e6c1e1fd20685712" title="Get parameter value as display string." alt="" coords="12,437,253,482"/>
-<area shape="poly" id="edge7_Node000001_Node000008" title=" " alt="" coords="391,670,370,630,340,583,303,536,258,496,240,485,238,480,261,492,307,532,344,580,374,628,396,670"/>
-<area shape="rect" id="Node000009" href="$d0/de9/classAestra_1_1Audio_1_1Plugins_1_1AestraLimit.html#a226ff6a63f4529bd3292a5e1e8e1387d" title="Get parameter value as display string." alt="" coords="8,507,257,551"/>
-<area shape="poly" id="edge8_Node000001_Node000009" title=" " alt="" coords="379,672,327,618,294,590,258,566,236,554,234,549,261,561,297,586,331,614,385,671"/>
-<area shape="rect" id="Node000010" href="$d7/d6c/classAestra_1_1Audio_1_1Plugins_1_1AestraOTT.html#a66b1c109e20da5dff858fe786811749c" title="Get parameter value as display string." alt="" coords="12,576,253,621"/>
-<area shape="poly" id="edge9_Node000001_Node000010" title=" " alt="" coords="353,678,259,635,226,624,224,619,261,631,357,675"/>
-<area shape="rect" id="Node000011" href="$d0/da7/classAestra_1_1Audio_1_1Plugins_1_1AestraSat.html#ae96e64ce87c649a4a1026f51b9a279a7" title="Get parameter value as display string." alt="" coords="14,645,251,690"/>
-<area shape="poly" id="edge10_Node000001_Node000011" title=" " alt="" coords="290,691,253,687,250,682,294,688"/>
-<area shape="rect" id="Node000012" href="$d9/dde/classAestra_1_1Audio_1_1Plugins_1_1AestraTransient.html#abdb974c4ccb9c0e1c40cf1512f5af88c" title="Get parameter value as display string." alt="" coords="19,714,246,776"/>
-<area shape="poly" id="edge11_Node000001_Node000012" title=" " alt="" coords="290,725,248,731,245,727,294,721"/>
-<area shape="rect" id="Node000013" href="$d4/de9/classAestra_1_1Audio_1_1Plugins_1_1AestraVerb.html#a6f607a87b5d9440ef0c79c99fde18f05" title="Get parameter value as display string." alt="" coords="10,800,255,845"/>
-<area shape="poly" id="edge12_Node000001_Node000013" title=" " alt="" coords="358,739,313,766,261,790,229,801,225,797,259,785,311,761,362,735"/>
-<area shape="rect" id="Node000014" href="$dc/de5/classAestra_1_1Audio_1_1Plugins_1_1AestraDelay.html#ae1a6b5be1f62cc5c08438288dc926560" title="Get tail length in samples (for effects like reverb)." alt="" coords="25,869,240,914"/>
-<area shape="poly" id="edge13_Node000001_Node000014" title=" " alt="" coords="383,743,333,802,299,833,261,859,237,871,233,867,258,855,295,829,329,799,386,738"/>
-<area shape="rect" id="Node000015" href="$d1/d96/classAestra_1_1Audio_1_1Plugins_1_1AestraFilter.html#ac2a31cc229ad779c6454a0b123972747" title="Process audio through the plugin." alt="" coords="51,939,214,983"/>
-<area shape="poly" id="edge14_Node000001_Node000015" title=" " alt="" coords="396,741,375,787,346,837,307,886,261,928,239,941,216,950,212,946,237,936,258,924,304,883,341,834,371,785,393,746"/>
-<area shape="rect" id="Node000016" href="$df/d51/classAestra_1_1Audio_1_1Plugins_1_1AestraLFO.html#a2330d1a7738747a75f894ceb2e973a94" title="Process audio through the plugin." alt="" coords="51,1008,214,1053"/>
-<area shape="poly" id="edge15_Node000001_Node000016" title=" " alt="" coords="402,741,386,801,357,869,316,938,291,970,261,998,239,1012,216,1021,213,1017,237,1007,258,994,287,966,312,935,352,867,381,799,399,746"/>
-<area shape="rect" id="Node000017" href="$d0/de9/classAestra_1_1Audio_1_1Plugins_1_1AestraLimit.html#a8ed1277454480dfe73acc883f90b3ba6" title="Process audio through the plugin." alt="" coords="51,1077,214,1122"/>
-<area shape="poly" id="edge16_Node000001_Node000017" title=" " alt="" coords="406,742,394,814,367,901,348,946,324,990,296,1031,261,1067,240,1082,216,1091,213,1087,237,1077,258,1063,292,1028,320,987,343,944,362,899,388,812,404,747"/>
-<area shape="rect" id="Node000018" href="$d7/d6c/classAestra_1_1Audio_1_1Plugins_1_1AestraOTT.html#a5640bf228160ca71ca3c945665a004ee" title="Process audio through the plugin." alt="" coords="51,1147,214,1191"/>
-<area shape="poly" id="edge17_Node000001_Node000018" title=" " alt="" coords="409,742,401,826,377,931,358,987,333,1041,301,1092,261,1136,240,1152,216,1161,213,1157,237,1147,258,1132,297,1089,328,1039,353,985,372,930,395,825,407,747"/>
-<area shape="rect" id="Node000019" href="$d0/da7/classAestra_1_1Audio_1_1Plugins_1_1AestraSat.html#a997f7670d0f7df729b0187eb945f51f6" title="Process audio through the plugin." alt="" coords="51,1216,214,1261"/>
-<area shape="poly" id="edge18_Node000001_Node000019" title=" " alt="" coords="411,741,407,837,399,897,386,961,367,1027,341,1092,306,1152,261,1206,240,1221,216,1231,213,1227,237,1216,258,1202,302,1149,336,1089,362,1025,381,960,394,896,401,836,409,746"/>
-<area shape="rect" id="Node000020" href="$d9/dde/classAestra_1_1Audio_1_1Plugins_1_1AestraTransient.html#aa87879d2d46eee6f5ef3248fba5e9448" title="Process audio through the plugin." alt="" coords="38,1285,227,1330"/>
-<area shape="poly" id="edge19_Node000001_Node000020" title=" " alt="" coords="406,741,388,864,357,1023,337,1103,315,1175,289,1234,262,1275,246,1287,228,1296,226,1292,243,1283,258,1271,285,1232,310,1173,332,1101,352,1022,383,863,403,746"/>
-<area shape="rect" id="Node000021" href="$db/d0e/classAestra_1_1Audio_1_1Plugins_1_1AestraEQ.html#a43e479366e73f29b8229a41feb56d13c" title="Save plugin state to binary data." alt="" coords="51,1355,214,1399"/>
-<area shape="poly" id="edge20_Node000001_Node000021" title=" " alt="" coords="407,742,392,877,362,1057,342,1148,319,1230,292,1298,277,1324,262,1344,240,1360,215,1371,214,1366,238,1356,258,1340,273,1321,287,1295,314,1228,337,1146,357,1056,386,877,405,746"/>
+<area shape="rect" id="Node000001" title="Get current parameter value (normalized 0&#45;1)." alt="" coords="308,715,514,759"/>
+<area shape="rect" id="Node000002" href="$d4/de9/classAestra_1_1Audio_1_1Plugins_1_1AestraVerb.html#ab83dda81d00c82e1b03ff62da5ddc148" title="Decay time at hz with the current knobs, for the editor&#39;s picture." alt="" coords="25,5,240,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="403,699,388,559,359,368,339,272,316,184,289,112,274,85,258,64,241,50,240,45,262,60,278,82,293,110,321,182,345,270,364,367,393,558,409,699"/>
+<area shape="rect" id="Node000003" href="$d8/db2/classAestra_1_1Audio_1_1InternalPluginBase.html#a794dcbca5ac35391f7091d18c2639a85" title="Display formatting." alt="" coords="29,75,236,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="402,699,385,572,355,402,335,317,312,239,286,176,258,134,237,117,235,112,262,130,291,174,317,237,340,315,360,401,390,571,408,699"/>
+<area shape="rect" id="Node000004" href="$d7/db4/classAestra_1_1Audio_1_1Plugins_1_1AestraComp.html#a5775d7cbca1a3a6c5eb57abd72a0a053" title="Get parameter value as display string." alt="" coords="5,144,260,189"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="408,699,405,600,398,536,386,467,367,395,340,325,304,260,258,203,246,192,244,187,262,199,309,257,345,323,372,394,391,466,403,535,410,600,413,700"/>
+<area shape="rect" id="Node000005" href="$dc/de5/classAestra_1_1Audio_1_1Plugins_1_1AestraDelay.html#aa1090348c29e19ce1c9fbdd63c92a23e" title="Get parameter value as display string." alt="" coords="6,213,259,258"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="406,699,399,612,390,557,377,497,358,436,332,376,299,321,258,272,245,261,243,256,261,268,304,318,337,374,363,434,382,496,395,556,404,611,412,700"/>
+<area shape="rect" id="Node000006" href="$d3/d79/classAestra_1_1Audio_1_1Plugins_1_1AestraDrift.html#a84ae5bc1784d508a9714273c7520b48c" title="Get parameter value as display string." alt="" coords="10,283,255,327"/>
+<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="404,699,392,624,368,527,349,477,324,427,294,382,258,342,245,330,243,325,261,338,299,378,329,425,353,474,373,526,398,623,409,699"/>
+<area shape="rect" id="Node000007" href="$db/d0e/classAestra_1_1Audio_1_1Plugins_1_1AestraEQ.html#a9ee3187056c30c06be3ed03531023450" title="Get parameter value as display string." alt="" coords="15,352,250,397"/>
+<area shape="poly" id="edge6_Node000001_Node000007" title=" " alt="" coords="400,699,385,637,358,559,339,518,316,479,289,443,258,411,243,400,241,395,261,407,293,439,321,476,344,516,363,557,390,635,406,700"/>
+<area shape="rect" id="Node000008" href="$d1/d96/classAestra_1_1Audio_1_1Plugins_1_1AestraFilter.html#a55e787a452978f0dda7e6fb027cc438d" title="Get parameter value as display string." alt="" coords="32,421,233,482"/>
+<area shape="poly" id="edge7_Node000001_Node000008" title=" " alt="" coords="393,700,373,654,344,599,305,544,258,496,234,480,232,475,261,492,309,541,348,597,378,652,399,700"/>
+<area shape="rect" id="Node000009" href="$df/d51/classAestra_1_1Audio_1_1Plugins_1_1AestraLFO.html#a11821b089f46bdd3e6c1e1fd20685712" title="Get parameter value as display string." alt="" coords="12,507,253,551"/>
+<area shape="poly" id="edge8_Node000001_Node000009" title=" " alt="" coords="385,702,333,633,298,596,258,566,238,554,236,549,261,561,301,593,337,629,390,701"/>
+<area shape="rect" id="Node000010" href="$d0/de9/classAestra_1_1Audio_1_1Plugins_1_1AestraLimit.html#a226ff6a63f4529bd3292a5e1e8e1387d" title="Get parameter value as display string." alt="" coords="8,576,257,621"/>
+<area shape="poly" id="edge9_Node000001_Node000010" title=" " alt="" coords="368,706,318,670,259,635,231,624,229,619,261,631,321,665,373,704"/>
+<area shape="rect" id="Node000011" href="$d7/d6c/classAestra_1_1Audio_1_1Plugins_1_1AestraOTT.html#a66b1c109e20da5dff858fe786811749c" title="Get parameter value as display string." alt="" coords="12,645,253,690"/>
+<area shape="poly" id="edge10_Node000001_Node000011" title=" " alt="" coords="301,712,226,693,224,688,306,709"/>
+<area shape="rect" id="Node000012" href="$d0/da7/classAestra_1_1Audio_1_1Plugins_1_1AestraSat.html#ae96e64ce87c649a4a1026f51b9a279a7" title="Get parameter value as display string." alt="" coords="14,715,251,759"/>
+<area shape="poly" id="edge11_Node000001_Node000012" title=" " alt="" coords="290,739,253,739,250,735,294,735"/>
+<area shape="rect" id="Node000013" href="$d9/dde/classAestra_1_1Audio_1_1Plugins_1_1AestraTransient.html#abdb974c4ccb9c0e1c40cf1512f5af88c" title="Get parameter value as display string." alt="" coords="19,784,246,845"/>
+<area shape="poly" id="edge12_Node000001_Node000013" title=" " alt="" coords="311,766,248,785,244,781,315,762"/>
+<area shape="rect" id="Node000014" href="$d4/de9/classAestra_1_1Audio_1_1Plugins_1_1AestraVerb.html#a6f607a87b5d9440ef0c79c99fde18f05" title="Get parameter value as display string." alt="" coords="10,869,255,914"/>
+<area shape="poly" id="edge13_Node000001_Node000014" title=" " alt="" coords="375,772,325,817,261,859,234,871,230,867,258,855,322,813,378,768"/>
+<area shape="rect" id="Node000015" href="$dc/de5/classAestra_1_1Audio_1_1Plugins_1_1AestraDelay.html#ae1a6b5be1f62cc5c08438288dc926560" title="Get tail length in samples (for effects like reverb)." alt="" coords="25,939,240,983"/>
+<area shape="poly" id="edge14_Node000001_Node000015" title=" " alt="" coords="389,775,370,811,340,853,304,894,261,929,240,940,236,936,258,924,300,890,336,849,366,808,392,771"/>
+<area shape="rect" id="Node000016" href="$d1/d96/classAestra_1_1Audio_1_1Plugins_1_1AestraFilter.html#ac2a31cc229ad779c6454a0b123972747" title="Process audio through the plugin." alt="" coords="51,1008,214,1053"/>
+<area shape="poly" id="edge15_Node000001_Node000016" title=" " alt="" coords="399,772,381,826,352,886,312,946,288,974,261,998,239,1011,216,1020,213,1016,237,1006,258,994,284,970,308,943,347,883,376,824,397,777"/>
+<area shape="rect" id="Node000017" href="$df/d51/classAestra_1_1Audio_1_1Plugins_1_1AestraLFO.html#a2330d1a7738747a75f894ceb2e973a94" title="Process audio through the plugin." alt="" coords="51,1077,214,1122"/>
+<area shape="poly" id="edge16_Node000001_Node000017" title=" " alt="" coords="404,772,390,839,363,917,344,958,321,998,293,1035,261,1067,239,1081,216,1091,212,1087,237,1077,258,1063,289,1031,316,995,339,956,358,915,385,837,402,777"/>
+<area shape="rect" id="Node000018" href="$d0/de9/classAestra_1_1Audio_1_1Plugins_1_1AestraLimit.html#a8ed1277454480dfe73acc883f90b3ba6" title="Process audio through the plugin." alt="" coords="51,1147,214,1191"/>
+<area shape="poly" id="edge17_Node000001_Node000018" title=" " alt="" coords="407,773,398,851,373,948,353,1000,329,1049,299,1096,261,1136,240,1151,216,1161,213,1157,237,1147,258,1132,294,1092,324,1047,349,997,368,947,392,850,405,777"/>
+<area shape="rect" id="Node000019" href="$d7/d6c/classAestra_1_1Audio_1_1Plugins_1_1AestraOTT.html#a5640bf228160ca71ca3c945665a004ee" title="Process audio through the plugin." alt="" coords="51,1216,214,1261"/>
+<area shape="poly" id="edge18_Node000001_Node000019" title=" " alt="" coords="410,772,404,863,395,918,382,978,363,1040,337,1100,304,1156,261,1206,240,1221,216,1231,213,1226,237,1216,258,1202,299,1153,332,1098,358,1038,377,977,390,917,399,862,408,777"/>
+<area shape="rect" id="Node000020" href="$d0/da7/classAestra_1_1Audio_1_1Plugins_1_1AestraSat.html#a997f7670d0f7df729b0187eb945f51f6" title="Process audio through the plugin." alt="" coords="51,1285,214,1330"/>
+<area shape="poly" id="edge19_Node000001_Node000020" title=" " alt="" coords="412,772,410,874,403,939,391,1008,372,1080,345,1151,309,1217,262,1275,240,1291,216,1301,213,1296,237,1286,258,1271,304,1214,340,1149,367,1079,386,1007,398,938,405,874,410,777"/>
+<area shape="rect" id="Node000021" href="$d9/dde/classAestra_1_1Audio_1_1Plugins_1_1AestraTransient.html#aa87879d2d46eee6f5ef3248fba5e9448" title="Process audio through the plugin." alt="" coords="38,1355,227,1399"/>
+<area shape="poly" id="edge20_Node000001_Node000021" title=" " alt="" coords="406,773,390,903,360,1073,340,1159,317,1237,291,1300,262,1344,246,1357,228,1366,226,1361,243,1352,258,1341,286,1298,312,1235,335,1157,355,1072,385,902,404,778"/>
+<area shape="rect" id="Node000022" href="$db/d0e/classAestra_1_1Audio_1_1Plugins_1_1AestraEQ.html#a43e479366e73f29b8229a41feb56d13c" title="Save plugin state to binary data." alt="" coords="51,1424,214,1469"/>
+<area shape="poly" id="edge21_Node000001_Node000022" title=" " alt="" coords="407,773,393,916,364,1107,345,1204,321,1292,293,1364,278,1392,262,1414,240,1430,216,1440,214,1435,238,1425,258,1410,274,1389,289,1362,316,1290,339,1202,359,1106,388,915,405,778"/>
 </map>

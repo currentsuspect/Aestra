@@ -131,7 +131,7 @@ class Aestra::Audio::BasicGarbageCollector&lt; IncomingCapacity &gt;</div><p>Def
 <li><a class="el" href="#acbaabce765ab08e436a30ed7005a2e23" title="Schedule a shared_ptr for deferred destruction.">release()</a> is non-RT only. It may lock and allocate on overflow.</li>
 <li><a class="el" href="#a03eef32bd307fef0483ca6ad18be353d" title="Run one cleanup pass.">collect()</a> is non-RT only. It uses std::vector and may destroy objects.</li>
 <li><a class="el" href="#a8324a0581d26b54ddb9ed2274c2ace15">zombieCount()</a> and stats() are for non-RT diagnostics/debug/UI only.</li>
-<li>Destruction happens on the thread that calls <a class="el" href="#a03eef32bd307fef0483ca6ad18be353d" title="Run one cleanup pass.">collect()</a>.</li>
+<li>Destruction happens on the thread that calls <a class="el" href="#a03eef32bd307fef0483ca6ad18be353d" title="Run one cleanup pass.">collect()</a>, outside the lock, so a destructor may <a class="el" href="#acbaabce765ab08e436a30ed7005a2e23" title="Schedule a shared_ptr for deferred destruction.">release()</a> further resources; the next <a class="el" href="#a03eef32bd307fef0483ca6ad18be353d" title="Run one cleanup pass.">collect()</a> reclaims those.</li>
 <li>The real-time audio thread must never call <a class="el" href="#acbaabce765ab08e436a30ed7005a2e23" title="Schedule a shared_ptr for deferred destruction.">release()</a>, <a class="el" href="#a03eef32bd307fef0483ca6ad18be353d" title="Run one cleanup pass.">collect()</a>, <a class="el" href="#a0d21cfb7fc8108f1b5b60d52c794ada0" title="Run collect() until no additional objects are reclaimed.">drainUntilStable()</a>, <a class="el" href="#a8324a0581d26b54ddb9ed2274c2ace15">zombieCount()</a>, or stats APIs.</li>
 </ul>
 <p>Expected usage:</p><ol type="1">
@@ -140,7 +140,7 @@ class Aestra::Audio::BasicGarbageCollector&lt; IncomingCapacity &gt;</div><p>Def
 <li>Call <a class="el" href="#a03eef32bd307fef0483ca6ad18be353d" title="Run one cleanup pass.">collect()</a> from an idle/background/shutdown context. </li>
 </ol>
 
-<p class="definition">Definition at line <a class="el" href="../../d6/dbd/GarbageCollector_8h_source.html#l00050">50</a> of file <a class="el" href="../../d6/dbd/GarbageCollector_8h_source.html">GarbageCollector.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d6/dbd/GarbageCollector_8h_source.html#l00051">51</a> of file <a class="el" href="../../d6/dbd/GarbageCollector_8h_source.html">GarbageCollector.h</a>.</p>
 </div><a name="doc-constructors" id="doc-constructors"></a><h2 id="header-doc-constructors" class="groupheader">Constructor &amp; Destructor Documentation</h2>
 <a id="a09bf2d044e94415e8c278216bd038872" name="a09bf2d044e94415e8c278216bd038872"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a09bf2d044e94415e8c278216bd038872">&#9670;&#160;</a></span>BasicGarbageCollector()</h2>
@@ -167,7 +167,7 @@ template&lt;size_t IncomingCapacity&gt; </div>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d6/dbd/GarbageCollector_8h_source.html#l00052">52</a> of file <a class="el" href="../../d6/dbd/GarbageCollector_8h_source.html">GarbageCollector.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d6/dbd/GarbageCollector_8h_source.html#l00053">53</a> of file <a class="el" href="../../d6/dbd/GarbageCollector_8h_source.html">GarbageCollector.h</a>.</p>
 
 </div>
 </div>
@@ -200,9 +200,9 @@ template&lt;size_t IncomingCapacity&gt; </div>
 <p>Run one cleanup pass. </p>
 <p>Non-RT only. Moves incoming releases to the collector-owned zombie list, drains overflow entries, and destroys objects whose use_count() indicates that only the collector is still holding them. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d6/dbd/GarbageCollector_8h_source.html#l00101">101</a> of file <a class="el" href="../../d6/dbd/GarbageCollector_8h_source.html">GarbageCollector.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d6/dbd/GarbageCollector_8h_source.html#l00102">102</a> of file <a class="el" href="../../d6/dbd/GarbageCollector_8h_source.html">GarbageCollector.h</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d6/dbd/GarbageCollector_8h_source.html#l00131">drainUntilStable()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../d6/dbd/GarbageCollector_8h_source.html#l00136">drainUntilStable()</a>.</p>
 <div id="dynsection-1" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
 <div id="dynsection-1-summary" class="dynsummary" style="display:block;">
 </div>
@@ -240,9 +240,9 @@ template&lt;size_t IncomingCapacity&gt; </div>
 <p>Run <a class="el" href="#a03eef32bd307fef0483ca6ad18be353d" title="Run one cleanup pass.">collect()</a> until no additional objects are reclaimed. </p>
 <dl class="section return"><dt>Returns</dt><dd>number of collect passes performed. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="../../d6/dbd/GarbageCollector_8h_source.html#l00131">131</a> of file <a class="el" href="../../d6/dbd/GarbageCollector_8h_source.html">GarbageCollector.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d6/dbd/GarbageCollector_8h_source.html#l00136">136</a> of file <a class="el" href="../../d6/dbd/GarbageCollector_8h_source.html">GarbageCollector.h</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d6/dbd/GarbageCollector_8h_source.html#l00101">collect()</a>.</p>
+<p class="reference">References <a class="el" href="../../d6/dbd/GarbageCollector_8h_source.html#l00102">collect()</a>.</p>
 <div id="dynsection-2" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-2-summary" class="dynsummary" style="display:block;">
 </div>
@@ -282,11 +282,11 @@ template&lt;typename T&gt; </div>
 <p>Schedule a shared_ptr for deferred destruction. </p>
 <p>Non-RT only. The common path uses the bounded incoming queue. If that queue is full, <a class="el" href="#acbaabce765ab08e436a30ed7005a2e23" title="Schedule a shared_ptr for deferred destruction.">release()</a> retains the object in a mutex-protected overflow vector so admission failure cannot silently drop or destroy a resource. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d6/dbd/GarbageCollector_8h_source.html#l00064">64</a> of file <a class="el" href="../../d6/dbd/GarbageCollector_8h_source.html">GarbageCollector.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d6/dbd/GarbageCollector_8h_source.html#l00065">65</a> of file <a class="el" href="../../d6/dbd/GarbageCollector_8h_source.html">GarbageCollector.h</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d6/dbd/GarbageCollector_8h_source.html#l00064">release()</a>.</p>
+<p class="reference">References <a class="el" href="../../d6/dbd/GarbageCollector_8h_source.html#l00065">release()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d6/dbd/GarbageCollector_8h_source.html#l00064">release()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../d6/dbd/GarbageCollector_8h_source.html#l00065">release()</a>.</p>
 <div id="dynsection-3" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-3-summary" class="dynsummary" style="display:block;">
 </div>
@@ -336,7 +336,7 @@ template&lt;typename T&gt; </div>
 <p>Schedule a shared_ptr for deferred destruction with a debug label. </p>
 <p>The label is optional metadata for future diagnostics. It must point to storage with static or otherwise externally managed lifetime. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d6/dbd/GarbageCollector_8h_source.html#l00072">72</a> of file <a class="el" href="../../d6/dbd/GarbageCollector_8h_source.html">GarbageCollector.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d6/dbd/GarbageCollector_8h_source.html#l00073">73</a> of file <a class="el" href="../../d6/dbd/GarbageCollector_8h_source.html">GarbageCollector.h</a>.</p>
 
 </div>
 </div>
@@ -365,7 +365,7 @@ template&lt;size_t IncomingCapacity&gt; </div>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d6/dbd/GarbageCollector_8h_source.html#l00154">154</a> of file <a class="el" href="../../d6/dbd/GarbageCollector_8h_source.html">GarbageCollector.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d6/dbd/GarbageCollector_8h_source.html#l00159">159</a> of file <a class="el" href="../../d6/dbd/GarbageCollector_8h_source.html">GarbageCollector.h</a>.</p>
 
 </div>
 </div>
@@ -395,7 +395,7 @@ template&lt;size_t IncomingCapacity&gt; </div>
 </div><div class="memdoc">
 <dl class="section return"><dt>Returns</dt><dd>Number of retired resources still retained by the collector. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="../../d6/dbd/GarbageCollector_8h_source.html#l00148">148</a> of file <a class="el" href="../../d6/dbd/GarbageCollector_8h_source.html">GarbageCollector.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d6/dbd/GarbageCollector_8h_source.html#l00153">153</a> of file <a class="el" href="../../d6/dbd/GarbageCollector_8h_source.html">GarbageCollector.h</a>.</p>
 
 </div>
 </div>

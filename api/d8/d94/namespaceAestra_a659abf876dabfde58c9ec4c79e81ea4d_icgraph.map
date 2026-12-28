@@ -1,5 +1,8 @@
 <map id="Aestra::runFileDialogDetached" name="Aestra::runFileDialogDetached">
-<area shape="rect" id="Node000001" title="Start call; deliver receives the result (empty = cancelled or no picker) on the worker thread." alt="" coords="242,14,461,42"/>
-<area shape="rect" id="Node000002" href="$d5/d04/classAestra_1_1PendingFileDialog.html#a2b323f51430d511d269b3e1b9ad2da82" title="False if a picker from this owner is already open, or no platform layer." alt="" coords="5,5,194,50"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="223,28,194,30,194,25,229,27"/>
+<area shape="rect" id="Node000001" title="Start call; deliver receives the result (empty = cancelled or no picker) on the worker thread." alt="" coords="460,14,679,42"/>
+<area shape="rect" id="Node000002" href="$dd/d86/namespaceAestra_1_1InAppFilePicker.html#a05b503d4582aa0b31d7e96e6a9aeafb8" title="For a component that polls a PendingFileDialog from onUpdate(): Aestra&#39;s picker answers into pending ..." alt="" coords="5,5,176,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="441,23,412,25,224,25,177,26,176,21,224,20,412,20,447,23"/>
+<area shape="rect" id="Node000003" href="$d5/d04/classAestra_1_1PendingFileDialog.html#a2b323f51430d511d269b3e1b9ad2da82" title="False if a picker from this owner is already open, or no platform layer." alt="" coords="224,35,412,79"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="447,42,413,49,412,43,442,43"/>
+<area shape="poly" id="edge3_Node000003_Node000002" title=" " alt="" coords="205,43,176,41,176,36,211,43"/>
 </map>

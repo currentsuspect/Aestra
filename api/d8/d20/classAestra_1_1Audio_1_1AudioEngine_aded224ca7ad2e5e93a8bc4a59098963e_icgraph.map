@@ -1,5 +1,9 @@
 <map id="Aestra::Audio::AudioEngine::isTransportPlaying" name="Aestra::Audio::AudioEngine::isTransportPlaying">
-<area shape="rect" id="Node000001" title="Check whether transport playback is active." alt="" coords="251,5,448,50"/>
-<area shape="rect" id="Node000002" href="$d8/d20/classAestra_1_1Audio_1_1AudioEngine.html#a637ffa229f214a70f984a27632055cb7" title="Load downbeat and upbeat click samples for the metronome." alt="" coords="5,5,203,50"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="233,28,203,30,203,25,238,27"/>
+<area shape="rect" id="Node000001" title="Check whether transport playback is active." alt="" coords="416,36,613,81"/>
+<area shape="rect" id="Node000002" href="$d8/d20/classAestra_1_1Audio_1_1AudioEngine.html#a637ffa229f214a70f984a27632055cb7" title="Load downbeat and upbeat click samples for the metronome." alt="" coords="171,5,368,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="398,44,369,43,369,37,403,44"/>
+<area shape="rect" id="Node000003" href="$d8/d94/namespaceAestra.html#ab0822f725d0a0705544b1adc31bf0a2e" title="Main thread. Seeks when playing; stopped, places the playhead." alt="" coords="188,74,350,102"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="403,72,351,81,351,75,398,72"/>
+<area shape="rect" id="Node000004" href="$d6/d43/classAestraApp.html#ab5b9cbe1d125683e846e573c373696af" title="Main application loop." alt="" coords="5,74,123,102"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="170,88,123,90,123,85,176,87"/>
 </map>

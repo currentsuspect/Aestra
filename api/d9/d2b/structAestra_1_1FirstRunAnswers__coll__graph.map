@@ -1,0 +1,11 @@
+<map id="Aestra::FirstRunAnswers" name="Aestra::FirstRunAnswers">
+<area shape="rect" id="Node000001" title="What someone told Muse the first time (SPEC&#45;021 v1)." alt="" coords="30,245,209,272"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="5,99,44,127"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="26,140,34,181,41,201,52,219,66,232,83,244,78,245,62,236,48,222,36,203,29,183,24,145"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="76,99,162,127"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="122,141,122,245,117,243,117,144"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="50,5,188,50"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="120,63,122,99,117,98,118,68"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="216,99,265,127"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="241,141,234,183,226,204,213,222,196,236,177,247,175,242,193,232,209,219,221,201,229,182,238,144"/>
+</map>

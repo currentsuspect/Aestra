@@ -1,0 +1,7 @@
+<map id="Aestra::FilePicking::places" name="Aestra::FilePicking::places">
+<area shape="rect" id="Node000001" title="The folders worth jumping to, the ones that exist, each once: the project&#39;s own, the Aestra folder,..." alt="" coords="229,40,370,85"/>
+<area shape="rect" id="Node000002" href="$d4/d7e/classAestra_1_1FilePickerDialog.html#a2536929921134214b03b0d98219a733e" title="Show the sheet for request. A request made while it is up replaces the one before (that one is cancel..." alt="" coords="5,5,181,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="211,48,181,45,181,40,216,47"/>
+<area shape="rect" id="Node000003" href="$d5/d7a/namespaceAestra_1_1AuditionFiles.html#aebc3282b36f33a9d2818571a42f913c7" title="The folders worth jumping to, the ones that exist: the project&#39;s own, then the usual places for music..." alt="" coords="15,75,171,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="211,77,172,87,171,81,216,76"/>
+</map>

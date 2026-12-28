@@ -102,9 +102,13 @@ Public Member Functions</h2></td></tr>
 <tr class="memdesc:aa07a428bc03faf753d3692cb06b65275"><td class="mdescLeft">&#160;</td><td class="mdescRight">Startup's open (polish pass): picks the devices and configures the engine here, then opens the stream off this thread on Linux, where opening a PipeWire/Pulse stream holds the caller for ~0.25 s, so the window answers from its first frame.  <br /></td></tr>
 <tr class="memitem:a9af708e0f1c288ff1b5c6cdc7b16566d" id="r_a9af708e0f1c288ff1b5c6cdc7b16566d"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a9af708e0f1c288ff1b5c6cdc7b16566d">pollDeferredOpen</a> (bool &amp;opened)</td></tr>
 <tr class="memdesc:a9af708e0f1c288ff1b5c6cdc7b16566d"><td class="mdescLeft">&#160;</td><td class="mdescRight">True exactly once, when the deferred open has finished; <code class="param">opened</code> says whether it succeeded.  <br /></td></tr>
+<tr class="memitem:a6cbd9aa240a5a0eaab975a954a176597" id="r_a6cbd9aa240a5a0eaab975a954a176597"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a6cbd9aa240a5a0eaab975a954a176597">isOpening</a> () const</td></tr>
+<tr class="memdesc:a6cbd9aa240a5a0eaab975a954a176597"><td class="mdescLeft">&#160;</td><td class="mdescRight">The device is being opened on another thread, and the manager's getters would wait for it.  <br /></td></tr>
 <tr class="memitem:acfc396d89eae36fbbf9badc933733b5a" id="r_acfc396d89eae36fbbf9badc933733b5a"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#acfc396d89eae36fbbf9badc933733b5a">startStream</a> ()</td></tr>
 <tr class="memitem:a59f37677e5a847161844f4b0606cacb1" id="r_a59f37677e5a847161844f4b0606cacb1"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a59f37677e5a847161844f4b0606cacb1">stopStream</a> ()</td></tr>
 <tr class="memitem:a834b45f13c3047910f02d3e66e0f0485" id="r_a834b45f13c3047910f02d3e66e0f0485"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a834b45f13c3047910f02d3e66e0f0485">closeStream</a> ()</td></tr>
+<tr class="memitem:ac814a74627e23dbeb36d90ba04db719e" id="r_ac814a74627e23dbeb36d90ba04db719e"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ac814a74627e23dbeb36d90ba04db719e">followLiveRate</a> ()</td></tr>
+<tr class="memdesc:ac814a74627e23dbeb36d90ba04db719e"><td class="mdescLeft">&#160;</td><td class="mdescRight">UI thread, every frame: another device, or another rate chosen in Settings, reaches the timeline, the recorder and the browser's preview player too, not just the engine.  <br /></td></tr>
 <tr class="memitem:a112778611de31777bfca2dca0ba19d27" id="r_a112778611de31777bfca2dca0ba19d27"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a112778611de31777bfca2dca0ba19d27">isInitialized</a> () const</td></tr>
 <tr class="memitem:a47f81856f781a569b25b5bc4e189b09e" id="r_a47f81856f781a569b25b5bc4e189b09e"><td class="memItemLeft" align="right" valign="top">uint32_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a47f81856f781a569b25b5bc4e189b09e">getSampleRate</a> () const</td></tr>
 <tr class="memitem:a9b9ecfbf3a57fd44c30dd174fec51e7d" id="r_a9b9ecfbf3a57fd44c30dd174fec51e7d"><td class="memItemLeft" align="right" valign="top">uint32_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a9b9ecfbf3a57fd44c30dd174fec51e7d">getBufferSize</a> () const</td></tr>
@@ -138,7 +142,7 @@ Static Public Member Functions</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d21/AestraAudioController_8cpp_source.html#l00108">108</a> of file <a class="el" href="../../dc/d21/AestraAudioController_8cpp_source.html">AestraAudioController.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d21/AestraAudioController_8cpp_source.html#l00116">116</a> of file <a class="el" href="../../dc/d21/AestraAudioController_8cpp_source.html">AestraAudioController.cpp</a>.</p>
 
 </div>
 </div>
@@ -157,7 +161,7 @@ Static Public Member Functions</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d21/AestraAudioController_8cpp_source.html#l00159">159</a> of file <a class="el" href="../../dc/d21/AestraAudioController_8cpp_source.html">AestraAudioController.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d21/AestraAudioController_8cpp_source.html#l00169">169</a> of file <a class="el" href="../../dc/d21/AestraAudioController_8cpp_source.html">AestraAudioController.cpp</a>.</p>
 
 </div>
 </div>
@@ -204,7 +208,7 @@ Static Public Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d21/AestraAudioController_8cpp_source.html#l00569">569</a> of file <a class="el" href="../../dc/d21/AestraAudioController_8cpp_source.html">AestraAudioController.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d21/AestraAudioController_8cpp_source.html#l00612">612</a> of file <a class="el" href="../../dc/d21/AestraAudioController_8cpp_source.html">AestraAudioController.cpp</a>.</p>
 
 </div>
 </div>
@@ -226,7 +230,7 @@ Static Public Member Functions</h2></td></tr>
 <p>Startup's open (polish pass): picks the devices and configures the engine here, then opens the stream off this thread on Linux, where opening a PipeWire/Pulse stream holds the caller for ~0.25 s, so the window answers from its first frame. </p>
 <p>Elsewhere (WASAPI is bound to the thread that set it up) it opens here. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d21/AestraAudioController_8cpp_source.html#l00240">240</a> of file <a class="el" href="../../dc/d21/AestraAudioController_8cpp_source.html">AestraAudioController.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d21/AestraAudioController_8cpp_source.html#l00250">250</a> of file <a class="el" href="../../dc/d21/AestraAudioController_8cpp_source.html">AestraAudioController.cpp</a>.</p>
 
 </div>
 </div>
@@ -245,7 +249,28 @@ Static Public Member Functions</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d21/AestraAudioController_8cpp_source.html#l00541">541</a> of file <a class="el" href="../../dc/d21/AestraAudioController_8cpp_source.html">AestraAudioController.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d21/AestraAudioController_8cpp_source.html#l00583">583</a> of file <a class="el" href="../../dc/d21/AestraAudioController_8cpp_source.html">AestraAudioController.cpp</a>.</p>
+
+</div>
+</div>
+<a id="ac814a74627e23dbeb36d90ba04db719e" name="ac814a74627e23dbeb36d90ba04db719e"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ac814a74627e23dbeb36d90ba04db719e">&#9670;&#160;</a></span>followLiveRate()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">void AestraAudioController::followLiveRate </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>UI thread, every frame: another device, or another rate chosen in Settings, reaches the timeline, the recorder and the browser's preview player too, not just the engine. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../dc/d21/AestraAudioController_8cpp_source.html#l00464">464</a> of file <a class="el" href="../../dc/d21/AestraAudioController_8cpp_source.html">AestraAudioController.cpp</a>.</p>
 
 </div>
 </div>
@@ -272,7 +297,7 @@ Static Public Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d1/d3d/AestraAudioController_8h_source.html#l00047">47</a> of file <a class="el" href="../../d1/d3d/AestraAudioController_8h_source.html">AestraAudioController.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d1/d3d/AestraAudioController_8h_source.html#l00052">52</a> of file <a class="el" href="../../d1/d3d/AestraAudioController_8h_source.html">AestraAudioController.h</a>.</p>
 
 </div>
 </div>
@@ -299,7 +324,7 @@ Static Public Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d1/d3d/AestraAudioController_8h_source.html#l00054">54</a> of file <a class="el" href="../../d1/d3d/AestraAudioController_8h_source.html">AestraAudioController.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d1/d3d/AestraAudioController_8h_source.html#l00059">59</a> of file <a class="el" href="../../d1/d3d/AestraAudioController_8h_source.html">AestraAudioController.h</a>.</p>
 
 </div>
 </div>
@@ -326,7 +351,7 @@ Static Public Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d1/d3d/AestraAudioController_8h_source.html#l00053">53</a> of file <a class="el" href="../../d1/d3d/AestraAudioController_8h_source.html">AestraAudioController.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d1/d3d/AestraAudioController_8h_source.html#l00058">58</a> of file <a class="el" href="../../d1/d3d/AestraAudioController_8h_source.html">AestraAudioController.h</a>.</p>
 
 </div>
 </div>
@@ -353,7 +378,7 @@ Static Public Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d1/d3d/AestraAudioController_8h_source.html#l00055">55</a> of file <a class="el" href="../../d1/d3d/AestraAudioController_8h_source.html">AestraAudioController.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d1/d3d/AestraAudioController_8h_source.html#l00060">60</a> of file <a class="el" href="../../d1/d3d/AestraAudioController_8h_source.html">AestraAudioController.h</a>.</p>
 
 </div>
 </div>
@@ -380,7 +405,7 @@ Static Public Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d1/d3d/AestraAudioController_8h_source.html#l00046">46</a> of file <a class="el" href="../../d1/d3d/AestraAudioController_8h_source.html">AestraAudioController.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d1/d3d/AestraAudioController_8h_source.html#l00051">51</a> of file <a class="el" href="../../d1/d3d/AestraAudioController_8h_source.html">AestraAudioController.h</a>.</p>
 
 </div>
 </div>
@@ -407,7 +432,7 @@ Static Public Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d1/d3d/AestraAudioController_8h_source.html#l00056">56</a> of file <a class="el" href="../../d1/d3d/AestraAudioController_8h_source.html">AestraAudioController.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d1/d3d/AestraAudioController_8h_source.html#l00061">61</a> of file <a class="el" href="../../d1/d3d/AestraAudioController_8h_source.html">AestraAudioController.h</a>.</p>
 
 </div>
 </div>
@@ -426,7 +451,7 @@ Static Public Member Functions</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d21/AestraAudioController_8cpp_source.html#l00163">163</a> of file <a class="el" href="../../dc/d21/AestraAudioController_8cpp_source.html">AestraAudioController.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d21/AestraAudioController_8cpp_source.html#l00173">173</a> of file <a class="el" href="../../dc/d21/AestraAudioController_8cpp_source.html">AestraAudioController.cpp</a>.</p>
 
 </div>
 </div>
@@ -453,7 +478,36 @@ Static Public Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d1/d3d/AestraAudioController_8h_source.html#l00045">45</a> of file <a class="el" href="../../d1/d3d/AestraAudioController_8h_source.html">AestraAudioController.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d1/d3d/AestraAudioController_8h_source.html#l00050">50</a> of file <a class="el" href="../../d1/d3d/AestraAudioController_8h_source.html">AestraAudioController.h</a>.</p>
+
+</div>
+</div>
+<a id="a6cbd9aa240a5a0eaab975a954a176597" name="a6cbd9aa240a5a0eaab975a954a176597"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a6cbd9aa240a5a0eaab975a954a176597">&#9670;&#160;</a></span>isOpening()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool AestraAudioController::isOpening </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>The device is being opened on another thread, and the manager's getters would wait for it. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d1/d3d/AestraAudioController_8h_source.html#l00041">41</a> of file <a class="el" href="../../d1/d3d/AestraAudioController_8h_source.html">AestraAudioController.h</a>.</p>
 
 </div>
 </div>
@@ -472,7 +526,7 @@ Static Public Member Functions</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d21/AestraAudioController_8cpp_source.html#l00235">235</a> of file <a class="el" href="../../dc/d21/AestraAudioController_8cpp_source.html">AestraAudioController.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d21/AestraAudioController_8cpp_source.html#l00245">245</a> of file <a class="el" href="../../dc/d21/AestraAudioController_8cpp_source.html">AestraAudioController.cpp</a>.</p>
 
 </div>
 </div>
@@ -493,7 +547,7 @@ Static Public Member Functions</h2></td></tr>
 
 <p>True exactly once, when the deferred open has finished; <code class="param">opened</code> says whether it succeeded. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d21/AestraAudioController_8cpp_source.html#l00261">261</a> of file <a class="el" href="../../dc/d21/AestraAudioController_8cpp_source.html">AestraAudioController.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d21/AestraAudioController_8cpp_source.html#l00271">271</a> of file <a class="el" href="../../dc/d21/AestraAudioController_8cpp_source.html">AestraAudioController.cpp</a>.</p>
 
 </div>
 </div>
@@ -512,7 +566,7 @@ Static Public Member Functions</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d21/AestraAudioController_8cpp_source.html#l00549">549</a> of file <a class="el" href="../../dc/d21/AestraAudioController_8cpp_source.html">AestraAudioController.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d21/AestraAudioController_8cpp_source.html#l00592">592</a> of file <a class="el" href="../../dc/d21/AestraAudioController_8cpp_source.html">AestraAudioController.cpp</a>.</p>
 
 </div>
 </div>
@@ -531,7 +585,7 @@ Static Public Member Functions</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d21/AestraAudioController_8cpp_source.html#l00226">226</a> of file <a class="el" href="../../dc/d21/AestraAudioController_8cpp_source.html">AestraAudioController.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d21/AestraAudioController_8cpp_source.html#l00236">236</a> of file <a class="el" href="../../dc/d21/AestraAudioController_8cpp_source.html">AestraAudioController.cpp</a>.</p>
 
 </div>
 </div>
@@ -550,7 +604,7 @@ Static Public Member Functions</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d21/AestraAudioController_8cpp_source.html#l00187">187</a> of file <a class="el" href="../../dc/d21/AestraAudioController_8cpp_source.html">AestraAudioController.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d21/AestraAudioController_8cpp_source.html#l00197">197</a> of file <a class="el" href="../../dc/d21/AestraAudioController_8cpp_source.html">AestraAudioController.cpp</a>.</p>
 
 </div>
 </div>
@@ -569,7 +623,7 @@ Static Public Member Functions</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d21/AestraAudioController_8cpp_source.html#l00419">419</a> of file <a class="el" href="../../dc/d21/AestraAudioController_8cpp_source.html">AestraAudioController.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d21/AestraAudioController_8cpp_source.html#l00479">479</a> of file <a class="el" href="../../dc/d21/AestraAudioController_8cpp_source.html">AestraAudioController.cpp</a>.</p>
 
 </div>
 </div>
@@ -588,7 +642,7 @@ Static Public Member Functions</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dc/d21/AestraAudioController_8cpp_source.html#l00525">525</a> of file <a class="el" href="../../dc/d21/AestraAudioController_8cpp_source.html">AestraAudioController.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dc/d21/AestraAudioController_8cpp_source.html#l00567">567</a> of file <a class="el" href="../../dc/d21/AestraAudioController_8cpp_source.html">AestraAudioController.cpp</a>.</p>
 
 </div>
 </div>

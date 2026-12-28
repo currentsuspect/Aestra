@@ -1,16 +1,18 @@
 <map id="Aestra::Audio::EffectSlotFaultState" name="Aestra::Audio::EffectSlotFaultState">
-<area shape="rect" id="Node000001" title="RT&#45;visible automatic bypass state for unsafe plugin output." alt="" coords="104,307,283,352"/>
-<area shape="rect" id="Node000002" title=" " alt="" coords="5,207,158,234"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="77,247,79,267,85,282,97,295,113,307,107,307,93,299,81,285,74,268,75,252"/>
-<area shape="rect" id="Node000003" title=" " alt="" coords="32,106,81,134"/>
-<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="54,147,61,182,73,206,68,207,56,183,54,152"/>
-<area shape="rect" id="Node000004" title=" " alt="" coords="122,106,254,134"/>
-<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="137,143,117,160,100,184,88,208,84,205,95,181,114,156,140,139"/>
-<area shape="rect" id="Node000006" title=" " alt="" coords="217,207,394,234"/>
-<area shape="poly" id="edge7_Node000006_Node000004" title=" " alt="" coords="198,146,209,165,222,181,240,194,262,206,256,206,237,198,218,185,204,168,197,151"/>
-<area shape="rect" id="Node000005" title=" " alt="" coords="169,5,207,33"/>
-<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="189,46,191,106,186,105,187,51"/>
-<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="299,248,290,268,278,285,246,309,244,304,274,281,286,266,295,251"/>
-<area shape="rect" id="Node000007" title=" " alt="" coords="295,106,369,134"/>
-<area shape="poly" id="edge6_Node000006_Node000007" title=" " alt="" coords="327,147,311,208,307,205,323,151"/>
+<area shape="rect" id="Node000001" title="What the audio thread shares with the control thread about one slot&#39;s occupant." alt="" coords="216,324,395,369"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="5,215,158,243"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="83,256,90,280,102,298,120,309,148,318,219,334,214,336,146,324,118,314,99,302,85,282,81,261"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="29,106,78,134"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="52,147,58,182,74,214,69,215,53,183,51,152"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="119,106,252,134"/>
+<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="133,143,115,159,97,188,87,216,82,214,92,185,111,156,136,139"/>
+<area shape="rect" id="Node000006" title=" " alt="" coords="206,215,384,243"/>
+<area shape="poly" id="edge7_Node000006_Node000004" title=" " alt="" coords="194,146,204,165,215,181,237,199,263,214,257,215,234,203,211,184,199,168,193,151"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="166,5,205,33"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="186,46,188,106,183,105,185,51"/>
+<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="299,256,306,325,301,323,296,260"/>
+<area shape="rect" id="Node000007" title=" " alt="" coords="292,106,367,134"/>
+<area shape="poly" id="edge6_Node000006_Node000007" title=" " alt="" coords="322,147,301,216,297,213,319,151"/>
+<area shape="rect" id="Node000008" href="$d5/d05/classAestra_1_1Audio_1_1EffectSlotBlend.html" title="Mixes one insert effect with the sound that went into it: the slot&#39;s dry/wet knob and its on/off swit..." alt="" coords="407,207,585,251"/>
+<area shape="poly" id="edge8_Node000001_Node000008" title=" " alt="" coords="485,264,474,286,458,302,428,321,396,333,394,328,426,316,454,298,469,283,481,267"/>
 </map>

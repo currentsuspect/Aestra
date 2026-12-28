@@ -1,0 +1,8 @@
+<map id="Aestra::Audio::WindowPanel::isOnScreen" name="Aestra::Audio::WindowPanel::isOnScreen">
+<area shape="rect" id="Node000001" title="Visible, or still fading out after a close (draw your extras while this is true, not only while isVis..." alt="" coords="502,5,705,50"/>
+<area shape="rect" id="Node000002" href="$d8/dc3/classAestra_1_1Audio_1_1ArsenalPanel.html#a79bb2b125f981516dbff27a970c38e1e" title="Render the Arsenal panel and unit rows." alt="" coords="5,5,206,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="483,23,454,25,254,25,206,26,206,21,254,20,454,20,489,23"/>
+<area shape="rect" id="Node000003" href="$d8/dc3/classAestra_1_1Audio_1_1ArsenalPanel.html#aa94a93c30f05a4177c1cd16390cf7706" title="Drag&#45;hover ghost: dashed &quot;new unit&quot; outline while dragging a sample over empty Arsenal space." alt="" coords="254,35,454,79"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="489,41,455,48,454,43,484,42"/>
+<area shape="poly" id="edge3_Node000003_Node000002" title=" " alt="" coords="236,44,206,42,206,37,241,43"/>
+</map>

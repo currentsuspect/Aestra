@@ -11,10 +11,10 @@
 <!-- Node0 -->
 <g id="Node000000" class="node">
 <title>Node0</title>
-<g id="a_Node000000"><a xlink:href="d1/d35/structAestra_1_1Audio_1_1ClipPrefilterService_1_1Job.html" target="_top" xlink:title=" ">
+<g id="a_Node000000"><a xlink:href="db/df6/structAestra_1_1Audio_1_1AutomationMarqueeRect.html" target="_top" xlink:title="A marquee box in ONE curve&#39;s beat/value domain (Prompt 1 C).">
 <polygon fill="white" stroke="#666666" points="144.25,-33.5 0,-33.5 0,0 144.25,0 144.25,-33.5"/>
-<text xml:space="preserve" text-anchor="start" x="8" y="-20" font-family="Helvetica,sans-Serif" font-size="10.00">Aestra::Audio::ClipPrefilter</text>
-<text xml:space="preserve" text-anchor="middle" x="72.12" y="-7.25" font-family="Helvetica,sans-Serif" font-size="10.00">Service::Job</text>
+<text xml:space="preserve" text-anchor="start" x="8" y="-20" font-family="Helvetica,sans-Serif" font-size="10.00">Aestra::Audio::Automation</text>
+<text xml:space="preserve" text-anchor="middle" x="72.12" y="-7.25" font-family="Helvetica,sans-Serif" font-size="10.00">MarqueeRect</text>
 </a>
 </g>
 </g>

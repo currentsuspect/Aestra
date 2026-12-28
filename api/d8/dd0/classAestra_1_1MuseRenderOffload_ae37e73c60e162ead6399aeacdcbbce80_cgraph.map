@@ -1,0 +1,5 @@
+<map id="Aestra::MuseRenderOffload::hook" name="Aestra::MuseRenderOffload::hook">
+<area shape="rect" id="Node000001" title="The function to hand to MuseService::setRenderOffload. Valid while this lives." alt="" coords="5,5,205,50"/>
+<area shape="rect" id="Node000002" href="$d8/dd0/classAestra_1_1MuseRenderOffload.html#ac7dc3d5aa0a7e129963f1168a48f0c1b" title="Adds &quot;renderedBy&quot; (and &quot;renderFallback&quot; when fallbackReason is non&#45;empty) to the &quot;result&quot; of an ok re..." alt="" coords="253,5,452,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="205,25,240,27,235,28,205,30"/>
+</map>

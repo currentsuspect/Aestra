@@ -1,5 +1,19 @@
 <map id="AestraApp::run" name="AestraApp::run">
-<area shape="rect" id="Node000001" title="Main application loop." alt="" coords="5,14,123,42"/>
-<area shape="rect" id="Node000002" href="$d0/dcd/classAestra_1_1TerminationSignal.html#a9d8c56b7773339b064d9d198250f6eac" title="The signal that asked the app to exit, or 0 if none has." alt="" coords="171,5,359,50"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="123,25,158,27,152,28,123,30"/>
+<area shape="rect" id="Node000001" title="Main application loop." alt="" coords="5,92,123,120"/>
+<area shape="rect" id="Node000002" href="$d0/dcd/classAestra_1_1TerminationSignal.html#a9d8c56b7773339b064d9d198250f6eac" title="The signal that asked the app to exit, or 0 if none has." alt="" coords="172,15,360,59"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="105,90,186,63,183,67,108,94"/>
+<area shape="rect" id="Node000003" href="$dc/d08/classAestraUI_1_1NUIAdaptiveFPS.html#aeb7338c48cc8b77317b2143f01adaa32" title="What is left of endFrame()&#39;s rest once the frame has been presented." alt="" coords="171,84,362,129"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="122,104,157,105,153,108,124,109"/>
+<area shape="rect" id="Node000004" href="$d8/d94/namespaceAestra.html#ab0822f725d0a0705544b1adc31bf0a2e" title="Main thread. Seeks when playing; stopped, places the playhead." alt="" coords="185,152,348,180"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="107,118,171,138,197,147,192,149,170,144,108,123"/>
+<area shape="rect" id="Node000005" href="$d8/d20/classAestra_1_1Audio_1_1AudioEngine.html#a40feedfcfd8b528f84e5df72b29fed1d" title="Access the command queue used to communicate with the audio thread." alt="" coords="415,5,612,50"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="342,150,360,139,377,121,384,101,391,81,408,60,413,60,418,57,412,64,396,83,389,103,381,123,364,143,344,154"/>
+<area shape="rect" id="Node000006" href="$d8/d20/classAestra_1_1Audio_1_1AudioEngine.html#a3a6dd6f5101ab90e0921f31a13dc7155" title="Get the active sample rate used by the engine." alt="" coords="415,75,612,119"/>
+<area shape="poly" id="edge5_Node000004_Node000006" title=" " alt="" coords="321,149,361,138,423,123,418,125,363,144,323,154"/>
+<area shape="rect" id="Node000007" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#ae2870cfd7029834a595de2b2a48cef87" title="Check whether timeline playback is active." alt="" coords="410,144,617,189"/>
+<area shape="poly" id="edge6_Node000004_Node000007" title=" " alt="" coords="348,164,397,166,392,167,349,169"/>
+<area shape="rect" id="Node000008" href="$d8/d20/classAestra_1_1Audio_1_1AudioEngine.html#aded224ca7ad2e5e93a8bc4a59098963e" title="Check whether transport playback is active." alt="" coords="415,213,612,258"/>
+<area shape="poly" id="edge7_Node000004_Node000008" title=" " alt="" coords="318,178,419,208,414,209,318,183"/>
+<area shape="rect" id="Node000009" href="$d8/d20/classAestra_1_1Audio_1_1AudioEngine.html#abdcd39f3f1b15706d70b65eda08a0539" title="Set the current transport position in samples." alt="" coords="415,283,612,327"/>
+<area shape="poly" id="edge8_Node000004_Node000009" title=" " alt="" coords="284,178,339,222,411,268,425,277,420,276,409,273,336,226,283,183"/>
 </map>

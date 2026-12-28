@@ -1,5 +1,7 @@
 <map id="AestraContent::exportActivePatternAsMidi" name="AestraContent::exportActivePatternAsMidi">
-<area shape="rect" id="Node000001" title="File &gt; Export Selected Pattern as MIDI: the active pattern to a .mid, written atomically." alt="" coords="5,5,211,50"/>
+<area shape="rect" id="Node000001" title="File &gt; Export Selected Pattern as MIDI: the active pattern to a .mid, written atomically." alt="" coords="5,40,211,85"/>
 <area shape="rect" id="Node000002" href="$db/d60/classAestraContent.html#a3825701e2a8f56bd9c5502dfe805dfaa" title="Get the currently active pattern identifier." alt="" coords="259,5,443,50"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="211,25,246,27,240,28,211,30"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="211,45,246,42,241,44,212,50"/>
+<area shape="rect" id="Node000003" href="$d2/d96/namespaceAestra_1_1FilePicking.html#ad4a501a4e47ec640c4662513934c2d93" title="Exporting MIDI: the file a chosen path is written to." alt="" coords="276,75,426,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="211,74,263,84,258,84,211,80"/>
 </map>

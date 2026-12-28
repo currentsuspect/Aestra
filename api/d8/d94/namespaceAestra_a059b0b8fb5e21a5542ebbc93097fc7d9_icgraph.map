@@ -1,0 +1,6 @@
+<map id="Aestra::selectionIdFromString" name="Aestra::selectionIdFromString">
+<area shape="rect" id="Node000001" title="A domain id that is a string (a file path, a version id): FNV&#45;1a over the bytes, seeded by kind so tw..." alt="" coords="241,38,454,66"/>
+<area shape="rect" id="Node000002" href="$d5/d2c/classAestra_1_1Audio_1_1TakesPanel.html#ad8e7fe8cf52bfa0cb7edacd6475beb7d" title="The model id of a version row (by take id) and of a snapshot row (by path)." alt="" coords="5,29,193,74"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="222,52,193,54,193,49,228,51"/>
+<area shape="poly" id="edge2_Node000002_Node000002" title=" " alt="" coords="138,14,125,10,99,8,76,10,61,15,55,21,57,29,52,28,50,19,58,10,75,5,99,3,126,5,143,14"/>
+</map>

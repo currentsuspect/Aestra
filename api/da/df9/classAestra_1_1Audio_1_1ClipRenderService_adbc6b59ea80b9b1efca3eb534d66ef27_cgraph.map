@@ -2,4 +2,6 @@
 <area shape="rect" id="Node000001" title="Resolve the audio a clip currently plays." alt="" coords="5,5,201,50"/>
 <area shape="rect" id="Node000002" href="$d7/d56/structAestra_1_1Audio_1_1ClipEdits.html#a11adbc682b20b39cdbbdba80ac21e840" title="Combined varispeed factor (Speed x 2^(Pitch/12)), clamped to the render envelope." alt="" coords="249,5,422,50"/>
 <area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="201,25,236,27,231,28,201,30"/>
+<area shape="rect" id="Node000003" href="$d7/d56/structAestra_1_1Audio_1_1ClipEdits.html#a24b925c8bf78419e301a202f6dbd4dc6" title="Speed with the song&#45;tempo stretch in it, without Pitch: what the clip editor&#39;s Speed was before clips..." alt="" coords="470,5,643,50"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="422,25,457,28,452,28,423,30"/>
 </map>

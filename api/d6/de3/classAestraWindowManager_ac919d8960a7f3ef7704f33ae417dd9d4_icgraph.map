@@ -1,0 +1,5 @@
+<map id="AestraWindowManager::addSheet" name="AestraWindowManager::addSheet">
+<area shape="rect" id="Node000001" title="Attach a sheet (a whole&#45;window modal: Open a project, the file picker)." alt="" coords="243,5,415,50"/>
+<area shape="rect" id="Node000002" href="$d6/de3/classAestraWindowManager.html#a0d06fa5c984cb5daf9bddc88fc2ff13c" title="Attach the File &gt; Open Project browser (#19, slice 1)." alt="" coords="5,5,195,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="225,28,195,30,195,25,230,27"/>
+</map>

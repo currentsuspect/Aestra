@@ -1,0 +1,37 @@
+<map id="Aestra::Albums::Track" name="Aestra::Albums::Track">
+<area shape="rect" id="Node000001" title=" " alt="" coords="1520,448,1682,475"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="282,314,368,342"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="337,354,374,438,402,488,435,539,475,586,521,625,546,640,573,652,602,659,631,661,1362,661,1404,655,1443,639,1478,614,1510,585,1560,523,1590,477,1595,474,1564,526,1514,589,1482,618,1445,643,1406,660,1363,667,631,667,601,664,572,657,544,645,518,630,471,590,431,542,397,491,369,440,335,359"/>
+<area shape="rect" id="Node000004" href="$d0/d40/structAestra_1_1Albums_1_1ProjectLink.html" title="A song&#39;s project: the .aes file, its lasting id, and the ids of its versions." alt="" coords="968,146,1169,174"/>
+<area shape="poly" id="edge6_Node000004_Node000002" title=" " alt="" coords="336,299,366,251,387,227,412,208,456,191,515,177,587,167,665,161,827,155,970,157,965,158,827,160,665,166,587,173,516,182,457,196,414,213,390,231,370,254,341,302"/>
+<area shape="rect" id="Node000005" href="$de/dec/structAestra_1_1Albums_1_1PathLink.html" title="Where a linked file was when it was linked: relative to the album folder, absolute,..." alt="" coords="541,208,724,235"/>
+<area shape="poly" id="edge5_Node000005_Node000002" title=" " alt="" coords="382,321,449,307,483,295,514,278,522,271,526,263,530,254,538,246,565,234,561,237,542,250,534,258,530,266,526,274,518,283,485,300,451,313,385,326"/>
+<area shape="rect" id="Node000006" title=" " alt="" coords="540,84,725,111"/>
+<area shape="poly" id="edge8_Node000006_Node000002" title=" " alt="" coords="333,298,362,237,384,204,411,175,441,158,484,140,582,110,578,113,486,145,443,163,415,179,388,207,367,240,338,301"/>
+<area shape="rect" id="Node000010" href="$d3/d67/structAestra_1_1Albums_1_1Mix.html" title="Which mix of the song plays: the newest version&#39;s bounce, or one pinned version." alt="" coords="992,498,1145,526"/>
+<area shape="poly" id="edge13_Node000010_Node000002" title=" " alt="" coords="347,352,382,390,427,434,481,477,541,510,602,531,666,543,731,549,795,550,914,540,1005,527,1010,526,915,545,795,555,731,554,665,548,601,536,539,515,478,481,423,438,378,394,346,357"/>
+<area shape="rect" id="Node000012" href="$d1/de8/structAestra_1_1Albums_1_1FileLink.html" title="Any other file linked to a song or the album: a mix export, a stem, a PDF." alt="" coords="979,281,1158,309"/>
+<area shape="poly" id="edge19_Node000012_Node000002" title=" " alt="" coords="383,332,540,343,634,351,674,351,725,344,748,332,808,318,868,307,982,298,976,299,869,313,809,323,750,337,726,349,674,357,633,357,540,349,384,337"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="5,306,144,350"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="159,326,283,326,279,330,160,331"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="1184,170,1246,182,1311,200,1377,225,1438,258,1467,279,1493,304,1539,357,1573,408,1595,448,1590,446,1569,411,1534,360,1489,307,1463,283,1436,262,1375,230,1310,205,1245,187,1184,175"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="739,204,970,173,965,175,740,209"/>
+<area shape="poly" id="edge17_Node000012_Node000005" title=" " alt="" coords="739,221,840,230,945,247,994,261,1038,280,1033,280,992,266,944,252,839,235,740,227"/>
+<area shape="poly" id="edge7_Node000004_Node000006" title=" " alt="" coords="740,110,945,139,975,145,970,146,944,144,741,115"/>
+<area shape="rect" id="Node000007" title=" " alt="" coords="261,56,389,83"/>
+<area shape="poly" id="edge9_Node000006_Node000007" title=" " alt="" coords="392,84,413,88,477,94,542,97,537,100,477,99,413,93,394,89"/>
+<area shape="rect" id="Node000011" title=" " alt="" coords="1286,272,1437,317"/>
+<area shape="poly" id="edge21_Node000011_Node000007" title=" " alt="" coords="403,52,555,33,650,27,753,27,860,36,968,55,1072,86,1122,107,1170,132,1192,148,1208,164,1231,197,1252,230,1267,247,1287,263,1299,272,1293,272,1284,268,1263,251,1248,233,1226,200,1204,167,1189,152,1167,137,1120,112,1070,91,967,60,859,41,753,33,650,32,556,38,405,57"/>
+<area shape="rect" id="Node000008" title=" " alt="" coords="55,56,94,83"/>
+<area shape="poly" id="edge10_Node000007_Node000008" title=" " alt="" coords="108,67,262,67,258,71,111,72"/>
+<area shape="rect" id="Node000009" href="$df/dee/classAestra_1_1JSON.html" title=" " alt="" coords="581,426,684,454"/>
+<area shape="poly" id="edge22_Node000001_Node000009" title=" " alt="" coords="699,439,749,440,1521,458,1518,462,749,445,700,444"/>
+<area shape="poly" id="edge11_Node000004_Node000009" title=" " alt="" coords="679,417,748,388,806,371,853,362,896,349,918,336,942,316,951,305,955,294,966,268,1010,214,1049,176,1054,173,1014,217,971,271,960,296,956,308,946,320,921,340,898,353,854,368,807,376,750,393,681,422"/>
+<area shape="poly" id="edge14_Node000010_Node000009" title=" " alt="" coords="665,460,705,484,750,502,812,515,876,520,994,520,989,521,876,526,812,520,749,508,703,489,664,466"/>
+<area shape="poly" id="edge20_Node000012_Node000009" title=" " alt="" coords="700,437,835,432,899,425,943,413,980,391,1012,362,1056,311,1060,308,1016,365,983,395,945,418,900,430,836,437,700,443"/>
+<area shape="poly" id="edge12_Node000001_Node000010" title=" " alt="" coords="1160,514,1291,514,1364,510,1437,502,1500,490,1555,476,1560,475,1501,495,1437,508,1365,515,1291,519,1160,519"/>
+<area shape="poly" id="edge15_Node000001_Node000011" title=" " alt="" coords="1408,324,1582,447,1577,447,1407,329"/>
+<area shape="poly" id="edge16_Node000011_Node000012" title=" " alt="" coords="1173,292,1288,294,1283,295,1173,297"/>
+<area shape="rect" id="Node000013" title=" " alt="" coords="596,260,670,287"/>
+<area shape="poly" id="edge18_Node000012_Node000013" title=" " alt="" coords="685,273,982,289,977,291,685,279"/>
+</map>

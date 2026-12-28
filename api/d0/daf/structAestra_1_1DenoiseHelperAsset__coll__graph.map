@@ -1,0 +1,9 @@
+<map id="Aestra::DenoiseHelperAsset" name="Aestra::DenoiseHelperAsset">
+<area shape="rect" id="Node000001" title=" " alt="" coords="34,222,238,250"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="31,99,118,127"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="75,140,81,170,91,197,101,210,115,222,110,222,98,213,87,200,76,171,73,145"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="5,5,144,50"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="75,63,77,99,72,98,74,68"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="141,99,216,127"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="171,141,143,223,138,220,166,143"/>
+</map>

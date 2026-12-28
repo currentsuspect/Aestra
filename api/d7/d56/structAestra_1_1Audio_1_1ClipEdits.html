@@ -108,6 +108,10 @@ $(function(){initNavTree('d7/d56/structAestra_1_1Audio_1_1ClipEdits.html','../..
 Public Member Functions</h2></td></tr>
 <tr class="memitem:a11adbc682b20b39cdbbdba80ac21e840" id="r_a11adbc682b20b39cdbbdba80ac21e840"><td class="memItemLeft" align="right" valign="top">float&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a11adbc682b20b39cdbbdba80ac21e840">effectiveVarispeed</a> () const noexcept</td></tr>
 <tr class="memdesc:a11adbc682b20b39cdbbdba80ac21e840"><td class="mdescLeft">&#160;</td><td class="mdescRight">Combined varispeed factor (Speed x 2^(Pitch/12)), clamped to the render envelope.  <br /></td></tr>
+<tr class="memitem:a24b925c8bf78419e301a202f6dbd4dc6" id="r_a24b925c8bf78419e301a202f6dbd4dc6"><td class="memItemLeft" align="right" valign="top">float&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a24b925c8bf78419e301a202f6dbd4dc6">timeRate</a> () const noexcept</td></tr>
+<tr class="memdesc:a24b925c8bf78419e301a202f6dbd4dc6"><td class="mdescLeft">&#160;</td><td class="mdescRight">Speed with the song-tempo stretch in it, without Pitch: what the clip editor's Speed was before clips could follow the tempo.  <br /></td></tr>
+<tr class="memitem:a921b181d8a5e80dc7ebc0c5a9d8ab4b2" id="r_a921b181d8a5e80dc7ebc0c5a9d8ab4b2"><td class="memItemLeft" align="right" valign="top">float&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a921b181d8a5e80dc7ebc0c5a9d8ab4b2">pitchRate</a> () const noexcept</td></tr>
+<tr class="memdesc:a921b181d8a5e80dc7ebc0c5a9d8ab4b2"><td class="mdescLeft">&#160;</td><td class="mdescRight">How far the clip's pitch is moved, as a rate: Speed and Pitch move it, following the tempo does not.  <br /></td></tr>
 <tr class="memitem:a1e118bf48df59106a0a24e5c7eafb561" id="r_a1e118bf48df59106a0a24e5c7eafb561"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a1e118bf48df59106a0a24e5c7eafb561">operator==</a> (const <a class="el" href="../../d7/d56/structAestra_1_1Audio_1_1ClipEdits.html">ClipEdits</a> &amp;other) const</td></tr>
 <tr class="memdesc:a1e118bf48df59106a0a24e5c7eafb561"><td class="mdescLeft">&#160;</td><td class="mdescRight">Compares every field.  <br /></td></tr>
 <tr class="memitem:a08f4843f0187ca6b980e069e62f74bb5" id="r_a08f4843f0187ca6b980e069e62f74bb5"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a08f4843f0187ca6b980e069e62f74bb5">operator!=</a> (const <a class="el" href="../../d7/d56/structAestra_1_1Audio_1_1ClipEdits.html">ClipEdits</a> &amp;other) const</td></tr>
@@ -132,6 +136,11 @@ Public Attributes</h2></td></tr>
 <tr class="memitem:a9b5f366bd2d6a9bf3d3548ca66c6cb86" id="r_a9b5f366bd2d6a9bf3d3548ca66c6cb86"><td class="memItemLeft" align="right" valign="top">float&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a9b5f366bd2d6a9bf3d3548ca66c6cb86">pitchSemitones</a> = 0.0f</td></tr>
 <tr class="memdesc:a9b5f366bd2d6a9bf3d3548ca66c6cb86"><td class="mdescLeft">&#160;</td><td class="mdescRight">Musical pitch offset in semitones, independent of Speed.  <br /></td></tr>
 <tr class="memitem:a873e4dd18757b9ddff0ec79aeb25c9dd" id="r_a873e4dd18757b9ddff0ec79aeb25c9dd"><td class="memItemLeft" align="right" valign="top">double&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a873e4dd18757b9ddff0ec79aeb25c9dd">sourceStart</a> = 0.0</td></tr>
+<tr class="memitem:a9c46faa5a98f984d55805282fbc86b5c" id="r_a9c46faa5a98f984d55805282fbc86b5c"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a9c46faa5a98f984d55805282fbc86b5c">followTempo</a> = false</td></tr>
+<tr class="memdesc:a9c46faa5a98f984d55805282fbc86b5c"><td class="mdescLeft">&#160;</td><td class="mdescRight">Follow tempo: the clip keeps its length in BEATS when the song's tempo changes, by playing its audio stretched in time (same pitch).  <br /></td></tr>
+<tr class="memitem:ad42bcdd4e3f124e431d0e8c147c1ca66" id="r_ad42bcdd4e3f124e431d0e8c147c1ca66"><td class="memItemLeft" align="right" valign="top">float&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ad42bcdd4e3f124e431d0e8c147c1ca66">tempoBpm</a> = 0.0f</td></tr>
+<tr class="memitem:acc8421bb39330890db9b327b2d373c12" id="r_acc8421bb39330890db9b327b2d373c12"><td class="memItemLeft" align="right" valign="top">float&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#acc8421bb39330890db9b327b2d373c12">tempoStretch</a> = 1.0f</td></tr>
+<tr class="memdesc:acc8421bb39330890db9b327b2d373c12"><td class="mdescLeft">&#160;</td><td class="mdescRight">How much faster than recorded it plays at the song's tempo now.  <br /></td></tr>
 <tr class="memitem:a054789f4acc4138e1847a262d301dc3e" id="r_a054789f4acc4138e1847a262d301dc3e"><td class="memItemLeft" align="right" valign="top"><a class="el" href="../../dd/da9/structAestra_1_1Audio_1_1ClipInstanceID.html">ClipInstanceID</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a054789f4acc4138e1847a262d301dc3e">crossfadeFrom</a></td></tr>
 <tr class="memdesc:a054789f4acc4138e1847a262d301dc3e"><td class="mdescLeft">&#160;</td><td class="mdescRight">Crossfade (V83-E10, FD-94).  <br /></td></tr>
 <tr class="memitem:a795347950983b43d4049f74d832af050" id="r_a795347950983b43d4049f74d832af050"><td class="memItemLeft" align="right" valign="top">FadeShape&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a795347950983b43d4049f74d832af050">crossfadeShape</a> = FadeShape::EqualPower</td></tr>
@@ -172,15 +181,21 @@ Static Public Attributes</h2></td></tr>
 <p>Combined varispeed factor (Speed x 2^(Pitch/12)), clamped to the render envelope. </p>
 <p>Single authority for source-domain offset/duration math in split, trim and the editor; mirrors ClipRenderKernel::renderClipInto exactly, so editing math always agrees with what the renderer plays (#746, split/trim varispeed regression). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d6/d91/ClipInstance_8h_source.html#l00114">114</a> of file <a class="el" href="../../d6/d91/ClipInstance_8h_source.html">ClipInstance.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d6/d91/ClipInstance_8h_source.html#l00123">123</a> of file <a class="el" href="../../d6/d91/ClipInstance_8h_source.html">ClipInstance.h</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d6/d91/ClipInstance_8h_source.html#l00082">pitchSemitones</a>.</p>
+<p class="reference">References <a class="el" href="../../d6/d91/ClipInstance_8h_source.html#l00127">timeRate()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d1/d5a/TrackManager_8cpp_source.html#l00351">Aestra::Audio::TrackManager::ensureClipPrefilters()</a>, <a class="el" href="../../d7/d05/ClipRenderService_8cpp_source.html#l00039">Aestra::Audio::ClipRenderService::resolveClipRegion()</a>, and <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l00346">Aestra::Audio::PlaylistModel::setClipEdits()</a>.</p>
-<div id="dynsection-1" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<p class="reference">Referenced by <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l00380">Aestra::Audio::PlaylistModel::addClip()</a>, <a class="el" href="../../d1/d5a/TrackManager_8cpp_source.html#l00602">Aestra::Audio::TrackManager::ensureClipPrefilters()</a>, <a class="el" href="../../d7/d05/ClipRenderService_8cpp_source.html#l00039">Aestra::Audio::ClipRenderService::resolveClipRegion()</a>, <a class="el" href="../../d6/d18/ClipToolEdits_8h_source.html#l00138">Aestra::Audio::ClipTools::slip()</a>, and <a class="el" href="../../d6/d18/ClipToolEdits_8h_source.html#l00043">Aestra::Audio::ClipTools::stretch()</a>.</p>
+<div id="dynsection-1" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-1-summary" class="dynsummary" style="display:block;">
 </div>
 <div id="dynsection-1-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d7/d56/structAestra_1_1Audio_1_1ClipEdits_a11adbc682b20b39cdbbdba80ac21e840_cgraph.svg" width="406" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
+<div id="dynsection-2" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-2-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-2-content" class="dyncontent" style="display:none;">
 <div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d7/d56/structAestra_1_1Audio_1_1ClipEdits_a11adbc682b20b39cdbbdba80ac21e840_icgraph.svg" width="100%" height="600"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
 </div>
 
@@ -212,16 +227,16 @@ Static Public Attributes</h2></td></tr>
 <p>Defaults for a newly created audio clip. </p>
 <p>The value-initialized defaults above intentionally remain unity for legacy project fields and generic clip construction, so loading an older project cannot change its mix. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d6/d91/ClipInstance_8h_source.html#l00127">127</a> of file <a class="el" href="../../d6/d91/ClipInstance_8h_source.html">ClipInstance.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d6/d91/ClipInstance_8h_source.html#l00149">149</a> of file <a class="el" href="../../d6/d91/ClipInstance_8h_source.html">ClipInstance.h</a>.</p>
 
 <p class="reference">References <a class="el" href="../../d6/d91/ClipInstance_8h_source.html#l00075">gainLinear</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l00835">Aestra::Audio::PlaylistModel::addClipFromPattern()</a>, and <a class="el" href="../../db/dde/ImportAudioClipCommand_8cpp_source.html#l00026">Aestra::Audio::ImportAudioClipCommand::execute()</a>.</p>
-<div id="dynsection-2" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-2-summary" class="dynsummary" style="display:block;">
+<p class="reference">Referenced by <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l00993">Aestra::Audio::PlaylistModel::addClipFromPattern()</a>, <a class="el" href="../../d2/dcc/AudioClipEditorPanel_8cpp_source.html#l00272">Aestra::Audio::AudioClipEditorPanel::buildClipMenu()</a>, and <a class="el" href="../../db/dde/ImportAudioClipCommand_8cpp_source.html#l00026">Aestra::Audio::ImportAudioClipCommand::execute()</a>.</p>
+<div id="dynsection-3" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-3-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-2-content" class="dyncontent" style="display:none;">
-<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d7/d56/structAestra_1_1Audio_1_1ClipEdits_a75714600a82dab3bed3d9d497cc6ec89_icgraph.svg" width="100%" height="394"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
+<div id="dynsection-3-content" class="dyncontent" style="display:none;">
+<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d7/d56/structAestra_1_1Audio_1_1ClipEdits_a75714600a82dab3bed3d9d497cc6ec89_icgraph.svg" width="100%" height="464"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
 </div>
 
 </div>
@@ -249,7 +264,7 @@ Static Public Attributes</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d6/d91/ClipInstance_8h_source.html#l00145">145</a> of file <a class="el" href="../../d6/d91/ClipInstance_8h_source.html">ClipInstance.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d6/d91/ClipInstance_8h_source.html#l00168">168</a> of file <a class="el" href="../../d6/d91/ClipInstance_8h_source.html">ClipInstance.h</a>.</p>
 
 </div>
 </div>
@@ -279,9 +294,38 @@ Static Public Attributes</h2></td></tr>
 <p>Compares every field. </p>
 <p>Callers deciding whether an edit needs persisting must not hand-pick fields: a check that named only gain and the fades silently dropped any other baked change. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d6/d91/ClipInstance_8h_source.html#l00138">138</a> of file <a class="el" href="../../d6/d91/ClipInstance_8h_source.html">ClipInstance.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d6/d91/ClipInstance_8h_source.html#l00160">160</a> of file <a class="el" href="../../d6/d91/ClipInstance_8h_source.html">ClipInstance.h</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d6/d91/ClipInstance_8h_source.html#l00089">crossfadeFrom</a>, <a class="el" href="../../d6/d91/ClipInstance_8h_source.html#l00075">gainLinear</a>, and <a class="el" href="../../d6/d91/ClipInstance_8h_source.html#l00082">pitchSemitones</a>.</p>
+<p class="reference">References <a class="el" href="../../d6/d91/ClipInstance_8h_source.html#l00098">crossfadeFrom</a>, <a class="el" href="../../d6/d91/ClipInstance_8h_source.html#l00088">followTempo</a>, <a class="el" href="../../d6/d91/ClipInstance_8h_source.html#l00075">gainLinear</a>, <a class="el" href="../../d6/d91/ClipInstance_8h_source.html#l00082">pitchSemitones</a>, and <a class="el" href="../../d6/d91/ClipInstance_8h_source.html#l00092">tempoStretch</a>.</p>
+
+</div>
+</div>
+<a id="a921b181d8a5e80dc7ebc0c5a9d8ab4b2" name="a921b181d8a5e80dc7ebc0c5a9d8ab4b2"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a921b181d8a5e80dc7ebc0c5a9d8ab4b2">&#9670;&#160;</a></span>pitchRate()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">float Aestra::Audio::ClipEdits::pitchRate </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel noexcept">noexcept</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>How far the clip's pitch is moved, as a rate: Speed and Pitch move it, following the tempo does not. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d6/d91/ClipInstance_8h_source.html#l00130">130</a> of file <a class="el" href="../../d6/d91/ClipInstance_8h_source.html">ClipInstance.h</a>.</p>
 
 </div>
 </div>
@@ -311,7 +355,7 @@ Static Public Attributes</h2></td></tr>
 <p>Musical varispeed control used by the Audio Clip Editor. </p>
 <p>Pitch and duration move together because playbackRate is the render authority; this does not claim independent time-stretching. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d6/d91/ClipInstance_8h_source.html#l00095">95</a> of file <a class="el" href="../../d6/d91/ClipInstance_8h_source.html">ClipInstance.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d6/d91/ClipInstance_8h_source.html#l00104">104</a> of file <a class="el" href="../../d6/d91/ClipInstance_8h_source.html">ClipInstance.h</a>.</p>
 
 </div>
 </div>
@@ -338,7 +382,46 @@ Static Public Attributes</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d6/d91/ClipInstance_8h_source.html#l00102">102</a> of file <a class="el" href="../../d6/d91/ClipInstance_8h_source.html">ClipInstance.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d6/d91/ClipInstance_8h_source.html#l00111">111</a> of file <a class="el" href="../../d6/d91/ClipInstance_8h_source.html">ClipInstance.h</a>.</p>
+
+</div>
+</div>
+<a id="a24b925c8bf78419e301a202f6dbd4dc6" name="a24b925c8bf78419e301a202f6dbd4dc6"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a24b925c8bf78419e301a202f6dbd4dc6">&#9670;&#160;</a></span>timeRate()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">float Aestra::Audio::ClipEdits::timeRate </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel noexcept">noexcept</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Speed with the song-tempo stretch in it, without Pitch: what the clip editor's Speed was before clips could follow the tempo. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d6/d91/ClipInstance_8h_source.html#l00127">127</a> of file <a class="el" href="../../d6/d91/ClipInstance_8h_source.html">ClipInstance.h</a>.</p>
+
+<p class="reference">References <a class="el" href="../../d6/d91/ClipInstance_8h_source.html#l00092">tempoStretch</a>.</p>
+
+<p class="reference">Referenced by <a class="el" href="../../d6/d91/ClipInstance_8h_source.html#l00123">effectiveVarispeed()</a>.</p>
+<div id="dynsection-4" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-4-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-4-content" class="dyncontent" style="display:none;">
+<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d7/d56/structAestra_1_1Audio_1_1ClipEdits_a24b925c8bf78419e301a202f6dbd4dc6_icgraph.svg" width="100%" height="600"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
+</div>
 
 </div>
 </div>
@@ -358,9 +441,9 @@ Static Public Attributes</h2></td></tr>
 <p>Crossfade (V83-E10, FD-94). </p>
 <p>When valid, this clip crossfades from the EARLIER clip with that id on the same lane across their overlap: this clip's fade-in and that clip's fade-out both become the overlap, in crossfadeShape. Stored on the later clip; the length is never stored, so it follows the overlap as clips move. Invalid = no crossfade, and old projects (which have none) play exactly as they did. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d6/d91/ClipInstance_8h_source.html#l00089">89</a> of file <a class="el" href="../../d6/d91/ClipInstance_8h_source.html">ClipInstance.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d6/d91/ClipInstance_8h_source.html#l00098">98</a> of file <a class="el" href="../../d6/d91/ClipInstance_8h_source.html">ClipInstance.h</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d6/d91/ClipInstance_8h_source.html#l00138">operator==()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../d6/d91/ClipInstance_8h_source.html#l00160">operator==()</a>.</p>
 
 </div>
 </div>
@@ -376,7 +459,7 @@ Static Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d6/d91/ClipInstance_8h_source.html#l00090">90</a> of file <a class="el" href="../../d6/d91/ClipInstance_8h_source.html">ClipInstance.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d6/d91/ClipInstance_8h_source.html#l00099">99</a> of file <a class="el" href="../../d6/d91/ClipInstance_8h_source.html">ClipInstance.h</a>.</p>
 
 </div>
 </div>
@@ -412,6 +495,27 @@ Static Public Attributes</h2></td></tr>
 
 </div>
 </div>
+<a id="a9c46faa5a98f984d55805282fbc86b5c" name="a9c46faa5a98f984d55805282fbc86b5c"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a9c46faa5a98f984d55805282fbc86b5c">&#9670;&#160;</a></span>followTempo</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool Aestra::Audio::ClipEdits::followTempo = false</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Follow tempo: the clip keeps its length in BEATS when the song's tempo changes, by playing its audio stretched in time (same pitch). </p>
+<p>tempoBpm is the tempo the audio was made at, 0 when nobody knows; it is kept when the switch is off, so turning it back on needs no guess. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d6/d91/ClipInstance_8h_source.html#l00088">88</a> of file <a class="el" href="../../d6/d91/ClipInstance_8h_source.html">ClipInstance.h</a>.</p>
+
+<p class="reference">Referenced by <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l00380">Aestra::Audio::PlaylistModel::addClip()</a>, <a class="el" href="../../d2/dcc/AudioClipEditorPanel_8cpp_source.html#l00272">Aestra::Audio::AudioClipEditorPanel::buildClipMenu()</a>, <a class="el" href="../../d6/d91/ClipInstance_8h_source.html#l00160">operator==()</a>, and <a class="el" href="../../d6/d18/ClipToolEdits_8h_source.html#l00043">Aestra::Audio::ClipTools::stretch()</a>.</p>
+
+</div>
+</div>
 <a id="a3898e5510c6117e59cb4d2b8d46c766c" name="a3898e5510c6117e59cb4d2b8d46c766c"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a3898e5510c6117e59cb4d2b8d46c766c">&#9670;&#160;</a></span>gainLinear</h2>
 
@@ -429,7 +533,7 @@ Static Public Attributes</h2></td></tr>
 
 <p class="definition">Definition at line <a class="el" href="../../d6/d91/ClipInstance_8h_source.html#l00075">75</a> of file <a class="el" href="../../d6/d91/ClipInstance_8h_source.html">ClipInstance.h</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d9/dec/RenderAudioClipCommand_8cpp_source.html#l00167">Aestra::Audio::CommitAudioClipEditsCommand::adjustEditsAfterRender()</a>, <a class="el" href="../../d6/d91/ClipInstance_8h_source.html#l00127">forNewAudioClip()</a>, <a class="el" href="../../d6/d91/ClipInstance_8h_source.html#l00138">operator==()</a>, and <a class="el" href="../../d9/dec/RenderAudioClipCommand_8cpp_source.html#l00130">Aestra::Audio::CommitAudioClipEditsCommand::renderBuffer()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../d9/dec/RenderAudioClipCommand_8cpp_source.html#l00184">Aestra::Audio::CommitAudioClipEditsCommand::adjustEditsAfterRender()</a>, <a class="el" href="../../d6/d91/ClipInstance_8h_source.html#l00149">forNewAudioClip()</a>, <a class="el" href="../../d6/d91/ClipInstance_8h_source.html#l00160">operator==()</a>, and <a class="el" href="../../d9/dec/RenderAudioClipCommand_8cpp_source.html#l00144">Aestra::Audio::CommitAudioClipEditsCommand::renderBuffer()</a>.</p>
 
 </div>
 </div>
@@ -530,7 +634,7 @@ Static Public Attributes</h2></td></tr>
 
 <p class="definition">Definition at line <a class="el" href="../../d6/d91/ClipInstance_8h_source.html#l00082">82</a> of file <a class="el" href="../../d6/d91/ClipInstance_8h_source.html">ClipInstance.h</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d6/d91/ClipInstance_8h_source.html#l00114">effectiveVarispeed()</a>, and <a class="el" href="../../d6/d91/ClipInstance_8h_source.html#l00138">operator==()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../d6/d91/ClipInstance_8h_source.html#l00160">operator==()</a>.</p>
 
 </div>
 </div>
@@ -563,6 +667,43 @@ Static Public Attributes</h2></td></tr>
 </div><div class="memdoc">
 
 <p class="definition">Definition at line <a class="el" href="../../d6/d91/ClipInstance_8h_source.html#l00083">83</a> of file <a class="el" href="../../d6/d91/ClipInstance_8h_source.html">ClipInstance.h</a>.</p>
+
+</div>
+</div>
+<a id="ad42bcdd4e3f124e431d0e8c147c1ca66" name="ad42bcdd4e3f124e431d0e8c147c1ca66"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ad42bcdd4e3f124e431d0e8c147c1ca66">&#9670;&#160;</a></span>tempoBpm</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">float Aestra::Audio::ClipEdits::tempoBpm = 0.0f</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="../../d6/d91/ClipInstance_8h_source.html#l00089">89</a> of file <a class="el" href="../../d6/d91/ClipInstance_8h_source.html">ClipInstance.h</a>.</p>
+
+</div>
+</div>
+<a id="acc8421bb39330890db9b327b2d373c12" name="acc8421bb39330890db9b327b2d373c12"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#acc8421bb39330890db9b327b2d373c12">&#9670;&#160;</a></span>tempoStretch</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">float Aestra::Audio::ClipEdits::tempoStretch = 1.0f</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>How much faster than recorded it plays at the song's tempo now. </p>
+<p><a class="el" href="../../db/db8/classAestra_1_1Audio_1_1PlaylistModel.html" title="Multi-lane playlist model with undo/redo support.">PlaylistModel</a> keeps this current; nothing else writes it and it is not saved. Always 1 when the clip does not follow. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d6/d91/ClipInstance_8h_source.html#l00092">92</a> of file <a class="el" href="../../d6/d91/ClipInstance_8h_source.html">ClipInstance.h</a>.</p>
+
+<p class="reference">Referenced by <a class="el" href="../../d2/dcc/AudioClipEditorPanel_8cpp_source.html#l00272">Aestra::Audio::AudioClipEditorPanel::buildClipMenu()</a>, <a class="el" href="../../d6/d91/ClipInstance_8h_source.html#l00160">operator==()</a>, <a class="el" href="../../d9/dec/RenderAudioClipCommand_8cpp_source.html#l00144">Aestra::Audio::CommitAudioClipEditsCommand::renderBuffer()</a>, <a class="el" href="../../d6/d18/ClipToolEdits_8h_source.html#l00043">Aestra::Audio::ClipTools::stretch()</a>, and <a class="el" href="../../d6/d91/ClipInstance_8h_source.html#l00127">timeRate()</a>.</p>
 
 </div>
 </div>

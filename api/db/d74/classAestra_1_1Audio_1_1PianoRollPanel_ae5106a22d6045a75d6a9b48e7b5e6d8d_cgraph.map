@@ -1,0 +1,5 @@
+<map id="Aestra::Audio::PianoRollPanel::syncNoteSelection" name="Aestra::Audio::PianoRollPanel::syncNoteSelection">
+<area shape="rect" id="Node000001" title="Push the notes&#39; selection when it changed since the last push (called every update; public for tests)..." alt="" coords="5,5,191,50"/>
+<area shape="rect" id="Node000002" href="$db/d74/classAestra_1_1Audio_1_1PianoRollPanel.html#ab39cc5d9918ddafb2e61d2d2d13420b9" title="A note&#39;s model id: its pitch, start (in 1/960 beat) and unit. A move gives a new id,..." alt="" coords="239,5,416,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="191,25,226,27,220,28,191,30"/>
+</map>

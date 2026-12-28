@@ -1,0 +1,5 @@
+<map id="Aestra::VersionBounce::playForPreview" name="Aestra::VersionBounce::playForPreview">
+<area shape="rect" id="Node000001" title="Starts the whole bounce on the preview voice." alt="" coords="292,5,459,50"/>
+<area shape="rect" id="Node000002" href="$db/d60/classAestraContent.html#a1682faab73a897fa2545677eb81951d9" title="Play a version&#39;s bounce on the shared preview voice (heard in every view), or stop it if it is the on..." alt="" coords="5,14,244,42"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="273,28,244,30,244,25,279,28"/>
+</map>

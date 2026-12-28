@@ -1,0 +1,5 @@
+<map id="Aestra::jobScratchRoot" name="Aestra::jobScratchRoot">
+<area shape="rect" id="Node000001" title="The folder all job folders live in (not created)." alt="" coords="205,14,374,42"/>
+<area shape="rect" id="Node000002" href="$d5/dbc/classAestra_1_1JobDirectory.html#af65c89b9fafca93d4c7b65dbdcbd831c" title="Make a fresh folder under root (default jobScratchRoot()), mode 0700. False when it cannot be made." alt="" coords="5,5,157,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="187,28,157,30,157,25,192,27"/>
+</map>

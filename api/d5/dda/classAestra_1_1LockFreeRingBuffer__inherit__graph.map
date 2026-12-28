@@ -1,13 +1,17 @@
 <map id="Aestra::LockFreeRingBuffer&lt; T, Size &gt;" name="Aestra::LockFreeRingBuffer&lt; T, Size &gt;">
-<area shape="rect" id="Node000001" title=" " alt="" coords="5,210,203,255"/>
-<area shape="rect" id="Node000002" href="$da/d94/classAestra_1_1LockFreeRingBuffer.html" title=" " alt="" coords="516,48,799,92"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="124,195,166,142,194,117,225,97,296,71,371,56,446,50,518,53,513,55,446,56,372,61,298,76,228,102,197,121,170,146,129,198"/>
-<area shape="rect" id="Node000003" href="$da/d94/classAestra_1_1LockFreeRingBuffer.html" title=" " alt="" coords="517,116,798,178"/>
-<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="160,201,226,177,300,162,375,152,519,145,514,147,375,157,300,167,227,182,163,205"/>
-<area shape="rect" id="Node000004" href="$da/d94/classAestra_1_1LockFreeRingBuffer.html" title=" " alt="" coords="509,202,806,263"/>
-<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="218,230,510,230,507,235,219,235"/>
-<area shape="rect" id="Node000005" href="$da/d94/classAestra_1_1LockFreeRingBuffer.html" title=" " alt="" coords="509,289,806,334"/>
-<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="161,259,227,283,298,296,371,305,511,314,505,315,370,311,297,302,226,288,161,264"/>
-<area shape="rect" id="Node000006" href="$da/d94/classAestra_1_1LockFreeRingBuffer.html" title=" " alt="" coords="559,358,756,403"/>
-<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="132,264,175,307,200,326,228,342,269,357,311,369,399,384,483,388,561,390,556,390,483,394,398,389,310,374,267,362,226,347,197,331,171,311,131,269"/>
+<area shape="rect" id="Node000001" title=" " alt="" coords="5,302,203,347"/>
+<area shape="rect" id="Node000002" href="$da/d94/classAestra_1_1LockFreeRingBuffer.html" title=" " alt="" coords="516,56,799,100"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="112,287,126,243,149,193,182,144,202,123,225,105,259,87,294,73,369,56,444,50,517,54,513,56,444,55,370,61,296,78,261,92,228,109,206,127,186,147,154,195,131,245,117,288"/>
+<area shape="rect" id="Node000003" href="$da/d94/classAestra_1_1LockFreeRingBuffer.html" title=" " alt="" coords="517,124,798,186"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="124,288,165,233,193,207,226,186,277,171,350,161,518,153,514,156,351,166,278,176,228,191,197,211,169,237,128,290"/>
+<area shape="rect" id="Node000004" href="$da/d94/classAestra_1_1LockFreeRingBuffer.html" title=" " alt="" coords="509,210,806,271"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="161,293,226,270,297,256,370,246,510,238,506,241,371,251,298,261,227,275,164,297"/>
+<area shape="rect" id="Node000005" href="$da/d94/classAestra_1_1LockFreeRingBuffer.html" title=" " alt="" coords="545,295,770,357"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="218,322,546,323,543,328,218,327"/>
+<area shape="rect" id="Node000006" href="$da/d94/classAestra_1_1LockFreeRingBuffer.html" title=" " alt="" coords="509,381,806,426"/>
+<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="160,351,193,365,227,376,298,390,371,399,511,407,505,409,370,404,297,395,226,381,192,370,161,357"/>
+<area shape="rect" id="Node000007" href="$da/d94/classAestra_1_1LockFreeRingBuffer.html" title=" " alt="" coords="559,450,756,495"/>
+<area shape="poly" id="edge6_Node000001_Node000007" title=" " alt="" coords="132,356,174,400,200,420,228,435,269,451,311,462,399,477,483,481,561,482,556,483,483,487,398,482,310,468,267,456,226,440,197,424,171,404,131,362"/>
+<area shape="rect" id="Node000008" href="$da/d94/classAestra_1_1LockFreeRingBuffer.html" title=" " alt="" coords="553,519,762,581"/>
+<area shape="poly" id="edge7_Node000001_Node000008" title=" " alt="" coords="115,359,131,404,154,452,186,499,206,519,228,535,266,554,307,567,349,576,392,581,476,580,550,574,555,574,476,585,392,586,348,581,305,573,264,559,225,540,202,523,182,502,149,455,126,406,114,364"/>
 </map>

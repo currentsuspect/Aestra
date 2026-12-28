@@ -160,7 +160,7 @@ Static Public Member Functions</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d3/de4/CommandRegistry_8cpp_source.html#l00153">153</a> of file <a class="el" href="../../d3/de4/CommandRegistry_8cpp_source.html">CommandRegistry.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d3/de4/CommandRegistry_8cpp_source.html#l00162">162</a> of file <a class="el" href="../../d3/de4/CommandRegistry_8cpp_source.html">CommandRegistry.cpp</a>.</p>
 
 </div>
 </div>
@@ -190,9 +190,9 @@ Static Public Member Functions</h2></td></tr>
 <p>Take the reason recorded by the most recent failed build. </p>
 <p>build() clears it before invoking the factory; empty when the factory gave no reason. Thread-local, like command execution itself. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d3/de4/CommandRegistry_8cpp_source.html#l00143">143</a> of file <a class="el" href="../../d3/de4/CommandRegistry_8cpp_source.html">CommandRegistry.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d3/de4/CommandRegistry_8cpp_source.html#l00152">152</a> of file <a class="el" href="../../d3/de4/CommandRegistry_8cpp_source.html">CommandRegistry.cpp</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d8/de8/CommandParser_8cpp_source.html#l00129">Aestra::Audio::CommandParser::buildValidated()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../d8/de8/CommandParser_8cpp_source.html#l00131">Aestra::Audio::CommandParser::buildValidated()</a>.</p>
 <div id="dynsection-0" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
 <div id="dynsection-0-summary" class="dynsummary" style="display:block;">
 </div>
@@ -228,9 +228,9 @@ Static Public Member Functions</h2></td></tr>
 <p>Record why a factory refused to build, then return nullptr. </p>
 <p>Factories call <span class="tt">return <a class="el" href="#ae5a2648a9167e92cf4875d8bbdb5b977" title="Record why a factory refused to build, then return nullptr.">CommandRegistry::fail</a>("no such pattern: 7");</span> instead of a bare <span class="tt">return nullptr;</span> so callers can surface the reason to the agent instead of a generic "failed to build command". </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d3/de4/CommandRegistry_8cpp_source.html#l00138">138</a> of file <a class="el" href="../../d3/de4/CommandRegistry_8cpp_source.html">CommandRegistry.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d3/de4/CommandRegistry_8cpp_source.html#l00147">147</a> of file <a class="el" href="../../d3/de4/CommandRegistry_8cpp_source.html">CommandRegistry.cpp</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d3/de4/CommandRegistry_8cpp_source.html#l00165">initialize()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../d3/de4/CommandRegistry_8cpp_source.html#l00174">initialize()</a>.</p>
 <div id="dynsection-1" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
 <div id="dynsection-1-summary" class="dynsummary" style="display:block;">
 </div>
@@ -266,9 +266,9 @@ Static Public Member Functions</h2></td></tr>
 <p>Register every Muse command factory once. </p>
 <p>Factories are stateless; they take no dependencies here. The engine and track model are supplied per build via <a class="el" href="../../dd/d88/structAestra_1_1Audio_1_1CommandContext.html" title="Live session dependencies a command factory needs to build a command.">CommandContext</a>, so a single registration serves every session in the process. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d3/de4/CommandRegistry_8cpp_source.html#l00165">165</a> of file <a class="el" href="../../d3/de4/CommandRegistry_8cpp_source.html">CommandRegistry.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d3/de4/CommandRegistry_8cpp_source.html#l00174">174</a> of file <a class="el" href="../../d3/de4/CommandRegistry_8cpp_source.html">CommandRegistry.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d4/dfc/TrackManager_8h_source.html#l00581">Aestra::Audio::TrackManager::canRouteTo()</a>, <a class="el" href="../../d3/de4/CommandRegistry_8cpp_source.html#l00138">fail()</a>, <a class="el" href="../../d4/dfc/TrackManager_8h_source.html#l00135">Aestra::Audio::TrackManager::getChannel()</a>, <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html#l00122">Aestra::Audio::MixerChannel::getChannelId()</a>, <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l00321">Aestra::Audio::PlaylistModel::getClip()</a>, <a class="el" href="../../d9/d8f/MixerChannel_8h_source.html#l00239">Aestra::Audio::MixerChannel::getEffectChain()</a>, <a class="el" href="../../d1/d19/EffectChain_8cpp_source.html#l00398">Aestra::Audio::EffectChain::getFirstEmptySlot()</a>, <a class="el" href="../../da/dc5/PluginManager_8cpp_source.html#l00033">Aestra::Audio::PluginManager::getInstance()</a>, <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l00254">Aestra::Audio::PlaylistModel::getLaneCount()</a>, <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l00824">Aestra::Audio::PlaylistModel::getLaneId()</a>, <a class="el" href="../../d4/dfc/TrackManager_8h_source.html#l00122">Aestra::Audio::TrackManager::getMasterChannel()</a>, <a class="el" href="../../db/d17/PatternManager_8h_source.html#l00026">Aestra::Audio::PatternManager::getPattern()</a>, <a class="el" href="../../d4/dfc/TrackManager_8h_source.html#l00656">Aestra::Audio::TrackManager::getPatternManager()</a>, <a class="el" href="../../d4/dfc/TrackManager_8h_source.html#l00649">Aestra::Audio::TrackManager::getPlaylistModel()</a>, <a class="el" href="../../d1/d19/EffectChain_8cpp_source.html#l00353">Aestra::Audio::EffectChain::getPlugin()</a>, <a class="el" href="../../d8/d00/MixerChannel_8cpp_source.html#l00164">Aestra::Audio::MixerChannel::getSends()</a>, <a class="el" href="../../d4/dfc/TrackManager_8h_source.html#l00417">Aestra::Audio::TrackManager::getTrack()</a>, <a class="el" href="../../d0/d70/UnitManager_8cpp_source.html#l00331">Aestra::Audio::UnitManager::getUnit()</a>, <a class="el" href="../../d4/dfc/TrackManager_8h_source.html#l00670">Aestra::Audio::TrackManager::getUnitManager()</a>, <a class="el" href="../../d8/da5/PluginHost_8h_source.html#l00068">Aestra::Audio::PluginInfo::id</a>, <a class="el" href="../../d8/da5/PluginHost_8h_source.html#l00090">Aestra::Audio::PluginParameter::id</a>, <a class="el" href="../../d8/da5/PluginHost_8h_source.html#l00101">Aestra::Audio::PluginParameter::isReadOnly</a>, <a class="el" href="../../df/d60/EffectChain_8h_source.html#l00195">Aestra::Audio::EffectChain::kMaxSlots</a>, <a class="el" href="../../d8/da5/PluginHost_8h_source.html#l00069">Aestra::Audio::PluginInfo::name</a>, <a class="el" href="../../d8/da5/PluginHost_8h_source.html#l00091">Aestra::Audio::PluginParameter::name</a>, and <a class="el" href="../../dc/d2b/AestraUUID_8h_source.html#l00067">Aestra::Audio::AestraUUID::tryParse()</a>.</p>
+<p class="reference">References <a class="el" href="../../dc/daf/DenoiseProcessor_8h_source.html#l00041">Aestra::Audio::DenoiseOptions::attenuationDb</a>, <a class="el" href="../../dc/daf/DenoiseProcessor_8h_source.html#l00063">Aestra::Audio::DenoiseOutcome::buffer</a>, <a class="el" href="../../dc/daf/DenoiseProcessor_8h_source.html#l00062">Aestra::Audio::DenoiseOutcome::error</a>, <a class="el" href="../../d7/d05/ClipRenderService_8cpp_source.html#l00119">Aestra::Audio::ClipRenderService::extractRegion()</a>, <a class="el" href="../../d3/de4/CommandRegistry_8cpp_source.html#l00147">fail()</a>, <a class="el" href="../../d1/d40/RenameCommand_8h_source.html#l00038">Aestra::Audio::RenameCommand::forTrack()</a>, <a class="el" href="../../d4/dfc/TrackManager_8h_source.html#l00128">Aestra::Audio::TrackManager::getChannel()</a>, <a class="el" href="../../d4/dfc/TrackManager_8h_source.html#l00642">Aestra::Audio::TrackManager::getPlaylistModel()</a>, <a class="el" href="../../d4/dfc/TrackManager_8h_source.html#l00422">Aestra::Audio::TrackManager::getTrackForLane()</a>, <a class="el" href="../../dc/daf/DenoiseProcessor_8h_source.html#l00042">Aestra::Audio::DenoiseOptions::helperPath</a>, <a class="el" href="../../d7/d05/ClipRenderService_8cpp_source.html#l00039">Aestra::Audio::ClipRenderService::resolveClipRegion()</a>, and <a class="el" href="../../dc/d2b/AestraUUID_8h_source.html#l00067">Aestra::Audio::AestraUUID::tryParse()</a>.</p>
 <div id="dynsection-2" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-2-summary" class="dynsummary" style="display:block;">
 </div>
@@ -301,7 +301,7 @@ Static Public Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d3/de4/CommandRegistry_8cpp_source.html#l00133">133</a> of file <a class="el" href="../../d3/de4/CommandRegistry_8cpp_source.html">CommandRegistry.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d3/de4/CommandRegistry_8cpp_source.html#l00142">142</a> of file <a class="el" href="../../d3/de4/CommandRegistry_8cpp_source.html">CommandRegistry.cpp</a>.</p>
 
 </div>
 </div>
@@ -324,7 +324,7 @@ Static Public Member Functions</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d3/de4/CommandRegistry_8cpp_source.html#l00149">149</a> of file <a class="el" href="../../d3/de4/CommandRegistry_8cpp_source.html">CommandRegistry.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d3/de4/CommandRegistry_8cpp_source.html#l00158">158</a> of file <a class="el" href="../../d3/de4/CommandRegistry_8cpp_source.html">CommandRegistry.cpp</a>.</p>
 
 </div>
 </div>

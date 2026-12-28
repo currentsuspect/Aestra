@@ -1,22 +1,19 @@
 <map id="Aestra::Audio::MixerChannel::getSends" name="Aestra::Audio::MixerChannel::getSends">
-<area shape="rect" id="Node000001" title="Get a copy of the current send list." alt="" coords="582,160,787,205"/>
+<area shape="rect" id="Node000001" title="Get a copy of the current send list." alt="" coords="582,144,787,189"/>
 <area shape="rect" id="Node000002" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#a8e8a0ddb09f99d50dd977579c3a73086" title="Whether routing source &#45;&gt; target is legal (Routing Contract D1)." alt="" coords="310,5,518,50"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="644,149,594,111,533,71,492,53,492,48,535,67,597,106,650,150"/>
-<area shape="rect" id="Node000003" href="$db/dbe/classAestra_1_1Audio_1_1CommandRegistry.html#a98f09f72ec0a8d2493880dc6f7b4d081" title="Register every Muse command factory once." alt="" coords="7,36,244,81"/>
-<area shape="poly" id="edge10_Node000001_Node000003" title=" " alt="" coords="627,153,583,134,533,116,460,97,384,84,245,67,244,62,385,78,461,92,535,110,585,129,632,152"/>
-<area shape="rect" id="Node000004" href="$d1/dfb/classAestra_1_1Audio_1_1RoutingModel.html#a13b26edb012330fa689e2354da9a7802" title="Snapshot the manager&#39;s channels. Master is included as a target only." alt="" coords="311,125,517,170"/>
-<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="564,168,518,164,517,158,569,167"/>
-<area shape="rect" id="Node000005" href="$d0/d48/classAestra_1_1Audio_1_1AddSendCommand.html#a4eaa9dd33e7dc8be649ddd105408771f" title="Execute the command (first time)." alt="" coords="294,195,534,239"/>
-<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="564,198,535,204,534,199,569,197"/>
-<area shape="rect" id="Node000007" href="$dd/d34/classAestra_1_1Audio_1_1EditSendCommand.html#a4e26b3619d093ab5cb6f82ce53fb148c" title="Execute the command (first time)." alt="" coords="294,264,534,309"/>
-<area shape="poly" id="edge6_Node000001_Node000007" title=" " alt="" coords="628,211,535,254,500,266,499,261,533,249,623,213"/>
-<area shape="rect" id="Node000009" href="$dd/db3/classAestra_1_1Audio_1_1RemoveSendCommand.html#a6babc85a621218163a01fdc6e19c7740" title="Execute the command (first time)." alt="" coords="313,333,515,378"/>
-<area shape="poly" id="edge8_Node000001_Node000009" title=" " alt="" coords="658,215,604,272,571,300,535,323,510,335,508,330,533,319,568,295,601,268,653,217"/>
-<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="293,42,246,48,244,43,297,39"/>
-<area shape="rect" id="Node000006" href="$d0/d48/classAestra_1_1Audio_1_1AddSendCommand.html#a6e0a6e323a4ea8c9eb2f1d7788676c42" title="Redo the command (must be explicitly implemented) Implementers should consider: is redo() exactly exe..." alt="" coords="5,195,246,239"/>
-<area shape="poly" id="edge5_Node000005_Node000006" title=" " alt="" coords="275,218,247,220,246,214,280,216"/>
-<area shape="rect" id="Node000008" href="$dd/d34/classAestra_1_1Audio_1_1EditSendCommand.html#a00463bbb3bdf85217a261001d5996610" title="Redo the command (must be explicitly implemented) Implementers should consider: is redo() exactly exe..." alt="" coords="5,264,246,309"/>
-<area shape="poly" id="edge7_Node000007_Node000008" title=" " alt="" coords="275,287,247,289,246,284,280,286"/>
-<area shape="rect" id="Node000010" href="$dd/db3/classAestra_1_1Audio_1_1RemoveSendCommand.html#a1b897b2d526bc8eafaf36c2ee23100ee" title="Redo the command (must be explicitly implemented) Implementers should consider: is redo() exactly exe..." alt="" coords="24,333,227,378"/>
-<area shape="poly" id="edge9_Node000009_Node000010" title=" " alt="" coords="294,356,227,358,227,353,300,355"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="642,134,592,99,533,65,505,53,505,48,535,60,595,95,647,134"/>
+<area shape="rect" id="Node000003" href="$d1/dfb/classAestra_1_1Audio_1_1RoutingModel.html#a13b26edb012330fa689e2354da9a7802" title="Snapshot the manager&#39;s channels. Master is included as a target only." alt="" coords="311,75,517,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="577,140,504,123,504,117,582,139"/>
+<area shape="rect" id="Node000004" href="$d0/d48/classAestra_1_1Audio_1_1AddSendCommand.html#a4eaa9dd33e7dc8be649ddd105408771f" title="Execute the command (first time)." alt="" coords="294,144,534,189"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="564,167,535,169,534,164,569,166"/>
+<area shape="rect" id="Node000006" href="$dd/d34/classAestra_1_1Audio_1_1EditSendCommand.html#a4e26b3619d093ab5cb6f82ce53fb148c" title="Execute the command (first time)." alt="" coords="294,213,534,258"/>
+<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="582,192,504,215,503,210,577,194"/>
+<area shape="rect" id="Node000008" href="$dd/db3/classAestra_1_1Audio_1_1RemoveSendCommand.html#a6babc85a621218163a01fdc6e19c7740" title="Execute the command (first time)." alt="" coords="313,283,515,327"/>
+<area shape="poly" id="edge7_Node000001_Node000008" title=" " alt="" coords="647,198,595,238,535,273,506,285,505,280,533,268,592,234,642,200"/>
+<area shape="rect" id="Node000005" href="$d0/d48/classAestra_1_1Audio_1_1AddSendCommand.html#a6e0a6e323a4ea8c9eb2f1d7788676c42" title="Redo the command (must be explicitly implemented) Implementers should consider: is redo() exactly exe..." alt="" coords="5,144,246,189"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="275,167,247,169,246,164,280,165"/>
+<area shape="rect" id="Node000007" href="$dd/d34/classAestra_1_1Audio_1_1EditSendCommand.html#a00463bbb3bdf85217a261001d5996610" title="Redo the command (must be explicitly implemented) Implementers should consider: is redo() exactly exe..." alt="" coords="5,213,246,258"/>
+<area shape="poly" id="edge6_Node000006_Node000007" title=" " alt="" coords="275,236,247,238,246,233,280,235"/>
+<area shape="rect" id="Node000009" href="$dd/db3/classAestra_1_1Audio_1_1RemoveSendCommand.html#a1b897b2d526bc8eafaf36c2ee23100ee" title="Redo the command (must be explicitly implemented) Implementers should consider: is redo() exactly exe..." alt="" coords="24,283,227,327"/>
+<area shape="poly" id="edge8_Node000008_Node000009" title=" " alt="" coords="294,305,227,308,227,302,300,305"/>
 </map>

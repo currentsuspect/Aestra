@@ -1,0 +1,5 @@
+<map id="Aestra::Albums::FileLink" name="Aestra::Albums::FileLink">
+<area shape="rect" id="Node000001" title="Any other file linked to a song or the album: a mix export, a stem, a PDF." alt="" coords="8,81,186,109"/>
+<area shape="rect" id="Node000002" href="$de/dec/structAestra_1_1Albums_1_1PathLink.html" title="Where a linked file was when it was linked: relative to the album folder, absolute,..." alt="" coords="5,5,189,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="99,47,99,82,95,80,95,51"/>
+</map>

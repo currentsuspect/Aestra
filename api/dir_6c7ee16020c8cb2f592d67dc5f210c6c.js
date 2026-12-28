@@ -21,6 +21,8 @@ var dir_6c7ee16020c8cb2f592d67dc5f210c6c =
     [ "SincAVX512.h", "d2/d74/SincAVX512_8h_source.html", null ],
     [ "SincNEON.h", "d5/dad/SincNEON_8h_source.html", null ],
     [ "SincSSE41.h", "d0/da3/SincSSE41_8h_source.html", null ],
+    [ "SpectralPitch.h", "da/dbe/SpectralPitch_8h_source.html", null ],
+    [ "TimeStretch.h", "d2/d22/TimeStretch_8h_source.html", null ],
     [ "TruePeakMeter.h", "df/d0e/TruePeakMeter_8h_source.html", null ],
     [ "WaveformSIMD.h", "d7/dc2/WaveformSIMD_8h_source.html", null ]
 ];

@@ -105,6 +105,11 @@ Static Public Member Functions</h2></td></tr>
 <tr class="memdesc:aef046a389c49bff9866d3ce8dc4e1f09"><td class="mdescLeft">&#160;</td><td class="mdescRight">Audio files directly inside <code class="param">dir</code> (full paths). Subfolders are not walked.  <br /></td></tr>
 <tr class="memitem:a516a90bded775845020ef8252b548146" id="r_a516a90bded775845020ef8252b548146"><td class="memItemLeft" align="right" valign="top">static std::vector&lt; <a class="el" href="../../d2/dfa/structAestra_1_1KitSlot.html">KitSlot</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a516a90bded775845020ef8252b548146">plan</a> (std::vector&lt; std::string &gt; files)</td></tr>
 <tr class="memdesc:a516a90bded775845020ef8252b548146"><td class="mdescLeft">&#160;</td><td class="mdescRight">The units a kit makes: audio files only, sorted by name (case-insensitive), at most kMaxUnits, each named after its file.  <br /></td></tr>
+<tr class="memitem:a35287bc5f8f84d49b751349925feafd3" id="r_a35287bc5f8f84d49b751349925feafd3"><td class="memItemLeft" align="right" valign="top">static bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a35287bc5f8f84d49b751349925feafd3">offersKit</a> (const std::vector&lt; std::string &gt; &amp;clipPaths)</td></tr>
+<tr class="memdesc:a35287bc5f8f84d49b751349925feafd3"><td class="mdescLeft">&#160;</td><td class="mdescRight">Whether the kit offer ("Start with a kit") is still shown: only while no unit has a sample.  <br /></td></tr>
+<tr class="memitem:a3fd1bbfffce736cf20320462efafb916" id="r_a3fd1bbfffce736cf20320462efafb916"><td class="memTemplParams" colspan="2">template&lt;class UnitMgr, class Rows&gt; </td></tr>
+<tr class="memitem:a3fd1bbfffce736cf20320462efafb916 template"><td class="memItemLeft" align="right" valign="top">static bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a3fd1bbfffce736cf20320462efafb916">offersKitFor</a> (const UnitMgr &amp;units, const Rows &amp;rows)</td></tr>
+<tr class="memdesc:a3fd1bbfffce736cf20320462efafb916"><td class="mdescLeft">&#160;</td><td class="mdescRight">offersKit over the rows' units (drop, Add to Arsenal and project load all set the unit's audioClipPath; undo clears it).  <br /></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pub-static-attribs" class="groupheader"><a id="pub-static-attribs" name="pub-static-attribs"></a>
 Static Public Attributes</h2></td></tr>
@@ -112,7 +117,7 @@ Static Public Attributes</h2></td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock">
-<p class="definition">Definition at line <a class="el" href="../../d2/d86/ArsenalKit_8h_source.html#l00027">27</a> of file <a class="el" href="../../d2/d86/ArsenalKit_8h_source.html">ArsenalKit.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d2/d86/ArsenalKit_8h_source.html#l00028">28</a> of file <a class="el" href="../../d2/d86/ArsenalKit_8h_source.html">ArsenalKit.h</a>.</p>
 </div><a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">Member Function Documentation</h2>
 <a id="aef046a389c49bff9866d3ce8dc4e1f09" name="aef046a389c49bff9866d3ce8dc4e1f09"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#aef046a389c49bff9866d3ce8dc4e1f09">&#9670;&#160;</a></span>filesIn()</h2>
@@ -139,7 +144,96 @@ Static Public Attributes</h2></td></tr>
 
 <p>Audio files directly inside <code class="param">dir</code> (full paths). Subfolders are not walked. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d2/d86/ArsenalKit_8h_source.html#l00031">31</a> of file <a class="el" href="../../d2/d86/ArsenalKit_8h_source.html">ArsenalKit.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d2/d86/ArsenalKit_8h_source.html#l00032">32</a> of file <a class="el" href="../../d2/d86/ArsenalKit_8h_source.html">ArsenalKit.h</a>.</p>
+
+</div>
+</div>
+<a id="a35287bc5f8f84d49b751349925feafd3" name="a35287bc5f8f84d49b751349925feafd3"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a35287bc5f8f84d49b751349925feafd3">&#9670;&#160;</a></span>offersKit()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool Aestra::ArsenalKit::offersKit </td>
+          <td>(</td>
+          <td class="paramtype">const std::vector&lt; std::string &gt; &amp;</td>          <td class="paramname"><span class="paramname"><em>clipPaths</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Whether the kit offer ("Start with a kit") is still shown: only while no unit has a sample. </p>
+<p><code class="param">clipPaths</code> is each unit's loaded sample path (empty when it has none). A sample that arrives by a drop, "Add to Arsenal" or a project load sets the same unit path, and undoing the load clears it, so this one rule covers all four; the folded line then keeps "+ Add a sound" and "Browse a folder" only. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d2/d86/ArsenalKit_8h_source.html#l00061">61</a> of file <a class="el" href="../../d2/d86/ArsenalKit_8h_source.html">ArsenalKit.h</a>.</p>
+
+<p class="reference">Referenced by <a class="el" href="../../d2/d86/ArsenalKit_8h_source.html#l00067">offersKitFor()</a>.</p>
+<div id="dynsection-1" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-1-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-1-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../df/d65/structAestra_1_1ArsenalKit_a35287bc5f8f84d49b751349925feafd3_icgraph.svg" width="552" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
+
+</div>
+</div>
+<a id="a3fd1bbfffce736cf20320462efafb916" name="a3fd1bbfffce736cf20320462efafb916"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a3fd1bbfffce736cf20320462efafb916">&#9670;&#160;</a></span>offersKitFor()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<div class="memtemplate">
+template&lt;class UnitMgr, class Rows&gt; </div>
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool Aestra::ArsenalKit::offersKitFor </td>
+          <td>(</td>
+          <td class="paramtype">const UnitMgr &amp;</td>          <td class="paramname"><span class="paramname"><em>units</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const Rows &amp;</td>          <td class="paramname"><span class="paramname"><em>rows</em></span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>offersKit over the rows' units (drop, Add to Arsenal and project load all set the unit's audioClipPath; undo clears it). </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d2/d86/ArsenalKit_8h_source.html#l00067">67</a> of file <a class="el" href="../../d2/d86/ArsenalKit_8h_source.html">ArsenalKit.h</a>.</p>
+
+<p class="reference">References <a class="el" href="../../d2/d86/ArsenalKit_8h_source.html#l00061">offersKit()</a>.</p>
+
+<p class="reference">Referenced by <a class="el" href="../../d2/d86/ArsenalKit_8h_source.html#l00100">Aestra::ArsenalKitCard::refreshOffer()</a>.</p>
+<div id="dynsection-2" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-2-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-2-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../df/d65/structAestra_1_1ArsenalKit_a3fd1bbfffce736cf20320462efafb916_cgraph.svg" width="336" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
+<div id="dynsection-3" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-3-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-3-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../df/d65/structAestra_1_1ArsenalKit_a3fd1bbfffce736cf20320462efafb916_icgraph.svg" width="366" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
 
 </div>
 </div>
@@ -169,7 +263,7 @@ Static Public Attributes</h2></td></tr>
 <p>The units a kit makes: audio files only, sorted by name (case-insensitive), at most kMaxUnits, each named after its file. </p>
 <p>Two files with the same name keep their order and the later one gets a " 2", " 3"... </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d2/d86/ArsenalKit_8h_source.html#l00044">44</a> of file <a class="el" href="../../d2/d86/ArsenalKit_8h_source.html">ArsenalKit.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d2/d86/ArsenalKit_8h_source.html#l00045">45</a> of file <a class="el" href="../../d2/d86/ArsenalKit_8h_source.html">ArsenalKit.h</a>.</p>
 
 </div>
 </div>
@@ -194,7 +288,7 @@ Static Public Attributes</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d2/d86/ArsenalKit_8h_source.html#l00028">28</a> of file <a class="el" href="../../d2/d86/ArsenalKit_8h_source.html">ArsenalKit.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d2/d86/ArsenalKit_8h_source.html#l00029">29</a> of file <a class="el" href="../../d2/d86/ArsenalKit_8h_source.html">ArsenalKit.h</a>.</p>
 
 </div>
 </div>

@@ -64,9 +64,10 @@
 <polygon fill="#9a32cd" stroke="#9a32cd" points="109.83,-243.98 113.25,-254.01 116.83,-244.04 109.83,-243.98"/>
 </a>
 </g>
-<text xml:space="preserve" text-anchor="start" x="116.31" y="-158.25" font-family="Helvetica,sans-Serif" font-size="10.00" fill="grey">chevronDrawn</text>
-<text xml:space="preserve" text-anchor="start" x="116.31" y="-141.5" font-family="Helvetica,sans-Serif" font-size="10.00" fill="grey">laneCountDrawn</text>
-<text xml:space="preserve" text-anchor="start" x="116.31" y="-124.75" font-family="Helvetica,sans-Serif" font-size="10.00" fill="grey">sourceLineDrawn</text>
+<text xml:space="preserve" text-anchor="start" x="116.31" y="-166.62" font-family="Helvetica,sans-Serif" font-size="10.00" fill="grey">chevronDrawn</text>
+<text xml:space="preserve" text-anchor="start" x="116.31" y="-149.88" font-family="Helvetica,sans-Serif" font-size="10.00" fill="grey">hasSourceText</text>
+<text xml:space="preserve" text-anchor="start" x="116.31" y="-133.12" font-family="Helvetica,sans-Serif" font-size="10.00" fill="grey">laneCountDrawn</text>
+<text xml:space="preserve" text-anchor="start" x="116.31" y="-116.38" font-family="Helvetica,sans-Serif" font-size="10.00" fill="grey">sourceLineDrawn</text>
 </g>
 </g>
 </svg>

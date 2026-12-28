@@ -1,0 +1,7 @@
+<map id="Aestra::TimelineLoopState" name="Aestra::TimelineLoopState">
+<area shape="rect" id="Node000001" title="The timeline loop as saved. The default (6, TimelineLoopPreset::Project) follows the song." alt="" coords="5,128,199,156"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="43,5,81,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="58,46,60,76,66,103,74,116,85,128,80,128,70,119,61,105,54,77,56,51"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="109,5,175,33"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="135,47,109,129,104,126,130,49"/>
+</map>

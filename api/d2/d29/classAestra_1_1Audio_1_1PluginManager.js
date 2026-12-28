@@ -1,5 +1,6 @@
 var classAestra_1_1Audio_1_1PluginManager =
 [
+    [ "InitialScan", "d2/d29/classAestra_1_1Audio_1_1PluginManager.html#a766b429730f0b2237490dbc46af0539a", null ],
     [ "createInstance", "d2/d29/classAestra_1_1Audio_1_1PluginManager.html#a48c405b4bbf034c8e2a8e3a2aab246b0", null ],
     [ "createInstanceAsync", "d2/d29/classAestra_1_1Audio_1_1PluginManager.html#af265607555c7787c305379655c9c293e", null ],
     [ "createInstanceById", "d2/d29/classAestra_1_1Audio_1_1PluginManager.html#a44cee57644631d1a05358e91b0d4bd16", null ],
@@ -14,7 +15,7 @@ var classAestra_1_1Audio_1_1PluginManager =
     [ "getPluginsByFormat", "d2/d29/classAestra_1_1Audio_1_1PluginManager.html#a6cd20abbb75e1b272e1db0f1ab57135a", null ],
     [ "getPluginsByType", "d2/d29/classAestra_1_1Audio_1_1PluginManager.html#af65cee7dc449bfd7a2b017cc80f057ea", null ],
     [ "getScanner", "d2/d29/classAestra_1_1Audio_1_1PluginManager.html#aab327c998caf714e1f3010e9af72f8b2", null ],
-    [ "initialize", "d2/d29/classAestra_1_1Audio_1_1PluginManager.html#abbaac8d8fef536d6949f29e0bfa126c6", null ],
+    [ "initialScanDeferred", "d2/d29/classAestra_1_1Audio_1_1PluginManager.html#a72cf580333492a64df86741122ea347e", null ],
     [ "isInitialized", "d2/d29/classAestra_1_1Audio_1_1PluginManager.html#a7c449f228120171264b2e6cfe00da24b", null ],
     [ "setDefaultBlockSize", "d2/d29/classAestra_1_1Audio_1_1PluginManager.html#a11633d60ac15ec4bdd31a8b465a8bacf", null ],
     [ "setDefaultSampleRate", "d2/d29/classAestra_1_1Audio_1_1PluginManager.html#ad840346d75e15885d753baf999e48f4d", null ],

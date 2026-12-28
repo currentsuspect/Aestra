@@ -110,12 +110,14 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:a6d22f77c5dca63074b681accad8ffd33 template"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a6d22f77c5dca63074b681accad8ffd33">forEachClip</a> (Fn &amp;&amp;fn) const</td></tr>
 <tr class="memdesc:a6d22f77c5dca63074b681accad8ffd33"><td class="mdescLeft">&#160;</td><td class="mdescRight">Visit selected clips without exposing the container type.  <br /></td></tr>
 <tr class="memitem:aa68e1831d214f974903ea62dcb965a3a" id="r_aa68e1831d214f974903ea62dcb965a3a"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aa68e1831d214f974903ea62dcb965a3a">selectAll</a> (const std::vector&lt; <a class="el" href="../../dd/da9/structAestra_1_1Audio_1_1ClipInstanceID.html">ClipInstanceID</a> &gt; &amp;clipIds)</td></tr>
+<tr class="memitem:a2c25d863dca62e4dba6e3f7a818b7828" id="r_a2c25d863dca62e4dba6e3f7a818b7828"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a2c25d863dca62e4dba6e3f7a818b7828">syncFrom</a> (const std::vector&lt; <a class="el" href="../../dd/da9/structAestra_1_1Audio_1_1ClipInstanceID.html">ClipInstanceID</a> &gt; &amp;clipIds, const <a class="el" href="../../dd/da9/structAestra_1_1Audio_1_1ClipInstanceID.html">ClipInstanceID</a> &amp;anchor)</td></tr>
+<tr class="memdesc:a2c25d863dca62e4dba6e3f7a818b7828"><td class="mdescLeft">&#160;</td><td class="mdescRight">Mirror the selection model: the selected clips plus the anchor the model names as primary.  <br /></td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>Multi-clip selection authority for the timeline (#848, marquee select). </p>
 <p>Intent-based like <a class="el" href="../../d9/d0c/classAestra_1_1Audio_1_1TimelineTrackSelection.html" title="Stable, widget-independent selection authority for Playlist lanes.">TimelineTrackSelection</a>: Replace clears the set first, Toggle flips membership, Add keeps existing entries. The anchor clip (last non-toggle selection) stays available for single-clip operations. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../dd/d11/TimelineInteractionPolicy_8h_source.html#l00079">79</a> of file <a class="el" href="../../dd/d11/TimelineInteractionPolicy_8h_source.html">TimelineInteractionPolicy.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/d11/TimelineInteractionPolicy_8h_source.html#l00083">83</a> of file <a class="el" href="../../dd/d11/TimelineInteractionPolicy_8h_source.html">TimelineInteractionPolicy.h</a>.</p>
 </div><a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">Member Function Documentation</h2>
 <a id="a598009ba5b287d48f5fc163850d686e5" name="a598009ba5b287d48f5fc163850d686e5"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a598009ba5b287d48f5fc163850d686e5">&#9670;&#160;</a></span>anchor()</h2>
@@ -140,7 +142,7 @@ Public Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dd/d11/TimelineInteractionPolicy_8h_source.html#l00113">113</a> of file <a class="el" href="../../dd/d11/TimelineInteractionPolicy_8h_source.html">TimelineInteractionPolicy.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/d11/TimelineInteractionPolicy_8h_source.html#l00117">117</a> of file <a class="el" href="../../dd/d11/TimelineInteractionPolicy_8h_source.html">TimelineInteractionPolicy.h</a>.</p>
 
 </div>
 </div>
@@ -171,7 +173,7 @@ Public Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dd/d11/TimelineInteractionPolicy_8h_source.html#l00081">81</a> of file <a class="el" href="../../dd/d11/TimelineInteractionPolicy_8h_source.html">TimelineInteractionPolicy.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/d11/TimelineInteractionPolicy_8h_source.html#l00085">85</a> of file <a class="el" href="../../dd/d11/TimelineInteractionPolicy_8h_source.html">TimelineInteractionPolicy.h</a>.</p>
 
 </div>
 </div>
@@ -198,7 +200,7 @@ Public Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dd/d11/TimelineInteractionPolicy_8h_source.html#l00105">105</a> of file <a class="el" href="../../dd/d11/TimelineInteractionPolicy_8h_source.html">TimelineInteractionPolicy.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/d11/TimelineInteractionPolicy_8h_source.html#l00109">109</a> of file <a class="el" href="../../dd/d11/TimelineInteractionPolicy_8h_source.html">TimelineInteractionPolicy.h</a>.</p>
 
 </div>
 </div>
@@ -225,7 +227,7 @@ Public Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dd/d11/TimelineInteractionPolicy_8h_source.html#l00110">110</a> of file <a class="el" href="../../dd/d11/TimelineInteractionPolicy_8h_source.html">TimelineInteractionPolicy.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/d11/TimelineInteractionPolicy_8h_source.html#l00114">114</a> of file <a class="el" href="../../dd/d11/TimelineInteractionPolicy_8h_source.html">TimelineInteractionPolicy.h</a>.</p>
 
 </div>
 </div>
@@ -252,7 +254,7 @@ Public Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dd/d11/TimelineInteractionPolicy_8h_source.html#l00112">112</a> of file <a class="el" href="../../dd/d11/TimelineInteractionPolicy_8h_source.html">TimelineInteractionPolicy.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/d11/TimelineInteractionPolicy_8h_source.html#l00116">116</a> of file <a class="el" href="../../dd/d11/TimelineInteractionPolicy_8h_source.html">TimelineInteractionPolicy.h</a>.</p>
 
 </div>
 </div>
@@ -283,7 +285,7 @@ template&lt;typename Fn&gt; </div>
 
 <p>Visit selected clips without exposing the container type. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../dd/d11/TimelineInteractionPolicy_8h_source.html#l00117">117</a> of file <a class="el" href="../../dd/d11/TimelineInteractionPolicy_8h_source.html">TimelineInteractionPolicy.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/d11/TimelineInteractionPolicy_8h_source.html#l00121">121</a> of file <a class="el" href="../../dd/d11/TimelineInteractionPolicy_8h_source.html">TimelineInteractionPolicy.h</a>.</p>
 
 </div>
 </div>
@@ -310,7 +312,7 @@ template&lt;typename Fn&gt; </div>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dd/d11/TimelineInteractionPolicy_8h_source.html#l00123">123</a> of file <a class="el" href="../../dd/d11/TimelineInteractionPolicy_8h_source.html">TimelineInteractionPolicy.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/d11/TimelineInteractionPolicy_8h_source.html#l00127">127</a> of file <a class="el" href="../../dd/d11/TimelineInteractionPolicy_8h_source.html">TimelineInteractionPolicy.h</a>.</p>
 
 </div>
 </div>
@@ -337,7 +339,40 @@ template&lt;typename Fn&gt; </div>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../dd/d11/TimelineInteractionPolicy_8h_source.html#l00111">111</a> of file <a class="el" href="../../dd/d11/TimelineInteractionPolicy_8h_source.html">TimelineInteractionPolicy.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/d11/TimelineInteractionPolicy_8h_source.html#l00115">115</a> of file <a class="el" href="../../dd/d11/TimelineInteractionPolicy_8h_source.html">TimelineInteractionPolicy.h</a>.</p>
+
+</div>
+</div>
+<a id="a2c25d863dca62e4dba6e3f7a818b7828" name="a2c25d863dca62e4dba6e3f7a818b7828"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a2c25d863dca62e4dba6e3f7a818b7828">&#9670;&#160;</a></span>syncFrom()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void Aestra::Audio::TimelineClipSelection::syncFrom </td>
+          <td>(</td>
+          <td class="paramtype">const std::vector&lt; <a class="el" href="../../dd/da9/structAestra_1_1Audio_1_1ClipInstanceID.html">ClipInstanceID</a> &gt; &amp;</td>          <td class="paramname"><span class="paramname"><em>clipIds</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const <a class="el" href="../../dd/da9/structAestra_1_1Audio_1_1ClipInstanceID.html">ClipInstanceID</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>anchor</em></span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Mirror the selection model: the selected clips plus the anchor the model names as primary. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../dd/d11/TimelineInteractionPolicy_8h_source.html#l00138">138</a> of file <a class="el" href="../../dd/d11/TimelineInteractionPolicy_8h_source.html">TimelineInteractionPolicy.h</a>.</p>
 
 </div>
 </div>

@@ -1,15 +1,17 @@
 <map id="Aestra::Audio::PlaylistModel::getLane" name="Aestra::Audio::PlaylistModel::getLane">
-<area shape="rect" id="Node000001" title="Get a mutable lane by identifier." alt="" coords="503,144,707,189"/>
-<area shape="rect" id="Node000002" href="$d5/dbf/classAestra_1_1Audio_1_1RemoveTrackCommand.html#a0a0233b6d19a131f7c7b1d95fa20dd6e" title="How many clips the row&#39;s lanes hold (the menu asks before deleting a track that has any)." alt="" coords="234,5,438,50"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="562,134,513,99,454,65,427,53,427,48,456,60,516,95,568,134"/>
-<area shape="rect" id="Node000003" href="$d6/dd9/classAestra_1_1Audio_1_1RenameCommand.html#a5538e628023d58a395736e196cf3629b" title="Rename mixer channel channelId; tracks routed to it that carried its name follow." alt="" coords="218,75,455,119"/>
-<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="498,140,426,123,426,117,503,139"/>
-<area shape="rect" id="Node000004" href="$d6/dd9/classAestra_1_1Audio_1_1RenameCommand.html#a513111f290fe09f56794dea9e78806f6" title="Rename the row whose lane is rowLane (any lane of the track)." alt="" coords="218,144,455,189"/>
-<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="484,167,456,169,455,164,490,166"/>
-<area shape="rect" id="Node000005" href="$dc/de6/classAestra_1_1Audio_1_1AutomationClipLayer.html#a5fe480387a1a617726e94769d8ba3d5b" title="True when the layer took the event. editedCurve is set to the curve the user touched,..." alt="" coords="240,213,432,258"/>
-<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="503,193,426,215,425,210,498,194"/>
-<area shape="rect" id="Node000006" href="$da/d25/namespaceAestra_1_1BringOver.html#ad57da864877180c24fb0bdc51750c705" title="What other has that current could take, compared by name." alt="" coords="250,282,422,310"/>
-<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="569,198,517,239,456,273,423,284,422,279,454,268,514,234,564,199"/>
-<area shape="rect" id="Node000007" href="$d8/d94/namespaceAestra.html#aaf0e6915c00569f7145d2073f3ac8509" title="Bring over: read another version&#39;s snapshot into a scratch project and offer what it has; confirming ..." alt="" coords="5,282,170,310"/>
-<area shape="poly" id="edge6_Node000006_Node000007" title=" " alt="" coords="232,296,170,298,170,293,238,295"/>
+<area shape="rect" id="Node000001" title="Get a mutable lane by identifier." alt="" coords="576,144,780,189"/>
+<area shape="rect" id="Node000002" href="$d5/dbf/classAestra_1_1Audio_1_1RemoveTrackCommand.html#a0a0233b6d19a131f7c7b1d95fa20dd6e" title="How many clips the row&#39;s lanes hold (the menu asks before deleting a track that has any)." alt="" coords="307,5,512,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="635,134,586,99,527,65,500,53,500,48,529,60,589,95,641,134"/>
+<area shape="rect" id="Node000003" href="$d6/dd9/classAestra_1_1Audio_1_1RenameCommand.html#a5538e628023d58a395736e196cf3629b" title="Rename mixer channel channelId; tracks routed to it that carried its name follow." alt="" coords="291,75,528,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="571,140,499,123,499,117,576,139"/>
+<area shape="rect" id="Node000004" href="$d6/dd9/classAestra_1_1Audio_1_1RenameCommand.html#a513111f290fe09f56794dea9e78806f6" title="Rename the row whose lane is rowLane (any lane of the track)." alt="" coords="291,144,528,189"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="557,167,529,169,528,164,563,166"/>
+<area shape="rect" id="Node000006" href="$dc/de6/classAestra_1_1Audio_1_1AutomationClipLayer.html#a5fe480387a1a617726e94769d8ba3d5b" title="True when the layer took the event. editedCurve is set to the curve the user touched,..." alt="" coords="313,213,506,258"/>
+<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="576,193,499,215,498,210,571,194"/>
+<area shape="rect" id="Node000007" href="$da/d25/namespaceAestra_1_1BringOver.html#ad57da864877180c24fb0bdc51750c705" title="What other has that current could take, compared by name." alt="" coords="323,282,496,310"/>
+<area shape="poly" id="edge6_Node000001_Node000007" title=" " alt="" coords="642,198,590,239,529,273,496,284,495,279,527,268,587,234,637,199"/>
+<area shape="rect" id="Node000005" href="$db/dbe/classAestra_1_1Audio_1_1CommandRegistry.html#a98f09f72ec0a8d2493880dc6f7b4d081" title="Register every Muse command factory once." alt="" coords="5,144,243,189"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="273,167,244,169,242,164,278,166"/>
+<area shape="rect" id="Node000008" href="$d8/d94/namespaceAestra.html#aaf0e6915c00569f7145d2073f3ac8509" title="Bring over: read another version&#39;s snapshot into a scratch project and offer what it has; confirming ..." alt="" coords="42,282,206,310"/>
+<area shape="poly" id="edge7_Node000007_Node000008" title=" " alt="" coords="305,296,207,298,206,293,310,295"/>
 </map>

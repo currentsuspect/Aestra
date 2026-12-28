@@ -99,13 +99,81 @@ Public Member Functions</h2></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pub-static-methods" class="groupheader"><a id="pub-static-methods" name="pub-static-methods"></a>
 Static Public Member Functions</h2></td></tr>
+<tr class="memitem:a70076fe2d8031b3ce768a9fe8f717fef" id="r_a70076fe2d8031b3ce768a9fe8f717fef"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a70076fe2d8031b3ce768a9fe8f717fef">drawViewFrame</a> (<a class="el" href="../../db/d50/classNUIRenderer.html">NUIRenderer</a> &amp;renderer, const <a class="el" href="../../dc/dd9/structNUIRect.html">NUIRect</a> &amp;row, float left, float right, const <a class="el" href="../../d6/d5a/structAestraUI_1_1TimelineMinimapRenderColors.html">TimelineMinimapRenderColors</a> &amp;colors, const <a class="el" href="../../d8/d56/structNUIColor.html">NUIColor</a> &amp;leftSide, const <a class="el" href="../../d8/d56/structNUIColor.html">NUIColor</a> &amp;rightSide)</td></tr>
+<tr class="memdesc:a70076fe2d8031b3ce768a9fe8f717fef"><td class="mdescLeft">&#160;</td><td class="mdescRight">The visible part of the song: a square frame as tall as the row, whose two sides are the resize handles.  <br /></td></tr>
 <tr class="memitem:adba4106bebe0b08e8082bfe00d456e4f" id="r_adba4106bebe0b08e8082bfe00d456e4f"><td class="memItemLeft" align="right" valign="top">static float&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#adba4106bebe0b08e8082bfe00d456e4f">timeToX</a> (double beat, const <a class="el" href="../../dc/dd9/structNUIRect.html">NUIRect</a> &amp;mapRect, double domainStartBeat, double domainEndBeat)</td></tr>
 <tr class="memitem:abad0fe38d2ea05e5cc909330f4ae4ceb" id="r_abad0fe38d2ea05e5cc909330f4ae4ceb"><td class="memItemLeft" align="right" valign="top">static double&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#abad0fe38d2ea05e5cc909330f4ae4ceb">xToTime</a> (float x, const <a class="el" href="../../dc/dd9/structNUIRect.html">NUIRect</a> &amp;mapRect, double domainStartBeat, double domainEndBeat)</td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock">
-<p class="definition">Definition at line <a class="el" href="../../dd/dab/TimelineMinimapRenderer_8h_source.html#l00042">42</a> of file <a class="el" href="../../dd/dab/TimelineMinimapRenderer_8h_source.html">TimelineMinimapRenderer.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../dd/dab/TimelineMinimapRenderer_8h_source.html#l00039">39</a> of file <a class="el" href="../../dd/dab/TimelineMinimapRenderer_8h_source.html">TimelineMinimapRenderer.h</a>.</p>
 </div><a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">Member Function Documentation</h2>
+<a id="a70076fe2d8031b3ce768a9fe8f717fef" name="a70076fe2d8031b3ce768a9fe8f717fef"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a70076fe2d8031b3ce768a9fe8f717fef">&#9670;&#160;</a></span>drawViewFrame()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void AestraUI::TimelineMinimapRenderer::drawViewFrame </td>
+          <td>(</td>
+          <td class="paramtype"><a class="el" href="../../db/d50/classNUIRenderer.html">NUIRenderer</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>renderer</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const <a class="el" href="../../dc/dd9/structNUIRect.html">NUIRect</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>row</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">float</td>          <td class="paramname"><span class="paramname"><em>left</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">float</td>          <td class="paramname"><span class="paramname"><em>right</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const <a class="el" href="../../d6/d5a/structAestraUI_1_1TimelineMinimapRenderColors.html">TimelineMinimapRenderColors</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>colors</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const <a class="el" href="../../d8/d56/structNUIColor.html">NUIColor</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>leftSide</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const <a class="el" href="../../d8/d56/structNUIColor.html">NUIColor</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>rightSide</em></span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>The visible part of the song: a square frame as tall as the row, whose two sides are the resize handles. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d5/dbb/TimelineMinimapRenderer_8cpp_source.html#l00314">314</a> of file <a class="el" href="../../d5/dbb/TimelineMinimapRenderer_8cpp_source.html">TimelineMinimapRenderer.cpp</a>.</p>
+
+<p class="reference">References <a class="el" href="../../d8/d1c/classAestraUI_1_1NUIRenderer.html#a316c06990c4cb6f5a13fd7de95bca7a4">AestraUI::NUIRenderer::fillRect()</a>.</p>
+<div id="dynsection-0" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-0-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-0-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../db/d0a/classAestraUI_1_1TimelineMinimapRenderer_a70076fe2d8031b3ce768a9fe8f717fef_cgraph.svg" width="427" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
+
+</div>
+</div>
 <a id="a4e01100fa4bbeb22f431fded6a78d6e0" name="a4e01100fa4bbeb22f431fded6a78d6e0"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a4e01100fa4bbeb22f431fded6a78d6e0">&#9670;&#160;</a></span>render()</h2>
 
@@ -176,7 +244,7 @@ Static Public Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d5/dbb/TimelineMinimapRenderer_8cpp_source.html#l00325">325</a> of file <a class="el" href="../../d5/dbb/TimelineMinimapRenderer_8cpp_source.html">TimelineMinimapRenderer.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d5/dbb/TimelineMinimapRenderer_8cpp_source.html#l00326">326</a> of file <a class="el" href="../../d5/dbb/TimelineMinimapRenderer_8cpp_source.html">TimelineMinimapRenderer.cpp</a>.</p>
 
 </div>
 </div>
@@ -217,7 +285,7 @@ Static Public Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d5/dbb/TimelineMinimapRenderer_8cpp_source.html#l00333">333</a> of file <a class="el" href="../../d5/dbb/TimelineMinimapRenderer_8cpp_source.html">TimelineMinimapRenderer.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d5/dbb/TimelineMinimapRenderer_8cpp_source.html#l00334">334</a> of file <a class="el" href="../../d5/dbb/TimelineMinimapRenderer_8cpp_source.html">TimelineMinimapRenderer.cpp</a>.</p>
 
 </div>
 </div>

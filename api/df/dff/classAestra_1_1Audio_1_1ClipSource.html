@@ -98,6 +98,10 @@ $(function(){initNavTree('df/dff/classAestra_1_1Audio_1_1ClipSource.html','../..
 
 <p><code>#include &lt;<a class="el" href="../../de/d7d/ClipSource_8h_source.html">ClipSource.h</a>&gt;</code></p>
 <table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-nested-classes" class="groupheader"><a id="nested-classes" name="nested-classes"></a>
+Classes</h2></td></tr>
+<tr class="memitem:StretchedCopy" id="r_StretchedCopy"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../dc/d7f/structAestra_1_1Audio_1_1ClipSource_1_1StretchedCopy.html">StretchedCopy</a></td></tr>
+</table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pub-methods" class="groupheader"><a id="pub-methods" name="pub-methods"></a>
 Public Member Functions</h2></td></tr>
 <tr class="memitem:ac44555d311fc86504c570725d004f6f0" id="r_ac44555d311fc86504c570725d004f6f0"><td class="memItemLeft" align="right" valign="top">&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ac44555d311fc86504c570725d004f6f0">ClipSource</a> (<a class="el" href="../../d4/da6/structAestra_1_1Audio_1_1ClipSourceID.html">ClipSourceID</a> id, const std::string &amp;name=&quot;&quot;)</td></tr>
@@ -123,9 +127,21 @@ Public Member Functions</h2></td></tr>
 <tr class="memdesc:a8410af642639615e40f590ab8d1516a3"><td class="mdescLeft">&#160;</td><td class="mdescRight">Filtered copy valid for <span class="tt">targetRate</span> and the CURRENT buffer content, or null.  <br /></td></tr>
 <tr class="memitem:a10d0b1a25c2536af25f5fb9f19f516f4" id="r_a10d0b1a25c2536af25f5fb9f19f516f4"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a10d0b1a25c2536af25f5fb9f19f516f4">setFilteredVariant</a> (std::shared_ptr&lt; <a class="el" href="../../d0/d3e/structAestra_1_1Audio_1_1AudioBufferData.html">AudioBufferData</a> &gt; filtered, uint32_t targetRate, uint64_t contentRevision, uint32_t specVersion)</td></tr>
 <tr class="memitem:a6b7c997ffcdebe99ddc53c93497e01f3" id="r_a6b7c997ffcdebe99ddc53c93497e01f3"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a6b7c997ffcdebe99ddc53c93497e01f3">clearFilteredVariant</a> ()</td></tr>
+<tr class="memitem:ae4ef64a6797e81dfc45a87c1e7056fbd" id="r_ae4ef64a6797e81dfc45a87c1e7056fbd"><td class="memItemLeft" align="right" valign="top">std::shared_ptr&lt; const <a class="el" href="../../d0/d3e/structAestra_1_1Audio_1_1AudioBufferData.html">AudioBufferData</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ae4ef64a6797e81dfc45a87c1e7056fbd">getReversedBuffer</a> () const</td></tr>
+<tr class="memitem:ad9038f6b3f3c5064cbf9c0023dbfff35" id="r_ad9038f6b3f3c5064cbf9c0023dbfff35"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ad9038f6b3f3c5064cbf9c0023dbfff35">ensureReversedVariant</a> ()</td></tr>
+<tr class="memdesc:ad9038f6b3f3c5064cbf9c0023dbfff35"><td class="mdescLeft">&#160;</td><td class="mdescRight">Build the reversed copy for the current content if it is missing. Model thread; O(frames).  <br /></td></tr>
+<tr class="memitem:a9d50fee2849bdc8ca8da6fedbaac668d" id="r_a9d50fee2849bdc8ca8da6fedbaac668d"><td class="memItemLeft" align="right" valign="top">std::shared_ptr&lt; const <a class="el" href="../../d0/d3e/structAestra_1_1Audio_1_1AudioBufferData.html">AudioBufferData</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a9d50fee2849bdc8ca8da6fedbaac668d">getReversedFilteredBufferFor</a> (uint32_t targetRate) const</td></tr>
+<tr class="memitem:a181f1b971339d70b5ad7076f93cd6018" id="r_a181f1b971339d70b5ad7076f93cd6018"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a181f1b971339d70b5ad7076f93cd6018">ensureReversedFilteredVariant</a> (uint32_t targetRate)</td></tr>
+<tr class="memitem:a671a2fee9b09cf7abe66a717327db7b4" id="r_a671a2fee9b09cf7abe66a717327db7b4"><td class="memItemLeft" align="right" valign="top">const <a class="el" href="../../dc/d7f/structAestra_1_1Audio_1_1ClipSource_1_1StretchedCopy.html">StretchedCopy</a> *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a671a2fee9b09cf7abe66a717327db7b4">getStretchedCopy</a> (float stretch) const</td></tr>
+<tr class="memitem:a51a6c71f2fce1e62b2ddb35f119c26ea" id="r_a51a6c71f2fce1e62b2ddb35f119c26ea"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a51a6c71f2fce1e62b2ddb35f119c26ea">addStretchedCopy</a> (<a class="el" href="../../dc/d7f/structAestra_1_1Audio_1_1ClipSource_1_1StretchedCopy.html">StretchedCopy</a> copy)</td></tr>
+<tr class="memitem:a10d13331dc71dc9a8d4c00f092c16a22" id="r_a10d13331dc71dc9a8d4c00f092c16a22"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a10d13331dc71dc9a8d4c00f092c16a22">keepStretchedCopies</a> (const std::vector&lt; float &gt; &amp;stretches)</td></tr>
 <tr class="memitem:a71f7d23d7dc9bcbd7c77a4c1b5f90cc1" id="r_a71f7d23d7dc9bcbd7c77a4c1b5f90cc1"><td class="memItemLeft" align="right" valign="top">uint32_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a71f7d23d7dc9bcbd7c77a4c1b5f90cc1">filteredVariantRate</a> () const</td></tr>
 <tr class="memitem:a19d81462b5aa117ce8c777a560d8e3cc" id="r_a19d81462b5aa117ce8c777a560d8e3cc"><td class="memItemLeft" align="right" valign="top">uint32_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a19d81462b5aa117ce8c777a560d8e3cc">filteredVariantSpec</a> () const</td></tr>
 <tr class="memitem:a1ac8115a248b87952bc79db1c29d6df7" id="r_a1ac8115a248b87952bc79db1c29d6df7"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a1ac8115a248b87952bc79db1c29d6df7">hasFilteredVariant</a> () const</td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-pub-static-methods" class="groupheader"><a id="pub-static-methods" name="pub-static-methods"></a>
+Static Public Member Functions</h2></td></tr>
+<tr class="memitem:a91acedf686b3209bc1dfff7ed1071dcb" id="r_a91acedf686b3209bc1dfff7ed1071dcb"><td class="memItemLeft" align="right" valign="top">static std::shared_ptr&lt; <a class="el" href="../../d0/d3e/structAestra_1_1Audio_1_1AudioBufferData.html">AudioBufferData</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a91acedf686b3209bc1dfff7ed1071dcb">reversedCopyOf</a> (const <a class="el" href="../../d0/d3e/structAestra_1_1Audio_1_1AudioBufferData.html">AudioBufferData</a> &amp;buffer)</td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-friends" class="groupheader"><a id="friends" name="friends"></a>
 Friends</h2></td></tr>
@@ -134,7 +150,7 @@ Friends</h2></td></tr>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>Audio source for clips. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00227">227</a> of file <a class="el" href="../../de/d7d/ClipSource_8h_source.html">ClipSource.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00230">230</a> of file <a class="el" href="../../de/d7d/ClipSource_8h_source.html">ClipSource.h</a>.</p>
 </div><a name="doc-constructors" id="doc-constructors"></a><h2 id="header-doc-constructors" class="groupheader">Constructor &amp; Destructor Documentation</h2>
 <a id="ac44555d311fc86504c570725d004f6f0" name="ac44555d311fc86504c570725d004f6f0"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#ac44555d311fc86504c570725d004f6f0">&#9670;&#160;</a></span>ClipSource()</h2>
@@ -163,11 +179,38 @@ Friends</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00230">230</a> of file <a class="el" href="../../de/d7d/ClipSource_8h_source.html">ClipSource.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00233">233</a> of file <a class="el" href="../../de/d7d/ClipSource_8h_source.html">ClipSource.h</a>.</p>
 
 </div>
 </div>
 <a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">Member Function Documentation</h2>
+<a id="a51a6c71f2fce1e62b2ddb35f119c26ea" name="a51a6c71f2fce1e62b2ddb35f119c26ea"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a51a6c71f2fce1e62b2ddb35f119c26ea">&#9670;&#160;</a></span>addStretchedCopy()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void Aestra::Audio::ClipSource::addStretchedCopy </td>
+          <td>(</td>
+          <td class="paramtype"><a class="el" href="../../dc/d7f/structAestra_1_1Audio_1_1ClipSource_1_1StretchedCopy.html">StretchedCopy</a></td>          <td class="paramname"><span class="paramname"><em>copy</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00362">362</a> of file <a class="el" href="../../de/d7d/ClipSource_8h_source.html">ClipSource.h</a>.</p>
+
+</div>
+</div>
 <a id="a6b7c997ffcdebe99ddc53c93497e01f3" name="a6b7c997ffcdebe99ddc53c93497e01f3"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a6b7c997ffcdebe99ddc53c93497e01f3">&#9670;&#160;</a></span>clearFilteredVariant()</h2>
 
@@ -191,7 +234,63 @@ Friends</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00298">298</a> of file <a class="el" href="../../de/d7d/ClipSource_8h_source.html">ClipSource.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00301">301</a> of file <a class="el" href="../../de/d7d/ClipSource_8h_source.html">ClipSource.h</a>.</p>
+
+</div>
+</div>
+<a id="a181f1b971339d70b5ad7076f93cd6018" name="a181f1b971339d70b5ad7076f93cd6018"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a181f1b971339d70b5ad7076f93cd6018">&#9670;&#160;</a></span>ensureReversedFilteredVariant()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void Aestra::Audio::ClipSource::ensureReversedFilteredVariant </td>
+          <td>(</td>
+          <td class="paramtype">uint32_t</td>          <td class="paramname"><span class="paramname"><em>targetRate</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00338">338</a> of file <a class="el" href="../../de/d7d/ClipSource_8h_source.html">ClipSource.h</a>.</p>
+
+</div>
+</div>
+<a id="ad9038f6b3f3c5064cbf9c0023dbfff35" name="ad9038f6b3f3c5064cbf9c0023dbfff35"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ad9038f6b3f3c5064cbf9c0023dbfff35">&#9670;&#160;</a></span>ensureReversedVariant()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void Aestra::Audio::ClipSource::ensureReversedVariant </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Build the reversed copy for the current content if it is missing. Model thread; O(frames). </p>
+
+<p class="definition">Definition at line <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00319">319</a> of file <a class="el" href="../../de/d7d/ClipSource_8h_source.html">ClipSource.h</a>.</p>
 
 </div>
 </div>
@@ -218,7 +317,7 @@ Friends</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00305">305</a> of file <a class="el" href="../../de/d7d/ClipSource_8h_source.html">ClipSource.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00380">380</a> of file <a class="el" href="../../de/d7d/ClipSource_8h_source.html">ClipSource.h</a>.</p>
 
 </div>
 </div>
@@ -245,7 +344,7 @@ Friends</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00306">306</a> of file <a class="el" href="../../de/d7d/ClipSource_8h_source.html">ClipSource.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00381">381</a> of file <a class="el" href="../../de/d7d/ClipSource_8h_source.html">ClipSource.h</a>.</p>
 
 </div>
 </div>
@@ -272,7 +371,7 @@ Friends</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00244">244</a> of file <a class="el" href="../../de/d7d/ClipSource_8h_source.html">ClipSource.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00247">247</a> of file <a class="el" href="../../de/d7d/ClipSource_8h_source.html">ClipSource.h</a>.</p>
 
 </div>
 </div>
@@ -299,7 +398,7 @@ Friends</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00250">250</a> of file <a class="el" href="../../de/d7d/ClipSource_8h_source.html">ClipSource.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00253">253</a> of file <a class="el" href="../../de/d7d/ClipSource_8h_source.html">ClipSource.h</a>.</p>
 
 </div>
 </div>
@@ -326,7 +425,7 @@ Friends</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00235">235</a> of file <a class="el" href="../../de/d7d/ClipSource_8h_source.html">ClipSource.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00238">238</a> of file <a class="el" href="../../de/d7d/ClipSource_8h_source.html">ClipSource.h</a>.</p>
 
 </div>
 </div>
@@ -353,7 +452,7 @@ Friends</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00246">246</a> of file <a class="el" href="../../de/d7d/ClipSource_8h_source.html">ClipSource.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00249">249</a> of file <a class="el" href="../../de/d7d/ClipSource_8h_source.html">ClipSource.h</a>.</p>
 
 </div>
 </div>
@@ -382,14 +481,14 @@ Friends</h2></td></tr>
 
 <p>Filtered copy valid for <span class="tt">targetRate</span> and the CURRENT buffer content, or null. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00282">282</a> of file <a class="el" href="../../de/d7d/ClipSource_8h_source.html">ClipSource.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00285">285</a> of file <a class="el" href="../../de/d7d/ClipSource_8h_source.html">ClipSource.h</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d1/d5a/TrackManager_8cpp_source.html#l00351">Aestra::Audio::TrackManager::ensureClipPrefilters()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../d1/d5a/TrackManager_8cpp_source.html#l00602">Aestra::Audio::TrackManager::ensureClipPrefilters()</a>.</p>
 <div id="dynsection-0" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
 <div id="dynsection-0-summary" class="dynsummary" style="display:block;">
 </div>
 <div id="dynsection-0-content" class="dyncontent" style="display:none;">
-<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../df/dff/classAestra_1_1Audio_1_1ClipSource_a8410af642639615e40f590ab8d1516a3_icgraph.svg" width="100%" height="446"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
+<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../df/dff/classAestra_1_1Audio_1_1ClipSource_a8410af642639615e40f590ab8d1516a3_icgraph.svg" width="100%" height="498"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
 </div>
 
 </div>
@@ -417,7 +516,7 @@ Friends</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00248">248</a> of file <a class="el" href="../../de/d7d/ClipSource_8h_source.html">ClipSource.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00251">251</a> of file <a class="el" href="../../de/d7d/ClipSource_8h_source.html">ClipSource.h</a>.</p>
 
 </div>
 </div>
@@ -444,7 +543,7 @@ Friends</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00233">233</a> of file <a class="el" href="../../de/d7d/ClipSource_8h_source.html">ClipSource.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00236">236</a> of file <a class="el" href="../../de/d7d/ClipSource_8h_source.html">ClipSource.h</a>.</p>
 
 </div>
 </div>
@@ -471,7 +570,7 @@ Friends</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00238">238</a> of file <a class="el" href="../../de/d7d/ClipSource_8h_source.html">ClipSource.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00241">241</a> of file <a class="el" href="../../de/d7d/ClipSource_8h_source.html">ClipSource.h</a>.</p>
 
 </div>
 </div>
@@ -498,7 +597,7 @@ Friends</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00236">236</a> of file <a class="el" href="../../de/d7d/ClipSource_8h_source.html">ClipSource.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00239">239</a> of file <a class="el" href="../../de/d7d/ClipSource_8h_source.html">ClipSource.h</a>.</p>
 
 </div>
 </div>
@@ -525,7 +624,61 @@ Friends</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00240">240</a> of file <a class="el" href="../../de/d7d/ClipSource_8h_source.html">ClipSource.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00243">243</a> of file <a class="el" href="../../de/d7d/ClipSource_8h_source.html">ClipSource.h</a>.</p>
+
+</div>
+</div>
+<a id="ae4ef64a6797e81dfc45a87c1e7056fbd" name="ae4ef64a6797e81dfc45a87c1e7056fbd"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ae4ef64a6797e81dfc45a87c1e7056fbd">&#9670;&#160;</a></span>getReversedBuffer()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">std::shared_ptr&lt; const <a class="el" href="../../d0/d3e/structAestra_1_1Audio_1_1AudioBufferData.html">AudioBufferData</a> &gt; Aestra::Audio::ClipSource::getReversedBuffer </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00315">315</a> of file <a class="el" href="../../de/d7d/ClipSource_8h_source.html">ClipSource.h</a>.</p>
+
+</div>
+</div>
+<a id="a9d50fee2849bdc8ca8da6fedbaac668d" name="a9d50fee2849bdc8ca8da6fedbaac668d"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a9d50fee2849bdc8ca8da6fedbaac668d">&#9670;&#160;</a></span>getReversedFilteredBufferFor()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">std::shared_ptr&lt; const <a class="el" href="../../d0/d3e/structAestra_1_1Audio_1_1AudioBufferData.html">AudioBufferData</a> &gt; Aestra::Audio::ClipSource::getReversedFilteredBufferFor </td>
+          <td>(</td>
+          <td class="paramtype">uint32_t</td>          <td class="paramname"><span class="paramname"><em>targetRate</em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00330">330</a> of file <a class="el" href="../../de/d7d/ClipSource_8h_source.html">ClipSource.h</a>.</p>
 
 </div>
 </div>
@@ -552,7 +705,7 @@ Friends</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00237">237</a> of file <a class="el" href="../../de/d7d/ClipSource_8h_source.html">ClipSource.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00240">240</a> of file <a class="el" href="../../de/d7d/ClipSource_8h_source.html">ClipSource.h</a>.</p>
 
 </div>
 </div>
@@ -579,7 +732,34 @@ Friends</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00242">242</a> of file <a class="el" href="../../de/d7d/ClipSource_8h_source.html">ClipSource.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00245">245</a> of file <a class="el" href="../../de/d7d/ClipSource_8h_source.html">ClipSource.h</a>.</p>
+
+</div>
+</div>
+<a id="a671a2fee9b09cf7abe66a717327db7b4" name="a671a2fee9b09cf7abe66a717327db7b4"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a671a2fee9b09cf7abe66a717327db7b4">&#9670;&#160;</a></span>getStretchedCopy()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">const <a class="el" href="../../dc/d7f/structAestra_1_1Audio_1_1ClipSource_1_1StretchedCopy.html">StretchedCopy</a> * Aestra::Audio::ClipSource::getStretchedCopy </td>
+          <td>(</td>
+          <td class="paramtype">float</td>          <td class="paramname"><span class="paramname"><em>stretch</em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00357">357</a> of file <a class="el" href="../../de/d7d/ClipSource_8h_source.html">ClipSource.h</a>.</p>
 
 </div>
 </div>
@@ -606,7 +786,7 @@ Friends</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00266">266</a> of file <a class="el" href="../../de/d7d/ClipSource_8h_source.html">ClipSource.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00269">269</a> of file <a class="el" href="../../de/d7d/ClipSource_8h_source.html">ClipSource.h</a>.</p>
 
 </div>
 </div>
@@ -633,7 +813,7 @@ Friends</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00307">307</a> of file <a class="el" href="../../de/d7d/ClipSource_8h_source.html">ClipSource.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00382">382</a> of file <a class="el" href="../../de/d7d/ClipSource_8h_source.html">ClipSource.h</a>.</p>
 
 </div>
 </div>
@@ -660,7 +840,7 @@ Friends</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00254">254</a> of file <a class="el" href="../../de/d7d/ClipSource_8h_source.html">ClipSource.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00257">257</a> of file <a class="el" href="../../de/d7d/ClipSource_8h_source.html">ClipSource.h</a>.</p>
 
 </div>
 </div>
@@ -687,7 +867,61 @@ Friends</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00252">252</a> of file <a class="el" href="../../de/d7d/ClipSource_8h_source.html">ClipSource.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00255">255</a> of file <a class="el" href="../../de/d7d/ClipSource_8h_source.html">ClipSource.h</a>.</p>
+
+</div>
+</div>
+<a id="a10d13331dc71dc9a8d4c00f092c16a22" name="a10d13331dc71dc9a8d4c00f092c16a22"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a10d13331dc71dc9a8d4c00f092c16a22">&#9670;&#160;</a></span>keepStretchedCopies()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void Aestra::Audio::ClipSource::keepStretchedCopies </td>
+          <td>(</td>
+          <td class="paramtype">const std::vector&lt; float &gt; &amp;</td>          <td class="paramname"><span class="paramname"><em>stretches</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00370">370</a> of file <a class="el" href="../../de/d7d/ClipSource_8h_source.html">ClipSource.h</a>.</p>
+
+</div>
+</div>
+<a id="a91acedf686b3209bc1dfff7ed1071dcb" name="a91acedf686b3209bc1dfff7ed1071dcb"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a91acedf686b3209bc1dfff7ed1071dcb">&#9670;&#160;</a></span>reversedCopyOf()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">std::shared_ptr&lt; <a class="el" href="../../d0/d3e/structAestra_1_1Audio_1_1AudioBufferData.html">AudioBufferData</a> &gt; Aestra::Audio::ClipSource::reversedCopyOf </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="../../d0/d3e/structAestra_1_1Audio_1_1AudioBufferData.html">AudioBufferData</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>buffer</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00384">384</a> of file <a class="el" href="../../de/d7d/ClipSource_8h_source.html">ClipSource.h</a>.</p>
 
 </div>
 </div>
@@ -706,7 +940,7 @@ Friends</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d3/dca/ClipSource_8cpp_source.html#l00028">28</a> of file <a class="el" href="../../d3/dca/ClipSource_8cpp_source.html">ClipSource.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d3/dca/ClipSource_8cpp_source.html#l00030">30</a> of file <a class="el" href="../../d3/dca/ClipSource_8cpp_source.html">ClipSource.cpp</a>.</p>
 
 </div>
 </div>
@@ -733,7 +967,7 @@ Friends</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00258">258</a> of file <a class="el" href="../../de/d7d/ClipSource_8h_source.html">ClipSource.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00261">261</a> of file <a class="el" href="../../de/d7d/ClipSource_8h_source.html">ClipSource.h</a>.</p>
 
 </div>
 </div>
@@ -774,7 +1008,7 @@ Friends</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00290">290</a> of file <a class="el" href="../../de/d7d/ClipSource_8h_source.html">ClipSource.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00293">293</a> of file <a class="el" href="../../de/d7d/ClipSource_8h_source.html">ClipSource.h</a>.</p>
 
 </div>
 </div>
@@ -801,7 +1035,7 @@ Friends</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00257">257</a> of file <a class="el" href="../../de/d7d/ClipSource_8h_source.html">ClipSource.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00260">260</a> of file <a class="el" href="../../de/d7d/ClipSource_8h_source.html">ClipSource.h</a>.</p>
 
 </div>
 </div>
@@ -828,7 +1062,7 @@ Friends</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00267">267</a> of file <a class="el" href="../../de/d7d/ClipSource_8h_source.html">ClipSource.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00270">270</a> of file <a class="el" href="../../de/d7d/ClipSource_8h_source.html">ClipSource.h</a>.</p>
 
 </div>
 </div>
@@ -853,7 +1087,7 @@ Friends</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00315">315</a> of file <a class="el" href="../../de/d7d/ClipSource_8h_source.html">ClipSource.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../de/d7d/ClipSource_8h_source.html#l00403">403</a> of file <a class="el" href="../../de/d7d/ClipSource_8h_source.html">ClipSource.h</a>.</p>
 
 </div>
 </div>

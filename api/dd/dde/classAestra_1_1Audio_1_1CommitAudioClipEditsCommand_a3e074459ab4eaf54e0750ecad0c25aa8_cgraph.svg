@@ -183,9 +183,9 @@ var sectionId = 'dynsection-2';
 <g id="Node000007" class="node">
 <title>Node7</title>
 <g id="a_Node000007"><a xlink:href="../../d0/d3e/structAestra_1_1Audio_1_1AudioBufferData.html#af123515ee60574c3012d431a418a814e" target="_top" xlink:title="Samples held (frames x channels), whichever storage holds them.">
-<polygon fill="white" stroke="#666666" points="724,-103.5 579.75,-103.5 579.75,-70 724,-70 724,-103.5"/>
-<text xml:space="preserve" text-anchor="start" x="587.75" y="-90" font-family="Helvetica,sans-Serif" font-size="10.00">Aestra::Audio::AudioBuffer</text>
-<text xml:space="preserve" text-anchor="middle" x="651.88" y="-77.25" font-family="Helvetica,sans-Serif" font-size="10.00">Data::storedSamples</text>
+<polygon fill="white" stroke="#666666" points="724,-105.5 579.75,-105.5 579.75,-72 724,-72 724,-105.5"/>
+<text xml:space="preserve" text-anchor="start" x="587.75" y="-92" font-family="Helvetica,sans-Serif" font-size="10.00">Aestra::Audio::AudioBuffer</text>
+<text xml:space="preserve" text-anchor="middle" x="651.88" y="-79.25" font-family="Helvetica,sans-Serif" font-size="10.00">Data::storedSamples</text>
 </a>
 </g>
 </g>
@@ -193,8 +193,8 @@ var sectionId = 'dynsection-2';
 <g id="edge7_Node000005_Node000007" class="edge">
 <title>Node5&#45;&gt;Node7</title>
 <g id="a_edge7_Node000005_Node000007"><a xlink:title=" ">
-<path fill="none" stroke="#63b8ff" d="M358.04,-72.2C418.02,-75.18 504.82,-79.49 568.35,-82.65"/>
-<polygon fill="#63b8ff" stroke="#63b8ff" points="567.85,-86.13 578.02,-83.13 568.2,-79.14 567.85,-86.13"/>
+<path fill="none" stroke="#63b8ff" d="M358.04,-72.58C418.02,-75.89 504.82,-80.69 568.35,-84.19"/>
+<polygon fill="#63b8ff" stroke="#63b8ff" points="567.84,-87.67 578.02,-84.73 568.22,-80.68 567.84,-87.67"/>
 </a>
 </g>
 </g>
@@ -202,8 +202,8 @@ var sectionId = 'dynsection-2';
 <g id="edge6_Node000006_Node000007" class="edge">
 <title>Node6&#45;&gt;Node7</title>
 <g id="a_edge6_Node000006_Node000007"><a xlink:title=" ">
-<path fill="none" stroke="#63b8ff" d="M544.1,-100.53C552,-99.51 560.09,-98.46 568.11,-97.43"/>
-<polygon fill="#63b8ff" stroke="#63b8ff" points="568.41,-100.92 577.88,-96.17 567.52,-93.98 568.41,-100.92"/>
+<path fill="none" stroke="#63b8ff" d="M544.1,-101.33C552,-100.4 560.09,-99.45 568.11,-98.5"/>
+<polygon fill="#63b8ff" stroke="#63b8ff" points="568.36,-102 577.88,-97.35 567.54,-95.04 568.36,-102"/>
 </a>
 </g>
 </g>
@@ -223,6 +223,25 @@ var sectionId = 'dynsection-2';
 <g id="a_edge9_Node000008_Node000009"><a xlink:title=" ">
 <path fill="none" stroke="#63b8ff" d="M361.34,-16.75C372.36,-16.75 383.76,-16.75 394.85,-16.75"/>
 <polygon fill="#63b8ff" stroke="#63b8ff" points="394.74,-20.25 404.74,-16.75 394.74,-13.25 394.74,-20.25"/>
+</a>
+</g>
+</g>
+<!-- Node10 -->
+<g id="Node000010" class="node">
+<title>Node10</title>
+<g id="a_Node000010"><a xlink:href="../../d7/d56/structAestra_1_1Audio_1_1ClipEdits.html#a24b925c8bf78419e301a202f6dbd4dc6" target="_top" xlink:title="Speed with the song&#45;tempo stretch in it, without Pitch: what the clip editor&#39;s Speed was before clips...">
+<polygon fill="white" stroke="#666666" points="716.88,-33.5 586.88,-33.5 586.88,0 716.88,0 716.88,-33.5"/>
+<text xml:space="preserve" text-anchor="start" x="594.88" y="-20" font-family="Helvetica,sans-Serif" font-size="10.00">Aestra::Audio::ClipEdits</text>
+<text xml:space="preserve" text-anchor="middle" x="651.88" y="-7.25" font-family="Helvetica,sans-Serif" font-size="10.00">::timeRate</text>
+</a>
+</g>
+</g>
+<!-- Node9&#45;&gt;Node10 -->
+<g id="edge10_Node000009_Node000010" class="edge">
+<title>Node9&#45;&gt;Node10</title>
+<g id="a_edge10_Node000009_Node000010"><a xlink:title=" ">
+<path fill="none" stroke="#63b8ff" d="M536.98,-16.75C549.47,-16.75 562.67,-16.75 575.49,-16.75"/>
+<polygon fill="#63b8ff" stroke="#63b8ff" points="575.1,-20.25 585.1,-16.75 575.1,-13.25 575.1,-20.25"/>
 </a>
 </g>
 </g>

@@ -1,0 +1,9 @@
+<map id="AestraUI::UnitColorPicker::renderPopupOverlay" name="AestraUI::UnitColorPicker::renderPopupOverlay">
+<area shape="rect" id="Node000001" title="Draw this component&#39;s open popup in the root overlay pass." alt="" coords="5,75,191,119"/>
+<area shape="rect" id="Node000002" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#a8edd36aab59578f6c121fae6046db289" title="Draw a filled rounded rectangle." alt="" coords="247,5,415,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="174,72,241,54,237,56,176,77"/>
+<area shape="rect" id="Node000003" href="$db/d1a/classAestraUI_1_1NUIComponent.html#a8ff75e00805b13ff9a6babd21f6cc556" title="Window&#45;absolute (V8&#45;X2b Window space): components render and hit&#45;test at bounds_ as&#45;is." alt="" coords="239,75,423,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="190,94,226,96,221,98,191,100"/>
+<area shape="rect" id="Node000004" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#a8ca30417ddb0b0523e3d9e9ba3eaefdf" title="Draw a rounded rectangle outline." alt="" coords="247,144,415,189"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="176,117,241,138,236,140,175,123"/>
+</map>

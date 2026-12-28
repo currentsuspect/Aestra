@@ -123,6 +123,10 @@ Public Attributes</h2></td></tr>
 <tr class="memitem:a2d434d8189245ef45a18e1a98e2f6e78" id="r_a2d434d8189245ef45a18e1a98e2f6e78"><td class="memItemLeft" align="right" valign="top">uint64_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a2d434d8189245ef45a18e1a98e2f6e78">fadeOutSamples</a> {0}</td></tr>
 <tr class="memitem:a0279fd5fdcd5f57aae3cebd40b3ccae2" id="r_a0279fd5fdcd5f57aae3cebd40b3ccae2"><td class="memItemLeft" align="right" valign="top">uint8_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a0279fd5fdcd5f57aae3cebd40b3ccae2">fadeInShape</a> {0}</td></tr>
 <tr class="memitem:a38d3f9b24a70d0776d6f873bd5d97f97" id="r_a38d3f9b24a70d0776d6f873bd5d97f97"><td class="memItemLeft" align="right" valign="top">uint8_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a38d3f9b24a70d0776d6f873bd5d97f97">fadeOutShape</a> {0}</td></tr>
+<tr class="memitem:a18d57f3687dbeaf273b01624c1036eee" id="r_a18d57f3687dbeaf273b01624c1036eee"><td class="memItemLeft" align="right" valign="top">uint64_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a18d57f3687dbeaf273b01624c1036eee">fadeInOffsetSamples</a> {0}</td></tr>
+<tr class="memitem:acc1454701aff6c47c5a92b080fb5f3fc" id="r_acc1454701aff6c47c5a92b080fb5f3fc"><td class="memItemLeft" align="right" valign="top">uint64_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#acc1454701aff6c47c5a92b080fb5f3fc">fadeOutOffsetSamples</a> {0}</td></tr>
+<tr class="memitem:a0c4b09c624b470bc268e9833da09d8a2" id="r_a0c4b09c624b470bc268e9833da09d8a2"><td class="memItemLeft" align="right" valign="top">uint64_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a0c4b09c624b470bc268e9833da09d8a2">sliceFadeInSamples</a> {0}</td></tr>
+<tr class="memitem:a8799e3c926f4b280b93b7f4ee807c733" id="r_a8799e3c926f4b280b93b7f4ee807c733"><td class="memItemLeft" align="right" valign="top">uint64_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a8799e3c926f4b280b93b7f4ee807c733">sliceFadeOutSamples</a> {0}</td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>Render-time clip state used by the audio thread. </p>
@@ -210,6 +214,22 @@ Public Attributes</h2></td></tr>
 
 </div>
 </div>
+<a id="a18d57f3687dbeaf273b01624c1036eee" name="a18d57f3687dbeaf273b01624c1036eee"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a18d57f3687dbeaf273b01624c1036eee">&#9670;&#160;</a></span>fadeInOffsetSamples</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">uint64_t Aestra::Audio::ClipRenderState::fadeInOffsetSamples {0}</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="../../d4/dbf/AudioGraph_8h_source.html#l00042">42</a> of file <a class="el" href="../../d4/dbf/AudioGraph_8h_source.html">AudioGraph.h</a>.</p>
+
+</div>
+</div>
 <a id="acce2fee078e4e38a2f6e07209b78d441" name="acce2fee078e4e38a2f6e07209b78d441"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#acce2fee078e4e38a2f6e07209b78d441">&#9670;&#160;</a></span>fadeInSamples</h2>
 
@@ -239,6 +259,22 @@ Public Attributes</h2></td></tr>
 </div><div class="memdoc">
 
 <p class="definition">Definition at line <a class="el" href="../../d4/dbf/AudioGraph_8h_source.html#l00040">40</a> of file <a class="el" href="../../d4/dbf/AudioGraph_8h_source.html">AudioGraph.h</a>.</p>
+
+</div>
+</div>
+<a id="acc1454701aff6c47c5a92b080fb5f3fc" name="acc1454701aff6c47c5a92b080fb5f3fc"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#acc1454701aff6c47c5a92b080fb5f3fc">&#9670;&#160;</a></span>fadeOutOffsetSamples</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">uint64_t Aestra::Audio::ClipRenderState::fadeOutOffsetSamples {0}</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="../../d4/dbf/AudioGraph_8h_source.html#l00043">43</a> of file <a class="el" href="../../d4/dbf/AudioGraph_8h_source.html">AudioGraph.h</a>.</p>
 
 </div>
 </div>
@@ -351,6 +387,38 @@ Public Attributes</h2></td></tr>
 </div><div class="memdoc">
 
 <p class="definition">Definition at line <a class="el" href="../../d4/dbf/AudioGraph_8h_source.html#l00030">30</a> of file <a class="el" href="../../d4/dbf/AudioGraph_8h_source.html">AudioGraph.h</a>.</p>
+
+</div>
+</div>
+<a id="a0c4b09c624b470bc268e9833da09d8a2" name="a0c4b09c624b470bc268e9833da09d8a2"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a0c4b09c624b470bc268e9833da09d8a2">&#9670;&#160;</a></span>sliceFadeInSamples</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">uint64_t Aestra::Audio::ClipRenderState::sliceFadeInSamples {0}</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="../../d4/dbf/AudioGraph_8h_source.html#l00044">44</a> of file <a class="el" href="../../d4/dbf/AudioGraph_8h_source.html">AudioGraph.h</a>.</p>
+
+</div>
+</div>
+<a id="a8799e3c926f4b280b93b7f4ee807c733" name="a8799e3c926f4b280b93b7f4ee807c733"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a8799e3c926f4b280b93b7f4ee807c733">&#9670;&#160;</a></span>sliceFadeOutSamples</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">uint64_t Aestra::Audio::ClipRenderState::sliceFadeOutSamples {0}</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="../../d4/dbf/AudioGraph_8h_source.html#l00045">45</a> of file <a class="el" href="../../d4/dbf/AudioGraph_8h_source.html">AudioGraph.h</a>.</p>
 
 </div>
 </div>

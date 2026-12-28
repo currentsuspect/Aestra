@@ -1,0 +1,25 @@
+<map id="AestraUI::HistorySheet::Line" name="AestraUI::HistorySheet::Line">
+<area shape="rect" id="Node000001" title="A history line as a sheet shows it: started at the left, unsaved steps as dashes with a tick each,..." alt="" coords="83,458,252,502"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="96,99,182,127"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="141,140,146,249,155,384,166,458,161,456,150,385,141,249,139,145"/>
+<area shape="rect" id="Node000010" href="$d6/d4b/structAestraUI_1_1HistorySheet_1_1Point.html" title="One point on a history line, at at (0 = start, 1 = end)." alt="" coords="164,200,333,245"/>
+<area shape="poly" id="edge11_Node000010_Node000002" title=" " alt="" coords="163,135,229,199,224,200,163,141"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="70,5,208,50"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="140,63,142,99,137,98,139,68"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="5,99,55,127"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="30,140,39,222,48,269,62,315,81,356,105,395,151,457,146,458,100,398,76,359,57,317,43,270,34,222,30,145"/>
+<area shape="poly" id="edge12_Node000010_Node000004" title=" " alt="" coords="54,135,82,155,111,174,168,198,164,201,108,178,79,160,56,140"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="358,348,507,376"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="392,383,218,460,216,455,386,382"/>
+<area shape="rect" id="Node000006" title=" " alt="" coords="321,99,371,127"/>
+<area shape="poly" id="edge5_Node000005_Node000006" title=" " alt="" coords="351,140,370,221,385,269,403,315,424,349,419,347,398,317,380,271,365,223,349,144"/>
+<area shape="poly" id="edge10_Node000010_Node000006" title=" " alt="" coords="322,140,270,201,266,198,326,136"/>
+<area shape="rect" id="Node000007" title=" " alt="" coords="519,208,648,236"/>
+<area shape="poly" id="edge6_Node000005_Node000007" title=" " alt="" coords="599,248,609,283,608,301,600,318,586,329,564,338,508,352,507,347,562,333,583,324,596,314,603,300,603,284,596,252"/>
+<area shape="rect" id="Node000009" title=" " alt="" coords="164,340,333,385"/>
+<area shape="poly" id="edge13_Node000009_Node000007" title=" " alt="" coords="507,242,423,271,348,306,285,342,282,337,345,302,421,266,512,239"/>
+<area shape="rect" id="Node000008" title=" " alt="" coords="564,99,603,127"/>
+<area shape="poly" id="edge7_Node000007_Node000008" title=" " alt="" coords="585,140,586,209,581,207,582,145"/>
+<area shape="poly" id="edge8_Node000001_Node000009" title=" " alt="" coords="227,397,184,459,181,455,222,399"/>
+<area shape="poly" id="edge9_Node000009_Node000010" title=" " alt="" coords="250,258,251,341,246,339,247,262"/>
+</map>

@@ -1,5 +1,7 @@
 <map id="Aestra::Audio::PluginManager::createInstanceById" name="Aestra::Audio::PluginManager::createInstanceById">
-<area shape="rect" id="Node000001" title="Create instance by plugin ID." alt="" coords="244,5,457,50"/>
-<area shape="rect" id="Node000002" href="$d7/d17/classAestra_1_1Audio_1_1EffectChain.html#aa21da120d1fdbebdb8c0d35dacab5f67" title="Load entire chain state." alt="" coords="5,5,196,50"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="225,28,196,30,196,25,231,27"/>
+<area shape="rect" id="Node000001" title="Create instance by plugin ID." alt="" coords="254,40,467,85"/>
+<area shape="rect" id="Node000002" href="$d4/d49/classAestra_1_1Audio_1_1UnitManager.html#aff0e94c9370a5bc4754d2d123b070c26" title="Duplicate an existing unit, copying its state and pattern." alt="" coords="5,5,206,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="235,46,206,44,206,39,241,45"/>
+<area shape="rect" id="Node000003" href="$d7/d17/classAestra_1_1Audio_1_1EffectChain.html#aa21da120d1fdbebdb8c0d35dacab5f67" title="Load entire chain state." alt="" coords="10,75,201,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="235,79,202,87,201,81,241,79"/>
 </map>

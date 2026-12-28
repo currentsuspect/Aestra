@@ -110,6 +110,12 @@ $(function(){initNavTree('d0/dcc/classAestra_1_1RecoveryDialog.html','../../','d
 <div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d3/d6e/classAestra_1_1RecoveryDialog__coll__graph.svg" width="100%" height="485"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
 <center><span class="legend">[<a target="top" href="../../graph_legend.html">legend</a>]</span></center></div>
 <table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-nested-classes" class="groupheader"><a id="nested-classes" name="nested-classes"></a>
+Classes</h2></td></tr>
+<tr class="memitem:UnfinishedRecordingRow" id="r_UnfinishedRecordingRow"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../dc/ded/structAestra_1_1RecoveryDialog_1_1UnfinishedRecordingRow.html">UnfinishedRecordingRow</a></td></tr>
+<tr class="memitem:RecordingPreview" id="r_RecordingPreview"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../d9/d75/structAestra_1_1RecoveryDialog_1_1RecordingPreview.html">RecordingPreview</a></td></tr>
+<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">How the card plays a recording: the app's preview engine, one at a time. All optional.  <a href="../../d9/d75/structAestra_1_1RecoveryDialog_1_1RecordingPreview.html#details">More...</a><br /></td></tr>
+</table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pub-types" class="groupheader"><a id="pub-types" name="pub-types"></a>
 Public Types</h2></td></tr>
 <tr class="memitem:a49bbab44d6e436d7c648b07c5df03478" id="r_a49bbab44d6e436d7c648b07c5df03478"><td class="memItemLeft" align="right" valign="top">using&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a49bbab44d6e436d7c648b07c5df03478">ResponseCallback</a> = std::function&lt;void(<a class="el" href="../../d8/d94/namespaceAestra.html#af45555ad7e9ebaefd2e7f3bb0eb1ecf0">RecoveryResponse</a>)&gt;</td></tr>
@@ -121,13 +127,32 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:a440280a7fa7c6ac2e08eb7d4a654783b" id="r_a440280a7fa7c6ac2e08eb7d4a654783b"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a440280a7fa7c6ac2e08eb7d4a654783b">onKeyEvent</a> (const <a class="el" href="../../dd/d88/structAestraUI_1_1NUIKeyEvent.html">AestraUI::NUIKeyEvent</a> &amp;event) override</td></tr>
 <tr class="memitem:a90bad10420717a750ce76b1f1aacfcd1" id="r_a90bad10420717a750ce76b1f1aacfcd1"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a90bad10420717a750ce76b1f1aacfcd1">show</a> (const std::string &amp;autosavePath, ResponseCallback callback, const <a class="el" href="../../da/d5f/structAestra_1_1RecoveryInfo_1_1Info.html">RecoveryInfo::Info</a> &amp;info={})</td></tr>
 <tr class="memdesc:a90bad10420717a750ce76b1f1aacfcd1"><td class="mdescLeft">&#160;</td><td class="mdescRight">Show the dialog with autosave info.  <br /></td></tr>
+<tr class="memitem:ac3bbcafd857f9b2e0d7a57e50b298f31" id="r_ac3bbcafd857f9b2e0d7a57e50b298f31"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ac3bbcafd857f9b2e0d7a57e50b298f31">setRecordingPreview</a> (<a class="el" href="../../d9/d75/structAestra_1_1RecoveryDialog_1_1RecordingPreview.html">RecordingPreview</a> preview)</td></tr>
+<tr class="memitem:a3b746afe442187c656be31473797fcaa" id="r_a3b746afe442187c656be31473797fcaa"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a3b746afe442187c656be31473797fcaa">setRecordingShape</a> (const std::string &amp;partialPath, std::vector&lt; float &gt; peaks, double seconds)</td></tr>
+<tr class="memdesc:a3b746afe442187c656be31473797fcaa"><td class="mdescLeft">&#160;</td><td class="mdescRight">The recording's waveform and length, once a worker has read them (UI thread).  <br /></td></tr>
+<tr class="memitem:a43be5cd6541eb291072f5716c2cbde68" id="r_a43be5cd6541eb291072f5716c2cbde68"><td class="memItemLeft" align="right" valign="top"><a class="el" href="../../da/d4e/structAestraUI_1_1NUIRect.html">AestraUI::NUIRect</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a43be5cd6541eb291072f5716c2cbde68">recordingPlayRect</a> (size_t index)</td></tr>
+<tr class="memdesc:a43be5cd6541eb291072f5716c2cbde68"><td class="mdescLeft">&#160;</td><td class="mdescRight">Where recording <code class="param">index's</code> play button and waveform are, laid out for the current bounds (for tests).  <br /></td></tr>
+<tr class="memitem:a08e5029b6b5cbe0a5ae26968d751f0c9" id="r_a08e5029b6b5cbe0a5ae26968d751f0c9"><td class="memItemLeft" align="right" valign="top"><a class="el" href="../../da/d4e/structAestraUI_1_1NUIRect.html">AestraUI::NUIRect</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a08e5029b6b5cbe0a5ae26968d751f0c9">recordingWaveRect</a> (size_t index)</td></tr>
+<tr class="memitem:aebc0bc57381a1dd0418d9cd08b2f16cf" id="r_aebc0bc57381a1dd0418d9cd08b2f16cf"><td class="memItemLeft" align="right" valign="top"><a class="el" href="../../da/d4e/structAestraUI_1_1NUIRect.html">AestraUI::NUIRect</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aebc0bc57381a1dd0418d9cd08b2f16cf">recordingDeleteRect</a> (size_t index)</td></tr>
+<tr class="memitem:a8910c1a42e5ba9be3735ead2dace8bd2" id="r_a8910c1a42e5ba9be3735ead2dace8bd2"><td class="memItemLeft" align="right" valign="top">size_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a8910c1a42e5ba9be3735ead2dace8bd2">unfinishedRecordingCount</a> () const</td></tr>
+<tr class="memdesc:a8910c1a42e5ba9be3735ead2dace8bd2"><td class="mdescLeft">&#160;</td><td class="mdescRight">How many unfinished recordings the card lists (tests: a failed delete keeps its row).  <br /></td></tr>
+<tr class="memitem:aef79410e6f105d7413c62b3110ed727b" id="r_aef79410e6f105d7413c62b3110ed727b"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aef79410e6f105d7413c62b3110ed727b">setUnfinishedRecordings</a> (std::vector&lt; <a class="el" href="../../dc/ded/structAestra_1_1RecoveryDialog_1_1UnfinishedRecordingRow.html">UnfinishedRecordingRow</a> &gt; rows, std::function&lt; void(const std::string &amp;partialPath)&gt; onRecover, std::function&lt; bool(const std::string &amp;partialPath)&gt; onDelete)</td></tr>
 <tr class="memitem:a3ade3a199e5fead0bd22f6b965f4e630" id="r_a3ade3a199e5fead0bd22f6b965f4e630"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a3ade3a199e5fead0bd22f6b965f4e630">hide</a> ()</td></tr>
 <tr class="memdesc:a3ade3a199e5fead0bd22f6b965f4e630"><td class="mdescLeft">&#160;</td><td class="mdescRight">Hide the dialog.  <br /></td></tr>
 <tr class="memitem:a6b51c053e116e82f3dca78ccc2363d35" id="r_a6b51c053e116e82f3dca78ccc2363d35"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a6b51c053e116e82f3dca78ccc2363d35">isDialogVisible</a> () const</td></tr>
 <tr class="memdesc:a6b51c053e116e82f3dca78ccc2363d35"><td class="mdescLeft">&#160;</td><td class="mdescRight">Check if dialog is currently visible.  <br /></td></tr>
 <tr class="memitem:ad6e0c912d7c0816690c6cd34b4d603af" id="r_ad6e0c912d7c0816690c6cd34b4d603af"><td class="memItemLeft" align="right" valign="top"><a class="el" href="../../d8/d94/namespaceAestra.html#af45555ad7e9ebaefd2e7f3bb0eb1ecf0">RecoveryResponse</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ad6e0c912d7c0816690c6cd34b4d603af">getResponse</a> () const</td></tr>
 <tr class="memdesc:ad6e0c912d7c0816690c6cd34b4d603af"><td class="mdescLeft">&#160;</td><td class="mdescRight">Get the last response (None if dialog still open).  <br /></td></tr>
+<tr class="memitem:a1014f91e95c1396988dab012402b0d99" id="r_a1014f91e95c1396988dab012402b0d99"><td class="memItemLeft" align="right" valign="top"><a class="el" href="../../da/d4e/structAestraUI_1_1NUIRect.html">AestraUI::NUIRect</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a1014f91e95c1396988dab012402b0d99">buttonRect</a> (<a class="el" href="../../d8/d94/namespaceAestra.html#af45555ad7e9ebaefd2e7f3bb0eb1ecf0">RecoveryResponse</a> response)</td></tr>
+<tr class="memdesc:a1014f91e95c1396988dab012402b0d99"><td class="mdescLeft">&#160;</td><td class="mdescRight">Where an answer's button is, laid out for the current bounds (tests click these, not copied geometry).  <br /></td></tr>
+<tr class="memitem:a9cd2c546d2ec952ebb6354f213f4d889" id="r_a9cd2c546d2ec952ebb6354f213f4d889"><td class="memItemLeft" align="right" valign="top">std::string&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a9cd2c546d2ec952ebb6354f213f4d889">answerLabel</a> (<a class="el" href="../../d8/d94/namespaceAestra.html#af45555ad7e9ebaefd2e7f3bb0eb1ecf0">RecoveryResponse</a> response) const</td></tr>
+<tr class="memdesc:a9cd2c546d2ec952ebb6354f213f4d889"><td class="mdescLeft">&#160;</td><td class="mdescRight">How an answer reads, and whether it is drawn as destructive (tests check the words, not copied strings).  <br /></td></tr>
+<tr class="memitem:a270760cc0c444e6bbb7abd06741ef28c" id="r_a270760cc0c444e6bbb7abd06741ef28c"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a270760cc0c444e6bbb7abd06741ef28c">answerIsDestructive</a> (<a class="el" href="../../d8/d94/namespaceAestra.html#af45555ad7e9ebaefd2e7f3bb0eb1ecf0">RecoveryResponse</a> response) const</td></tr>
 <tr class="inherit_header pub_methods_classAestraUI_1_1NUIComponent"><td colspan="2" onclick="javascript:dynsection.toggleInherit('pub_methods_classAestraUI_1_1NUIComponent')"><span class="dynarrow"><span class="arrowhead closed"></span></span>Public Member Functions inherited from <a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html">AestraUI::NUIComponent</a></td></tr>
+<tr class="memitem:a14325a63766beb12ef93cf90a1533298 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a14325a63766beb12ef93cf90a1533298"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a14325a63766beb12ef93cf90a1533298">renderPopupOverlay</a> (<a class="el" href="../../db/d50/classNUIRenderer.html">NUIRenderer</a> &amp;renderer)</td></tr>
+<tr class="memdesc:a14325a63766beb12ef93cf90a1533298 inherit pub_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">Draw this component's open popup in the root overlay pass.  <br /></td></tr>
+<tr class="memitem:af5c514c4f128fca82d0273881fa49a29 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_af5c514c4f128fca82d0273881fa49a29"><td class="memItemLeft" align="right" valign="top">virtual <a class="el" href="../../dc/dd9/structNUIRect.html">NUIRect</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#af5c514c4f128fca82d0273881fa49a29">popupOverlayBounds</a> () const</td></tr>
+<tr class="memdesc:af5c514c4f128fca82d0273881fa49a29 inherit pub_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">Screen bounds of the open popup for root input routing; empty = the component's popup takes no priority input (or none is open).  <br /></td></tr>
 <tr class="memitem:a976977f15facb63ff80c487baefba4c4 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a976977f15facb63ff80c487baefba4c4"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a976977f15facb63ff80c487baefba4c4">onUpdate</a> (double deltaTime)</td></tr>
 <tr class="memitem:a0cca0425330ecebd0006284b4ca10bdc inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a0cca0425330ecebd0006284b4ca10bdc"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a0cca0425330ecebd0006284b4ca10bdc">onResize</a> (int width, int height)</td></tr>
 <tr class="memitem:a0e07dceb5b1f716b527711a6e2d030e6 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a0e07dceb5b1f716b527711a6e2d030e6"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a0e07dceb5b1f716b527711a6e2d030e6">onFocusGained</a> ()</td></tr>
@@ -171,6 +196,8 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:a76d568c56929af5e9cdcc2c43bfe36e0 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a76d568c56929af5e9cdcc2c43bfe36e0"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a76d568c56929af5e9cdcc2c43bfe36e0">isHitTestVisible</a> () const</td></tr>
 <tr class="memitem:a7c3d3fa7e11af3bb803848e4e18382c1 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a7c3d3fa7e11af3bb803848e4e18382c1"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a7c3d3fa7e11af3bb803848e4e18382c1">setDropPassThrough</a> (bool passThrough)</td></tr>
 <tr class="memitem:a6adc8ea2f3d9b1514bc152e938a820a8 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a6adc8ea2f3d9b1514bc152e938a820a8"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a6adc8ea2f3d9b1514bc152e938a820a8">isDropPassThrough</a> () const</td></tr>
+<tr class="memitem:a767f68c8b09d187f980e835d480530a0 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a767f68c8b09d187f980e835d480530a0"><td class="memItemLeft" align="right" valign="top">virtual bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a767f68c8b09d187f980e835d480530a0">letsDropThroughAt</a> (const <a class="el" href="../../d5/d6f/structNUIPoint.html">NUIPoint</a> &amp;) const</td></tr>
+<tr class="memdesc:a767f68c8b09d187f980e835d480530a0 inherit pub_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">Whether a drop at <code class="param">position</code> goes to what is behind this. A panel showing only a part of itself says no there.  <br /></td></tr>
 <tr class="memitem:aafea3def5ff88c5327bd968901fa3499 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_aafea3def5ff88c5327bd968901fa3499"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#aafea3def5ff88c5327bd968901fa3499">setHovered</a> (bool hovered)</td></tr>
 <tr class="memitem:ac486721abeab2f7382ca16c677d91946 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_ac486721abeab2f7382ca16c677d91946"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#ac486721abeab2f7382ca16c677d91946">isHovered</a> () const</td></tr>
 <tr class="memitem:a7806b54a705431aef593d17880b2c0ec inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a7806b54a705431aef593d17880b2c0ec"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a7806b54a705431aef593d17880b2c0ec">setId</a> (const std::string &amp;id)</td></tr>
@@ -193,6 +220,12 @@ Public Member Functions</h2></td></tr>
 <tr class="memdesc:a4685e1bd30fd0f50650effa1ac46b41c inherit pub_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">Refresh cached theme state, then propagate the change to descendants.  <br /></td></tr>
 <tr class="memitem:a4dfebf2bb36a871ef2a71e683cc1b01a inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a4dfebf2bb36a871ef2a71e683cc1b01a"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a4dfebf2bb36a871ef2a71e683cc1b01a">setTooltip</a> (const std::string &amp;text)</td></tr>
 <tr class="memitem:a1d87d5d3062bbbbab05b21752e5c2f4d inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a1d87d5d3062bbbbab05b21752e5c2f4d"><td class="memItemLeft" align="right" valign="top">std::string&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a1d87d5d3062bbbbab05b21752e5c2f4d">getTooltip</a> () const</td></tr>
+<tr class="memitem:ae79b38e53546ce264114dd34446bed8d inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_ae79b38e53546ce264114dd34446bed8d"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#ae79b38e53546ce264114dd34446bed8d">hideHintsWithin</a> ()</td></tr>
+<tr class="memdesc:ae79b38e53546ce264114dd34446bed8d inherit pub_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">the hint on screen, if this control or anything inside it put it there  <br /></td></tr>
+<tr class="memitem:af952f5593bc52273da7382c49eec58b0 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_af952f5593bc52273da7382c49eec58b0"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#af952f5593bc52273da7382c49eec58b0">showHints</a> (const <a class="el" href="../../db/d1d/structAestraUI_1_1NUIMouseEvent.html">NUIMouseEvent</a> &amp;event, std::initializer_list&lt; <a class="el" href="../../d6/d2e/structAestraUI_1_1NUIComponent_1_1Hint.html">Hint</a> &gt; hints)</td></tr>
+<tr class="memdesc:af952f5593bc52273da7382c49eec58b0 inherit pub_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">For a component that draws several controls itself: call it with every mouse event.  <br /></td></tr>
+<tr class="memitem:a8a8c321940297f7740504e84d7fa1fa4 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a8a8c321940297f7740504e84d7fa1fa4"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a8a8c321940297f7740504e84d7fa1fa4">showHints</a> (const <a class="el" href="../../db/d1d/structAestraUI_1_1NUIMouseEvent.html">NUIMouseEvent</a> &amp;event, const std::vector&lt; <a class="el" href="../../d6/d2e/structAestraUI_1_1NUIComponent_1_1Hint.html">Hint</a> &gt; &amp;hints)</td></tr>
+<tr class="memitem:acddd3931b146073a386e5aaa16982672 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_acddd3931b146073a386e5aaa16982672"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#acddd3931b146073a386e5aaa16982672">showHints</a> (const <a class="el" href="../../db/d1d/structAestraUI_1_1NUIMouseEvent.html">NUIMouseEvent</a> &amp;event, const <a class="el" href="../../d6/d2e/structAestraUI_1_1NUIComponent_1_1Hint.html">Hint</a> *hints, size_t count)</td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pub-static-methods" class="groupheader"><a id="pub-static-methods" name="pub-static-methods"></a>
 Static Public Member Functions</h2></td></tr>
@@ -216,6 +249,10 @@ Static Public Member Functions</h2></td></tr>
 <tr class="memitem:a1f583fe21c1d8c1c4269668f2179d68a inherit pub_static_methods_classAestraUI_1_1NUIComponent" id="r_a1f583fe21c1d8c1c4269668f2179d68a"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a1f583fe21c1d8c1c4269668f2179d68a">hideRemoteTooltip</a> (const void *owner=nullptr)</td></tr>
 <tr class="memitem:a1ff31fa2ee1481d8446cd8dbed1ae22a inherit pub_static_methods_classAestraUI_1_1NUIComponent" id="r_a1ff31fa2ee1481d8446cd8dbed1ae22a"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a1ff31fa2ee1481d8446cd8dbed1ae22a">setPopupOpen</a> (const void *popup, bool open)</td></tr>
 <tr class="memdesc:a1ff31fa2ee1481d8446cd8dbed1ae22a inherit pub_static_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">A dropdown, menu or picker tells the tooltip system it is open (or closed).  <br /></td></tr>
+<tr class="memitem:a5a6e98e086c4c4c8dcea66f22e89e538 inherit pub_static_methods_classAestraUI_1_1NUIComponent" id="r_a5a6e98e086c4c4c8dcea66f22e89e538"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a5a6e98e086c4c4c8dcea66f22e89e538">setPopupOverlayOpen</a> (NUIComponent *popup, bool open)</td></tr>
+<tr class="memdesc:a5a6e98e086c4c4c8dcea66f22e89e538 inherit pub_static_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">Like setPopupOpen, plus register the component for the root popup overlay pass: its renderPopupOverlay runs after the whole tree and its popupOverlayBounds takes input priority while open.  <br /></td></tr>
+<tr class="memitem:a1bbaed2606271a3adb2cb5a53956b7c1 inherit pub_static_methods_classAestraUI_1_1NUIComponent" id="r_a1bbaed2606271a3adb2cb5a53956b7c1"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a1bbaed2606271a3adb2cb5a53956b7c1">setPopupOverlayPaintSuspended</a> (bool suspended)</td></tr>
+<tr class="memdesc:a1bbaed2606271a3adb2cb5a53956b7c1 inherit pub_static_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">Suspend/resume overlay painting (registration and input routing are unaffected).  <br /></td></tr>
 <tr class="memitem:a27d88f3457d0d2829a6926a54537e397 inherit pub_static_methods_classAestraUI_1_1NUIComponent" id="r_a27d88f3457d0d2829a6926a54537e397"><td class="memItemLeft" align="right" valign="top">static bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a27d88f3457d0d2829a6926a54537e397">isAnyPopupOpen</a> ()</td></tr>
 <tr class="memitem:ac48c836258df2124192f9587f13c136a inherit pub_static_methods_classAestraUI_1_1NUIComponent" id="r_ac48c836258df2124192f9587f13c136a"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#ac48c836258df2124192f9587f13c136a">renderGlobalTooltip</a> (<a class="el" href="../../db/d50/classNUIRenderer.html">NUIRenderer</a> &amp;renderer, const <a class="el" href="../../dc/dd9/structNUIRect.html">NUIRect</a> &amp;viewport={})</td></tr>
 <tr class="memitem:ab9c91dd10381dda1138303ef088c0237 inherit pub_static_methods_classAestraUI_1_1NUIComponent" id="r_ab9c91dd10381dda1138303ef088c0237"><td class="memItemLeft" align="right" valign="top">static <a class="el" href="../../dc/d46/structAestraUI_1_1NUIComponent_1_1TooltipParts.html">TooltipParts</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#ab9c91dd10381dda1138303ef088c0237">splitTooltipShortcut</a> (const std::string &amp;text)</td></tr>
@@ -247,9 +284,18 @@ Additional Inherited Members</h2></td></tr>
 <tr class="inherit_header pro_methods_classAestraUI_1_1NUIComponent"><td colspan="2" onclick="javascript:dynsection.toggleInherit('pro_methods_classAestraUI_1_1NUIComponent')"><span class="dynarrow"><span class="arrowhead closed"></span></span>Protected Member Functions inherited from <a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html">AestraUI::NUIComponent</a></td></tr>
 <tr class="memitem:a7d834e4ee301d988747826cb43c5d516 inherit pro_methods_classAestraUI_1_1NUIComponent" id="r_a7d834e4ee301d988747826cb43c5d516"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a7d834e4ee301d988747826cb43c5d516">keepAlwaysOnTopLast</a> ()</td></tr>
 <tr class="memitem:a072f590913f5820f1a345cac1e72ffbd inherit pro_methods_classAestraUI_1_1NUIComponent" id="r_a072f590913f5820f1a345cac1e72ffbd"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a072f590913f5820f1a345cac1e72ffbd">renderChildren</a> (<a class="el" href="../../db/d50/classNUIRenderer.html">NUIRenderer</a> &amp;renderer)</td></tr>
+<tr class="memitem:ae1f6acddfde0100887e41cc9b688e464 inherit pro_methods_classAestraUI_1_1NUIComponent" id="r_ae1f6acddfde0100887e41cc9b688e464"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#ae1f6acddfde0100887e41cc9b688e464">renderChildrenWithPopupOverlay</a> (<a class="el" href="../../db/d50/classNUIRenderer.html">NUIRenderer</a> &amp;renderer)</td></tr>
+<tr class="memdesc:ae1f6acddfde0100887e41cc9b688e464 inherit pro_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">Render the children, then run the popup overlay pass.  <br /></td></tr>
 <tr class="memitem:a0dbd9353a71142e2073f6f840b9a9eb4 inherit pro_methods_classAestraUI_1_1NUIComponent" id="r_a0dbd9353a71142e2073f6f840b9a9eb4"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a0dbd9353a71142e2073f6f840b9a9eb4">updateChildren</a> (double deltaTime)</td></tr>
 <tr class="memitem:a28e713b2d80fe90aae6daae79ce64b82 inherit pro_methods_classAestraUI_1_1NUIComponent" id="r_a28e713b2d80fe90aae6daae79ce64b82"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a28e713b2d80fe90aae6daae79ce64b82">containsPoint</a> (const <a class="el" href="../../d5/d6f/structNUIPoint.html">NUIPoint</a> &amp;point) const</td></tr>
 <tr class="memitem:abf059afa666d75cf18a368f713fea011 inherit pro_methods_classAestraUI_1_1NUIComponent" id="r_abf059afa666d75cf18a368f713fea011"><td class="memItemLeft" align="right" valign="top">std::shared_ptr&lt; NUIComponent &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#abf059afa666d75cf18a368f713fea011">findChildAt</a> (const <a class="el" href="../../d5/d6f/structNUIPoint.html">NUIPoint</a> &amp;point)</td></tr>
+<tr class="memitem:a3a51c8721f25f011bed154a12b2c451d inherit pro_methods_classAestraUI_1_1NUIComponent" id="r_a3a51c8721f25f011bed154a12b2c451d"><td class="memItemLeft" align="right" valign="top">virtual bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a3a51c8721f25f011bed154a12b2c451d">subtreeContains</a> (const void *candidate) const</td></tr>
+<tr class="memdesc:a3a51c8721f25f011bed154a12b2c451d inherit pro_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">True if <code class="param">candidate</code> is this component or any descendant (tooltip owners are raw pointers).  <br /></td></tr>
+<tr class="inherit_header pro_static_methods_classAestraUI_1_1NUIComponent"><td colspan="2" onclick="javascript:dynsection.toggleInherit('pro_static_methods_classAestraUI_1_1NUIComponent')"><span class="dynarrow"><span class="arrowhead closed"></span></span>Static Protected Member Functions inherited from <a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html">AestraUI::NUIComponent</a></td></tr>
+<tr class="memitem:ac2c83da533c2ef618fb995652127a80c inherit pro_static_methods_classAestraUI_1_1NUIComponent" id="r_ac2c83da533c2ef618fb995652127a80c"><td class="memItemLeft" align="right" valign="top">static bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#ac2c83da533c2ef618fb995652127a80c">popupOverlayPassActive</a> ()</td></tr>
+<tr class="memdesc:ac2c83da533c2ef618fb995652127a80c inherit pro_static_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">True while a root is rendering its tree with an overlay pass to follow: popup widgets must not draw their lists inline now.  <br /></td></tr>
+<tr class="memitem:a7d2d758ab4883cc2fe0bdce711c47e5d inherit pro_static_methods_classAestraUI_1_1NUIComponent" id="r_a7d2d758ab4883cc2fe0bdce711c47e5d"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a7d2d758ab4883cc2fe0bdce711c47e5d">renderOpenPopupOverlays</a> (<a class="el" href="../../db/d50/classNUIRenderer.html">NUIRenderer</a> &amp;renderer, const <a class="el" href="../../dc/dd9/structNUIRect.html">NUIRect</a> &amp;viewport)</td></tr>
+<tr class="memdesc:a7d2d758ab4883cc2fe0bdce711c47e5d inherit pro_static_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">Draw every registered open popup (registration order), clip cleared to the full window before each.  <br /></td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>Recovery dialog shown on startup when autosave is detected. </p>
@@ -258,7 +304,7 @@ Additional Inherited Members</h2></td></tr>
 <li>Discard: Delete autosave and start with empty project </li>
 </ul>
 
-<p class="definition">Definition at line <a class="el" href="../../d4/d1d/RecoveryDialog_8h_source.html#l00032">32</a> of file <a class="el" href="../../d4/d1d/RecoveryDialog_8h_source.html">RecoveryDialog.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/d1d/RecoveryDialog_8h_source.html#l00034">34</a> of file <a class="el" href="../../d4/d1d/RecoveryDialog_8h_source.html">RecoveryDialog.h</a>.</p>
 </div><a name="doc-typedef-members" id="doc-typedef-members"></a><h2 id="header-doc-typedef-members" class="groupheader">Member Typedef Documentation</h2>
 <a id="a49bbab44d6e436d7c648b07c5df03478" name="a49bbab44d6e436d7c648b07c5df03478"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a49bbab44d6e436d7c648b07c5df03478">&#9670;&#160;</a></span>ResponseCallback</h2>
@@ -272,7 +318,7 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d4/d1d/RecoveryDialog_8h_source.html#l00034">34</a> of file <a class="el" href="../../d4/d1d/RecoveryDialog_8h_source.html">RecoveryDialog.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/d1d/RecoveryDialog_8h_source.html#l00036">36</a> of file <a class="el" href="../../d4/d1d/RecoveryDialog_8h_source.html">RecoveryDialog.h</a>.</p>
 
 </div>
 </div>
@@ -292,11 +338,105 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d4/d66/RecoveryDialog_8cpp_source.html#l00016">16</a> of file <a class="el" href="../../d4/d66/RecoveryDialog_8cpp_source.html">RecoveryDialog.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/d66/RecoveryDialog_8cpp_source.html#l00021">21</a> of file <a class="el" href="../../d4/d66/RecoveryDialog_8cpp_source.html">RecoveryDialog.cpp</a>.</p>
 
 </div>
 </div>
 <a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">Member Function Documentation</h2>
+<a id="a270760cc0c444e6bbb7abd06741ef28c" name="a270760cc0c444e6bbb7abd06741ef28c"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a270760cc0c444e6bbb7abd06741ef28c">&#9670;&#160;</a></span>answerIsDestructive()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool Aestra::RecoveryDialog::answerIsDestructive </td>
+          <td>(</td>
+          <td class="paramtype"><a class="el" href="../../d8/d94/namespaceAestra.html#af45555ad7e9ebaefd2e7f3bb0eb1ecf0">RecoveryResponse</a></td>          <td class="paramname"><span class="paramname"><em>response</em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="../../d4/d66/RecoveryDialog_8cpp_source.html#l00202">202</a> of file <a class="el" href="../../d4/d66/RecoveryDialog_8cpp_source.html">RecoveryDialog.cpp</a>.</p>
+
+</div>
+</div>
+<a id="a9cd2c546d2ec952ebb6354f213f4d889" name="a9cd2c546d2ec952ebb6354f213f4d889"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a9cd2c546d2ec952ebb6354f213f4d889">&#9670;&#160;</a></span>answerLabel()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">std::string Aestra::RecoveryDialog::answerLabel </td>
+          <td>(</td>
+          <td class="paramtype"><a class="el" href="../../d8/d94/namespaceAestra.html#af45555ad7e9ebaefd2e7f3bb0eb1ecf0">RecoveryResponse</a></td>          <td class="paramname"><span class="paramname"><em>response</em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>How an answer reads, and whether it is drawn as destructive (tests check the words, not copied strings). </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d4/d66/RecoveryDialog_8cpp_source.html#l00193">193</a> of file <a class="el" href="../../d4/d66/RecoveryDialog_8cpp_source.html">RecoveryDialog.cpp</a>.</p>
+
+<p class="reference">References <a class="el" href="../../d4/d66/RecoveryDialog_8cpp_source.html#l00193">answerLabel()</a>.</p>
+
+<p class="reference">Referenced by <a class="el" href="../../d4/d66/RecoveryDialog_8cpp_source.html#l00193">answerLabel()</a>.</p>
+<div id="dynsection-2" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-2-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-2-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d0/dcc/classAestra_1_1RecoveryDialog_a9cd2c546d2ec952ebb6354f213f4d889_cgraph.svg" width="186" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
+<div id="dynsection-3" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-3-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-3-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d0/dcc/classAestra_1_1RecoveryDialog_a9cd2c546d2ec952ebb6354f213f4d889_icgraph.svg" width="186" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
+
+</div>
+</div>
+<a id="a1014f91e95c1396988dab012402b0d99" name="a1014f91e95c1396988dab012402b0d99"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a1014f91e95c1396988dab012402b0d99">&#9670;&#160;</a></span>buttonRect()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="../../da/d4e/structAestraUI_1_1NUIRect.html">AestraUI::NUIRect</a> Aestra::RecoveryDialog::buttonRect </td>
+          <td>(</td>
+          <td class="paramtype"><a class="el" href="../../d8/d94/namespaceAestra.html#af45555ad7e9ebaefd2e7f3bb0eb1ecf0">RecoveryResponse</a></td>          <td class="paramname"><span class="paramname"><em>response</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Where an answer's button is, laid out for the current bounds (tests click these, not copied geometry). </p>
+<p>RecoveryResponse::Cancel is the close cross. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d4/d66/RecoveryDialog_8cpp_source.html#l00207">207</a> of file <a class="el" href="../../d4/d66/RecoveryDialog_8cpp_source.html">RecoveryDialog.cpp</a>.</p>
+
+<p class="reference">References <a class="el" href="../../d4/d66/RecoveryDialog_8cpp_source.html#l00207">buttonRect()</a>.</p>
+
+<p class="reference">Referenced by <a class="el" href="../../d4/d66/RecoveryDialog_8cpp_source.html#l00207">buttonRect()</a>.</p>
+<div id="dynsection-4" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-4-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-4-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d0/dcc/classAestra_1_1RecoveryDialog_a1014f91e95c1396988dab012402b0d99_cgraph.svg" width="186" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
+<div id="dynsection-5" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-5-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-5-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d0/dcc/classAestra_1_1RecoveryDialog_a1014f91e95c1396988dab012402b0d99_icgraph.svg" width="186" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
+
+</div>
+</div>
 <a id="a5f68984800d95488d792c9b2ef997e93" name="a5f68984800d95488d792c9b2ef997e93"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a5f68984800d95488d792c9b2ef997e93">&#9670;&#160;</a></span>detectAutosave() <span class="overload">[1/2]</span></h2>
 
@@ -334,7 +474,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d4/d66/RecoveryDialog_8cpp_source.html#l00065">65</a> of file <a class="el" href="../../d4/d66/RecoveryDialog_8cpp_source.html">RecoveryDialog.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/d66/RecoveryDialog_8cpp_source.html#l00070">70</a> of file <a class="el" href="../../d4/d66/RecoveryDialog_8cpp_source.html">RecoveryDialog.cpp</a>.</p>
 
 </div>
 </div>
@@ -374,21 +514,21 @@ Additional Inherited Members</h2></td></tr>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>True if autosave exists and is valid </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="../../d4/d66/RecoveryDialog_8cpp_source.html#l00027">27</a> of file <a class="el" href="../../d4/d66/RecoveryDialog_8cpp_source.html">RecoveryDialog.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/d66/RecoveryDialog_8cpp_source.html#l00032">32</a> of file <a class="el" href="../../d4/d66/RecoveryDialog_8cpp_source.html">RecoveryDialog.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d4/d66/RecoveryDialog_8cpp_source.html#l00027">detectAutosave()</a>.</p>
+<p class="reference">References <a class="el" href="../../d4/d66/RecoveryDialog_8cpp_source.html#l00032">detectAutosave()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d4/d66/RecoveryDialog_8cpp_source.html#l00027">detectAutosave()</a>, and <a class="el" href="../../d4/d66/RecoveryDialog_8cpp_source.html#l00094">show()</a>.</p>
-<div id="dynsection-2" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-2-summary" class="dynsummary" style="display:block;">
+<p class="reference">Referenced by <a class="el" href="../../d4/d66/RecoveryDialog_8cpp_source.html#l00032">detectAutosave()</a>, and <a class="el" href="../../d4/d66/RecoveryDialog_8cpp_source.html#l00099">show()</a>.</p>
+<div id="dynsection-6" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-6-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-2-content" class="dyncontent" style="display:none;">
+<div id="dynsection-6-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d0/dcc/classAestra_1_1RecoveryDialog_a5767e4e9d1762c673ab596cfadaf7870_cgraph.svg" width="186" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
-<div id="dynsection-3" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-3-summary" class="dynsummary" style="display:block;">
+<div id="dynsection-7" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-7-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-3-content" class="dyncontent" style="display:none;">
+<div id="dynsection-7-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d0/dcc/classAestra_1_1RecoveryDialog_a5767e4e9d1762c673ab596cfadaf7870_icgraph.svg" width="408" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
@@ -419,7 +559,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Get the last response (None if dialog still open). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d4/d1d/RecoveryDialog_8h_source.html#l00064">64</a> of file <a class="el" href="../../d4/d1d/RecoveryDialog_8h_source.html">RecoveryDialog.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/d1d/RecoveryDialog_8h_source.html#l00106">106</a> of file <a class="el" href="../../d4/d1d/RecoveryDialog_8h_source.html">RecoveryDialog.h</a>.</p>
 
 </div>
 </div>
@@ -440,21 +580,21 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Hide the dialog. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d4/d66/RecoveryDialog_8cpp_source.html#l00110">110</a> of file <a class="el" href="../../d4/d66/RecoveryDialog_8cpp_source.html">RecoveryDialog.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/d66/RecoveryDialog_8cpp_source.html#l00126">126</a> of file <a class="el" href="../../d4/d66/RecoveryDialog_8cpp_source.html">RecoveryDialog.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d4/d66/RecoveryDialog_8cpp_source.html#l00110">hide()</a>.</p>
+<p class="reference">References <a class="el" href="../../d4/d66/RecoveryDialog_8cpp_source.html#l00126">hide()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d4/d66/RecoveryDialog_8cpp_source.html#l00110">hide()</a>.</p>
-<div id="dynsection-4" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-4-summary" class="dynsummary" style="display:block;">
+<p class="reference">Referenced by <a class="el" href="../../d4/d66/RecoveryDialog_8cpp_source.html#l00126">hide()</a>.</p>
+<div id="dynsection-8" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-8-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-4-content" class="dyncontent" style="display:none;">
+<div id="dynsection-8-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d0/dcc/classAestra_1_1RecoveryDialog_a3ade3a199e5fead0bd22f6b965f4e630_cgraph.svg" width="186" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
-<div id="dynsection-5" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-5-summary" class="dynsummary" style="display:block;">
+<div id="dynsection-9" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-9-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-5-content" class="dyncontent" style="display:none;">
+<div id="dynsection-9-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d0/dcc/classAestra_1_1RecoveryDialog_a3ade3a199e5fead0bd22f6b965f4e630_icgraph.svg" width="186" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
@@ -485,7 +625,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Check if dialog is currently visible. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d4/d1d/RecoveryDialog_8h_source.html#l00059">59</a> of file <a class="el" href="../../d4/d1d/RecoveryDialog_8h_source.html">RecoveryDialog.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/d1d/RecoveryDialog_8h_source.html#l00101">101</a> of file <a class="el" href="../../d4/d1d/RecoveryDialog_8h_source.html">RecoveryDialog.h</a>.</p>
 
 </div>
 </div>
@@ -514,7 +654,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Reimplemented from <a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html">AestraUI::NUIComponent</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../d4/d66/RecoveryDialog_8cpp_source.html#l00274">274</a> of file <a class="el" href="../../d4/d66/RecoveryDialog_8cpp_source.html">RecoveryDialog.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/d66/RecoveryDialog_8cpp_source.html#l00576">576</a> of file <a class="el" href="../../d4/d66/RecoveryDialog_8cpp_source.html">RecoveryDialog.cpp</a>.</p>
 
 </div>
 </div>
@@ -543,7 +683,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Reimplemented from <a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html">AestraUI::NUIComponent</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../d4/d66/RecoveryDialog_8cpp_source.html#l00227">227</a> of file <a class="el" href="../../d4/d66/RecoveryDialog_8cpp_source.html">RecoveryDialog.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/d66/RecoveryDialog_8cpp_source.html#l00427">427</a> of file <a class="el" href="../../d4/d66/RecoveryDialog_8cpp_source.html">RecoveryDialog.cpp</a>.</p>
 
 </div>
 </div>
@@ -572,7 +712,213 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Reimplemented from <a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html">AestraUI::NUIComponent</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../d4/d66/RecoveryDialog_8cpp_source.html#l00133">133</a> of file <a class="el" href="../../d4/d66/RecoveryDialog_8cpp_source.html">RecoveryDialog.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/d66/RecoveryDialog_8cpp_source.html#l00305">305</a> of file <a class="el" href="../../d4/d66/RecoveryDialog_8cpp_source.html">RecoveryDialog.cpp</a>.</p>
+
+</div>
+</div>
+<a id="aebc0bc57381a1dd0418d9cd08b2f16cf" name="aebc0bc57381a1dd0418d9cd08b2f16cf"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aebc0bc57381a1dd0418d9cd08b2f16cf">&#9670;&#160;</a></span>recordingDeleteRect()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="../../da/d4e/structAestraUI_1_1NUIRect.html">AestraUI::NUIRect</a> Aestra::RecoveryDialog::recordingDeleteRect </td>
+          <td>(</td>
+          <td class="paramtype">size_t</td>          <td class="paramname"><span class="paramname"><em>index</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="../../d4/d1d/RecoveryDialog_8h_source.html#l00084">84</a> of file <a class="el" href="../../d4/d1d/RecoveryDialog_8h_source.html">RecoveryDialog.h</a>.</p>
+
+</div>
+</div>
+<a id="a43be5cd6541eb291072f5716c2cbde68" name="a43be5cd6541eb291072f5716c2cbde68"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a43be5cd6541eb291072f5716c2cbde68">&#9670;&#160;</a></span>recordingPlayRect()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="../../da/d4e/structAestraUI_1_1NUIRect.html">AestraUI::NUIRect</a> Aestra::RecoveryDialog::recordingPlayRect </td>
+          <td>(</td>
+          <td class="paramtype">size_t</td>          <td class="paramname"><span class="paramname"><em>index</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Where recording <code class="param">index's</code> play button and waveform are, laid out for the current bounds (for tests). </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d4/d1d/RecoveryDialog_8h_source.html#l00082">82</a> of file <a class="el" href="../../d4/d1d/RecoveryDialog_8h_source.html">RecoveryDialog.h</a>.</p>
+
+</div>
+</div>
+<a id="a08e5029b6b5cbe0a5ae26968d751f0c9" name="a08e5029b6b5cbe0a5ae26968d751f0c9"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a08e5029b6b5cbe0a5ae26968d751f0c9">&#9670;&#160;</a></span>recordingWaveRect()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="../../da/d4e/structAestraUI_1_1NUIRect.html">AestraUI::NUIRect</a> Aestra::RecoveryDialog::recordingWaveRect </td>
+          <td>(</td>
+          <td class="paramtype">size_t</td>          <td class="paramname"><span class="paramname"><em>index</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="../../d4/d1d/RecoveryDialog_8h_source.html#l00083">83</a> of file <a class="el" href="../../d4/d1d/RecoveryDialog_8h_source.html">RecoveryDialog.h</a>.</p>
+
+</div>
+</div>
+<a id="ac3bbcafd857f9b2e0d7a57e50b298f31" name="ac3bbcafd857f9b2e0d7a57e50b298f31"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ac3bbcafd857f9b2e0d7a57e50b298f31">&#9670;&#160;</a></span>setRecordingPreview()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void Aestra::RecoveryDialog::setRecordingPreview </td>
+          <td>(</td>
+          <td class="paramtype"><a class="el" href="../../d9/d75/structAestra_1_1RecoveryDialog_1_1RecordingPreview.html">RecordingPreview</a></td>          <td class="paramname"><span class="paramname"><em>preview</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="../../d4/d1d/RecoveryDialog_8h_source.html#l00078">78</a> of file <a class="el" href="../../d4/d1d/RecoveryDialog_8h_source.html">RecoveryDialog.h</a>.</p>
+
+</div>
+</div>
+<a id="a3b746afe442187c656be31473797fcaa" name="a3b746afe442187c656be31473797fcaa"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a3b746afe442187c656be31473797fcaa">&#9670;&#160;</a></span>setRecordingShape()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">void Aestra::RecoveryDialog::setRecordingShape </td>
+          <td>(</td>
+          <td class="paramtype">const std::string &amp;</td>          <td class="paramname"><span class="paramname"><em>partialPath</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">std::vector&lt; float &gt;</td>          <td class="paramname"><span class="paramname"><em>peaks</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">double</td>          <td class="paramname"><span class="paramname"><em>seconds</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>The recording's waveform and length, once a worker has read them (UI thread). </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d4/d66/RecoveryDialog_8cpp_source.html#l00116">116</a> of file <a class="el" href="../../d4/d66/RecoveryDialog_8cpp_source.html">RecoveryDialog.cpp</a>.</p>
+
+<p class="reference">References <a class="el" href="../../d4/d66/RecoveryDialog_8cpp_source.html#l00116">setRecordingShape()</a>.</p>
+
+<p class="reference">Referenced by <a class="el" href="../../d4/d66/RecoveryDialog_8cpp_source.html#l00116">setRecordingShape()</a>.</p>
+<div id="dynsection-10" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-10-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-10-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d0/dcc/classAestra_1_1RecoveryDialog_a3b746afe442187c656be31473797fcaa_cgraph.svg" width="186" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
+<div id="dynsection-11" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-11-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-11-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d0/dcc/classAestra_1_1RecoveryDialog_a3b746afe442187c656be31473797fcaa_icgraph.svg" width="186" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
+
+</div>
+</div>
+<a id="aef79410e6f105d7413c62b3110ed727b" name="aef79410e6f105d7413c62b3110ed727b"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aef79410e6f105d7413c62b3110ed727b">&#9670;&#160;</a></span>setUnfinishedRecordings()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">void Aestra::RecoveryDialog::setUnfinishedRecordings </td>
+          <td>(</td>
+          <td class="paramtype">std::vector&lt; <a class="el" href="../../dc/ded/structAestra_1_1RecoveryDialog_1_1UnfinishedRecordingRow.html">UnfinishedRecordingRow</a> &gt;</td>          <td class="paramname"><span class="paramname"><em>rows</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">std::function&lt; void(const std::string &amp;partialPath)&gt;</td>          <td class="paramname"><span class="paramname"><em>onRecover</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">std::function&lt; bool(const std::string &amp;partialPath)&gt;</td>          <td class="paramname"><span class="paramname"><em>onDelete</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">onDelete</td><td>Reports whether the file is actually gone: the row is erased only then. </td></tr>
+  </table>
+  </dd>
+</dl>
+
+<p class="definition">Definition at line <a class="el" href="../../d4/d66/RecoveryDialog_8cpp_source.html#l00132">132</a> of file <a class="el" href="../../d4/d66/RecoveryDialog_8cpp_source.html">RecoveryDialog.cpp</a>.</p>
+
+<p class="reference">References <a class="el" href="../../d4/d66/RecoveryDialog_8cpp_source.html#l00132">setUnfinishedRecordings()</a>.</p>
+
+<p class="reference">Referenced by <a class="el" href="../../d4/d66/RecoveryDialog_8cpp_source.html#l00132">setUnfinishedRecordings()</a>.</p>
+<div id="dynsection-12" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-12-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-12-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d0/dcc/classAestra_1_1RecoveryDialog_aef79410e6f105d7413c62b3110ed727b_cgraph.svg" width="202" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
+<div id="dynsection-13" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-13-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-13-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d0/dcc/classAestra_1_1RecoveryDialog_aef79410e6f105d7413c62b3110ed727b_icgraph.svg" width="202" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
 
 </div>
 </div>
@@ -609,23 +955,52 @@ Additional Inherited Members</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="../../d4/d66/RecoveryDialog_8cpp_source.html#l00094">94</a> of file <a class="el" href="../../d4/d66/RecoveryDialog_8cpp_source.html">RecoveryDialog.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/d66/RecoveryDialog_8cpp_source.html#l00099">99</a> of file <a class="el" href="../../d4/d66/RecoveryDialog_8cpp_source.html">RecoveryDialog.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d4/d66/RecoveryDialog_8cpp_source.html#l00027">detectAutosave()</a>, and <a class="el" href="../../d4/d66/RecoveryDialog_8cpp_source.html#l00094">show()</a>.</p>
+<p class="reference">References <a class="el" href="../../d4/d66/RecoveryDialog_8cpp_source.html#l00032">detectAutosave()</a>, and <a class="el" href="../../d4/d66/RecoveryDialog_8cpp_source.html#l00099">show()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d4/d66/RecoveryDialog_8cpp_source.html#l00094">show()</a>.</p>
-<div id="dynsection-6" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-6-summary" class="dynsummary" style="display:block;">
+<p class="reference">Referenced by <a class="el" href="../../d4/d66/RecoveryDialog_8cpp_source.html#l00099">show()</a>.</p>
+<div id="dynsection-14" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-14-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-6-content" class="dyncontent" style="display:none;">
+<div id="dynsection-14-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d0/dcc/classAestra_1_1RecoveryDialog_a90bad10420717a750ce76b1f1aacfcd1_cgraph.svg" width="408" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
-<div id="dynsection-7" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-7-summary" class="dynsummary" style="display:block;">
+<div id="dynsection-15" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-15-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-7-content" class="dyncontent" style="display:none;">
+<div id="dynsection-15-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d0/dcc/classAestra_1_1RecoveryDialog_a90bad10420717a750ce76b1f1aacfcd1_icgraph.svg" width="186" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
+
+</div>
+</div>
+<a id="a8910c1a42e5ba9be3735ead2dace8bd2" name="a8910c1a42e5ba9be3735ead2dace8bd2"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a8910c1a42e5ba9be3735ead2dace8bd2">&#9670;&#160;</a></span>unfinishedRecordingCount()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">size_t Aestra::RecoveryDialog::unfinishedRecordingCount </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>How many unfinished recordings the card lists (tests: a failed delete keeps its row). </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d4/d1d/RecoveryDialog_8h_source.html#l00086">86</a> of file <a class="el" href="../../d4/d1d/RecoveryDialog_8h_source.html">RecoveryDialog.h</a>.</p>
 
 </div>
 </div>

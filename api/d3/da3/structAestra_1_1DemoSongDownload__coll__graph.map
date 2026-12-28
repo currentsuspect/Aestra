@@ -1,0 +1,18 @@
+<map id="Aestra::DemoSongDownload" name="Aestra::DemoSongDownload">
+<area shape="rect" id="Node000001" title="One download. Destroying it stops the worker and waits for it." alt="" coords="148,307,356,335"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="5,207,158,234"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="118,240,232,305,227,308,116,245"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="29,106,78,134"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="51,147,58,182,72,206,67,206,53,184,51,152"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="110,106,242,134"/>
+<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="138,144,123,160,104,184,90,208,85,205,99,181,119,156,141,140"/>
+<area shape="rect" id="Node000006" title=" " alt="" coords="182,207,323,234"/>
+<area shape="poly" id="edge7_Node000006_Node000004" title=" " alt="" coords="188,146,210,181,236,206,230,206,206,184,187,151"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="157,5,195,33"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="177,46,179,106,174,105,175,51"/>
+<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="254,248,254,308,250,305,250,252"/>
+<area shape="rect" id="Node000007" title=" " alt="" coords="274,106,313,134"/>
+<area shape="poly" id="edge6_Node000006_Node000007" title=" " alt="" coords="284,146,260,208,256,204,280,149"/>
+<area shape="rect" id="Node000008" title=" " alt="" coords="346,207,438,234"/>
+<area shape="poly" id="edge8_Node000001_Node000008" title=" " alt="" coords="368,244,316,286,277,309,275,304,313,281,363,245"/>
+</map>

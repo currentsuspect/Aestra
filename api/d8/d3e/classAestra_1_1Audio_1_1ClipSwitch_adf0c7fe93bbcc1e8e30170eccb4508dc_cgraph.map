@@ -1,0 +1,5 @@
+<map id="Aestra::Audio::ClipSwitch::cellRect" name="Aestra::Audio::ClipSwitch::cellRect">
+<area shape="rect" id="Node000001" title="The option&#39;s cell, in this switch&#39;s parent&#39;s coordinates (what a click on it would hit)." alt="" coords="5,5,190,50"/>
+<area shape="rect" id="Node000002" href="$db/d1a/classAestraUI_1_1NUIComponent.html#a8ff75e00805b13ff9a6babd21f6cc556" title="Window&#45;absolute (V8&#45;X2b Window space): components render and hit&#45;test at bounds_ as&#45;is." alt="" coords="238,5,422,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="190,25,224,27,219,28,190,30"/>
+</map>

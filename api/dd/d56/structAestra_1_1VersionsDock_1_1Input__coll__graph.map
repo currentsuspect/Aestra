@@ -1,0 +1,15 @@
+<map id="Aestra::VersionsDock::Input" name="Aestra::VersionsDock::Input">
+<area shape="rect" id="Node000001" title=" " alt="" coords="58,391,218,436"/>
+<area shape="rect" id="Node000002" href="$da/d4e/structAestraUI_1_1NUIRect.html" title=" " alt="" coords="69,282,207,310"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="140,323,141,392,136,390,136,327"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="102,106,153,134"/>
+<area shape="poly" id="edge7_Node000001_Node000003" title=" " alt="" coords="97,146,64,179,30,222,17,245,10,269,9,293,16,317,31,339,50,359,94,390,89,392,46,363,27,343,11,319,4,294,5,268,12,243,25,219,60,175,99,141"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="127,147,129,196,132,249,138,282,132,281,127,250,123,196,126,152"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="231,274,362,318"/>
+<area shape="poly" id="edge4_Node000004_Node000003" title=" " alt="" coords="162,140,180,156,196,181,204,203,211,225,227,248,257,273,251,273,223,251,207,227,199,205,191,183,176,159,163,146"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="257,327,169,393,166,389,252,328"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="247,106,368,134"/>
+<area shape="poly" id="edge5_Node000004_Node000005" title=" " alt="" coords="308,147,301,274,296,273,304,151"/>
+<area shape="rect" id="Node000006" title=" " alt="" coords="288,5,327,33"/>
+<area shape="poly" id="edge6_Node000005_Node000006" title=" " alt="" coords="309,46,310,106,305,105,306,51"/>
+</map>

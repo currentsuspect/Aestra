@@ -1,0 +1,5 @@
+<map id="Aestra::Albums::parse" name="Aestra::Albums::parse">
+<area shape="rect" id="Node000001" title="Reads album text. Never throws; a damaged text gives LoadState::Damaged and says why." alt="" coords="213,5,377,33"/>
+<area shape="rect" id="Node000002" href="$db/de6/namespaceAestra_1_1Albums.html#a6d6c79be94da96e07dd27867502e26dd" title="Writes through a temp file and a rename, keeping the previous good file as .bak." alt="" coords="5,5,165,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="194,19,165,22,165,17,200,19"/>
+</map>

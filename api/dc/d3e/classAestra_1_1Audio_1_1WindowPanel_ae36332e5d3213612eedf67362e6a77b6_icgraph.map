@@ -1,0 +1,7 @@
+<map id="Aestra::Audio::WindowPanel::getShownBounds" name="Aestra::Audio::WindowPanel::getShownBounds">
+<area shape="rect" id="Node000001" title="Where the panel is on screen: its title bar when rolled up (it keeps its full bounds to open again),..." alt="" coords="257,40,460,85"/>
+<area shape="rect" id="Node000002" href="$d8/dc3/classAestra_1_1Audio_1_1ArsenalPanel.html#a064277d47b41a3935f244a9e5e50ff35" title="Get the drop target bounds for the Arsenal panel." alt="" coords="7,5,207,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="238,47,208,44,207,39,244,46"/>
+<area shape="rect" id="Node000003" href="$dc/d3e/classAestra_1_1Audio_1_1WindowPanel.html#ab1d55676b70e65fb0b6bd0054715016a" title="Whether a drop at position goes to what is behind this. A panel showing only a part of itself says no..." alt="" coords="5,75,209,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="239,79,210,86,209,80,244,78"/>
+</map>

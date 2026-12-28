@@ -1,16 +1,18 @@
 <map id="Aestra::Audio::Plugins::AestraVerb::initialize" name="Aestra::Audio::Plugins::AestraVerb::initialize">
-<area shape="rect" id="Node000001" title="Initialize the plugin for processing." alt="" coords="5,144,170,189"/>
+<area shape="rect" id="Node000001" title="Initialize the plugin for processing." alt="" coords="5,179,170,223"/>
 <area shape="rect" id="Node000002" href="$d4/de9/classAestra_1_1Audio_1_1Plugins_1_1AestraVerb.html#a583afbb4a037642e2a637ebafc69c3fa" title="Number of rows in paramSpecs()." alt="" coords="241,5,460,50"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="109,142,156,100,185,78,216,60,233,54,229,58,219,65,188,83,159,104,113,145"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="102,177,148,118,180,87,216,60,229,55,225,59,219,65,184,91,152,122,106,180"/>
 <area shape="rect" id="Node000003" href="$d4/de9/classAestra_1_1Audio_1_1Plugins_1_1AestraVerb.html#a8d3699fb172c9b287183afe226736ec0" title="The plugin&#39;s parameter table. Must outlive the instance." alt="" coords="257,75,445,119"/>
-<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="169,142,217,129,250,122,245,125,218,134,171,147"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="124,176,168,152,217,129,244,121,240,125,219,134,170,157,127,180"/>
 <area shape="rect" id="Node000004" href="$d8/db2/classAestra_1_1Audio_1_1InternalPluginBase.html#a9aa58c835cb557a83214a51d403b0cfc" title="Relaxed read for a plugin&#39;s own DSP." alt="" coords="248,144,454,189"/>
-<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="170,164,234,165,230,168,171,169"/>
-<area shape="rect" id="Node000005" href="$d4/de9/classAestra_1_1Audio_1_1Plugins_1_1AestraVerb.html#afa2132609f97cd176b51731a9297a856" title="Resolves CPU feature flags on the preparing thread and stores them as plain members,..." alt="" coords="218,213,484,258"/>
-<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="170,186,218,198,250,208,245,209,217,204,170,191"/>
-<area shape="rect" id="Node000006" href="$d8/db2/classAestra_1_1Audio_1_1InternalPluginBase.html#ad944cdc9be0469fcae64d98617c63145" title="Seeds defaults on the first initialize() of a fresh instance only." alt="" coords="248,283,454,327"/>
-<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="112,187,159,229,188,250,219,268,236,277,230,277,216,273,185,254,156,233,110,192"/>
-<area shape="rect" id="Node000007" href="$d8/db2/classAestra_1_1Audio_1_1InternalPluginBase.html#a2e301b64b16ed67a488e198646eef78c" title="Writes the table&#39;s defaults into storage." alt="" coords="532,283,738,327"/>
-<area shape="poly" id="edge6_Node000006_Node000007" title=" " alt="" coords="455,302,519,305,514,305,455,308"/>
-<area shape="poly" id="edge7_Node000007_Node000007" title=" " alt="" coords="582,281,580,272,589,263,607,258,635,256,665,258,685,268,680,267,664,264,635,261,608,263,592,268,585,274,586,284"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="169,188,234,180,230,183,171,193"/>
+<area shape="rect" id="Node000005" href="$d8/db2/classAestra_1_1Audio_1_1InternalPluginBase.html#a14251af313036c7d6a6210855180c447" title="Where the effect chain leaves this plugin&#39;s sound for its editor&#39;s picture; null when it draws none." alt="" coords="248,213,454,258"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="170,209,234,219,230,221,171,214"/>
+<area shape="rect" id="Node000006" href="$d4/de9/classAestra_1_1Audio_1_1Plugins_1_1AestraVerb.html#afa2132609f97cd176b51731a9297a856" title="Resolves CPU feature flags on the preparing thread and stores them as plain members,..." alt="" coords="218,283,484,327"/>
+<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="125,221,170,245,219,268,240,277,235,278,217,273,168,250,126,226"/>
+<area shape="rect" id="Node000007" href="$d8/db2/classAestra_1_1Audio_1_1InternalPluginBase.html#ad944cdc9be0469fcae64d98617c63145" title="Seeds defaults on the first initialize() of a fresh instance only." alt="" coords="248,352,454,397"/>
+<area shape="poly" id="edge6_Node000001_Node000007" title=" " alt="" coords="105,221,152,280,184,311,219,337,236,348,231,348,216,342,180,315,148,284,103,226"/>
+<area shape="rect" id="Node000008" href="$d8/db2/classAestra_1_1Audio_1_1InternalPluginBase.html#a2e301b64b16ed67a488e198646eef78c" title="Writes the table&#39;s defaults into storage." alt="" coords="532,352,738,397"/>
+<area shape="poly" id="edge7_Node000007_Node000008" title=" " alt="" coords="455,372,519,374,514,374,455,377"/>
+<area shape="poly" id="edge8_Node000008_Node000008" title=" " alt="" coords="582,350,580,342,589,333,607,327,635,325,665,328,685,337,680,336,664,333,635,331,608,333,592,337,585,343,586,353"/>
 </map>

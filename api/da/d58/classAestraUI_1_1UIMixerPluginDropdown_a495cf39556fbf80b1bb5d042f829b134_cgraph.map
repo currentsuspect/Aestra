@@ -1,0 +1,5 @@
+<map id="AestraUI::UIMixerPluginDropdown::popupOverlayBounds" name="AestraUI::UIMixerPluginDropdown::popupOverlayBounds">
+<area shape="rect" id="Node000001" title="Screen bounds of the open popup for root input routing; empty = the component&#39;s popup takes no priori..." alt="" coords="5,5,247,50"/>
+<area shape="rect" id="Node000002" href="$db/d1a/classAestraUI_1_1NUIComponent.html#a8ff75e00805b13ff9a6babd21f6cc556" title="Window&#45;absolute (V8&#45;X2b Window space): components render and hit&#45;test at bounds_ as&#45;is." alt="" coords="295,5,479,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="247,25,282,28,276,28,247,30"/>
+</map>

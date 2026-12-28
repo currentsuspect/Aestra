@@ -1,0 +1,13 @@
+<map id="Aestra::Audio::TrackManager::waitForClipStretches" name="Aestra::Audio::TrackManager::waitForClipStretches">
+<area shape="rect" id="Node000001" title="the same for clips that follow the tempo" alt="" coords="5,75,213,119"/>
+<area shape="rect" id="Node000002" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#a93242cb25f3e5b28316741a5efac881f" title="Drain finished anti&#45;alias prefilter results into their sources, clear stale filtered variants,..." alt="" coords="261,75,468,119"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="213,94,248,96,243,98,214,100"/>
+<area shape="rect" id="Node000003" href="$d7/d56/structAestra_1_1Audio_1_1ClipEdits.html#a11adbc682b20b39cdbbdba80ac21e840" title="Combined varispeed factor (Speed x 2^(Pitch/12)), clamped to the render envelope." alt="" coords="533,5,706,50"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="449,71,518,55,523,54,450,77"/>
+<area shape="rect" id="Node000005" href="$df/dff/classAestra_1_1Audio_1_1ClipSource.html#a8410af642639615e40f590ab8d1516a3" title="Filtered copy valid for targetRate and the CURRENT buffer content, or null." alt="" coords="527,75,712,119"/>
+<area shape="poly" id="edge4_Node000002_Node000005" title=" " alt="" coords="468,94,514,97,509,97,469,100"/>
+<area shape="rect" id="Node000006" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#a46d9c986c264576c28e32e061b81d877" title="Request a non&#45;real&#45;time rebuild of the live playback graph." alt="" coords="516,144,723,189"/>
+<area shape="poly" id="edge5_Node000002_Node000006" title=" " alt="" coords="450,117,523,140,518,139,449,123"/>
+<area shape="rect" id="Node000004" href="$d7/d56/structAestra_1_1Audio_1_1ClipEdits.html#a24b925c8bf78419e301a202f6dbd4dc6" title="Speed with the song&#45;tempo stretch in it, without Pitch: what the clip editor&#39;s Speed was before clips..." alt="" coords="771,5,945,50"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="706,25,759,27,753,28,707,30"/>
+</map>

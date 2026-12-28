@@ -118,6 +118,8 @@ Public Member Functions</h2></td></tr>
 <tr class="memdesc:ac8e1d96a07695282b8eb255ad01a6b9a"><td class="mdescLeft">&#160;</td><td class="mdescRight">Create a MIDI pattern restoring a serialized identity (#446).  <br /></td></tr>
 <tr class="memitem:af099c463dfaefc7d884bb200b597b537" id="r_af099c463dfaefc7d884bb200b597b537"><td class="memItemLeft" align="right" valign="top"><a class="el" href="../../d0/dd3/structAestra_1_1Audio_1_1PatternID.html">PatternID</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#af099c463dfaefc7d884bb200b597b537">clonePattern</a> (<a class="el" href="../../d0/dd3/structAestra_1_1Audio_1_1PatternID.html">PatternID</a> sourceId)</td></tr>
 <tr class="memdesc:af099c463dfaefc7d884bb200b597b537"><td class="mdescLeft">&#160;</td><td class="mdescRight">Clone an existing pattern and return the new ID.  <br /></td></tr>
+<tr class="memitem:a668a0cb812b8aa31a3d747bc40f79330" id="r_a668a0cb812b8aa31a3d747bc40f79330"><td class="memItemLeft" align="right" valign="top"><a class="el" href="../../d0/dd3/structAestra_1_1Audio_1_1PatternID.html">PatternID</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a668a0cb812b8aa31a3d747bc40f79330">restorePattern</a> (const <a class="el" href="../../dc/d45/classAestra_1_1Audio_1_1PatternSource.html">PatternSource</a> &amp;snapshot)</td></tr>
+<tr class="memdesc:a668a0cb812b8aa31a3d747bc40f79330"><td class="mdescLeft">&#160;</td><td class="mdescRight">Put back a pattern that was removed, under its own ID when that ID is free.  <br /></td></tr>
 <tr class="memitem:a054ad8e9a176915d83d883854fa19d5c" id="r_a054ad8e9a176915d83d883854fa19d5c"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a054ad8e9a176915d83d883854fa19d5c">setPatternMixerChannel</a> (<a class="el" href="../../d0/dd3/structAestra_1_1Audio_1_1PatternID.html">PatternID</a> id, uint32_t channelId)</td></tr>
 <tr class="memdesc:a054ad8e9a176915d83d883854fa19d5c"><td class="mdescLeft">&#160;</td><td class="mdescRight">Route an audio pattern to a stable mixer channel ID (0 means Master).  <br /></td></tr>
 <tr class="memitem:a23822b02fba150635b0753a21e27491b" id="r_a23822b02fba150635b0753a21e27491b"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a23822b02fba150635b0753a21e27491b">resetMixerChannel</a> (uint32_t channelId)</td></tr>
@@ -141,9 +143,9 @@ Public Member Functions</h2></td></tr>
 <tr class="memdesc:a14e806e03276c9b4ea16c838fab092d8"><td class="mdescLeft">&#160;</td><td class="mdescRight">Get or create a pattern.  <br /></td></tr>
 <tr class="memitem:a2f38f4b25a7aa61512084f6470e90829" id="r_a2f38f4b25a7aa61512084f6470e90829"><td class="memItemLeft" align="right" valign="top">std::vector&lt; std::shared_ptr&lt; <a class="el" href="../../dc/d45/classAestra_1_1Audio_1_1PatternSource.html">PatternSource</a> &gt; &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a2f38f4b25a7aa61512084f6470e90829">getAllPatterns</a> () const</td></tr>
 <tr class="memdesc:a2f38f4b25a7aa61512084f6470e90829"><td class="mdescLeft">&#160;</td><td class="mdescRight">Get all patterns.  <br /></td></tr>
-<tr class="memitem:abee9e6cbed1f10357d030516169e842d" id="r_abee9e6cbed1f10357d030516169e842d"><td class="memTemplParams" colspan="2">template&lt;typename PatchFn&gt; </td></tr>
-<tr class="memitem:abee9e6cbed1f10357d030516169e842d template"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#abee9e6cbed1f10357d030516169e842d">applyPatch</a> (<a class="el" href="../../d0/dd3/structAestra_1_1Audio_1_1PatternID.html">PatternID</a> id, PatchFn &amp;&amp;fn)</td></tr>
-<tr class="memdesc:abee9e6cbed1f10357d030516169e842d"><td class="mdescLeft">&#160;</td><td class="mdescRight">Apply a mutation lambda to a pattern, creating it on demand.  <br /></td></tr>
+<tr class="memitem:a702f4fc8679df779d65a01cee424bbc2" id="r_a702f4fc8679df779d65a01cee424bbc2"><td class="memTemplParams" colspan="2">template&lt;typename PatchFn&gt; </td></tr>
+<tr class="memitem:a702f4fc8679df779d65a01cee424bbc2 template"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a702f4fc8679df779d65a01cee424bbc2">applyPatch</a> (<a class="el" href="../../d0/dd3/structAestra_1_1Audio_1_1PatternID.html">PatternID</a> id, PatchFn &amp;&amp;fn)</td></tr>
+<tr class="memdesc:a702f4fc8679df779d65a01cee424bbc2"><td class="mdescLeft">&#160;</td><td class="mdescRight">Apply a mutation lambda to an existing pattern.  <br /></td></tr>
 <tr class="memitem:ac6d9faa843ffc3f2530199a596662ce4" id="r_ac6d9faa843ffc3f2530199a596662ce4"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ac6d9faa843ffc3f2530199a596662ce4">clear</a> ()</td></tr>
 <tr class="memdesc:ac6d9faa843ffc3f2530199a596662ce4"><td class="mdescLeft">&#160;</td><td class="mdescRight">Clear all stored patterns and reset ID allocation.  <br /></td></tr>
 </table>
@@ -177,12 +179,12 @@ Public Member Functions</h2></td></tr>
 
 <p>Add a copy of a pattern from another project under a fresh id, which is returned. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../db/d17/PatternManager_8h_source.html#l00189">189</a> of file <a class="el" href="../../db/d17/PatternManager_8h_source.html">PatternManager.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../db/d17/PatternManager_8h_source.html#l00205">205</a> of file <a class="el" href="../../db/d17/PatternManager_8h_source.html">PatternManager.h</a>.</p>
 
 </div>
 </div>
-<a id="abee9e6cbed1f10357d030516169e842d" name="abee9e6cbed1f10357d030516169e842d"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#abee9e6cbed1f10357d030516169e842d">&#9670;&#160;</a></span>applyPatch()</h2>
+<a id="a702f4fc8679df779d65a01cee424bbc2" name="a702f4fc8679df779d65a01cee424bbc2"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a702f4fc8679df779d65a01cee424bbc2">&#9670;&#160;</a></span>applyPatch()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -193,7 +195,7 @@ template&lt;typename PatchFn&gt; </div>
   <td class="mlabels-left">
       <table class="memname">
         <tr>
-          <td class="memname">void Aestra::Audio::PatternManager::applyPatch </td>
+          <td class="memname">bool Aestra::Audio::PatternManager::applyPatch </td>
           <td>(</td>
           <td class="paramtype"><a class="el" href="../../d0/dd3/structAestra_1_1Audio_1_1PatternID.html">PatternID</a></td>          <td class="paramname"><span class="paramname"><em>id</em></span>, </td>
         </tr>
@@ -210,8 +212,8 @@ template&lt;typename PatchFn&gt; </div>
 </table>
 </div><div class="memdoc">
 
-<p>Apply a mutation lambda to a pattern, creating it on demand. </p>
-<dl class="tparams"><dt>Template Parameters</dt><dd>
+<p>Apply a mutation lambda to an existing pattern. </p>
+<p>A pattern that is gone (deleted outside the undo history, say from the Pattern Browser) is left gone: creating it here minted a payload-less "ghost" that made every later save throw (QA-001). </p><dl class="tparams"><dt>Template Parameters</dt><dd>
   <table class="tparams">
     <tr><td class="paramname">PatchFn</td><td>Callable that mutates a <a class="el" href="../../dc/d45/classAestra_1_1Audio_1_1PatternSource.html" title="Pattern source with variant payload.">PatternSource</a>. </td></tr>
   </table>
@@ -224,15 +226,16 @@ template&lt;typename PatchFn&gt; </div>
   </table>
   </dd>
 </dl>
+<dl class="section return"><dt>Returns</dt><dd>true if the pattern existed and was patched. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="../../db/d17/PatternManager_8h_source.html#l00278">278</a> of file <a class="el" href="../../db/d17/PatternManager_8h_source.html">PatternManager.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../db/d17/PatternManager_8h_source.html#l00299">299</a> of file <a class="el" href="../../db/d17/PatternManager_8h_source.html">PatternManager.h</a>.</p>
 
-<p class="reference">References <a class="el" href="../../db/d17/PatternManager_8h_source.html#l00249">getOrCreatePattern()</a>.</p>
+<p class="reference">References <a class="el" href="../../db/d17/PatternManager_8h_source.html#l00026">getPattern()</a>.</p>
 <div id="dynsection-0" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-0-summary" class="dynsummary" style="display:block;">
 </div>
 <div id="dynsection-0-content" class="dyncontent" style="display:none;">
-<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d3/d1a/classAestra_1_1Audio_1_1PatternManager_abee9e6cbed1f10357d030516169e842d_cgraph.svg" width="498" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d3/d1a/classAestra_1_1Audio_1_1PatternManager_a702f4fc8679df779d65a01cee424bbc2_cgraph.svg" width="498" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
 </div>
@@ -262,7 +265,7 @@ template&lt;typename PatchFn&gt; </div>
 
 <p>Clear all stored patterns and reset ID allocation. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../db/d17/PatternManager_8h_source.html#l00287">287</a> of file <a class="el" href="../../db/d17/PatternManager_8h_source.html">PatternManager.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../db/d17/PatternManager_8h_source.html#l00310">310</a> of file <a class="el" href="../../db/d17/PatternManager_8h_source.html">PatternManager.h</a>.</p>
 
 </div>
 </div>
@@ -473,7 +476,7 @@ template&lt;typename PatchFn&gt; </div>
 
 <p class="reference">References <a class="el" href="../../db/d17/PatternManager_8h_source.html#l00110">createMidiPatternWithId()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html#l00320">Aestra::ArsenalSceneStrip::onMouse()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../db/d03/ArsenalSceneStrip_8h_source.html#l00337">Aestra::ArsenalSceneStrip::onMouse()</a>.</p>
 <div id="dynsection-4" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-4-summary" class="dynsummary" style="display:block;">
 </div>
@@ -612,7 +615,7 @@ template&lt;typename PatchFn&gt; </div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>Ownership of the pattern, or nullptr when it was not found. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="../../db/d17/PatternManager_8h_source.html#l00210">210</a> of file <a class="el" href="../../db/d17/PatternManager_8h_source.html">PatternManager.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../db/d17/PatternManager_8h_source.html#l00226">226</a> of file <a class="el" href="../../db/d17/PatternManager_8h_source.html">PatternManager.h</a>.</p>
 
 </div>
 </div>
@@ -643,9 +646,9 @@ template&lt;class Fn&gt; </div>
 
 <p>Visit every pattern (read-only), in no particular order. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../db/d17/PatternManager_8h_source.html#l00181">181</a> of file <a class="el" href="../../db/d17/PatternManager_8h_source.html">PatternManager.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../db/d17/PatternManager_8h_source.html#l00197">197</a> of file <a class="el" href="../../db/d17/PatternManager_8h_source.html">PatternManager.h</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d6/d1c/PatternMenuCommands_8h_source.html#l00057">Aestra::Audio::DuplicatePatternCommand::copyName()</a>, and <a class="el" href="../../db/dc5/VersionBringOver_8h_source.html#l00085">Aestra::BringOver::plan()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../d6/d1c/PatternMenuCommands_8h_source.html#l00057">Aestra::Audio::DuplicatePatternCommand::copyName()</a>, and <a class="el" href="../../db/dc5/VersionBringOver_8h_source.html#l00094">Aestra::BringOver::plan()</a>.</p>
 <div id="dynsection-7" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
 <div id="dynsection-7-summary" class="dynsummary" style="display:block;">
 </div>
@@ -681,7 +684,7 @@ template&lt;class Fn&gt; </div>
 <p>Get all patterns. </p>
 <dl class="section return"><dt>Returns</dt><dd>Shared-pointer view of all stored patterns. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="../../db/d17/PatternManager_8h_source.html#l00262">262</a> of file <a class="el" href="../../db/d17/PatternManager_8h_source.html">PatternManager.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../db/d17/PatternManager_8h_source.html#l00278">278</a> of file <a class="el" href="../../db/d17/PatternManager_8h_source.html">PatternManager.h</a>.</p>
 
 </div>
 </div>
@@ -717,15 +720,7 @@ template&lt;class Fn&gt; </div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>Pointer to the requested pattern. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="../../db/d17/PatternManager_8h_source.html#l00249">249</a> of file <a class="el" href="../../db/d17/PatternManager_8h_source.html">PatternManager.h</a>.</p>
-
-<p class="reference">Referenced by <a class="el" href="../../db/d17/PatternManager_8h_source.html#l00278">applyPatch()</a>.</p>
-<div id="dynsection-8" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-8-summary" class="dynsummary" style="display:block;">
-</div>
-<div id="dynsection-8-content" class="dyncontent" style="display:none;">
-<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d3/d1a/classAestra_1_1Audio_1_1PatternManager_a14e806e03276c9b4ea16c838fab092d8_icgraph.svg" width="498" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
-</div>
+<p class="definition">Definition at line <a class="el" href="../../db/d17/PatternManager_8h_source.html#l00265">265</a> of file <a class="el" href="../../db/d17/PatternManager_8h_source.html">PatternManager.h</a>.</p>
 
 </div>
 </div>
@@ -756,12 +751,12 @@ template&lt;class Fn&gt; </div>
 
 <p class="definition">Definition at line <a class="el" href="../../db/d17/PatternManager_8h_source.html#l00026">26</a> of file <a class="el" href="../../db/d17/PatternManager_8h_source.html">PatternManager.h</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l00603">Aestra::Audio::PlaylistModel::buildRuntimeSnapshot()</a>, <a class="el" href="../../db/d17/PatternManager_8h_source.html#l00128">clonePattern()</a>, <a class="el" href="../../d3/de4/CommandRegistry_8cpp_source.html#l00165">Aestra::Audio::CommandRegistry::initialize()</a>, <a class="el" href="../../db/d17/PatternManager_8h_source.html#l00234">reinsertPattern()</a>, and <a class="el" href="../../db/d17/PatternManager_8h_source.html#l00139">setPatternMixerChannel()</a>.</p>
-<div id="dynsection-9" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-9-summary" class="dynsummary" style="display:block;">
+<p class="reference">Referenced by <a class="el" href="../../db/d17/PatternManager_8h_source.html#l00299">applyPatch()</a>, <a class="el" href="../../d4/ddd/PlaylistModel_8h_source.html#l00726">Aestra::Audio::PlaylistModel::buildRuntimeSnapshot()</a>, <a class="el" href="../../db/d17/PatternManager_8h_source.html#l00128">clonePattern()</a>, <a class="el" href="../../db/d17/PatternManager_8h_source.html#l00250">reinsertPattern()</a>, <a class="el" href="../../db/d17/PatternManager_8h_source.html#l00155">setPatternMixerChannel()</a>, and <a class="el" href="../../d6/d18/ClipToolEdits_8h_source.html#l00138">Aestra::Audio::ClipTools::slip()</a>.</p>
+<div id="dynsection-8" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-8-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-9-content" class="dyncontent" style="display:none;">
-<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d3/d1a/classAestra_1_1Audio_1_1PatternManager_a77910950ec791176dd209ba9c83e219a_icgraph.svg" width="516" height="334"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+<div id="dynsection-8-content" class="dyncontent" style="display:none;">
+<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d3/d1a/classAestra_1_1Audio_1_1PatternManager_a77910950ec791176dd209ba9c83e219a_icgraph.svg" width="100%" height="600"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
 </div>
 
 </div>
@@ -819,7 +814,7 @@ template&lt;class Fn&gt; </div>
 <p>Mint an unused pattern ID without creating a pattern. </p>
 <p>For restoring a detached pattern whose old identity was taken in the meantime: keep the pattern object (and everything it carries) and give it a fresh ID. </p><dl class="section return"><dt>Returns</dt><dd>An ID no pattern currently uses. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="../../db/d17/PatternManager_8h_source.html#l00227">227</a> of file <a class="el" href="../../db/d17/PatternManager_8h_source.html">PatternManager.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../db/d17/PatternManager_8h_source.html#l00243">243</a> of file <a class="el" href="../../db/d17/PatternManager_8h_source.html">PatternManager.h</a>.</p>
 
 </div>
 </div>
@@ -855,13 +850,13 @@ template&lt;class Fn&gt; </div>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>True when the pattern was restored. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="../../db/d17/PatternManager_8h_source.html#l00234">234</a> of file <a class="el" href="../../db/d17/PatternManager_8h_source.html">PatternManager.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../db/d17/PatternManager_8h_source.html#l00250">250</a> of file <a class="el" href="../../db/d17/PatternManager_8h_source.html">PatternManager.h</a>.</p>
 
 <p class="reference">References <a class="el" href="../../db/d17/PatternManager_8h_source.html#l00026">getPattern()</a>.</p>
-<div id="dynsection-10" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-10-summary" class="dynsummary" style="display:block;">
+<div id="dynsection-9" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-9-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-10-content" class="dyncontent" style="display:none;">
+<div id="dynsection-9-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d3/d1a/classAestra_1_1Audio_1_1PatternManager_a72a2dd4a0e71f33f0303d44664ccbf14_cgraph.svg" width="498" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
@@ -898,7 +893,7 @@ template&lt;class Fn&gt; </div>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="../../db/d17/PatternManager_8h_source.html#l00201">201</a> of file <a class="el" href="../../db/d17/PatternManager_8h_source.html">PatternManager.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../db/d17/PatternManager_8h_source.html#l00217">217</a> of file <a class="el" href="../../db/d17/PatternManager_8h_source.html">PatternManager.h</a>.</p>
 
 </div>
 </div>
@@ -927,7 +922,43 @@ template&lt;class Fn&gt; </div>
 
 <p>Reset audio patterns that target a mixer channel being removed. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../db/d17/PatternManager_8h_source.html#l00150">150</a> of file <a class="el" href="../../db/d17/PatternManager_8h_source.html">PatternManager.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../db/d17/PatternManager_8h_source.html#l00166">166</a> of file <a class="el" href="../../db/d17/PatternManager_8h_source.html">PatternManager.h</a>.</p>
+
+</div>
+</div>
+<a id="a668a0cb812b8aa31a3d747bc40f79330" name="a668a0cb812b8aa31a3d747bc40f79330"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a668a0cb812b8aa31a3d747bc40f79330">&#9670;&#160;</a></span>restorePattern()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="../../d0/dd3/structAestra_1_1Audio_1_1PatternID.html">PatternID</a> Aestra::Audio::PatternManager::restorePattern </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="../../dc/d45/classAestra_1_1Audio_1_1PatternSource.html">PatternSource</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>snapshot</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Put back a pattern that was removed, under its own ID when that ID is free. </p>
+<p>Undo/redo uses this to bring a pattern back exactly as it was, so later history entries that name it by ID still find it. </p><dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">snapshot</td><td>Copy of the pattern taken before it was removed. </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>Identifier the pattern now has. </dd></dl>
+
+<p class="definition">Definition at line <a class="el" href="../../db/d17/PatternManager_8h_source.html#l00146">146</a> of file <a class="el" href="../../db/d17/PatternManager_8h_source.html">PatternManager.h</a>.</p>
 
 </div>
 </div>
@@ -960,13 +991,13 @@ template&lt;class Fn&gt; </div>
 
 <p>Route an audio pattern to a stable mixer channel ID (0 means Master). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../db/d17/PatternManager_8h_source.html#l00139">139</a> of file <a class="el" href="../../db/d17/PatternManager_8h_source.html">PatternManager.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../db/d17/PatternManager_8h_source.html#l00155">155</a> of file <a class="el" href="../../db/d17/PatternManager_8h_source.html">PatternManager.h</a>.</p>
 
 <p class="reference">References <a class="el" href="../../db/d17/PatternManager_8h_source.html#l00026">getPattern()</a>.</p>
-<div id="dynsection-11" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-11-summary" class="dynsummary" style="display:block;">
+<div id="dynsection-10" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-10-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-11-content" class="dyncontent" style="display:none;">
+<div id="dynsection-10-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d3/d1a/classAestra_1_1Audio_1_1PatternManager_a054ad8e9a176915d83d883854fa19d5c_cgraph.svg" width="498" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
@@ -997,7 +1028,7 @@ template&lt;class Fn&gt; </div>
 
 <p>Resolve missing/invalid audio-pattern destinations after project channels load. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../db/d17/PatternManager_8h_source.html#l00164">164</a> of file <a class="el" href="../../db/d17/PatternManager_8h_source.html">PatternManager.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../db/d17/PatternManager_8h_source.html#l00180">180</a> of file <a class="el" href="../../db/d17/PatternManager_8h_source.html">PatternManager.h</a>.</p>
 
 </div>
 </div>

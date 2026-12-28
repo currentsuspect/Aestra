@@ -12,6 +12,6 @@ var classAestra_1_1IPlatformUtils =
     [ "saveFileDialog", "d5/d9d/classAestra_1_1IPlatformUtils.html#a67e4ada0398035dd77f4130f9287c2ae", null ],
     [ "saveFileDialog", "d5/d9d/classAestra_1_1IPlatformUtils.html#a43374309bfb04d8b018393e52a594d50", null ],
     [ "selectFolderDialog", "d5/d9d/classAestra_1_1IPlatformUtils.html#a9af28fa56d1b8522774b294c279ef922", null ],
-    [ "setClipboardText", "d5/d9d/classAestra_1_1IPlatformUtils.html#a3ad5dda89de10cae3f5620cda7d40645", null ],
+    [ "setClipboardText", "d5/d9d/classAestra_1_1IPlatformUtils.html#ab9461e22c4e4d98e4f779256438d75e7", null ],
     [ "sleep", "d5/d9d/classAestra_1_1IPlatformUtils.html#a2c1cc8f0386315ef23a01207c7e0b9be", null ]
 ];

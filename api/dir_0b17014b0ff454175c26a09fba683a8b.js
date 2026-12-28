@@ -13,7 +13,11 @@ var dir_0b17014b0ff454175c26a09fba683a8b =
     [ "AestraProfiler.h", "dc/db9/AestraProfiler_8h.html", "dc/db9/AestraProfiler_8h" ],
     [ "AestraThreading.h", "df/dad/AestraThreading_8h_source.html", null ],
     [ "AestraUnifiedProfiler.h", "df/d32/AestraUnifiedProfiler_8h.html", "df/d32/AestraUnifiedProfiler_8h" ],
+    [ "ChildProcess.h", "d9/dff/ChildProcess_8h_source.html", null ],
     [ "CPUDetection.h", "de/df3/CPUDetection_8h_source.html", null ],
+    [ "JobScratch.h", "d6/d95/JobScratch_8h_source.html", null ],
     [ "MuseSocketToken.h", "d4/d1f/MuseSocketToken_8h_source.html", null ],
+    [ "OldText.h", "d6/df8/OldText_8h_source.html", null ],
+    [ "OldWindowsText.h", "db/d50/OldWindowsText_8h_source.html", null ],
     [ "PointerRegistry.h", "d9/d83/PointerRegistry_8h.html", "d9/d83/PointerRegistry_8h" ]
 ];

@@ -113,8 +113,12 @@ $(function(){initNavTree('d7/d73/classAestra_1_1Audio_1_1LoadSampleCommand.html'
 <tr class="heading"><td colspan="2"><h2 id="header-pub-methods" class="groupheader"><a id="pub-methods" name="pub-methods"></a>
 Public Member Functions</h2></td></tr>
 <tr class="memitem:a4fbb6fc2a1e75c0f23db71530992682b" id="r_a4fbb6fc2a1e75c0f23db71530992682b"><td class="memItemLeft" align="right" valign="top">&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a4fbb6fc2a1e75c0f23db71530992682b">LoadSampleCommand</a> (<a class="el" href="../../d4/d49/classAestra_1_1Audio_1_1UnitManager.html">UnitManager</a> &amp;unitManager, UnitID unitId, const std::string &amp;path)</td></tr>
+<tr class="memitem:a2222d61d497acbc3b10a727c135b8c53" id="r_a2222d61d497acbc3b10a727c135b8c53"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a2222d61d497acbc3b10a727c135b8c53">capturePrevious</a> ()</td></tr>
+<tr class="memdesc:a2222d61d497acbc3b10a727c135b8c53"><td class="mdescLeft">&#160;</td><td class="mdescRight">Keep the instrument the row plays now, so undo can give it back.  <br /></td></tr>
 <tr class="memitem:a27d61f92601712c1aa84b0d048e11230" id="r_a27d61f92601712c1aa84b0d048e11230"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a27d61f92601712c1aa84b0d048e11230">markExecuted</a> (const std::string &amp;previousPath, const std::string &amp;previousName, bool previousEnabled)</td></tr>
 <tr class="memdesc:a27d61f92601712c1aa84b0d048e11230"><td class="mdescLeft">&#160;</td><td class="mdescRight">Record an asynchronously applied load as one undoable command without decoding the sample twice.  <br /></td></tr>
+<tr class="memitem:ab5672c0f18236c9e6838fcde2c9ff933" id="r_ab5672c0f18236c9e6838fcde2c9ff933"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ab5672c0f18236c9e6838fcde2c9ff933">setSoundSource</a> (const std::string &amp;previousFolder, const std::string &amp;previousSet, const std::string &amp;newFolder)</td></tr>
+<tr class="memdesc:ab5672c0f18236c9e6838fcde2c9ff933"><td class="mdescLeft">&#160;</td><td class="mdescRight">Loading a folder of sounds (a kit) also changes what the unit's arrows walk: <code class="param">newFolder</code> becomes its kit folder and its sound set is cleared.  <br /></td></tr>
 <tr class="memitem:ab4ea52c64e06c15c9f08cd10949d6800" id="r_ab4ea52c64e06c15c9f08cd10949d6800"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ab4ea52c64e06c15c9f08cd10949d6800">execute</a> () override</td></tr>
 <tr class="memdesc:ab4ea52c64e06c15c9f08cd10949d6800"><td class="mdescLeft">&#160;</td><td class="mdescRight">Execute the command (first time).  <br /></td></tr>
 <tr class="memitem:a073e6baf4fb4baebe10cbf57506b4d2a" id="r_a073e6baf4fb4baebe10cbf57506b4d2a"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a073e6baf4fb4baebe10cbf57506b4d2a">undo</a> () override</td></tr>
@@ -147,7 +151,7 @@ Public Member Functions</h2></td></tr>
 <div class="textblock"><p>Command to load an audio sample into a unit (undoable). </p>
 <p>Undo restores the unit's previous sample path (possibly none) through the same <a class="el" href="../../d4/d49/classAestra_1_1Audio_1_1UnitManager.html#a267accfa4e098834b8952e18b7e4d416" title="Attach an audio clip path to a unit.">UnitManager::setUnitAudioClip</a> path, so the sampler plugin state and preview waveform stay consistent in both directions. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/dd4/LoadSampleCommand_8h_source.html#l00019">19</a> of file <a class="el" href="../../d0/dd4/LoadSampleCommand_8h_source.html">LoadSampleCommand.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/dd4/LoadSampleCommand_8h_source.html#l00022">22</a> of file <a class="el" href="../../d0/dd4/LoadSampleCommand_8h_source.html">LoadSampleCommand.h</a>.</p>
 </div><a name="doc-constructors" id="doc-constructors"></a><h2 id="header-doc-constructors" class="groupheader">Constructor &amp; Destructor Documentation</h2>
 <a id="a4fbb6fc2a1e75c0f23db71530992682b" name="a4fbb6fc2a1e75c0f23db71530992682b"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a4fbb6fc2a1e75c0f23db71530992682b">&#9670;&#160;</a></span>LoadSampleCommand()</h2>
@@ -181,11 +185,51 @@ Public Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d0/dd4/LoadSampleCommand_8h_source.html#l00021">21</a> of file <a class="el" href="../../d0/dd4/LoadSampleCommand_8h_source.html">LoadSampleCommand.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/dd4/LoadSampleCommand_8h_source.html#l00024">24</a> of file <a class="el" href="../../d0/dd4/LoadSampleCommand_8h_source.html">LoadSampleCommand.h</a>.</p>
 
 </div>
 </div>
 <a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">Member Function Documentation</h2>
+<a id="a2222d61d497acbc3b10a727c135b8c53" name="a2222d61d497acbc3b10a727c135b8c53"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a2222d61d497acbc3b10a727c135b8c53">&#9670;&#160;</a></span>capturePrevious()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void Aestra::Audio::LoadSampleCommand::capturePrevious </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Keep the instrument the row plays now, so undo can give it back. </p>
+<p>Loading a sample puts a sampler on the row: undo used to leave that sampler, empty, and the synth that was there (with its patch) was gone. Call before the sample is applied; <a class="el" href="#ab4ea52c64e06c15c9f08cd10949d6800" title="Execute the command (first time).">execute()</a> does it itself. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d0/dd4/LoadSampleCommand_8h_source.html#l00032">32</a> of file <a class="el" href="../../d0/dd4/LoadSampleCommand_8h_source.html">LoadSampleCommand.h</a>.</p>
+
+<p class="reference">References <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00154">Aestra::Audio::UnitInfo::audioDurationSeconds</a>, <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00156">Aestra::Audio::UnitInfo::audioPreviewWaveform</a>, <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00158">Aestra::Audio::UnitInfo::group</a>, <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00116">Aestra::Audio::UnitInfo::plugin</a>, <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00118">Aestra::Audio::UnitInfo::pluginId</a>, <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00152">Aestra::Audio::UnitInfo::soundFolder</a>, <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00147">Aestra::Audio::UnitInfo::soundSet</a>, and <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00165">Aestra::Audio::UnitInfo::type</a>.</p>
+
+<p class="reference">Referenced by <a class="el" href="../../d0/dd4/LoadSampleCommand_8h_source.html#l00073">execute()</a>.</p>
+<div id="dynsection-2" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-2-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-2-content" class="dyncontent" style="display:none;">
+<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d7/d73/classAestra_1_1Audio_1_1LoadSampleCommand_a2222d61d497acbc3b10a727c135b8c53_icgraph.svg" width="100%" height="300"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
+</div>
+
+</div>
+</div>
 <a id="a95b616759e2df4a19c2c42efd52f0057" name="a95b616759e2df4a19c2c42efd52f0057"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a95b616759e2df4a19c2c42efd52f0057">&#9670;&#160;</a></span>changesProjectState()</h2>
 
@@ -213,7 +257,7 @@ Public Member Functions</h2></td></tr>
 
 <p>Reimplemented from <a class="el" href="../../d1/d5e/classAestra_1_1Audio_1_1ICommand.html#a22e8a4fe943a30ec50ff3d83d3bff9ee">Aestra::Audio::ICommand</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/dd4/LoadSampleCommand_8h_source.html#l00064">64</a> of file <a class="el" href="../../d0/dd4/LoadSampleCommand_8h_source.html">LoadSampleCommand.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/dd4/LoadSampleCommand_8h_source.html#l00111">111</a> of file <a class="el" href="../../d0/dd4/LoadSampleCommand_8h_source.html">LoadSampleCommand.h</a>.</p>
 
 </div>
 </div>
@@ -244,15 +288,21 @@ Public Member Functions</h2></td></tr>
 
 <p>Implements <a class="el" href="../../d1/d5e/classAestra_1_1Audio_1_1ICommand.html#a659dccd246e1e0dd194b9c65186bd79a">Aestra::Audio::ICommand</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/dd4/LoadSampleCommand_8h_source.html#l00036">36</a> of file <a class="el" href="../../d0/dd4/LoadSampleCommand_8h_source.html">LoadSampleCommand.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/dd4/LoadSampleCommand_8h_source.html#l00073">73</a> of file <a class="el" href="../../d0/dd4/LoadSampleCommand_8h_source.html">LoadSampleCommand.h</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00137">Aestra::Audio::UnitInfo::audioClipPath</a>, <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00080">Aestra::Audio::UnitInfo::enabled</a>, <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00135">Aestra::Audio::UnitInfo::isEnabled</a>, and <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00123">Aestra::Audio::UnitInfo::name</a>.</p>
+<p class="reference">References <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00142">Aestra::Audio::UnitInfo::audioClipPath</a>, <a class="el" href="../../d0/dd4/LoadSampleCommand_8h_source.html#l00032">capturePrevious()</a>, <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00080">Aestra::Audio::UnitInfo::enabled</a>, <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00140">Aestra::Audio::UnitInfo::isEnabled</a>, and <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00128">Aestra::Audio::UnitInfo::name</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d0/dd4/LoadSampleCommand_8h_source.html#l00057">redo()</a>.</p>
-<div id="dynsection-2" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-2-summary" class="dynsummary" style="display:block;">
+<p class="reference">Referenced by <a class="el" href="../../d0/dd4/LoadSampleCommand_8h_source.html#l00104">redo()</a>.</p>
+<div id="dynsection-3" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-3-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-2-content" class="dyncontent" style="display:none;">
+<div id="dynsection-3-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d7/d73/classAestra_1_1Audio_1_1LoadSampleCommand_ab4ea52c64e06c15c9f08cd10949d6800_cgraph.svg" width="456" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
+<div id="dynsection-4" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-4-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-4-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d7/d73/classAestra_1_1Audio_1_1LoadSampleCommand_ab4ea52c64e06c15c9f08cd10949d6800_icgraph.svg" width="452" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
@@ -285,7 +335,7 @@ Public Member Functions</h2></td></tr>
 
 <p>Implements <a class="el" href="../../d1/d5e/classAestra_1_1Audio_1_1ICommand.html#ae3e1f451745928e912757c133d949589">Aestra::Audio::ICommand</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/dd4/LoadSampleCommand_8h_source.html#l00062">62</a> of file <a class="el" href="../../d0/dd4/LoadSampleCommand_8h_source.html">LoadSampleCommand.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/dd4/LoadSampleCommand_8h_source.html#l00109">109</a> of file <a class="el" href="../../d0/dd4/LoadSampleCommand_8h_source.html">LoadSampleCommand.h</a>.</p>
 
 </div>
 </div>
@@ -316,7 +366,7 @@ Public Member Functions</h2></td></tr>
 
 <p>Reimplemented from <a class="el" href="../../d1/d5e/classAestra_1_1Audio_1_1ICommand.html#a75361941c8c0630fb345a45d2e36eb1d">Aestra::Audio::ICommand</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/dd4/LoadSampleCommand_8h_source.html#l00063">63</a> of file <a class="el" href="../../d0/dd4/LoadSampleCommand_8h_source.html">LoadSampleCommand.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/dd4/LoadSampleCommand_8h_source.html#l00110">110</a> of file <a class="el" href="../../d0/dd4/LoadSampleCommand_8h_source.html">LoadSampleCommand.h</a>.</p>
 
 </div>
 </div>
@@ -347,7 +397,7 @@ Public Member Functions</h2></td></tr>
 
 <p>Reimplemented from <a class="el" href="../../d1/d5e/classAestra_1_1Audio_1_1ICommand.html#a90a0b6e5c00758d5836db45f86a3ae97">Aestra::Audio::ICommand</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/dd4/LoadSampleCommand_8h_source.html#l00065">65</a> of file <a class="el" href="../../d0/dd4/LoadSampleCommand_8h_source.html">LoadSampleCommand.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/dd4/LoadSampleCommand_8h_source.html#l00112">112</a> of file <a class="el" href="../../d0/dd4/LoadSampleCommand_8h_source.html">LoadSampleCommand.h</a>.</p>
 
 </div>
 </div>
@@ -385,7 +435,7 @@ Public Member Functions</h2></td></tr>
 
 <p>Record an asynchronously applied load as one undoable command without decoding the sample twice. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/dd4/LoadSampleCommand_8h_source.html#l00025">25</a> of file <a class="el" href="../../d0/dd4/LoadSampleCommand_8h_source.html">LoadSampleCommand.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/dd4/LoadSampleCommand_8h_source.html#l00050">50</a> of file <a class="el" href="../../d0/dd4/LoadSampleCommand_8h_source.html">LoadSampleCommand.h</a>.</p>
 
 </div>
 </div>
@@ -416,14 +466,61 @@ Public Member Functions</h2></td></tr>
 
 <p>Implements <a class="el" href="../../d1/d5e/classAestra_1_1Audio_1_1ICommand.html#a4fd53fa4b883ba1b1b6535d49fb9e381">Aestra::Audio::ICommand</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/dd4/LoadSampleCommand_8h_source.html#l00057">57</a> of file <a class="el" href="../../d0/dd4/LoadSampleCommand_8h_source.html">LoadSampleCommand.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/dd4/LoadSampleCommand_8h_source.html#l00104">104</a> of file <a class="el" href="../../d0/dd4/LoadSampleCommand_8h_source.html">LoadSampleCommand.h</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d0/dd4/LoadSampleCommand_8h_source.html#l00036">execute()</a>.</p>
-<div id="dynsection-3" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-3-summary" class="dynsummary" style="display:block;">
+<p class="reference">References <a class="el" href="../../d0/dd4/LoadSampleCommand_8h_source.html#l00073">execute()</a>.</p>
+<div id="dynsection-5" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-5-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-3-content" class="dyncontent" style="display:none;">
-<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d7/d73/classAestra_1_1Audio_1_1LoadSampleCommand_a02b63bb67514246fffa6e5dab3f846cb_cgraph.svg" width="452" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+<div id="dynsection-5-content" class="dyncontent" style="display:none;">
+<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d7/d73/classAestra_1_1Audio_1_1LoadSampleCommand_a02b63bb67514246fffa6e5dab3f846cb_cgraph.svg" width="100%" height="300"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
+</div>
+
+</div>
+</div>
+<a id="ab5672c0f18236c9e6838fcde2c9ff933" name="ab5672c0f18236c9e6838fcde2c9ff933"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ab5672c0f18236c9e6838fcde2c9ff933">&#9670;&#160;</a></span>setSoundSource()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void Aestra::Audio::LoadSampleCommand::setSoundSource </td>
+          <td>(</td>
+          <td class="paramtype">const std::string &amp;</td>          <td class="paramname"><span class="paramname"><em>previousFolder</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const std::string &amp;</td>          <td class="paramname"><span class="paramname"><em>previousSet</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const std::string &amp;</td>          <td class="paramname"><span class="paramname"><em>newFolder</em></span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Loading a folder of sounds (a kit) also changes what the unit's arrows walk: <code class="param">newFolder</code> becomes its kit folder and its sound set is cleared. </p>
+<p>Undo puts the previous folder and set back with the previous sample, so one undo takes the whole load back. Call before markExecuted (the unit already holds the new values). </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d0/dd4/LoadSampleCommand_8h_source.html#l00066">66</a> of file <a class="el" href="../../d0/dd4/LoadSampleCommand_8h_source.html">LoadSampleCommand.h</a>.</p>
+
+<p class="reference">Referenced by <a class="el" href="../../d3/d50/AestraContentKit_8cpp_source.html#l00080">AestraContent::applyKitSoundSource()</a>.</p>
+<div id="dynsection-6" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-6-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-6-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d7/d73/classAestra_1_1Audio_1_1LoadSampleCommand_ab5672c0f18236c9e6838fcde2c9ff933_icgraph.svg" width="476" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
 </div>
@@ -455,7 +552,7 @@ Public Member Functions</h2></td></tr>
 
 <p>Implements <a class="el" href="../../d1/d5e/classAestra_1_1Audio_1_1ICommand.html#a7328063595af865922e82ba6feaaf5c3">Aestra::Audio::ICommand</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../d0/dd4/LoadSampleCommand_8h_source.html#l00049">49</a> of file <a class="el" href="../../d0/dd4/LoadSampleCommand_8h_source.html">LoadSampleCommand.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d0/dd4/LoadSampleCommand_8h_source.html#l00091">91</a> of file <a class="el" href="../../d0/dd4/LoadSampleCommand_8h_source.html">LoadSampleCommand.h</a>.</p>
 
 </div>
 </div>

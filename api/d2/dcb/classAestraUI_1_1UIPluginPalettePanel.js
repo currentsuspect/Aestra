@@ -6,6 +6,8 @@ var classAestraUI_1_1UIPluginPalettePanel =
     [ "offersScan", "d2/dcb/classAestraUI_1_1UIPluginPalettePanel.html#ad070a14cf34ec20a407a3924eb937103", null ],
     [ "onThemeChanged", "d2/dcb/classAestraUI_1_1UIPluginPalettePanel.html#a78569e51ed5fa5ca6cc4fe010fbbca7d", null ],
     [ "open", "d2/dcb/classAestraUI_1_1UIPluginPalettePanel.html#a92527f24d7cc87b8c70c0a781cc234c5", null ],
+    [ "popupOverlayBounds", "d2/dcb/classAestraUI_1_1UIPluginPalettePanel.html#a9b2c3ed72e2c880086a8988c9aeeb747", null ],
+    [ "renderPopupOverlay", "d2/dcb/classAestraUI_1_1UIPluginPalettePanel.html#ac2888aeb25226c61858108bb8490db77", null ],
     [ "setCatalog", "d2/dcb/classAestraUI_1_1UIPluginPalettePanel.html#a9f26d46ecdb46a9e43c087b6fcca337d", null ],
     [ "onScanRequested", "d2/dcb/classAestraUI_1_1UIPluginPalettePanel.html#a91332463e5980b2d4fca07856d298b0f", null ],
     [ "readPicks", "d2/dcb/classAestraUI_1_1UIPluginPalettePanel.html#a0fdf2fae5a07c8fac1fc0e567f6ac43c", null ],

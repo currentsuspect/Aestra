@@ -1,5 +1,6 @@
 var classAestraUI_1_1PianoRollView =
 [
+    [ "deselectAllNotes", "d1/dab/classAestraUI_1_1PianoRollView.html#a9c849e0d3affd5cce1a2548b96b0882e", null ],
     [ "detachToolbarForHost", "d1/dab/classAestraUI_1_1PianoRollView.html#a3927ed6f0f6bfbf941390e491d17cc4e", null ],
     [ "frameNotesVertically", "d1/dab/classAestraUI_1_1PianoRollView.html#a276d3a320f47f4baa17ce0a77d32f795", null ],
     [ "getGridBounds", "d1/dab/classAestraUI_1_1PianoRollView.html#a8bd6a387da0ad6100eb932a3a4ff4bdd", null ],
@@ -8,6 +9,7 @@ var classAestraUI_1_1PianoRollView =
     [ "getScrollDomainEndBeats", "d1/dab/classAestraUI_1_1PianoRollView.html#a7adef942d76daf71328b60fb9761f041", null ],
     [ "isContinuingEdit", "d1/dab/classAestraUI_1_1PianoRollView.html#ad0bcac20bb91b9d3a4129c68f39786e0", null ],
     [ "isKeyPlaying", "d1/dab/classAestraUI_1_1PianoRollView.html#ad10aaef3735f594a50d7407e64ea98e3", null ],
+    [ "isLoopZoneHighlighted", "d1/dab/classAestraUI_1_1PianoRollView.html#ac60523ba109e4cd50c4667f68902b514", null ],
     [ "setFollowPlayhead", "d1/dab/classAestraUI_1_1PianoRollView.html#a164c0431f4bc989253466326cf0f10d8", null ],
     [ "setHarmony", "d1/dab/classAestraUI_1_1PianoRollView.html#a67ece6460f7c0ae9960dfc55bc6d61d1", null ],
     [ "setIsPlayingCallback", "d1/dab/classAestraUI_1_1PianoRollView.html#af8f05f200d6eb16639aa3a8e531cc906", null ],
@@ -20,5 +22,6 @@ var classAestraUI_1_1PianoRollView =
     [ "setPlatformBridge", "d1/dab/classAestraUI_1_1PianoRollView.html#a066f26b9849501935461839b5a9c3156", null ],
     [ "setPlaybackKeysActive", "d1/dab/classAestraUI_1_1PianoRollView.html#aa9f34416135123173ad5eb0e65f91a9a", null ],
     [ "setSmartSnap", "d1/dab/classAestraUI_1_1PianoRollView.html#aefb9b72500bb8564f10c1ccf4ac7c077", null ],
-    [ "setSnap", "d1/dab/classAestraUI_1_1PianoRollView.html#ad51b7700f2c91f1724147d4a1f021251", null ]
+    [ "setSnap", "d1/dab/classAestraUI_1_1PianoRollView.html#ad51b7700f2c91f1724147d4a1f021251", null ],
+    [ "syncChordReadout", "d1/dab/classAestraUI_1_1PianoRollView.html#ad58a579999f63fb10df1353a72655f3a", null ]
 ];

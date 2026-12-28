@@ -25,13 +25,18 @@ var classAestra_1_1Audio_1_1VST3PluginInstance =
     [ "loadState", "d9/dad/classAestra_1_1Audio_1_1VST3PluginInstance.html#a76e5f8abe388e04fd96c79ce7f450f84", null ],
     [ "openEditor", "d9/dad/classAestra_1_1Audio_1_1VST3PluginInstance.html#a496ace31a1a5692ea1c1595eb5d2d855", null ],
     [ "openEditorEmbedded", "d9/dad/classAestra_1_1Audio_1_1VST3PluginInstance.html#a686226222e3ecfe0915300bfa1724413", null ],
+    [ "pansNotesTogether", "d9/dad/classAestra_1_1Audio_1_1VST3PluginInstance.html#a04ae0470e61e194288bf0c538a8e08b3", null ],
     [ "process", "d9/dad/classAestra_1_1Audio_1_1VST3PluginInstance.html#a210bfef852e74bf2b1a01d5ef80bf9bc", null ],
     [ "pumpControllerSync", "d9/dad/classAestra_1_1Audio_1_1VST3PluginInstance.html#aec7866b4adb45a5e90f337aab3474ca6", null ],
     [ "resetWatchdog", "d9/dad/classAestra_1_1Audio_1_1VST3PluginInstance.html#ad3e2db30633fcf1380f6e376e6838d69", null ],
     [ "resizeEditor", "d9/dad/classAestra_1_1Audio_1_1VST3PluginInstance.html#af60d2b5e4c56405de2f6e30e9f8fbac5", null ],
     [ "saveState", "d9/dad/classAestra_1_1Audio_1_1VST3PluginInstance.html#a6b01f321c99eeb93bb70dbd44a270cb8", null ],
+    [ "saveStateWithResult", "d9/dad/classAestra_1_1Audio_1_1VST3PluginInstance.html#a8149e7f38eea42d74dcce4ad98d63918", null ],
     [ "setEditListener", "d9/dad/classAestra_1_1Audio_1_1VST3PluginInstance.html#a41b7df466e79972c43d59b9c987870ed", null ],
+    [ "setOverloadGuard", "d9/dad/classAestra_1_1Audio_1_1VST3PluginInstance.html#a406707f1d28bc991ad223bcdbce637dd", null ],
     [ "setParameter", "d9/dad/classAestra_1_1Audio_1_1VST3PluginInstance.html#ac9cfff7a86df3728386d60d21ee5df8b", null ],
+    [ "setParameterBesideProcess", "d9/dad/classAestra_1_1Audio_1_1VST3PluginInstance.html#a09c901cd66bb98bd7e53ac2af0ee0849", null ],
     [ "shutdown", "d9/dad/classAestra_1_1Audio_1_1VST3PluginInstance.html#a2ff25eb88329db8b42e7d00d5db43c8c", null ],
+    [ "takeParameterListChanged", "d9/dad/classAestra_1_1Audio_1_1VST3PluginInstance.html#acd60f05e705430b91c5c48674883d11a", null ],
     [ "unload", "d9/dad/classAestra_1_1Audio_1_1VST3PluginInstance.html#ac17f09e6ad1263c54031f1fa8f9a993a", null ]
 ];

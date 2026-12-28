@@ -154,6 +154,7 @@ Enumerations</h2></td></tr>
 <tr class="memitem:af44071c9a9cbb068969586a8dbf2c8ac" id="r_af44071c9a9cbb068969586a8dbf2c8ac"><td class="memItemLeft" align="right" valign="top">enum class &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#af44071c9a9cbb068969586a8dbf2c8ac">WorkspaceFocusModel::KeyOwner</a> { <b>None</b>
 , <b>Arsenal</b>
 , <b>PianoRoll</b>
+, <b>Browser</b>
  }</td></tr>
 <tr class="memdesc:af44071c9a9cbb068969586a8dbf2c8ac"><td class="mdescLeft">&#160;</td><td class="mdescRight">The panel that owns the keys, for the key-owner tick. At most one: the tick is drawn on that panel's title only.  <a href="#af44071c9a9cbb068969586a8dbf2c8ac">More...</a><br /></td></tr>
 <tr class="memitem:a9ab193754a3ba5f1884d1d825915b933" id="r_a9ab193754a3ba5f1884d1d825915b933"><td class="memItemLeft" align="right" valign="top">enum class &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a9ab193754a3ba5f1884d1d825915b933">WorkspaceFocusModel::TabPanelRequest</a> { <b>None</b>
@@ -173,8 +174,9 @@ Functions</h2></td></tr>
 <tr class="memdesc:a2930508434a548a3190a79c6d20900a5"><td class="mdescLeft">&#160;</td><td class="mdescRight">True when the focus owns a segmented-control segment.  <br /></td></tr>
 <tr class="memitem:a6864eb253acaa157d005c53bd400e841" id="r_a6864eb253acaa157d005c53bd400e841"><td class="memItemLeft" align="right" valign="top"><a class="el" href="#adcb0a7e988b7d2d5fc5ee5c1bddad1a3">ViewFocus</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a6864eb253acaa157d005c53bd400e841">WorkspaceFocusModel::focusForSegmentIndex</a> (size_t index)</td></tr>
 <tr class="memdesc:a6864eb253acaa157d005c53bd400e841"><td class="mdescLeft">&#160;</td><td class="mdescRight">Segment index -&gt; focus.  <br /></td></tr>
+<tr class="memitem:a70f2b62145058d8b87ec1014747c4d1b" id="r_a70f2b62145058d8b87ec1014747c4d1b"><td class="memItemLeft" align="right" valign="top">constexpr bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a70f2b62145058d8b87ec1014747c4d1b">WorkspaceFocusModel::stopReturnsToTop</a> (<a class="el" href="#adcb0a7e988b7d2d5fc5ee5c1bddad1a3">ViewFocus</a> focus, bool hardStop)</td></tr>
+<tr class="memdesc:a70f2b62145058d8b87ec1014747c4d1b"><td class="mdescLeft">&#160;</td><td class="mdescRight">Focus -&gt; segment index.  <br /></td></tr>
 <tr class="memitem:ac474c5ffed23a6aee8ea0a91d823c48c" id="r_ac474c5ffed23a6aee8ea0a91d823c48c"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ac474c5ffed23a6aee8ea0a91d823c48c">WorkspaceFocusModel::segmentIndexForFocus</a> (<a class="el" href="#adcb0a7e988b7d2d5fc5ee5c1bddad1a3">ViewFocus</a> focus, size_t &amp;outIndex)</td></tr>
-<tr class="memdesc:ac474c5ffed23a6aee8ea0a91d823c48c"><td class="mdescLeft">&#160;</td><td class="mdescRight">Focus -&gt; segment index.  <br /></td></tr>
 <tr class="memitem:a5f82a748698a324ef22f8d984187cfa3" id="r_a5f82a748698a324ef22f8d984187cfa3"><td class="memItemLeft" align="right" valign="top"><a class="el" href="#a0a028bd36b241d2107826a0c7b980b3e">WorkspaceTransitionKind</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a5f82a748698a324ef22f8d984187cfa3">WorkspaceFocusModel::classifyTransition</a> (<a class="el" href="#adcb0a7e988b7d2d5fc5ee5c1bddad1a3">ViewFocus</a> current, <a class="el" href="#adcb0a7e988b7d2d5fc5ee5c1bddad1a3">ViewFocus</a> previous)</td></tr>
 <tr class="memdesc:a5f82a748698a324ef22f8d984187cfa3"><td class="mdescLeft">&#160;</td><td class="mdescRight">Classify a current&lt;-&gt;previous focus pair.  <br /></td></tr>
 <tr class="memitem:a7c38b0493fbc2b0c9d9a94d2b6e21778" id="r_a7c38b0493fbc2b0c9d9a94d2b6e21778"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a7c38b0493fbc2b0c9d9a94d2b6e21778">WorkspaceFocusModel::isAuditionTransition</a> (<a class="el" href="#adcb0a7e988b7d2d5fc5ee5c1bddad1a3">ViewFocus</a> current, <a class="el" href="#adcb0a7e988b7d2d5fc5ee5c1bddad1a3">ViewFocus</a> previous)</td></tr>
@@ -192,13 +194,21 @@ Functions</h2></td></tr>
 <tr class="memitem:ab7b0038910d8b56203c5823b1cf145d5" id="r_ab7b0038910d8b56203c5823b1cf145d5"><td class="memItemLeft" align="right" valign="top">constexpr const char *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ab7b0038910d8b56203c5823b1cf145d5">WorkspaceFocusModel::previewAddLabel</a> (<a class="el" href="#aa1203234ac1a125864553462ff448f56">PreviewAddTarget</a> target)</td></tr>
 <tr class="memitem:a549fe45e2cd32891ef40cce6f8e125d7" id="r_a549fe45e2cd32891ef40cce6f8e125d7"><td class="memItemLeft" align="right" valign="top">constexpr bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a549fe45e2cd32891ef40cce6f8e125d7">WorkspaceFocusModel::arsenalOwnsSelectionKeys</a> (<a class="el" href="#adcb0a7e988b7d2d5fc5ee5c1bddad1a3">ViewFocus</a> focus, bool pianoRollVisible, <a class="el" href="#ac64f321edb626b6714eeaeab61e193b2">KeySurface</a> lastPressed)</td></tr>
 <tr class="memdesc:a549fe45e2cd32891ef40cce6f8e125d7"><td class="mdescLeft">&#160;</td><td class="mdescRight">True when the Arsenal should interpret the selection-level keys (Delete, Backspace, Escape, F2, Ctrl+A).  <br /></td></tr>
+<tr class="memitem:a9859924067619e29536db2b8f5b83e65" id="r_a9859924067619e29536db2b8f5b83e65"><td class="memItemLeft" align="right" valign="top">constexpr bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a9859924067619e29536db2b8f5b83e65">WorkspaceFocusModel::pianoRollOwnsSelectionKeys</a> (bool pianoRollVisible, <a class="el" href="#ac64f321edb626b6714eeaeab61e193b2">KeySurface</a> lastPressed)</td></tr>
+<tr class="memdesc:a9859924067619e29536db2b8f5b83e65"><td class="mdescLeft">&#160;</td><td class="mdescRight">True when the piano roll should interpret Ctrl+A (and Delete).  <br /></td></tr>
 <tr class="memitem:ad88c6d3f80b8d531e90a715de70ecd84" id="r_ad88c6d3f80b8d531e90a715de70ecd84"><td class="memItemLeft" align="right" valign="top">constexpr <a class="el" href="#ac64f321edb626b6714eeaeab61e193b2">KeySurface</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ad88c6d3f80b8d531e90a715de70ecd84">WorkspaceFocusModel::nextKeySurface</a> (<a class="el" href="#ac64f321edb626b6714eeaeab61e193b2">KeySurface</a> current, <a class="el" href="#aba0147685b3fa704339919e47cc1bd3b">KeySurfaceEvent</a> event)</td></tr>
-<tr class="memitem:ad6839adc2658eeaa7f8f6803a287c8df" id="r_ad6839adc2658eeaa7f8f6803a287c8df"><td class="memItemLeft" align="right" valign="top">constexpr <a class="el" href="#af44071c9a9cbb068969586a8dbf2c8ac">KeyOwner</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ad6839adc2658eeaa7f8f6803a287c8df">WorkspaceFocusModel::keyOwner</a> (<a class="el" href="#adcb0a7e988b7d2d5fc5ee5c1bddad1a3">ViewFocus</a> focus, bool pianoRollVisible, <a class="el" href="#ac64f321edb626b6714eeaeab61e193b2">KeySurface</a> lastPressed)</td></tr>
+<tr class="memitem:ae14df70e8203cce06fb992612fafb277" id="r_ae14df70e8203cce06fb992612fafb277"><td class="memItemLeft" align="right" valign="top">constexpr <a class="el" href="#af44071c9a9cbb068969586a8dbf2c8ac">KeyOwner</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ae14df70e8203cce06fb992612fafb277">WorkspaceFocusModel::keyOwner</a> (<a class="el" href="#adcb0a7e988b7d2d5fc5ee5c1bddad1a3">ViewFocus</a> focus, bool pianoRollVisible, <a class="el" href="#ac64f321edb626b6714eeaeab61e193b2">KeySurface</a> lastPressed, bool browserFocused=false)</td></tr>
 <tr class="memitem:a2e9f253e9f7394ef01fa70b27e898681" id="r_a2e9f253e9f7394ef01fa70b27e898681"><td class="memItemLeft" align="right" valign="top"><a class="el" href="#af44071c9a9cbb068969586a8dbf2c8ac">KeyOwner</a> &amp;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a2e9f253e9f7394ef01fa70b27e898681">WorkspaceFocusModel::publishedKeyOwner</a> ()</td></tr>
 <tr class="memdesc:a2e9f253e9f7394ef01fa70b27e898681"><td class="mdescLeft">&#160;</td><td class="mdescRight">The app publishes the owner here once per frame so a panel can ask "do I own the keys?" while drawing its title, without knowing about <a class="el" href="../../db/d60/classAestraContent.html" title="Main content area for Aestra.">AestraContent</a>.  <br /></td></tr>
 <tr class="memitem:ac0d2362f92de381bb211a224acaa9461" id="r_ac0d2362f92de381bb211a224acaa9461"><td class="memItemLeft" align="right" valign="top"><a class="el" href="#af44071c9a9cbb068969586a8dbf2c8ac">KeyOwner</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ac0d2362f92de381bb211a224acaa9461">WorkspaceFocusModel::currentKeyOwner</a> ()</td></tr>
 <tr class="memitem:ac6188a3a4e720faab25d6fc765db965d" id="r_ac6188a3a4e720faab25d6fc765db965d"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ac6188a3a4e720faab25d6fc765db965d">WorkspaceFocusModel::setCurrentKeyOwner</a> (<a class="el" href="#af44071c9a9cbb068969586a8dbf2c8ac">KeyOwner</a> owner)</td></tr>
 <tr class="memitem:a63af4bc5a374d0a6b36a6385fed1b0ee" id="r_a63af4bc5a374d0a6b36a6385fed1b0ee"><td class="memItemLeft" align="right" valign="top">constexpr <a class="el" href="#a9ab193754a3ba5f1884d1d825915b933">TabPanelRequest</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a63af4bc5a374d0a6b36a6385fed1b0ee">WorkspaceFocusModel::panelRequestForTabClick</a> (<a class="el" href="#adcb0a7e988b7d2d5fc5ee5c1bddad1a3">ViewFocus</a> target, bool pianoRollOpen, bool arsenalOpen)</td></tr>
+<tr class="memitem:a74fa4b84308afc599b9953b992184327" id="r_a74fa4b84308afc599b9953b992184327"><td class="memItemLeft" align="right" valign="top">constexpr bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a74fa4b84308afc599b9953b992184327">WorkspaceFocusModel::panelOpenForTabClick</a> (<a class="el" href="#adcb0a7e988b7d2d5fc5ee5c1bddad1a3">ViewFocus</a> target, bool visible, bool remembered)</td></tr>
+<tr class="memdesc:a74fa4b84308afc599b9953b992184327"><td class="mdescLeft">&#160;</td><td class="mdescRight">Whether a tab click counts an Arsenal panel as open.  <br /></td></tr>
+<tr class="memitem:a58a76a4eaeb8f1ac31ca266cacc96593" id="r_a58a76a4eaeb8f1ac31ca266cacc96593"><td class="memItemLeft" align="right" valign="top">constexpr bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a58a76a4eaeb8f1ac31ca266cacc96593">WorkspaceFocusModel::hidesPanels</a> (<a class="el" href="#adcb0a7e988b7d2d5fc5ee5c1bddad1a3">ViewFocus</a> focus)</td></tr>
+<tr class="memdesc:a58a76a4eaeb8f1ac31ca266cacc96593"><td class="mdescLeft">&#160;</td><td class="mdescRight">The workspaces that put the mixer, the piano roll and the Arsenal away while they are shown.  <br /></td></tr>
+<tr class="memitem:ac39eedb5db88bf3b34d416483fb71d3e" id="r_ac39eedb5db88bf3b34d416483fb71d3e"><td class="memItemLeft" align="right" valign="top">constexpr <a class="el" href="#adcb0a7e988b7d2d5fc5ee5c1bddad1a3">ViewFocus</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ac39eedb5db88bf3b34d416483fb71d3e">WorkspaceFocusModel::homeOfPanel</a> (bool isArsenal)</td></tr>
+<tr class="memdesc:ac39eedb5db88bf3b34d416483fb71d3e"><td class="mdescLeft">&#160;</td><td class="mdescRight">Where a panel picked from the View menu is shown when the open workspace hides panels.  <br /></td></tr>
 <tr class="memitem:a027415fb938793ef6dda6b6fbf0573e1" id="r_a027415fb938793ef6dda6b6fbf0573e1"><td class="memItemLeft" align="right" valign="top">constexpr <a class="el" href="#ae85f6c02375dd6a78b630d10ce0377c6">PanelPresence</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a027415fb938793ef6dda6b6fbf0573e1">WorkspaceFocusModel::panelPresence</a> (bool open, bool covered)</td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-var-members" class="groupheader"><a id="var-members" name="var-members"></a>
@@ -236,7 +246,7 @@ Variables</h2></td></tr>
 
 <p>The panel that owns the keys, for the key-owner tick. At most one: the tick is drawn on that panel's title only. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d3/d28/WorkspaceFocus_8h_source.html#l00265">265</a> of file <a class="el" href="../../d3/d28/WorkspaceFocus_8h_source.html">WorkspaceFocus.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d3/d28/WorkspaceFocus_8h_source.html#l00285">285</a> of file <a class="el" href="../../d3/d28/WorkspaceFocus_8h_source.html">WorkspaceFocus.h</a>.</p>
 
 </div>
 </div>
@@ -264,7 +274,7 @@ Variables</h2></td></tr>
 <p>Focus decides where Delete, Backspace, Escape, F2 and Ctrl+A go.</p>
 <p>The piano roll is an overlay that never takes widget focus and leaves the owning <a class="el" href="#adcb0a7e988b7d2d5fc5ee5c1bddad1a3" title="View focus - which workspace is emphasized.">ViewFocus</a> untouched, so the view focus alone cannot say which surface the user is working in. A press inside the piano roll makes it the key surface; a press anywhere else hands the keys back to the workspace. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d3/d28/WorkspaceFocus_8h_source.html#l00231">231</a> of file <a class="el" href="../../d3/d28/WorkspaceFocus_8h_source.html">WorkspaceFocus.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d3/d28/WorkspaceFocus_8h_source.html#l00239">239</a> of file <a class="el" href="../../d3/d28/WorkspaceFocus_8h_source.html">WorkspaceFocus.h</a>.</p>
 
 </div>
 </div>
@@ -297,7 +307,7 @@ Variables</h2></td></tr>
 <li>a unit added with "+ Add a sound" is an Arsenal action, so the keys go to the Arsenal (F2 renames the new row). </li>
 </ul>
 
-<p class="definition">Definition at line <a class="el" href="../../d3/d28/WorkspaceFocus_8h_source.html#l00247">247</a> of file <a class="el" href="../../d3/d28/WorkspaceFocus_8h_source.html">WorkspaceFocus.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d3/d28/WorkspaceFocus_8h_source.html#l00267">267</a> of file <a class="el" href="../../d3/d28/WorkspaceFocus_8h_source.html">WorkspaceFocus.h</a>.</p>
 
 </div>
 </div>
@@ -324,7 +334,7 @@ Variables</h2></td></tr>
 <p>How a panel's switch shows it: closed, open under another panel, or open in front. </p>
 <p>Front is an action over the open state (raise), not a third open flag, so a closed panel is Closed however the layer is stacked. A panel nothing overlaps from above counts as in front (see <a class="el" href="../../db/d60/classAestraContent.html#a1096286052ffc870193e84cdef3f9b2b" title="True when an open panel has another visible panel overlapping it from above (it is not in front).">AestraContent::isCovered</a>). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d3/d28/WorkspaceFocus_8h_source.html#l00307">307</a> of file <a class="el" href="../../d3/d28/WorkspaceFocus_8h_source.html">WorkspaceFocus.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d3/d28/WorkspaceFocus_8h_source.html#l00352">352</a> of file <a class="el" href="../../d3/d28/WorkspaceFocus_8h_source.html">WorkspaceFocus.h</a>.</p>
 
 </div>
 </div>
@@ -351,7 +361,7 @@ Variables</h2></td></tr>
 <p>Where the file browser's preview-dock button sends a sound: it follows the mode the user is listening in. </p>
 <p>In the Arsenal the sound becomes a sampler row; in the Timeline it is placed on the arrangement. Anywhere else (the routing map; Audition hides the dock) the Arsenal is the sensible home for a new sound. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d3/d28/WorkspaceFocus_8h_source.html#l00214">214</a> of file <a class="el" href="../../d3/d28/WorkspaceFocus_8h_source.html">WorkspaceFocus.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d3/d28/WorkspaceFocus_8h_source.html#l00222">222</a> of file <a class="el" href="../../d3/d28/WorkspaceFocus_8h_source.html">WorkspaceFocus.h</a>.</p>
 
 </div>
 </div>
@@ -378,7 +388,7 @@ Variables</h2></td></tr>
 <p>What a user's click on a workspace tab asks of the Arsenal's panels. </p>
 <p>Mode and panel visibility are separate states. Only a click on a tab asks anything of a panel; a programmatic focus change (Muse "play in arsenal", a project restore, leaving the routing map) changes the mode and nothing else. Owner ruling 2026-12-01: the Arsenal tab shows the rack (opens it, or raises it when covered) unless the piano roll is open, where the producer is editing notes and only wants the engine in pattern mode. The Timeline tab is the way back to the arrangement, so it clears both Arsenal panels — the piano roll is part of Arsenal mode, and a rack left open (floating as much as maximized) covers the timeline and makes the tab look like it did nothing. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d3/d28/WorkspaceFocus_8h_source.html#l00291">291</a> of file <a class="el" href="../../d3/d28/WorkspaceFocus_8h_source.html">WorkspaceFocus.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d3/d28/WorkspaceFocus_8h_source.html#l00317">317</a> of file <a class="el" href="../../d3/d28/WorkspaceFocus_8h_source.html">WorkspaceFocus.h</a>.</p>
 
 </div>
 </div>
@@ -403,7 +413,7 @@ Variables</h2></td></tr>
 </div><div class="memdoc">
 
 <p>View focus - which workspace is emphasized. </p>
-<p>Arsenal, Timeline, and Audition are the three main workspaces; RoutingMap is a full-panel overlay. The piano roll is NOT a workspace: it is a contextual editor for musical data inside an owning workspace, opened by pattern-level navigation (see <a class="el" href="../../db/d60/classAestraContent.html#a6cb6b5e62b9a7a547d2631ea4c350934" title="Open a pattern in the piano-roll editor.">AestraContent::openPatternInPianoRoll</a>), and it retains that owning focus while open. Keeping it out of <a class="el" href="#adcb0a7e988b7d2d5fc5ee5c1bddad1a3" title="View focus - which workspace is emphasized.">ViewFocus</a> means later editors (clip editor, automation lane) extend the model without pretending each one is a new application mode. </p>
+<p>Arsenal, Timeline, and Audition are the three main workspaces; RoutingMap is a full-panel overlay. The piano roll is NOT a workspace: it is a contextual editor for musical data inside an owning workspace, opened by pattern-level navigation (see <a class="el" href="../../db/d60/classAestraContent.html#adb5142948605c239e41a14cc65690019" title="Open a pattern in the piano-roll editor.">AestraContent::openPatternInPianoRoll</a>), and it retains that owning focus while open. Keeping it out of <a class="el" href="#adcb0a7e988b7d2d5fc5ee5c1bddad1a3" title="View focus - which workspace is emphasized.">ViewFocus</a> means later editors (clip editor, automation lane) extend the model without pretending each one is a new application mode. </p>
 
 <p class="definition">Definition at line <a class="el" href="../../d3/d28/WorkspaceFocus_8h_source.html#l00034">34</a> of file <a class="el" href="../../d3/d28/WorkspaceFocus_8h_source.html">WorkspaceFocus.h</a>.</p>
 
@@ -432,7 +442,7 @@ Variables</h2></td></tr>
 <p>What a focus switch is allowed to mutate. </p>
 <p>This is the single source of truth used by the transport paths in <a class="el" href="../../db/d60/classAestraContent.html" title="Main content area for Aestra.">AestraContent</a>. Ordinary transitions are pure visibility changes: no playback, pause, position, scheduled-instance, or engine-mode mutation. The piano roll editor never participates here — it is a contextual editor, not a focus. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d3/d28/WorkspaceFocus_8h_source.html#l00103">103</a> of file <a class="el" href="../../d3/d28/WorkspaceFocus_8h_source.html">WorkspaceFocus.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d3/d28/WorkspaceFocus_8h_source.html#l00111">111</a> of file <a class="el" href="../../d3/d28/WorkspaceFocus_8h_source.html">WorkspaceFocus.h</a>.</p>
 
 </div>
 </div>
@@ -471,7 +481,7 @@ Variables</h2></td></tr>
 
 <p>True when the Arsenal should interpret the selection-level keys (Delete, Backspace, Escape, F2, Ctrl+A). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d3/d28/WorkspaceFocus_8h_source.html#l00234">234</a> of file <a class="el" href="../../d3/d28/WorkspaceFocus_8h_source.html">WorkspaceFocus.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d3/d28/WorkspaceFocus_8h_source.html#l00242">242</a> of file <a class="el" href="../../d3/d28/WorkspaceFocus_8h_source.html">WorkspaceFocus.h</a>.</p>
 
 </div>
 </div>
@@ -504,7 +514,7 @@ Variables</h2></td></tr>
 
 <p>Classify a current&lt;-&gt;previous focus pair. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d3/d28/WorkspaceFocus_8h_source.html#l00111">111</a> of file <a class="el" href="../../d3/d28/WorkspaceFocus_8h_source.html">WorkspaceFocus.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d3/d28/WorkspaceFocus_8h_source.html#l00119">119</a> of file <a class="el" href="../../d3/d28/WorkspaceFocus_8h_source.html">WorkspaceFocus.h</a>.</p>
 
 </div>
 </div>
@@ -531,7 +541,7 @@ Variables</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d3/d28/WorkspaceFocus_8h_source.html#l00278">278</a> of file <a class="el" href="../../d3/d28/WorkspaceFocus_8h_source.html">WorkspaceFocus.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d3/d28/WorkspaceFocus_8h_source.html#l00304">304</a> of file <a class="el" href="../../d3/d28/WorkspaceFocus_8h_source.html">WorkspaceFocus.h</a>.</p>
 
 </div>
 </div>
@@ -572,7 +582,7 @@ Variables</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d3/d28/WorkspaceFocus_8h_source.html#l00153">153</a> of file <a class="el" href="../../d3/d28/WorkspaceFocus_8h_source.html">WorkspaceFocus.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d3/d28/WorkspaceFocus_8h_source.html#l00161">161</a> of file <a class="el" href="../../d3/d28/WorkspaceFocus_8h_source.html">WorkspaceFocus.h</a>.</p>
 
 </div>
 </div>
@@ -635,6 +645,64 @@ Variables</h2></td></tr>
 
 </div>
 </div>
+<a id="a58a76a4eaeb8f1ac31ca266cacc96593" name="a58a76a4eaeb8f1ac31ca266cacc96593"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a58a76a4eaeb8f1ac31ca266cacc96593">&#9670;&#160;</a></span>hidesPanels()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool WorkspaceFocusModel::hidesPanels </td>
+          <td>(</td>
+          <td class="paramtype"><a class="el" href="#adcb0a7e988b7d2d5fc5ee5c1bddad1a3">ViewFocus</a></td>          <td class="paramname"><span class="paramname"><em>focus</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel constexpr">constexpr</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>The workspaces that put the mixer, the piano roll and the Arsenal away while they are shown. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d3/d28/WorkspaceFocus_8h_source.html#l00339">339</a> of file <a class="el" href="../../d3/d28/WorkspaceFocus_8h_source.html">WorkspaceFocus.h</a>.</p>
+
+</div>
+</div>
+<a id="ac39eedb5db88bf3b34d416483fb71d3e" name="ac39eedb5db88bf3b34d416483fb71d3e"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ac39eedb5db88bf3b34d416483fb71d3e">&#9670;&#160;</a></span>homeOfPanel()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="#adcb0a7e988b7d2d5fc5ee5c1bddad1a3">ViewFocus</a> WorkspaceFocusModel::homeOfPanel </td>
+          <td>(</td>
+          <td class="paramtype">bool</td>          <td class="paramname"><span class="paramname"><em>isArsenal</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel constexpr">constexpr</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Where a panel picked from the View menu is shown when the open workspace hides panels. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d3/d28/WorkspaceFocus_8h_source.html#l00344">344</a> of file <a class="el" href="../../d3/d28/WorkspaceFocus_8h_source.html">WorkspaceFocus.h</a>.</p>
+
+</div>
+</div>
 <a id="a7c38b0493fbc2b0c9d9a94d2b6e21778" name="a7c38b0493fbc2b0c9d9a94d2b6e21778"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a7c38b0493fbc2b0c9d9a94d2b6e21778">&#9670;&#160;</a></span>isAuditionTransition()</h2>
 
@@ -664,7 +732,7 @@ Variables</h2></td></tr>
 
 <p>True when either side of the transition is Audition. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d3/d28/WorkspaceFocus_8h_source.html#l00127">127</a> of file <a class="el" href="../../d3/d28/WorkspaceFocus_8h_source.html">WorkspaceFocus.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d3/d28/WorkspaceFocus_8h_source.html#l00135">135</a> of file <a class="el" href="../../d3/d28/WorkspaceFocus_8h_source.html">WorkspaceFocus.h</a>.</p>
 
 </div>
 </div>
@@ -697,7 +765,7 @@ Variables</h2></td></tr>
 
 <p>True for ordinary (pure-visibility) transitions. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d3/d28/WorkspaceFocus_8h_source.html#l00137">137</a> of file <a class="el" href="../../d3/d28/WorkspaceFocus_8h_source.html">WorkspaceFocus.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d3/d28/WorkspaceFocus_8h_source.html#l00145">145</a> of file <a class="el" href="../../d3/d28/WorkspaceFocus_8h_source.html">WorkspaceFocus.h</a>.</p>
 
 </div>
 </div>
@@ -730,12 +798,12 @@ Variables</h2></td></tr>
 
 <p>True when either side of the transition is RoutingMap. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d3/d28/WorkspaceFocus_8h_source.html#l00132">132</a> of file <a class="el" href="../../d3/d28/WorkspaceFocus_8h_source.html">WorkspaceFocus.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d3/d28/WorkspaceFocus_8h_source.html#l00140">140</a> of file <a class="el" href="../../d3/d28/WorkspaceFocus_8h_source.html">WorkspaceFocus.h</a>.</p>
 
 </div>
 </div>
-<a id="ad6839adc2658eeaa7f8f6803a287c8df" name="ad6839adc2658eeaa7f8f6803a287c8df"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#ad6839adc2658eeaa7f8f6803a287c8df">&#9670;&#160;</a></span>keyOwner()</h2>
+<a id="ae14df70e8203cce06fb992612fafb277" name="ae14df70e8203cce06fb992612fafb277"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ae14df70e8203cce06fb992612fafb277">&#9670;&#160;</a></span>keyOwner()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -756,7 +824,12 @@ Variables</h2></td></tr>
         <tr>
           <td class="paramkey"></td>
           <td></td>
-          <td class="paramtype"><a class="el" href="#ac64f321edb626b6714eeaeab61e193b2">KeySurface</a></td>          <td class="paramname"><span class="paramname"><em>lastPressed</em></span>&#160;)</td>
+          <td class="paramtype"><a class="el" href="#ac64f321edb626b6714eeaeab61e193b2">KeySurface</a></td>          <td class="paramname"><span class="paramname"><em>lastPressed</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">bool</td>          <td class="paramname"><span class="paramname"><em>browserFocused</em></span><span class="paramdefsep"> = </span><span class="paramdefval">false</span>&#160;)</td>
         </tr>
       </table>
   </td>
@@ -766,7 +839,7 @@ Variables</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d3/d28/WorkspaceFocus_8h_source.html#l00267">267</a> of file <a class="el" href="../../d3/d28/WorkspaceFocus_8h_source.html">WorkspaceFocus.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d3/d28/WorkspaceFocus_8h_source.html#l00287">287</a> of file <a class="el" href="../../d3/d28/WorkspaceFocus_8h_source.html">WorkspaceFocus.h</a>.</p>
 
 </div>
 </div>
@@ -797,7 +870,46 @@ Variables</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d3/d28/WorkspaceFocus_8h_source.html#l00249">249</a> of file <a class="el" href="../../d3/d28/WorkspaceFocus_8h_source.html">WorkspaceFocus.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d3/d28/WorkspaceFocus_8h_source.html#l00269">269</a> of file <a class="el" href="../../d3/d28/WorkspaceFocus_8h_source.html">WorkspaceFocus.h</a>.</p>
+
+</div>
+</div>
+<a id="a74fa4b84308afc599b9953b992184327" name="a74fa4b84308afc599b9953b992184327"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a74fa4b84308afc599b9953b992184327">&#9670;&#160;</a></span>panelOpenForTabClick()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool WorkspaceFocusModel::panelOpenForTabClick </td>
+          <td>(</td>
+          <td class="paramtype"><a class="el" href="#adcb0a7e988b7d2d5fc5ee5c1bddad1a3">ViewFocus</a></td>          <td class="paramname"><span class="paramname"><em>target</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">bool</td>          <td class="paramname"><span class="paramname"><em>visible</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">bool</td>          <td class="paramname"><span class="paramname"><em>remembered</em></span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel constexpr">constexpr</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Whether a tab click counts an Arsenal panel as open. </p>
+<p>Audition hides the panels but remembers them. A click on the Timeline tab counts a remembered panel, or it would come straight back and cover the arrangement the click asked for. A click on the Arsenal tab counts only what is on screen: a remembered piano roll must not stop the rack from opening. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d3/d28/WorkspaceFocus_8h_source.html#l00334">334</a> of file <a class="el" href="../../d3/d28/WorkspaceFocus_8h_source.html">WorkspaceFocus.h</a>.</p>
 
 </div>
 </div>
@@ -828,7 +940,7 @@ Variables</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d3/d28/WorkspaceFocus_8h_source.html#l00309">309</a> of file <a class="el" href="../../d3/d28/WorkspaceFocus_8h_source.html">WorkspaceFocus.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d3/d28/WorkspaceFocus_8h_source.html#l00354">354</a> of file <a class="el" href="../../d3/d28/WorkspaceFocus_8h_source.html">WorkspaceFocus.h</a>.</p>
 
 </div>
 </div>
@@ -864,7 +976,7 @@ Variables</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d3/d28/WorkspaceFocus_8h_source.html#l00293">293</a> of file <a class="el" href="../../d3/d28/WorkspaceFocus_8h_source.html">WorkspaceFocus.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d3/d28/WorkspaceFocus_8h_source.html#l00319">319</a> of file <a class="el" href="../../d3/d28/WorkspaceFocus_8h_source.html">WorkspaceFocus.h</a>.</p>
 
 </div>
 </div>
@@ -897,7 +1009,41 @@ Variables</h2></td></tr>
 
 <p>Parse a persisted/protocol focus name (case-sensitive, matching workspaceFocusName). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d3/d28/WorkspaceFocus_8h_source.html#l00185">185</a> of file <a class="el" href="../../d3/d28/WorkspaceFocus_8h_source.html">WorkspaceFocus.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d3/d28/WorkspaceFocus_8h_source.html#l00193">193</a> of file <a class="el" href="../../d3/d28/WorkspaceFocus_8h_source.html">WorkspaceFocus.h</a>.</p>
+
+</div>
+</div>
+<a id="a9859924067619e29536db2b8f5b83e65" name="a9859924067619e29536db2b8f5b83e65"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a9859924067619e29536db2b8f5b83e65">&#9670;&#160;</a></span>pianoRollOwnsSelectionKeys()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool WorkspaceFocusModel::pianoRollOwnsSelectionKeys </td>
+          <td>(</td>
+          <td class="paramtype">bool</td>          <td class="paramname"><span class="paramname"><em>pianoRollVisible</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype"><a class="el" href="#ac64f321edb626b6714eeaeab61e193b2">KeySurface</a></td>          <td class="paramname"><span class="paramname"><em>lastPressed</em></span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel constexpr">constexpr</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>True when the piano roll should interpret Ctrl+A (and Delete). </p>
+<p>The key-owner state decides, not widget focus: the piano roll never takes widget focus, so after a timeline double-click opened it the timeline widget was still "focused" and the old Ctrl+A branch yielded to it, selecting every clip. Opening (or pressing in) the piano roll makes it the key surface at once; a press elsewhere hands the keys back to the workspace. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d3/d28/WorkspaceFocus_8h_source.html#l00254">254</a> of file <a class="el" href="../../d3/d28/WorkspaceFocus_8h_source.html">WorkspaceFocus.h</a>.</p>
 
 </div>
 </div>
@@ -924,7 +1070,7 @@ Variables</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d3/d28/WorkspaceFocus_8h_source.html#l00220">220</a> of file <a class="el" href="../../d3/d28/WorkspaceFocus_8h_source.html">WorkspaceFocus.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d3/d28/WorkspaceFocus_8h_source.html#l00228">228</a> of file <a class="el" href="../../d3/d28/WorkspaceFocus_8h_source.html">WorkspaceFocus.h</a>.</p>
 
 </div>
 </div>
@@ -951,7 +1097,7 @@ Variables</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d3/d28/WorkspaceFocus_8h_source.html#l00216">216</a> of file <a class="el" href="../../d3/d28/WorkspaceFocus_8h_source.html">WorkspaceFocus.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d3/d28/WorkspaceFocus_8h_source.html#l00224">224</a> of file <a class="el" href="../../d3/d28/WorkspaceFocus_8h_source.html">WorkspaceFocus.h</a>.</p>
 
 </div>
 </div>
@@ -981,7 +1127,7 @@ Variables</h2></td></tr>
 <p>The app publishes the owner here once per frame so a panel can ask "do I own the keys?" while drawing its title, without knowing about <a class="el" href="../../db/d60/classAestraContent.html" title="Main content area for Aestra.">AestraContent</a>. </p>
 <p>UI thread only. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d3/d28/WorkspaceFocus_8h_source.html#l00274">274</a> of file <a class="el" href="../../d3/d28/WorkspaceFocus_8h_source.html">WorkspaceFocus.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d3/d28/WorkspaceFocus_8h_source.html#l00300">300</a> of file <a class="el" href="../../d3/d28/WorkspaceFocus_8h_source.html">WorkspaceFocus.h</a>.</p>
 
 </div>
 </div>
@@ -1012,10 +1158,7 @@ Variables</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p>Focus -&gt; segment index. </p>
-<dl class="section return"><dt>Returns</dt><dd>True when the focus owns a segment (outIndex is written). False for foci without one (RoutingMap) — callers leave the prior selection untouched. </dd></dl>
-
-<p class="definition">Definition at line <a class="el" href="../../d3/d28/WorkspaceFocus_8h_source.html#l00079">79</a> of file <a class="el" href="../../d3/d28/WorkspaceFocus_8h_source.html">WorkspaceFocus.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d3/d28/WorkspaceFocus_8h_source.html#l00087">87</a> of file <a class="el" href="../../d3/d28/WorkspaceFocus_8h_source.html">WorkspaceFocus.h</a>.</p>
 
 </div>
 </div>
@@ -1042,7 +1185,41 @@ Variables</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d3/d28/WorkspaceFocus_8h_source.html#l00279">279</a> of file <a class="el" href="../../d3/d28/WorkspaceFocus_8h_source.html">WorkspaceFocus.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d3/d28/WorkspaceFocus_8h_source.html#l00305">305</a> of file <a class="el" href="../../d3/d28/WorkspaceFocus_8h_source.html">WorkspaceFocus.h</a>.</p>
+
+</div>
+</div>
+<a id="a70f2b62145058d8b87ec1014747c4d1b" name="a70f2b62145058d8b87ec1014747c4d1b"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a70f2b62145058d8b87ec1014747c4d1b">&#9670;&#160;</a></span>stopReturnsToTop()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool WorkspaceFocusModel::stopReturnsToTop </td>
+          <td>(</td>
+          <td class="paramtype"><a class="el" href="#adcb0a7e988b7d2d5fc5ee5c1bddad1a3">ViewFocus</a></td>          <td class="paramname"><span class="paramname"><em>focus</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">bool</td>          <td class="paramname"><span class="paramname"><em>hardStop</em></span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel constexpr">constexpr</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Focus -&gt; segment index. </p>
+<dl class="section return"><dt>Returns</dt><dd>True when the focus owns a segment (outIndex is written). False for foci without one (RoutingMap) — callers leave the prior selection untouched. Whether a stop sends the playhead back to the top (zero) instead of to the last play start (the cue). A hard stop always does. In the Arsenal every stop does: it is a loop sketchpad, Stop means stop and back to beat 1, so the next Play starts the idea from the top (a stop after switching patterns used to resume from the switch point). </dd></dl>
+
+<p class="definition">Definition at line <a class="el" href="../../d3/d28/WorkspaceFocus_8h_source.html#l00083">83</a> of file <a class="el" href="../../d3/d28/WorkspaceFocus_8h_source.html">WorkspaceFocus.h</a>.</p>
 
 </div>
 </div>
@@ -1072,7 +1249,7 @@ Variables</h2></td></tr>
 <p>Stable protocol/persistence name for a focus. </p>
 <p>Agents and project files hardcode these strings; renaming one is a breaking change. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d3/d28/WorkspaceFocus_8h_source.html#l00170">170</a> of file <a class="el" href="../../d3/d28/WorkspaceFocus_8h_source.html">WorkspaceFocus.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d3/d28/WorkspaceFocus_8h_source.html#l00178">178</a> of file <a class="el" href="../../d3/d28/WorkspaceFocus_8h_source.html">WorkspaceFocus.h</a>.</p>
 
 </div>
 </div>

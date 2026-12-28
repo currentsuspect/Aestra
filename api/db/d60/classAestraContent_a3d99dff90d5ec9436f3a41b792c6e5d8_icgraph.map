@@ -1,0 +1,5 @@
+<map id="AestraContent::wireMidiDrops" name="AestraContent::wireMidiDrops">
+<area shape="rect" id="Node000001" title="Files opened or dropped that hold notes: timeline drops place them, the browser&#39;s open imports them." alt="" coords="246,14,462,42"/>
+<area shape="rect" id="Node000002" href="$db/d60/classAestraContent.html#adde34f69a39cdca3682dc5fbcb183c98" title="Create TrackManagerUI and wire its toggles, loop and audition callbacks." alt="" coords="5,5,198,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="227,28,198,30,198,25,233,27"/>
+</map>

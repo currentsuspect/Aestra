@@ -1,0 +1,7 @@
+<map id="Aestra::Audio::WindowPanel::letsDropThroughAt" name="Aestra::Audio::WindowPanel::letsDropThroughAt">
+<area shape="rect" id="Node000001" title="Whether a drop at position goes to what is behind this. A panel showing only a part of itself says no..." alt="" coords="5,5,209,50"/>
+<area shape="rect" id="Node000002" href="$dc/d3e/classAestra_1_1Audio_1_1WindowPanel.html#ae36332e5d3213612eedf67362e6a77b6" title="Where the panel is on screen: its title bar when rolled up (it keeps its full bounds to open again),..." alt="" coords="257,5,460,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="209,25,244,27,238,28,209,30"/>
+<area shape="rect" id="Node000003" href="$db/d1a/classAestraUI_1_1NUIComponent.html#a8ff75e00805b13ff9a6babd21f6cc556" title="Window&#45;absolute (V8&#45;X2b Window space): components render and hit&#45;test at bounds_ as&#45;is." alt="" coords="508,5,692,50"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="460,25,495,28,489,28,460,30"/>
+</map>

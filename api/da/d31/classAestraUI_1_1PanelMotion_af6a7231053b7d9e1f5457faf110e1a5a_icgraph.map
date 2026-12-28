@@ -1,0 +1,5 @@
+<map id="AestraUI::PanelMotion::amount" name="AestraUI::PanelMotion::amount">
+<area shape="rect" id="Node000001" title="How visible it is now, eased: the panel&#39;s opacity." alt="" coords="219,5,384,50"/>
+<area shape="rect" id="Node000002" href="$da/d31/classAestraUI_1_1PanelMotion.html#a2dbe8bc217999d3f75dbc727c8c7296c" title="Its scale about its centre: 97% &#45;&gt; 100% opening, 100% &#45;&gt; 98% closing." alt="" coords="5,5,171,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="201,28,171,30,171,25,206,27"/>
+</map>

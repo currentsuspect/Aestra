@@ -2,24 +2,26 @@
 <area shape="rect" id="Node000001" title="Build a render graph from the current TrackManager state." alt="" coords="5,317,237,362"/>
 <area shape="rect" id="Node000002" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#a93242cb25f3e5b28316741a5efac881f" title="Drain finished anti&#45;alias prefilter results into their sources, clear stale filtered variants,..." alt="" coords="285,75,492,119"/>
 <area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="132,315,155,276,189,226,232,174,283,130,294,125,290,129,286,134,236,178,193,229,160,278,137,318"/>
-<area shape="rect" id="Node000006" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#aef9478cbb19fa91eb0bcc60d51b77b77" title="Get a channel by index." alt="" coords="285,144,492,189"/>
-<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="141,315,202,258,241,226,283,199,297,194,293,197,286,203,244,231,205,262,145,319"/>
-<area shape="rect" id="Node000007" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#a099a5c98a6cc1822fd44c1ca47dfb073" title="Get the number of channels." alt="" coords="285,213,492,258"/>
-<area shape="poly" id="edge6_Node000001_Node000007" title=" " alt="" coords="172,315,284,268,305,262,300,265,286,273,175,319"/>
-<area shape="rect" id="Node000008" href="$d8/d9b/classAestra_1_1Audio_1_1MixerChannel.html#a76446df746c8a8b7fa97e05ea6e205f5" title="The channel&#39;s effect chain snapshot, owned by EffectChain." alt="" coords="286,283,491,327"/>
-<area shape="poly" id="edge7_Node000001_Node000008" title=" " alt="" coords="236,322,272,319,268,322,238,327"/>
-<area shape="rect" id="Node000009" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#a653ee5f8eb05faa264a54e339a258233" title="Access the Master strip&#39;s mixer channel (id 0)." alt="" coords="285,352,492,397"/>
-<area shape="poly" id="edge8_Node000001_Node000009" title=" " alt="" coords="237,352,272,358,267,360,238,357"/>
-<area shape="rect" id="Node000010" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#af01fa49b38f12155c47b1917bad27ea4" title="Get the pattern manager." alt="" coords="285,421,492,466"/>
-<area shape="poly" id="edge9_Node000001_Node000010" title=" " alt="" coords="173,360,286,407,305,415,300,416,284,411,173,365"/>
-<area shape="rect" id="Node000011" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#aacc633d4302bc413e6aead5df052520b" title="Get the playlist model." alt="" coords="285,491,492,535"/>
-<area shape="poly" id="edge10_Node000001_Node000011" title=" " alt="" coords="144,360,205,418,244,449,286,476,298,484,293,484,283,481,241,453,202,422,143,365"/>
-<area shape="rect" id="Node000012" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#ae2a894b9df65e65c63cc1b05f4b2e2d1" title="Get the source manager." alt="" coords="285,560,492,605"/>
-<area shape="poly" id="edge11_Node000001_Node000012" title=" " alt="" coords="135,360,160,401,193,450,236,501,286,546,295,553,289,552,283,550,232,505,189,454,155,404,134,365"/>
+<area shape="rect" id="Node000007" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#aef9478cbb19fa91eb0bcc60d51b77b77" title="Get a channel by index." alt="" coords="285,144,492,189"/>
+<area shape="poly" id="edge6_Node000001_Node000007" title=" " alt="" coords="141,315,202,258,241,226,283,199,297,194,293,197,286,203,244,231,205,262,145,319"/>
+<area shape="rect" id="Node000008" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#a099a5c98a6cc1822fd44c1ca47dfb073" title="Get the number of channels." alt="" coords="285,213,492,258"/>
+<area shape="poly" id="edge7_Node000001_Node000008" title=" " alt="" coords="172,315,284,268,305,262,300,265,286,273,175,319"/>
+<area shape="rect" id="Node000009" href="$d8/d9b/classAestra_1_1Audio_1_1MixerChannel.html#a76446df746c8a8b7fa97e05ea6e205f5" title="The channel&#39;s effect chain snapshot, owned by EffectChain." alt="" coords="286,283,491,327"/>
+<area shape="poly" id="edge8_Node000001_Node000009" title=" " alt="" coords="236,322,272,319,268,322,238,327"/>
+<area shape="rect" id="Node000010" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#a653ee5f8eb05faa264a54e339a258233" title="Access the Master strip&#39;s mixer channel (id 0)." alt="" coords="285,352,492,397"/>
+<area shape="poly" id="edge9_Node000001_Node000010" title=" " alt="" coords="237,352,272,358,267,360,238,357"/>
+<area shape="rect" id="Node000011" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#af01fa49b38f12155c47b1917bad27ea4" title="Get the pattern manager." alt="" coords="285,421,492,466"/>
+<area shape="poly" id="edge10_Node000001_Node000011" title=" " alt="" coords="173,360,286,407,305,415,300,416,284,411,173,365"/>
+<area shape="rect" id="Node000012" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#aacc633d4302bc413e6aead5df052520b" title="Get the playlist model." alt="" coords="285,491,492,535"/>
+<area shape="poly" id="edge11_Node000001_Node000012" title=" " alt="" coords="144,360,205,418,244,449,286,476,298,484,293,484,283,481,241,453,202,422,143,365"/>
+<area shape="rect" id="Node000013" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#ae2a894b9df65e65c63cc1b05f4b2e2d1" title="Get the source manager." alt="" coords="285,560,492,605"/>
+<area shape="poly" id="edge12_Node000001_Node000013" title=" " alt="" coords="135,360,160,401,193,450,236,501,286,546,295,553,289,552,283,550,232,505,189,454,155,404,134,365"/>
 <area shape="rect" id="Node000003" href="$d7/d56/structAestra_1_1Audio_1_1ClipEdits.html#a11adbc682b20b39cdbbdba80ac21e840" title="Combined varispeed factor (Speed x 2^(Pitch/12)), clamped to the render envelope." alt="" coords="557,5,730,50"/>
 <area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="472,72,547,53,542,56,475,76"/>
-<area shape="rect" id="Node000004" href="$df/dff/classAestra_1_1Audio_1_1ClipSource.html#a8410af642639615e40f590ab8d1516a3" title="Filtered copy valid for targetRate and the CURRENT buffer content, or null." alt="" coords="551,75,736,119"/>
-<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="491,95,538,96,533,98,493,99"/>
-<area shape="rect" id="Node000005" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#a46d9c986c264576c28e32e061b81d877" title="Request a non&#45;real&#45;time rebuild of the live playback graph." alt="" coords="540,144,747,189"/>
-<area shape="poly" id="edge4_Node000002_Node000005" title=" " alt="" coords="473,117,547,139,542,140,474,123"/>
+<area shape="rect" id="Node000005" href="$df/dff/classAestra_1_1Audio_1_1ClipSource.html#a8410af642639615e40f590ab8d1516a3" title="Filtered copy valid for targetRate and the CURRENT buffer content, or null." alt="" coords="551,75,736,119"/>
+<area shape="poly" id="edge4_Node000002_Node000005" title=" " alt="" coords="491,95,538,96,533,98,493,99"/>
+<area shape="rect" id="Node000006" href="$de/dca/classAestra_1_1Audio_1_1TrackManager.html#a46d9c986c264576c28e32e061b81d877" title="Request a non&#45;real&#45;time rebuild of the live playback graph." alt="" coords="540,144,747,189"/>
+<area shape="poly" id="edge5_Node000002_Node000006" title=" " alt="" coords="473,117,547,139,542,140,474,123"/>
+<area shape="rect" id="Node000004" href="$d7/d56/structAestra_1_1Audio_1_1ClipEdits.html#a24b925c8bf78419e301a202f6dbd4dc6" title="Speed with the song&#45;tempo stretch in it, without Pitch: what the clip editor&#39;s Speed was before clips..." alt="" coords="795,5,969,50"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="730,25,783,27,778,29,732,30"/>
 </map>

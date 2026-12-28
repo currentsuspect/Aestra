@@ -1,0 +1,9 @@
+<map id="AestraUI::SpanTool::drawSpan" name="AestraUI::SpanTool::drawSpan">
+<area shape="rect" id="Node000001" title="The span over the lanes or the notes: an edge line at each end, top to bottom, and stripes through it..." alt="" coords="5,75,149,119"/>
+<area shape="rect" id="Node000002" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#a8287a2b8a0d43d3eb03d7354121b4a95" title="Draw a line." alt="" coords="197,5,365,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="144,72,201,54,196,57,146,77"/>
+<area shape="rect" id="Node000003" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#a316c06990c4cb6f5a13fd7de95bca7a4" title="Draw a filled rectangle." alt="" coords="197,75,365,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="149,94,184,96,179,98,150,100"/>
+<area shape="rect" id="Node000004" href="$df/daf/namespaceAestraUI_1_1SpanTool.html#ada48e3765fa3b485d2a9e46d50d8c28e" title="Stripes running up to the right, cut to area." alt="" coords="209,144,352,189"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="145,117,201,138,196,139,144,123"/>
+</map>

@@ -1,0 +1,11 @@
+<map id="AestraContent::isPanelInFront" name="AestraContent::isPanelInFront">
+<area shape="rect" id="Node000001" title="Whether View should offer to hide this panel: it is on screen with nothing over it." alt="" coords="5,28,186,72"/>
+<area shape="rect" id="Node000002" href="$db/d60/classAestraContent.html#a1096286052ffc870193e84cdef3f9b2b" title="True when an open panel has another visible panel overlapping it from above (it is not in front)." alt="" coords="240,8,427,36"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="186,37,227,34,222,35,187,42"/>
+<area shape="rect" id="Node000004" href="$db/d60/classAestraContent.html#a4918ebf33ff5af31af6a61531c632930" title="Whether a workspace overlay is currently on screen." alt="" coords="234,61,433,89"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="186,57,221,63,216,63,186,62"/>
+<area shape="rect" id="Node000003" href="$db/d60/classAestraContent.html#a5fe05d59abf371680c7ec9a3bbf12b2a" title="The panel owned for a floating view, or nullptr for other views." alt="" coords="481,5,691,33"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="427,18,468,20,462,21,428,24"/>
+<area shape="rect" id="Node000005" href="$db/d60/classAestraContent.html#a80490e3a29ea786958e85516b1a96246" title="Both truths about a workspace overlay." alt="" coords="482,57,691,102"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="433,74,468,77,463,77,434,79"/>
+</map>

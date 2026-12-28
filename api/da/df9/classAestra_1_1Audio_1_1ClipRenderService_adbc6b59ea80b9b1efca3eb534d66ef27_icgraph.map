@@ -1,11 +1,15 @@
 <map id="Aestra::Audio::ClipRenderService::resolveClipRegion" name="Aestra::Audio::ClipRenderService::resolveClipRegion">
-<area shape="rect" id="Node000001" title="Resolve the audio a clip currently plays." alt="" coords="535,75,730,119"/>
-<area shape="rect" id="Node000002" href="$db/dd1/classAestra_1_1Audio_1_1RenderAudioClipCommand.html#a02798abf02b4c53a3f28a7bd35521041" title="Execute the command (first time)." alt="" coords="270,5,470,50"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="528,70,457,53,457,48,533,70"/>
-<area shape="rect" id="Node000004" href="$dd/dde/classAestra_1_1Audio_1_1CommitAudioClipEditsCommand.html#a3e074459ab4eaf54e0750ecad0c25aa8" title="Produce the replacement audio for this clip." alt="" coords="253,75,487,119"/>
-<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="517,97,488,100,487,94,522,97"/>
-<area shape="rect" id="Node000005" href="$d0/d62/classAestra_1_1Audio_1_1ReverseAudioClipCommand.html#a96c8a9f625eea70ef256c3f46ead14fc" title="Produce the replacement audio for this clip." alt="" coords="267,144,473,189"/>
-<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="533,124,458,146,457,141,528,124"/>
+<area shape="rect" id="Node000001" title="Resolve the audio a clip currently plays." alt="" coords="538,144,733,189"/>
+<area shape="rect" id="Node000002" href="$db/dd1/classAestra_1_1Audio_1_1RenderAudioClipCommand.html#a02798abf02b4c53a3f28a7bd35521041" title="Execute the command (first time)." alt="" coords="272,5,471,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="594,134,546,99,489,65,462,53,462,48,491,60,549,95,600,134"/>
+<area shape="rect" id="Node000004" href="$db/dbe/classAestra_1_1Audio_1_1CommandRegistry.html#a98f09f72ec0a8d2493880dc6f7b4d081" title="Register every Muse command factory once." alt="" coords="253,75,490,119"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="530,140,459,123,459,117,536,139"/>
+<area shape="rect" id="Node000005" href="$dd/dde/classAestra_1_1Audio_1_1CommitAudioClipEditsCommand.html#a3e074459ab4eaf54e0750ecad0c25aa8" title="Produce the replacement audio for this clip." alt="" coords="254,144,488,189"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="520,167,489,169,489,164,525,166"/>
+<area shape="rect" id="Node000006" href="$d0/d62/classAestra_1_1Audio_1_1ReverseAudioClipCommand.html#a96c8a9f625eea70ef256c3f46ead14fc" title="Produce the replacement audio for this clip." alt="" coords="268,213,474,258"/>
+<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="536,193,460,215,459,210,530,194"/>
+<area shape="rect" id="Node000007" href="$d6/d6f/classAestra_1_1DenoiseService.html#a16892a6fe5fcdc5b8a78e27ea20adda8" title="UI thread. Denoise clip at attenuationDb (0..100). done is called once when it ends either way." alt="" coords="285,283,458,327"/>
+<area shape="poly" id="edge6_Node000001_Node000007" title=" " alt="" coords="599,198,549,238,491,273,459,286,457,281,489,268,546,234,594,200"/>
 <area shape="rect" id="Node000003" href="$db/dd1/classAestra_1_1Audio_1_1RenderAudioClipCommand.html#ac9aa69760b9cd441d6a6d15af5aa19d5" title="Redo the command (must be explicitly implemented) Implementers should consider: is redo() exactly exe..." alt="" coords="5,5,205,50"/>
-<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="252,29,206,30,204,25,257,27"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="254,29,206,30,204,25,258,26"/>
 </map>

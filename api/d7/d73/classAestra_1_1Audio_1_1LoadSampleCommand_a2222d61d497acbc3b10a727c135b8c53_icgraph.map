@@ -1,0 +1,7 @@
+<map id="Aestra::Audio::LoadSampleCommand::capturePrevious" name="Aestra::Audio::LoadSampleCommand::capturePrevious">
+<area shape="rect" id="Node000001" title="Keep the instrument the row plays now, so undo can give it back." alt="" coords="494,5,695,50"/>
+<area shape="rect" id="Node000002" href="$d7/d73/classAestra_1_1Audio_1_1LoadSampleCommand.html#ab4ea52c64e06c15c9f08cd10949d6800" title="Execute the command (first time)." alt="" coords="250,5,446,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="476,28,447,30,446,25,481,28"/>
+<area shape="rect" id="Node000003" href="$d7/d73/classAestra_1_1Audio_1_1LoadSampleCommand.html#a02b63bb67514246fffa6e5dab3f846cb" title="Redo the command (must be explicitly implemented) Implementers should consider: is redo() exactly exe..." alt="" coords="5,5,202,50"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="232,28,202,30,202,25,237,27"/>
+</map>

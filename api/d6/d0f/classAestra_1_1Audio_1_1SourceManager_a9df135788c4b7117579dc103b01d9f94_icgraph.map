@@ -1,7 +1,11 @@
 <map id="Aestra::Audio::SourceManager::getSource" name="Aestra::Audio::SourceManager::getSource">
-<area shape="rect" id="Node000001" title="Get a source by ID." alt="" coords="271,40,488,85"/>
-<area shape="rect" id="Node000002" href="$db/db8/classAestra_1_1Audio_1_1PlaylistModel.html#ab1aa3e02093843cdf71d966a0d0ec2a6" title="Build a runtime snapshot for audio rendering." alt="" coords="12,5,216,50"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="252,47,217,44,216,38,258,46"/>
-<area shape="rect" id="Node000003" href="$d6/d0f/classAestra_1_1Audio_1_1SourceManager.html#a6fff22f797d8e03841f60afdcda1bf7a" title="Create or replace a source for a recorded take." alt="" coords="5,75,223,119"/>
-<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="252,79,224,85,223,80,258,78"/>
+<area shape="rect" id="Node000001" title="Get a source by ID." alt="" coords="493,75,710,119"/>
+<area shape="rect" id="Node000002" href="$db/db8/classAestra_1_1Audio_1_1PlaylistModel.html#ab1aa3e02093843cdf71d966a0d0ec2a6" title="Build a runtime snapshot for audio rendering." alt="" coords="234,5,438,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="496,70,424,53,425,48,501,70"/>
+<area shape="rect" id="Node000003" href="$d6/d0f/classAestra_1_1Audio_1_1SourceManager.html#a6fff22f797d8e03841f60afdcda1bf7a" title="Create or replace a source for a recorded take." alt="" coords="228,75,445,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="474,97,446,100,445,94,480,97"/>
+<area shape="rect" id="Node000004" href="$de/d34/namespaceAestra_1_1Audio_1_1ClipTools.html#aaa7ae0ea775eb0bec9145fb0a9d9e093" title="Work out a slip of clip&#39;s contents by beats of the song: positive drags the sound later,..." alt="" coords="249,144,424,189"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="501,123,425,146,424,141,496,124"/>
+<area shape="rect" id="Node000005" href="$de/d34/namespaceAestra_1_1Audio_1_1ClipTools.html#af181bace1b93939630dfdb05793ea521" title="Slip a clip as one undo step. False when nothing moved." alt="" coords="5,144,180,189"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="231,167,180,169,180,164,236,166"/>
 </map>

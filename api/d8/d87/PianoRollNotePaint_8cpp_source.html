@@ -148,7 +148,7 @@ $(function(){initNavTree('d8/d87/PianoRollNotePaint_8cpp_source.html','../../','
 <div class="line"><a id="l00054" name="l00054"></a><span class="lineno">   54</span>        <span class="keyword">const</span> <span class="keywordtype">float</span> labelX = r.x + 4.0f;</div>
 <div class="line"><a id="l00055" name="l00055"></a><span class="lineno">   55</span>        <span class="keywordflow">if</span> (labelX + measured.width &lt; r.right() - 2.0f)</div>
 <div class="line"><a id="l00056" name="l00056"></a><span class="lineno">   56</span>            renderer.<a class="code hl_function" href="../../db/d50/classNUIRenderer.html#a91ed36d4b7fbb90f1d98f0a116b6debc">drawText</a>(label, NUIPoint(labelX, r.y + (r.height - measured.height) * 0.5f), kFontSize,</div>
-<div class="line"><a id="l00057" name="l00057"></a><span class="lineno">   57</span>                              NUIColor(0.0f, 0.0f, 0.0f, 0.78f)); <span class="comment">// board: dark ink on the note</span></div>
+<div class="line"><a id="l00057" name="l00057"></a><span class="lineno">   57</span>                              PianoRollLook::noteLabelColor(fill));</div>
 <div class="line"><a id="l00058" name="l00058"></a><span class="lineno">   58</span>    }</div>
 <div class="line"><a id="l00059" name="l00059"></a><span class="lineno">   59</span>}</div>
 <div class="line"><a id="l00060" name="l00060"></a><span class="lineno">   60</span> </div>

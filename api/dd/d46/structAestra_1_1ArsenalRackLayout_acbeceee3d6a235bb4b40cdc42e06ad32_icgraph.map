@@ -1,0 +1,5 @@
+<map id="Aestra::ArsenalRackLayout::groupAtY" name="Aestra::ArsenalRackLayout::groupAtY">
+<area shape="rect" id="Node000001" title="The group a drop at y (relative to the rack&#39;s start) lands in: the group of the last header above it,..." alt="" coords="250,5,446,50"/>
+<area shape="rect" id="Node000002" href="$dd/d46/structAestra_1_1ArsenalRackLayout.html#addc3ac73d6e285b48435ea8c2a46427c" title="Where the line for a drop at y is drawn (relative to the rack&#39;s start): in the gap before the row it ..." alt="" coords="5,5,202,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="232,28,202,30,202,25,237,27"/>
+</map>

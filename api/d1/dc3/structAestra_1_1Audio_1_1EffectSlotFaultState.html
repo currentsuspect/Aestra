@@ -93,7 +93,7 @@ $(function(){initNavTree('d1/dc3/structAestra_1_1Audio_1_1EffectSlotFaultState.h
 </div><!--header-->
 <div class="contents">
 
-<p>RT-visible automatic bypass state for unsafe plugin output.  
+<p>What the audio thread shares with the control thread about one slot's occupant.  
  <a href="#details">More...</a></p>
 
 <p><code>#include &lt;<a class="el" href="../../df/d60/EffectChain_8h_source.html">EffectChain.h</a>&gt;</code></p>
@@ -101,19 +101,41 @@ $(function(){initNavTree('d1/dc3/structAestra_1_1Audio_1_1EffectSlotFaultState.h
 <div id="dynsection-0-summary" class="dynsummary" style="display:block;">
 </div>
 <div id="dynsection-0-content" class="dyncontent" style="display:none;">
-<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../dc/d50/structAestra_1_1Audio_1_1EffectSlotFaultState__coll__graph.svg" width="448" height="358"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../dc/d50/structAestra_1_1Audio_1_1EffectSlotFaultState__coll__graph.svg" width="591" height="375"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 <center><span class="legend">[<a target="top" href="../../graph_legend.html">legend</a>]</span></center></div>
 <table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pub-attribs" class="groupheader"><a id="pub-attribs" name="pub-attribs"></a>
 Public Attributes</h2></td></tr>
 <tr class="memitem:a95e2428abeec8d2dd4d4c14a679f6089" id="r_a95e2428abeec8d2dd4d4c14a679f6089"><td class="memItemLeft" align="right" valign="top">std::atomic&lt; bool &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a95e2428abeec8d2dd4d4c14a679f6089">bypassedByNonFiniteOutput</a> {false}</td></tr>
+<tr class="memdesc:a95e2428abeec8d2dd4d4c14a679f6089"><td class="mdescLeft">&#160;</td><td class="mdescRight">Automatic bypass for unsafe plugin output.  <br /></td></tr>
 <tr class="memitem:a6902062ca6f71d7542395e00029d4f43" id="r_a6902062ca6f71d7542395e00029d4f43"><td class="memItemLeft" align="right" valign="top">std::atomic&lt; uint64_t &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a6902062ca6f71d7542395e00029d4f43">nonFiniteOutputCount</a> {0}</td></tr>
+<tr class="memitem:ac9def6a759f1fae13427c1235d3e1d5d" id="r_ac9def6a759f1fae13427c1235d3e1d5d"><td class="memItemLeft" align="right" valign="top"><a class="el" href="../../d5/d05/classAestra_1_1Audio_1_1EffectSlotBlend.html">EffectSlotBlend</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ac9def6a759f1fae13427c1235d3e1d5d">blend</a></td></tr>
+<tr class="memdesc:ac9def6a759f1fae13427c1235d3e1d5d"><td class="mdescLeft">&#160;</td><td class="mdescRight">Dry/wet and the on/off fade.  <br /></td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
-<div class="textblock"><p>RT-visible automatic bypass state for unsafe plugin output. </p>
+<div class="textblock"><p>What the audio thread shares with the control thread about one slot's occupant. </p>
+<p>It moves with the plugin. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../df/d60/EffectChain_8h_source.html#l00025">25</a> of file <a class="el" href="../../df/d60/EffectChain_8h_source.html">EffectChain.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/d60/EffectChain_8h_source.html#l00026">26</a> of file <a class="el" href="../../df/d60/EffectChain_8h_source.html">EffectChain.h</a>.</p>
 </div><a name="doc-variable-members" id="doc-variable-members"></a><h2 id="header-doc-variable-members" class="groupheader">Member Data Documentation</h2>
+<a id="ac9def6a759f1fae13427c1235d3e1d5d" name="ac9def6a759f1fae13427c1235d3e1d5d"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ac9def6a759f1fae13427c1235d3e1d5d">&#9670;&#160;</a></span>blend</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname"><a class="el" href="../../d5/d05/classAestra_1_1Audio_1_1EffectSlotBlend.html">EffectSlotBlend</a> Aestra::Audio::EffectSlotFaultState::blend</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Dry/wet and the on/off fade. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../df/d60/EffectChain_8h_source.html#l00029">29</a> of file <a class="el" href="../../df/d60/EffectChain_8h_source.html">EffectChain.h</a>.</p>
+
+</div>
+</div>
 <a id="a95e2428abeec8d2dd4d4c14a679f6089" name="a95e2428abeec8d2dd4d4c14a679f6089"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a95e2428abeec8d2dd4d4c14a679f6089">&#9670;&#160;</a></span>bypassedByNonFiniteOutput</h2>
 
@@ -126,7 +148,9 @@ Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../df/d60/EffectChain_8h_source.html#l00026">26</a> of file <a class="el" href="../../df/d60/EffectChain_8h_source.html">EffectChain.h</a>.</p>
+<p>Automatic bypass for unsafe plugin output. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../df/d60/EffectChain_8h_source.html#l00027">27</a> of file <a class="el" href="../../df/d60/EffectChain_8h_source.html">EffectChain.h</a>.</p>
 
 </div>
 </div>
@@ -142,7 +166,7 @@ Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../df/d60/EffectChain_8h_source.html#l00027">27</a> of file <a class="el" href="../../df/d60/EffectChain_8h_source.html">EffectChain.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../df/d60/EffectChain_8h_source.html#l00028">28</a> of file <a class="el" href="../../df/d60/EffectChain_8h_source.html">EffectChain.h</a>.</p>
 
 </div>
 </div>

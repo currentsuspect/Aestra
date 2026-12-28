@@ -117,8 +117,6 @@ Public Member Functions</h2></td></tr>
 <tr class="memdesc:a12e976086bc55221c1a34567745c06a0"><td class="mdescLeft">&#160;</td><td class="mdescRight">Re-place a slot while playing without disturbing what already sounds (non-RT thread).  <br /></td></tr>
 <tr class="memitem:a54dd8e4432b826123bfab7358b029a7e" id="r_a54dd8e4432b826123bfab7358b029a7e"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a54dd8e4432b826123bfab7358b029a7e">removePatternInstance</a> (uint32_t instanceId)</td></tr>
 <tr class="memdesc:a54dd8e4432b826123bfab7358b029a7e"><td class="mdescLeft">&#160;</td><td class="mdescRight">Remove a slot while playing (non-RT thread).  <br /></td></tr>
-<tr class="memitem:a2b34a84171856b61b3df9308a37b8825" id="r_a2b34a84171856b61b3df9308a37b8825"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a2b34a84171856b61b3df9308a37b8825">cancelPatternInstance</a> (uint32_t instanceId)</td></tr>
-<tr class="memdesc:a2b34a84171856b61b3df9308a37b8825"><td class="mdescLeft">&#160;</td><td class="mdescRight">Cancel pattern instance via atomic flag (RT-safe).  <br /></td></tr>
 <tr class="memitem:a61d37a9f648c0e8ffa6fad83728630e3" id="r_a61d37a9f648c0e8ffa6fad83728630e3"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a61d37a9f648c0e8ffa6fad83728630e3">refillWindow</a> (uint64_t currentFrame, int sampleRate, int lookaheadSamples=4096, uint64_t loopLengthSamples=0)</td></tr>
 <tr class="memdesc:a61d37a9f648c0e8ffa6fad83728630e3"><td class="mdescLeft">&#160;</td><td class="mdescRight">Refill lookahead window with events (non-RT thread) Called periodically by scheduler.  <br /></td></tr>
 <tr class="memitem:aa54017c72670cc708de638a0fa28e9c0" id="r_aa54017c72670cc708de638a0fa28e9c0"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aa54017c72670cc708de638a0fa28e9c0">refillWindow</a> (uint16_t ticket, uint64_t currentFrame, int sampleRate, int lookaheadSamples, const <a class="el" href="../../d1/d12/structAestra_1_1Audio_1_1ScheduleLoop.html">ScheduleLoop</a> &amp;loop)</td></tr>
@@ -133,6 +131,8 @@ Public Member Functions</h2></td></tr>
 <tr class="memdesc:a7c57bbd86690a8a3150c4195aa70559f"><td class="mdescLeft">&#160;</td><td class="mdescRight">Process audio callback (RT-safe, audio thread only) Allocation-free array-based MIDI routing.  <br /></td></tr>
 <tr class="memitem:ab5fe99cf5fa482111f0386497e58c931" id="r_ab5fe99cf5fa482111f0386497e58c931"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ab5fe99cf5fa482111f0386497e58c931">rewindScheduledInstances</a> ()</td></tr>
 <tr class="memdesc:ab5fe99cf5fa482111f0386497e58c931"><td class="mdescLeft">&#160;</td><td class="mdescRight">Rewind queued events and all scheduled instances.  <br /></td></tr>
+<tr class="memitem:af19cfb61c1f8253b5ca9f5c1f546d2a9" id="r_af19cfb61c1f8253b5ca9f5c1f546d2a9"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#af19cfb61c1f8253b5ca9f5c1f546d2a9">retimeScheduledInstances</a> ()</td></tr>
+<tr class="memdesc:af19cfb61c1f8253b5ca9f5c1f546d2a9"><td class="mdescLeft">&#160;</td><td class="mdescRight">The time axis changed under playing notes (tempo, pattern length, loop braces).  <br /></td></tr>
 <tr class="memitem:aafad448642f0a160f19c5f9000c48cb2" id="r_aafad448642f0a160f19c5f9000c48cb2"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aafad448642f0a160f19c5f9000c48cb2">patternContentEdited</a> ()</td></tr>
 <tr class="memdesc:aafad448642f0a160f19c5f9000c48cb2"><td class="mdescLeft">&#160;</td><td class="mdescRight">Pattern content changed while playing (RT-safe producer-side flag).  <br /></td></tr>
 <tr class="memitem:aff1a4e0952563ea158cd48104e3dde38" id="r_aff1a4e0952563ea158cd48104e3dde38"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aff1a4e0952563ea158cd48104e3dde38">clearScheduledInstances</a> ()</td></tr>
@@ -142,8 +142,10 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:ad9ae1fe0c34da7eeea13b13e8c29ef9d" id="r_ad9ae1fe0c34da7eeea13b13e8c29ef9d"><td class="memItemLeft" align="right" valign="top"><a class="el" href="../../d7/d98/structAestra_1_1Audio_1_1PatternPlaybackEngine_1_1SchedulingStats.html">SchedulingStats</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ad9ae1fe0c34da7eeea13b13e8c29ef9d">getSchedulingStats</a> () const</td></tr>
 <tr class="memitem:a737beff53184c664be53ae58124d46b6" id="r_a737beff53184c664be53ae58124d46b6"><td class="memItemLeft" align="right" valign="top">std::vector&lt; <a class="el" href="../../d6/df3/structAestra_1_1Audio_1_1PatternPlaybackEngine_1_1InstanceSnapshot.html">InstanceSnapshot</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a737beff53184c664be53ae58124d46b6">snapshotInstances</a> () const</td></tr>
 <tr class="memdesc:a737beff53184c664be53ae58124d46b6"><td class="mdescLeft">&#160;</td><td class="mdescRight">Copy of the scheduled instances (control thread; takes the scheduler lock).  <br /></td></tr>
+<tr class="memitem:afbb257f867fbea807834c5822e956b19" id="r_afbb257f867fbea807834c5822e956b19"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#afbb257f867fbea807834c5822e956b19">scheduleSnapshot</a> (const std::vector&lt; <a class="el" href="../../d6/df3/structAestra_1_1Audio_1_1PatternPlaybackEngine_1_1InstanceSnapshot.html">InstanceSnapshot</a> &gt; &amp;instances)</td></tr>
+<tr class="memdesc:afbb257f867fbea807834c5822e956b19"><td class="mdescLeft">&#160;</td><td class="mdescRight">Schedule exactly what <a class="el" href="#a737beff53184c664be53ae58124d46b6" title="Copy of the scheduled instances (control thread; takes the scheduler lock).">snapshotInstances()</a> gave, as fresh slots (control thread).  <br /></td></tr>
 <tr class="memitem:a002d223f7db28502e125c33bd48c1d41" id="r_a002d223f7db28502e125c33bd48c1d41"><td class="memItemLeft" align="right" valign="top">uint32_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a002d223f7db28502e125c33bd48c1d41">getOverflowCount</a> () const</td></tr>
-<tr class="memdesc:a002d223f7db28502e125c33bd48c1d41"><td class="mdescLeft">&#160;</td><td class="mdescRight">Get the number of scheduler overflows observed so far.  <br /></td></tr>
+<tr class="memdesc:a002d223f7db28502e125c33bd48c1d41"><td class="mdescLeft">&#160;</td><td class="mdescRight">How many refills had more events than the queue could take.  <br /></td></tr>
 <tr class="memitem:a0cdbc9a3c13fb286935157a38353968d" id="r_a0cdbc9a3c13fb286935157a38353968d"><td class="memItemLeft" align="right" valign="top">uint32_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a0cdbc9a3c13fb286935157a38353968d">getProcessedEventCount</a> () const</td></tr>
 <tr class="memdesc:a0cdbc9a3c13fb286935157a38353968d"><td class="mdescLeft">&#160;</td><td class="mdescRight">Get the number of scheduled events processed so far.  <br /></td></tr>
 </table><table class="memberdecls">
@@ -156,7 +158,7 @@ Static Public Member Functions</h2></td></tr>
 <div class="textblock"><p>Pattern playback engine with lookahead scheduling. </p>
 <p>Scheduler thread: <a class="el" href="#aabca685e25a6dec33629e1b860d31671" title="Schedule new pattern instance (non-RT thread).">schedulePatternInstance()</a> → <a class="el" href="#a61d37a9f648c0e8ffa6fad83728630e3" title="Refill lookahead window with events (non-RT thread) Called periodically by scheduler.">refillWindow()</a> Audio thread: <a class="el" href="#a7c57bbd86690a8a3150c4195aa70559f" title="Process audio callback (RT-safe, audio thread only) Allocation-free array-based MIDI routing.">processAudio()</a> (RT-safe) </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d3/d9d/PatternPlaybackEngine_8h_source.html#l00125">125</a> of file <a class="el" href="../../d3/d9d/PatternPlaybackEngine_8h_source.html">PatternPlaybackEngine.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d3/d9d/PatternPlaybackEngine_8h_source.html#l00141">141</a> of file <a class="el" href="../../d3/d9d/PatternPlaybackEngine_8h_source.html">PatternPlaybackEngine.h</a>.</p>
 </div><a name="doc-constructors" id="doc-constructors"></a><h2 id="header-doc-constructors" class="groupheader">Constructor &amp; Destructor Documentation</h2>
 <a id="a41ed854f06ce360e2b3bcefe07771ac5" name="a41ed854f06ce360e2b3bcefe07771ac5"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a41ed854f06ce360e2b3bcefe07771ac5">&#9670;&#160;</a></span>PatternPlaybackEngine()</h2>
@@ -192,38 +194,11 @@ Static Public Member Functions</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="../../d3/d09/PatternPlaybackEngine_8cpp_source.html#l00126">126</a> of file <a class="el" href="../../d3/d09/PatternPlaybackEngine_8cpp_source.html">PatternPlaybackEngine.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d3/d09/PatternPlaybackEngine_8cpp_source.html#l00128">128</a> of file <a class="el" href="../../d3/d09/PatternPlaybackEngine_8cpp_source.html">PatternPlaybackEngine.cpp</a>.</p>
 
 </div>
 </div>
 <a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">Member Function Documentation</h2>
-<a id="a2b34a84171856b61b3df9308a37b8825" name="a2b34a84171856b61b3df9308a37b8825"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a2b34a84171856b61b3df9308a37b8825">&#9670;&#160;</a></span>cancelPatternInstance()</h2>
-
-<div class="memitem">
-<div class="memproto">
-      <table class="memname">
-        <tr>
-          <td class="memname">void Aestra::Audio::PatternPlaybackEngine::cancelPatternInstance </td>
-          <td>(</td>
-          <td class="paramtype">uint32_t</td>          <td class="paramname"><span class="paramname"><em>instanceId</em></span></td><td>)</td>
-          <td></td>
-        </tr>
-      </table>
-</div><div class="memdoc">
-
-<p>Cancel pattern instance via atomic flag (RT-safe). </p>
-<dl class="params"><dt>Parameters</dt><dd>
-  <table class="params">
-    <tr><td class="paramname">instanceId</td><td>Pattern-instance identifier to cancel. </td></tr>
-  </table>
-  </dd>
-</dl>
-
-<p class="definition">Definition at line <a class="el" href="../../d3/d09/PatternPlaybackEngine_8cpp_source.html#l00217">217</a> of file <a class="el" href="../../d3/d09/PatternPlaybackEngine_8cpp_source.html">PatternPlaybackEngine.cpp</a>.</p>
-
-</div>
-</div>
 <a id="aff1a4e0952563ea158cd48104e3dde38" name="aff1a4e0952563ea158cd48104e3dde38"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#aff1a4e0952563ea158cd48104e3dde38">&#9670;&#160;</a></span>clearScheduledInstances()</h2>
 
@@ -242,9 +217,9 @@ Static Public Member Functions</h2></td></tr>
 <p>Remove every scheduled instance and queued event. </p>
 <p>For transitions that must not carry pattern content forward — leaving Arsenal, or starting timeline playback. <a class="el" href="#ab5fe99cf5fa482111f0386497e58c931" title="Rewind queued events and all scheduled instances.">rewindScheduledInstances()</a> alone was insufficient there: it rewinds, so an Arsenal instance survived into timeline playback and kept sounding. Control thread only (takes the scheduler mutex); the RT path reads m_rtQueue only. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d3/d09/PatternPlaybackEngine_8cpp_source.html#l00773">773</a> of file <a class="el" href="../../d3/d09/PatternPlaybackEngine_8cpp_source.html">PatternPlaybackEngine.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d3/d09/PatternPlaybackEngine_8cpp_source.html#l00968">968</a> of file <a class="el" href="../../d3/d09/PatternPlaybackEngine_8cpp_source.html">PatternPlaybackEngine.cpp</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d0/dd9/AudioExporter_8cpp_source.html#l00099">Aestra::Audio::AudioExporter::render()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../d0/dd9/AudioExporter_8cpp_source.html#l00111">Aestra::Audio::AudioExporter::render()</a>.</p>
 <div id="dynsection-0" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
 <div id="dynsection-0-summary" class="dynsummary" style="display:block;">
 </div>
@@ -279,11 +254,11 @@ Static Public Member Functions</h2></td></tr>
 
 <p>Order-sensitive hash of everything about a pattern that changes what plays. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d3/d09/PatternPlaybackEngine_8cpp_source.html#l00803">803</a> of file <a class="el" href="../../d3/d09/PatternPlaybackEngine_8cpp_source.html">PatternPlaybackEngine.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d3/d09/PatternPlaybackEngine_8cpp_source.html#l00994">994</a> of file <a class="el" href="../../d3/d09/PatternPlaybackEngine_8cpp_source.html">PatternPlaybackEngine.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d2/d78/PatternSource_8h_source.html#l00103">Aestra::Audio::PatternSource::swing</a>, and <a class="el" href="../../d2/d78/PatternSource_8h_source.html#l00105">Aestra::Audio::PatternSource::unitSwing</a>.</p>
+<p class="reference">References <a class="el" href="../../d2/d78/PatternSource_8h_source.html#l00108">Aestra::Audio::PatternSource::swing</a>, and <a class="el" href="../../d2/d78/PatternSource_8h_source.html#l00110">Aestra::Audio::PatternSource::unitSwing</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d3/d09/PatternPlaybackEngine_8cpp_source.html#l00250">refillWindow()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../d3/d09/PatternPlaybackEngine_8cpp_source.html#l00248">refillWindow()</a>.</p>
 <div id="dynsection-1" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
 <div id="dynsection-1-summary" class="dynsummary" style="display:block;">
 </div>
@@ -311,7 +286,7 @@ Static Public Member Functions</h2></td></tr>
 <p>Number of scheduled pattern instances (control thread). </p>
 <dl class="section return"><dt>Returns</dt><dd>Count of live instances. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="../../d3/d09/PatternPlaybackEngine_8cpp_source.html#l00837">837</a> of file <a class="el" href="../../d3/d09/PatternPlaybackEngine_8cpp_source.html">PatternPlaybackEngine.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d3/d09/PatternPlaybackEngine_8cpp_source.html#l01028">1028</a> of file <a class="el" href="../../d3/d09/PatternPlaybackEngine_8cpp_source.html">PatternPlaybackEngine.cpp</a>.</p>
 
 </div>
 </div>
@@ -338,10 +313,10 @@ Static Public Member Functions</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p>Get the number of scheduler overflows observed so far. </p>
-<dl class="section return"><dt>Returns</dt><dd>Overflow counter value. </dd></dl>
+<p>How many refills had more events than the queue could take. </p>
+<p>Nothing is lost: the rest waits a refill. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d3/d9d/PatternPlaybackEngine_8h_source.html#l00318">318</a> of file <a class="el" href="../../d3/d9d/PatternPlaybackEngine_8h_source.html">PatternPlaybackEngine.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d3/d9d/PatternPlaybackEngine_8h_source.html#l00336">336</a> of file <a class="el" href="../../d3/d9d/PatternPlaybackEngine_8h_source.html">PatternPlaybackEngine.h</a>.</p>
 
 </div>
 </div>
@@ -371,7 +346,7 @@ Static Public Member Functions</h2></td></tr>
 <p>Get the number of scheduled events processed so far. </p>
 <dl class="section return"><dt>Returns</dt><dd>Processed event counter value. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="../../d3/d9d/PatternPlaybackEngine_8h_source.html#l00323">323</a> of file <a class="el" href="../../d3/d9d/PatternPlaybackEngine_8h_source.html">PatternPlaybackEngine.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d3/d9d/PatternPlaybackEngine_8h_source.html#l00341">341</a> of file <a class="el" href="../../d3/d9d/PatternPlaybackEngine_8h_source.html">PatternPlaybackEngine.h</a>.</p>
 
 </div>
 </div>
@@ -390,7 +365,7 @@ Static Public Member Functions</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d3/d09/PatternPlaybackEngine_8cpp_source.html#l00795">795</a> of file <a class="el" href="../../d3/d09/PatternPlaybackEngine_8cpp_source.html">PatternPlaybackEngine.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d3/d09/PatternPlaybackEngine_8cpp_source.html#l00986">986</a> of file <a class="el" href="../../d3/d09/PatternPlaybackEngine_8cpp_source.html">PatternPlaybackEngine.cpp</a>.</p>
 
 </div>
 </div>
@@ -420,7 +395,7 @@ Static Public Member Functions</h2></td></tr>
 <p>Whether any pattern instance is scheduled. </p>
 <p>Any thread. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d3/d9d/PatternPlaybackEngine_8h_source.html#l00235">235</a> of file <a class="el" href="../../d3/d9d/PatternPlaybackEngine_8h_source.html">PatternPlaybackEngine.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d3/d9d/PatternPlaybackEngine_8h_source.html#l00244">244</a> of file <a class="el" href="../../d3/d9d/PatternPlaybackEngine_8h_source.html">PatternPlaybackEngine.h</a>.</p>
 
 </div>
 </div>
@@ -442,7 +417,15 @@ Static Public Member Functions</h2></td></tr>
 <p>Pattern content changed while playing (RT-safe producer-side flag). </p>
 <p>Steps placed or removed in the Arsenal / Piano Roll call this instead of <a class="el" href="#ab5fe99cf5fa482111f0386497e58c931" title="Rewind queued events and all scheduled instances.">rewindScheduledInstances()</a>: the next refill re-queues from the playhead with current note data — deletions silence immediately and additions enter at their exact frame — WITHOUT resetting the entry state. A full rewind here re-fired every currently-sounding note (audible flam on each edit) and made fresh placements sound before the playhead reached them (#823). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d3/d09/PatternPlaybackEngine_8cpp_source.html#l00851">851</a> of file <a class="el" href="../../d3/d09/PatternPlaybackEngine_8cpp_source.html">PatternPlaybackEngine.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d3/d09/PatternPlaybackEngine_8cpp_source.html#l01050">1050</a> of file <a class="el" href="../../d3/d09/PatternPlaybackEngine_8cpp_source.html">PatternPlaybackEngine.cpp</a>.</p>
+
+<p class="reference">Referenced by <a class="el" href="../../d3/d09/PatternPlaybackEngine_8cpp_source.html#l00248">refillWindow()</a>.</p>
+<div id="dynsection-2" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-2-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-2-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../dd/de4/classAestra_1_1Audio_1_1PatternPlaybackEngine_aafad448642f0a160f19c5f9000c48cb2_icgraph.svg" width="502" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
 
 </div>
 </div>
@@ -472,7 +455,7 @@ Static Public Member Functions</h2></td></tr>
 <p>The epoch the last completed refill queued under. </p>
 <p>Equal to <a class="el" href="#a424f96d7a1ffee8fd512f3a0244ca206" title="Epoch ticket for refillWindow(); take it before reading the playhead.">refillTicket()</a> once the queue holds notes planned from the current playhead. Any thread. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d3/d9d/PatternPlaybackEngine_8h_source.html#l00233">233</a> of file <a class="el" href="../../d3/d9d/PatternPlaybackEngine_8h_source.html">PatternPlaybackEngine.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d3/d9d/PatternPlaybackEngine_8h_source.html#l00242">242</a> of file <a class="el" href="../../d3/d9d/PatternPlaybackEngine_8h_source.html">PatternPlaybackEngine.h</a>.</p>
 
 </div>
 </div>
@@ -524,9 +507,9 @@ Static Public Member Functions</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="../../d3/d09/PatternPlaybackEngine_8cpp_source.html#l00706">706</a> of file <a class="el" href="../../d3/d09/PatternPlaybackEngine_8cpp_source.html">PatternPlaybackEngine.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d3/d09/PatternPlaybackEngine_8cpp_source.html#l00884">884</a> of file <a class="el" href="../../d3/d09/PatternPlaybackEngine_8cpp_source.html">PatternPlaybackEngine.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d3/d9d/PatternPlaybackEngine_8h_source.html#l00039">Aestra::Audio::ScheduledEvent::data1</a>, <a class="el" href="../../d3/d9d/PatternPlaybackEngine_8h_source.html#l00041">Aestra::Audio::ScheduledEvent::data2</a>, <a class="el" href="../../d3/d9d/PatternPlaybackEngine_8h_source.html#l00045">Aestra::Audio::ScheduledEvent::epoch</a>, <a class="el" href="../../d3/d9d/PatternPlaybackEngine_8h_source.html#l00033">Aestra::Audio::ScheduledEvent::instanceId</a>, <a class="el" href="../../d3/d9d/PatternPlaybackEngine_8h_source.html#l00047">Aestra::Audio::ScheduledEvent::noteId</a>, <a class="el" href="../../d3/d9d/PatternPlaybackEngine_8h_source.html#l00029">Aestra::Audio::ScheduledEvent::sampleFrame</a>, <a class="el" href="../../d3/d9d/PatternPlaybackEngine_8h_source.html#l00037">Aestra::Audio::ScheduledEvent::statusByte</a>, and <a class="el" href="../../d3/d9d/PatternPlaybackEngine_8h_source.html#l00031">Aestra::Audio::ScheduledEvent::unitId</a>.</p>
+<p class="reference">References <a class="el" href="../../d3/d9d/PatternPlaybackEngine_8h_source.html#l00039">Aestra::Audio::ScheduledEvent::data1</a>, <a class="el" href="../../d3/d9d/PatternPlaybackEngine_8h_source.html#l00041">Aestra::Audio::ScheduledEvent::data2</a>, <a class="el" href="../../d3/d9d/PatternPlaybackEngine_8h_source.html#l00045">Aestra::Audio::ScheduledEvent::epoch</a>, <a class="el" href="../../d3/d9d/PatternPlaybackEngine_8h_source.html#l00063">Aestra::Audio::ScheduledEvent::kOverdue</a>, <a class="el" href="../../d3/d9d/PatternPlaybackEngine_8h_source.html#l00058">Aestra::Audio::ScheduledEvent::kReplanned</a>, <a class="el" href="../../d3/d9d/PatternPlaybackEngine_8h_source.html#l00047">Aestra::Audio::ScheduledEvent::noteId</a>, <a class="el" href="../../d3/d9d/PatternPlaybackEngine_8h_source.html#l00043">Aestra::Audio::ScheduledEvent::priority</a>, <a class="el" href="../../d3/d9d/PatternPlaybackEngine_8h_source.html#l00029">Aestra::Audio::ScheduledEvent::sampleFrame</a>, <a class="el" href="../../d3/d9d/PatternPlaybackEngine_8h_source.html#l00037">Aestra::Audio::ScheduledEvent::statusByte</a>, and <a class="el" href="../../d3/d9d/PatternPlaybackEngine_8h_source.html#l00031">Aestra::Audio::ScheduledEvent::unitId</a>.</p>
 
 </div>
 </div>
@@ -556,13 +539,13 @@ Static Public Member Functions</h2></td></tr>
 <p>Epoch ticket for <a class="el" href="#a61d37a9f648c0e8ffa6fad83728630e3" title="Refill lookahead window with events (non-RT thread) Called periodically by scheduler.">refillWindow()</a>; take it before reading the playhead. </p>
 <p>Any thread. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d3/d9d/PatternPlaybackEngine_8h_source.html#l00230">230</a> of file <a class="el" href="../../d3/d9d/PatternPlaybackEngine_8h_source.html">PatternPlaybackEngine.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d3/d9d/PatternPlaybackEngine_8h_source.html#l00239">239</a> of file <a class="el" href="../../d3/d9d/PatternPlaybackEngine_8h_source.html">PatternPlaybackEngine.h</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d3/d09/PatternPlaybackEngine_8cpp_source.html#l00243">refillWindow()</a>.</p>
-<div id="dynsection-2" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-2-summary" class="dynsummary" style="display:block;">
+<p class="reference">Referenced by <a class="el" href="../../d3/d09/PatternPlaybackEngine_8cpp_source.html#l00241">refillWindow()</a>.</p>
+<div id="dynsection-3" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-3-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-2-content" class="dyncontent" style="display:none;">
+<div id="dynsection-3-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../dd/de4/classAestra_1_1Audio_1_1PatternPlaybackEngine_a424f96d7a1ffee8fd512f3a0244ca206_icgraph.svg" width="502" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
@@ -611,14 +594,14 @@ Static Public Member Functions</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="../../d3/d09/PatternPlaybackEngine_8cpp_source.html#l00250">250</a> of file <a class="el" href="../../d3/d09/PatternPlaybackEngine_8cpp_source.html">PatternPlaybackEngine.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d3/d09/PatternPlaybackEngine_8cpp_source.html#l00248">248</a> of file <a class="el" href="../../d3/d09/PatternPlaybackEngine_8cpp_source.html">PatternPlaybackEngine.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d8/d13/ScheduleLoop_8h_source.html#l00045">Aestra::Audio::ScheduleLoop::baseOf()</a>, <a class="el" href="../../d3/d9d/PatternPlaybackEngine_8h_source.html#l00035">Aestra::Audio::ScheduledEvent::channelIdx</a>, <a class="el" href="../../d3/d09/PatternPlaybackEngine_8cpp_source.html#l00803">contentFingerprint()</a>, <a class="el" href="../../d3/d9d/PatternPlaybackEngine_8h_source.html#l00039">Aestra::Audio::ScheduledEvent::data1</a>, <a class="el" href="../../d3/d9d/PatternPlaybackEngine_8h_source.html#l00041">Aestra::Audio::ScheduledEvent::data2</a>, <a class="el" href="../../d3/d9d/PatternPlaybackEngine_8h_source.html#l00033">Aestra::Audio::ScheduledEvent::instanceId</a>, <a class="el" href="../../d3/d9d/PatternPlaybackEngine_8h_source.html#l00047">Aestra::Audio::ScheduledEvent::noteId</a>, <a class="el" href="../../d8/d13/ScheduleLoop_8h_source.html#l00034">Aestra::Audio::ScheduleLoop::passOf()</a>, <a class="el" href="../../d8/d13/ScheduleLoop_8h_source.html#l00057">Aestra::Audio::ScheduleLoop::placeInPass()</a>, <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00116">Aestra::Audio::UnitInfo::plugin</a>, <a class="el" href="../../d3/d9d/PatternPlaybackEngine_8h_source.html#l00043">Aestra::Audio::ScheduledEvent::priority</a>, <a class="el" href="../../d3/d9d/PatternPlaybackEngine_8h_source.html#l00029">Aestra::Audio::ScheduledEvent::sampleFrame</a>, <a class="el" href="../../d3/d9d/PatternPlaybackEngine_8h_source.html#l00037">Aestra::Audio::ScheduledEvent::statusByte</a>, <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00155">Aestra::Audio::UnitInfo::type</a>, and <a class="el" href="../../d3/d9d/PatternPlaybackEngine_8h_source.html#l00031">Aestra::Audio::ScheduledEvent::unitId</a>.</p>
-<div id="dynsection-3" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-3-summary" class="dynsummary" style="display:block;">
+<p class="reference">References <a class="el" href="../../d8/d13/ScheduleLoop_8h_source.html#l00045">Aestra::Audio::ScheduleLoop::baseOf()</a>, <a class="el" href="../../d3/d9d/PatternPlaybackEngine_8h_source.html#l00035">Aestra::Audio::ScheduledEvent::channelIdx</a>, <a class="el" href="../../d3/d09/PatternPlaybackEngine_8cpp_source.html#l00994">contentFingerprint()</a>, <a class="el" href="../../d3/d9d/PatternPlaybackEngine_8h_source.html#l00039">Aestra::Audio::ScheduledEvent::data1</a>, <a class="el" href="../../d3/d9d/PatternPlaybackEngine_8h_source.html#l00041">Aestra::Audio::ScheduledEvent::data2</a>, <a class="el" href="../../d3/d9d/PatternPlaybackEngine_8h_source.html#l00033">Aestra::Audio::ScheduledEvent::instanceId</a>, <a class="el" href="../../d3/d9d/PatternPlaybackEngine_8h_source.html#l00063">Aestra::Audio::ScheduledEvent::kOverdue</a>, <a class="el" href="../../d3/d9d/PatternPlaybackEngine_8h_source.html#l00058">Aestra::Audio::ScheduledEvent::kReplanned</a>, <a class="el" href="../../d3/d9d/PatternPlaybackEngine_8h_source.html#l00047">Aestra::Audio::ScheduledEvent::noteId</a>, <a class="el" href="../../d8/d13/ScheduleLoop_8h_source.html#l00034">Aestra::Audio::ScheduleLoop::passOf()</a>, <a class="el" href="../../d3/d09/PatternPlaybackEngine_8cpp_source.html#l01050">patternContentEdited()</a>, <a class="el" href="../../d8/d13/ScheduleLoop_8h_source.html#l00057">Aestra::Audio::ScheduleLoop::placeInPass()</a>, <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00116">Aestra::Audio::UnitInfo::plugin</a>, <a class="el" href="../../d3/d9d/PatternPlaybackEngine_8h_source.html#l00043">Aestra::Audio::ScheduledEvent::priority</a>, <a class="el" href="../../d3/d9d/PatternPlaybackEngine_8h_source.html#l00029">Aestra::Audio::ScheduledEvent::sampleFrame</a>, <a class="el" href="../../d3/d9d/PatternPlaybackEngine_8h_source.html#l00037">Aestra::Audio::ScheduledEvent::statusByte</a>, <a class="el" href="../../d7/d9b/UnitManager_8h_source.html#l00165">Aestra::Audio::UnitInfo::type</a>, and <a class="el" href="../../d3/d9d/PatternPlaybackEngine_8h_source.html#l00031">Aestra::Audio::ScheduledEvent::unitId</a>.</p>
+<div id="dynsection-4" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-4-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-3-content" class="dyncontent" style="display:none;">
-<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../dd/de4/classAestra_1_1Audio_1_1PatternPlaybackEngine_aa54017c72670cc708de638a0fa28e9c0_cgraph.svg" width="100%" height="467"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
+<div id="dynsection-4-content" class="dyncontent" style="display:none;">
+<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../dd/de4/classAestra_1_1Audio_1_1PatternPlaybackEngine_aa54017c72670cc708de638a0fa28e9c0_cgraph.svg" width="100%" height="523"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
 </div>
 
 </div>
@@ -663,21 +646,21 @@ Static Public Member Functions</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="../../d3/d09/PatternPlaybackEngine_8cpp_source.html#l00243">243</a> of file <a class="el" href="../../d3/d09/PatternPlaybackEngine_8cpp_source.html">PatternPlaybackEngine.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d3/d09/PatternPlaybackEngine_8cpp_source.html#l00241">241</a> of file <a class="el" href="../../d3/d09/PatternPlaybackEngine_8cpp_source.html">PatternPlaybackEngine.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d8/d13/ScheduleLoop_8h_source.html#l00027">Aestra::Audio::ScheduleLoop::length</a>, <a class="el" href="../../d3/d9d/PatternPlaybackEngine_8h_source.html#l00230">refillTicket()</a>, and <a class="el" href="../../d3/d09/PatternPlaybackEngine_8cpp_source.html#l00243">refillWindow()</a>.</p>
+<p class="reference">References <a class="el" href="../../d8/d13/ScheduleLoop_8h_source.html#l00027">Aestra::Audio::ScheduleLoop::length</a>, <a class="el" href="../../d3/d9d/PatternPlaybackEngine_8h_source.html#l00239">refillTicket()</a>, and <a class="el" href="../../d3/d09/PatternPlaybackEngine_8cpp_source.html#l00241">refillWindow()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d3/d09/PatternPlaybackEngine_8cpp_source.html#l00243">refillWindow()</a>.</p>
-<div id="dynsection-4" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-4-summary" class="dynsummary" style="display:block;">
-</div>
-<div id="dynsection-4-content" class="dyncontent" style="display:none;">
-<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../dd/de4/classAestra_1_1Audio_1_1PatternPlaybackEngine_a61d37a9f648c0e8ffa6fad83728630e3_cgraph.svg" width="502" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
-</div>
-<div id="dynsection-5" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<p class="reference">Referenced by <a class="el" href="../../d3/d09/PatternPlaybackEngine_8cpp_source.html#l00241">refillWindow()</a>.</p>
+<div id="dynsection-5" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-5-summary" class="dynsummary" style="display:block;">
 </div>
 <div id="dynsection-5-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../dd/de4/classAestra_1_1Audio_1_1PatternPlaybackEngine_a61d37a9f648c0e8ffa6fad83728630e3_cgraph.svg" width="502" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
+<div id="dynsection-6" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-6-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-6-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../dd/de4/classAestra_1_1Audio_1_1PatternPlaybackEngine_a61d37a9f648c0e8ffa6fad83728630e3_icgraph.svg" width="232" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
@@ -700,9 +683,32 @@ Static Public Member Functions</h2></td></tr>
 
 <p>Remove a slot while playing (non-RT thread). </p>
 <p>Pair with <a class="el" href="#aafad448642f0a160f19c5f9000c48cb2" title="Pattern content changed while playing (RT-safe producer-side flag).">patternContentEdited()</a>.</p>
-<p>Unlike <a class="el" href="#a2b34a84171856b61b3df9308a37b8825" title="Cancel pattern instance via atomic flag (RT-safe).">cancelPatternInstance()</a>, this does NOT raise the cancellation flag. <a class="el" href="#a7c57bbd86690a8a3150c4195aa70559f" title="Process audio callback (RT-safe, audio thread only) Allocation-free array-based MIDI routing.">processAudio()</a> drops every event of a cancelled slot, note-offs included, so a note sounding at removal would hang. The next content-edit refill releases the removed slot's held notes instead. </p>
+<p>Events already queued for it still play out, note-offs included, or a note sounding at removal would hang. The next content-edit refill drops them and releases the slot's held notes. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d3/d09/PatternPlaybackEngine_8cpp_source.html#l00206">206</a> of file <a class="el" href="../../d3/d09/PatternPlaybackEngine_8cpp_source.html">PatternPlaybackEngine.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d3/d09/PatternPlaybackEngine_8cpp_source.html#l00224">224</a> of file <a class="el" href="../../d3/d09/PatternPlaybackEngine_8cpp_source.html">PatternPlaybackEngine.cpp</a>.</p>
+
+</div>
+</div>
+<a id="af19cfb61c1f8253b5ca9f5c1f546d2a9" name="af19cfb61c1f8253b5ca9f5c1f546d2a9"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#af19cfb61c1f8253b5ca9f5c1f546d2a9">&#9670;&#160;</a></span>retimeScheduledInstances()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">void Aestra::Audio::PatternPlaybackEngine::retimeScheduledInstances </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>The time axis changed under playing notes (tempo, pattern length, loop braces). </p>
+<p>Any thread.</p>
+<p>Re-queues like a rewind, but nothing cut the voices, so a note already sounding carries on and gets its note-off at its new place. A plain rewind struck it a second time on top of itself: duplicating notes in the piano roll grows the pattern, and every press doubled whatever was playing (owner, 2026-12-22). </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d3/d09/PatternPlaybackEngine_8cpp_source.html#l01046">1046</a> of file <a class="el" href="../../d3/d09/PatternPlaybackEngine_8cpp_source.html">PatternPlaybackEngine.cpp</a>.</p>
 
 </div>
 </div>
@@ -724,7 +730,7 @@ Static Public Member Functions</h2></td></tr>
 <p>Rewind queued events and all scheduled instances. </p>
 <p>Rewind, NOT removal: instances stay scheduled and re-emit from the top. That is what a loop restart needs. Use <a class="el" href="#aff1a4e0952563ea158cd48104e3dde38" title="Remove every scheduled instance and queued event.">clearScheduledInstances()</a> when the content must not carry forward at all. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d3/d09/PatternPlaybackEngine_8cpp_source.html#l00842">842</a> of file <a class="el" href="../../d3/d09/PatternPlaybackEngine_8cpp_source.html">PatternPlaybackEngine.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d3/d09/PatternPlaybackEngine_8cpp_source.html#l01033">1033</a> of file <a class="el" href="../../d3/d09/PatternPlaybackEngine_8cpp_source.html">PatternPlaybackEngine.cpp</a>.</p>
 
 </div>
 </div>
@@ -778,14 +784,43 @@ Static Public Member Functions</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="../../d3/d09/PatternPlaybackEngine_8cpp_source.html#l00136">136</a> of file <a class="el" href="../../d3/d09/PatternPlaybackEngine_8cpp_source.html">PatternPlaybackEngine.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d3/d09/PatternPlaybackEngine_8cpp_source.html#l00134">134</a> of file <a class="el" href="../../d3/d09/PatternPlaybackEngine_8cpp_source.html">PatternPlaybackEngine.cpp</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d3/d09/PatternPlaybackEngine_8cpp_source.html#l00182">updatePatternInstance()</a>.</p>
-<div id="dynsection-6" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-6-summary" class="dynsummary" style="display:block;">
+<p class="reference">Referenced by <a class="el" href="../../d3/d09/PatternPlaybackEngine_8cpp_source.html#l00958">scheduleSnapshot()</a>, and <a class="el" href="../../d3/d09/PatternPlaybackEngine_8cpp_source.html#l00165">updatePatternInstance()</a>.</p>
+<div id="dynsection-7" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-7-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-6-content" class="dyncontent" style="display:none;">
-<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../dd/de4/classAestra_1_1Audio_1_1PatternPlaybackEngine_aabca685e25a6dec33629e1b860d31671_icgraph.svg" width="512" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+<div id="dynsection-7-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../dd/de4/classAestra_1_1Audio_1_1PatternPlaybackEngine_aabca685e25a6dec33629e1b860d31671_icgraph.svg" width="512" height="126"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
+
+</div>
+</div>
+<a id="afbb257f867fbea807834c5822e956b19" name="afbb257f867fbea807834c5822e956b19"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#afbb257f867fbea807834c5822e956b19">&#9670;&#160;</a></span>scheduleSnapshot()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">void Aestra::Audio::PatternPlaybackEngine::scheduleSnapshot </td>
+          <td>(</td>
+          <td class="paramtype">const std::vector&lt; <a class="el" href="../../d6/df3/structAestra_1_1Audio_1_1PatternPlaybackEngine_1_1InstanceSnapshot.html">InstanceSnapshot</a> &gt; &amp;</td>          <td class="paramname"><span class="paramname"><em>instances</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Schedule exactly what <a class="el" href="#a737beff53184c664be53ae58124d46b6" title="Copy of the scheduled instances (control thread; takes the scheduler lock).">snapshotInstances()</a> gave, as fresh slots (control thread). </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d3/d09/PatternPlaybackEngine_8cpp_source.html#l00958">958</a> of file <a class="el" href="../../d3/d09/PatternPlaybackEngine_8cpp_source.html">PatternPlaybackEngine.cpp</a>.</p>
+
+<p class="reference">References <a class="el" href="../../d3/d09/PatternPlaybackEngine_8cpp_source.html#l00134">schedulePatternInstance()</a>.</p>
+<div id="dynsection-8" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-8-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-8-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../dd/de4/classAestra_1_1Audio_1_1PatternPlaybackEngine_afbb257f867fbea807834c5822e956b19_cgraph.svg" width="512" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
 </div>
@@ -807,7 +842,7 @@ Static Public Member Functions</h2></td></tr>
 
 <p>Copy of the scheduled instances (control thread; takes the scheduler lock). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d3/d09/PatternPlaybackEngine_8cpp_source.html#l00763">763</a> of file <a class="el" href="../../d3/d09/PatternPlaybackEngine_8cpp_source.html">PatternPlaybackEngine.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d3/d09/PatternPlaybackEngine_8cpp_source.html#l00947">947</a> of file <a class="el" href="../../d3/d09/PatternPlaybackEngine_8cpp_source.html">PatternPlaybackEngine.cpp</a>.</p>
 
 </div>
 </div>
@@ -853,13 +888,13 @@ Static Public Member Functions</h2></td></tr>
 <p>Re-place a slot while playing without disturbing what already sounds (non-RT thread). </p>
 <p>Like <a class="el" href="#aabca685e25a6dec33629e1b860d31671" title="Schedule new pattern instance (non-RT thread).">schedulePatternInstance()</a>, but an existing slot keeps its scheduling frontier. <a class="el" href="#aabca685e25a6dec33629e1b860d31671" title="Schedule new pattern instance (non-RT thread).">schedulePatternInstance()</a> resets it to 0, which wakes the refill's entry catch-up and re-fires every note already sounding. Pair with <a class="el" href="#aafad448642f0a160f19c5f9000c48cb2" title="Pattern content changed while playing (RT-safe producer-side flag).">patternContentEdited()</a>: the next refill re-queues this slot from the playhead at its new placement. Held notes that still span the playhead there carry on, and ones that no longer do are released at once. A slot that did not exist is scheduled fresh, exactly as by <a class="el" href="#aabca685e25a6dec33629e1b860d31671" title="Schedule new pattern instance (non-RT thread).">schedulePatternInstance()</a>. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d3/d09/PatternPlaybackEngine_8cpp_source.html#l00182">182</a> of file <a class="el" href="../../d3/d09/PatternPlaybackEngine_8cpp_source.html">PatternPlaybackEngine.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d3/d09/PatternPlaybackEngine_8cpp_source.html#l00165">165</a> of file <a class="el" href="../../d3/d09/PatternPlaybackEngine_8cpp_source.html">PatternPlaybackEngine.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d3/d09/PatternPlaybackEngine_8cpp_source.html#l00136">schedulePatternInstance()</a>.</p>
-<div id="dynsection-7" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-7-summary" class="dynsummary" style="display:block;">
+<p class="reference">References <a class="el" href="../../d3/d09/PatternPlaybackEngine_8cpp_source.html#l00134">schedulePatternInstance()</a>.</p>
+<div id="dynsection-9" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-9-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-7-content" class="dyncontent" style="display:none;">
+<div id="dynsection-9-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../dd/de4/classAestra_1_1Audio_1_1PatternPlaybackEngine_a12e976086bc55221c1a34567745c06a0_cgraph.svg" width="512" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 

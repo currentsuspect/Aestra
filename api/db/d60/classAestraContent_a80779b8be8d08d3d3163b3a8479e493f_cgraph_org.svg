@@ -122,7 +122,7 @@
 <!-- Node5 -->
 <g id="Node000005" class="node">
 <title>Node5</title>
-<g id="a_Node000005"><a xlink:href="../../d5/d75/classAestra_1_1Audio_1_1PluginScanner.html#affcef3fc60ee455dd741b4a672df5155" target="_top" xlink:title="Get all scanned plugins.">
+<g id="a_Node000005"><a xlink:href="../../d5/d75/classAestra_1_1Audio_1_1PluginScanner.html#a9f77b636f5e64c485027bb70e4b74963" target="_top" xlink:title="Get all scanned plugins.">
 <polygon fill="white" stroke="#666666" points="735.62,-137.5 579.38,-137.5 579.38,-104 735.62,-104 735.62,-137.5"/>
 <text xml:space="preserve" text-anchor="start" x="587.38" y="-124" font-family="Helvetica,sans-Serif" font-size="10.00">Aestra::Audio::PluginScanner</text>
 <text xml:space="preserve" text-anchor="middle" x="657.5" y="-111.25" font-family="Helvetica,sans-Serif" font-size="10.00">::getScannedPlugins</text>

@@ -1,11 +1,11 @@
 <map id="Aestra::Audio::AutomationHeaderReadout" name="Aestra::Audio::AutomationHeaderReadout">
-<area shape="rect" id="Node000001" title="What the row header&#39;s level readout shows." alt="" coords="23,200,216,245"/>
+<area shape="rect" id="Node000001" title="What the row header&#39;s level readout shows." alt="" coords="46,222,238,267"/>
 <area shape="rect" id="Node000002" title=" " alt="" coords="5,99,71,127"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="50,139,72,174,95,199,90,200,68,178,49,144"/>
-<area shape="rect" id="Node000003" title=" " alt="" coords="95,99,144,127"/>
-<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="121,141,122,200,117,199,117,145"/>
-<area shape="rect" id="Node000004" title=" " alt="" coords="168,99,254,127"/>
-<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="202,139,180,178,154,202,151,197,176,174,198,143"/>
-<area shape="rect" id="Node000005" title=" " alt="" coords="142,5,280,50"/>
-<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="213,63,214,100,209,98,210,68"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="42,140,51,170,66,197,94,221,89,222,62,200,46,172,41,145"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="117,99,167,127"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="144,141,145,223,139,221,140,144"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="191,99,277,127"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="229,140,219,171,203,200,178,224,175,220,199,197,214,169,225,144"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="165,5,303,50"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="235,63,236,100,232,98,233,68"/>
 </map>

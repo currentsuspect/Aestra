@@ -1,9 +1,11 @@
 <map id="Aestra::Audio::IPluginInstance::setParameter" name="Aestra::Audio::IPluginInstance::setParameter">
-<area shape="rect" id="Node000001" title="Set parameter value (normalized 0&#45;1)." alt="" coords="258,83,473,127"/>
+<area shape="rect" id="Node000001" title="Set parameter value (normalized 0&#45;1)." alt="" coords="258,121,473,166"/>
 <area shape="rect" id="Node000002" href="$da/d1d/structAestraUI_1_1EditorKit_1_1EmberDropdown.html#a1fd44e37c0e311d42f15326b77a51bae" title="True when the event was taken: a press on the control toggles, on an item picks it,..." alt="" coords="5,5,210,50"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="271,79,184,53,184,48,276,77"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="309,114,209,65,180,53,179,48,211,60,314,112"/>
 <area shape="rect" id="Node000003" href="$de/dba/structAestraUI_1_1EditorKit_1_1EmberSliderControl.html#a293b4f1ce9c4bc9735bae037f1d38100" title="True when the event was taken. Double&#45;click puts the default back." alt="" coords="30,74,185,136"/>
-<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="239,106,186,108,185,102,244,104"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="240,126,186,119,185,114,245,124"/>
 <area shape="rect" id="Node000004" href="$d4/dbf/structAestraUI_1_1EditorKit_1_1EmberSegments.html#a6424f8991424c93e27967f026ce8ab40" title="Sets the parameter when p is on a cell. True when it was." alt="" coords="10,160,205,205"/>
-<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="276,132,185,162,184,157,271,133"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="240,163,207,170,205,165,245,161"/>
+<area shape="rect" id="Node000005" href="$d8/d10/namespaceAestraUI_1_1EditorKit.html#abf3b8467650c2b5529084c24cfa4250a" title="Puts one parameter back to the plugin&#39;s own default." alt="" coords="37,229,178,274"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="308,172,211,219,179,231,178,226,209,215,303,174"/>
 </map>

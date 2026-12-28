@@ -47,7 +47,7 @@
   </g>
 </defs>
 <script type="application/ecmascript">
-var viewWidth = 538;
+var viewWidth = 726;
 var viewHeight = 42;
 var sectionId = 'dynsection-2';
 </script>
@@ -59,9 +59,9 @@ var sectionId = 'dynsection-2';
 <g id="Node000001" class="node">
 <title>Node1</title>
 <g id="a_Node000001"><a xlink:title="Opens the plugin&#39;s editor embedded in the app&#39;s window. nullptr when it cannot be embedded.">
-<polygon fill="#999999" stroke="#666666" points="529.5,-33.5 377,-33.5 377,0 529.5,0 529.5,-33.5"/>
-<text xml:space="preserve" text-anchor="start" x="385" y="-20" font-family="Helvetica,sans-Serif" font-size="10.00">AestraUI::NativePluginPanel</text>
-<text xml:space="preserve" text-anchor="middle" x="453.25" y="-7.25" font-family="Helvetica,sans-Serif" font-size="10.00">::create</text>
+<polygon fill="#999999" stroke="#666666" points="718,-33.5 565.5,-33.5 565.5,0 718,0 718,-33.5"/>
+<text xml:space="preserve" text-anchor="start" x="573.5" y="-20" font-family="Helvetica,sans-Serif" font-size="10.00">AestraUI::NativePluginPanel</text>
+<text xml:space="preserve" text-anchor="middle" x="641.75" y="-7.25" font-family="Helvetica,sans-Serif" font-size="10.00">::create</text>
 </a>
 </g>
 </g>
@@ -69,9 +69,9 @@ var sectionId = 'dynsection-2';
 <g id="Node000002" class="node">
 <title>Node2</title>
 <g id="a_Node000002"><a xlink:href="../../da/d71/classAestraUI_1_1PluginUIController.html#ace50c4cca26114766372aba1470a7b68" target="_top" xlink:title="Open plugin editor window.">
-<polygon fill="white" stroke="#666666" points="341,-33.5 188.5,-33.5 188.5,0 341,0 341,-33.5"/>
-<text xml:space="preserve" text-anchor="start" x="196.5" y="-20" font-family="Helvetica,sans-Serif" font-size="10.00">AestraUI::PluginUIController</text>
-<text xml:space="preserve" text-anchor="middle" x="264.75" y="-7.25" font-family="Helvetica,sans-Serif" font-size="10.00">::openPluginEditor</text>
+<polygon fill="white" stroke="#666666" points="529.5,-33.5 377,-33.5 377,0 529.5,0 529.5,-33.5"/>
+<text xml:space="preserve" text-anchor="start" x="385" y="-20" font-family="Helvetica,sans-Serif" font-size="10.00">AestraUI::PluginUIController</text>
+<text xml:space="preserve" text-anchor="middle" x="453.25" y="-7.25" font-family="Helvetica,sans-Serif" font-size="10.00">::openPluginEditor</text>
 </a>
 </g>
 </g>
@@ -79,18 +79,18 @@ var sectionId = 'dynsection-2';
 <g id="edge1_Node000001_Node000002" class="edge">
 <title>Node1&#45;&gt;Node2</title>
 <g id="a_edge1_Node000001_Node000002"><a xlink:title=" ">
-<path fill="none" stroke="#63b8ff" d="M365.41,-16.75C357.41,-16.75 349.34,-16.75 341.45,-16.75"/>
-<polygon fill="#63b8ff" stroke="#63b8ff" points="365.15,-20.25 375.15,-16.75 365.15,-13.25 365.15,-20.25"/>
+<path fill="none" stroke="#63b8ff" d="M553.91,-16.75C545.91,-16.75 537.84,-16.75 529.95,-16.75"/>
+<polygon fill="#63b8ff" stroke="#63b8ff" points="553.65,-20.25 563.65,-16.75 553.65,-13.25 553.65,-20.25"/>
 </a>
 </g>
 </g>
 <!-- Node3 -->
 <g id="Node000003" class="node">
 <title>Node3</title>
-<g id="a_Node000003"><a xlink:href="../../da/d71/classAestraUI_1_1PluginUIController.html#a51dc8a35899e9a50cd85ba935c56a6be" target="_top" xlink:title="Bind an EffectChainRack to a mixer channel&#39;s effect chain.">
-<polygon fill="white" stroke="#666666" points="152.5,-33.5 0,-33.5 0,0 152.5,0 152.5,-33.5"/>
-<text xml:space="preserve" text-anchor="start" x="8" y="-20" font-family="Helvetica,sans-Serif" font-size="10.00">AestraUI::PluginUIController</text>
-<text xml:space="preserve" text-anchor="middle" x="76.25" y="-7.25" font-family="Helvetica,sans-Serif" font-size="10.00">::bindEffectRack</text>
+<g id="a_Node000003"><a xlink:href="../../da/d71/classAestraUI_1_1PluginUIController.html#a2c73acad26d15edd1007bf411d2987cc" target="_top" xlink:title="Open the editor of insert slot on channel channelId (0 = master), the same window a click on the insp...">
+<polygon fill="white" stroke="#666666" points="341,-33.5 188.5,-33.5 188.5,0 341,0 341,-33.5"/>
+<text xml:space="preserve" text-anchor="start" x="196.5" y="-20" font-family="Helvetica,sans-Serif" font-size="10.00">AestraUI::PluginUIController</text>
+<text xml:space="preserve" text-anchor="middle" x="264.75" y="-7.25" font-family="Helvetica,sans-Serif" font-size="10.00">::openInsertEditor</text>
 </a>
 </g>
 </g>
@@ -98,6 +98,25 @@ var sectionId = 'dynsection-2';
 <g id="edge2_Node000002_Node000003" class="edge">
 <title>Node2&#45;&gt;Node3</title>
 <g id="a_edge2_Node000002_Node000003"><a xlink:title=" ">
+<path fill="none" stroke="#63b8ff" d="M365.41,-16.75C357.41,-16.75 349.34,-16.75 341.45,-16.75"/>
+<polygon fill="#63b8ff" stroke="#63b8ff" points="365.15,-20.25 375.15,-16.75 365.15,-13.25 365.15,-20.25"/>
+</a>
+</g>
+</g>
+<!-- Node4 -->
+<g id="Node000004" class="node">
+<title>Node4</title>
+<g id="a_Node000004"><a xlink:href="../../da/d71/classAestraUI_1_1PluginUIController.html#a51dc8a35899e9a50cd85ba935c56a6be" target="_top" xlink:title="Bind an EffectChainRack to a mixer channel&#39;s effect chain.">
+<polygon fill="white" stroke="#666666" points="152.5,-33.5 0,-33.5 0,0 152.5,0 152.5,-33.5"/>
+<text xml:space="preserve" text-anchor="start" x="8" y="-20" font-family="Helvetica,sans-Serif" font-size="10.00">AestraUI::PluginUIController</text>
+<text xml:space="preserve" text-anchor="middle" x="76.25" y="-7.25" font-family="Helvetica,sans-Serif" font-size="10.00">::bindEffectRack</text>
+</a>
+</g>
+</g>
+<!-- Node3&#45;&gt;Node4 -->
+<g id="edge3_Node000003_Node000004" class="edge">
+<title>Node3&#45;&gt;Node4</title>
+<g id="a_edge3_Node000003_Node000004"><a xlink:title=" ">
 <path fill="none" stroke="#63b8ff" d="M176.91,-16.75C168.91,-16.75 160.84,-16.75 152.95,-16.75"/>
 <polygon fill="#63b8ff" stroke="#63b8ff" points="176.65,-20.25 186.65,-16.75 176.65,-13.25 176.65,-20.25"/>
 </a>

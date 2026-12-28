@@ -1,9 +1,16 @@
 <map id="ProjectSerializer::SerializeResult" name="ProjectSerializer::SerializeResult">
-<area shape="rect" id="Node000001" title=" " alt="" coords="5,200,141,245"/>
-<area shape="rect" id="Node000002" title=" " alt="" coords="22,99,71,127"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="55,140,70,199,65,199,51,144"/>
-<area shape="rect" id="Node000003" title=" " alt="" coords="95,99,182,127"/>
-<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="125,140,88,201,84,198,120,142"/>
-<area shape="rect" id="Node000004" title=" " alt="" coords="69,5,208,50"/>
-<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="139,63,141,100,136,98,137,68"/>
+<area shape="rect" id="Node000001" title=" " alt="" coords="126,369,262,414"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="5,224,55,251"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="29,264,36,306,42,326,54,343,69,357,87,367,128,382,123,384,85,372,66,361,50,347,38,328,30,308,28,270"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="242,123,328,151"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="307,161,314,173,330,202,347,233,350,253,347,278,334,308,311,347,290,367,263,380,261,375,287,363,307,343,329,306,342,276,345,253,342,235,326,205,309,176,306,166"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="96,224,281,251"/>
+<area shape="poly" id="edge5_Node000005_Node000003" title=" " alt="" coords="255,163,244,177,201,225,197,222,240,173,259,159"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="216,5,354,50"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="286,63,287,123,282,122,284,68"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="192,265,196,369,191,368,188,269"/>
+<area shape="rect" id="Node000006" title=" " alt="" coords="43,123,172,151"/>
+<area shape="poly" id="edge6_Node000005_Node000006" title=" " alt="" coords="102,164,105,183,111,198,123,211,140,222,135,224,119,215,106,201,100,184,101,169"/>
+<area shape="rect" id="Node000007" title=" " alt="" coords="88,14,127,42"/>
+<area shape="poly" id="edge7_Node000006_Node000007" title=" " alt="" coords="108,55,110,123,105,122,107,60"/>
 </map>

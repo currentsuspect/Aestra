@@ -114,18 +114,18 @@ $(function(){initNavTree('db/d61/ArsenalPanelScenes_8cpp_source.html','../../','
 <div class="line"><a id="l00020" name="l00020"></a><span class="lineno">   20</span>    request.owner = <span class="keyword">this</span>;</div>
 <div class="line"><a id="l00021" name="l00021"></a><span class="lineno">   21</span>    request.id = patternId;</div>
 <div class="line"><a id="l00022" name="l00022"></a><span class="lineno">   22</span>    request.activeId = m_activePatternID.value;</div>
-<div class="line"><a id="l00023" name="l00023"></a><span class="lineno">   23</span>    request.at = at;</div>
+<div class="line"><a id="l00023" name="l00023"></a><span class="lineno">   23</span>    request.at = <a class="code hl_function" href="../../d1/d1c/namespaceAestraUI_1_1PreviewWindow.html#a5ffd04d383d8e9676150add831ae31ad">at</a>;</div>
 <div class="line"><a id="l00024" name="l00024"></a><span class="lineno">   24</span>    request.chip = m_scenes.chipRectOf(patternId);</div>
 <div class="line"><a id="l00025" name="l00025"></a><span class="lineno">   25</span>    request.scenes = m_scenes.scenes();</div>
-<div class="line"><a id="l00026" name="l00026"></a><span class="lineno">   26</span>    request.selectedIds = m_selectedPatternIds;</div>
+<div class="line"><a id="l00026" name="l00026"></a><span class="lineno">   26</span>    request.selectedIds = selectedPatternIds();</div>
 <div class="line"><a id="l00027" name="l00027"></a><span class="lineno">   27</span>    request.changed = [<span class="keyword">this</span>](uint64_t active, <span class="keyword">const</span> std::vector&lt;uint64_t&gt;&amp; selected) { sceneMenuChanged(active, selected); };</div>
 <div class="line"><a id="l00028" name="l00028"></a><span class="lineno">   28</span>    request.confirm = m_onConfirmDelete;</div>
 <div class="line"><a id="l00029" name="l00029"></a><span class="lineno">   29</span>    m_sceneMenu.show(request);</div>
 <div class="line"><a id="l00030" name="l00030"></a><span class="lineno">   30</span>}</div>
 <div class="line"><a id="l00031" name="l00031"></a><span class="lineno">   31</span> </div>
 <div class="line"><a id="l00032" name="l00032"></a><span class="lineno">   32</span><span class="keywordtype">bool</span> ArsenalPanel::beginRenameSelectedPattern() {</div>
-<div class="line"><a id="l00033" name="l00033"></a><span class="lineno">   33</span>    <span class="keywordflow">if</span> (!m_trackManager || m_selectedPatternIds.size() != 1) <span class="keywordflow">return</span> <span class="keyword">false</span>;</div>
-<div class="line"><a id="l00034" name="l00034"></a><span class="lineno">   34</span>    <span class="keyword">const</span> uint64_t <span class="keywordtype">id</span> = m_selectedPatternIds.front();</div>
+<div class="line"><a id="l00033" name="l00033"></a><span class="lineno">   33</span>    <span class="keywordflow">if</span> (!m_trackManager || selectedPatternIds().size() != 1) <span class="keywordflow">return</span> <span class="keyword">false</span>;</div>
+<div class="line"><a id="l00034" name="l00034"></a><span class="lineno">   34</span>    <span class="keyword">const</span> uint64_t <span class="keywordtype">id</span> = selectedPatternIds().front();</div>
 <div class="line"><a id="l00035" name="l00035"></a><span class="lineno">   35</span>    ArsenalSceneMenu::Request request;</div>
 <div class="line"><a id="l00036" name="l00036"></a><span class="lineno">   36</span>    request.tracks = m_trackManager.get();</div>
 <div class="line"><a id="l00037" name="l00037"></a><span class="lineno">   37</span>    request.owner = <span class="keyword">this</span>;</div>
@@ -133,62 +133,98 @@ $(function(){initNavTree('db/d61/ArsenalPanelScenes_8cpp_source.html','../../','
 <div class="line"><a id="l00039" name="l00039"></a><span class="lineno">   39</span>    request.activeId = m_activePatternID.value;</div>
 <div class="line"><a id="l00040" name="l00040"></a><span class="lineno">   40</span>    request.chip = m_scenes.chipRectOf(<span class="keywordtype">id</span>);</div>
 <div class="line"><a id="l00041" name="l00041"></a><span class="lineno">   41</span>    request.scenes = m_scenes.scenes();</div>
-<div class="line"><a id="l00042" name="l00042"></a><span class="lineno">   42</span>    request.selectedIds = m_selectedPatternIds;</div>
+<div class="line"><a id="l00042" name="l00042"></a><span class="lineno">   42</span>    request.selectedIds = selectedPatternIds();</div>
 <div class="line"><a id="l00043" name="l00043"></a><span class="lineno">   43</span>    request.changed = [<span class="keyword">this</span>](uint64_t active, <span class="keyword">const</span> std::vector&lt;uint64_t&gt;&amp; selected) { sceneMenuChanged(active, selected); };</div>
 <div class="line"><a id="l00044" name="l00044"></a><span class="lineno">   44</span>    m_sceneMenu.rename(request);</div>
 <div class="line"><a id="l00045" name="l00045"></a><span class="lineno">   45</span>    <span class="keywordflow">return</span> m_sceneMenu.renaming();</div>
 <div class="line"><a id="l00046" name="l00046"></a><span class="lineno">   46</span>}</div>
 <div class="line"><a id="l00047" name="l00047"></a><span class="lineno">   47</span> </div>
-<div class="line"><a id="l00048" name="l00048"></a><span class="lineno">   48</span><span class="keywordtype">void</span> ArsenalPanel::reconcilePatterns() {</div>
+<div class="foldopen" id="foldopen00048" data-start="{" data-end="}">
+<div class="line"><a id="l00048" name="l00048"></a><span class="lineno"><a class="line" href="../../d8/dc3/classAestra_1_1Audio_1_1ArsenalPanel.html#a58840abd608795a13243a73ddf65d9d4">   48</a></span><span class="keywordtype">void</span> <a class="code hl_function" href="../../d8/dc3/classAestra_1_1Audio_1_1ArsenalPanel.html#a58840abd608795a13243a73ddf65d9d4">ArsenalPanel::followTransport</a>() {</div>
 <div class="line"><a id="l00049" name="l00049"></a><span class="lineno">   49</span>    <span class="keywordflow">if</span> (!m_trackManager) <span class="keywordflow">return</span>;</div>
-<div class="line"><a id="l00050" name="l00050"></a><span class="lineno">   50</span>    <span class="keyword">auto</span>&amp; patterns = m_trackManager-&gt;getPatternManager();</div>
-<div class="line"><a id="l00051" name="l00051"></a><span class="lineno">   51</span>    <span class="keywordtype">size_t</span> signature = 0;</div>
-<div class="line"><a id="l00052" name="l00052"></a><span class="lineno">   52</span>    std::vector&lt;ArsenalPatternPick::Candidate&gt; midi;</div>
-<div class="line"><a id="l00053" name="l00053"></a><span class="lineno">   53</span>    patterns.forEachPattern([&amp;](<span class="keyword">const</span> PatternSource&amp; p) {</div>
-<div class="line"><a id="l00054" name="l00054"></a><span class="lineno">   54</span>        signature += std::hash&lt;std::string&gt;{}(p.name) * 31u + <span class="keyword">static_cast&lt;</span><span class="keywordtype">size_t</span><span class="keyword">&gt;</span>(p.id.value); <span class="comment">// order-free: the store is unordered</span></div>
-<div class="line"><a id="l00055" name="l00055"></a><span class="lineno">   55</span>        <span class="keywordflow">if</span> (p.isMidi()) midi.push_back({p.id.value, std::get&lt;MidiPayload&gt;(p.payload).notes.size()});</div>
-<div class="line"><a id="l00056" name="l00056"></a><span class="lineno">   56</span>    });</div>
-<div class="line"><a id="l00057" name="l00057"></a><span class="lineno">   57</span>    m_selectedPatternIds.erase(std::remove_if(m_selectedPatternIds.begin(), m_selectedPatternIds.end(),</div>
-<div class="line"><a id="l00058" name="l00058"></a><span class="lineno">   58</span>        [&amp;](uint64_t <span class="keywordtype">id</span>) { return !patterns.getPattern(PatternID{id}); }), m_selectedPatternIds.end());</div>
-<div class="line"><a id="l00059" name="l00059"></a><span class="lineno">   59</span>    <span class="keywordflow">if</span> (m_selectedPatternIds.empty()) m_patternSelectionAnchor = 0;</div>
-<div class="line"><a id="l00060" name="l00060"></a><span class="lineno">   60</span> </div>
-<div class="line"><a id="l00061" name="l00061"></a><span class="lineno">   61</span>    <span class="keyword">const</span> uint64_t toShow = ArsenalPatternPick::patternToShow(midi);</div>
-<div class="line"><a id="l00062" name="l00062"></a><span class="lineno">   62</span>    <span class="keywordflow">if</span> (!patterns.getPattern(m_activePatternID) &amp;&amp; toShow != 0) {</div>
-<div class="line"><a id="l00063" name="l00063"></a><span class="lineno">   63</span>        <span class="comment">// Nothing on show (a project just opened, undoing a duplicate, a delete elsewhere): show a pattern with notes</span></div>
-<div class="line"><a id="l00064" name="l00064"></a><span class="lineno">   64</span>        <span class="comment">// rather than an empty one the arrangement never uses (#999).</span></div>
-<div class="line"><a id="l00065" name="l00065"></a><span class="lineno">   65</span>        m_activePatternID = <a class="code hl_struct" href="../../d0/dd3/structAestra_1_1Audio_1_1PatternID.html">PatternID</a>{toShow};</div>
-<div class="line"><a id="l00066" name="l00066"></a><span class="lineno">   66</span>        m_trackManager-&gt;preparePatternForArsenal(m_activePatternID);</div>
-<div class="line"><a id="l00067" name="l00067"></a><span class="lineno">   67</span>        <span class="keywordflow">if</span> (m_onActivePatternChanged) m_onActivePatternChanged(m_activePatternID);</div>
-<div class="line"><a id="l00068" name="l00068"></a><span class="lineno">   68</span>    }</div>
-<div class="line"><a id="l00069" name="l00069"></a><span class="lineno">   69</span>    <span class="keywordflow">if</span> (signature != m_patternSignature) { <span class="comment">// renamed, added or removed: Ctrl+Z reaches here without the browser knowing</span></div>
-<div class="line"><a id="l00070" name="l00070"></a><span class="lineno">   70</span>        m_patternSignature = signature;</div>
-<div class="line"><a id="l00071" name="l00071"></a><span class="lineno">   71</span>        <span class="keywordflow">if</span> (m_patternBrowser) m_patternBrowser-&gt;refreshPatterns();</div>
-<div class="line"><a id="l00072" name="l00072"></a><span class="lineno">   72</span>        repaint();</div>
-<div class="line"><a id="l00073" name="l00073"></a><span class="lineno">   73</span>    }</div>
-<div class="line"><a id="l00074" name="l00074"></a><span class="lineno">   74</span>}</div>
-<div class="line"><a id="l00075" name="l00075"></a><span class="lineno">   75</span> </div>
-<div class="line"><a id="l00076" name="l00076"></a><span class="lineno">   76</span><span class="keywordtype">void</span> ArsenalPanel::sceneMenuChanged(uint64_t active, <span class="keyword">const</span> std::vector&lt;uint64_t&gt;&amp; selected) {</div>
-<div class="line"><a id="l00077" name="l00077"></a><span class="lineno">   77</span>    <span class="keywordflow">if</span> (m_patternBrowser) m_patternBrowser-&gt;refreshPatterns();</div>
-<div class="line"><a id="l00078" name="l00078"></a><span class="lineno">   78</span>    m_selectionKind = SelectionKind::Patterns;</div>
-<div class="line"><a id="l00079" name="l00079"></a><span class="lineno">   79</span>    m_selectedUnitIds.clear();</div>
-<div class="line"><a id="l00080" name="l00080"></a><span class="lineno">   80</span>    m_selectedUnitId = 0;</div>
-<div class="line"><a id="l00081" name="l00081"></a><span class="lineno">   81</span>    m_unitSelectionAnchor = 0;</div>
-<div class="line"><a id="l00082" name="l00082"></a><span class="lineno">   82</span>    syncRowSelection();</div>
-<div class="line"><a id="l00083" name="l00083"></a><span class="lineno">   83</span>    m_selectedPatternIds = selected;</div>
-<div class="line"><a id="l00084" name="l00084"></a><span class="lineno">   84</span>    m_patternSelectionAnchor = selected.empty() ? 0 : selected.back();</div>
-<div class="line"><a id="l00085" name="l00085"></a><span class="lineno">   85</span>    m_scenes.setSelectedPatterns(m_selectedPatternIds);</div>
-<div class="line"><a id="l00086" name="l00086"></a><span class="lineno">   86</span>    <span class="comment">// After Duplicate the copy becomes active; deleting the active pattern picks a surviving neighbour.</span></div>
-<div class="line"><a id="l00087" name="l00087"></a><span class="lineno">   87</span>    <span class="keywordflow">if</span> (active != 0) <a class="code hl_function" href="../../d8/dc3/classAestra_1_1Audio_1_1ArsenalPanel.html#aabded31db5191dc40f6eeb98d4054eb8">setActivePattern</a>(PatternID{active});</div>
-<div class="line"><a id="l00088" name="l00088"></a><span class="lineno">   88</span>    <a class="code hl_function" href="../../d8/dc3/classAestra_1_1Audio_1_1ArsenalPanel.html#afcb4b10be1a700b9e7c2998f9d7c541f">refreshUnits</a>();</div>
-<div class="line"><a id="l00089" name="l00089"></a><span class="lineno">   89</span>    repaint();</div>
-<div class="line"><a id="l00090" name="l00090"></a><span class="lineno">   90</span>}</div>
-<div class="line"><a id="l00091" name="l00091"></a><span class="lineno">   91</span> </div>
-<div class="line"><a id="l00092" name="l00092"></a><span class="lineno">   92</span>} <span class="comment">// namespace Audio</span></div>
-<div class="line"><a id="l00093" name="l00093"></a><span class="lineno">   93</span>} <span class="comment">// namespace Aestra</span></div>
-<div class="ttc" id="aclassAestra_1_1Audio_1_1ArsenalPanel_html_aabded31db5191dc40f6eeb98d4054eb8"><div class="ttname"><a href="../../d8/dc3/classAestra_1_1Audio_1_1ArsenalPanel.html#aabded31db5191dc40f6eeb98d4054eb8">Aestra::Audio::ArsenalPanel::setActivePattern</a></div><div class="ttdeci">void setActivePattern(PatternID patternId)</div><div class="ttdoc">Set the active pattern edited by Arsenal.</div><div class="ttdef"><b>Definition</b> <a href="../../dc/d18/ArsenalPanel_8cpp_source.html#l00950">ArsenalPanel.cpp:950</a></div></div>
-<div class="ttc" id="aclassAestra_1_1Audio_1_1ArsenalPanel_html_afcb4b10be1a700b9e7c2998f9d7c541f"><div class="ttname"><a href="../../d8/dc3/classAestra_1_1Audio_1_1ArsenalPanel.html#afcb4b10be1a700b9e7c2998f9d7c541f">Aestra::Audio::ArsenalPanel::refreshUnits</a></div><div class="ttdeci">void refreshUnits()</div><div class="ttdoc">Rebuild the UI rows from the current UnitManager state.</div><div class="ttdef"><b>Definition</b> <a href="../../dc/d18/ArsenalPanel_8cpp_source.html#l00309">ArsenalPanel.cpp:309</a></div></div>
+<div class="line"><a id="l00050" name="l00050"></a><span class="lineno">   50</span>    <span class="keyword">const</span> <span class="keywordtype">bool</span> playing = m_trackManager-&gt;isPlaying();</div>
+<div class="line"><a id="l00051" name="l00051"></a><span class="lineno">   51</span>    <span class="keyword">const</span> <span class="keywordtype">double</span> position = m_trackManager-&gt;getUIPosition();</div>
+<div class="line"><a id="l00052" name="l00052"></a><span class="lineno">   52</span>    <span class="keywordflow">if</span> (!playing &amp;&amp; !m_drawnPlaying &amp;&amp; position == m_drawnPosition) <span class="keywordflow">return</span>;</div>
+<div class="line"><a id="l00053" name="l00053"></a><span class="lineno">   53</span>    m_drawnPlaying = playing;</div>
+<div class="line"><a id="l00054" name="l00054"></a><span class="lineno">   54</span>    m_drawnPosition = position;</div>
+<div class="line"><a id="l00055" name="l00055"></a><span class="lineno">   55</span>    repaint();</div>
+<div class="line"><a id="l00056" name="l00056"></a><span class="lineno">   56</span>}</div>
+</div>
+<div class="line"><a id="l00057" name="l00057"></a><span class="lineno">   57</span> </div>
+<div class="line"><a id="l00058" name="l00058"></a><span class="lineno">   58</span><span class="keywordtype">void</span> ArsenalPanel::reconcilePatterns() {</div>
+<div class="line"><a id="l00059" name="l00059"></a><span class="lineno">   59</span>    <span class="keywordflow">if</span> (!m_trackManager) <span class="keywordflow">return</span>;</div>
+<div class="line"><a id="l00060" name="l00060"></a><span class="lineno">   60</span>    <span class="keyword">auto</span>&amp; patterns = m_trackManager-&gt;getPatternManager();</div>
+<div class="line"><a id="l00061" name="l00061"></a><span class="lineno">   61</span>    <span class="keywordtype">size_t</span> signature = 0;</div>
+<div class="line"><a id="l00062" name="l00062"></a><span class="lineno">   62</span>    std::vector&lt;ArsenalPatternPick::Candidate&gt; midi;</div>
+<div class="line"><a id="l00063" name="l00063"></a><span class="lineno">   63</span>    patterns.forEachPattern([&amp;](<span class="keyword">const</span> <a class="code hl_class" href="../../dc/d45/classAestra_1_1Audio_1_1PatternSource.html">PatternSource</a>&amp; p) {</div>
+<div class="line"><a id="l00064" name="l00064"></a><span class="lineno">   64</span>        signature += std::hash&lt;std::string&gt;{}(p.name) * 31u + <span class="keyword">static_cast&lt;</span><span class="keywordtype">size_t</span><span class="keyword">&gt;</span>(p.id.value); <span class="comment">// order-free: the store is unordered</span></div>
+<div class="line"><a id="l00065" name="l00065"></a><span class="lineno">   65</span>        <span class="keywordflow">if</span> (p.isMidi()) midi.push_back({p.id.value, std::get&lt;MidiPayload&gt;(p.payload).notes.size()});</div>
+<div class="line"><a id="l00066" name="l00066"></a><span class="lineno">   66</span>    });</div>
+<div class="line"><a id="l00067" name="l00067"></a><span class="lineno">   67</span>    std::vector&lt;uint64_t&gt; gonePatterns;</div>
+<div class="line"><a id="l00068" name="l00068"></a><span class="lineno">   68</span>    <span class="keywordflow">for</span> (<span class="keyword">const</span> uint64_t <span class="keywordtype">id</span> : selectedPatternIds())</div>
+<div class="line"><a id="l00069" name="l00069"></a><span class="lineno">   69</span>        <span class="keywordflow">if</span> (!patterns.getPattern(PatternID{id})) gonePatterns.push_back(<span class="keywordtype">id</span>);</div>
+<div class="line"><a id="l00070" name="l00070"></a><span class="lineno">   70</span>    <span class="keywordflow">if</span> (!gonePatterns.empty()) m_selectionModel-&gt;removeIds(SelectionSurface::ArsenalPatterns, gonePatterns, Reason::Command);</div>
+<div class="line"><a id="l00071" name="l00071"></a><span class="lineno">   71</span>    <span class="keywordflow">if</span> (selectedPatternIds().empty()) m_patternSelectionAnchor = 0;</div>
+<div class="line"><a id="l00072" name="l00072"></a><span class="lineno">   72</span> </div>
+<div class="line"><a id="l00073" name="l00073"></a><span class="lineno">   73</span>    <span class="keyword">const</span> uint64_t toShow = ArsenalPatternPick::patternToShow(midi);</div>
+<div class="line"><a id="l00074" name="l00074"></a><span class="lineno">   74</span>    <span class="keywordflow">if</span> (!patterns.getPattern(m_activePatternID) &amp;&amp; toShow != 0) {</div>
+<div class="line"><a id="l00075" name="l00075"></a><span class="lineno">   75</span>        <span class="comment">// Nothing on show (a project just opened, undoing a duplicate, a delete elsewhere): show a pattern with notes</span></div>
+<div class="line"><a id="l00076" name="l00076"></a><span class="lineno">   76</span>        <span class="comment">// rather than an empty one the arrangement never uses (#999).</span></div>
+<div class="line"><a id="l00077" name="l00077"></a><span class="lineno">   77</span>        m_activePatternID = PatternID{toShow};</div>
+<div class="line"><a id="l00078" name="l00078"></a><span class="lineno">   78</span>        m_trackManager-&gt;preparePatternForArsenal(m_activePatternID);</div>
+<div class="line"><a id="l00079" name="l00079"></a><span class="lineno">   79</span>        <span class="keywordflow">if</span> (m_onActivePatternChanged) m_onActivePatternChanged(m_activePatternID);</div>
+<div class="line"><a id="l00080" name="l00080"></a><span class="lineno">   80</span>    }</div>
+<div class="line"><a id="l00081" name="l00081"></a><span class="lineno">   81</span>    <span class="keywordflow">if</span> (signature != m_patternSignature) { <span class="comment">// renamed, added or removed: Ctrl+Z reaches here without the browser knowing</span></div>
+<div class="line"><a id="l00082" name="l00082"></a><span class="lineno">   82</span>        m_patternSignature = signature;</div>
+<div class="line"><a id="l00083" name="l00083"></a><span class="lineno">   83</span>        <span class="keywordflow">if</span> (m_patternBrowser) m_patternBrowser-&gt;refreshPatterns();</div>
+<div class="line"><a id="l00084" name="l00084"></a><span class="lineno">   84</span>        repaint();</div>
+<div class="line"><a id="l00085" name="l00085"></a><span class="lineno">   85</span>    }</div>
+<div class="line"><a id="l00086" name="l00086"></a><span class="lineno">   86</span>}</div>
+<div class="line"><a id="l00087" name="l00087"></a><span class="lineno">   87</span> </div>
+<div class="line"><a id="l00088" name="l00088"></a><span class="lineno">   88</span><span class="keywordtype">void</span> ArsenalPanel::sceneMenuChanged(uint64_t active, <span class="keyword">const</span> std::vector&lt;uint64_t&gt;&amp; selected) {</div>
+<div class="line"><a id="l00089" name="l00089"></a><span class="lineno">   89</span>    <span class="keywordflow">if</span> (m_patternBrowser) m_patternBrowser-&gt;refreshPatterns();</div>
+<div class="line"><a id="l00090" name="l00090"></a><span class="lineno">   90</span>    m_unitSelectionAnchor = 0;</div>
+<div class="line"><a id="l00091" name="l00091"></a><span class="lineno">   91</span>    m_patternSelectionAnchor = selected.empty() ? 0 : selected.back();</div>
+<div class="line"><a id="l00092" name="l00092"></a><span class="lineno">   92</span>    selectPatterns(selected, Reason::Command);</div>
+<div class="line"><a id="l00093" name="l00093"></a><span class="lineno">   93</span>    <span class="comment">// After Duplicate the copy becomes active; deleting the active pattern picks a surviving neighbour.</span></div>
+<div class="line"><a id="l00094" name="l00094"></a><span class="lineno">   94</span>    <span class="keywordflow">if</span> (active != 0) <a class="code hl_function" href="../../d8/dc3/classAestra_1_1Audio_1_1ArsenalPanel.html#aabded31db5191dc40f6eeb98d4054eb8">setActivePattern</a>(PatternID{active});</div>
+<div class="line"><a id="l00095" name="l00095"></a><span class="lineno">   95</span>    <a class="code hl_function" href="../../d8/dc3/classAestra_1_1Audio_1_1ArsenalPanel.html#afcb4b10be1a700b9e7c2998f9d7c541f">refreshUnits</a>();</div>
+<div class="line"><a id="l00096" name="l00096"></a><span class="lineno">   96</span>    repaint();</div>
+<div class="line"><a id="l00097" name="l00097"></a><span class="lineno">   97</span>}</div>
+<div class="line"><a id="l00098" name="l00098"></a><span class="lineno">   98</span> </div>
+<div class="line"><a id="l00099" name="l00099"></a><span class="lineno">   99</span><span class="keywordtype">void</span> ArsenalPanel::showControlHints(const ::AestraUI::NUIMouseEvent&amp; event) {</div>
+<div class="line"><a id="l00100" name="l00100"></a><span class="lineno">  100</span>    ::AestraUI::NUIRect caret{};</div>
+<div class="line"><a id="l00101" name="l00101"></a><span class="lineno">  101</span>    <span class="keywordtype">bool</span> <a class="code hl_function" href="../../dd/d86/namespaceAestra_1_1InAppFilePicker.html#ac721da0712973b4d80be25de2ae71ef4">open</a> = <span class="keyword">false</span>;</div>
+<div class="line"><a id="l00102" name="l00102"></a><span class="lineno">  102</span>    <span class="keywordflow">if</span> (m_listViewportRect.contains(event.position))</div>
+<div class="line"><a id="l00103" name="l00103"></a><span class="lineno">  103</span>        <span class="keywordflow">for</span> (<span class="keyword">const</span> <span class="keyword">auto</span>&amp; row : m_unitRows)</div>
+<div class="line"><a id="l00104" name="l00104"></a><span class="lineno">  104</span>            <span class="keywordflow">if</span> (row &amp;&amp; m_lanes.caretRect(*row).contains(event.position)) {</div>
+<div class="line"><a id="l00105" name="l00105"></a><span class="lineno">  105</span>                caret = m_lanes.caretRect(*row);</div>
+<div class="line"><a id="l00106" name="l00106"></a><span class="lineno">  106</span>                <a class="code hl_function" href="../../dd/d86/namespaceAestra_1_1InAppFilePicker.html#ac721da0712973b4d80be25de2ae71ef4">open</a> = m_lanes.isOpen(*row);</div>
+<div class="line"><a id="l00107" name="l00107"></a><span class="lineno">  107</span>            }</div>
+<div class="line"><a id="l00108" name="l00108"></a><span class="lineno">  108</span>    <a class="code hl_function" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#af952f5593bc52273da7382c49eec58b0">showHints</a>(event, {{m_scenes.addRect(), <span class="stringliteral">&quot;New pattern&quot;</span>},</div>
+<div class="line"><a id="l00109" name="l00109"></a><span class="lineno">  109</span>                      {m_scenes.swingRect(), <span class="stringliteral">&quot;Swing\nPlays every second step a little late&quot;</span>},</div>
+<div class="line"><a id="l00110" name="l00110"></a><span class="lineno">  110</span>                      {m_scenes.placeRect(), <span class="stringliteral">&quot;Place in timeline\nPuts this pattern in the song&quot;</span>},</div>
+<div class="line"><a id="l00111" name="l00111"></a><span class="lineno">  111</span>                      {m_barsDecrementRect, <span class="stringliteral">&quot;Shorter pattern&quot;</span>},</div>
+<div class="line"><a id="l00112" name="l00112"></a><span class="lineno">  112</span>                      {m_barsValueRect, <span class="stringliteral">&quot;Pattern length&quot;</span>},</div>
+<div class="line"><a id="l00113" name="l00113"></a><span class="lineno">  113</span>                      {m_barsIncrementRect, <span class="stringliteral">&quot;Longer pattern&quot;</span>},</div>
+<div class="line"><a id="l00114" name="l00114"></a><span class="lineno">  114</span>                      {m_stepsDecrementRect, <span class="stringliteral">&quot;Fewer steps&quot;</span>},</div>
+<div class="line"><a id="l00115" name="l00115"></a><span class="lineno">  115</span>                      {m_stepsValueRect, <span class="stringliteral">&quot;Steps in the pattern&quot;</span>},</div>
+<div class="line"><a id="l00116" name="l00116"></a><span class="lineno">  116</span>                      {m_stepsIncrementRect, <span class="stringliteral">&quot;More steps&quot;</span>},</div>
+<div class="line"><a id="l00117" name="l00117"></a><span class="lineno">  117</span>                      {m_fitModeRect, <span class="stringliteral">&quot;Show the whole pattern&quot;</span>},</div>
+<div class="line"><a id="l00118" name="l00118"></a><span class="lineno">  118</span>                      {m_scrollModeRect, <span class="stringliteral">&quot;Bigger steps\nScroll to see the rest&quot;</span>},</div>
+<div class="line"><a id="l00119" name="l00119"></a><span class="lineno">  119</span>                      {caret, <a class="code hl_function" href="../../dd/d86/namespaceAestra_1_1InAppFilePicker.html#ac721da0712973b4d80be25de2ae71ef4">open</a> ? <span class="stringliteral">&quot;Close the sound and its step settings&quot;</span> : <span class="stringliteral">&quot;Open the sound and its step settings&quot;</span>}});</div>
+<div class="line"><a id="l00120" name="l00120"></a><span class="lineno">  120</span>}</div>
+<div class="line"><a id="l00121" name="l00121"></a><span class="lineno">  121</span> </div>
+<div class="line"><a id="l00122" name="l00122"></a><span class="lineno">  122</span>} <span class="comment">// namespace Audio</span></div>
+<div class="line"><a id="l00123" name="l00123"></a><span class="lineno">  123</span>} <span class="comment">// namespace Aestra</span></div>
+<div class="ttc" id="aclassAestraUI_1_1NUIComponent_html_af952f5593bc52273da7382c49eec58b0"><div class="ttname"><a href="../../db/d1a/classAestraUI_1_1NUIComponent.html#af952f5593bc52273da7382c49eec58b0">AestraUI::NUIComponent::showHints</a></div><div class="ttdeci">void showHints(const NUIMouseEvent &amp;event, std::initializer_list&lt; Hint &gt; hints)</div><div class="ttdoc">For a component that draws several controls itself: call it with every mouse event.</div><div class="ttdef"><b>Definition</b> <a href="../../d9/d36/NUIComponent_8h_source.html#l00321">NUIComponent.h:321</a></div></div>
+<div class="ttc" id="aclassAestra_1_1Audio_1_1ArsenalPanel_html_a58840abd608795a13243a73ddf65d9d4"><div class="ttname"><a href="../../d8/dc3/classAestra_1_1Audio_1_1ArsenalPanel.html#a58840abd608795a13243a73ddf65d9d4">Aestra::Audio::ArsenalPanel::followTransport</a></div><div class="ttdeci">void followTransport()</div><div class="ttdoc">Every frame: redraws the panel while the playhead moves, and once more when it stops.</div><div class="ttdef"><b>Definition</b> <a href="#l00048">ArsenalPanelScenes.cpp:48</a></div></div>
+<div class="ttc" id="aclassAestra_1_1Audio_1_1ArsenalPanel_html_aabded31db5191dc40f6eeb98d4054eb8"><div class="ttname"><a href="../../d8/dc3/classAestra_1_1Audio_1_1ArsenalPanel.html#aabded31db5191dc40f6eeb98d4054eb8">Aestra::Audio::ArsenalPanel::setActivePattern</a></div><div class="ttdeci">void setActivePattern(PatternID patternId)</div><div class="ttdoc">Set the active pattern edited by Arsenal.</div><div class="ttdef"><b>Definition</b> <a href="../../dc/d18/ArsenalPanel_8cpp_source.html#l00616">ArsenalPanel.cpp:616</a></div></div>
+<div class="ttc" id="aclassAestra_1_1Audio_1_1ArsenalPanel_html_afcb4b10be1a700b9e7c2998f9d7c541f"><div class="ttname"><a href="../../d8/dc3/classAestra_1_1Audio_1_1ArsenalPanel.html#afcb4b10be1a700b9e7c2998f9d7c541f">Aestra::Audio::ArsenalPanel::refreshUnits</a></div><div class="ttdeci">void refreshUnits()</div><div class="ttdoc">Rebuild the UI rows from the current UnitManager state.</div><div class="ttdef"><b>Definition</b> <a href="../../dc/d18/ArsenalPanel_8cpp_source.html#l00318">ArsenalPanel.cpp:318</a></div></div>
+<div class="ttc" id="aclassAestra_1_1Audio_1_1PatternSource_html"><div class="ttname"><a href="../../dc/d45/classAestra_1_1Audio_1_1PatternSource.html">Aestra::Audio::PatternSource</a></div><div class="ttdoc">Pattern source with variant payload.</div><div class="ttdef"><b>Definition</b> <a href="../../d2/d78/PatternSource_8h_source.html#l00090">PatternSource.h:90</a></div></div>
+<div class="ttc" id="anamespaceAestraUI_1_1PreviewWindow_html_a5ffd04d383d8e9676150add831ae31ad"><div class="ttname"><a href="../../d1/d1c/namespaceAestraUI_1_1PreviewWindow.html#a5ffd04d383d8e9676150add831ae31ad">AestraUI::PreviewWindow::at</a></div><div class="ttdeci">Window at(double playhead, double lengthSeconds)</div><div class="ttdoc">The seconds to draw: all of a short sound; of a longer one, one span that keeps the playhead in its m...</div><div class="ttdef"><b>Definition</b> <a href="../../d4/db1/PreviewWindow_8h_source.html#l00052">PreviewWindow.h:52</a></div></div>
+<div class="ttc" id="anamespaceAestra_1_1InAppFilePicker_html_ac721da0712973b4d80be25de2ae71ef4"><div class="ttname"><a href="../../dd/d86/namespaceAestra_1_1InAppFilePicker.html#ac721da0712973b4d80be25de2ae71ef4">Aestra::InAppFilePicker::open</a></div><div class="ttdeci">bool open(FilePickerRequest request)</div><div class="ttdoc">Show Aestra&#39;s picker for request. False (and nothing shown) when there is none.</div><div class="ttdef"><b>Definition</b> <a href="../../d1/d6a/InAppFilePicker_8h_source.html#l00050">InAppFilePicker.h:50</a></div></div>
 <div class="ttc" id="anamespaceAestra_html"><div class="ttname"><a href="../../d8/d94/namespaceAestra.html">Aestra</a></div><div class="ttdoc">Main application class.</div><div class="ttdef"><b>Definition</b> <a href="../../d7/d7b/AestraAssert_8h_source.html#l00009">AestraAssert.h:9</a></div></div>
-<div class="ttc" id="astructAestra_1_1Audio_1_1PatternID_html"><div class="ttname"><a href="../../d0/dd3/structAestra_1_1Audio_1_1PatternID.html">Aestra::Audio::PatternID</a></div><div class="ttdoc">Type-safe identifier for patterns.</div><div class="ttdef"><b>Definition</b> <a href="../../d2/d78/PatternSource_8h_source.html#l00023">PatternSource.h:23</a></div></div>
 </div><!-- fragment --></div><!-- contents -->
 </div><!-- doc-content -->
 </div><!-- container -->

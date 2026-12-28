@@ -1,0 +1,9 @@
+<map id="Aestra::ArsenalEmptyNotice::SilentPlay" name="Aestra::ArsenalEmptyNotice::SilentPlay">
+<area shape="rect" id="Node000001" title=" " alt="" coords="28,222,233,267"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="31,99,118,127"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="88,139,124,222,119,222,84,143"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="5,5,144,50"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="75,63,77,99,72,98,74,68"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="141,99,232,127"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="177,140,153,199,142,224,138,220,148,197,173,143"/>
+</map>

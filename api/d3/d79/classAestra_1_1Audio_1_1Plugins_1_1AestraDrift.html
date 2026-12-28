@@ -102,7 +102,7 @@ $(function(){initNavTree('d3/d79/classAestra_1_1Audio_1_1Plugins_1_1AestraDrift.
 <div id="dynsection-1-summary" class="dynsummary" style="display:block;">
 </div>
 <div id="dynsection-1-content" class="dyncontent" style="display:none;">
-<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d0/d9c/classAestra_1_1Audio_1_1Plugins_1_1AestraDrift__coll__graph.svg" width="100%" height="526"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
+<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d0/d9c/classAestra_1_1Audio_1_1Plugins_1_1AestraDrift__coll__graph.svg" width="100%" height="543"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
 <center><span class="legend">[<a target="top" href="../../graph_legend.html">legend</a>]</span></center></div>
 <table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pub-types" class="groupheader"><a id="pub-types" name="pub-types"></a>
@@ -161,6 +161,8 @@ Public Member Functions</h2></td></tr>
 <tr class="memdesc:a984e8e8bd1eef12b5b928dbd87d76b2f"><td class="mdescLeft">&#160;</td><td class="mdescRight">Resize editor to new size.  <br /></td></tr>
 <tr class="memitem:a541475ef40609f98972f56334d0d2be6" id="r_a541475ef40609f98972f56334d0d2be6"><td class="memItemLeft" align="right" valign="top">const <a class="el" href="../../d3/d65/structAestra_1_1Audio_1_1PluginInfo.html">PluginInfo</a> &amp;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a541475ef40609f98972f56334d0d2be6">getInfo</a> () const override</td></tr>
 <tr class="memdesc:a541475ef40609f98972f56334d0d2be6"><td class="mdescLeft">&#160;</td><td class="mdescRight">Get plugin information.  <br /></td></tr>
+<tr class="memitem:a46c5ca709368a2e28578d0390f2bc364" id="r_a46c5ca709368a2e28578d0390f2bc364"><td class="memItemLeft" align="right" valign="top">float&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a46c5ca709368a2e28578d0390f2bc364">getMotionPhase</a> () const</td></tr>
+<tr class="memdesc:a46c5ca709368a2e28578d0390f2bc364"><td class="mdescLeft">&#160;</td><td class="mdescRight">Where the Motion wave is in its cycle now, 0..1, for the editor's picture.  <br /></td></tr>
 <tr class="memitem:a4e36bc847a43003413c9b7098f2bec9f" id="r_a4e36bc847a43003413c9b7098f2bec9f"><td class="memItemLeft" align="right" valign="top">uint32_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a4e36bc847a43003413c9b7098f2bec9f">getLatencySamples</a> () const override</td></tr>
 <tr class="memdesc:a4e36bc847a43003413c9b7098f2bec9f"><td class="mdescLeft">&#160;</td><td class="mdescRight">Get latency introduced by the plugin in samples.  <br /></td></tr>
 <tr class="memitem:a28edb1c12ce76a522c0a4c59eda1aea8" id="r_a28edb1c12ce76a522c0a4c59eda1aea8"><td class="memItemLeft" align="right" valign="top">uint32_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a28edb1c12ce76a522c0a4c59eda1aea8">getTailSamples</a> () const override</td></tr>
@@ -197,6 +199,8 @@ Public Member Functions</h2></td></tr>
 <tr class="memdesc:abfa518adbc4541a87b4dece4c8299e6c inherit pub_methods_classAestra_1_1Audio_1_1InternalPluginBase"><td class="mdescLeft">&#160;</td><td class="mdescRight">The blob is keyed: {magic, version=2, count, (paramId, value) * count}.  <br /></td></tr>
 <tr class="memitem:a551820afa00ce157be395b081b65335f inherit pub_methods_classAestra_1_1Audio_1_1InternalPluginBase" id="r_a551820afa00ce157be395b081b65335f"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../d8/db2/classAestra_1_1Audio_1_1InternalPluginBase.html#a551820afa00ce157be395b081b65335f">loadState</a> (const std::vector&lt; uint8_t &gt; &amp;state) override</td></tr>
 <tr class="memdesc:a551820afa00ce157be395b081b65335f inherit pub_methods_classAestra_1_1Audio_1_1InternalPluginBase"><td class="mdescLeft">&#160;</td><td class="mdescRight">Reads a keyed v2 blob, applying by id rather than by position.  <br /></td></tr>
+<tr class="memitem:a14251af313036c7d6a6210855180c447 inherit pub_methods_classAestra_1_1Audio_1_1InternalPluginBase" id="r_a14251af313036c7d6a6210855180c447"><td class="memItemLeft" align="right" valign="top"><a class="el" href="../../de/dcc/classAestra_1_1Audio_1_1PluginPictureFeed.html">PluginPictureFeed</a> *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../d8/db2/classAestra_1_1Audio_1_1InternalPluginBase.html#a14251af313036c7d6a6210855180c447">pictureFeed</a> () noexcept override</td></tr>
+<tr class="memdesc:a14251af313036c7d6a6210855180c447 inherit pub_methods_classAestra_1_1Audio_1_1InternalPluginBase"><td class="mdescLeft">&#160;</td><td class="mdescRight">Where the effect chain leaves this plugin's sound for its editor's picture; null when it draws none.  <br /></td></tr>
 <tr class="memitem:a7fc923e2800cc1bf077fe690542177e5 inherit pub_methods_classAestra_1_1Audio_1_1InternalPluginBase" id="r_a7fc923e2800cc1bf077fe690542177e5"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../d8/db2/classAestra_1_1Audio_1_1InternalPluginBase.html#a7fc923e2800cc1bf077fe690542177e5">hasEditor</a> () const override</td></tr>
 <tr class="memdesc:a7fc923e2800cc1bf077fe690542177e5 inherit pub_methods_classAestra_1_1Audio_1_1InternalPluginBase"><td class="mdescLeft">&#160;</td><td class="mdescRight">Check if plugin has a graphical editor.  <br /></td></tr>
 <tr class="memitem:a41d7acd7a554ca469d417d2ec18787d9 inherit pub_methods_classAestra_1_1Audio_1_1InternalPluginBase" id="r_a41d7acd7a554ca469d417d2ec18787d9"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../d8/db2/classAestra_1_1Audio_1_1InternalPluginBase.html#a41d7acd7a554ca469d417d2ec18787d9">openEditor</a> (void *) override</td></tr>
@@ -219,11 +223,23 @@ Public Member Functions</h2></td></tr>
 <tr class="memdesc:a6f2e14d773614bda04f3d15a9619a335 inherit pub_methods_classAestra_1_1Audio_1_1InternalPluginBase"><td class="mdescLeft">&#160;</td><td class="mdescRight">Check if plugin was bypassed by the watchdog.  <br /></td></tr>
 <tr class="memitem:aa2f172712d45fc8e2945fd223ceddb73 inherit pub_methods_classAestra_1_1Audio_1_1InternalPluginBase" id="r_aa2f172712d45fc8e2945fd223ceddb73"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../d8/db2/classAestra_1_1Audio_1_1InternalPluginBase.html#aa2f172712d45fc8e2945fd223ceddb73">isCrashed</a> () const override</td></tr>
 <tr class="memdesc:aa2f172712d45fc8e2945fd223ceddb73 inherit pub_methods_classAestra_1_1Audio_1_1InternalPluginBase"><td class="mdescLeft">&#160;</td><td class="mdescRight">Check if plugin has crashed (fatal exception caught).  <br /></td></tr>
+<tr class="memitem:a5e40386138c6a18931be96d2dd9c42b6 inherit pub_methods_classAestra_1_1Audio_1_1InternalPluginBase" id="r_a5e40386138c6a18931be96d2dd9c42b6"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../d8/db2/classAestra_1_1Audio_1_1InternalPluginBase.html#a5e40386138c6a18931be96d2dd9c42b6">isSwitchedOff</a> () const noexcept override</td></tr>
+<tr class="memdesc:a5e40386138c6a18931be96d2dd9c42b6 inherit pub_methods_classAestra_1_1Audio_1_1InternalPluginBase"><td class="mdescLeft">&#160;</td><td class="mdescRight">The power button in the plugin's own window is off. The chain glides to the dry sound; see <a class="el" href="../../d8/db2/classAestra_1_1Audio_1_1InternalPluginBase.html#ad2840da45bdc431bea0ca2015df13d8f" title="Audio thread. While on, process() plays as if switched on: the chain mixes its sound out.">playOnWhileOff()</a>.  <br /></td></tr>
+<tr class="memitem:ad2840da45bdc431bea0ca2015df13d8f inherit pub_methods_classAestra_1_1Audio_1_1InternalPluginBase" id="r_ad2840da45bdc431bea0ca2015df13d8f"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../d8/db2/classAestra_1_1Audio_1_1InternalPluginBase.html#ad2840da45bdc431bea0ca2015df13d8f">playOnWhileOff</a> (bool on) noexcept override</td></tr>
+<tr class="memdesc:ad2840da45bdc431bea0ca2015df13d8f inherit pub_methods_classAestra_1_1Audio_1_1InternalPluginBase"><td class="mdescLeft">&#160;</td><td class="mdescRight">Audio thread. While <code class="param">on</code>, <a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html#ad68239e36c4c06b2f56e9ef03c6efb99" title="Process audio through the plugin.">process()</a> plays as if switched on: the chain mixes its sound out.  <br /></td></tr>
 <tr class="inherit_header pub_methods_classAestra_1_1Audio_1_1IPluginInstance"><td colspan="2" onclick="javascript:dynsection.toggleInherit('pub_methods_classAestra_1_1Audio_1_1IPluginInstance')"><span class="dynarrow"><span class="arrowhead closed"></span></span>Public Member Functions inherited from <a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html">Aestra::Audio::IPluginInstance</a></td></tr>
+<tr class="memitem:a9d12c91c1896fa49d336d0e8f0cec609 inherit pub_methods_classAestra_1_1Audio_1_1IPluginInstance" id="r_a9d12c91c1896fa49d336d0e8f0cec609"><td class="memItemLeft" align="right" valign="top">virtual float&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html#a9d12c91c1896fa49d336d0e8f0cec609">getParameterApproximate</a> (uint32_t id) const</td></tr>
+<tr class="memitem:ad20f5f89641a0552252ca460cd6422df inherit pub_methods_classAestra_1_1Audio_1_1IPluginInstance" id="r_ad20f5f89641a0552252ca460cd6422df"><td class="memItemLeft" align="right" valign="top">virtual bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html#ad20f5f89641a0552252ca460cd6422df">isOutOfProcess</a> () const noexcept</td></tr>
+<tr class="memitem:aee51c08d0d631dede314a0882eb49edc inherit pub_methods_classAestra_1_1Audio_1_1IPluginInstance" id="r_aee51c08d0d631dede314a0882eb49edc"><td class="memItemLeft" align="right" valign="top">virtual bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html#aee51c08d0d631dede314a0882eb49edc">isStillLoading</a> () const noexcept</td></tr>
+<tr class="memdesc:aee51c08d0d631dede314a0882eb49edc inherit pub_methods_classAestra_1_1Audio_1_1IPluginInstance"><td class="mdescLeft">&#160;</td><td class="mdescRight">Its saved sound is still loading (a sampler reading samples): it is silent until that is done.  <br /></td></tr>
+<tr class="memitem:a15221c9827aeac97958f626ff5b119e3 inherit pub_methods_classAestra_1_1Audio_1_1IPluginInstance" id="r_a15221c9827aeac97958f626ff5b119e3"><td class="memItemLeft" align="right" valign="top">virtual bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html#a15221c9827aeac97958f626ff5b119e3">pansNotesTogether</a> () const noexcept</td></tr>
+<tr class="memdesc:a15221c9827aeac97958f626ff5b119e3 inherit pub_methods_classAestra_1_1Audio_1_1IPluginInstance"><td class="mdescLeft">&#160;</td><td class="mdescRight">True when a note's own pan moves the plugin's whole output, because the plugin says it cannot pan one note.  <br /></td></tr>
 <tr class="memitem:a45f89a2d56a341088517770a956d90f2 inherit pub_methods_classAestra_1_1Audio_1_1IPluginInstance" id="r_a45f89a2d56a341088517770a956d90f2"><td class="memItemLeft" align="right" valign="top">virtual bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html#a45f89a2d56a341088517770a956d90f2">describeParameterText</a> (uint32_t, <a class="el" href="../../dd/d54/structAestra_1_1Audio_1_1ParameterTextInfo.html">ParameterTextInfo</a> &amp;) const</td></tr>
 <tr class="memdesc:a45f89a2d56a341088517770a956d90f2 inherit pub_methods_classAestra_1_1Audio_1_1IPluginInstance"><td class="mdescLeft">&#160;</td><td class="mdescRight">Describe how a parameter's 0..1 value maps to the unit it displays in.  <br /></td></tr>
 <tr class="memitem:abebcdd80eb3b0fd949ed8363090de9bd inherit pub_methods_classAestra_1_1Audio_1_1IPluginInstance" id="r_abebcdd80eb3b0fd949ed8363090de9bd"><td class="memItemLeft" align="right" valign="top">virtual bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html#abebcdd80eb3b0fd949ed8363090de9bd">parseParameterText</a> (uint32_t, const std::string &amp;, float &amp;, std::string &amp;) const</td></tr>
 <tr class="memdesc:abebcdd80eb3b0fd949ed8363090de9bd inherit pub_methods_classAestra_1_1Audio_1_1IPluginInstance"><td class="mdescLeft">&#160;</td><td class="mdescRight">Read a value written in the parameter's own unit, as normalized 0..1.  <br /></td></tr>
+<tr class="memitem:ab5be18f53e7b7ac1b931c1e184d0020c inherit pub_methods_classAestra_1_1Audio_1_1IPluginInstance" id="r_ab5be18f53e7b7ac1b931c1e184d0020c"><td class="memItemLeft" align="right" valign="top">virtual bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html#ab5be18f53e7b7ac1b931c1e184d0020c">saveStateWithResult</a> (std::vector&lt; uint8_t &gt; &amp;outState) const</td></tr>
+<tr class="memdesc:ab5be18f53e7b7ac1b931c1e184d0020c inherit pub_methods_classAestra_1_1Audio_1_1IPluginInstance"><td class="mdescLeft">&#160;</td><td class="mdescRight"><a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html#a8c7d2dc9a6e2ccb6f56202a0fdbeab5c" title="Save plugin state to binary data.">saveState()</a> that can tell a failed capture from a genuinely empty state.  <br /></td></tr>
 <tr class="memitem:aa31a55f7d6636219b307170826b91fd9 inherit pub_methods_classAestra_1_1Audio_1_1IPluginInstance" id="r_aa31a55f7d6636219b307170826b91fd9"><td class="memItemLeft" align="right" valign="top">virtual bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html#aa31a55f7d6636219b307170826b91fd9">ownsEditorWindow</a> () const</td></tr>
 <tr class="memdesc:aa31a55f7d6636219b307170826b91fd9 inherit pub_methods_classAestra_1_1Audio_1_1IPluginInstance"><td class="mdescLeft">&#160;</td><td class="mdescRight">Whether the plugin makes its own top-level window (the sandbox helper does), so the app must not make one to embed it in.  <br /></td></tr>
 <tr class="memitem:ad02553998e936a53105dd602a28597f3 inherit pub_methods_classAestra_1_1Audio_1_1IPluginInstance" id="r_ad02553998e936a53105dd602a28597f3"><td class="memItemLeft" align="right" valign="top">virtual bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html#ad02553998e936a53105dd602a28597f3">raiseEditor</a> ()</td></tr>
@@ -257,7 +273,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock">
-<p class="definition">Definition at line <a class="el" href="../../d6/d25/AestraDrift_8h_source.html#l00023">23</a> of file <a class="el" href="../../d6/d25/AestraDrift_8h_source.html">AestraDrift.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d6/d25/AestraDrift_8h_source.html#l00025">25</a> of file <a class="el" href="../../d6/d25/AestraDrift_8h_source.html">AestraDrift.h</a>.</p>
 </div><a name="doc-enum-members" id="doc-enum-members"></a><h2 id="header-doc-enum-members" class="groupheader">Member Enumeration Documentation</h2>
 <a id="af0cff6fd9a2791dd7cc1538007ae6f74" name="af0cff6fd9a2791dd7cc1538007ae6f74"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#af0cff6fd9a2791dd7cc1538007ae6f74">&#9670;&#160;</a></span>Param</h2>
@@ -271,7 +287,7 @@ Additional Inherited Members</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d6/d25/AestraDrift_8h_source.html#l00025">25</a> of file <a class="el" href="../../d6/d25/AestraDrift_8h_source.html">AestraDrift.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d6/d25/AestraDrift_8h_source.html#l00027">27</a> of file <a class="el" href="../../d6/d25/AestraDrift_8h_source.html">AestraDrift.h</a>.</p>
 
 </div>
 </div>
@@ -303,7 +319,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Implements <a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html#a8c5884486cf915aecc040ed47579f137">Aestra::Audio::IPluginInstance</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../d6/d25/AestraDrift_8h_source.html#l00061">61</a> of file <a class="el" href="../../d6/d25/AestraDrift_8h_source.html">AestraDrift.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d6/d25/AestraDrift_8h_source.html#l00066">66</a> of file <a class="el" href="../../d6/d25/AestraDrift_8h_source.html">AestraDrift.h</a>.</p>
 
 </div>
 </div>
@@ -349,7 +365,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d6/d25/AestraDrift_8h_source.html#l00079">79</a> of file <a class="el" href="../../d6/d25/AestraDrift_8h_source.html">AestraDrift.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d6/d25/AestraDrift_8h_source.html#l00084">84</a> of file <a class="el" href="../../d6/d25/AestraDrift_8h_source.html">AestraDrift.h</a>.</p>
 
 </div>
 </div>
@@ -380,7 +396,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Implements <a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html#abbbd61d2c9b8113b4fa8842ac1ea025b">Aestra::Audio::IPluginInstance</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../d6/d25/AestraDrift_8h_source.html#l00401">401</a> of file <a class="el" href="../../d6/d25/AestraDrift_8h_source.html">AestraDrift.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d6/d25/AestraDrift_8h_source.html#l00441">441</a> of file <a class="el" href="../../d6/d25/AestraDrift_8h_source.html">AestraDrift.h</a>.</p>
 
 </div>
 </div>
@@ -411,7 +427,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Implements <a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html#ae8873fee63c09979fd8235b66cf82b74">Aestra::Audio::IPluginInstance</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../d6/d25/AestraDrift_8h_source.html#l00068">68</a> of file <a class="el" href="../../d6/d25/AestraDrift_8h_source.html">AestraDrift.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d6/d25/AestraDrift_8h_source.html#l00073">73</a> of file <a class="el" href="../../d6/d25/AestraDrift_8h_source.html">AestraDrift.h</a>.</p>
 
 </div>
 </div>
@@ -443,7 +459,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Implements <a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html#a4e9c8e50888e323296ad29ce7465b030">Aestra::Audio::IPluginInstance</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../d6/d25/AestraDrift_8h_source.html#l00403">403</a> of file <a class="el" href="../../d6/d25/AestraDrift_8h_source.html">AestraDrift.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d6/d25/AestraDrift_8h_source.html#l00443">443</a> of file <a class="el" href="../../d6/d25/AestraDrift_8h_source.html">AestraDrift.h</a>.</p>
 
 </div>
 </div>
@@ -474,7 +490,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Implements <a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html#a0416678fedc43a77f2e208d999559acb">Aestra::Audio::IPluginInstance</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../d6/d25/AestraDrift_8h_source.html#l00406">406</a> of file <a class="el" href="../../d6/d25/AestraDrift_8h_source.html">AestraDrift.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d6/d25/AestraDrift_8h_source.html#l00446">446</a> of file <a class="el" href="../../d6/d25/AestraDrift_8h_source.html">AestraDrift.h</a>.</p>
 
 </div>
 </div>
@@ -505,7 +521,36 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Implements <a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html#ab213ce811c289ca2c97d1135cc5f2785">Aestra::Audio::IPluginInstance</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../d6/d25/AestraDrift_8h_source.html#l00407">407</a> of file <a class="el" href="../../d6/d25/AestraDrift_8h_source.html">AestraDrift.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d6/d25/AestraDrift_8h_source.html#l00449">449</a> of file <a class="el" href="../../d6/d25/AestraDrift_8h_source.html">AestraDrift.h</a>.</p>
+
+</div>
+</div>
+<a id="a46c5ca709368a2e28578d0390f2bc364" name="a46c5ca709368a2e28578d0390f2bc364"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a46c5ca709368a2e28578d0390f2bc364">&#9670;&#160;</a></span>getMotionPhase()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">float Aestra::Audio::Plugins::AestraDrift::getMotionPhase </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Where the Motion wave is in its cycle now, 0..1, for the editor's picture. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d6/d25/AestraDrift_8h_source.html#l00448">448</a> of file <a class="el" href="../../d6/d25/AestraDrift_8h_source.html">AestraDrift.h</a>.</p>
 
 </div>
 </div>
@@ -543,9 +588,9 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Implements <a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html#a93980dfb9c9c5baf9830e57bda018067">Aestra::Audio::IPluginInstance</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../d6/d25/AestraDrift_8h_source.html#l00339">339</a> of file <a class="el" href="../../d6/d25/AestraDrift_8h_source.html">AestraDrift.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d6/d25/AestraDrift_8h_source.html#l00379">379</a> of file <a class="el" href="../../d6/d25/AestraDrift_8h_source.html">AestraDrift.h</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d9/d40/InternalPluginBase_8h_source.html#l00202">Aestra::Audio::InternalPluginBase::getParameter()</a>.</p>
+<p class="reference">References <a class="el" href="../../d9/d40/InternalPluginBase_8h_source.html#l00205">Aestra::Audio::InternalPluginBase::getParameter()</a>.</p>
 <div id="dynsection-2" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-2-summary" class="dynsummary" style="display:block;">
 </div>
@@ -582,7 +627,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Implements <a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html#ae30ed96e97c3ee9f6e0b67ca02456c30">Aestra::Audio::IPluginInstance</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../d6/d25/AestraDrift_8h_source.html#l00408">408</a> of file <a class="el" href="../../d6/d25/AestraDrift_8h_source.html">AestraDrift.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d6/d25/AestraDrift_8h_source.html#l00450">450</a> of file <a class="el" href="../../d6/d25/AestraDrift_8h_source.html">AestraDrift.h</a>.</p>
 
 </div>
 </div>
@@ -613,7 +658,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Implements <a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html#aff2c900e33f79f27430b9fc27751d3aa">Aestra::Audio::IPluginInstance</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../d6/d25/AestraDrift_8h_source.html#l00409">409</a> of file <a class="el" href="../../d6/d25/AestraDrift_8h_source.html">AestraDrift.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d6/d25/AestraDrift_8h_source.html#l00451">451</a> of file <a class="el" href="../../d6/d25/AestraDrift_8h_source.html">AestraDrift.h</a>.</p>
 
 </div>
 </div>
@@ -644,7 +689,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Implements <a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html#a3493c6f26130010549f41db956f476f7">Aestra::Audio::IPluginInstance</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../d6/d25/AestraDrift_8h_source.html#l00399">399</a> of file <a class="el" href="../../d6/d25/AestraDrift_8h_source.html">AestraDrift.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d6/d25/AestraDrift_8h_source.html#l00439">439</a> of file <a class="el" href="../../d6/d25/AestraDrift_8h_source.html">AestraDrift.h</a>.</p>
 
 </div>
 </div>
@@ -687,14 +732,14 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Implements <a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html#a3f57ac8a0a89a69c6358a74e6fb0eec8">Aestra::Audio::IPluginInstance</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../d6/d25/AestraDrift_8h_source.html#l00041">41</a> of file <a class="el" href="../../d6/d25/AestraDrift_8h_source.html">AestraDrift.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d6/d25/AestraDrift_8h_source.html#l00043">43</a> of file <a class="el" href="../../d6/d25/AestraDrift_8h_source.html">AestraDrift.h</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d9/d40/InternalPluginBase_8h_source.html#l00431">Aestra::Audio::InternalPluginBase::seedDefaultsOnce()</a>.</p>
+<p class="reference">References <a class="el" href="../../d9/d40/InternalPluginBase_8h_source.html#l00401">Aestra::Audio::InternalPluginBase::pictureFeed()</a>, and <a class="el" href="../../d9/d40/InternalPluginBase_8h_source.html#l00436">Aestra::Audio::InternalPluginBase::seedDefaultsOnce()</a>.</p>
 <div id="dynsection-3" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-3-summary" class="dynsummary" style="display:block;">
 </div>
 <div id="dynsection-3-content" class="dyncontent" style="display:none;">
-<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d3/d79/classAestra_1_1Audio_1_1Plugins_1_1AestraDrift_ac4eb95f4d8d54e12c2ab7b8ed2871bd0_cgraph.svg" width="100%" height="300"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
+<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d3/d79/classAestra_1_1Audio_1_1Plugins_1_1AestraDrift_ac4eb95f4d8d54e12c2ab7b8ed2871bd0_cgraph.svg" width="100%" height="394"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
 </div>
 
 </div>
@@ -726,7 +771,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Implements <a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html#aaf189f5b44c01bf9af82e3e4cc389449">Aestra::Audio::IPluginInstance</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../d6/d25/AestraDrift_8h_source.html#l00069">69</a> of file <a class="el" href="../../d6/d25/AestraDrift_8h_source.html">AestraDrift.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d6/d25/AestraDrift_8h_source.html#l00074">74</a> of file <a class="el" href="../../d6/d25/AestraDrift_8h_source.html">AestraDrift.h</a>.</p>
 
 </div>
 </div>
@@ -757,7 +802,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Implements <a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html#a4dd1d460cb57e7eebbdf7562638a5388">Aestra::Audio::IPluginInstance</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../d6/d25/AestraDrift_8h_source.html#l00411">411</a> of file <a class="el" href="../../d6/d25/AestraDrift_8h_source.html">AestraDrift.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d6/d25/AestraDrift_8h_source.html#l00453">453</a> of file <a class="el" href="../../d6/d25/AestraDrift_8h_source.html">AestraDrift.h</a>.</p>
 
 </div>
 </div>
@@ -788,7 +833,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Implements <a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html#a0d662ab4e5e2206e4118d6ba4ea1ee33">Aestra::Audio::IPluginInstance</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../d6/d25/AestraDrift_8h_source.html#l00412">412</a> of file <a class="el" href="../../d6/d25/AestraDrift_8h_source.html">AestraDrift.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d6/d25/AestraDrift_8h_source.html#l00454">454</a> of file <a class="el" href="../../d6/d25/AestraDrift_8h_source.html">AestraDrift.h</a>.</p>
 
 </div>
 </div>
@@ -819,7 +864,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Implements <a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html#a4ca73e835125be8f4c1057c16104f19a">Aestra::Audio::IPluginInstance</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../d6/d25/AestraDrift_8h_source.html#l00402">402</a> of file <a class="el" href="../../d6/d25/AestraDrift_8h_source.html">AestraDrift.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d6/d25/AestraDrift_8h_source.html#l00442">442</a> of file <a class="el" href="../../d6/d25/AestraDrift_8h_source.html">AestraDrift.h</a>.</p>
 
 </div>
 </div>
@@ -857,7 +902,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Implements <a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html#aa054540a8ed06135b947ea3c71d6cc42">Aestra::Audio::IPluginInstance</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../d6/d25/AestraDrift_8h_source.html#l00400">400</a> of file <a class="el" href="../../d6/d25/AestraDrift_8h_source.html">AestraDrift.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d6/d25/AestraDrift_8h_source.html#l00440">440</a> of file <a class="el" href="../../d6/d25/AestraDrift_8h_source.html">AestraDrift.h</a>.</p>
 
 </div>
 </div>
@@ -888,7 +933,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Implements <a class="el" href="../../d8/db2/classAestra_1_1Audio_1_1InternalPluginBase.html#a7dec060338b713ecd42311bc7439b820">Aestra::Audio::InternalPluginBase</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../d6/d25/AestraDrift_8h_source.html#l00335">335</a> of file <a class="el" href="../../d6/d25/AestraDrift_8h_source.html">AestraDrift.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d6/d25/AestraDrift_8h_source.html#l00375">375</a> of file <a class="el" href="../../d6/d25/AestraDrift_8h_source.html">AestraDrift.h</a>.</p>
 
 </div>
 </div>
@@ -919,7 +964,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Implements <a class="el" href="../../d8/db2/classAestra_1_1Audio_1_1InternalPluginBase.html#a853525e44b013bf858624c0683d2dfac">Aestra::Audio::InternalPluginBase</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../d6/d25/AestraDrift_8h_source.html#l00334">334</a> of file <a class="el" href="../../d6/d25/AestraDrift_8h_source.html">AestraDrift.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d6/d25/AestraDrift_8h_source.html#l00374">374</a> of file <a class="el" href="../../d6/d25/AestraDrift_8h_source.html">AestraDrift.h</a>.</p>
 
 </div>
 </div>
@@ -996,14 +1041,14 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Implements <a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html#ad68239e36c4c06b2f56e9ef03c6efb99">Aestra::Audio::IPluginInstance</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../d6/d25/AestraDrift_8h_source.html#l00124">124</a> of file <a class="el" href="../../d6/d25/AestraDrift_8h_source.html">AestraDrift.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d6/d25/AestraDrift_8h_source.html#l00133">133</a> of file <a class="el" href="../../d6/d25/AestraDrift_8h_source.html">AestraDrift.h</a>.</p>
 
-<p class="reference">References <a class="el" href="../../dc/d3a/RealtimeThreadGuard_8h_source.html#l00161">AESTRA_RT_NONBLOCKING</a>, <a class="el" href="../../d9/d40/InternalPluginBase_8h_source.html#l00441">Aestra::Audio::InternalPluginBase::isBypassed()</a>, and <a class="el" href="../../d9/d40/InternalPluginBase_8h_source.html#l00438">Aestra::Audio::InternalPluginBase::paramValue()</a>.</p>
+<p class="reference">References <a class="el" href="../../dc/d3a/RealtimeThreadGuard_8h_source.html#l00161">AESTRA_RT_NONBLOCKING</a>, <a class="el" href="../../d9/d40/InternalPluginBase_8h_source.html#l00446">Aestra::Audio::InternalPluginBase::isBypassed()</a>, and <a class="el" href="../../d9/d40/InternalPluginBase_8h_source.html#l00443">Aestra::Audio::InternalPluginBase::paramValue()</a>.</p>
 <div id="dynsection-4" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-4-summary" class="dynsummary" style="display:block;">
 </div>
 <div id="dynsection-4-content" class="dyncontent" style="display:none;">
-<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d3/d79/classAestra_1_1Audio_1_1Plugins_1_1AestraDrift_a09a1326dd15dead727d211e6b283a298_cgraph.svg" width="428" height="126"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d3/d79/classAestra_1_1Audio_1_1Plugins_1_1AestraDrift_a09a1326dd15dead727d211e6b283a298_cgraph.svg" width="100%" height="394"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
 </div>
 
 </div>
@@ -1035,7 +1080,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Implements <a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html#a6d96b47bc0a727596e2a2e80dcdb2240">Aestra::Audio::IPluginInstance</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../d6/d25/AestraDrift_8h_source.html#l00410">410</a> of file <a class="el" href="../../d6/d25/AestraDrift_8h_source.html">AestraDrift.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d6/d25/AestraDrift_8h_source.html#l00452">452</a> of file <a class="el" href="../../d6/d25/AestraDrift_8h_source.html">AestraDrift.h</a>.</p>
 
 </div>
 </div>
@@ -1078,7 +1123,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Implements <a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html#abf06171c7364cfe62ebcc23fe1cabc1f">Aestra::Audio::IPluginInstance</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../d6/d25/AestraDrift_8h_source.html#l00404">404</a> of file <a class="el" href="../../d6/d25/AestraDrift_8h_source.html">AestraDrift.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d6/d25/AestraDrift_8h_source.html#l00444">444</a> of file <a class="el" href="../../d6/d25/AestraDrift_8h_source.html">AestraDrift.h</a>.</p>
 
 </div>
 </div>
@@ -1105,7 +1150,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d6/d25/AestraDrift_8h_source.html#l00414">414</a> of file <a class="el" href="../../d6/d25/AestraDrift_8h_source.html">AestraDrift.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d6/d25/AestraDrift_8h_source.html#l00456">456</a> of file <a class="el" href="../../d6/d25/AestraDrift_8h_source.html">AestraDrift.h</a>.</p>
 
 </div>
 </div>
@@ -1136,7 +1181,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Implements <a class="el" href="../../de/d54/classAestra_1_1Audio_1_1IPluginInstance.html#afbdcfe0566bdc5d54de9cc4c3f82e0c7">Aestra::Audio::IPluginInstance</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../d6/d25/AestraDrift_8h_source.html#l00059">59</a> of file <a class="el" href="../../d6/d25/AestraDrift_8h_source.html">AestraDrift.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d6/d25/AestraDrift_8h_source.html#l00064">64</a> of file <a class="el" href="../../d6/d25/AestraDrift_8h_source.html">AestraDrift.h</a>.</p>
 
 </div>
 </div>
@@ -1168,7 +1213,7 @@ Additional Inherited Members</h2></td></tr>
 
 <p>Implements <a class="el" href="../../d8/db2/classAestra_1_1Audio_1_1InternalPluginBase.html#abd1a758de5cf5298a30d9b56c5790f4e">Aestra::Audio::InternalPluginBase</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../d6/d25/AestraDrift_8h_source.html#l00337">337</a> of file <a class="el" href="../../d6/d25/AestraDrift_8h_source.html">AestraDrift.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d6/d25/AestraDrift_8h_source.html#l00377">377</a> of file <a class="el" href="../../d6/d25/AestraDrift_8h_source.html">AestraDrift.h</a>.</p>
 
 </div>
 </div>
@@ -1205,7 +1250,7 @@ Additional Inherited Members</h2></td></tr>
 <div class="line">        {kTexture, <span class="stringliteral">&quot;Texture&quot;</span>, <span class="stringliteral">&quot;TEX&quot;</span>, <span class="stringliteral">&quot;%&quot;</span>, 0.0f, 0.0f, 1.0f, <span class="keyword">true</span>},</div>
 <div class="line">    }</div>
 </div><!-- fragment -->
-<p class="definition">Definition at line <a class="el" href="../../d6/d25/AestraDrift_8h_source.html#l00321">321</a> of file <a class="el" href="../../d6/d25/AestraDrift_8h_source.html">AestraDrift.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d6/d25/AestraDrift_8h_source.html#l00361">361</a> of file <a class="el" href="../../d6/d25/AestraDrift_8h_source.html">AestraDrift.h</a>.</p>
 
 </div>
 </div>
@@ -1229,7 +1274,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d6/d25/AestraDrift_8h_source.html#l00419">419</a> of file <a class="el" href="../../d6/d25/AestraDrift_8h_source.html">AestraDrift.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d6/d25/AestraDrift_8h_source.html#l00461">461</a> of file <a class="el" href="../../d6/d25/AestraDrift_8h_source.html">AestraDrift.h</a>.</p>
 
 </div>
 </div>

@@ -121,6 +121,8 @@ Public Member Functions</h2></td></tr>
 <tr class="memdesc:ac5f5692ad364775547e49ae415ff8f56"><td class="mdescLeft">&#160;</td><td class="mdescRight">Move the native window to a screen position.  <br /></td></tr>
 <tr class="memitem:a2d5d7b60eee7f5fe82355263b6fc5ea1" id="r_a2d5d7b60eee7f5fe82355263b6fc5ea1"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a2d5d7b60eee7f5fe82355263b6fc5ea1">getPosition</a> (int &amp;x, int &amp;y) const =0</td></tr>
 <tr class="memdesc:a2d5d7b60eee7f5fe82355263b6fc5ea1"><td class="mdescLeft">&#160;</td><td class="mdescRight">Query the current window position.  <br /></td></tr>
+<tr class="memitem:a9b35596c35631b2d9b4b7eb1a4e51e99" id="r_a9b35596c35631b2d9b4b7eb1a4e51e99"><td class="memItemLeft" align="right" valign="top">virtual <a class="el" href="../../d6/d07/structAestra_1_1WindowPlacement_1_1Rect.html">WindowPlacement::Rect</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a9b35596c35631b2d9b4b7eb1a4e51e99">usableScreenArea</a> (const <a class="el" href="../../d6/d07/structAestra_1_1WindowPlacement_1_1Rect.html">WindowPlacement::Rect</a> &amp;window) const</td></tr>
+<tr class="memdesc:a9b35596c35631b2d9b4b7eb1a4e51e99"><td class="mdescLeft">&#160;</td><td class="mdescRight">The part of the screen nearest <code class="param">window</code> that windows may use (less a taskbar).  <br /></td></tr>
 <tr class="memitem:a0d8416ad5e4def4807fdd8dd50ed33e8" id="r_a0d8416ad5e4def4807fdd8dd50ed33e8"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a0d8416ad5e4def4807fdd8dd50ed33e8">show</a> ()=0</td></tr>
 <tr class="memdesc:a0d8416ad5e4def4807fdd8dd50ed33e8"><td class="mdescLeft">&#160;</td><td class="mdescRight">Show the window.  <br /></td></tr>
 <tr class="memitem:a92cc5acf88c25672f7525432f60a2fd2" id="r_a92cc5acf88c25672f7525432f60a2fd2"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a92cc5acf88c25672f7525432f60a2fd2">hide</a> ()=0</td></tr>
@@ -153,6 +155,10 @@ Public Member Functions</h2></td></tr>
 <tr class="memdesc:ac97edf6fe4116822ae0196ac90bde899"><td class="mdescLeft">&#160;</td><td class="mdescRight">Make this window's OpenGL context current on the calling thread.  <br /></td></tr>
 <tr class="memitem:a77aabbebca8d21510f678096629586a7" id="r_a77aabbebca8d21510f678096629586a7"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a77aabbebca8d21510f678096629586a7">setVSync</a> (bool enabled)=0</td></tr>
 <tr class="memdesc:a77aabbebca8d21510f678096629586a7"><td class="mdescLeft">&#160;</td><td class="mdescRight">Enable or disable swap-interval synchronization.  <br /></td></tr>
+<tr class="memitem:a59d18e44d48668df7f1b16f270dc93bb" id="r_a59d18e44d48668df7f1b16f270dc93bb"><td class="memItemLeft" align="right" valign="top">virtual bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a59d18e44d48668df7f1b16f270dc93bb">presentsWithoutTearing</a> () const</td></tr>
+<tr class="memdesc:a59d18e44d48668df7f1b16f270dc93bb"><td class="mdescLeft">&#160;</td><td class="mdescRight">True when the desktop shows whole pictures only, so presenting without vsync cannot tear.  <br /></td></tr>
+<tr class="memitem:a5faf328f461e182847211e512d25b7b1" id="r_a5faf328f461e182847211e512d25b7b1"><td class="memItemLeft" align="right" valign="top">virtual int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a5faf328f461e182847211e512d25b7b1">refreshRate</a> () const</td></tr>
+<tr class="memdesc:a5faf328f461e182847211e512d25b7b1"><td class="mdescLeft">&#160;</td><td class="mdescRight">How often the monitor the window is on shows a new picture, per second; 0 when it does not say.  <br /></td></tr>
 <tr class="memitem:a6c6726c7a4ff1f75db654ce37af96549" id="r_a6c6726c7a4ff1f75db654ce37af96549"><td class="memItemLeft" align="right" valign="top">virtual void *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a6c6726c7a4ff1f75db654ce37af96549">getNativeHandle</a> () const =0</td></tr>
 <tr class="memdesc:a6c6726c7a4ff1f75db654ce37af96549"><td class="mdescLeft">&#160;</td><td class="mdescRight">Retrieve the platform-specific window handle.  <br /></td></tr>
 <tr class="memitem:a2b69b9faf425c74f75b018271b3fc341" id="r_a2b69b9faf425c74f75b018271b3fc341"><td class="memItemLeft" align="right" valign="top">virtual void *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a2b69b9faf425c74f75b018271b3fc341">getNativeDisplayHandle</a> () const =0</td></tr>
@@ -167,6 +173,10 @@ Public Member Functions</h2></td></tr>
 <tr class="memdesc:afa74d78fa1bcd6503de7dc5add4a8524"><td class="mdescLeft">&#160;</td><td class="mdescRight">Query the current DPI scale factor for the window.  <br /></td></tr>
 <tr class="memitem:a494811828f73fdee7ff25f9014d5ce8b" id="r_a494811828f73fdee7ff25f9014d5ce8b"><td class="memItemLeft" align="right" valign="top"><a id="a494811828f73fdee7ff25f9014d5ce8b" name="a494811828f73fdee7ff25f9014d5ce8b"></a>
 virtual void&#160;</td><td class="memItemRight" valign="bottom"><b>setCursorVisible</b> (bool visible)=0</td></tr>
+<tr class="memitem:a5be725d64845088116a659e18b8711ed" id="r_a5be725d64845088116a659e18b8711ed"><td class="memItemLeft" align="right" valign="top">virtual bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a5be725d64845088116a659e18b8711ed">drawsCursorPictures</a> () const</td></tr>
+<tr class="memdesc:a5be725d64845088116a659e18b8711ed"><td class="mdescLeft">&#160;</td><td class="mdescRight">True when the system draws the pictures given to <a class="el" href="#a69136155ec16cdab1561feeb97c96994" title="The pointer&#39;s picture inside the window; nullptr: the system&#39;s own arrow.">setCursorPicture()</a>: the pointer then moves without a frame.  <br /></td></tr>
+<tr class="memitem:a69136155ec16cdab1561feeb97c96994" id="r_a69136155ec16cdab1561feeb97c96994"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a69136155ec16cdab1561feeb97c96994">setCursorPicture</a> (const <a class="el" href="../../d5/d1a/structAestra_1_1CursorPicture.html">CursorPicture</a> *picture)</td></tr>
+<tr class="memdesc:a69136155ec16cdab1561feeb97c96994"><td class="mdescLeft">&#160;</td><td class="mdescRight">The pointer's picture inside the window; nullptr: the system's own arrow.  <br /></td></tr>
 <tr class="memitem:a173bc676a65716efaa1e606160bcb707" id="r_a173bc676a65716efaa1e606160bcb707"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a173bc676a65716efaa1e606160bcb707">setCursorPosition</a> (int x, int y)=0</td></tr>
 <tr class="memdesc:a173bc676a65716efaa1e606160bcb707"><td class="mdescLeft">&#160;</td><td class="mdescRight">Warp the cursor to a WINDOW-RELATIVE position (client-area coords).  <br /></td></tr>
 <tr class="memitem:aaa376b4b95be5d970b06702eabc24fc8" id="r_aaa376b4b95be5d970b06702eabc24fc8"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aaa376b4b95be5d970b06702eabc24fc8">getCursorPosition</a> (int &amp;x, int &amp;y) const =0</td></tr>
@@ -179,6 +189,8 @@ virtual void&#160;</td><td class="memItemRight" valign="bottom"><b>setCursorVisi
 <tr class="memdesc:a0f2458341fc4abc222de4538c7159367"><td class="mdescLeft">&#160;</td><td class="mdescRight">Clip cursor to window bounds (for hidden-cursor drag to prevent escape).  <br /></td></tr>
 <tr class="memitem:a3be1253c4ace73c5c6d10b637e99dd9a" id="r_a3be1253c4ace73c5c6d10b637e99dd9a"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a3be1253c4ace73c5c6d10b637e99dd9a">setCursorClipRect</a> (int x, int y, int w, int h)</td></tr>
 <tr class="memdesc:a3be1253c4ace73c5c6d10b637e99dd9a"><td class="mdescLeft">&#160;</td><td class="mdescRight">Clip the cursor to a small WINDOW-RELATIVE rectangle.  <br /></td></tr>
+<tr class="memitem:ae3acadebcd8f04cd25397065ac7ad845" id="r_ae3acadebcd8f04cd25397065ac7ad845"><td class="memItemLeft" align="right" valign="top">virtual bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ae3acadebcd8f04cd25397065ac7ad845">isRelativePointerLocked</a> () const</td></tr>
+<tr class="memdesc:ae3acadebcd8f04cd25397065ac7ad845"><td class="mdescLeft">&#160;</td><td class="mdescRight">True while this window is in native relative pointer mode (SDL relative lock on Linux): motion arrives as deltas, there is no absolute position and no warp echo to filter.  <br /></td></tr>
 <tr class="memitem:aa566ce598e933ac15302a59134e514d0" id="r_aa566ce598e933ac15302a59134e514d0"><td class="memItemLeft" align="right" valign="top">virtual <a class="el" href="../../de/d1d/structAestra_1_1KeyModifiers.html">KeyModifiers</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aa566ce598e933ac15302a59134e514d0">getCurrentModifiers</a> () const =0</td></tr>
 <tr class="memdesc:aa566ce598e933ac15302a59134e514d0"><td class="mdescLeft">&#160;</td><td class="mdescRight">Query current modifier-key state for wheel and gesture events.  <br /></td></tr>
 <tr class="memitem:a3794eb4a2f9d77d2915d7970a3900fa6" id="r_a3794eb4a2f9d77d2915d7970a3900fa6"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a3794eb4a2f9d77d2915d7970a3900fa6">setHitTestCallback</a> (HitTestCallback callback)=0</td></tr>
@@ -209,16 +221,18 @@ virtual void&#160;</td><td class="memItemRight" valign="bottom"><b>setCursorVisi
 <tr class="memdesc:a95938ea9fb3aefe9c2b79b0b9aef763a"><td class="mdescLeft">&#160;</td><td class="mdescRight">Request the window to be brought to front and gain focus.  <br /></td></tr>
 <tr class="memitem:a2ed2a7280d4ddac4a4aa7fe391f4b33e" id="r_a2ed2a7280d4ddac4a4aa7fe391f4b33e"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a2ed2a7280d4ddac4a4aa7fe391f4b33e">reclaimInputFocus</a> ()</td></tr>
 <tr class="memdesc:a2ed2a7280d4ddac4a4aa7fe391f4b33e"><td class="mdescLeft">&#160;</td><td class="mdescRight">Take keyboard focus back when an embedded child window (a plugin editor) holds it.  <br /></td></tr>
-<tr class="memitem:a50fc94e1e6d3f91f440ed09f42c5da71" id="r_a50fc94e1e6d3f91f440ed09f42c5da71"><td class="memItemLeft" align="right" valign="top">virtual bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a50fc94e1e6d3f91f440ed09f42c5da71">queryPointer</a> (int &amp;x, int &amp;y, bool &amp;anyButtonDown) const</td></tr>
-<tr class="memdesc:a50fc94e1e6d3f91f440ed09f42c5da71"><td class="mdescLeft">&#160;</td><td class="mdescRight">Where the pointer is, in this window's client pixels, and whether any mouse button is down.  <br /></td></tr>
+<tr class="memitem:a0f0ca1a5416474d267324b0e0d8e192b" id="r_a0f0ca1a5416474d267324b0e0d8e192b"><td class="memItemLeft" align="right" valign="top">virtual bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a0f0ca1a5416474d267324b0e0d8e192b">queryPointer</a> (int &amp;x, int &amp;y, bool &amp;anythingHeld) const</td></tr>
+<tr class="memdesc:a0f0ca1a5416474d267324b0e0d8e192b"><td class="mdescLeft">&#160;</td><td class="mdescRight">Where the pointer is, in this window's client pixels, and whether any mouse button or key is held.  <br /></td></tr>
 <tr class="memitem:af86121bdc95dead21e03e84195242284" id="r_af86121bdc95dead21e03e84195242284"><td class="memItemLeft" align="right" valign="top">virtual bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#af86121bdc95dead21e03e84195242284">inputFocusInsideChild</a> (std::uintptr_t child) const</td></tr>
 <tr class="memdesc:af86121bdc95dead21e03e84195242284"><td class="mdescLeft">&#160;</td><td class="mdescRight">True when <code class="param">child</code>, an embedded window (a plugin editor), or a window inside it holds keyboard focus.  <br /></td></tr>
+<tr class="memitem:a9b70a056fa296dc21a64e1511e211412" id="r_a9b70a056fa296dc21a64e1511e211412"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a9b70a056fa296dc21a64e1511e211412">setFileDropCallback</a> (std::function&lt; void(const std::vector&lt; std::string &gt; &amp;paths, int x, int y)&gt; callback)</td></tr>
+<tr class="memdesc:a9b70a056fa296dc21a64e1511e211412"><td class="mdescLeft">&#160;</td><td class="mdescRight">Files dropped on the window from another program: their UTF-8 paths, and where, in mouse coordinates.  <br /></td></tr>
 <tr class="memitem:aa0b2cc5a147efa6ee18cff11dccdcc52" id="r_aa0b2cc5a147efa6ee18cff11dccdcc52"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aa0b2cc5a147efa6ee18cff11dccdcc52">setDPIChangeCallback</a> (std::function&lt; void(float dpiScale)&gt; callback)=0</td></tr>
 <tr class="memdesc:aa0b2cc5a147efa6ee18cff11dccdcc52"><td class="mdescLeft">&#160;</td><td class="mdescRight">Set the DPI-change callback.  <br /></td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock">
-<p class="definition">Definition at line <a class="el" href="../../da/d7c/AestraPlatform_8h_source.html#l00155">155</a> of file <a class="el" href="../../da/d7c/AestraPlatform_8h_source.html">AestraPlatform.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../da/d7c/AestraPlatform_8h_source.html#l00158">158</a> of file <a class="el" href="../../da/d7c/AestraPlatform_8h_source.html">AestraPlatform.h</a>.</p>
 </div><a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">Member Function Documentation</h2>
 <a id="a3b05fcf8d03284728b1b51c12ef92b53" name="a3b05fcf8d03284728b1b51c12ef92b53"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a3b05fcf8d03284728b1b51c12ef92b53">&#9670;&#160;</a></span>applyArrowCursorToSubtree()</h2>
@@ -248,7 +262,7 @@ virtual void&#160;</td><td class="memItemRight" valign="bottom"><b>setCursorVisi
 
 <p>Reimplemented in <a class="el" href="../../d2/d75/classAestra_1_1PlatformWindowLinux.html#a6339c5c05adcc37bb7d3d675b14e38d3">Aestra::PlatformWindowLinux</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../da/d7c/AestraPlatform_8h_source.html#l00252">252</a> of file <a class="el" href="../../da/d7c/AestraPlatform_8h_source.html">AestraPlatform.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../da/d7c/AestraPlatform_8h_source.html#l00264">264</a> of file <a class="el" href="../../da/d7c/AestraPlatform_8h_source.html">AestraPlatform.h</a>.</p>
 
 </div>
 </div>
@@ -338,7 +352,7 @@ virtual void&#160;</td><td class="memItemRight" valign="bottom"><b>setCursorVisi
 
 <p>Reimplemented in <a class="el" href="../../d4/d07/classAestra_1_1PlatformWindowWin32.html#a15bdca7e1029027390e643f20041d36e">Aestra::PlatformWindowWin32</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../da/d7c/AestraPlatform_8h_source.html#l00291">291</a> of file <a class="el" href="../../da/d7c/AestraPlatform_8h_source.html">AestraPlatform.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../da/d7c/AestraPlatform_8h_source.html#l00311">311</a> of file <a class="el" href="../../da/d7c/AestraPlatform_8h_source.html">AestraPlatform.h</a>.</p>
 
 </div>
 </div>
@@ -368,6 +382,37 @@ virtual void&#160;</td><td class="memItemRight" valign="bottom"><b>setCursorVisi
 <p>Destroy the native window and any attached graphics context. </p>
 
 <p>Implemented in <a class="el" href="../../d2/d75/classAestra_1_1PlatformWindowLinux.html#a4dcfac8a4f2b6ce144f2acbec80c18a2">Aestra::PlatformWindowLinux</a>, and <a class="el" href="../../d4/d07/classAestra_1_1PlatformWindowWin32.html#aad507a540f4b51f0d8074a2fe9276397">Aestra::PlatformWindowWin32</a>.</p>
+
+</div>
+</div>
+<a id="a5be725d64845088116a659e18b8711ed" name="a5be725d64845088116a659e18b8711ed"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a5be725d64845088116a659e18b8711ed">&#9670;&#160;</a></span>drawsCursorPictures()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">virtual bool Aestra::IPlatformWindow::drawsCursorPictures </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel virtual">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>True when the system draws the pictures given to <a class="el" href="#a69136155ec16cdab1561feeb97c96994" title="The pointer&#39;s picture inside the window; nullptr: the system&#39;s own arrow.">setCursorPicture()</a>: the pointer then moves without a frame. </p>
+
+<p>Reimplemented in <a class="el" href="../../d2/d75/classAestra_1_1PlatformWindowLinux.html#ac20b061b43c8f3bfdcada83503079741">Aestra::PlatformWindowLinux</a>, and <a class="el" href="../../d4/d07/classAestra_1_1PlatformWindowWin32.html#a87a1477f144a8f7c3e771a9feddd48d2">Aestra::PlatformWindowWin32</a>.</p>
+
+<p class="definition">Definition at line <a class="el" href="../../da/d7c/AestraPlatform_8h_source.html#l00284">284</a> of file <a class="el" href="../../da/d7c/AestraPlatform_8h_source.html">AestraPlatform.h</a>.</p>
 
 </div>
 </div>
@@ -407,7 +452,7 @@ virtual void&#160;</td><td class="memItemRight" valign="bottom"><b>setCursorVisi
 
 <p>Reimplemented in <a class="el" href="../../d2/d75/classAestra_1_1PlatformWindowLinux.html#ac475b2a1f740a237e6b8aaef57a7a50b">Aestra::PlatformWindowLinux</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../da/d7c/AestraPlatform_8h_source.html#l00257">257</a> of file <a class="el" href="../../da/d7c/AestraPlatform_8h_source.html">AestraPlatform.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../da/d7c/AestraPlatform_8h_source.html#l00269">269</a> of file <a class="el" href="../../da/d7c/AestraPlatform_8h_source.html">AestraPlatform.h</a>.</p>
 
 </div>
 </div>
@@ -728,7 +773,7 @@ virtual void&#160;</td><td class="memItemRight" valign="bottom"><b>setCursorVisi
 
 <p>Reimplemented in <a class="el" href="../../d2/d75/classAestra_1_1PlatformWindowLinux.html#a56096e11b7ff78c2bfebb51dbe09b252">Aestra::PlatformWindowLinux</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../da/d7c/AestraPlatform_8h_source.html#l00356">356</a> of file <a class="el" href="../../da/d7c/AestraPlatform_8h_source.html">AestraPlatform.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../da/d7c/AestraPlatform_8h_source.html#l00380">380</a> of file <a class="el" href="../../da/d7c/AestraPlatform_8h_source.html">AestraPlatform.h</a>.</p>
 
 </div>
 </div>
@@ -848,6 +893,37 @@ virtual void&#160;</td><td class="memItemRight" valign="bottom"><b>setCursorVisi
 
 </div>
 </div>
+<a id="ae3acadebcd8f04cd25397065ac7ad845" name="ae3acadebcd8f04cd25397065ac7ad845"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ae3acadebcd8f04cd25397065ac7ad845">&#9670;&#160;</a></span>isRelativePointerLocked()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">virtual bool Aestra::IPlatformWindow::isRelativePointerLocked </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel virtual">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>True while this window is in native relative pointer mode (SDL relative lock on Linux): motion arrives as deltas, there is no absolute position and no warp echo to filter. </p>
+
+<p>Reimplemented in <a class="el" href="../../d2/d75/classAestra_1_1PlatformWindowLinux.html#aa6dc02d931032e6e2d3d4b561d0d7d3d">Aestra::PlatformWindowLinux</a>.</p>
+
+<p class="definition">Definition at line <a class="el" href="../../da/d7c/AestraPlatform_8h_source.html#l00332">332</a> of file <a class="el" href="../../da/d7c/AestraPlatform_8h_source.html">AestraPlatform.h</a>.</p>
+
+</div>
+</div>
 <a id="af4f8dab4b69f6e77e25e39359567f332" name="af4f8dab4b69f6e77e25e39359567f332"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#af4f8dab4b69f6e77e25e39359567f332">&#9670;&#160;</a></span>isValid()</h2>
 
@@ -934,7 +1010,7 @@ virtual void&#160;</td><td class="memItemRight" valign="bottom"><b>setCursorVisi
 
 <p>Reimplemented in <a class="el" href="../../d2/d75/classAestra_1_1PlatformWindowLinux.html#a936110a4f4a392db0065b0286569e197">Aestra::PlatformWindowLinux</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../da/d7c/AestraPlatform_8h_source.html#l00329">329</a> of file <a class="el" href="../../da/d7c/AestraPlatform_8h_source.html">AestraPlatform.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../da/d7c/AestraPlatform_8h_source.html#l00353">353</a> of file <a class="el" href="../../da/d7c/AestraPlatform_8h_source.html">AestraPlatform.h</a>.</p>
 
 </div>
 </div>
@@ -1083,7 +1159,7 @@ virtual void&#160;</td><td class="memItemRight" valign="bottom"><b>setCursorVisi
 
 <p>Reimplemented in <a class="el" href="../../d2/d75/classAestra_1_1PlatformWindowLinux.html#ac7ca4632554e5f5db65af05700435772">Aestra::PlatformWindowLinux</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../da/d7c/AestraPlatform_8h_source.html#l00243">243</a> of file <a class="el" href="../../da/d7c/AestraPlatform_8h_source.html">AestraPlatform.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../da/d7c/AestraPlatform_8h_source.html#l00255">255</a> of file <a class="el" href="../../da/d7c/AestraPlatform_8h_source.html">AestraPlatform.h</a>.</p>
 
 </div>
 </div>
@@ -1117,8 +1193,39 @@ virtual void&#160;</td><td class="memItemRight" valign="bottom"><b>setCursorVisi
 
 </div>
 </div>
-<a id="a50fc94e1e6d3f91f440ed09f42c5da71" name="a50fc94e1e6d3f91f440ed09f42c5da71"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a50fc94e1e6d3f91f440ed09f42c5da71">&#9670;&#160;</a></span>queryPointer()</h2>
+<a id="a59d18e44d48668df7f1b16f270dc93bb" name="a59d18e44d48668df7f1b16f270dc93bb"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a59d18e44d48668df7f1b16f270dc93bb">&#9670;&#160;</a></span>presentsWithoutTearing()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">virtual bool Aestra::IPlatformWindow::presentsWithoutTearing </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel virtual">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>True when the desktop shows whole pictures only, so presenting without vsync cannot tear. </p>
+
+<p>Reimplemented in <a class="el" href="../../d2/d75/classAestra_1_1PlatformWindowLinux.html#ae838e49c310835d493425f84486e60e9">Aestra::PlatformWindowLinux</a>.</p>
+
+<p class="definition">Definition at line <a class="el" href="../../da/d7c/AestraPlatform_8h_source.html#l00241">241</a> of file <a class="el" href="../../da/d7c/AestraPlatform_8h_source.html">AestraPlatform.h</a>.</p>
+
+</div>
+</div>
+<a id="a0f0ca1a5416474d267324b0e0d8e192b" name="a0f0ca1a5416474d267324b0e0d8e192b"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a0f0ca1a5416474d267324b0e0d8e192b">&#9670;&#160;</a></span>queryPointer()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -1139,7 +1246,7 @@ virtual void&#160;</td><td class="memItemRight" valign="bottom"><b>setCursorVisi
         <tr>
           <td class="paramkey"></td>
           <td></td>
-          <td class="paramtype">bool &amp;</td>          <td class="paramname"><span class="paramname"><em>anyButtonDown</em></span>&#160;) const</td>
+          <td class="paramtype">bool &amp;</td>          <td class="paramname"><span class="paramname"><em>anythingHeld</em></span>&#160;) const</td>
         </tr>
       </table>
   </td>
@@ -1149,12 +1256,12 @@ virtual void&#160;</td><td class="memItemRight" valign="bottom"><b>setCursorVisi
 </table>
 </div><div class="memdoc">
 
-<p>Where the pointer is, in this window's client pixels, and whether any mouse button is down. </p>
+<p>Where the pointer is, in this window's client pixels, and whether any mouse button or key is held. </p>
 <p>Asked of the window system, so it answers while the pointer is over a child window that takes the events itself. </p><dl class="section return"><dt>Returns</dt><dd>false when the platform cannot say. </dd></dl>
 
-<p>Reimplemented in <a class="el" href="../../d2/d75/classAestra_1_1PlatformWindowLinux.html#a6e0f36f12ae109eddba57e1dbc1a15bb">Aestra::PlatformWindowLinux</a>.</p>
+<p>Reimplemented in <a class="el" href="../../d2/d75/classAestra_1_1PlatformWindowLinux.html#a81be2a3eb3a154d86371eb27a5d49a23">Aestra::PlatformWindowLinux</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../da/d7c/AestraPlatform_8h_source.html#l00351">351</a> of file <a class="el" href="../../da/d7c/AestraPlatform_8h_source.html">AestraPlatform.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../da/d7c/AestraPlatform_8h_source.html#l00375">375</a> of file <a class="el" href="../../da/d7c/AestraPlatform_8h_source.html">AestraPlatform.h</a>.</p>
 
 </div>
 </div>
@@ -1186,7 +1293,38 @@ virtual void&#160;</td><td class="memItemRight" valign="bottom"><b>setCursorVisi
 
 <p>Reimplemented in <a class="el" href="../../d2/d75/classAestra_1_1PlatformWindowLinux.html#a6d8bce8407034ec11f19c72efaaa67e7">Aestra::PlatformWindowLinux</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../da/d7c/AestraPlatform_8h_source.html#l00345">345</a> of file <a class="el" href="../../da/d7c/AestraPlatform_8h_source.html">AestraPlatform.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../da/d7c/AestraPlatform_8h_source.html#l00369">369</a> of file <a class="el" href="../../da/d7c/AestraPlatform_8h_source.html">AestraPlatform.h</a>.</p>
+
+</div>
+</div>
+<a id="a5faf328f461e182847211e512d25b7b1" name="a5faf328f461e182847211e512d25b7b1"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a5faf328f461e182847211e512d25b7b1">&#9670;&#160;</a></span>refreshRate()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">virtual int Aestra::IPlatformWindow::refreshRate </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel virtual">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>How often the monitor the window is on shows a new picture, per second; 0 when it does not say. </p>
+
+<p>Reimplemented in <a class="el" href="../../d2/d75/classAestra_1_1PlatformWindowLinux.html#a8e7c3ace145e3579c8fa468e85849d15">Aestra::PlatformWindowLinux</a>, and <a class="el" href="../../d4/d07/classAestra_1_1PlatformWindowWin32.html#abf3e492c2afed12e8ce821ecbfd053b2">Aestra::PlatformWindowWin32</a>.</p>
+
+<p class="definition">Definition at line <a class="el" href="../../da/d7c/AestraPlatform_8h_source.html#l00243">243</a> of file <a class="el" href="../../da/d7c/AestraPlatform_8h_source.html">AestraPlatform.h</a>.</p>
 
 </div>
 </div>
@@ -1362,7 +1500,7 @@ virtual void&#160;</td><td class="memItemRight" valign="bottom"><b>setCursorVisi
 
 <p>Reimplemented in <a class="el" href="../../d2/d75/classAestra_1_1PlatformWindowLinux.html#ada8d0d137f7ae0d232c26b813081e4a4">Aestra::PlatformWindowLinux</a>, and <a class="el" href="../../d4/d07/classAestra_1_1PlatformWindowWin32.html#a273ed08d55ed216e066351cd7ac3e708">Aestra::PlatformWindowWin32</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../da/d7c/AestraPlatform_8h_source.html#l00297">297</a> of file <a class="el" href="../../da/d7c/AestraPlatform_8h_source.html">AestraPlatform.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../da/d7c/AestraPlatform_8h_source.html#l00317">317</a> of file <a class="el" href="../../da/d7c/AestraPlatform_8h_source.html">AestraPlatform.h</a>.</p>
 
 </div>
 </div>
@@ -1408,7 +1546,44 @@ virtual void&#160;</td><td class="memItemRight" valign="bottom"><b>setCursorVisi
 
 <p>Reimplemented in <a class="el" href="../../d2/d75/classAestra_1_1PlatformWindowLinux.html#ab4d78844433fd9b03287e91bf0a3b446">Aestra::PlatformWindowLinux</a>, and <a class="el" href="../../d4/d07/classAestra_1_1PlatformWindowWin32.html#ae2fee9aa3a8314fc5dbfd9f19de5fe1b">Aestra::PlatformWindowWin32</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../da/d7c/AestraPlatform_8h_source.html#l00308">308</a> of file <a class="el" href="../../da/d7c/AestraPlatform_8h_source.html">AestraPlatform.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../da/d7c/AestraPlatform_8h_source.html#l00328">328</a> of file <a class="el" href="../../da/d7c/AestraPlatform_8h_source.html">AestraPlatform.h</a>.</p>
+
+</div>
+</div>
+<a id="a69136155ec16cdab1561feeb97c96994" name="a69136155ec16cdab1561feeb97c96994"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a69136155ec16cdab1561feeb97c96994">&#9670;&#160;</a></span>setCursorPicture()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">virtual void Aestra::IPlatformWindow::setCursorPicture </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="../../d5/d1a/structAestra_1_1CursorPicture.html">CursorPicture</a> *</td>          <td class="paramname"><span class="paramname"><em>picture</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel virtual">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>The pointer's picture inside the window; nullptr: the system's own arrow. </p>
+<p>Cheap when it did not change. </p><dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">picture</td><td>must live as long as the window: its address is what it is remembered by. </td></tr>
+  </table>
+  </dd>
+</dl>
+
+<p>Reimplemented in <a class="el" href="../../d2/d75/classAestra_1_1PlatformWindowLinux.html#acfbfeef68104131ec4d03f722e76b77a">Aestra::PlatformWindowLinux</a>, and <a class="el" href="../../d4/d07/classAestra_1_1PlatformWindowWin32.html#a1113ba57f3ea61b49832945a9889eb66">Aestra::PlatformWindowWin32</a>.</p>
+
+<p class="definition">Definition at line <a class="el" href="../../da/d7c/AestraPlatform_8h_source.html#l00289">289</a> of file <a class="el" href="../../da/d7c/AestraPlatform_8h_source.html">AestraPlatform.h</a>.</p>
 
 </div>
 </div>
@@ -1472,6 +1647,35 @@ virtual void&#160;</td><td class="memItemRight" valign="bottom"><b>setCursorVisi
 <p>Set the DPI-change callback. </p>
 
 <p>Implemented in <a class="el" href="../../d2/d75/classAestra_1_1PlatformWindowLinux.html#a12639cf6701a8d094b3e893074958007">Aestra::PlatformWindowLinux</a>.</p>
+
+</div>
+</div>
+<a id="a9b70a056fa296dc21a64e1511e211412" name="a9b70a056fa296dc21a64e1511e211412"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a9b70a056fa296dc21a64e1511e211412">&#9670;&#160;</a></span>setFileDropCallback()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">virtual void Aestra::IPlatformWindow::setFileDropCallback </td>
+          <td>(</td>
+          <td class="paramtype">std::function&lt; void(const std::vector&lt; std::string &gt; &amp;paths, int x, int y)&gt;</td>          <td class="paramname"><span class="paramname"><em>callback</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel virtual">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Files dropped on the window from another program: their UTF-8 paths, and where, in mouse coordinates. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../da/d7c/AestraPlatform_8h_source.html#l00385">385</a> of file <a class="el" href="../../da/d7c/AestraPlatform_8h_source.html">AestraPlatform.h</a>.</p>
 
 </div>
 </div>
@@ -1647,7 +1851,7 @@ virtual void&#160;</td><td class="memItemRight" valign="bottom"><b>setCursorVisi
 
 <p>Reimplemented in <a class="el" href="../../d2/d75/classAestra_1_1PlatformWindowLinux.html#ae2de9ede3c273af83c3f2a971091ece2">Aestra::PlatformWindowLinux</a>, and <a class="el" href="../../d4/d07/classAestra_1_1PlatformWindowWin32.html#a57ff3d28f07499d23ed652ee6c29ebc7">Aestra::PlatformWindowWin32</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../da/d7c/AestraPlatform_8h_source.html#l00294">294</a> of file <a class="el" href="../../da/d7c/AestraPlatform_8h_source.html">AestraPlatform.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../da/d7c/AestraPlatform_8h_source.html#l00314">314</a> of file <a class="el" href="../../da/d7c/AestraPlatform_8h_source.html">AestraPlatform.h</a>.</p>
 
 </div>
 </div>
@@ -1679,7 +1883,7 @@ virtual void&#160;</td><td class="memItemRight" valign="bottom"><b>setCursorVisi
 
 <p>Reimplemented in <a class="el" href="../../d2/d75/classAestra_1_1PlatformWindowLinux.html#a096bef13ec39b50d9fa234c03efcd1ca">Aestra::PlatformWindowLinux</a>, and <a class="el" href="../../d4/d07/classAestra_1_1PlatformWindowWin32.html#adbf6e6eb942d9a82d5f706dd9247909a">Aestra::PlatformWindowWin32</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../da/d7c/AestraPlatform_8h_source.html#l00318">318</a> of file <a class="el" href="../../da/d7c/AestraPlatform_8h_source.html">AestraPlatform.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../da/d7c/AestraPlatform_8h_source.html#l00342">342</a> of file <a class="el" href="../../da/d7c/AestraPlatform_8h_source.html">AestraPlatform.h</a>.</p>
 
 </div>
 </div>
@@ -1711,7 +1915,7 @@ virtual void&#160;</td><td class="memItemRight" valign="bottom"><b>setCursorVisi
 
 <p>Reimplemented in <a class="el" href="../../d2/d75/classAestra_1_1PlatformWindowLinux.html#a5186770dcbc131bd63825351618bc712">Aestra::PlatformWindowLinux</a>, and <a class="el" href="../../d4/d07/classAestra_1_1PlatformWindowWin32.html#a7ffb2a5f26b6d76d74f21e488691bc33">Aestra::PlatformWindowWin32</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../da/d7c/AestraPlatform_8h_source.html#l00320">320</a> of file <a class="el" href="../../da/d7c/AestraPlatform_8h_source.html">AestraPlatform.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../da/d7c/AestraPlatform_8h_source.html#l00344">344</a> of file <a class="el" href="../../da/d7c/AestraPlatform_8h_source.html">AestraPlatform.h</a>.</p>
 
 </div>
 </div>
@@ -1981,6 +2185,38 @@ virtual void&#160;</td><td class="memItemRight" valign="bottom"><b>setCursorVisi
 <p>Present the current OpenGL backbuffer. </p>
 
 <p>Implemented in <a class="el" href="../../d2/d75/classAestra_1_1PlatformWindowLinux.html#a6e4f320e5eaf0589633991811c5291b8">Aestra::PlatformWindowLinux</a>, and <a class="el" href="../../d4/d07/classAestra_1_1PlatformWindowWin32.html#a7f0fba85b4eb52d16a148b205ff30328">Aestra::PlatformWindowWin32</a>.</p>
+
+</div>
+</div>
+<a id="a9b35596c35631b2d9b4b7eb1a4e51e99" name="a9b35596c35631b2d9b4b7eb1a4e51e99"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a9b35596c35631b2d9b4b7eb1a4e51e99">&#9670;&#160;</a></span>usableScreenArea()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">virtual <a class="el" href="../../d6/d07/structAestra_1_1WindowPlacement_1_1Rect.html">WindowPlacement::Rect</a> Aestra::IPlatformWindow::usableScreenArea </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="../../d6/d07/structAestra_1_1WindowPlacement_1_1Rect.html">WindowPlacement::Rect</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>window</em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel virtual">virtual</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>The part of the screen nearest <code class="param">window</code> that windows may use (less a taskbar). </p>
+<p>Empty when not known. </p>
+
+<p>Reimplemented in <a class="el" href="../../d2/d75/classAestra_1_1PlatformWindowLinux.html#a0674cc0e21df51ce5931297bf76a8648">Aestra::PlatformWindowLinux</a>, and <a class="el" href="../../d4/d07/classAestra_1_1PlatformWindowWin32.html#ab31312ff28ae9e1df4a8da7df3f69096">Aestra::PlatformWindowWin32</a>.</p>
+
+<p class="definition">Definition at line <a class="el" href="../../da/d7c/AestraPlatform_8h_source.html#l00185">185</a> of file <a class="el" href="../../da/d7c/AestraPlatform_8h_source.html">AestraPlatform.h</a>.</p>
 
 </div>
 </div>

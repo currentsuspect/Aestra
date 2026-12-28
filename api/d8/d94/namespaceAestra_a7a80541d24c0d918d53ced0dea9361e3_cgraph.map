@@ -1,0 +1,7 @@
+<map id="Aestra::listProjectFolder" name="Aestra::listProjectFolder">
+<area shape="rect" id="Node000001" title="Folders that hold projects (with their count), then projects; both sorted case&#45;insensitively by name." alt="" coords="5,32,182,60"/>
+<area shape="rect" id="Node000002" href="$d8/d94/namespaceAestra.html#a6f1422cdca4158924e15d7aa0323fb83" title="A project file: a project extension, or no extension and content that starts like a project (saved wi..." alt="" coords="242,5,392,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="182,33,229,29,224,31,183,38"/>
+<area shape="rect" id="Node000003" href="$d8/d94/namespaceAestra.html#a9fc9db961ac67cad0ce26a37d34f035f" title="Kept beside a project and part of it, never a row: X.takes and X.history folders, X...." alt="" coords="230,57,405,85"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="182,53,217,59,212,60,182,59"/>
+</map>

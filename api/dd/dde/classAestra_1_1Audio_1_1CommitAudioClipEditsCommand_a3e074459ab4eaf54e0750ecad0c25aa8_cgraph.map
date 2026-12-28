@@ -12,9 +12,11 @@
 <area shape="poly" id="edge8_Node000001_Node000008" title=" " alt="" coords="155,186,216,227,289,268,304,277,299,276,286,273,213,232,154,192"/>
 <area shape="rect" id="Node000006" href="$d0/d3e/structAestra_1_1Audio_1_1AudioBufferData.html#aa9e50e44f1a3704408300a571d2491cb" title="Copy count interleaved samples starting at firstSample as float." alt="" coords="538,159,730,203"/>
 <area shape="poly" id="edge5_Node000005_Node000006" title=" " alt="" coords="482,212,525,205,520,206,484,217"/>
-<area shape="rect" id="Node000007" href="$d0/d3e/structAestra_1_1Audio_1_1AudioBufferData.html#af123515ee60574c3012d431a418a814e" title="Samples held (frames x channels), whichever storage holds them." alt="" coords="778,189,971,234"/>
-<area shape="poly" id="edge7_Node000005_Node000007" title=" " alt="" coords="482,228,766,217,761,218,483,234"/>
-<area shape="poly" id="edge6_Node000006_Node000007" title=" " alt="" coords="731,191,765,197,760,198,731,196"/>
+<area shape="rect" id="Node000007" href="$d0/d3e/structAestra_1_1Audio_1_1AudioBufferData.html#af123515ee60574c3012d431a418a814e" title="Samples held (frames x channels), whichever storage holds them." alt="" coords="778,187,971,231"/>
+<area shape="poly" id="edge7_Node000005_Node000007" title=" " alt="" coords="482,228,766,214,761,216,483,233"/>
+<area shape="poly" id="edge6_Node000006_Node000007" title=" " alt="" coords="731,190,765,196,760,196,731,195"/>
 <area shape="rect" id="Node000009" href="$d7/d56/structAestra_1_1Audio_1_1ClipEdits.html#a11adbc682b20b39cdbbdba80ac21e840" title="Combined varispeed factor (Speed x 2^(Pitch/12)), clamped to the render envelope." alt="" coords="548,283,721,327"/>
 <area shape="poly" id="edge9_Node000008_Node000009" title=" " alt="" coords="487,302,534,305,529,305,487,308"/>
+<area shape="rect" id="Node000010" href="$d7/d56/structAestra_1_1Audio_1_1ClipEdits.html#a24b925c8bf78419e301a202f6dbd4dc6" title="Speed with the song&#45;tempo stretch in it, without Pitch: what the clip editor&#39;s Speed was before clips..." alt="" coords="788,283,961,327"/>
+<area shape="poly" id="edge10_Node000009_Node000010" title=" " alt="" coords="721,302,775,305,770,305,721,308"/>
 </map>

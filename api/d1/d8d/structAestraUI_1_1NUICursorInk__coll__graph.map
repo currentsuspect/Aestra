@@ -1,0 +1,7 @@
+<map id="AestraUI::NUICursorInk" name="AestraUI::NUICursorInk">
+<area shape="rect" id="Node000001" title=" " alt="" coords="5,296,177,324"/>
+<area shape="rect" id="Node000002" href="$d2/d25/structAestraUI_1_1NUIColor.html" title=" " alt="" coords="19,173,163,201"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="93,215,94,296,88,295,89,218"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="66,5,116,33"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="93,46,94,173,88,172,89,51"/>
+</map>

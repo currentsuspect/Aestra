@@ -1,0 +1,5 @@
+<map id="AestraUI::NUIComponent::hideHintsWithin" name="AestraUI::NUIComponent::hideHintsWithin">
+<area shape="rect" id="Node000001" title="the hint on screen, if this control or anything inside it put it there" alt="" coords="5,5,190,50"/>
+<area shape="rect" id="Node000002" href="$db/d1a/classAestraUI_1_1NUIComponent.html#a3a51c8721f25f011bed154a12b2c451d" title="True if candidate is this component or any descendant (tooltip owners are raw pointers)." alt="" coords="238,5,422,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="190,25,224,27,219,28,190,30"/>
+</map>

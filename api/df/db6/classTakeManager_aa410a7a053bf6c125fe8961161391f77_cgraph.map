@@ -1,11 +1,13 @@
 <map id="TakeManager::setVersionBounce" name="TakeManager::setVersionBounce">
-<area shape="rect" id="Node000001" title="Records the bounce file (relative to the takes folder) on a version." alt="" coords="5,44,237,72"/>
-<area shape="rect" id="Node000002" href="$df/db6/classTakeManager.html#a80febfa550c9e4c5f35cdb15bd6ea6cc" title="Loads the manifest from disk." alt="" coords="285,44,485,72"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="237,56,271,58,266,59,237,61"/>
-<area shape="rect" id="Node000003" href="$da/d15/structTakeManager_1_1Manifest.html#ac9df3e5450e4f9aee685e9814437d01f" title="Look up a take by its unique ID." alt="" coords="558,5,730,50"/>
-<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="485,44,540,40,545,39,486,49"/>
-<area shape="rect" id="Node000004" href="$df/db6/classTakeManager.html#acb75e1e71f374b7b3c85690629eaf607" title="Returns the manifest.json path for a given project." alt="" coords="533,74,754,102"/>
-<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="486,67,520,73,515,73,485,72"/>
-<area shape="rect" id="Node000005" href="$df/db6/classTakeManager.html#acfe0e3332867ecd9c0c1ea8817706e57" title="Returns the takes/ directory path for a given project." alt="" coords="802,74,1035,102"/>
-<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="755,85,790,88,784,88,755,90"/>
+<area shape="rect" id="Node000001" title="Records the bounce file (relative to the takes folder) on a version." alt="" coords="5,36,237,64"/>
+<area shape="rect" id="Node000002" href="$df/db6/classTakeManager.html#a80febfa550c9e4c5f35cdb15bd6ea6cc" title="Loads the manifest from disk." alt="" coords="285,36,485,64"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="237,47,271,49,266,50,237,52"/>
+<area shape="rect" id="Node000003" href="$df/db6/classTakeManager.html#acb75e1e71f374b7b3c85690629eaf607" title="Returns the manifest.json path for a given project." alt="" coords="533,8,754,36"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="485,36,520,35,515,36,486,42"/>
+<area shape="rect" id="Node000005" href="$df/db6/classTakeManager.html#aed6039c3bd81b608fff59cc65c2587ce" title="Reads a manifest&#39;s text by the rules loadManifest applies once it has read the file (version,..." alt="" coords="540,61,748,89"/>
+<area shape="poly" id="edge4_Node000002_Node000005" title=" " alt="" coords="486,57,527,63,521,63,486,62"/>
+<area shape="rect" id="Node000004" href="$df/db6/classTakeManager.html#acfe0e3332867ecd9c0c1ea8817706e57" title="Returns the takes/ directory path for a given project." alt="" coords="802,5,1035,33"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="755,18,790,20,784,21,755,23"/>
+<area shape="rect" id="Node000006" href="$da/d15/structTakeManager_1_1Manifest.html#ac9df3e5450e4f9aee685e9814437d01f" title="Look up a take by its unique ID." alt="" coords="832,57,1005,102"/>
+<area shape="poly" id="edge5_Node000005_Node000006" title=" " alt="" coords="748,74,819,78,814,78,748,79"/>
 </map>

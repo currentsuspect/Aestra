@@ -100,124 +100,167 @@ $(function(){initNavTree('da/dd8/ArsenalEmptyNotice_8h_source.html','../../','')
 <div class="line"><a id="l00006" name="l00006"></a><span class="lineno">    6</span><span class="comment">//   - isEmpty: what counts as empty, per unit type</span></div>
 <div class="line"><a id="l00007" name="l00007"></a><span class="lineno">    7</span><span class="comment">//   - message: &quot;Sampler 4 has no sound yet.&quot; / &quot;Samplers 4, 5 and 6 have no sound yet.&quot;</span></div>
 <div class="line"><a id="l00008" name="l00008"></a><span class="lineno">    8</span><span class="comment">//   - Tracker: once per unit per app session, and a wait while recording</span></div>
-<div class="line"><a id="l00009" name="l00009"></a><span class="lineno">    9</span><span class="comment">//   - bottomInset: the room the list gives up so the toast never covers the last row or the add line</span></div>
-<div class="line"><a id="l00010" name="l00010"></a><span class="lineno">   10</span> </div>
-<div class="line"><a id="l00011" name="l00011"></a><span class="lineno">   11</span><span class="preprocessor">#include &lt;algorithm&gt;</span></div>
-<div class="line"><a id="l00012" name="l00012"></a><span class="lineno">   12</span><span class="preprocessor">#include &lt;cstdint&gt;</span></div>
-<div class="line"><a id="l00013" name="l00013"></a><span class="lineno">   13</span><span class="preprocessor">#include &lt;functional&gt;</span></div>
-<div class="line"><a id="l00014" name="l00014"></a><span class="lineno">   14</span><span class="preprocessor">#include &lt;string&gt;</span></div>
-<div class="line"><a id="l00015" name="l00015"></a><span class="lineno">   15</span><span class="preprocessor">#include &lt;vector&gt;</span></div>
-<div class="line"><a id="l00016" name="l00016"></a><span class="lineno">   16</span> </div>
-<div class="line"><a id="l00017" name="l00017"></a><span class="lineno">   17</span><span class="keyword">namespace </span>Aestra::ArsenalEmptyNotice {</div>
-<div class="line"><a id="l00018" name="l00018"></a><span class="lineno">   18</span> </div>
-<div class="line"><a id="l00019" name="l00019"></a><span class="lineno">   19</span><span class="keyword">enum class</span> Kind { Sampler, PitchedSampler, Instrument, Audio };</div>
-<div class="line"><a id="l00020" name="l00020"></a><span class="lineno">   20</span></div>
-<div class="foldopen" id="foldopen00023" data-start="{" data-end="};">
-<div class="line"><a id="l00023" name="l00023"></a><span class="lineno"><a class="line" href="../../d9/dc9/structAestra_1_1ArsenalEmptyNotice_1_1Facts.html">   23</a></span><span class="keyword">struct </span><a class="code hl_struct" href="../../d9/dc9/structAestra_1_1ArsenalEmptyNotice_1_1Facts.html">Facts</a> {</div>
-<div class="line"><a id="l00024" name="l00024"></a><span class="lineno">   24</span>    Kind kind;</div>
-<div class="line"><a id="l00025" name="l00025"></a><span class="lineno">   25</span>    <span class="keywordtype">bool</span> hasSample;</div>
-<div class="line"><a id="l00026" name="l00026"></a><span class="lineno">   26</span>    <span class="keywordtype">bool</span> pluginLoaded;</div>
-<div class="line"><a id="l00027" name="l00027"></a><span class="lineno">   27</span>};</div>
+<div class="line"><a id="l00009" name="l00009"></a><span class="lineno">    9</span><span class="comment">//   - silentPlay: what to say when Play in Arsenal mode has nothing to play, so silence is never a mystery</span></div>
+<div class="line"><a id="l00010" name="l00010"></a><span class="lineno">   10</span><span class="comment">//   - bottomInset: the room the list gives up so the toast never covers the last row or the add line</span></div>
+<div class="line"><a id="l00011" name="l00011"></a><span class="lineno">   11</span> </div>
+<div class="line"><a id="l00012" name="l00012"></a><span class="lineno">   12</span><span class="preprocessor">#include &lt;algorithm&gt;</span></div>
+<div class="line"><a id="l00013" name="l00013"></a><span class="lineno">   13</span><span class="preprocessor">#include &lt;cstdint&gt;</span></div>
+<div class="line"><a id="l00014" name="l00014"></a><span class="lineno">   14</span><span class="preprocessor">#include &lt;functional&gt;</span></div>
+<div class="line"><a id="l00015" name="l00015"></a><span class="lineno">   15</span><span class="preprocessor">#include &lt;string&gt;</span></div>
+<div class="line"><a id="l00016" name="l00016"></a><span class="lineno">   16</span><span class="preprocessor">#include &lt;vector&gt;</span></div>
+<div class="line"><a id="l00017" name="l00017"></a><span class="lineno">   17</span> </div>
+<div class="line"><a id="l00018" name="l00018"></a><span class="lineno">   18</span><span class="keyword">namespace </span>Aestra::ArsenalEmptyNotice {</div>
+<div class="line"><a id="l00019" name="l00019"></a><span class="lineno">   19</span> </div>
+<div class="line"><a id="l00020" name="l00020"></a><span class="lineno">   20</span><span class="keyword">enum class</span> Kind { Sampler, PitchedSampler, Instrument, Audio };</div>
+<div class="line"><a id="l00021" name="l00021"></a><span class="lineno">   21</span></div>
+<div class="foldopen" id="foldopen00024" data-start="{" data-end="};">
+<div class="line"><a id="l00024" name="l00024"></a><span class="lineno"><a class="line" href="../../d9/dc9/structAestra_1_1ArsenalEmptyNotice_1_1Facts.html">   24</a></span><span class="keyword">struct </span><a class="code hl_struct" href="../../d9/dc9/structAestra_1_1ArsenalEmptyNotice_1_1Facts.html">Facts</a> {</div>
+<div class="line"><a id="l00025" name="l00025"></a><span class="lineno">   25</span>    Kind kind;</div>
+<div class="line"><a id="l00026" name="l00026"></a><span class="lineno">   26</span>    <span class="keywordtype">bool</span> hasSample;</div>
+<div class="line"><a id="l00027" name="l00027"></a><span class="lineno">   27</span>    <span class="keywordtype">bool</span> pluginLoaded;</div>
+<div class="line"><a id="l00028" name="l00028"></a><span class="lineno">   28</span>};</div>
 </div>
-<div class="line"><a id="l00028" name="l00028"></a><span class="lineno">   28</span></div>
-<div class="line"><a id="l00031" name="l00031"></a><span class="lineno">   31</span><span class="keyword">inline</span> <span class="keywordtype">bool</span> isEmpty(<span class="keyword">const</span> <a class="code hl_struct" href="../../d9/dc9/structAestra_1_1ArsenalEmptyNotice_1_1Facts.html">Facts</a>&amp; f) {</div>
-<div class="line"><a id="l00032" name="l00032"></a><span class="lineno">   32</span>    <span class="keywordflow">switch</span> (f.kind) {</div>
-<div class="line"><a id="l00033" name="l00033"></a><span class="lineno">   33</span>    <span class="keywordflow">case</span> Kind::Sampler:</div>
-<div class="line"><a id="l00034" name="l00034"></a><span class="lineno">   34</span>    <span class="keywordflow">case</span> Kind::PitchedSampler:</div>
-<div class="line"><a id="l00035" name="l00035"></a><span class="lineno">   35</span>        <span class="keywordflow">return</span> !f.hasSample &amp;&amp; !f.pluginLoaded;</div>
-<div class="line"><a id="l00036" name="l00036"></a><span class="lineno">   36</span>    <span class="keywordflow">case</span> Kind::Instrument:</div>
-<div class="line"><a id="l00037" name="l00037"></a><span class="lineno">   37</span>        <span class="keywordflow">return</span> !f.pluginLoaded;</div>
-<div class="line"><a id="l00038" name="l00038"></a><span class="lineno">   38</span>    <span class="keywordflow">case</span> Kind::Audio:</div>
-<div class="line"><a id="l00039" name="l00039"></a><span class="lineno">   39</span>        <span class="keywordflow">return</span> <span class="keyword">false</span>;</div>
-<div class="line"><a id="l00040" name="l00040"></a><span class="lineno">   40</span>    }</div>
-<div class="line"><a id="l00041" name="l00041"></a><span class="lineno">   41</span>    <span class="keywordflow">return</span> <span class="keyword">false</span>;</div>
-<div class="line"><a id="l00042" name="l00042"></a><span class="lineno">   42</span>}</div>
-<div class="line"><a id="l00043" name="l00043"></a><span class="lineno">   43</span> </div>
-<div class="line"><a id="l00044" name="l00044"></a><span class="lineno">   44</span><span class="keyword">namespace </span>detail {</div>
-<div class="line"><a id="l00045" name="l00045"></a><span class="lineno">   45</span><span class="comment">// &quot;Sampler 4&quot; -&gt; {&quot;Sampler&quot;, &quot;4&quot;}; false when the name does not end in &quot; &lt;digits&gt;&quot;.</span></div>
-<div class="line"><a id="l00046" name="l00046"></a><span class="lineno">   46</span><span class="keyword">inline</span> <span class="keywordtype">bool</span> splitNumbered(<span class="keyword">const</span> std::string&amp; name, std::string&amp; prefix, std::string&amp; number) {</div>
-<div class="line"><a id="l00047" name="l00047"></a><span class="lineno">   47</span>    <span class="keyword">const</span> <span class="keyword">auto</span> space = name.find_last_of(<span class="charliteral">&#39; &#39;</span>);</div>
-<div class="line"><a id="l00048" name="l00048"></a><span class="lineno">   48</span>    <span class="keywordflow">if</span> (space == std::string::npos || space == 0 || space + 1 &gt;= name.size()) <span class="keywordflow">return</span> <span class="keyword">false</span>;</div>
-<div class="line"><a id="l00049" name="l00049"></a><span class="lineno">   49</span>    <span class="keyword">const</span> std::string tail = name.substr(space + 1);</div>
-<div class="line"><a id="l00050" name="l00050"></a><span class="lineno">   50</span>    <span class="keywordflow">if</span> (tail.find_first_not_of(<span class="stringliteral">&quot;0123456789&quot;</span>) != std::string::npos) <span class="keywordflow">return</span> <span class="keyword">false</span>;</div>
-<div class="line"><a id="l00051" name="l00051"></a><span class="lineno">   51</span>    prefix = name.substr(0, space);</div>
-<div class="line"><a id="l00052" name="l00052"></a><span class="lineno">   52</span>    number = tail;</div>
-<div class="line"><a id="l00053" name="l00053"></a><span class="lineno">   53</span>    <span class="keywordflow">return</span> <span class="keyword">true</span>;</div>
-<div class="line"><a id="l00054" name="l00054"></a><span class="lineno">   54</span>}</div>
-<div class="line"><a id="l00055" name="l00055"></a><span class="lineno">   55</span> </div>
-<div class="line"><a id="l00056" name="l00056"></a><span class="lineno">   56</span><span class="keyword">inline</span> std::string joinWithAnd(<span class="keyword">const</span> std::vector&lt;std::string&gt;&amp; parts, <span class="keywordtype">size_t</span> total) {</div>
-<div class="line"><a id="l00057" name="l00057"></a><span class="lineno">   57</span>    std::string out;</div>
-<div class="line"><a id="l00058" name="l00058"></a><span class="lineno">   58</span>    <span class="keywordflow">for</span> (<span class="keywordtype">size_t</span> i = 0; i &lt; parts.size(); ++i) {</div>
-<div class="line"><a id="l00059" name="l00059"></a><span class="lineno">   59</span>        <span class="keywordflow">if</span> (i &gt; 0) out += (i + 1 == parts.size() &amp;&amp; total == parts.size()) ? <span class="stringliteral">&quot; and &quot;</span> : <span class="stringliteral">&quot;, &quot;</span>;</div>
-<div class="line"><a id="l00060" name="l00060"></a><span class="lineno">   60</span>        out += parts[i];</div>
-<div class="line"><a id="l00061" name="l00061"></a><span class="lineno">   61</span>    }</div>
-<div class="line"><a id="l00062" name="l00062"></a><span class="lineno">   62</span>    <span class="keywordflow">if</span> (total &gt; parts.size()) out += <span class="stringliteral">&quot; and &quot;</span> + std::to_string(total - parts.size()) + <span class="stringliteral">&quot; more&quot;</span>;</div>
-<div class="line"><a id="l00063" name="l00063"></a><span class="lineno">   63</span>    <span class="keywordflow">return</span> out;</div>
-<div class="line"><a id="l00064" name="l00064"></a><span class="lineno">   64</span>}</div>
-<div class="line"><a id="l00065" name="l00065"></a><span class="lineno">   65</span>} <span class="comment">// namespace detail</span></div>
-<div class="line"><a id="l00066" name="l00066"></a><span class="lineno">   66</span></div>
-<div class="line"><a id="l00068" name="l00068"></a><span class="lineno">   68</span><span class="keyword">inline</span> std::string message(<span class="keyword">const</span> std::vector&lt;std::string&gt;&amp; names) {</div>
-<div class="line"><a id="l00069" name="l00069"></a><span class="lineno">   69</span>    <span class="keyword">constexpr</span> <span class="keywordtype">size_t</span> kMaxListed = 4;</div>
-<div class="line"><a id="l00070" name="l00070"></a><span class="lineno">   70</span>    <span class="keywordflow">if</span> (<a class="code hl_function" href="../../d3/d6c/namespaceAestra_1_1VersionLanes.html#a886fec8573c481707befe1ea84208705">names</a>.empty()) <span class="keywordflow">return</span> {};</div>
-<div class="line"><a id="l00071" name="l00071"></a><span class="lineno">   71</span>    <span class="keywordflow">if</span> (<a class="code hl_function" href="../../d3/d6c/namespaceAestra_1_1VersionLanes.html#a886fec8573c481707befe1ea84208705">names</a>.size() == 1) <span class="keywordflow">return</span> <a class="code hl_function" href="../../d3/d6c/namespaceAestra_1_1VersionLanes.html#a886fec8573c481707befe1ea84208705">names</a>[0] + <span class="stringliteral">&quot; has no sound yet.&quot;</span>;</div>
-<div class="line"><a id="l00072" name="l00072"></a><span class="lineno">   72</span>    <span class="keyword">const</span> <span class="keywordtype">size_t</span> listed = std::min(<a class="code hl_function" href="../../d3/d6c/namespaceAestra_1_1VersionLanes.html#a886fec8573c481707befe1ea84208705">names</a>.size(), kMaxListed);</div>
-<div class="line"><a id="l00073" name="l00073"></a><span class="lineno">   73</span> </div>
-<div class="line"><a id="l00074" name="l00074"></a><span class="lineno">   74</span>    <span class="keywordtype">bool</span> grouped = <span class="keyword">true</span>;</div>
-<div class="line"><a id="l00075" name="l00075"></a><span class="lineno">   75</span>    std::string prefix, number;</div>
-<div class="line"><a id="l00076" name="l00076"></a><span class="lineno">   76</span>    std::vector&lt;std::string&gt; numbers;</div>
-<div class="line"><a id="l00077" name="l00077"></a><span class="lineno">   77</span>    <span class="keywordflow">for</span> (<span class="keywordtype">size_t</span> i = 0; i &lt; <a class="code hl_function" href="../../d3/d6c/namespaceAestra_1_1VersionLanes.html#a886fec8573c481707befe1ea84208705">names</a>.size() &amp;&amp; grouped; ++i) {</div>
-<div class="line"><a id="l00078" name="l00078"></a><span class="lineno">   78</span>        std::string p, n;</div>
-<div class="line"><a id="l00079" name="l00079"></a><span class="lineno">   79</span>        <span class="keywordflow">if</span> (!detail::splitNumbered(names[i], p, n) || (i &gt; 0 &amp;&amp; p != prefix)) { grouped = <span class="keyword">false</span>; <span class="keywordflow">break</span>; }</div>
-<div class="line"><a id="l00080" name="l00080"></a><span class="lineno">   80</span>        prefix = p;</div>
-<div class="line"><a id="l00081" name="l00081"></a><span class="lineno">   81</span>        <span class="keywordflow">if</span> (i &lt; listed) numbers.push_back(n);</div>
-<div class="line"><a id="l00082" name="l00082"></a><span class="lineno">   82</span>    }</div>
-<div class="line"><a id="l00083" name="l00083"></a><span class="lineno">   83</span>    <span class="keywordflow">if</span> (grouped) <span class="keywordflow">return</span> prefix + <span class="stringliteral">&quot;s &quot;</span> + detail::joinWithAnd(numbers, <a class="code hl_function" href="../../d3/d6c/namespaceAestra_1_1VersionLanes.html#a886fec8573c481707befe1ea84208705">names</a>.size()) + <span class="stringliteral">&quot; have no sound yet.&quot;</span>;</div>
-<div class="line"><a id="l00084" name="l00084"></a><span class="lineno">   84</span>    <span class="keywordflow">return</span> detail::joinWithAnd(std::vector&lt;std::string&gt;(<a class="code hl_function" href="../../d3/d6c/namespaceAestra_1_1VersionLanes.html#a886fec8573c481707befe1ea84208705">names</a>.begin(), <a class="code hl_function" href="../../d3/d6c/namespaceAestra_1_1VersionLanes.html#a886fec8573c481707befe1ea84208705">names</a>.begin() + <span class="keyword">static_cast&lt;</span>std::ptrdiff_t<span class="keyword">&gt;</span>(listed)), <a class="code hl_function" href="../../d3/d6c/namespaceAestra_1_1VersionLanes.html#a886fec8573c481707befe1ea84208705">names</a>.size()) +</div>
-<div class="line"><a id="l00085" name="l00085"></a><span class="lineno">   85</span>           <span class="stringliteral">&quot; have no sound yet.&quot;</span>;</div>
-<div class="line"><a id="l00086" name="l00086"></a><span class="lineno">   86</span>}</div>
-<div class="line"><a id="l00087" name="l00087"></a><span class="lineno">   87</span></div>
-<div class="foldopen" id="foldopen00090" data-start="{" data-end="};">
-<div class="line"><a id="l00090" name="l00090"></a><span class="lineno"><a class="line" href="../../d6/da2/classAestra_1_1ArsenalEmptyNotice_1_1Tracker.html">   90</a></span><span class="keyword">class </span><a class="code hl_class" href="../../d6/da2/classAestra_1_1ArsenalEmptyNotice_1_1Tracker.html">Tracker</a> {</div>
-<div class="line"><a id="l00091" name="l00091"></a><span class="lineno">   91</span><span class="keyword">public</span>:</div>
-<div class="foldopen" id="foldopen00093" data-start="{" data-end="}">
-<div class="line"><a id="l00093" name="l00093"></a><span class="lineno"><a class="line" href="../../d6/da2/classAestra_1_1ArsenalEmptyNotice_1_1Tracker.html#a7ac8ddd9feb576f4d59a0a2dc9f7705e">   93</a></span>    <span class="keywordtype">void</span> <a class="code hl_function" href="../../d6/da2/classAestra_1_1ArsenalEmptyNotice_1_1Tracker.html#a7ac8ddd9feb576f4d59a0a2dc9f7705e">note</a>(uint64_t unit) {</div>
-<div class="line"><a id="l00094" name="l00094"></a><span class="lineno">   94</span>        <span class="keywordflow">if</span> (wasShown(unit) || std::find(m_pending.begin(), m_pending.end(), unit) != m_pending.end()) <span class="keywordflow">return</span>;</div>
-<div class="line"><a id="l00095" name="l00095"></a><span class="lineno">   95</span>        m_pending.push_back(unit);</div>
-<div class="line"><a id="l00096" name="l00096"></a><span class="lineno">   96</span>    }</div>
+<div class="line"><a id="l00029" name="l00029"></a><span class="lineno">   29</span></div>
+<div class="line"><a id="l00032" name="l00032"></a><span class="lineno">   32</span><span class="keyword">inline</span> <span class="keywordtype">bool</span> isEmpty(<span class="keyword">const</span> <a class="code hl_struct" href="../../d9/dc9/structAestra_1_1ArsenalEmptyNotice_1_1Facts.html">Facts</a>&amp; f) {</div>
+<div class="line"><a id="l00033" name="l00033"></a><span class="lineno">   33</span>    <span class="keywordflow">switch</span> (f.kind) {</div>
+<div class="line"><a id="l00034" name="l00034"></a><span class="lineno">   34</span>    <span class="keywordflow">case</span> Kind::Sampler:</div>
+<div class="line"><a id="l00035" name="l00035"></a><span class="lineno">   35</span>    <span class="keywordflow">case</span> Kind::PitchedSampler:</div>
+<div class="line"><a id="l00036" name="l00036"></a><span class="lineno">   36</span>        <span class="keywordflow">return</span> !f.hasSample &amp;&amp; !f.pluginLoaded;</div>
+<div class="line"><a id="l00037" name="l00037"></a><span class="lineno">   37</span>    <span class="keywordflow">case</span> Kind::Instrument:</div>
+<div class="line"><a id="l00038" name="l00038"></a><span class="lineno">   38</span>        <span class="keywordflow">return</span> !f.pluginLoaded;</div>
+<div class="line"><a id="l00039" name="l00039"></a><span class="lineno">   39</span>    <span class="keywordflow">case</span> Kind::Audio:</div>
+<div class="line"><a id="l00040" name="l00040"></a><span class="lineno">   40</span>        <span class="keywordflow">return</span> <span class="keyword">false</span>;</div>
+<div class="line"><a id="l00041" name="l00041"></a><span class="lineno">   41</span>    }</div>
+<div class="line"><a id="l00042" name="l00042"></a><span class="lineno">   42</span>    <span class="keywordflow">return</span> <span class="keyword">false</span>;</div>
+<div class="line"><a id="l00043" name="l00043"></a><span class="lineno">   43</span>}</div>
+<div class="line"><a id="l00044" name="l00044"></a><span class="lineno">   44</span> </div>
+<div class="line"><a id="l00045" name="l00045"></a><span class="lineno">   45</span><span class="keyword">namespace </span>detail {</div>
+<div class="line"><a id="l00046" name="l00046"></a><span class="lineno">   46</span><span class="comment">// &quot;Sampler 4&quot; -&gt; {&quot;Sampler&quot;, &quot;4&quot;}; false when the name does not end in &quot; &lt;digits&gt;&quot;.</span></div>
+<div class="line"><a id="l00047" name="l00047"></a><span class="lineno">   47</span><span class="keyword">inline</span> <span class="keywordtype">bool</span> splitNumbered(<span class="keyword">const</span> std::string&amp; name, std::string&amp; prefix, std::string&amp; number) {</div>
+<div class="line"><a id="l00048" name="l00048"></a><span class="lineno">   48</span>    <span class="keyword">const</span> <span class="keyword">auto</span> space = name.find_last_of(<span class="charliteral">&#39; &#39;</span>);</div>
+<div class="line"><a id="l00049" name="l00049"></a><span class="lineno">   49</span>    <span class="keywordflow">if</span> (space == std::string::npos || space == 0 || space + 1 &gt;= name.size()) <span class="keywordflow">return</span> <span class="keyword">false</span>;</div>
+<div class="line"><a id="l00050" name="l00050"></a><span class="lineno">   50</span>    <span class="keyword">const</span> std::string tail = name.substr(space + 1);</div>
+<div class="line"><a id="l00051" name="l00051"></a><span class="lineno">   51</span>    <span class="keywordflow">if</span> (tail.find_first_not_of(<span class="stringliteral">&quot;0123456789&quot;</span>) != std::string::npos) <span class="keywordflow">return</span> <span class="keyword">false</span>;</div>
+<div class="line"><a id="l00052" name="l00052"></a><span class="lineno">   52</span>    prefix = name.substr(0, space);</div>
+<div class="line"><a id="l00053" name="l00053"></a><span class="lineno">   53</span>    number = tail;</div>
+<div class="line"><a id="l00054" name="l00054"></a><span class="lineno">   54</span>    <span class="keywordflow">return</span> <span class="keyword">true</span>;</div>
+<div class="line"><a id="l00055" name="l00055"></a><span class="lineno">   55</span>}</div>
+<div class="line"><a id="l00056" name="l00056"></a><span class="lineno">   56</span> </div>
+<div class="line"><a id="l00057" name="l00057"></a><span class="lineno">   57</span><span class="keyword">inline</span> std::string joinWithAnd(<span class="keyword">const</span> std::vector&lt;std::string&gt;&amp; parts, <span class="keywordtype">size_t</span> total) {</div>
+<div class="line"><a id="l00058" name="l00058"></a><span class="lineno">   58</span>    std::string out;</div>
+<div class="line"><a id="l00059" name="l00059"></a><span class="lineno">   59</span>    <span class="keywordflow">for</span> (<span class="keywordtype">size_t</span> i = 0; i &lt; parts.size(); ++i) {</div>
+<div class="line"><a id="l00060" name="l00060"></a><span class="lineno">   60</span>        <span class="keywordflow">if</span> (i &gt; 0) out += (i + 1 == parts.size() &amp;&amp; total == parts.size()) ? <span class="stringliteral">&quot; and &quot;</span> : <span class="stringliteral">&quot;, &quot;</span>;</div>
+<div class="line"><a id="l00061" name="l00061"></a><span class="lineno">   61</span>        out += parts[i];</div>
+<div class="line"><a id="l00062" name="l00062"></a><span class="lineno">   62</span>    }</div>
+<div class="line"><a id="l00063" name="l00063"></a><span class="lineno">   63</span>    <span class="keywordflow">if</span> (total &gt; parts.size()) out += <span class="stringliteral">&quot; and &quot;</span> + std::to_string(total - parts.size()) + <span class="stringliteral">&quot; more&quot;</span>;</div>
+<div class="line"><a id="l00064" name="l00064"></a><span class="lineno">   64</span>    <span class="keywordflow">return</span> out;</div>
+<div class="line"><a id="l00065" name="l00065"></a><span class="lineno">   65</span>}</div>
+<div class="line"><a id="l00066" name="l00066"></a><span class="lineno">   66</span>} <span class="comment">// namespace detail</span></div>
+<div class="line"><a id="l00067" name="l00067"></a><span class="lineno">   67</span></div>
+<div class="line"><a id="l00069" name="l00069"></a><span class="lineno">   69</span><span class="keyword">inline</span> std::string message(<span class="keyword">const</span> std::vector&lt;std::string&gt;&amp; names) {</div>
+<div class="line"><a id="l00070" name="l00070"></a><span class="lineno">   70</span>    <span class="keyword">constexpr</span> <span class="keywordtype">size_t</span> kMaxListed = 4;</div>
+<div class="line"><a id="l00071" name="l00071"></a><span class="lineno">   71</span>    <span class="keywordflow">if</span> (<a class="code hl_function" href="../../d3/d6c/namespaceAestra_1_1VersionLanes.html#a886fec8573c481707befe1ea84208705">names</a>.empty()) <span class="keywordflow">return</span> {};</div>
+<div class="line"><a id="l00072" name="l00072"></a><span class="lineno">   72</span>    <span class="keywordflow">if</span> (<a class="code hl_function" href="../../d3/d6c/namespaceAestra_1_1VersionLanes.html#a886fec8573c481707befe1ea84208705">names</a>.size() == 1) <span class="keywordflow">return</span> <a class="code hl_function" href="../../d3/d6c/namespaceAestra_1_1VersionLanes.html#a886fec8573c481707befe1ea84208705">names</a>[0] + <span class="stringliteral">&quot; has no sound yet.&quot;</span>;</div>
+<div class="line"><a id="l00073" name="l00073"></a><span class="lineno">   73</span>    <span class="keyword">const</span> <span class="keywordtype">size_t</span> listed = std::min(<a class="code hl_function" href="../../d3/d6c/namespaceAestra_1_1VersionLanes.html#a886fec8573c481707befe1ea84208705">names</a>.size(), kMaxListed);</div>
+<div class="line"><a id="l00074" name="l00074"></a><span class="lineno">   74</span> </div>
+<div class="line"><a id="l00075" name="l00075"></a><span class="lineno">   75</span>    <span class="keywordtype">bool</span> grouped = <span class="keyword">true</span>;</div>
+<div class="line"><a id="l00076" name="l00076"></a><span class="lineno">   76</span>    std::string prefix, number;</div>
+<div class="line"><a id="l00077" name="l00077"></a><span class="lineno">   77</span>    std::vector&lt;std::string&gt; numbers;</div>
+<div class="line"><a id="l00078" name="l00078"></a><span class="lineno">   78</span>    <span class="keywordflow">for</span> (<span class="keywordtype">size_t</span> i = 0; i &lt; <a class="code hl_function" href="../../d3/d6c/namespaceAestra_1_1VersionLanes.html#a886fec8573c481707befe1ea84208705">names</a>.size() &amp;&amp; grouped; ++i) {</div>
+<div class="line"><a id="l00079" name="l00079"></a><span class="lineno">   79</span>        std::string p, n;</div>
+<div class="line"><a id="l00080" name="l00080"></a><span class="lineno">   80</span>        <span class="keywordflow">if</span> (!detail::splitNumbered(names[i], p, n) || (i &gt; 0 &amp;&amp; p != prefix)) { grouped = <span class="keyword">false</span>; <span class="keywordflow">break</span>; }</div>
+<div class="line"><a id="l00081" name="l00081"></a><span class="lineno">   81</span>        prefix = p;</div>
+<div class="line"><a id="l00082" name="l00082"></a><span class="lineno">   82</span>        <span class="keywordflow">if</span> (i &lt; listed) numbers.push_back(n);</div>
+<div class="line"><a id="l00083" name="l00083"></a><span class="lineno">   83</span>    }</div>
+<div class="line"><a id="l00084" name="l00084"></a><span class="lineno">   84</span>    <span class="keywordflow">if</span> (grouped) <span class="keywordflow">return</span> prefix + <span class="stringliteral">&quot;s &quot;</span> + detail::joinWithAnd(numbers, <a class="code hl_function" href="../../d3/d6c/namespaceAestra_1_1VersionLanes.html#a886fec8573c481707befe1ea84208705">names</a>.size()) + <span class="stringliteral">&quot; have no sound yet.&quot;</span>;</div>
+<div class="line"><a id="l00085" name="l00085"></a><span class="lineno">   85</span>    <span class="keywordflow">return</span> detail::joinWithAnd(std::vector&lt;std::string&gt;(<a class="code hl_function" href="../../d3/d6c/namespaceAestra_1_1VersionLanes.html#a886fec8573c481707befe1ea84208705">names</a>.begin(), <a class="code hl_function" href="../../d3/d6c/namespaceAestra_1_1VersionLanes.html#a886fec8573c481707befe1ea84208705">names</a>.begin() + <span class="keyword">static_cast&lt;</span>std::ptrdiff_t<span class="keyword">&gt;</span>(listed)), <a class="code hl_function" href="../../d3/d6c/namespaceAestra_1_1VersionLanes.html#a886fec8573c481707befe1ea84208705">names</a>.size()) +</div>
+<div class="line"><a id="l00086" name="l00086"></a><span class="lineno">   86</span>           <span class="stringliteral">&quot; have no sound yet.&quot;</span>;</div>
+<div class="line"><a id="l00087" name="l00087"></a><span class="lineno">   87</span>}</div>
+<div class="line"><a id="l00088" name="l00088"></a><span class="lineno">   88</span></div>
+<div class="foldopen" id="foldopen00091" data-start="{" data-end="};">
+<div class="line"><a id="l00091" name="l00091"></a><span class="lineno"><a class="line" href="../../d6/da2/classAestra_1_1ArsenalEmptyNotice_1_1Tracker.html">   91</a></span><span class="keyword">class </span><a class="code hl_class" href="../../d6/da2/classAestra_1_1ArsenalEmptyNotice_1_1Tracker.html">Tracker</a> {</div>
+<div class="line"><a id="l00092" name="l00092"></a><span class="lineno">   92</span><span class="keyword">public</span>:</div>
+<div class="foldopen" id="foldopen00094" data-start="{" data-end="}">
+<div class="line"><a id="l00094" name="l00094"></a><span class="lineno"><a class="line" href="../../d6/da2/classAestra_1_1ArsenalEmptyNotice_1_1Tracker.html#a7ac8ddd9feb576f4d59a0a2dc9f7705e">   94</a></span>    <span class="keywordtype">void</span> <a class="code hl_function" href="../../d6/da2/classAestra_1_1ArsenalEmptyNotice_1_1Tracker.html#a7ac8ddd9feb576f4d59a0a2dc9f7705e">note</a>(uint64_t unit) {</div>
+<div class="line"><a id="l00095" name="l00095"></a><span class="lineno">   95</span>        <span class="keywordflow">if</span> (wasShown(unit) || std::find(m_pending.begin(), m_pending.end(), unit) != m_pending.end()) <span class="keywordflow">return</span>;</div>
+<div class="line"><a id="l00096" name="l00096"></a><span class="lineno">   96</span>        m_pending.push_back(unit);</div>
+<div class="line"><a id="l00097" name="l00097"></a><span class="lineno">   97</span>    }</div>
 </div>
-<div class="line"><a id="l00097" name="l00097"></a><span class="lineno">   97</span>    <span class="keywordtype">bool</span> hasPending()<span class="keyword"> const </span>{ <span class="keywordflow">return</span> !m_pending.empty(); }</div>
-<div class="line"><a id="l00098" name="l00098"></a><span class="lineno">   98</span>    <span class="keywordtype">bool</span> wasShown(uint64_t unit)<span class="keyword"> const </span>{ <span class="keywordflow">return</span> std::find(m_shown.begin(), m_shown.end(), unit) != m_shown.end(); }</div>
-<div class="line"><a id="l00099" name="l00099"></a><span class="lineno">   99</span></div>
-<div class="foldopen" id="foldopen00101" data-start="{" data-end="}">
-<div class="line"><a id="l00101" name="l00101"></a><span class="lineno"><a class="line" href="../../d6/da2/classAestra_1_1ArsenalEmptyNotice_1_1Tracker.html#a5db8bd0a1a439919f575c940d12c009a">  101</a></span>    std::vector&lt;uint64_t&gt; <a class="code hl_function" href="../../d6/da2/classAestra_1_1ArsenalEmptyNotice_1_1Tracker.html#a5db8bd0a1a439919f575c940d12c009a">take</a>(<span class="keywordtype">bool</span> recording, <span class="keyword">const</span> std::function&lt;<span class="keywordtype">bool</span>(uint64_t)&gt;&amp; stillEmpty) {</div>
-<div class="line"><a id="l00102" name="l00102"></a><span class="lineno">  102</span>        std::vector&lt;uint64_t&gt; out;</div>
-<div class="line"><a id="l00103" name="l00103"></a><span class="lineno">  103</span>        <span class="keywordflow">if</span> (recording) <span class="keywordflow">return</span> out;</div>
-<div class="line"><a id="l00104" name="l00104"></a><span class="lineno">  104</span>        <span class="keywordflow">for</span> (<span class="keyword">const</span> uint64_t unit : m_pending) {</div>
-<div class="line"><a id="l00105" name="l00105"></a><span class="lineno">  105</span>            <span class="keywordflow">if</span> (!stillEmpty(unit)) <span class="keywordflow">continue</span>;</div>
-<div class="line"><a id="l00106" name="l00106"></a><span class="lineno">  106</span>            out.push_back(unit);</div>
-<div class="line"><a id="l00107" name="l00107"></a><span class="lineno">  107</span>            m_shown.push_back(unit);</div>
-<div class="line"><a id="l00108" name="l00108"></a><span class="lineno">  108</span>        }</div>
-<div class="line"><a id="l00109" name="l00109"></a><span class="lineno">  109</span>        m_pending.clear();</div>
-<div class="line"><a id="l00110" name="l00110"></a><span class="lineno">  110</span>        <span class="keywordflow">return</span> out;</div>
-<div class="line"><a id="l00111" name="l00111"></a><span class="lineno">  111</span>    }</div>
+<div class="line"><a id="l00098" name="l00098"></a><span class="lineno">   98</span>    <span class="keywordtype">bool</span> hasPending()<span class="keyword"> const </span>{ <span class="keywordflow">return</span> !m_pending.empty(); }</div>
+<div class="line"><a id="l00099" name="l00099"></a><span class="lineno">   99</span>    <span class="keywordtype">bool</span> wasShown(uint64_t unit)<span class="keyword"> const </span>{ <span class="keywordflow">return</span> std::find(m_shown.begin(), m_shown.end(), unit) != m_shown.end(); }</div>
+<div class="line"><a id="l00100" name="l00100"></a><span class="lineno">  100</span></div>
+<div class="foldopen" id="foldopen00102" data-start="{" data-end="}">
+<div class="line"><a id="l00102" name="l00102"></a><span class="lineno"><a class="line" href="../../d6/da2/classAestra_1_1ArsenalEmptyNotice_1_1Tracker.html#a5db8bd0a1a439919f575c940d12c009a">  102</a></span>    std::vector&lt;uint64_t&gt; <a class="code hl_function" href="../../d6/da2/classAestra_1_1ArsenalEmptyNotice_1_1Tracker.html#a5db8bd0a1a439919f575c940d12c009a">take</a>(<span class="keywordtype">bool</span> recording, <span class="keyword">const</span> std::function&lt;<span class="keywordtype">bool</span>(uint64_t)&gt;&amp; stillEmpty) {</div>
+<div class="line"><a id="l00103" name="l00103"></a><span class="lineno">  103</span>        std::vector&lt;uint64_t&gt; out;</div>
+<div class="line"><a id="l00104" name="l00104"></a><span class="lineno">  104</span>        <span class="keywordflow">if</span> (recording) <span class="keywordflow">return</span> out;</div>
+<div class="line"><a id="l00105" name="l00105"></a><span class="lineno">  105</span>        <span class="keywordflow">for</span> (<span class="keyword">const</span> uint64_t unit : m_pending) {</div>
+<div class="line"><a id="l00106" name="l00106"></a><span class="lineno">  106</span>            <span class="keywordflow">if</span> (!stillEmpty(unit)) <span class="keywordflow">continue</span>;</div>
+<div class="line"><a id="l00107" name="l00107"></a><span class="lineno">  107</span>            out.push_back(unit);</div>
+<div class="line"><a id="l00108" name="l00108"></a><span class="lineno">  108</span>            m_shown.push_back(unit);</div>
+<div class="line"><a id="l00109" name="l00109"></a><span class="lineno">  109</span>        }</div>
+<div class="line"><a id="l00110" name="l00110"></a><span class="lineno">  110</span>        m_pending.clear();</div>
+<div class="line"><a id="l00111" name="l00111"></a><span class="lineno">  111</span>        <span class="keywordflow">return</span> out;</div>
+<div class="line"><a id="l00112" name="l00112"></a><span class="lineno">  112</span>    }</div>
 </div>
-<div class="line"><a id="l00112" name="l00112"></a><span class="lineno">  112</span> </div>
-<div class="line"><a id="l00113" name="l00113"></a><span class="lineno">  113</span><span class="keyword">private</span>:</div>
-<div class="line"><a id="l00114" name="l00114"></a><span class="lineno">  114</span>    std::vector&lt;uint64_t&gt; m_pending, m_shown;</div>
-<div class="line"><a id="l00115" name="l00115"></a><span class="lineno">  115</span>};</div>
+<div class="line"><a id="l00113" name="l00113"></a><span class="lineno">  113</span> </div>
+<div class="line"><a id="l00114" name="l00114"></a><span class="lineno">  114</span><span class="keyword">private</span>:</div>
+<div class="line"><a id="l00115" name="l00115"></a><span class="lineno">  115</span>    std::vector&lt;uint64_t&gt; m_pending, m_shown;</div>
+<div class="line"><a id="l00116" name="l00116"></a><span class="lineno">  116</span>};</div>
 </div>
-<div class="line"><a id="l00116" name="l00116"></a><span class="lineno">  116</span></div>
-<div class="line"><a id="l00119" name="l00119"></a><span class="lineno">  119</span><span class="keyword">inline</span> <span class="keywordtype">float</span> bottomInset(<span class="keywordtype">float</span> panelBottom, <span class="keywordtype">float</span> toastTop, <span class="keywordtype">bool</span> overlapsHorizontally, <span class="keywordtype">float</span> gap) {</div>
-<div class="line"><a id="l00120" name="l00120"></a><span class="lineno">  120</span>    <span class="keywordflow">if</span> (!overlapsHorizontally || panelBottom &lt; toastTop) <span class="keywordflow">return</span> 0.0f;</div>
-<div class="line"><a id="l00121" name="l00121"></a><span class="lineno">  121</span>    <span class="keywordflow">return</span> (panelBottom - toastTop) + gap;</div>
-<div class="line"><a id="l00122" name="l00122"></a><span class="lineno">  122</span>}</div>
-<div class="line"><a id="l00123" name="l00123"></a><span class="lineno">  123</span> </div>
-<div class="line"><a id="l00124" name="l00124"></a><span class="lineno">  124</span>} <span class="comment">// namespace Aestra::ArsenalEmptyNotice</span></div>
-<div class="ttc" id="aclassAestra_1_1ArsenalEmptyNotice_1_1Tracker_html"><div class="ttname"><a href="../../d6/da2/classAestra_1_1ArsenalEmptyNotice_1_1Tracker.html">Aestra::ArsenalEmptyNotice::Tracker</a></div><div class="ttdoc">Once per unit per app session, and never while recording.</div><div class="ttdef"><b>Definition</b> <a href="#l00090">ArsenalEmptyNotice.h:90</a></div></div>
-<div class="ttc" id="aclassAestra_1_1ArsenalEmptyNotice_1_1Tracker_html_a5db8bd0a1a439919f575c940d12c009a"><div class="ttname"><a href="../../d6/da2/classAestra_1_1ArsenalEmptyNotice_1_1Tracker.html#a5db8bd0a1a439919f575c940d12c009a">Aestra::ArsenalEmptyNotice::Tracker::take</a></div><div class="ttdeci">std::vector&lt; uint64_t &gt; take(bool recording, const std::function&lt; bool(uint64_t)&gt; &amp;stillEmpty)</div><div class="ttdoc">The units to tell about now, in the order they were noted. While recording nothing comes out and ever...</div><div class="ttdef"><b>Definition</b> <a href="#l00101">ArsenalEmptyNotice.h:101</a></div></div>
-<div class="ttc" id="aclassAestra_1_1ArsenalEmptyNotice_1_1Tracker_html_a7ac8ddd9feb576f4d59a0a2dc9f7705e"><div class="ttname"><a href="../../d6/da2/classAestra_1_1ArsenalEmptyNotice_1_1Tracker.html#a7ac8ddd9feb576f4d59a0a2dc9f7705e">Aestra::ArsenalEmptyNotice::Tracker::note</a></div><div class="ttdeci">void note(uint64_t unit)</div><div class="ttdoc">Queues a unit for the next toast, unless it was already told about this session.</div><div class="ttdef"><b>Definition</b> <a href="#l00093">ArsenalEmptyNotice.h:93</a></div></div>
+<div class="line"><a id="l00117" name="l00117"></a><span class="lineno">  117</span></div>
+<div class="foldopen" id="foldopen00119" data-start="{" data-end="};">
+<div class="line"><a id="l00119" name="l00119"></a><span class="lineno"><a class="line" href="../../de/d2c/structAestra_1_1ArsenalEmptyNotice_1_1PlayFacts.html">  119</a></span><span class="keyword">struct </span><a class="code hl_struct" href="../../de/d2c/structAestra_1_1ArsenalEmptyNotice_1_1PlayFacts.html">PlayFacts</a> {</div>
+<div class="line"><a id="l00120" name="l00120"></a><span class="lineno"><a class="line" href="../../de/d2c/structAestra_1_1ArsenalEmptyNotice_1_1PlayFacts.html#a5b9aaf58944f0219a0dcc48e5991702c">  120</a></span>    <span class="keywordtype">bool</span> <a class="code hl_variable" href="../../de/d2c/structAestra_1_1ArsenalEmptyNotice_1_1PlayFacts.html#a5b9aaf58944f0219a0dcc48e5991702c">audible</a>;          </div>
+<div class="line"><a id="l00121" name="l00121"></a><span class="lineno"><a class="line" href="../../de/d2c/structAestra_1_1ArsenalEmptyNotice_1_1PlayFacts.html#ab04bd9a5fff231734183c7e45eff5079">  121</a></span>    <span class="keywordtype">bool</span> <a class="code hl_variable" href="../../de/d2c/structAestra_1_1ArsenalEmptyNotice_1_1PlayFacts.html#ab04bd9a5fff231734183c7e45eff5079">timelineHasClips</a>; </div>
+<div class="line"><a id="l00122" name="l00122"></a><span class="lineno"><a class="line" href="../../de/d2c/structAestra_1_1ArsenalEmptyNotice_1_1PlayFacts.html#a373db43f1421bf4034f1adb4877eda6d">  122</a></span>    <span class="keywordtype">bool</span> <a class="code hl_variable" href="../../de/d2c/structAestra_1_1ArsenalEmptyNotice_1_1PlayFacts.html#a373db43f1421bf4034f1adb4877eda6d">arsenalOpen</a>;      </div>
+<div class="line"><a id="l00123" name="l00123"></a><span class="lineno"><a class="line" href="../../de/d2c/structAestra_1_1ArsenalEmptyNotice_1_1PlayFacts.html#a7e20b8fbc9f6d804f1e86557632f29b6">  123</a></span>    <span class="keywordtype">bool</span> <a class="code hl_variable" href="../../de/d2c/structAestra_1_1ArsenalEmptyNotice_1_1PlayFacts.html#a7e20b8fbc9f6d804f1e86557632f29b6">hasUnits</a>;         </div>
+<div class="line"><a id="l00124" name="l00124"></a><span class="lineno">  124</span>};</div>
+</div>
+<div class="line"><a id="l00125" name="l00125"></a><span class="lineno">  125</span> </div>
+<div class="line"><a id="l00126" name="l00126"></a><span class="lineno">  126</span><span class="keyword">enum class</span> PlayAction { None, PlayTimeline, OpenArsenal, AddSound };</div>
+<div class="line"><a id="l00127" name="l00127"></a><span class="lineno">  127</span> </div>
+<div class="foldopen" id="foldopen00128" data-start="{" data-end="};">
+<div class="line"><a id="l00128" name="l00128"></a><span class="lineno"><a class="line" href="../../df/d78/structAestra_1_1ArsenalEmptyNotice_1_1SilentPlay.html">  128</a></span><span class="keyword">struct </span><a class="code hl_struct" href="../../df/d78/structAestra_1_1ArsenalEmptyNotice_1_1SilentPlay.html">SilentPlay</a> {</div>
+<div class="line"><a id="l00129" name="l00129"></a><span class="lineno"><a class="line" href="../../df/d78/structAestra_1_1ArsenalEmptyNotice_1_1SilentPlay.html#aa2bda36828ad97bf164ed613d9f19cde">  129</a></span>    std::string <a class="code hl_variable" href="../../df/d78/structAestra_1_1ArsenalEmptyNotice_1_1SilentPlay.html#aa2bda36828ad97bf164ed613d9f19cde">text</a>; </div>
+<div class="line"><a id="l00130" name="l00130"></a><span class="lineno">  130</span>    PlayAction primary = PlayAction::None, secondary = PlayAction::None;</div>
+<div class="line"><a id="l00131" name="l00131"></a><span class="lineno">  131</span>};</div>
+</div>
+<div class="line"><a id="l00132" name="l00132"></a><span class="lineno">  132</span> </div>
+<div class="line"><a id="l00133" name="l00133"></a><span class="lineno">  133</span><span class="keyword">inline</span> <span class="keyword">const</span> <span class="keywordtype">char</span>* label(PlayAction a) {</div>
+<div class="line"><a id="l00134" name="l00134"></a><span class="lineno">  134</span>    <span class="keywordflow">switch</span> (a) {</div>
+<div class="line"><a id="l00135" name="l00135"></a><span class="lineno">  135</span>    <span class="keywordflow">case</span> PlayAction::PlayTimeline: <span class="keywordflow">return</span> <span class="stringliteral">&quot;Play the timeline&quot;</span>;</div>
+<div class="line"><a id="l00136" name="l00136"></a><span class="lineno">  136</span>    <span class="keywordflow">case</span> PlayAction::OpenArsenal: <span class="keywordflow">return</span> <span class="stringliteral">&quot;Open the Arsenal&quot;</span>;</div>
+<div class="line"><a id="l00137" name="l00137"></a><span class="lineno">  137</span>    <span class="keywordflow">case</span> PlayAction::AddSound: <span class="keywordflow">return</span> <span class="stringliteral">&quot;Add a sound&quot;</span>;</div>
+<div class="line"><a id="l00138" name="l00138"></a><span class="lineno">  138</span>    <span class="keywordflow">case</span> PlayAction::None: <span class="keywordflow">break</span>;</div>
+<div class="line"><a id="l00139" name="l00139"></a><span class="lineno">  139</span>    }</div>
+<div class="line"><a id="l00140" name="l00140"></a><span class="lineno">  140</span>    <span class="keywordflow">return</span> <span class="stringliteral">&quot;&quot;</span>;</div>
+<div class="line"><a id="l00141" name="l00141"></a><span class="lineno">  141</span>}</div>
+<div class="line"><a id="l00142" name="l00142"></a><span class="lineno">  142</span></div>
+<div class="line"><a id="l00144" name="l00144"></a><span class="lineno">  144</span><span class="keyword">inline</span> SilentPlay silentPlay(<span class="keyword">const</span> PlayFacts&amp; f) {</div>
+<div class="line"><a id="l00145" name="l00145"></a><span class="lineno">  145</span>    <span class="keywordflow">if</span> (f.audible) <span class="keywordflow">return</span> {};</div>
+<div class="line"><a id="l00146" name="l00146"></a><span class="lineno">  146</span>    <span class="keyword">const</span> PlayAction arsenal = !f.arsenalOpen ? PlayAction::OpenArsenal : f.hasUnits ? PlayAction::None : PlayAction::AddSound;</div>
+<div class="line"><a id="l00147" name="l00147"></a><span class="lineno">  147</span>    <span class="keywordflow">if</span> (f.timelineHasClips) <span class="keywordflow">return</span> {<span class="stringliteral">&quot;No sound: you&#39;re in Arsenal mode, and it has nothing to play.&quot;</span>, PlayAction::PlayTimeline, arsenal};</div>
+<div class="line"><a id="l00148" name="l00148"></a><span class="lineno">  148</span>    <span class="keywordflow">return</span> {f.hasUnits ? <span class="stringliteral">&quot;No sound: this Arsenal pattern has nothing to play yet.&quot;</span> : <span class="stringliteral">&quot;No sound: the Arsenal is empty.&quot;</span>, arsenal, PlayAction::None};</div>
+<div class="line"><a id="l00149" name="l00149"></a><span class="lineno">  149</span>}</div>
+<div class="line"><a id="l00150" name="l00150"></a><span class="lineno">  150</span></div>
+<div class="line"><a id="l00153" name="l00153"></a><span class="lineno">  153</span><span class="keyword">inline</span> <span class="keywordtype">float</span> bottomInset(<span class="keywordtype">float</span> panelBottom, <span class="keywordtype">float</span> toastTop, <span class="keywordtype">bool</span> overlapsHorizontally, <span class="keywordtype">float</span> gap) {</div>
+<div class="line"><a id="l00154" name="l00154"></a><span class="lineno">  154</span>    <span class="keywordflow">if</span> (!overlapsHorizontally || panelBottom &lt; toastTop) <span class="keywordflow">return</span> 0.0f;</div>
+<div class="line"><a id="l00155" name="l00155"></a><span class="lineno">  155</span>    <span class="keywordflow">return</span> (panelBottom - toastTop) + gap;</div>
+<div class="line"><a id="l00156" name="l00156"></a><span class="lineno">  156</span>}</div>
+<div class="line"><a id="l00157" name="l00157"></a><span class="lineno">  157</span> </div>
+<div class="line"><a id="l00158" name="l00158"></a><span class="lineno">  158</span>} <span class="comment">// namespace Aestra::ArsenalEmptyNotice</span></div>
+<div class="ttc" id="aclassAestra_1_1ArsenalEmptyNotice_1_1Tracker_html"><div class="ttname"><a href="../../d6/da2/classAestra_1_1ArsenalEmptyNotice_1_1Tracker.html">Aestra::ArsenalEmptyNotice::Tracker</a></div><div class="ttdoc">Once per unit per app session, and never while recording.</div><div class="ttdef"><b>Definition</b> <a href="#l00091">ArsenalEmptyNotice.h:91</a></div></div>
+<div class="ttc" id="aclassAestra_1_1ArsenalEmptyNotice_1_1Tracker_html_a5db8bd0a1a439919f575c940d12c009a"><div class="ttname"><a href="../../d6/da2/classAestra_1_1ArsenalEmptyNotice_1_1Tracker.html#a5db8bd0a1a439919f575c940d12c009a">Aestra::ArsenalEmptyNotice::Tracker::take</a></div><div class="ttdeci">std::vector&lt; uint64_t &gt; take(bool recording, const std::function&lt; bool(uint64_t)&gt; &amp;stillEmpty)</div><div class="ttdoc">The units to tell about now, in the order they were noted. While recording nothing comes out and ever...</div><div class="ttdef"><b>Definition</b> <a href="#l00102">ArsenalEmptyNotice.h:102</a></div></div>
+<div class="ttc" id="aclassAestra_1_1ArsenalEmptyNotice_1_1Tracker_html_a7ac8ddd9feb576f4d59a0a2dc9f7705e"><div class="ttname"><a href="../../d6/da2/classAestra_1_1ArsenalEmptyNotice_1_1Tracker.html#a7ac8ddd9feb576f4d59a0a2dc9f7705e">Aestra::ArsenalEmptyNotice::Tracker::note</a></div><div class="ttdeci">void note(uint64_t unit)</div><div class="ttdoc">Queues a unit for the next toast, unless it was already told about this session.</div><div class="ttdef"><b>Definition</b> <a href="#l00094">ArsenalEmptyNotice.h:94</a></div></div>
 <div class="ttc" id="anamespaceAestra_1_1VersionLanes_html_a886fec8573c481707befe1ea84208705"><div class="ttname"><a href="../../d3/d6c/namespaceAestra_1_1VersionLanes.html#a886fec8573c481707befe1ea84208705">Aestra::VersionLanes::names</a></div><div class="ttdeci">std::vector&lt; std::string &gt; names(const std::vector&lt; TakeManager::TakeEntry &gt; &amp;versions)</div><div class="ttdoc">Branch names in lane order: the order they first appear in the manifest, the first being the main mix...</div><div class="ttdef"><b>Definition</b> <a href="../../d1/d43/VersionLanes_8h_source.html#l00017">VersionLanes.h:17</a></div></div>
-<div class="ttc" id="astructAestra_1_1ArsenalEmptyNotice_1_1Facts_html"><div class="ttname"><a href="../../d9/dc9/structAestra_1_1ArsenalEmptyNotice_1_1Facts.html">Aestra::ArsenalEmptyNotice::Facts</a></div><div class="ttdoc">What the notice needs to know about a unit.</div><div class="ttdef"><b>Definition</b> <a href="#l00023">ArsenalEmptyNotice.h:23</a></div></div>
+<div class="ttc" id="astructAestra_1_1ArsenalEmptyNotice_1_1Facts_html"><div class="ttname"><a href="../../d9/dc9/structAestra_1_1ArsenalEmptyNotice_1_1Facts.html">Aestra::ArsenalEmptyNotice::Facts</a></div><div class="ttdoc">What the notice needs to know about a unit.</div><div class="ttdef"><b>Definition</b> <a href="#l00024">ArsenalEmptyNotice.h:24</a></div></div>
+<div class="ttc" id="astructAestra_1_1ArsenalEmptyNotice_1_1PlayFacts_html"><div class="ttname"><a href="../../de/d2c/structAestra_1_1ArsenalEmptyNotice_1_1PlayFacts.html">Aestra::ArsenalEmptyNotice::PlayFacts</a></div><div class="ttdoc">Play was pressed in Arsenal mode. What the notice needs to know.</div><div class="ttdef"><b>Definition</b> <a href="#l00119">ArsenalEmptyNotice.h:119</a></div></div>
+<div class="ttc" id="astructAestra_1_1ArsenalEmptyNotice_1_1PlayFacts_html_a373db43f1421bf4034f1adb4877eda6d"><div class="ttname"><a href="../../de/d2c/structAestra_1_1ArsenalEmptyNotice_1_1PlayFacts.html#a373db43f1421bf4034f1adb4877eda6d">Aestra::ArsenalEmptyNotice::PlayFacts::arsenalOpen</a></div><div class="ttdeci">bool arsenalOpen</div><div class="ttdoc">the Arsenal panel is on screen</div><div class="ttdef"><b>Definition</b> <a href="#l00122">ArsenalEmptyNotice.h:122</a></div></div>
+<div class="ttc" id="astructAestra_1_1ArsenalEmptyNotice_1_1PlayFacts_html_a5b9aaf58944f0219a0dcc48e5991702c"><div class="ttname"><a href="../../de/d2c/structAestra_1_1ArsenalEmptyNotice_1_1PlayFacts.html#a5b9aaf58944f0219a0dcc48e5991702c">Aestra::ArsenalEmptyNotice::PlayFacts::audible</a></div><div class="ttdeci">bool audible</div><div class="ttdoc">the playing pattern has at least one note on a unit with a sound (or is an audio pattern)</div><div class="ttdef"><b>Definition</b> <a href="#l00120">ArsenalEmptyNotice.h:120</a></div></div>
+<div class="ttc" id="astructAestra_1_1ArsenalEmptyNotice_1_1PlayFacts_html_a7e20b8fbc9f6d804f1e86557632f29b6"><div class="ttname"><a href="../../de/d2c/structAestra_1_1ArsenalEmptyNotice_1_1PlayFacts.html#a7e20b8fbc9f6d804f1e86557632f29b6">Aestra::ArsenalEmptyNotice::PlayFacts::hasUnits</a></div><div class="ttdeci">bool hasUnits</div><div class="ttdoc">there is at least one sound in the Arsenal</div><div class="ttdef"><b>Definition</b> <a href="#l00123">ArsenalEmptyNotice.h:123</a></div></div>
+<div class="ttc" id="astructAestra_1_1ArsenalEmptyNotice_1_1PlayFacts_html_ab04bd9a5fff231734183c7e45eff5079"><div class="ttname"><a href="../../de/d2c/structAestra_1_1ArsenalEmptyNotice_1_1PlayFacts.html#ab04bd9a5fff231734183c7e45eff5079">Aestra::ArsenalEmptyNotice::PlayFacts::timelineHasClips</a></div><div class="ttdeci">bool timelineHasClips</div><div class="ttdoc">the timeline holds something the user may have expected to hear</div><div class="ttdef"><b>Definition</b> <a href="#l00121">ArsenalEmptyNotice.h:121</a></div></div>
+<div class="ttc" id="astructAestra_1_1ArsenalEmptyNotice_1_1SilentPlay_html"><div class="ttname"><a href="../../df/d78/structAestra_1_1ArsenalEmptyNotice_1_1SilentPlay.html">Aestra::ArsenalEmptyNotice::SilentPlay</a></div><div class="ttdef"><b>Definition</b> <a href="#l00128">ArsenalEmptyNotice.h:128</a></div></div>
+<div class="ttc" id="astructAestra_1_1ArsenalEmptyNotice_1_1SilentPlay_html_aa2bda36828ad97bf164ed613d9f19cde"><div class="ttname"><a href="../../df/d78/structAestra_1_1ArsenalEmptyNotice_1_1SilentPlay.html#aa2bda36828ad97bf164ed613d9f19cde">Aestra::ArsenalEmptyNotice::SilentPlay::text</a></div><div class="ttdeci">std::string text</div><div class="ttdoc">empty: something plays, say nothing</div><div class="ttdef"><b>Definition</b> <a href="#l00129">ArsenalEmptyNotice.h:129</a></div></div>
 </div><!-- fragment --></div><!-- contents -->
 </div><!-- doc-content -->
 </div><!-- container -->

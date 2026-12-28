@@ -1,0 +1,7 @@
+<map id="Aestra::ArsenalArrivals::draw" name="Aestra::ArsenalArrivals::draw">
+<area shape="rect" id="Node000001" title="Draws over the rows. True while anything is still moving (the panel repaints)." alt="" coords="5,40,176,85"/>
+<area shape="rect" id="Node000002" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#a54f60f3fc2af410bce11eee76e28cc36" title="Clear the clip rectangle." alt="" coords="224,5,392,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="175,46,211,43,206,44,177,51"/>
+<area shape="rect" id="Node000003" href="$d8/d1c/classAestraUI_1_1NUIRenderer.html#a8edd36aab59578f6c121fae6046db289" title="Draw a filled rounded rectangle." alt="" coords="224,75,392,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="176,73,211,81,206,81,176,79"/>
+</map>

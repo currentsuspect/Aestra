@@ -1,0 +1,18 @@
+<map id="Aestra::MuseRenderOffload::State::Worker" name="Aestra::MuseRenderOffload::State::Worker">
+<area shape="rect" id="Node000001" title=" " alt="" coords="5,428,205,472"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="19,318,111,346"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="76,359,100,427,95,427,73,363"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="135,310,288,355"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="184,365,127,429,123,425,179,367"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="41,209,193,237"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="139,246,195,309,190,310,138,252"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="24,106,74,134"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="57,146,77,184,101,208,96,210,73,187,57,151"/>
+<area shape="rect" id="Node000006" title=" " alt="" coords="98,106,230,134"/>
+<area shape="poly" id="edge5_Node000004_Node000006" title=" " alt="" coords="121,146,113,159,110,171,109,184,114,209,109,209,104,184,104,170,109,156,124,141"/>
+<area shape="rect" id="Node000007" title=" " alt="" coords="196,5,235,33"/>
+<area shape="poly" id="edge6_Node000006_Node000007" title=" " alt="" coords="201,49,173,107,168,104,203,44"/>
+<area shape="rect" id="Node000008" title=" " alt="" coords="190,158,346,185"/>
+<area shape="poly" id="edge8_Node000008_Node000007" title=" " alt="" coords="226,45,266,157,260,157,224,50"/>
+<area shape="poly" id="edge7_Node000003_Node000008" title=" " alt="" coords="260,198,222,311,217,308,256,202"/>
+</map>

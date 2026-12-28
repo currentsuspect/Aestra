@@ -1,8 +1,10 @@
 <map id="Aestra::Audio::Plugins::AestraLimit::initialize" name="Aestra::Audio::Plugins::AestraLimit::initialize">
-<area shape="rect" id="Node000001" title="Initialize the plugin for processing." alt="" coords="5,29,174,74"/>
-<area shape="rect" id="Node000002" href="$d8/db2/classAestra_1_1Audio_1_1InternalPluginBase.html#ad944cdc9be0469fcae64d98617c63145" title="Seeds defaults on the first initialize() of a fresh instance only." alt="" coords="222,29,428,74"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="174,49,209,51,203,52,174,54"/>
-<area shape="rect" id="Node000003" href="$d8/db2/classAestra_1_1Audio_1_1InternalPluginBase.html#a2e301b64b16ed67a488e198646eef78c" title="Writes the table&#39;s defaults into storage." alt="" coords="476,29,682,74"/>
-<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="428,49,463,52,458,52,429,54"/>
-<area shape="poly" id="edge3_Node000003_Node000003" title=" " alt="" coords="531,27,529,19,538,10,554,5,579,3,607,5,625,14,619,14,605,10,579,8,555,10,540,15,534,21,536,30"/>
+<area shape="rect" id="Node000001" title="Initialize the plugin for processing." alt="" coords="5,40,174,85"/>
+<area shape="rect" id="Node000002" href="$d8/db2/classAestra_1_1Audio_1_1InternalPluginBase.html#a14251af313036c7d6a6210855180c447" title="Where the effect chain leaves this plugin&#39;s sound for its editor&#39;s picture; null when it draws none." alt="" coords="222,5,428,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="174,47,209,44,204,46,175,53"/>
+<area shape="rect" id="Node000003" href="$d8/db2/classAestra_1_1Audio_1_1InternalPluginBase.html#ad944cdc9be0469fcae64d98617c63145" title="Seeds defaults on the first initialize() of a fresh instance only." alt="" coords="222,75,428,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="174,72,209,79,204,80,174,77"/>
+<area shape="rect" id="Node000004" href="$d8/db2/classAestra_1_1Audio_1_1InternalPluginBase.html#a2e301b64b16ed67a488e198646eef78c" title="Writes the table&#39;s defaults into storage." alt="" coords="476,75,682,119"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="428,94,463,97,458,97,429,100"/>
+<area shape="poly" id="edge4_Node000004_Node000004" title=" " alt="" coords="531,73,529,64,538,56,554,50,579,48,607,51,625,60,619,59,605,56,579,53,555,55,540,60,534,66,536,76"/>
 </map>

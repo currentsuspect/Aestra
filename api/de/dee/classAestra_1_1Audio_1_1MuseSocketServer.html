@@ -150,7 +150,7 @@ MuseSocketServer &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>ope
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d7/d64/MuseSocketServer_8cpp_source.html#l00404">404</a> of file <a class="el" href="../../d7/d64/MuseSocketServer_8cpp_source.html">MuseSocketServer.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d7/d64/MuseSocketServer_8cpp_source.html#l00419">419</a> of file <a class="el" href="../../d7/d64/MuseSocketServer_8cpp_source.html">MuseSocketServer.cpp</a>.</p>
 
 </div>
 </div>
@@ -169,7 +169,7 @@ MuseSocketServer &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>ope
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d7/d64/MuseSocketServer_8cpp_source.html#l00406">406</a> of file <a class="el" href="../../d7/d64/MuseSocketServer_8cpp_source.html">MuseSocketServer.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d7/d64/MuseSocketServer_8cpp_source.html#l00421">421</a> of file <a class="el" href="../../d7/d64/MuseSocketServer_8cpp_source.html">MuseSocketServer.cpp</a>.</p>
 
 </div>
 </div>
@@ -191,7 +191,7 @@ MuseSocketServer &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>ope
 
 <p>True between a successful <a class="el" href="#a8e6173b89f92975d2eea0581d398bbf5" title="Bind 127.0.0.1:port and start the IO thread.">start()</a> and <a class="el" href="#ab14db19502b1ab9cf8c4ba283d61dfc6" title="Stop the IO thread and close every socket.">stop()</a>. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d7/d64/MuseSocketServer_8cpp_source.html#l00500">500</a> of file <a class="el" href="../../d7/d64/MuseSocketServer_8cpp_source.html">MuseSocketServer.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d7/d64/MuseSocketServer_8cpp_source.html#l00527">527</a> of file <a class="el" href="../../d7/d64/MuseSocketServer_8cpp_source.html">MuseSocketServer.cpp</a>.</p>
 
 </div>
 </div>
@@ -212,9 +212,9 @@ MuseSocketServer &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>ope
 
 <p>The bound port (resolved when <a class="el" href="#a8e6173b89f92975d2eea0581d398bbf5" title="Bind 127.0.0.1:port and start the IO thread.">start()</a> was given 0). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d7/d64/MuseSocketServer_8cpp_source.html#l00496">496</a> of file <a class="el" href="../../d7/d64/MuseSocketServer_8cpp_source.html">MuseSocketServer.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d7/d64/MuseSocketServer_8cpp_source.html#l00523">523</a> of file <a class="el" href="../../d7/d64/MuseSocketServer_8cpp_source.html">MuseSocketServer.cpp</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d7/d64/MuseSocketServer_8cpp_source.html#l00410">start()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../d7/d64/MuseSocketServer_8cpp_source.html#l00425">start()</a>.</p>
 <div id="dynsection-0" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
 <div id="dynsection-0-summary" class="dynsummary" style="display:block;">
 </div>
@@ -240,11 +240,12 @@ MuseSocketServer &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>ope
 </div><div class="memdoc">
 
 <p>Execute received request lines on the caller's thread, at most 64 per call. </p>
-<p>Runs each through the service and queues the responses for the IO thread to deliver. Requests beyond the per-call bound stay queued for the next call. Call from the main thread only. </p><dl class="section return"><dt>Returns</dt><dd>Number of requests processed. </dd></dl>
+<p>Runs each through the service and queues the responses for the IO thread to deliver. Requests beyond the per-call bound stay queued for the next call. Call from the main thread only.</p>
+<p>Replies may come later (<a class="el" href="../../da/dfd/classAestra_1_1Audio_1_1MuseService.html#a93043b0118e87a21c7d2f0c708571e3f" title="handleRequest() for hosts that can take the answer later.">MuseService::handleRequestDeferred</a>, FD-104). While a client has a reply outstanding its later request lines stay queued, in order; other clients are served meanwhile. A reply for a client that has gone, or that arrives after <a class="el" href="#ab14db19502b1ab9cf8c4ba283d61dfc6" title="Stop the IO thread and close every socket.">stop()</a>, is dropped. </p><dl class="section return"><dt>Returns</dt><dd>Number of requests processed. </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="../../d7/d64/MuseSocketServer_8cpp_source.html#l00504">504</a> of file <a class="el" href="../../d7/d64/MuseSocketServer_8cpp_source.html">MuseSocketServer.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d7/d64/MuseSocketServer_8cpp_source.html#l00531">531</a> of file <a class="el" href="../../d7/d64/MuseSocketServer_8cpp_source.html">MuseSocketServer.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d1/d59/MuseService_8cpp_source.html#l00100">Aestra::Audio::MuseService::handleRequest()</a>.</p>
+<p class="reference">References <a class="el" href="../../d1/d59/MuseService_8cpp_source.html#l00100">Aestra::Audio::MuseService::handleRequestDeferred()</a>.</p>
 <div id="dynsection-1" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-1-summary" class="dynsummary" style="display:block;">
 </div>
@@ -282,9 +283,9 @@ MuseSocketServer &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>ope
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="../../d7/d64/MuseSocketServer_8cpp_source.html#l00410">410</a> of file <a class="el" href="../../d7/d64/MuseSocketServer_8cpp_source.html">MuseSocketServer.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d7/d64/MuseSocketServer_8cpp_source.html#l00425">425</a> of file <a class="el" href="../../d7/d64/MuseSocketServer_8cpp_source.html">MuseSocketServer.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d7/d64/MuseSocketServer_8cpp_source.html#l00496">port()</a>.</p>
+<p class="reference">References <a class="el" href="../../d7/d64/MuseSocketServer_8cpp_source.html#l00523">port()</a>.</p>
 <div id="dynsection-2" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-2-summary" class="dynsummary" style="display:block;">
 </div>
@@ -312,7 +313,7 @@ MuseSocketServer &amp;&#160;</td><td class="memItemRight" valign="bottom"><b>ope
 <p>Stop the IO thread and close every socket. </p>
 <p>Safe to call twice. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d7/d64/MuseSocketServer_8cpp_source.html#l00483">483</a> of file <a class="el" href="../../d7/d64/MuseSocketServer_8cpp_source.html">MuseSocketServer.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d7/d64/MuseSocketServer_8cpp_source.html#l00505">505</a> of file <a class="el" href="../../d7/d64/MuseSocketServer_8cpp_source.html">MuseSocketServer.cpp</a>.</p>
 
 </div>
 </div>

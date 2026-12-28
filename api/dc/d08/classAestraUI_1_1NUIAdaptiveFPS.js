@@ -17,10 +17,13 @@ var classAestraUI_1_1NUIAdaptiveFPS =
     [ "getCurrentTargetFrameTime", "dc/d08/classAestraUI_1_1NUIAdaptiveFPS.html#affb4026bbc3ebbd0b1e1164771e08551", null ],
     [ "getIdleTime", "dc/d08/classAestraUI_1_1NUIAdaptiveFPS.html#aca7da9e0550a54170986072db5d33e0e", null ],
     [ "getMode", "dc/d08/classAestraUI_1_1NUIAdaptiveFPS.html#a8129d828a62ace6dc9e04b0602bc7933", null ],
+    [ "handsOn", "dc/d08/classAestraUI_1_1NUIAdaptiveFPS.html#a25048065d63a238273656744da1d57b0", null ],
     [ "isUserActive", "dc/d08/classAestraUI_1_1NUIAdaptiveFPS.html#ab9a79ce341f9aceb02cd69e98598bb1d", null ],
+    [ "restAfterPresent", "dc/d08/classAestraUI_1_1NUIAdaptiveFPS.html#aeb7338c48cc8b77317b2143f01adaa32", null ],
     [ "setAnimationActive", "dc/d08/classAestraUI_1_1NUIAdaptiveFPS.html#a22085285d7369752ef1b38c5690bfd44", null ],
     [ "setAudioVisualizationActive", "dc/d08/classAestraUI_1_1NUIAdaptiveFPS.html#afec27e30a733fd68a48782db5fe8025c", null ],
     [ "setConfig", "dc/d08/classAestraUI_1_1NUIAdaptiveFPS.html#a4464d6d530644ab6b1f3cfbbde941315", null ],
+    [ "setDisplayRate", "dc/d08/classAestraUI_1_1NUIAdaptiveFPS.html#a9b04728b8af53048c4bce52ac238d874", null ],
     [ "setMode", "dc/d08/classAestraUI_1_1NUIAdaptiveFPS.html#a9627e48e66358156805e94dcd3bf5428", null ],
     [ "signalActivity", "dc/d08/classAestraUI_1_1NUIAdaptiveFPS.html#a6ebda1b7f2fdb32d31cd56e91f4d767a", null ],
     [ "sleep", "dc/d08/classAestraUI_1_1NUIAdaptiveFPS.html#ad79cc3e582cf0a02ea3c7a4dbda98b8f", null ]

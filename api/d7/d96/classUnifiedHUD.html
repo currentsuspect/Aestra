@@ -93,7 +93,7 @@ $(function(){initNavTree('d7/d96/classUnifiedHUD.html','../../','db/d7e/classUni
 </div><!--header-->
 <div class="contents">
 
-<p>Rocket Engine Profiler - Professional DAW Performance HUD.  
+<p>The debug panel (F12, or View &gt; Performance stats): frames, the audio engine, and where the frame time goes.  
  <a href="#details">More...</a></p>
 
 <p><code>#include &lt;<a class="el" href="../../db/d59/UnifiedHUD_8h_source.html">UnifiedHUD.h</a>&gt;</code></p>
@@ -107,9 +107,15 @@ $(function(){initNavTree('d7/d96/classUnifiedHUD.html','../../','db/d7e/classUni
 <div id="dynsection-1-summary" class="dynsummary" style="display:block;">
 </div>
 <div id="dynsection-1-content" class="dyncontent" style="display:none;">
-<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d2/d07/classUnifiedHUD__coll__graph.svg" width="100%" height="596"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
+<div class="center"><div class="zoom"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d2/d07/classUnifiedHUD__coll__graph.svg" width="100%" height="485"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
 <center><span class="legend">[<a target="top" href="../../graph_legend.html">legend</a>]</span></center></div>
 <table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-nested-classes" class="groupheader"><a id="nested-classes" name="nested-classes"></a>
+Classes</h2></td></tr>
+<tr class="memitem:Zone" id="r_Zone"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../d1/dbe/structUnifiedHUD_1_1Zone.html">Zone</a></td></tr>
+<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">What the panel says, gathered apart from drawing it.  <a href="../../d1/dbe/structUnifiedHUD_1_1Zone.html#details">More...</a><br /></td></tr>
+<tr class="memitem:Reading" id="r_Reading"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../d8/d76/structUnifiedHUD_1_1Reading.html">Reading</a></td></tr>
+</table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pub-methods" class="groupheader"><a id="pub-methods" name="pub-methods"></a>
 Public Member Functions</h2></td></tr>
 <tr class="memitem:a8886b2d8e1cb007ea91f3ca503165e38" id="r_a8886b2d8e1cb007ea91f3ca503165e38"><td class="memItemLeft" align="right" valign="top">&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a8886b2d8e1cb007ea91f3ca503165e38">UnifiedHUD</a> (<a class="el" href="../../dc/d08/classAestraUI_1_1NUIAdaptiveFPS.html">AestraUI::NUIAdaptiveFPS</a> *adaptiveFPS)</td></tr>
@@ -117,9 +123,15 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:a81da79f9d0e4d43a6bf3255ba75b3561" id="r_a81da79f9d0e4d43a6bf3255ba75b3561"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a81da79f9d0e4d43a6bf3255ba75b3561">toggle</a> ()</td></tr>
 <tr class="memitem:ac6889a7d81c63e91ff421a8db5e57774" id="r_ac6889a7d81c63e91ff421a8db5e57774"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ac6889a7d81c63e91ff421a8db5e57774">setVisible</a> (bool visible)</td></tr>
 <tr class="memitem:ad5eb4d6e33d5888916964a842f4e1833" id="r_ad5eb4d6e33d5888916964a842f4e1833"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ad5eb4d6e33d5888916964a842f4e1833">isVisible</a> () const</td></tr>
+<tr class="memitem:a2566fbf0de0bc63db02dbbece96d0c59" id="r_a2566fbf0de0bc63db02dbbece96d0c59"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a2566fbf0de0bc63db02dbbece96d0c59">show</a> (const <a class="el" href="../../d8/d76/structUnifiedHUD_1_1Reading.html">Reading</a> &amp;reading)</td></tr>
+<tr class="memdesc:a2566fbf0de0bc63db02dbbece96d0c59"><td class="mdescLeft">&#160;</td><td class="mdescRight">for tests  <br /></td></tr>
 <tr class="memitem:aa60d230bba6403b6494bbda078b5be8f" id="r_aa60d230bba6403b6494bbda078b5be8f"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aa60d230bba6403b6494bbda078b5be8f">onUpdate</a> (double deltaTime) override</td></tr>
 <tr class="memitem:a4fe775de92475271fa5a2e70e3002b9a" id="r_a4fe775de92475271fa5a2e70e3002b9a"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a4fe775de92475271fa5a2e70e3002b9a">onRender</a> (<a class="el" href="../../d8/d1c/classAestraUI_1_1NUIRenderer.html">AestraUI::NUIRenderer</a> &amp;renderer) override</td></tr>
 <tr class="inherit_header pub_methods_classAestraUI_1_1NUIComponent"><td colspan="2" onclick="javascript:dynsection.toggleInherit('pub_methods_classAestraUI_1_1NUIComponent')"><span class="dynarrow"><span class="arrowhead closed"></span></span>Public Member Functions inherited from <a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html">AestraUI::NUIComponent</a></td></tr>
+<tr class="memitem:a14325a63766beb12ef93cf90a1533298 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a14325a63766beb12ef93cf90a1533298"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a14325a63766beb12ef93cf90a1533298">renderPopupOverlay</a> (<a class="el" href="../../db/d50/classNUIRenderer.html">NUIRenderer</a> &amp;renderer)</td></tr>
+<tr class="memdesc:a14325a63766beb12ef93cf90a1533298 inherit pub_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">Draw this component's open popup in the root overlay pass.  <br /></td></tr>
+<tr class="memitem:af5c514c4f128fca82d0273881fa49a29 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_af5c514c4f128fca82d0273881fa49a29"><td class="memItemLeft" align="right" valign="top">virtual <a class="el" href="../../dc/dd9/structNUIRect.html">NUIRect</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#af5c514c4f128fca82d0273881fa49a29">popupOverlayBounds</a> () const</td></tr>
+<tr class="memdesc:af5c514c4f128fca82d0273881fa49a29 inherit pub_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">Screen bounds of the open popup for root input routing; empty = the component's popup takes no priority input (or none is open).  <br /></td></tr>
 <tr class="memitem:a0cca0425330ecebd0006284b4ca10bdc inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a0cca0425330ecebd0006284b4ca10bdc"><td class="memItemLeft" align="right" valign="top">virtual void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a0cca0425330ecebd0006284b4ca10bdc">onResize</a> (int width, int height)</td></tr>
 <tr class="memitem:a513423dc7e47fc8d27607cc0093ef3a7 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a513423dc7e47fc8d27607cc0093ef3a7"><td class="memItemLeft" align="right" valign="top">virtual bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a513423dc7e47fc8d27607cc0093ef3a7">onMouseEvent</a> (const <a class="el" href="../../db/d1d/structAestraUI_1_1NUIMouseEvent.html">NUIMouseEvent</a> &amp;event)</td></tr>
 <tr class="memitem:ab1679d242ff73c319b4a70c549974b92 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_ab1679d242ff73c319b4a70c549974b92"><td class="memItemLeft" align="right" valign="top">virtual bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#ab1679d242ff73c319b4a70c549974b92">onKeyEvent</a> (const <a class="el" href="../../dd/d88/structAestraUI_1_1NUIKeyEvent.html">NUIKeyEvent</a> &amp;event)</td></tr>
@@ -164,6 +176,8 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:a76d568c56929af5e9cdcc2c43bfe36e0 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a76d568c56929af5e9cdcc2c43bfe36e0"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a76d568c56929af5e9cdcc2c43bfe36e0">isHitTestVisible</a> () const</td></tr>
 <tr class="memitem:a7c3d3fa7e11af3bb803848e4e18382c1 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a7c3d3fa7e11af3bb803848e4e18382c1"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a7c3d3fa7e11af3bb803848e4e18382c1">setDropPassThrough</a> (bool passThrough)</td></tr>
 <tr class="memitem:a6adc8ea2f3d9b1514bc152e938a820a8 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a6adc8ea2f3d9b1514bc152e938a820a8"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a6adc8ea2f3d9b1514bc152e938a820a8">isDropPassThrough</a> () const</td></tr>
+<tr class="memitem:a767f68c8b09d187f980e835d480530a0 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a767f68c8b09d187f980e835d480530a0"><td class="memItemLeft" align="right" valign="top">virtual bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a767f68c8b09d187f980e835d480530a0">letsDropThroughAt</a> (const <a class="el" href="../../d5/d6f/structNUIPoint.html">NUIPoint</a> &amp;) const</td></tr>
+<tr class="memdesc:a767f68c8b09d187f980e835d480530a0 inherit pub_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">Whether a drop at <code class="param">position</code> goes to what is behind this. A panel showing only a part of itself says no there.  <br /></td></tr>
 <tr class="memitem:aafea3def5ff88c5327bd968901fa3499 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_aafea3def5ff88c5327bd968901fa3499"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#aafea3def5ff88c5327bd968901fa3499">setHovered</a> (bool hovered)</td></tr>
 <tr class="memitem:ac486721abeab2f7382ca16c677d91946 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_ac486721abeab2f7382ca16c677d91946"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#ac486721abeab2f7382ca16c677d91946">isHovered</a> () const</td></tr>
 <tr class="memitem:a7806b54a705431aef593d17880b2c0ec inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a7806b54a705431aef593d17880b2c0ec"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a7806b54a705431aef593d17880b2c0ec">setId</a> (const std::string &amp;id)</td></tr>
@@ -186,17 +200,16 @@ Public Member Functions</h2></td></tr>
 <tr class="memdesc:a4685e1bd30fd0f50650effa1ac46b41c inherit pub_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">Refresh cached theme state, then propagate the change to descendants.  <br /></td></tr>
 <tr class="memitem:a4dfebf2bb36a871ef2a71e683cc1b01a inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a4dfebf2bb36a871ef2a71e683cc1b01a"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a4dfebf2bb36a871ef2a71e683cc1b01a">setTooltip</a> (const std::string &amp;text)</td></tr>
 <tr class="memitem:a1d87d5d3062bbbbab05b21752e5c2f4d inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a1d87d5d3062bbbbab05b21752e5c2f4d"><td class="memItemLeft" align="right" valign="top">std::string&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a1d87d5d3062bbbbab05b21752e5c2f4d">getTooltip</a> () const</td></tr>
+<tr class="memitem:ae79b38e53546ce264114dd34446bed8d inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_ae79b38e53546ce264114dd34446bed8d"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#ae79b38e53546ce264114dd34446bed8d">hideHintsWithin</a> ()</td></tr>
+<tr class="memdesc:ae79b38e53546ce264114dd34446bed8d inherit pub_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">the hint on screen, if this control or anything inside it put it there  <br /></td></tr>
+<tr class="memitem:af952f5593bc52273da7382c49eec58b0 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_af952f5593bc52273da7382c49eec58b0"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#af952f5593bc52273da7382c49eec58b0">showHints</a> (const <a class="el" href="../../db/d1d/structAestraUI_1_1NUIMouseEvent.html">NUIMouseEvent</a> &amp;event, std::initializer_list&lt; <a class="el" href="../../d6/d2e/structAestraUI_1_1NUIComponent_1_1Hint.html">Hint</a> &gt; hints)</td></tr>
+<tr class="memdesc:af952f5593bc52273da7382c49eec58b0 inherit pub_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">For a component that draws several controls itself: call it with every mouse event.  <br /></td></tr>
+<tr class="memitem:a8a8c321940297f7740504e84d7fa1fa4 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_a8a8c321940297f7740504e84d7fa1fa4"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a8a8c321940297f7740504e84d7fa1fa4">showHints</a> (const <a class="el" href="../../db/d1d/structAestraUI_1_1NUIMouseEvent.html">NUIMouseEvent</a> &amp;event, const std::vector&lt; <a class="el" href="../../d6/d2e/structAestraUI_1_1NUIComponent_1_1Hint.html">Hint</a> &gt; &amp;hints)</td></tr>
+<tr class="memitem:acddd3931b146073a386e5aaa16982672 inherit pub_methods_classAestraUI_1_1NUIComponent" id="r_acddd3931b146073a386e5aaa16982672"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#acddd3931b146073a386e5aaa16982672">showHints</a> (const <a class="el" href="../../db/d1d/structAestraUI_1_1NUIMouseEvent.html">NUIMouseEvent</a> &amp;event, const <a class="el" href="../../d6/d2e/structAestraUI_1_1NUIComponent_1_1Hint.html">Hint</a> *hints, size_t count)</td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pub-static-attribs" class="groupheader"><a id="pub-static-attribs" name="pub-static-attribs"></a>
 Static Public Attributes</h2></td></tr>
-<tr class="memitem:a1558545d96036e00b31f184cd01e0a21" id="r_a1558545d96036e00b31f184cd01e0a21"><td class="memItemLeft" align="right" valign="top">static constexpr float&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a1558545d96036e00b31f184cd01e0a21">HUD_WIDTH</a> = 360.0f</td></tr>
-<tr class="memitem:a926f902319b20b5ce6e8ba953b06306f" id="r_a926f902319b20b5ce6e8ba953b06306f"><td class="memItemLeft" align="right" valign="top">static constexpr float&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a926f902319b20b5ce6e8ba953b06306f">HUD_HEIGHT</a> = 400.0f</td></tr>
-<tr class="memitem:a9f3541a18aa8931b9bafe23a01c8aafc" id="r_a9f3541a18aa8931b9bafe23a01c8aafc"><td class="memItemLeft" align="right" valign="top">static constexpr float&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a9f3541a18aa8931b9bafe23a01c8aafc">PADDING</a> = 10.0f</td></tr>
-<tr class="memitem:adaa1a6cc5094e16cafd159c4944774f1" id="r_adaa1a6cc5094e16cafd159c4944774f1"><td class="memItemLeft" align="right" valign="top">static constexpr size_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#adaa1a6cc5094e16cafd159c4944774f1">GRAPH_SAMPLES</a> = 90</td></tr>
-<tr class="memitem:aea75ede6847e7a258e94790bb5fae3c2" id="r_aea75ede6847e7a258e94790bb5fae3c2"><td class="memItemLeft" align="right" valign="top">static constexpr size_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aea75ede6847e7a258e94790bb5fae3c2">SPARKLINE_SAMPLES</a> = 20</td></tr>
-<tr class="memitem:ad63d1cad65a41088e8f871b92315c0fa" id="r_ad63d1cad65a41088e8f871b92315c0fa"><td class="memItemLeft" align="right" valign="top">static constexpr float&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ad63d1cad65a41088e8f871b92315c0fa">GRAPH_HEIGHT</a> = 55.0f</td></tr>
-<tr class="memitem:ac93c34e2aec894fab29edd93e767eb56" id="r_ac93c34e2aec894fab29edd93e767eb56"><td class="memItemLeft" align="right" valign="top">static constexpr float&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ac93c34e2aec894fab29edd93e767eb56">SECTION_SPACING</a> = 6.0f</td></tr>
-<tr class="memitem:a9cff683f9be5e60060d20e5d6c0860a1" id="r_a9cff683f9be5e60060d20e5d6c0860a1"><td class="memItemLeft" align="right" valign="top">static constexpr float&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a9cff683f9be5e60060d20e5d6c0860a1">LINE_HEIGHT</a> = 13.0f</td></tr>
+<tr class="memitem:a1558545d96036e00b31f184cd01e0a21" id="r_a1558545d96036e00b31f184cd01e0a21"><td class="memItemLeft" align="right" valign="top">static constexpr float&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a1558545d96036e00b31f184cd01e0a21">HUD_WIDTH</a> = 340.0f</td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-inherited" class="groupheader"><a id="inherited" name="inherited"></a>
 Additional Inherited Members</h2></td></tr>
@@ -217,6 +230,10 @@ Additional Inherited Members</h2></td></tr>
 <tr class="memitem:a1f583fe21c1d8c1c4269668f2179d68a inherit pub_static_methods_classAestraUI_1_1NUIComponent" id="r_a1f583fe21c1d8c1c4269668f2179d68a"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a1f583fe21c1d8c1c4269668f2179d68a">hideRemoteTooltip</a> (const void *owner=nullptr)</td></tr>
 <tr class="memitem:a1ff31fa2ee1481d8446cd8dbed1ae22a inherit pub_static_methods_classAestraUI_1_1NUIComponent" id="r_a1ff31fa2ee1481d8446cd8dbed1ae22a"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a1ff31fa2ee1481d8446cd8dbed1ae22a">setPopupOpen</a> (const void *popup, bool open)</td></tr>
 <tr class="memdesc:a1ff31fa2ee1481d8446cd8dbed1ae22a inherit pub_static_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">A dropdown, menu or picker tells the tooltip system it is open (or closed).  <br /></td></tr>
+<tr class="memitem:a5a6e98e086c4c4c8dcea66f22e89e538 inherit pub_static_methods_classAestraUI_1_1NUIComponent" id="r_a5a6e98e086c4c4c8dcea66f22e89e538"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a5a6e98e086c4c4c8dcea66f22e89e538">setPopupOverlayOpen</a> (NUIComponent *popup, bool open)</td></tr>
+<tr class="memdesc:a5a6e98e086c4c4c8dcea66f22e89e538 inherit pub_static_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">Like setPopupOpen, plus register the component for the root popup overlay pass: its renderPopupOverlay runs after the whole tree and its popupOverlayBounds takes input priority while open.  <br /></td></tr>
+<tr class="memitem:a1bbaed2606271a3adb2cb5a53956b7c1 inherit pub_static_methods_classAestraUI_1_1NUIComponent" id="r_a1bbaed2606271a3adb2cb5a53956b7c1"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a1bbaed2606271a3adb2cb5a53956b7c1">setPopupOverlayPaintSuspended</a> (bool suspended)</td></tr>
+<tr class="memdesc:a1bbaed2606271a3adb2cb5a53956b7c1 inherit pub_static_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">Suspend/resume overlay painting (registration and input routing are unaffected).  <br /></td></tr>
 <tr class="memitem:a27d88f3457d0d2829a6926a54537e397 inherit pub_static_methods_classAestraUI_1_1NUIComponent" id="r_a27d88f3457d0d2829a6926a54537e397"><td class="memItemLeft" align="right" valign="top">static bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a27d88f3457d0d2829a6926a54537e397">isAnyPopupOpen</a> ()</td></tr>
 <tr class="memitem:ac48c836258df2124192f9587f13c136a inherit pub_static_methods_classAestraUI_1_1NUIComponent" id="r_ac48c836258df2124192f9587f13c136a"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#ac48c836258df2124192f9587f13c136a">renderGlobalTooltip</a> (<a class="el" href="../../db/d50/classNUIRenderer.html">NUIRenderer</a> &amp;renderer, const <a class="el" href="../../dc/dd9/structNUIRect.html">NUIRect</a> &amp;viewport={})</td></tr>
 <tr class="memitem:ab9c91dd10381dda1138303ef088c0237 inherit pub_static_methods_classAestraUI_1_1NUIComponent" id="r_ab9c91dd10381dda1138303ef088c0237"><td class="memItemLeft" align="right" valign="top">static <a class="el" href="../../dc/d46/structAestraUI_1_1NUIComponent_1_1TooltipParts.html">TooltipParts</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#ab9c91dd10381dda1138303ef088c0237">splitTooltipShortcut</a> (const std::string &amp;text)</td></tr>
@@ -245,22 +262,24 @@ Additional Inherited Members</h2></td></tr>
 <tr class="inherit_header pro_methods_classAestraUI_1_1NUIComponent"><td colspan="2" onclick="javascript:dynsection.toggleInherit('pro_methods_classAestraUI_1_1NUIComponent')"><span class="dynarrow"><span class="arrowhead closed"></span></span>Protected Member Functions inherited from <a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html">AestraUI::NUIComponent</a></td></tr>
 <tr class="memitem:a7d834e4ee301d988747826cb43c5d516 inherit pro_methods_classAestraUI_1_1NUIComponent" id="r_a7d834e4ee301d988747826cb43c5d516"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a7d834e4ee301d988747826cb43c5d516">keepAlwaysOnTopLast</a> ()</td></tr>
 <tr class="memitem:a072f590913f5820f1a345cac1e72ffbd inherit pro_methods_classAestraUI_1_1NUIComponent" id="r_a072f590913f5820f1a345cac1e72ffbd"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a072f590913f5820f1a345cac1e72ffbd">renderChildren</a> (<a class="el" href="../../db/d50/classNUIRenderer.html">NUIRenderer</a> &amp;renderer)</td></tr>
+<tr class="memitem:ae1f6acddfde0100887e41cc9b688e464 inherit pro_methods_classAestraUI_1_1NUIComponent" id="r_ae1f6acddfde0100887e41cc9b688e464"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#ae1f6acddfde0100887e41cc9b688e464">renderChildrenWithPopupOverlay</a> (<a class="el" href="../../db/d50/classNUIRenderer.html">NUIRenderer</a> &amp;renderer)</td></tr>
+<tr class="memdesc:ae1f6acddfde0100887e41cc9b688e464 inherit pro_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">Render the children, then run the popup overlay pass.  <br /></td></tr>
 <tr class="memitem:a0dbd9353a71142e2073f6f840b9a9eb4 inherit pro_methods_classAestraUI_1_1NUIComponent" id="r_a0dbd9353a71142e2073f6f840b9a9eb4"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a0dbd9353a71142e2073f6f840b9a9eb4">updateChildren</a> (double deltaTime)</td></tr>
 <tr class="memitem:a28e713b2d80fe90aae6daae79ce64b82 inherit pro_methods_classAestraUI_1_1NUIComponent" id="r_a28e713b2d80fe90aae6daae79ce64b82"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a28e713b2d80fe90aae6daae79ce64b82">containsPoint</a> (const <a class="el" href="../../d5/d6f/structNUIPoint.html">NUIPoint</a> &amp;point) const</td></tr>
 <tr class="memitem:abf059afa666d75cf18a368f713fea011 inherit pro_methods_classAestraUI_1_1NUIComponent" id="r_abf059afa666d75cf18a368f713fea011"><td class="memItemLeft" align="right" valign="top">std::shared_ptr&lt; NUIComponent &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#abf059afa666d75cf18a368f713fea011">findChildAt</a> (const <a class="el" href="../../d5/d6f/structNUIPoint.html">NUIPoint</a> &amp;point)</td></tr>
+<tr class="memitem:a3a51c8721f25f011bed154a12b2c451d inherit pro_methods_classAestraUI_1_1NUIComponent" id="r_a3a51c8721f25f011bed154a12b2c451d"><td class="memItemLeft" align="right" valign="top">virtual bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a3a51c8721f25f011bed154a12b2c451d">subtreeContains</a> (const void *candidate) const</td></tr>
+<tr class="memdesc:a3a51c8721f25f011bed154a12b2c451d inherit pro_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">True if <code class="param">candidate</code> is this component or any descendant (tooltip owners are raw pointers).  <br /></td></tr>
+<tr class="inherit_header pro_static_methods_classAestraUI_1_1NUIComponent"><td colspan="2" onclick="javascript:dynsection.toggleInherit('pro_static_methods_classAestraUI_1_1NUIComponent')"><span class="dynarrow"><span class="arrowhead closed"></span></span>Static Protected Member Functions inherited from <a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html">AestraUI::NUIComponent</a></td></tr>
+<tr class="memitem:ac2c83da533c2ef618fb995652127a80c inherit pro_static_methods_classAestraUI_1_1NUIComponent" id="r_ac2c83da533c2ef618fb995652127a80c"><td class="memItemLeft" align="right" valign="top">static bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#ac2c83da533c2ef618fb995652127a80c">popupOverlayPassActive</a> ()</td></tr>
+<tr class="memdesc:ac2c83da533c2ef618fb995652127a80c inherit pro_static_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">True while a root is rendering its tree with an overlay pass to follow: popup widgets must not draw their lists inline now.  <br /></td></tr>
+<tr class="memitem:a7d2d758ab4883cc2fe0bdce711c47e5d inherit pro_static_methods_classAestraUI_1_1NUIComponent" id="r_a7d2d758ab4883cc2fe0bdce711c47e5d"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html#a7d2d758ab4883cc2fe0bdce711c47e5d">renderOpenPopupOverlays</a> (<a class="el" href="../../db/d50/classNUIRenderer.html">NUIRenderer</a> &amp;renderer, const <a class="el" href="../../dc/dd9/structNUIRect.html">NUIRect</a> &amp;viewport)</td></tr>
+<tr class="memdesc:a7d2d758ab4883cc2fe0bdce711c47e5d inherit pro_static_methods_classAestraUI_1_1NUIComponent"><td class="mdescLeft">&#160;</td><td class="mdescRight">Draw every registered open popup (registration order), clip cleared to the full window before each.  <br /></td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
-<div class="textblock"><p>Rocket Engine Profiler - Professional DAW Performance HUD. </p>
-<p>Ultimate profiling overlay featuring:</p><ul>
-<li>Real-time FPS and frame timing with sparklines</li>
-<li>Audio callback budget visualization</li>
-<li>Zone hotspots (top 5 slowest code zones)</li>
-<li>Memory tracking</li>
-<li>Collapsible sections</li>
-<li>Dual-layer performance graph </li>
-</ul>
+<div class="textblock"><p>The debug panel (F12, or View &gt; Performance stats): frames, the audio engine, and where the frame time goes. </p>
+<p>A debug panel on purpose: dense, exact, always the same places. Every number is measured; what nothing measures is not shown. Values are steadied and change a few times a second, so they can be read; the graphs show every frame. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../db/d59/UnifiedHUD_8h_source.html#l00031">31</a> of file <a class="el" href="../../db/d59/UnifiedHUD_8h_source.html">UnifiedHUD.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../db/d59/UnifiedHUD_8h_source.html#l00025">25</a> of file <a class="el" href="../../db/d59/UnifiedHUD_8h_source.html">UnifiedHUD.h</a>.</p>
 </div><a name="doc-constructors" id="doc-constructors"></a><h2 id="header-doc-constructors" class="groupheader">Constructor &amp; Destructor Documentation</h2>
 <a id="a8886b2d8e1cb007ea91f3ca503165e38" name="a8886b2d8e1cb007ea91f3ca503165e38"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a8886b2d8e1cb007ea91f3ca503165e38">&#9670;&#160;</a></span>UnifiedHUD()</h2>
@@ -280,12 +299,12 @@ Additional Inherited Members</h2></td></tr>
       </table>
   </td>
   <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+<span class="mlabels"><span class="mlabel explicit">explicit</span></span>  </td>
   </tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../db/d59/UnifiedHUD_8h_source.html#l00042">42</a> of file <a class="el" href="../../db/d59/UnifiedHUD_8h_source.html">UnifiedHUD.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d1/ddc/UnifiedHUD_8cpp_source.html#l00032">32</a> of file <a class="el" href="../../d1/ddc/UnifiedHUD_8cpp_source.html">UnifiedHUD.cpp</a>.</p>
 
 </div>
 </div>
@@ -313,7 +332,7 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../db/d59/UnifiedHUD_8h_source.html#l00062">62</a> of file <a class="el" href="../../db/d59/UnifiedHUD_8h_source.html">UnifiedHUD.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../db/d59/UnifiedHUD_8h_source.html#l00052">52</a> of file <a class="el" href="../../db/d59/UnifiedHUD_8h_source.html">UnifiedHUD.h</a>.</p>
 
 </div>
 </div>
@@ -335,14 +354,14 @@ Additional Inherited Members</h2></td></tr>
       </table>
   </td>
   <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel override">override</span><span class="mlabel virtual">virtual</span></span>  </td>
+<span class="mlabels"><span class="mlabel override">override</span><span class="mlabel virtual">virtual</span></span>  </td>
   </tr>
 </table>
 </div><div class="memdoc">
 
 <p>Reimplemented from <a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html">AestraUI::NUIComponent</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../db/d59/UnifiedHUD_8h_source.html#l00120">120</a> of file <a class="el" href="../../db/d59/UnifiedHUD_8h_source.html">UnifiedHUD.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d1/ddc/UnifiedHUD_8cpp_source.html#l00135">135</a> of file <a class="el" href="../../d1/ddc/UnifiedHUD_8cpp_source.html">UnifiedHUD.cpp</a>.</p>
 
 </div>
 </div>
@@ -364,14 +383,14 @@ Additional Inherited Members</h2></td></tr>
       </table>
   </td>
   <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel override">override</span><span class="mlabel virtual">virtual</span></span>  </td>
+<span class="mlabels"><span class="mlabel override">override</span><span class="mlabel virtual">virtual</span></span>  </td>
   </tr>
 </table>
 </div><div class="memdoc">
 
 <p>Reimplemented from <a class="el" href="../../db/d1a/classAestraUI_1_1NUIComponent.html">AestraUI::NUIComponent</a>.</p>
 
-<p class="definition">Definition at line <a class="el" href="../../db/d59/UnifiedHUD_8h_source.html#l00064">64</a> of file <a class="el" href="../../db/d59/UnifiedHUD_8h_source.html">UnifiedHUD.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d1/ddc/UnifiedHUD_8cpp_source.html#l00104">104</a> of file <a class="el" href="../../d1/ddc/UnifiedHUD_8cpp_source.html">UnifiedHUD.cpp</a>.</p>
 
 </div>
 </div>
@@ -380,9 +399,6 @@ Additional Inherited Members</h2></td></tr>
 
 <div class="memitem">
 <div class="memproto">
-<table class="mlabels">
-  <tr>
-  <td class="mlabels-left">
       <table class="memname">
         <tr>
           <td class="memname">void UnifiedHUD::setAudioEngine </td>
@@ -391,14 +407,9 @@ Additional Inherited Members</h2></td></tr>
           <td></td>
         </tr>
       </table>
-  </td>
-  <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
-  </tr>
-</table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../db/d59/UnifiedHUD_8h_source.html#l00055">55</a> of file <a class="el" href="../../db/d59/UnifiedHUD_8h_source.html">UnifiedHUD.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d1/ddc/UnifiedHUD_8cpp_source.html#l00037">37</a> of file <a class="el" href="../../d1/ddc/UnifiedHUD_8cpp_source.html">UnifiedHUD.cpp</a>.</p>
 
 </div>
 </div>
@@ -407,14 +418,33 @@ Additional Inherited Members</h2></td></tr>
 
 <div class="memitem">
 <div class="memproto">
-<table class="mlabels">
-  <tr>
-  <td class="mlabels-left">
       <table class="memname">
         <tr>
           <td class="memname">void UnifiedHUD::setVisible </td>
           <td>(</td>
           <td class="paramtype">bool</td>          <td class="paramname"><span class="paramname"><em>visible</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p class="definition">Definition at line <a class="el" href="../../d1/ddc/UnifiedHUD_8cpp_source.html#l00042">42</a> of file <a class="el" href="../../d1/ddc/UnifiedHUD_8cpp_source.html">UnifiedHUD.cpp</a>.</p>
+
+</div>
+</div>
+<a id="a2566fbf0de0bc63db02dbbece96d0c59" name="a2566fbf0de0bc63db02dbbece96d0c59"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a2566fbf0de0bc63db02dbbece96d0c59">&#9670;&#160;</a></span>show()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void UnifiedHUD::show </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="../../d8/d76/structUnifiedHUD_1_1Reading.html">Reading</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>reading</em></span></td><td>)</td>
           <td></td>
         </tr>
       </table>
@@ -425,7 +455,9 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../db/d59/UnifiedHUD_8h_source.html#l00061">61</a> of file <a class="el" href="../../db/d59/UnifiedHUD_8h_source.html">UnifiedHUD.h</a>.</p>
+<p>for tests </p>
+
+<p class="definition">Definition at line <a class="el" href="../../db/d59/UnifiedHUD_8h_source.html#l00053">53</a> of file <a class="el" href="../../db/d59/UnifiedHUD_8h_source.html">UnifiedHUD.h</a>.</p>
 
 </div>
 </div>
@@ -452,83 +484,11 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../db/d59/UnifiedHUD_8h_source.html#l00060">60</a> of file <a class="el" href="../../db/d59/UnifiedHUD_8h_source.html">UnifiedHUD.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../db/d59/UnifiedHUD_8h_source.html#l00050">50</a> of file <a class="el" href="../../db/d59/UnifiedHUD_8h_source.html">UnifiedHUD.h</a>.</p>
 
 </div>
 </div>
 <a name="doc-variable-members" id="doc-variable-members"></a><h2 id="header-doc-variable-members" class="groupheader">Member Data Documentation</h2>
-<a id="ad63d1cad65a41088e8f871b92315c0fa" name="ad63d1cad65a41088e8f871b92315c0fa"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#ad63d1cad65a41088e8f871b92315c0fa">&#9670;&#160;</a></span>GRAPH_HEIGHT</h2>
-
-<div class="memitem">
-<div class="memproto">
-<table class="mlabels">
-  <tr>
-  <td class="mlabels-left">
-      <table class="memname">
-        <tr>
-          <td class="memname">float UnifiedHUD::GRAPH_HEIGHT = 55.0f</td>
-        </tr>
-      </table>
-  </td>
-  <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel static">static</span><span class="mlabel constexpr">constexpr</span></span>  </td>
-  </tr>
-</table>
-</div><div class="memdoc">
-
-<p class="definition">Definition at line <a class="el" href="../../db/d59/UnifiedHUD_8h_source.html#l00038">38</a> of file <a class="el" href="../../db/d59/UnifiedHUD_8h_source.html">UnifiedHUD.h</a>.</p>
-
-</div>
-</div>
-<a id="adaa1a6cc5094e16cafd159c4944774f1" name="adaa1a6cc5094e16cafd159c4944774f1"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#adaa1a6cc5094e16cafd159c4944774f1">&#9670;&#160;</a></span>GRAPH_SAMPLES</h2>
-
-<div class="memitem">
-<div class="memproto">
-<table class="mlabels">
-  <tr>
-  <td class="mlabels-left">
-      <table class="memname">
-        <tr>
-          <td class="memname">size_t UnifiedHUD::GRAPH_SAMPLES = 90</td>
-        </tr>
-      </table>
-  </td>
-  <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel static">static</span><span class="mlabel constexpr">constexpr</span></span>  </td>
-  </tr>
-</table>
-</div><div class="memdoc">
-
-<p class="definition">Definition at line <a class="el" href="../../db/d59/UnifiedHUD_8h_source.html#l00036">36</a> of file <a class="el" href="../../db/d59/UnifiedHUD_8h_source.html">UnifiedHUD.h</a>.</p>
-
-</div>
-</div>
-<a id="a926f902319b20b5ce6e8ba953b06306f" name="a926f902319b20b5ce6e8ba953b06306f"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a926f902319b20b5ce6e8ba953b06306f">&#9670;&#160;</a></span>HUD_HEIGHT</h2>
-
-<div class="memitem">
-<div class="memproto">
-<table class="mlabels">
-  <tr>
-  <td class="mlabels-left">
-      <table class="memname">
-        <tr>
-          <td class="memname">float UnifiedHUD::HUD_HEIGHT = 400.0f</td>
-        </tr>
-      </table>
-  </td>
-  <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel static">static</span><span class="mlabel constexpr">constexpr</span></span>  </td>
-  </tr>
-</table>
-</div><div class="memdoc">
-
-<p class="definition">Definition at line <a class="el" href="../../db/d59/UnifiedHUD_8h_source.html#l00034">34</a> of file <a class="el" href="../../db/d59/UnifiedHUD_8h_source.html">UnifiedHUD.h</a>.</p>
-
-</div>
-</div>
 <a id="a1558545d96036e00b31f184cd01e0a21" name="a1558545d96036e00b31f184cd01e0a21"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a1558545d96036e00b31f184cd01e0a21">&#9670;&#160;</a></span>HUD_WIDTH</h2>
 
@@ -539,7 +499,7 @@ Additional Inherited Members</h2></td></tr>
   <td class="mlabels-left">
       <table class="memname">
         <tr>
-          <td class="memname">float UnifiedHUD::HUD_WIDTH = 360.0f</td>
+          <td class="memname">float UnifiedHUD::HUD_WIDTH = 340.0f</td>
         </tr>
       </table>
   </td>
@@ -549,108 +509,13 @@ Additional Inherited Members</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../db/d59/UnifiedHUD_8h_source.html#l00033">33</a> of file <a class="el" href="../../db/d59/UnifiedHUD_8h_source.html">UnifiedHUD.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../db/d59/UnifiedHUD_8h_source.html#l00027">27</a> of file <a class="el" href="../../db/d59/UnifiedHUD_8h_source.html">UnifiedHUD.h</a>.</p>
 
 </div>
 </div>
-<a id="a9cff683f9be5e60060d20e5d6c0860a1" name="a9cff683f9be5e60060d20e5d6c0860a1"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a9cff683f9be5e60060d20e5d6c0860a1">&#9670;&#160;</a></span>LINE_HEIGHT</h2>
-
-<div class="memitem">
-<div class="memproto">
-<table class="mlabels">
-  <tr>
-  <td class="mlabels-left">
-      <table class="memname">
-        <tr>
-          <td class="memname">float UnifiedHUD::LINE_HEIGHT = 13.0f</td>
-        </tr>
-      </table>
-  </td>
-  <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel static">static</span><span class="mlabel constexpr">constexpr</span></span>  </td>
-  </tr>
-</table>
-</div><div class="memdoc">
-
-<p class="definition">Definition at line <a class="el" href="../../db/d59/UnifiedHUD_8h_source.html#l00040">40</a> of file <a class="el" href="../../db/d59/UnifiedHUD_8h_source.html">UnifiedHUD.h</a>.</p>
-
-</div>
-</div>
-<a id="a9f3541a18aa8931b9bafe23a01c8aafc" name="a9f3541a18aa8931b9bafe23a01c8aafc"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a9f3541a18aa8931b9bafe23a01c8aafc">&#9670;&#160;</a></span>PADDING</h2>
-
-<div class="memitem">
-<div class="memproto">
-<table class="mlabels">
-  <tr>
-  <td class="mlabels-left">
-      <table class="memname">
-        <tr>
-          <td class="memname">float UnifiedHUD::PADDING = 10.0f</td>
-        </tr>
-      </table>
-  </td>
-  <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel static">static</span><span class="mlabel constexpr">constexpr</span></span>  </td>
-  </tr>
-</table>
-</div><div class="memdoc">
-
-<p class="definition">Definition at line <a class="el" href="../../db/d59/UnifiedHUD_8h_source.html#l00035">35</a> of file <a class="el" href="../../db/d59/UnifiedHUD_8h_source.html">UnifiedHUD.h</a>.</p>
-
-</div>
-</div>
-<a id="ac93c34e2aec894fab29edd93e767eb56" name="ac93c34e2aec894fab29edd93e767eb56"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#ac93c34e2aec894fab29edd93e767eb56">&#9670;&#160;</a></span>SECTION_SPACING</h2>
-
-<div class="memitem">
-<div class="memproto">
-<table class="mlabels">
-  <tr>
-  <td class="mlabels-left">
-      <table class="memname">
-        <tr>
-          <td class="memname">float UnifiedHUD::SECTION_SPACING = 6.0f</td>
-        </tr>
-      </table>
-  </td>
-  <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel static">static</span><span class="mlabel constexpr">constexpr</span></span>  </td>
-  </tr>
-</table>
-</div><div class="memdoc">
-
-<p class="definition">Definition at line <a class="el" href="../../db/d59/UnifiedHUD_8h_source.html#l00039">39</a> of file <a class="el" href="../../db/d59/UnifiedHUD_8h_source.html">UnifiedHUD.h</a>.</p>
-
-</div>
-</div>
-<a id="aea75ede6847e7a258e94790bb5fae3c2" name="aea75ede6847e7a258e94790bb5fae3c2"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#aea75ede6847e7a258e94790bb5fae3c2">&#9670;&#160;</a></span>SPARKLINE_SAMPLES</h2>
-
-<div class="memitem">
-<div class="memproto">
-<table class="mlabels">
-  <tr>
-  <td class="mlabels-left">
-      <table class="memname">
-        <tr>
-          <td class="memname">size_t UnifiedHUD::SPARKLINE_SAMPLES = 20</td>
-        </tr>
-      </table>
-  </td>
-  <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel static">static</span><span class="mlabel constexpr">constexpr</span></span>  </td>
-  </tr>
-</table>
-</div><div class="memdoc">
-
-<p class="definition">Definition at line <a class="el" href="../../db/d59/UnifiedHUD_8h_source.html#l00037">37</a> of file <a class="el" href="../../db/d59/UnifiedHUD_8h_source.html">UnifiedHUD.h</a>.</p>
-
-</div>
-</div>
-<hr/>The documentation for this class was generated from the following file:<ul>
+<hr/>The documentation for this class was generated from the following files:<ul>
 <li>Source/HUD/<a class="el" href="../../db/d59/UnifiedHUD_8h_source.html">UnifiedHUD.h</a></li>
+<li>Source/HUD/<a class="el" href="../../d1/ddc/UnifiedHUD_8cpp_source.html">UnifiedHUD.cpp</a></li>
 </ul>
 </div><!-- contents -->
 </div><!-- doc-content -->

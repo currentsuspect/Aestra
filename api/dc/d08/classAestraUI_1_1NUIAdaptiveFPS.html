@@ -137,6 +137,8 @@ Public Member Functions</h2></td></tr>
 <tr class="memdesc:a4464d6d530644ab6b1f3cfbbde941315"><td class="mdescLeft">&#160;</td><td class="mdescRight">Set configuration.  <br /></td></tr>
 <tr class="memitem:a0e9aac85290ad70cb275d1daa32c936e" id="r_a0e9aac85290ad70cb275d1daa32c936e"><td class="memItemLeft" align="right" valign="top">const <a class="el" href="../../dd/d30/structAestraUI_1_1NUIAdaptiveFPS_1_1Config.html">Config</a> &amp;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a0e9aac85290ad70cb275d1daa32c936e">getConfig</a> () const</td></tr>
 <tr class="memdesc:a0e9aac85290ad70cb275d1daa32c936e"><td class="mdescLeft">&#160;</td><td class="mdescRight">Get current configuration.  <br /></td></tr>
+<tr class="memitem:a9b04728b8af53048c4bce52ac238d874" id="r_a9b04728b8af53048c4bce52ac238d874"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a9b04728b8af53048c4bce52ac238d874">setDisplayRate</a> (double hz)</td></tr>
+<tr class="memdesc:a9b04728b8af53048c4bce52ac238d874"><td class="mdescLeft">&#160;</td><td class="mdescRight">Pictures a second of the monitor (0: unknown).  <br /></td></tr>
 <tr class="memitem:a6ebda1b7f2fdb32d31cd56e91f4d767a" id="r_a6ebda1b7f2fdb32d31cd56e91f4d767a"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a6ebda1b7f2fdb32d31cd56e91f4d767a">signalActivity</a> (<a class="el" href="#a31b0bc934c286b8368172225ec7f2664">ActivityType</a> type)</td></tr>
 <tr class="memdesc:a6ebda1b7f2fdb32d31cd56e91f4d767a"><td class="mdescLeft">&#160;</td><td class="mdescRight">Signal user activity (triggers FPS boost).  <br /></td></tr>
 <tr class="memitem:a22085285d7369752ef1b38c5690bfd44" id="r_a22085285d7369752ef1b38c5690bfd44"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a22085285d7369752ef1b38c5690bfd44">setAnimationActive</a> (bool active)</td></tr>
@@ -157,11 +159,18 @@ Public Member Functions</h2></td></tr>
 <tr class="memdesc:a3b4582411cc0d7a7fa109f1ab31b4002"><td class="mdescLeft">&#160;</td><td class="mdescRight">Get average frame time over last N frames.  <br /></td></tr>
 <tr class="memitem:a85664f7403fc154ca4054dc0871615a1" id="r_a85664f7403fc154ca4054dc0871615a1"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a85664f7403fc154ca4054dc0871615a1">canSustain60FPS</a> () const</td></tr>
 <tr class="memdesc:a85664f7403fc154ca4054dc0871615a1"><td class="mdescLeft">&#160;</td><td class="mdescRight">Check if system can sustain 60 FPS.  <br /></td></tr>
+<tr class="memitem:a25048065d63a238273656744da1d57b0" id="r_a25048065d63a238273656744da1d57b0"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a25048065d63a238273656744da1d57b0">handsOn</a> () const</td></tr>
+<tr class="memdesc:a25048065d63a238273656744da1d57b0"><td class="mdescLeft">&#160;</td><td class="mdescRight">Someone is using the mouse or keyboard right now (within the idle timeout).  <br /></td></tr>
 <tr class="memitem:ab9a79ce341f9aceb02cd69e98598bb1d" id="r_ab9a79ce341f9aceb02cd69e98598bb1d"><td class="memItemLeft" align="right" valign="top">bool&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ab9a79ce341f9aceb02cd69e98598bb1d">isUserActive</a> () const</td></tr>
 <tr class="memdesc:ab9a79ce341f9aceb02cd69e98598bb1d"><td class="mdescLeft">&#160;</td><td class="mdescRight">Check if user is currently active.  <br /></td></tr>
 <tr class="memitem:aca7da9e0550a54170986072db5d33e0e" id="r_aca7da9e0550a54170986072db5d33e0e"><td class="memItemLeft" align="right" valign="top">double&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aca7da9e0550a54170986072db5d33e0e">getIdleTime</a> () const</td></tr>
 <tr class="memdesc:aca7da9e0550a54170986072db5d33e0e"><td class="mdescLeft">&#160;</td><td class="mdescRight">Get idle time in seconds.  <br /></td></tr>
 <tr class="memitem:ad834ab2bc4f18f3bd6c0607bf2281b72" id="r_ad834ab2bc4f18f3bd6c0607bf2281b72"><td class="memItemLeft" align="right" valign="top"><a class="el" href="../../d0/da3/structStats.html">Stats</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ad834ab2bc4f18f3bd6c0607bf2281b72">getStats</a> () const</td></tr>
+</table><table class="memberdecls">
+<tr class="heading"><td colspan="2"><h2 id="header-pub-static-methods" class="groupheader"><a id="pub-static-methods" name="pub-static-methods"></a>
+Static Public Member Functions</h2></td></tr>
+<tr class="memitem:aeb7338c48cc8b77317b2143f01adaa32" id="r_aeb7338c48cc8b77317b2143f01adaa32"><td class="memItemLeft" align="right" valign="top">static double&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aeb7338c48cc8b77317b2143f01adaa32">restAfterPresent</a> (double plannedRest, double presentSeconds)</td></tr>
+<tr class="memdesc:aeb7338c48cc8b77317b2143f01adaa32"><td class="mdescLeft">&#160;</td><td class="mdescRight">What is left of <a class="el" href="#ac4ce34878c854523699cb31620000b62" title="End frame timing and calculate sleep duration.">endFrame()</a>'s rest once the frame has been presented.  <br /></td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>Adaptive FPS Manager. </p>
@@ -330,11 +339,11 @@ Public Member Functions</h2></td></tr>
 <p>Begin frame timing measurement. </p>
 <dl class="section return"><dt>Returns</dt><dd>Current time point for frame timing </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="../../d4/dfb/NUIAdaptiveFPS_8cpp_source.html#l00122">122</a> of file <a class="el" href="../../d4/dfb/NUIAdaptiveFPS_8cpp_source.html">NUIAdaptiveFPS.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/dfb/NUIAdaptiveFPS_8cpp_source.html#l00124">124</a> of file <a class="el" href="../../d4/dfb/NUIAdaptiveFPS_8cpp_source.html">NUIAdaptiveFPS.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d4/dfb/NUIAdaptiveFPS_8cpp_source.html#l00122">beginFrame()</a>.</p>
+<p class="reference">References <a class="el" href="../../d4/dfb/NUIAdaptiveFPS_8cpp_source.html#l00124">beginFrame()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d4/dfb/NUIAdaptiveFPS_8cpp_source.html#l00122">beginFrame()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../d4/dfb/NUIAdaptiveFPS_8cpp_source.html#l00124">beginFrame()</a>.</p>
 <div id="dynsection-0" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-0-summary" class="dynsummary" style="display:block;">
 </div>
@@ -367,11 +376,11 @@ Public Member Functions</h2></td></tr>
 
 <p>Check if system can sustain 60 FPS. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d4/dfb/NUIAdaptiveFPS_8cpp_source.html#l00206">206</a> of file <a class="el" href="../../d4/dfb/NUIAdaptiveFPS_8cpp_source.html">NUIAdaptiveFPS.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/dfb/NUIAdaptiveFPS_8cpp_source.html#l00208">208</a> of file <a class="el" href="../../d4/dfb/NUIAdaptiveFPS_8cpp_source.html">NUIAdaptiveFPS.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d4/dfb/NUIAdaptiveFPS_8cpp_source.html#l00206">canSustain60FPS()</a>.</p>
+<p class="reference">References <a class="el" href="../../d4/dfb/NUIAdaptiveFPS_8cpp_source.html#l00208">canSustain60FPS()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d4/dfb/NUIAdaptiveFPS_8cpp_source.html#l00206">canSustain60FPS()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../d4/dfb/NUIAdaptiveFPS_8cpp_source.html#l00208">canSustain60FPS()</a>.</p>
 <div id="dynsection-2" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-2-summary" class="dynsummary" style="display:block;">
 </div>
@@ -416,11 +425,11 @@ Public Member Functions</h2></td></tr>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>Sleep duration in seconds (0 if no sleep needed) </dd></dl>
 
-<p class="definition">Definition at line <a class="el" href="../../d4/dfb/NUIAdaptiveFPS_8cpp_source.html#l00135">135</a> of file <a class="el" href="../../d4/dfb/NUIAdaptiveFPS_8cpp_source.html">NUIAdaptiveFPS.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/dfb/NUIAdaptiveFPS_8cpp_source.html#l00137">137</a> of file <a class="el" href="../../d4/dfb/NUIAdaptiveFPS_8cpp_source.html">NUIAdaptiveFPS.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d4/dfb/NUIAdaptiveFPS_8cpp_source.html#l00135">endFrame()</a>.</p>
+<p class="reference">References <a class="el" href="../../d4/dfb/NUIAdaptiveFPS_8cpp_source.html#l00137">endFrame()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d4/dfb/NUIAdaptiveFPS_8cpp_source.html#l00135">endFrame()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../d4/dfb/NUIAdaptiveFPS_8cpp_source.html#l00137">endFrame()</a>.</p>
 <div id="dynsection-4" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-4-summary" class="dynsummary" style="display:block;">
 </div>
@@ -453,11 +462,11 @@ Public Member Functions</h2></td></tr>
 
 <p>Get average frame time over last N frames. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d4/dfb/NUIAdaptiveFPS_8cpp_source.html#l00202">202</a> of file <a class="el" href="../../d4/dfb/NUIAdaptiveFPS_8cpp_source.html">NUIAdaptiveFPS.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/dfb/NUIAdaptiveFPS_8cpp_source.html#l00204">204</a> of file <a class="el" href="../../d4/dfb/NUIAdaptiveFPS_8cpp_source.html">NUIAdaptiveFPS.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d4/dfb/NUIAdaptiveFPS_8cpp_source.html#l00202">getAverageFrameTime()</a>.</p>
+<p class="reference">References <a class="el" href="../../d4/dfb/NUIAdaptiveFPS_8cpp_source.html#l00204">getAverageFrameTime()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d4/dfb/NUIAdaptiveFPS_8cpp_source.html#l00202">getAverageFrameTime()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="../../d4/dfb/NUIAdaptiveFPS_8cpp_source.html#l00204">getAverageFrameTime()</a>.</p>
 <div id="dynsection-6" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
 <div id="dynsection-6-summary" class="dynsummary" style="display:block;">
 </div>
@@ -498,7 +507,7 @@ Public Member Functions</h2></td></tr>
 
 <p>Get current configuration. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d7/dce/NUIAdaptiveFPS_8h_source.html#l00096">96</a> of file <a class="el" href="../../d7/dce/NUIAdaptiveFPS_8h_source.html">NUIAdaptiveFPS.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d7/dce/NUIAdaptiveFPS_8h_source.html#l00097">97</a> of file <a class="el" href="../../d7/dce/NUIAdaptiveFPS_8h_source.html">NUIAdaptiveFPS.h</a>.</p>
 
 </div>
 </div>
@@ -527,7 +536,7 @@ Public Member Functions</h2></td></tr>
 
 <p>Get current target FPS. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d7/dce/NUIAdaptiveFPS_8h_source.html#l00149">149</a> of file <a class="el" href="../../d7/dce/NUIAdaptiveFPS_8h_source.html">NUIAdaptiveFPS.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d7/dce/NUIAdaptiveFPS_8h_source.html#l00169">169</a> of file <a class="el" href="../../d7/dce/NUIAdaptiveFPS_8h_source.html">NUIAdaptiveFPS.h</a>.</p>
 
 </div>
 </div>
@@ -556,7 +565,7 @@ Public Member Functions</h2></td></tr>
 
 <p>Get current target frame time (in seconds). </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d7/dce/NUIAdaptiveFPS_8h_source.html#l00154">154</a> of file <a class="el" href="../../d7/dce/NUIAdaptiveFPS_8h_source.html">NUIAdaptiveFPS.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d7/dce/NUIAdaptiveFPS_8h_source.html#l00174">174</a> of file <a class="el" href="../../d7/dce/NUIAdaptiveFPS_8h_source.html">NUIAdaptiveFPS.h</a>.</p>
 
 </div>
 </div>
@@ -585,7 +594,7 @@ Public Member Functions</h2></td></tr>
 
 <p>Get idle time in seconds. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d7/dce/NUIAdaptiveFPS_8h_source.html#l00174">174</a> of file <a class="el" href="../../d7/dce/NUIAdaptiveFPS_8h_source.html">NUIAdaptiveFPS.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d7/dce/NUIAdaptiveFPS_8h_source.html#l00200">200</a> of file <a class="el" href="../../d7/dce/NUIAdaptiveFPS_8h_source.html">NUIAdaptiveFPS.h</a>.</p>
 
 </div>
 </div>
@@ -614,7 +623,7 @@ Public Member Functions</h2></td></tr>
 
 <p>Get the current FPS mode. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d7/dce/NUIAdaptiveFPS_8h_source.html#l00086">86</a> of file <a class="el" href="../../d7/dce/NUIAdaptiveFPS_8h_source.html">NUIAdaptiveFPS.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d7/dce/NUIAdaptiveFPS_8h_source.html#l00087">87</a> of file <a class="el" href="../../d7/dce/NUIAdaptiveFPS_8h_source.html">NUIAdaptiveFPS.h</a>.</p>
 
 </div>
 </div>
@@ -633,7 +642,45 @@ Public Member Functions</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d4/dfb/NUIAdaptiveFPS_8cpp_source.html#l00216">216</a> of file <a class="el" href="../../d4/dfb/NUIAdaptiveFPS_8cpp_source.html">NUIAdaptiveFPS.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/dfb/NUIAdaptiveFPS_8cpp_source.html#l00225">225</a> of file <a class="el" href="../../d4/dfb/NUIAdaptiveFPS_8cpp_source.html">NUIAdaptiveFPS.cpp</a>.</p>
+
+</div>
+</div>
+<a id="a25048065d63a238273656744da1d57b0" name="a25048065d63a238273656744da1d57b0"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a25048065d63a238273656744da1d57b0">&#9670;&#160;</a></span>handsOn()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">bool AestraUI::NUIAdaptiveFPS::handsOn </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Someone is using the mouse or keyboard right now (within the idle timeout). </p>
+<p>Playback and animation do not count, unlike the "active" state. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d4/dfb/NUIAdaptiveFPS_8cpp_source.html#l00218">218</a> of file <a class="el" href="../../d4/dfb/NUIAdaptiveFPS_8cpp_source.html">NUIAdaptiveFPS.cpp</a>.</p>
+
+<p class="reference">References <a class="el" href="../../d4/dfb/NUIAdaptiveFPS_8cpp_source.html#l00218">handsOn()</a>.</p>
+
+<p class="reference">Referenced by <a class="el" href="../../d4/dfb/NUIAdaptiveFPS_8cpp_source.html#l00218">handsOn()</a>.</p>
+<div id="dynsection-8" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-8-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-8-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../dc/d08/classAestraUI_1_1NUIAdaptiveFPS_a25048065d63a238273656744da1d57b0_cgraph.svg" width="203" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
+<div id="dynsection-9" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-9-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-9-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../dc/d08/classAestraUI_1_1NUIAdaptiveFPS_a25048065d63a238273656744da1d57b0_icgraph.svg" width="203" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
 
 </div>
 </div>
@@ -662,7 +709,49 @@ Public Member Functions</h2></td></tr>
 
 <p>Check if user is currently active. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d7/dce/NUIAdaptiveFPS_8h_source.html#l00169">169</a> of file <a class="el" href="../../d7/dce/NUIAdaptiveFPS_8h_source.html">NUIAdaptiveFPS.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d7/dce/NUIAdaptiveFPS_8h_source.html#l00195">195</a> of file <a class="el" href="../../d7/dce/NUIAdaptiveFPS_8h_source.html">NUIAdaptiveFPS.h</a>.</p>
+
+</div>
+</div>
+<a id="aeb7338c48cc8b77317b2143f01adaa32" name="aeb7338c48cc8b77317b2143f01adaa32"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#aeb7338c48cc8b77317b2143f01adaa32">&#9670;&#160;</a></span>restAfterPresent()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">double AestraUI::NUIAdaptiveFPS::restAfterPresent </td>
+          <td>(</td>
+          <td class="paramtype">double</td>          <td class="paramname"><span class="paramname"><em>plannedRest</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">double</td>          <td class="paramname"><span class="paramname"><em>presentSeconds</em></span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>What is left of <a class="el" href="#ac4ce34878c854523699cb31620000b62" title="End frame timing and calculate sleep duration.">endFrame()</a>'s rest once the frame has been presented. </p>
+<p><a class="el" href="#ac4ce34878c854523699cb31620000b62" title="End frame timing and calculate sleep duration.">endFrame()</a> plans the rest before the present, and a present waits for the graphics card. That wait is part of the frame: resting in full after it made a 17 ms frame take 28 ms, so moving any panel ran at 35 fps. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d7/dce/NUIAdaptiveFPS_8h_source.html#l00152">152</a> of file <a class="el" href="../../d7/dce/NUIAdaptiveFPS_8h_source.html">NUIAdaptiveFPS.h</a>.</p>
+
+<p class="reference">Referenced by <a class="el" href="../../db/d11/AestraApp_8cpp_source.html#l01669">AestraApp::run()</a>.</p>
+<div id="dynsection-10" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-10-summary" class="dynsummary" style="display:block;">
+</div>
+<div id="dynsection-10-content" class="dyncontent" style="display:none;">
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../dc/d08/classAestraUI_1_1NUIAdaptiveFPS_aeb7338c48cc8b77317b2143f01adaa32_icgraph.svg" width="368" height="56"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+</div>
 
 </div>
 </div>
@@ -683,21 +772,21 @@ Public Member Functions</h2></td></tr>
 
 <p>Check if any animation is currently active. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d4/dfb/NUIAdaptiveFPS_8cpp_source.html#l00104">104</a> of file <a class="el" href="../../d4/dfb/NUIAdaptiveFPS_8cpp_source.html">NUIAdaptiveFPS.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/dfb/NUIAdaptiveFPS_8cpp_source.html#l00106">106</a> of file <a class="el" href="../../d4/dfb/NUIAdaptiveFPS_8cpp_source.html">NUIAdaptiveFPS.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d4/dfb/NUIAdaptiveFPS_8cpp_source.html#l00104">setAnimationActive()</a>, and <a class="el" href="../../d4/dfb/NUIAdaptiveFPS_8cpp_source.html#l00083">signalActivity()</a>.</p>
+<p class="reference">References <a class="el" href="../../d4/dfb/NUIAdaptiveFPS_8cpp_source.html#l00106">setAnimationActive()</a>, and <a class="el" href="../../d4/dfb/NUIAdaptiveFPS_8cpp_source.html#l00083">signalActivity()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d4/dfb/NUIAdaptiveFPS_8cpp_source.html#l00104">setAnimationActive()</a>.</p>
-<div id="dynsection-8" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-8-summary" class="dynsummary" style="display:block;">
+<p class="reference">Referenced by <a class="el" href="../../d4/dfb/NUIAdaptiveFPS_8cpp_source.html#l00106">setAnimationActive()</a>.</p>
+<div id="dynsection-11" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-11-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-8-content" class="dyncontent" style="display:none;">
+<div id="dynsection-11-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../dc/d08/classAestraUI_1_1NUIAdaptiveFPS_a22085285d7369752ef1b38c5690bfd44_cgraph.svg" width="442" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
-<div id="dynsection-9" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-9-summary" class="dynsummary" style="display:block;">
+<div id="dynsection-12" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-12-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-9-content" class="dyncontent" style="display:none;">
+<div id="dynsection-12-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../dc/d08/classAestraUI_1_1NUIAdaptiveFPS_a22085285d7369752ef1b38c5690bfd44_icgraph.svg" width="203" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
@@ -720,21 +809,21 @@ Public Member Functions</h2></td></tr>
 
 <p>Check if audio visualization is updating. </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d4/dfb/NUIAdaptiveFPS_8cpp_source.html#l00111">111</a> of file <a class="el" href="../../d4/dfb/NUIAdaptiveFPS_8cpp_source.html">NUIAdaptiveFPS.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/dfb/NUIAdaptiveFPS_8cpp_source.html#l00113">113</a> of file <a class="el" href="../../d4/dfb/NUIAdaptiveFPS_8cpp_source.html">NUIAdaptiveFPS.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d4/dfb/NUIAdaptiveFPS_8cpp_source.html#l00111">setAudioVisualizationActive()</a>, and <a class="el" href="../../d4/dfb/NUIAdaptiveFPS_8cpp_source.html#l00083">signalActivity()</a>.</p>
+<p class="reference">References <a class="el" href="../../d4/dfb/NUIAdaptiveFPS_8cpp_source.html#l00113">setAudioVisualizationActive()</a>, and <a class="el" href="../../d4/dfb/NUIAdaptiveFPS_8cpp_source.html#l00083">signalActivity()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d4/dfb/NUIAdaptiveFPS_8cpp_source.html#l00111">setAudioVisualizationActive()</a>.</p>
-<div id="dynsection-10" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-10-summary" class="dynsummary" style="display:block;">
+<p class="reference">Referenced by <a class="el" href="../../d4/dfb/NUIAdaptiveFPS_8cpp_source.html#l00113">setAudioVisualizationActive()</a>.</p>
+<div id="dynsection-13" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-13-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-10-content" class="dyncontent" style="display:none;">
+<div id="dynsection-13-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../dc/d08/classAestraUI_1_1NUIAdaptiveFPS_afec27e30a733fd68a48782db5fe8025c_cgraph.svg" width="462" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
-<div id="dynsection-11" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-11-summary" class="dynsummary" style="display:block;">
+<div id="dynsection-14" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-14-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-11-content" class="dyncontent" style="display:none;">
+<div id="dynsection-14-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../dc/d08/classAestraUI_1_1NUIAdaptiveFPS_afec27e30a733fd68a48782db5fe8025c_icgraph.svg" width="223" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
@@ -762,18 +851,48 @@ Public Member Functions</h2></td></tr>
 <p class="reference">References <a class="el" href="../../d4/dfb/NUIAdaptiveFPS_8cpp_source.html#l00075">setConfig()</a>.</p>
 
 <p class="reference">Referenced by <a class="el" href="../../d4/dfb/NUIAdaptiveFPS_8cpp_source.html#l00075">setConfig()</a>.</p>
-<div id="dynsection-12" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-12-summary" class="dynsummary" style="display:block;">
+<div id="dynsection-15" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-15-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-12-content" class="dyncontent" style="display:none;">
+<div id="dynsection-15-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../dc/d08/classAestraUI_1_1NUIAdaptiveFPS_a4464d6d530644ab6b1f3cfbbde941315_cgraph.svg" width="203" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
-<div id="dynsection-13" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-13-summary" class="dynsummary" style="display:block;">
+<div id="dynsection-16" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-16-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-13-content" class="dyncontent" style="display:none;">
+<div id="dynsection-16-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../dc/d08/classAestraUI_1_1NUIAdaptiveFPS_a4464d6d530644ab6b1f3cfbbde941315_icgraph.svg" width="203" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
+
+</div>
+</div>
+<a id="a9b04728b8af53048c4bce52ac238d874" name="a9b04728b8af53048c4bce52ac238d874"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a9b04728b8af53048c4bce52ac238d874">&#9670;&#160;</a></span>setDisplayRate()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void AestraUI::NUIAdaptiveFPS::setDisplayRate </td>
+          <td>(</td>
+          <td class="paramtype">double</td>          <td class="paramname"><span class="paramname"><em>hz</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel inline">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Pictures a second of the monitor (0: unknown). </p>
+<p>Under the hands Auto aims for this instead of fps60, or for a half, a third... of it when a frame takes too long, so every picture stays up equally long: 60 on a 165 Hz screen is shown for two refreshes, then three, and looks uneven. Never below fps60. Playback alone stays at fps60: a fast screen must not cost the audio its processor. </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d7/dce/NUIAdaptiveFPS_8h_source.html#l00106">106</a> of file <a class="el" href="../../d7/dce/NUIAdaptiveFPS_8h_source.html">NUIAdaptiveFPS.h</a>.</p>
 
 </div>
 </div>
@@ -799,16 +918,16 @@ Public Member Functions</h2></td></tr>
 <p class="reference">References <a class="el" href="../../d7/dce/NUIAdaptiveFPS_8h_source.html#l00037">Auto</a>, <a class="el" href="../../d7/dce/NUIAdaptiveFPS_8h_source.html#l00038">Locked30</a>, <a class="el" href="../../d7/dce/NUIAdaptiveFPS_8h_source.html#l00039">Locked60</a>, and <a class="el" href="../../d4/dfb/NUIAdaptiveFPS_8cpp_source.html#l00044">setMode()</a>.</p>
 
 <p class="reference">Referenced by <a class="el" href="../../d4/dfb/NUIAdaptiveFPS_8cpp_source.html#l00044">setMode()</a>.</p>
-<div id="dynsection-14" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-14-summary" class="dynsummary" style="display:block;">
+<div id="dynsection-17" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-17-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-14-content" class="dyncontent" style="display:none;">
+<div id="dynsection-17-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../dc/d08/classAestraUI_1_1NUIAdaptiveFPS_a9627e48e66358156805e94dcd3bf5428_cgraph.svg" width="203" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
-<div id="dynsection-15" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-15-summary" class="dynsummary" style="display:block;">
+<div id="dynsection-18" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-18-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-15-content" class="dyncontent" style="display:none;">
+<div id="dynsection-18-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../dc/d08/classAestraUI_1_1NUIAdaptiveFPS_a9627e48e66358156805e94dcd3bf5428_icgraph.svg" width="203" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
@@ -841,17 +960,17 @@ Public Member Functions</h2></td></tr>
 
 <p class="reference">References <a class="el" href="../../d4/dfb/NUIAdaptiveFPS_8cpp_source.html#l00083">signalActivity()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d4/dfb/NUIAdaptiveFPS_8cpp_source.html#l00104">setAnimationActive()</a>, <a class="el" href="../../d4/dfb/NUIAdaptiveFPS_8cpp_source.html#l00111">setAudioVisualizationActive()</a>, and <a class="el" href="../../d4/dfb/NUIAdaptiveFPS_8cpp_source.html#l00083">signalActivity()</a>.</p>
-<div id="dynsection-16" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-16-summary" class="dynsummary" style="display:block;">
+<p class="reference">Referenced by <a class="el" href="../../d4/dfb/NUIAdaptiveFPS_8cpp_source.html#l00106">setAnimationActive()</a>, <a class="el" href="../../d4/dfb/NUIAdaptiveFPS_8cpp_source.html#l00113">setAudioVisualizationActive()</a>, and <a class="el" href="../../d4/dfb/NUIAdaptiveFPS_8cpp_source.html#l00083">signalActivity()</a>.</p>
+<div id="dynsection-19" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-19-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-16-content" class="dyncontent" style="display:none;">
+<div id="dynsection-19-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../dc/d08/classAestraUI_1_1NUIAdaptiveFPS_a6ebda1b7f2fdb32d31cd56e91f4d767a_cgraph.svg" width="203" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
-<div id="dynsection-17" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-17-summary" class="dynsummary" style="display:block;">
+<div id="dynsection-20" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-20-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-17-content" class="dyncontent" style="display:none;">
+<div id="dynsection-20-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../dc/d08/classAestraUI_1_1NUIAdaptiveFPS_a6ebda1b7f2fdb32d31cd56e91f4d767a_icgraph.svg" width="462" height="174"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 
@@ -880,21 +999,21 @@ Public Member Functions</h2></td></tr>
   </dd>
 </dl>
 
-<p class="definition">Definition at line <a class="el" href="../../d4/dfb/NUIAdaptiveFPS_8cpp_source.html#l00192">192</a> of file <a class="el" href="../../d4/dfb/NUIAdaptiveFPS_8cpp_source.html">NUIAdaptiveFPS.cpp</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d4/dfb/NUIAdaptiveFPS_8cpp_source.html#l00194">194</a> of file <a class="el" href="../../d4/dfb/NUIAdaptiveFPS_8cpp_source.html">NUIAdaptiveFPS.cpp</a>.</p>
 
-<p class="reference">References <a class="el" href="../../d4/dfb/NUIAdaptiveFPS_8cpp_source.html#l00192">sleep()</a>.</p>
+<p class="reference">References <a class="el" href="../../d4/dfb/NUIAdaptiveFPS_8cpp_source.html#l00194">sleep()</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="../../d4/dfb/NUIAdaptiveFPS_8cpp_source.html#l00192">sleep()</a>.</p>
-<div id="dynsection-18" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
-<div id="dynsection-18-summary" class="dynsummary" style="display:block;">
+<p class="reference">Referenced by <a class="el" href="../../d4/dfb/NUIAdaptiveFPS_8cpp_source.html#l00194">sleep()</a>.</p>
+<div id="dynsection-21" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the call graph for this function:</div>
+<div id="dynsection-21-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-18-content" class="dyncontent" style="display:none;">
+<div id="dynsection-21-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../dc/d08/classAestraUI_1_1NUIAdaptiveFPS_ad79cc3e582cf0a02ea3c7a4dbda98b8f_cgraph.svg" width="203" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
-<div id="dynsection-19" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
-<div id="dynsection-19-summary" class="dynsummary" style="display:block;">
+<div id="dynsection-22" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;"><span class="dynarrow"><span class="arrowhead closed"></span></span>Here is the caller graph for this function:</div>
+<div id="dynsection-22-summary" class="dynsummary" style="display:block;">
 </div>
-<div id="dynsection-19-content" class="dyncontent" style="display:none;">
+<div id="dynsection-22-content" class="dyncontent" style="display:none;">
 <div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../dc/d08/classAestraUI_1_1NUIAdaptiveFPS_ad79cc3e582cf0a02ea3c7a4dbda98b8f_icgraph.svg" width="203" height="80"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 

@@ -1,0 +1,9 @@
+<map id="Aestra::MixerViewModel::previewFader" name="Aestra::MixerViewModel::previewFader">
+<area shape="rect" id="Node000001" title="Heard at once, no undo step: every move of a drag. End the drag with setFader()." alt="" coords="5,75,185,119"/>
+<area shape="rect" id="Node000002" href="$d3/d51/classAestra_1_1MixerViewModel.html#ac43c7f0354f795c8fdf0834c1bd3a0ba" title="Get channel by ID." alt="" coords="246,5,425,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="174,72,243,53,239,56,176,77"/>
+<area shape="rect" id="Node000003" href="$d8/d9b/classAestra_1_1Audio_1_1MixerChannel.html#af7572ab272dd50f4aac32c6f58a911d6" title="Get channel output volume." alt="" coords="233,75,438,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="185,94,220,96,214,98,186,100"/>
+<area shape="rect" id="Node000004" href="$d8/d9b/classAestra_1_1Audio_1_1MixerChannel.html#aaf744d7a2a7d2450252424fb99c080cf" title="Set channel output volume." alt="" coords="233,144,438,189"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="175,117,244,139,238,140,175,123"/>
+</map>

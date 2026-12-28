@@ -122,51 +122,52 @@ $(function(){initNavTree('d8/d35/HarmonyGather_8cpp_source.html','../../',''); }
 <div class="line"><a id="l00028" name="l00028"></a><span class="lineno">   28</span>    <span class="keywordflow">return</span> out;</div>
 <div class="line"><a id="l00029" name="l00029"></a><span class="lineno">   29</span>}</div>
 <div class="line"><a id="l00030" name="l00030"></a><span class="lineno">   30</span> </div>
-<div class="line"><a id="l00031" name="l00031"></a><span class="lineno">   31</span>std::vector&lt;HarmonyNote&gt; gatherArrangementNotes(TrackManager&amp; tracks, <span class="keywordtype">double</span> fromBeat, <span class="keywordtype">double</span> toBeat) {</div>
-<div class="line"><a id="l00032" name="l00032"></a><span class="lineno">   32</span>    std::vector&lt;HarmonyNote&gt; out;</div>
-<div class="line"><a id="l00033" name="l00033"></a><span class="lineno">   33</span>    <span class="keyword">const</span> <span class="keywordtype">bool</span> ranged = toBeat &gt; fromBeat;</div>
-<div class="line"><a id="l00034" name="l00034"></a><span class="lineno">   34</span>    PlaylistModel&amp; playlist = tracks.getPlaylistModel(); <span class="comment">// read-only use; getLane has no const overload</span></div>
-<div class="line"><a id="l00035" name="l00035"></a><span class="lineno">   35</span>    <span class="keyword">const</span> PatternManager&amp; patterns = tracks.getPatternManager();</div>
-<div class="line"><a id="l00036" name="l00036"></a><span class="lineno">   36</span>    <span class="keywordflow">for</span> (<span class="keywordtype">size_t</span> i = 0; i &lt; playlist.getLaneCount(); ++i) {</div>
-<div class="line"><a id="l00037" name="l00037"></a><span class="lineno">   37</span>        <span class="keyword">const</span> PlaylistLane* lane = playlist.getLane(playlist.getLaneId(i));</div>
-<div class="line"><a id="l00038" name="l00038"></a><span class="lineno">   38</span>        <span class="keywordflow">if</span> (!lane || lane-&gt;muted)</div>
-<div class="line"><a id="l00039" name="l00039"></a><span class="lineno">   39</span>            <span class="keywordflow">continue</span>;</div>
-<div class="line"><a id="l00040" name="l00040"></a><span class="lineno">   40</span>        <span class="keywordflow">for</span> (<span class="keyword">const</span> ClipInstance&amp; clip : lane-&gt;clips) {</div>
-<div class="line"><a id="l00041" name="l00041"></a><span class="lineno">   41</span>            <span class="keywordflow">if</span> (!clip.patternId.isValid() || clip.edits.muted || clip.durationBeats &lt;= 0.0)</div>
-<div class="line"><a id="l00042" name="l00042"></a><span class="lineno">   42</span>                <span class="keywordflow">continue</span>;</div>
-<div class="line"><a id="l00043" name="l00043"></a><span class="lineno">   43</span>            <span class="keyword">const</span> PatternSource* pattern = patterns.getPattern(clip.patternId);</div>
-<div class="line"><a id="l00044" name="l00044"></a><span class="lineno">   44</span>            <span class="keywordflow">if</span> (!pattern || !pattern-&gt;isMidi())</div>
-<div class="line"><a id="l00045" name="l00045"></a><span class="lineno">   45</span>                <span class="keywordflow">continue</span>;</div>
-<div class="line"><a id="l00046" name="l00046"></a><span class="lineno">   46</span>            <span class="keyword">const</span> <span class="keyword">auto</span>&amp; notes = std::get&lt;MidiPayload&gt;(pattern-&gt;payload).notes;</div>
-<div class="line"><a id="l00047" name="l00047"></a><span class="lineno">   47</span>            <span class="keyword">const</span> <span class="keywordtype">double</span> length = pattern-&gt;lengthBeats;</div>
-<div class="line"><a id="l00048" name="l00048"></a><span class="lineno">   48</span>            <span class="comment">// Repeat the pattern across a longer clip; a shorter clip cuts it.</span></div>
-<div class="line"><a id="l00049" name="l00049"></a><span class="lineno">   49</span>            <span class="keyword">const</span> <span class="keywordtype">double</span> period = length &gt; 0.0 ? length : clip.durationBeats;</div>
-<div class="line"><a id="l00050" name="l00050"></a><span class="lineno">   50</span>            <span class="keyword">const</span> <span class="keywordtype">int</span> repeats = std::max(1, <span class="keyword">static_cast&lt;</span><span class="keywordtype">int</span><span class="keyword">&gt;</span>(std::ceil((clip.durationBeats + clip.sourceOffset) / period - 1e-9)));</div>
-<div class="line"><a id="l00051" name="l00051"></a><span class="lineno">   51</span>            <span class="keywordflow">for</span> (<span class="keywordtype">int</span> r = 0; r &lt; repeats; ++r) {</div>
-<div class="line"><a id="l00052" name="l00052"></a><span class="lineno">   52</span>                <span class="keywordflow">for</span> (<span class="keyword">const</span> MidiNote&amp; n : notes) {</div>
-<div class="line"><a id="l00053" name="l00053"></a><span class="lineno">   53</span>                    <span class="keywordflow">if</span> (n.durationBeats &lt;= 0.0)</div>
-<div class="line"><a id="l00054" name="l00054"></a><span class="lineno">   54</span>                        <span class="keywordflow">continue</span>;</div>
-<div class="line"><a id="l00055" name="l00055"></a><span class="lineno">   55</span>                    <span class="keywordtype">double</span> s = clip.startBeat + r * period + n.startBeat - clip.sourceOffset;</div>
-<div class="line"><a id="l00056" name="l00056"></a><span class="lineno">   56</span>                    <span class="keywordtype">double</span> e = s + n.durationBeats;</div>
-<div class="line"><a id="l00057" name="l00057"></a><span class="lineno">   57</span>                    s = std::max(s, clip.startBeat);                <span class="comment">// cut at the clip start</span></div>
-<div class="line"><a id="l00058" name="l00058"></a><span class="lineno">   58</span>                    e = std::min(e, clip.startBeat + clip.durationBeats); <span class="comment">// and at its end</span></div>
-<div class="line"><a id="l00059" name="l00059"></a><span class="lineno">   59</span>                    <span class="keywordflow">if</span> (ranged) {</div>
-<div class="line"><a id="l00060" name="l00060"></a><span class="lineno">   60</span>                        s = std::max(s, fromBeat);</div>
-<div class="line"><a id="l00061" name="l00061"></a><span class="lineno">   61</span>                        e = std::min(e, toBeat);</div>
-<div class="line"><a id="l00062" name="l00062"></a><span class="lineno">   62</span>                    }</div>
-<div class="line"><a id="l00063" name="l00063"></a><span class="lineno">   63</span>                    <span class="keywordflow">if</span> (e - s &lt;= 1e-9)</div>
-<div class="line"><a id="l00064" name="l00064"></a><span class="lineno">   64</span>                        <span class="keywordflow">continue</span>;</div>
-<div class="line"><a id="l00065" name="l00065"></a><span class="lineno">   65</span>                    out.push_back({s, e - s, n.pitch, n.velocity});</div>
-<div class="line"><a id="l00066" name="l00066"></a><span class="lineno">   66</span>                }</div>
-<div class="line"><a id="l00067" name="l00067"></a><span class="lineno">   67</span>            }</div>
-<div class="line"><a id="l00068" name="l00068"></a><span class="lineno">   68</span>        }</div>
-<div class="line"><a id="l00069" name="l00069"></a><span class="lineno">   69</span>    }</div>
-<div class="line"><a id="l00070" name="l00070"></a><span class="lineno">   70</span>    <span class="keywordflow">return</span> out;</div>
-<div class="line"><a id="l00071" name="l00071"></a><span class="lineno">   71</span>}</div>
-<div class="line"><a id="l00072" name="l00072"></a><span class="lineno">   72</span> </div>
-<div class="line"><a id="l00073" name="l00073"></a><span class="lineno">   73</span>} <span class="comment">// namespace Harmony</span></div>
-<div class="line"><a id="l00074" name="l00074"></a><span class="lineno">   74</span>} <span class="comment">// namespace Audio</span></div>
-<div class="line"><a id="l00075" name="l00075"></a><span class="lineno">   75</span>} <span class="comment">// namespace Aestra</span></div>
+<div class="line"><a id="l00031" name="l00031"></a><span class="lineno">   31</span>std::vector&lt;HarmonyNote&gt; gatherArrangementNotes(TrackManager&amp; tracks, <span class="keywordtype">double</span> fromBeat, <span class="keywordtype">double</span> toBeat,</div>
+<div class="line"><a id="l00032" name="l00032"></a><span class="lineno">   32</span>                                                <span class="keyword">const</span> std::function&lt;<span class="keywordtype">bool</span>(uint64_t)&gt;&amp; speaks) {</div>
+<div class="line"><a id="l00033" name="l00033"></a><span class="lineno">   33</span>    std::vector&lt;HarmonyNote&gt; out;</div>
+<div class="line"><a id="l00034" name="l00034"></a><span class="lineno">   34</span>    <span class="keyword">const</span> <span class="keywordtype">bool</span> ranged = toBeat &gt; fromBeat;</div>
+<div class="line"><a id="l00035" name="l00035"></a><span class="lineno">   35</span>    PlaylistModel&amp; playlist = tracks.getPlaylistModel(); <span class="comment">// read-only use; getLane has no const overload</span></div>
+<div class="line"><a id="l00036" name="l00036"></a><span class="lineno">   36</span>    <span class="keyword">const</span> PatternManager&amp; patterns = tracks.getPatternManager();</div>
+<div class="line"><a id="l00037" name="l00037"></a><span class="lineno">   37</span>    <span class="keywordflow">for</span> (<span class="keywordtype">size_t</span> i = 0; i &lt; playlist.getLaneCount(); ++i) {</div>
+<div class="line"><a id="l00038" name="l00038"></a><span class="lineno">   38</span>        <span class="keyword">const</span> PlaylistLane* lane = playlist.getLane(playlist.getLaneId(i));</div>
+<div class="line"><a id="l00039" name="l00039"></a><span class="lineno">   39</span>        <span class="keywordflow">if</span> (!lane || lane-&gt;muted)</div>
+<div class="line"><a id="l00040" name="l00040"></a><span class="lineno">   40</span>            <span class="keywordflow">continue</span>;</div>
+<div class="line"><a id="l00041" name="l00041"></a><span class="lineno">   41</span>        <span class="keywordflow">for</span> (<span class="keyword">const</span> ClipInstance&amp; clip : lane-&gt;clips) {</div>
+<div class="line"><a id="l00042" name="l00042"></a><span class="lineno">   42</span>            <span class="keywordflow">if</span> (!clip.patternId.isValid() || clip.edits.muted || clip.durationBeats &lt;= 0.0)</div>
+<div class="line"><a id="l00043" name="l00043"></a><span class="lineno">   43</span>                <span class="keywordflow">continue</span>;</div>
+<div class="line"><a id="l00044" name="l00044"></a><span class="lineno">   44</span>            <span class="keyword">const</span> PatternSource* pattern = patterns.getPattern(clip.patternId);</div>
+<div class="line"><a id="l00045" name="l00045"></a><span class="lineno">   45</span>            <span class="keywordflow">if</span> (!pattern || !pattern-&gt;isMidi())</div>
+<div class="line"><a id="l00046" name="l00046"></a><span class="lineno">   46</span>                <span class="keywordflow">continue</span>;</div>
+<div class="line"><a id="l00047" name="l00047"></a><span class="lineno">   47</span>            <span class="keyword">const</span> <span class="keyword">auto</span>&amp; notes = std::get&lt;MidiPayload&gt;(pattern-&gt;payload).notes;</div>
+<div class="line"><a id="l00048" name="l00048"></a><span class="lineno">   48</span>            <span class="keyword">const</span> <span class="keywordtype">double</span> length = pattern-&gt;lengthBeats;</div>
+<div class="line"><a id="l00049" name="l00049"></a><span class="lineno">   49</span>            <span class="comment">// Repeat the pattern across a longer clip; a shorter clip cuts it.</span></div>
+<div class="line"><a id="l00050" name="l00050"></a><span class="lineno">   50</span>            <span class="keyword">const</span> <span class="keywordtype">double</span> period = length &gt; 0.0 ? length : clip.durationBeats;</div>
+<div class="line"><a id="l00051" name="l00051"></a><span class="lineno">   51</span>            <span class="keyword">const</span> <span class="keywordtype">int</span> repeats = std::max(1, <span class="keyword">static_cast&lt;</span><span class="keywordtype">int</span><span class="keyword">&gt;</span>(std::ceil((clip.durationBeats + clip.sourceOffset) / period - 1e-9)));</div>
+<div class="line"><a id="l00052" name="l00052"></a><span class="lineno">   52</span>            <span class="keywordflow">for</span> (<span class="keywordtype">int</span> r = 0; r &lt; repeats; ++r) {</div>
+<div class="line"><a id="l00053" name="l00053"></a><span class="lineno">   53</span>                <span class="keywordflow">for</span> (<span class="keyword">const</span> MidiNote&amp; n : notes) {</div>
+<div class="line"><a id="l00054" name="l00054"></a><span class="lineno">   54</span>                    <span class="keywordflow">if</span> (n.durationBeats &lt;= 0.0 || (speaks &amp;&amp; !speaks(n.unitId)))</div>
+<div class="line"><a id="l00055" name="l00055"></a><span class="lineno">   55</span>                        <span class="keywordflow">continue</span>;</div>
+<div class="line"><a id="l00056" name="l00056"></a><span class="lineno">   56</span>                    <span class="keywordtype">double</span> s = clip.startBeat + r * period + n.startBeat - clip.sourceOffset;</div>
+<div class="line"><a id="l00057" name="l00057"></a><span class="lineno">   57</span>                    <span class="keywordtype">double</span> e = s + n.durationBeats;</div>
+<div class="line"><a id="l00058" name="l00058"></a><span class="lineno">   58</span>                    s = std::max(s, clip.startBeat);                <span class="comment">// cut at the clip start</span></div>
+<div class="line"><a id="l00059" name="l00059"></a><span class="lineno">   59</span>                    e = std::min(e, clip.startBeat + clip.durationBeats); <span class="comment">// and at its end</span></div>
+<div class="line"><a id="l00060" name="l00060"></a><span class="lineno">   60</span>                    <span class="keywordflow">if</span> (ranged) {</div>
+<div class="line"><a id="l00061" name="l00061"></a><span class="lineno">   61</span>                        s = std::max(s, fromBeat);</div>
+<div class="line"><a id="l00062" name="l00062"></a><span class="lineno">   62</span>                        e = std::min(e, toBeat);</div>
+<div class="line"><a id="l00063" name="l00063"></a><span class="lineno">   63</span>                    }</div>
+<div class="line"><a id="l00064" name="l00064"></a><span class="lineno">   64</span>                    <span class="keywordflow">if</span> (e - s &lt;= 1e-9)</div>
+<div class="line"><a id="l00065" name="l00065"></a><span class="lineno">   65</span>                        <span class="keywordflow">continue</span>;</div>
+<div class="line"><a id="l00066" name="l00066"></a><span class="lineno">   66</span>                    out.push_back({s, e - s, n.pitch, n.velocity});</div>
+<div class="line"><a id="l00067" name="l00067"></a><span class="lineno">   67</span>                }</div>
+<div class="line"><a id="l00068" name="l00068"></a><span class="lineno">   68</span>            }</div>
+<div class="line"><a id="l00069" name="l00069"></a><span class="lineno">   69</span>        }</div>
+<div class="line"><a id="l00070" name="l00070"></a><span class="lineno">   70</span>    }</div>
+<div class="line"><a id="l00071" name="l00071"></a><span class="lineno">   71</span>    <span class="keywordflow">return</span> out;</div>
+<div class="line"><a id="l00072" name="l00072"></a><span class="lineno">   72</span>}</div>
+<div class="line"><a id="l00073" name="l00073"></a><span class="lineno">   73</span> </div>
+<div class="line"><a id="l00074" name="l00074"></a><span class="lineno">   74</span>} <span class="comment">// namespace Harmony</span></div>
+<div class="line"><a id="l00075" name="l00075"></a><span class="lineno">   75</span>} <span class="comment">// namespace Audio</span></div>
+<div class="line"><a id="l00076" name="l00076"></a><span class="lineno">   76</span>} <span class="comment">// namespace Aestra</span></div>
 <div class="ttc" id="anamespaceAestra_html"><div class="ttname"><a href="../../d8/d94/namespaceAestra.html">Aestra</a></div><div class="ttdoc">Main application class.</div><div class="ttdef"><b>Definition</b> <a href="../../d7/d7b/AestraAssert_8h_source.html#l00009">AestraAssert.h:9</a></div></div>
 </div><!-- fragment --></div><!-- contents -->
 </div><!-- doc-content -->

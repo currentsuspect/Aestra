@@ -111,7 +111,7 @@ $(function(){initNavTree('dd/d8d/NUIPressPairer_8h_source.html','../../',''); })
 <div class="foldopen" id="foldopen00033" data-start="{" data-end="}">
 <div class="line"><a id="l00033" name="l00033"></a><span class="lineno"><a class="line" href="../../d7/d70/classAestraUI_1_1NUIPressPairer.html#a592231c7edfea1bb3ebf386c922f14c7">   33</a></span>    <span class="keywordtype">bool</span> <a class="code hl_function" href="../../d7/d70/classAestraUI_1_1NUIPressPairer.html#a592231c7edfea1bb3ebf386c922f14c7">registerPress</a>(NUIMouseButton button, <span class="keywordtype">float</span> x, <span class="keywordtype">float</span> y, int64_t nowMs) {</div>
 <div class="line"><a id="l00034" name="l00034"></a><span class="lineno">   34</span>        <span class="keyword">const</span> <span class="keywordtype">bool</span> pair = m_pending &amp;&amp; button == m_button &amp;&amp; (nowMs - m_ms) &lt; kWindowMs &amp;&amp;</div>
-<div class="line"><a id="l00035" name="l00035"></a><span class="lineno">   35</span>                          (near(x, y, m_x, m_y) || (m_warpValid &amp;&amp; near(x, y, m_warpX, m_warpY)));</div>
+<div class="line"><a id="l00035" name="l00035"></a><span class="lineno">   35</span>                          (closeEnough(x, y, m_x, m_y) || (m_warpValid &amp;&amp; closeEnough(x, y, m_warpX, m_warpY)));</div>
 <div class="line"><a id="l00036" name="l00036"></a><span class="lineno">   36</span>        <span class="keywordflow">if</span> (pair) {</div>
 <div class="line"><a id="l00037" name="l00037"></a><span class="lineno">   37</span>            m_pending = <span class="keyword">false</span>;</div>
 <div class="line"><a id="l00038" name="l00038"></a><span class="lineno">   38</span>            m_warpValid = <span class="keyword">false</span>;</div>
@@ -142,7 +142,7 @@ $(function(){initNavTree('dd/d8d/NUIPressPairer_8h_source.html','../../',''); })
 <div class="line"><a id="l00061" name="l00061"></a><span class="lineno">   61</span>    }</div>
 <div class="line"><a id="l00062" name="l00062"></a><span class="lineno">   62</span> </div>
 <div class="line"><a id="l00063" name="l00063"></a><span class="lineno">   63</span><span class="keyword">private</span>:</div>
-<div class="line"><a id="l00064" name="l00064"></a><span class="lineno">   64</span>    <span class="keyword">static</span> <span class="keywordtype">bool</span> near(<span class="keywordtype">float</span> ax, <span class="keywordtype">float</span> ay, <span class="keywordtype">float</span> bx, <span class="keywordtype">float</span> by) {</div>
+<div class="line"><a id="l00064" name="l00064"></a><span class="lineno">   64</span>    <span class="keyword">static</span> <span class="keywordtype">bool</span> closeEnough(<span class="keywordtype">float</span> ax, <span class="keywordtype">float</span> ay, <span class="keywordtype">float</span> bx, <span class="keywordtype">float</span> by) { <span class="comment">// not &quot;near&quot;: windows.h defines near as a macro</span></div>
 <div class="line"><a id="l00065" name="l00065"></a><span class="lineno">   65</span>        <span class="keywordflow">return</span> std::fabs(ax - bx) &lt;= kTolerancePx &amp;&amp; std::fabs(ay - by) &lt;= kTolerancePx;</div>
 <div class="line"><a id="l00066" name="l00066"></a><span class="lineno">   66</span>    }</div>
 <div class="line"><a id="l00067" name="l00067"></a><span class="lineno">   67</span> </div>

@@ -249,69 +249,70 @@ $(function(){initNavTree('df/dfc/AutomationCurve_8h_source.html','../../',''); }
 <div class="line"><a id="l00243" name="l00243"></a><span class="lineno">  243</span>        pt.beat = beat;</div>
 <div class="line"><a id="l00244" name="l00244"></a><span class="lineno">  244</span>        pt.curve = tension;</div>
 <div class="line"><a id="l00245" name="l00245"></a><span class="lineno">  245</span> </div>
-<div class="line"><a id="l00246" name="l00246"></a><span class="lineno">  246</span>        <span class="comment">// Insert in sorted order (beat domain — see AutomationPoint docs)</span></div>
-<div class="line"><a id="l00247" name="l00247"></a><span class="lineno">  247</span>        <span class="keyword">auto</span> it = points.begin();</div>
-<div class="line"><a id="l00248" name="l00248"></a><span class="lineno">  248</span>        <span class="keywordflow">while</span> (it != points.end() &amp;&amp; it-&gt;beat &lt; pt.beat) {</div>
-<div class="line"><a id="l00249" name="l00249"></a><span class="lineno">  249</span>            ++it;</div>
-<div class="line"><a id="l00250" name="l00250"></a><span class="lineno">  250</span>        }</div>
-<div class="line"><a id="l00251" name="l00251"></a><span class="lineno">  251</span>        points.insert(it, pt);</div>
-<div class="line"><a id="l00252" name="l00252"></a><span class="lineno">  252</span>    }</div>
+<div class="line"><a id="l00246" name="l00246"></a><span class="lineno">  246</span>        <span class="comment">// Insert in sorted order (beat domain — see AutomationPoint docs), after any point on the same beat: two of</span></div>
+<div class="line"><a id="l00247" name="l00247"></a><span class="lineno">  247</span>        <span class="comment">// them are a step, and the loader adds points in the order they were saved.</span></div>
+<div class="line"><a id="l00248" name="l00248"></a><span class="lineno">  248</span>        <span class="keyword">auto</span> it = points.begin();</div>
+<div class="line"><a id="l00249" name="l00249"></a><span class="lineno">  249</span>        <span class="keywordflow">while</span> (it != points.end() &amp;&amp; it-&gt;beat &lt;= pt.beat) {</div>
+<div class="line"><a id="l00250" name="l00250"></a><span class="lineno">  250</span>            ++it;</div>
+<div class="line"><a id="l00251" name="l00251"></a><span class="lineno">  251</span>        }</div>
+<div class="line"><a id="l00252" name="l00252"></a><span class="lineno">  252</span>        points.insert(it, pt);</div>
+<div class="line"><a id="l00253" name="l00253"></a><span class="lineno">  253</span>    }</div>
 </div>
-<div class="line"><a id="l00253" name="l00253"></a><span class="lineno">  253</span> </div>
-<div class="line"><a id="l00254" name="l00254"></a><span class="lineno">  254</span>    <span class="keywordtype">void</span> removePoint(<span class="keywordtype">size_t</span> index) {</div>
-<div class="line"><a id="l00255" name="l00255"></a><span class="lineno">  255</span>        <span class="keywordflow">if</span> (index &lt; points.size()) {</div>
-<div class="line"><a id="l00256" name="l00256"></a><span class="lineno">  256</span>            points.erase(points.begin() + index);</div>
-<div class="line"><a id="l00257" name="l00257"></a><span class="lineno">  257</span>        }</div>
-<div class="line"><a id="l00258" name="l00258"></a><span class="lineno">  258</span>    }</div>
-<div class="line"><a id="l00259" name="l00259"></a><span class="lineno">  259</span> </div>
-<div class="line"><a id="l00260" name="l00260"></a><span class="lineno">  260</span>    <span class="keywordtype">void</span> sortPoints() {</div>
-<div class="line"><a id="l00261" name="l00261"></a><span class="lineno">  261</span>        <span class="comment">// Beat domain: the UI drag path updates beat (not the sample cache),</span></div>
-<div class="line"><a id="l00262" name="l00262"></a><span class="lineno">  262</span>        <span class="comment">// so sorting by sample could scramble order after edits.</span></div>
-<div class="line"><a id="l00263" name="l00263"></a><span class="lineno">  263</span>        std::sort(points.begin(), points.end(),</div>
-<div class="line"><a id="l00264" name="l00264"></a><span class="lineno">  264</span>                  [](<span class="keyword">const</span> AutomationPoint&amp; a, <span class="keyword">const</span> AutomationPoint&amp; b) { return a.beat &lt; b.beat; });</div>
-<div class="line"><a id="l00265" name="l00265"></a><span class="lineno">  265</span>    }</div>
-<div class="line"><a id="l00266" name="l00266"></a><span class="lineno">  266</span> </div>
-<div class="line"><a id="l00267" name="l00267"></a><span class="lineno">  267</span>    <span class="keywordtype">bool</span> isVisible()<span class="keyword"> const </span>{ <span class="keywordflow">return</span> <span class="keyword">true</span>; }</div>
-<div class="line"><a id="l00268" name="l00268"></a><span class="lineno">  268</span>};</div>
+<div class="line"><a id="l00254" name="l00254"></a><span class="lineno">  254</span> </div>
+<div class="line"><a id="l00255" name="l00255"></a><span class="lineno">  255</span>    <span class="keywordtype">void</span> removePoint(<span class="keywordtype">size_t</span> index) {</div>
+<div class="line"><a id="l00256" name="l00256"></a><span class="lineno">  256</span>        <span class="keywordflow">if</span> (index &lt; points.size()) {</div>
+<div class="line"><a id="l00257" name="l00257"></a><span class="lineno">  257</span>            points.erase(points.begin() + index);</div>
+<div class="line"><a id="l00258" name="l00258"></a><span class="lineno">  258</span>        }</div>
+<div class="line"><a id="l00259" name="l00259"></a><span class="lineno">  259</span>    }</div>
+<div class="line"><a id="l00260" name="l00260"></a><span class="lineno">  260</span> </div>
+<div class="line"><a id="l00261" name="l00261"></a><span class="lineno">  261</span>    <span class="keywordtype">void</span> sortPoints() {</div>
+<div class="line"><a id="l00262" name="l00262"></a><span class="lineno">  262</span>        <span class="comment">// Beat domain: the UI drag path updates beat (not the sample cache),</span></div>
+<div class="line"><a id="l00263" name="l00263"></a><span class="lineno">  263</span>        <span class="comment">// so sorting by sample could scramble order after edits.</span></div>
+<div class="line"><a id="l00264" name="l00264"></a><span class="lineno">  264</span>        std::stable_sort(points.begin(), points.end(),</div>
+<div class="line"><a id="l00265" name="l00265"></a><span class="lineno">  265</span>                         [](<span class="keyword">const</span> AutomationPoint&amp; a, <span class="keyword">const</span> AutomationPoint&amp; b) { return a.beat &lt; b.beat; });</div>
+<div class="line"><a id="l00266" name="l00266"></a><span class="lineno">  266</span>    }</div>
+<div class="line"><a id="l00267" name="l00267"></a><span class="lineno">  267</span> </div>
+<div class="line"><a id="l00268" name="l00268"></a><span class="lineno">  268</span>    <span class="keywordtype">bool</span> isVisible()<span class="keyword"> const </span>{ <span class="keywordflow">return</span> <span class="keyword">true</span>; }</div>
+<div class="line"><a id="l00269" name="l00269"></a><span class="lineno">  269</span>};</div>
 </div>
-<div class="line"><a id="l00269" name="l00269"></a><span class="lineno">  269</span></div>
-<div class="line"><a id="l00278" name="l00278"></a><span class="lineno">  278</span><span class="keyword">inline</span> <span class="keywordtype">bool</span> automationPointsEqual(<span class="keyword">const</span> <a class="code hl_struct" href="../../d3/df7/structAestra_1_1Audio_1_1AutomationPoint.html">AutomationPoint</a>&amp; a, <span class="keyword">const</span> <a class="code hl_struct" href="../../d3/df7/structAestra_1_1Audio_1_1AutomationPoint.html">AutomationPoint</a>&amp; b) <span class="keyword">noexcept</span> {</div>
-<div class="line"><a id="l00279" name="l00279"></a><span class="lineno">  279</span>    <span class="keywordflow">return</span> a.beat == b.beat &amp;&amp; a.value == b.value &amp;&amp; a.curve == b.curve;</div>
-<div class="line"><a id="l00280" name="l00280"></a><span class="lineno">  280</span>}</div>
-<div class="line"><a id="l00281" name="l00281"></a><span class="lineno">  281</span> </div>
-<div class="line"><a id="l00282" name="l00282"></a><span class="lineno">  282</span><span class="keyword">inline</span> <span class="keywordtype">bool</span> automationRegionsEqual(<span class="keyword">const</span> std::vector&lt;AutomationRegion&gt;&amp; a, <span class="keyword">const</span> std::vector&lt;AutomationRegion&gt;&amp; b) <span class="keyword">noexcept</span> {</div>
-<div class="line"><a id="l00283" name="l00283"></a><span class="lineno">  283</span>    <span class="keywordflow">if</span> (a.size() != b.size())</div>
-<div class="line"><a id="l00284" name="l00284"></a><span class="lineno">  284</span>        <span class="keywordflow">return</span> <span class="keyword">false</span>;</div>
-<div class="line"><a id="l00285" name="l00285"></a><span class="lineno">  285</span>    <span class="keywordflow">for</span> (<span class="keywordtype">size_t</span> i = 0; i &lt; a.size(); ++i) {</div>
-<div class="line"><a id="l00286" name="l00286"></a><span class="lineno">  286</span>        <span class="keywordflow">if</span> (a[i].<span class="keywordtype">id</span> != b[i].<span class="keywordtype">id</span> || a[i].startBeat != b[i].startBeat || a[i].endBeat != b[i].endBeat)</div>
-<div class="line"><a id="l00287" name="l00287"></a><span class="lineno">  287</span>            <span class="keywordflow">return</span> <span class="keyword">false</span>;</div>
-<div class="line"><a id="l00288" name="l00288"></a><span class="lineno">  288</span>    }</div>
-<div class="line"><a id="l00289" name="l00289"></a><span class="lineno">  289</span>    <span class="keywordflow">return</span> <span class="keyword">true</span>;</div>
-<div class="line"><a id="l00290" name="l00290"></a><span class="lineno">  290</span>}</div>
-<div class="line"><a id="l00291" name="l00291"></a><span class="lineno">  291</span></div>
-<div class="line"><a id="l00293" name="l00293"></a><span class="lineno">  293</span><span class="keyword">inline</span> <span class="keywordtype">bool</span> automationCurvesEqual(<span class="keyword">const</span> std::vector&lt;AutomationCurve&gt;&amp; a,</div>
-<div class="line"><a id="l00294" name="l00294"></a><span class="lineno">  294</span>                                  <span class="keyword">const</span> std::vector&lt;AutomationCurve&gt;&amp; b) <span class="keyword">noexcept</span> {</div>
-<div class="line"><a id="l00295" name="l00295"></a><span class="lineno">  295</span>    <span class="keywordflow">if</span> (a.size() != b.size())</div>
-<div class="line"><a id="l00296" name="l00296"></a><span class="lineno">  296</span>        <span class="keywordflow">return</span> <span class="keyword">false</span>;</div>
-<div class="line"><a id="l00297" name="l00297"></a><span class="lineno">  297</span>    <span class="keywordflow">for</span> (<span class="keywordtype">size_t</span> i = 0; i &lt; a.size(); ++i) {</div>
-<div class="line"><a id="l00298" name="l00298"></a><span class="lineno">  298</span>        <span class="keyword">const</span> <a class="code hl_struct" href="../../d1/d61/structAestra_1_1Audio_1_1AutomationCurve.html">AutomationCurve</a>&amp; x = a[i];</div>
-<div class="line"><a id="l00299" name="l00299"></a><span class="lineno">  299</span>        <span class="keyword">const</span> <a class="code hl_struct" href="../../d1/d61/structAestra_1_1Audio_1_1AutomationCurve.html">AutomationCurve</a>&amp; y = b[i];</div>
-<div class="line"><a id="l00300" name="l00300"></a><span class="lineno">  300</span>        <span class="keywordflow">if</span> (x.name != y.name || x.target != y.target || x.mixerChannelId != y.mixerChannelId ||</div>
-<div class="line"><a id="l00301" name="l00301"></a><span class="lineno">  301</span>            x.defaultValue != y.defaultValue || x.muted != y.muted || !automationRegionsEqual(x.regions, y.regions) || x.deviceInstanceId != y.deviceInstanceId || x.paramId != y.paramId) {</div>
-<div class="line"><a id="l00302" name="l00302"></a><span class="lineno">  302</span>            <span class="keywordflow">return</span> <span class="keyword">false</span>;</div>
-<div class="line"><a id="l00303" name="l00303"></a><span class="lineno">  303</span>        }</div>
-<div class="line"><a id="l00304" name="l00304"></a><span class="lineno">  304</span>        <span class="keywordflow">if</span> (x.points.size() != y.points.size())</div>
-<div class="line"><a id="l00305" name="l00305"></a><span class="lineno">  305</span>            <span class="keywordflow">return</span> <span class="keyword">false</span>;</div>
-<div class="line"><a id="l00306" name="l00306"></a><span class="lineno">  306</span>        <span class="keywordflow">for</span> (<span class="keywordtype">size_t</span> p = 0; p &lt; x.points.size(); ++p) {</div>
-<div class="line"><a id="l00307" name="l00307"></a><span class="lineno">  307</span>            <span class="keywordflow">if</span> (!automationPointsEqual(x.points[p], y.points[p]))</div>
-<div class="line"><a id="l00308" name="l00308"></a><span class="lineno">  308</span>                <span class="keywordflow">return</span> <span class="keyword">false</span>;</div>
-<div class="line"><a id="l00309" name="l00309"></a><span class="lineno">  309</span>        }</div>
-<div class="line"><a id="l00310" name="l00310"></a><span class="lineno">  310</span>    }</div>
-<div class="line"><a id="l00311" name="l00311"></a><span class="lineno">  311</span>    <span class="keywordflow">return</span> <span class="keyword">true</span>;</div>
-<div class="line"><a id="l00312" name="l00312"></a><span class="lineno">  312</span>}</div>
-<div class="line"><a id="l00313" name="l00313"></a><span class="lineno">  313</span> </div>
-<div class="line"><a id="l00314" name="l00314"></a><span class="lineno">  314</span>} <span class="comment">// namespace Audio</span></div>
-<div class="line"><a id="l00315" name="l00315"></a><span class="lineno">  315</span>} <span class="comment">// namespace Aestra</span></div>
+<div class="line"><a id="l00270" name="l00270"></a><span class="lineno">  270</span></div>
+<div class="line"><a id="l00279" name="l00279"></a><span class="lineno">  279</span><span class="keyword">inline</span> <span class="keywordtype">bool</span> automationPointsEqual(<span class="keyword">const</span> <a class="code hl_struct" href="../../d3/df7/structAestra_1_1Audio_1_1AutomationPoint.html">AutomationPoint</a>&amp; a, <span class="keyword">const</span> <a class="code hl_struct" href="../../d3/df7/structAestra_1_1Audio_1_1AutomationPoint.html">AutomationPoint</a>&amp; b) <span class="keyword">noexcept</span> {</div>
+<div class="line"><a id="l00280" name="l00280"></a><span class="lineno">  280</span>    <span class="keywordflow">return</span> a.beat == b.beat &amp;&amp; a.value == b.value &amp;&amp; a.curve == b.curve;</div>
+<div class="line"><a id="l00281" name="l00281"></a><span class="lineno">  281</span>}</div>
+<div class="line"><a id="l00282" name="l00282"></a><span class="lineno">  282</span> </div>
+<div class="line"><a id="l00283" name="l00283"></a><span class="lineno">  283</span><span class="keyword">inline</span> <span class="keywordtype">bool</span> automationRegionsEqual(<span class="keyword">const</span> std::vector&lt;AutomationRegion&gt;&amp; a, <span class="keyword">const</span> std::vector&lt;AutomationRegion&gt;&amp; b) <span class="keyword">noexcept</span> {</div>
+<div class="line"><a id="l00284" name="l00284"></a><span class="lineno">  284</span>    <span class="keywordflow">if</span> (a.size() != b.size())</div>
+<div class="line"><a id="l00285" name="l00285"></a><span class="lineno">  285</span>        <span class="keywordflow">return</span> <span class="keyword">false</span>;</div>
+<div class="line"><a id="l00286" name="l00286"></a><span class="lineno">  286</span>    <span class="keywordflow">for</span> (<span class="keywordtype">size_t</span> i = 0; i &lt; a.size(); ++i) {</div>
+<div class="line"><a id="l00287" name="l00287"></a><span class="lineno">  287</span>        <span class="keywordflow">if</span> (a[i].<span class="keywordtype">id</span> != b[i].<span class="keywordtype">id</span> || a[i].startBeat != b[i].startBeat || a[i].endBeat != b[i].endBeat)</div>
+<div class="line"><a id="l00288" name="l00288"></a><span class="lineno">  288</span>            <span class="keywordflow">return</span> <span class="keyword">false</span>;</div>
+<div class="line"><a id="l00289" name="l00289"></a><span class="lineno">  289</span>    }</div>
+<div class="line"><a id="l00290" name="l00290"></a><span class="lineno">  290</span>    <span class="keywordflow">return</span> <span class="keyword">true</span>;</div>
+<div class="line"><a id="l00291" name="l00291"></a><span class="lineno">  291</span>}</div>
+<div class="line"><a id="l00292" name="l00292"></a><span class="lineno">  292</span></div>
+<div class="line"><a id="l00294" name="l00294"></a><span class="lineno">  294</span><span class="keyword">inline</span> <span class="keywordtype">bool</span> automationCurvesEqual(<span class="keyword">const</span> std::vector&lt;AutomationCurve&gt;&amp; a,</div>
+<div class="line"><a id="l00295" name="l00295"></a><span class="lineno">  295</span>                                  <span class="keyword">const</span> std::vector&lt;AutomationCurve&gt;&amp; b) <span class="keyword">noexcept</span> {</div>
+<div class="line"><a id="l00296" name="l00296"></a><span class="lineno">  296</span>    <span class="keywordflow">if</span> (a.size() != b.size())</div>
+<div class="line"><a id="l00297" name="l00297"></a><span class="lineno">  297</span>        <span class="keywordflow">return</span> <span class="keyword">false</span>;</div>
+<div class="line"><a id="l00298" name="l00298"></a><span class="lineno">  298</span>    <span class="keywordflow">for</span> (<span class="keywordtype">size_t</span> i = 0; i &lt; a.size(); ++i) {</div>
+<div class="line"><a id="l00299" name="l00299"></a><span class="lineno">  299</span>        <span class="keyword">const</span> <a class="code hl_struct" href="../../d1/d61/structAestra_1_1Audio_1_1AutomationCurve.html">AutomationCurve</a>&amp; x = a[i];</div>
+<div class="line"><a id="l00300" name="l00300"></a><span class="lineno">  300</span>        <span class="keyword">const</span> <a class="code hl_struct" href="../../d1/d61/structAestra_1_1Audio_1_1AutomationCurve.html">AutomationCurve</a>&amp; y = b[i];</div>
+<div class="line"><a id="l00301" name="l00301"></a><span class="lineno">  301</span>        <span class="keywordflow">if</span> (x.name != y.name || x.target != y.target || x.mixerChannelId != y.mixerChannelId ||</div>
+<div class="line"><a id="l00302" name="l00302"></a><span class="lineno">  302</span>            x.defaultValue != y.defaultValue || x.muted != y.muted || !automationRegionsEqual(x.regions, y.regions) || x.deviceInstanceId != y.deviceInstanceId || x.paramId != y.paramId) {</div>
+<div class="line"><a id="l00303" name="l00303"></a><span class="lineno">  303</span>            <span class="keywordflow">return</span> <span class="keyword">false</span>;</div>
+<div class="line"><a id="l00304" name="l00304"></a><span class="lineno">  304</span>        }</div>
+<div class="line"><a id="l00305" name="l00305"></a><span class="lineno">  305</span>        <span class="keywordflow">if</span> (x.points.size() != y.points.size())</div>
+<div class="line"><a id="l00306" name="l00306"></a><span class="lineno">  306</span>            <span class="keywordflow">return</span> <span class="keyword">false</span>;</div>
+<div class="line"><a id="l00307" name="l00307"></a><span class="lineno">  307</span>        <span class="keywordflow">for</span> (<span class="keywordtype">size_t</span> p = 0; p &lt; x.points.size(); ++p) {</div>
+<div class="line"><a id="l00308" name="l00308"></a><span class="lineno">  308</span>            <span class="keywordflow">if</span> (!automationPointsEqual(x.points[p], y.points[p]))</div>
+<div class="line"><a id="l00309" name="l00309"></a><span class="lineno">  309</span>                <span class="keywordflow">return</span> <span class="keyword">false</span>;</div>
+<div class="line"><a id="l00310" name="l00310"></a><span class="lineno">  310</span>        }</div>
+<div class="line"><a id="l00311" name="l00311"></a><span class="lineno">  311</span>    }</div>
+<div class="line"><a id="l00312" name="l00312"></a><span class="lineno">  312</span>    <span class="keywordflow">return</span> <span class="keyword">true</span>;</div>
+<div class="line"><a id="l00313" name="l00313"></a><span class="lineno">  313</span>}</div>
+<div class="line"><a id="l00314" name="l00314"></a><span class="lineno">  314</span> </div>
+<div class="line"><a id="l00315" name="l00315"></a><span class="lineno">  315</span>} <span class="comment">// namespace Audio</span></div>
+<div class="line"><a id="l00316" name="l00316"></a><span class="lineno">  316</span>} <span class="comment">// namespace Aestra</span></div>
 <div class="ttc" id="anamespaceAestra_html"><div class="ttname"><a href="../../d8/d94/namespaceAestra.html">Aestra</a></div><div class="ttdoc">Main application class.</div><div class="ttdef"><b>Definition</b> <a href="../../d7/d7b/AestraAssert_8h_source.html#l00009">AestraAssert.h:9</a></div></div>
 <div class="ttc" id="astructAestra_1_1Audio_1_1AutomationCurve_html"><div class="ttname"><a href="../../d1/d61/structAestra_1_1Audio_1_1AutomationCurve.html">Aestra::Audio::AutomationCurve</a></div><div class="ttdef"><b>Definition</b> <a href="#l00105">AutomationCurve.h:105</a></div></div>
 <div class="ttc" id="astructAestra_1_1Audio_1_1AutomationCurve_html_a11deea9376295ee81224da688c30e2e6"><div class="ttname"><a href="../../d1/d61/structAestra_1_1Audio_1_1AutomationCurve.html#a11deea9376295ee81224da688c30e2e6">Aestra::Audio::AutomationCurve::getValueAtBeat</a></div><div class="ttdeci">float getValueAtBeat(double beat) const</div><div class="ttdoc">Get interpolated value at a given beat position.</div><div class="ttdef"><b>Definition</b> <a href="#l00178">AutomationCurve.h:178</a></div></div>

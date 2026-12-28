@@ -1,0 +1,5 @@
+<map id="TakeManager" name="TakeManager">
+<area shape="rect" id="Node000001" title="Manages project take snapshots — versioned copies of a project state." alt="" coords="5,106,113,134"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="15,5,103,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="61,47,62,106,56,105,57,50"/>
+</map>

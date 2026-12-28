@@ -96,18 +96,22 @@ $(function(){initNavTree('d9/dc5/structAestraUI_1_1ToastEntry.html','../../','d6
 <div id="dynsection-0-summary" class="dynsummary" style="display:block;">
 </div>
 <div id="dynsection-0-content" class="dyncontent" style="display:none;">
-<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d8/d20/structAestraUI_1_1ToastEntry__coll__graph.svg" width="212" height="234"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+<div class="center"><iframe scrolling="no" loading="lazy" frameborder="0" src="../../d8/d20/structAestraUI_1_1ToastEntry__coll__graph.svg" width="234" height="278"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 <center><span class="legend">[<a target="top" href="../../graph_legend.html">legend</a>]</span></center></div>
 <table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pub-attribs" class="groupheader"><a id="pub-attribs" name="pub-attribs"></a>
 Public Attributes</h2></td></tr>
 <tr class="memitem:a282bf9ca8b4645401d7e0c779d2a8026" id="r_a282bf9ca8b4645401d7e0c779d2a8026"><td class="memItemLeft" align="right" valign="top">std::string&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a282bf9ca8b4645401d7e0c779d2a8026">text</a></td></tr>
 <tr class="memitem:afe38c5df83599a693e4de92133fbc5ec" id="r_afe38c5df83599a693e4de92133fbc5ec"><td class="memItemLeft" align="right" valign="top">double&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#afe38c5df83599a693e4de92133fbc5ec">age</a> = 0.0</td></tr>
-<tr class="memdesc:afe38c5df83599a693e4de92133fbc5ec"><td class="mdescLeft">&#160;</td><td class="mdescRight">seconds on screen  <br /></td></tr>
+<tr class="memdesc:afe38c5df83599a693e4de92133fbc5ec"><td class="mdescLeft">&#160;</td><td class="mdescRight">seconds of lifetime used (stands still while held)  <br /></td></tr>
+<tr class="memitem:ac59493c0c5fef5b18c34c6d97e9c1f7b" id="r_ac59493c0c5fef5b18c34c6d97e9c1f7b"><td class="memItemLeft" align="right" valign="top">double&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ac59493c0c5fef5b18c34c6d97e9c1f7b">duration</a> = kToastSeconds</td></tr>
+<tr class="memdesc:ac59493c0c5fef5b18c34c6d97e9c1f7b"><td class="mdescLeft">&#160;</td><td class="mdescRight">how long it stays (toastSecondsFor its text)  <br /></td></tr>
+<tr class="memitem:a0112e106e26fb906c776966cf0b0d3f9" id="r_a0112e106e26fb906c776966cf0b0d3f9"><td class="memItemLeft" align="right" valign="top">double&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a0112e106e26fb906c776966cf0b0d3f9">fadeAge</a> = 0.0</td></tr>
+<tr class="memdesc:a0112e106e26fb906c776966cf0b0d3f9"><td class="mdescLeft">&#160;</td><td class="mdescRight">seconds on screen for the fade-in: advances even while held, so a toast pushed during a hold still fades in instead of sitting invisible  <br /></td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock">
-<p class="definition">Definition at line <a class="el" href="../../d1/dcc/ToastStack_8h_source.html#l00023">23</a> of file <a class="el" href="../../d1/dcc/ToastStack_8h_source.html">ToastStack.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d1/dcc/ToastStack_8h_source.html#l00042">42</a> of file <a class="el" href="../../d1/dcc/ToastStack_8h_source.html">ToastStack.h</a>.</p>
 </div><a name="doc-variable-members" id="doc-variable-members"></a><h2 id="header-doc-variable-members" class="groupheader">Member Data Documentation</h2>
 <a id="afe38c5df83599a693e4de92133fbc5ec" name="afe38c5df83599a693e4de92133fbc5ec"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#afe38c5df83599a693e4de92133fbc5ec">&#9670;&#160;</a></span>age</h2>
@@ -121,9 +125,45 @@ Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p>seconds on screen </p>
+<p>seconds of lifetime used (stands still while held) </p>
 
-<p class="definition">Definition at line <a class="el" href="../../d1/dcc/ToastStack_8h_source.html#l00025">25</a> of file <a class="el" href="../../d1/dcc/ToastStack_8h_source.html">ToastStack.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d1/dcc/ToastStack_8h_source.html#l00044">44</a> of file <a class="el" href="../../d1/dcc/ToastStack_8h_source.html">ToastStack.h</a>.</p>
+
+</div>
+</div>
+<a id="ac59493c0c5fef5b18c34c6d97e9c1f7b" name="ac59493c0c5fef5b18c34c6d97e9c1f7b"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ac59493c0c5fef5b18c34c6d97e9c1f7b">&#9670;&#160;</a></span>duration</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">double AestraUI::ToastEntry::duration = kToastSeconds</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>how long it stays (toastSecondsFor its text) </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d1/dcc/ToastStack_8h_source.html#l00045">45</a> of file <a class="el" href="../../d1/dcc/ToastStack_8h_source.html">ToastStack.h</a>.</p>
+
+</div>
+</div>
+<a id="a0112e106e26fb906c776966cf0b0d3f9" name="a0112e106e26fb906c776966cf0b0d3f9"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a0112e106e26fb906c776966cf0b0d3f9">&#9670;&#160;</a></span>fadeAge</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">double AestraUI::ToastEntry::fadeAge = 0.0</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>seconds on screen for the fade-in: advances even while held, so a toast pushed during a hold still fades in instead of sitting invisible </p>
+
+<p class="definition">Definition at line <a class="el" href="../../d1/dcc/ToastStack_8h_source.html#l00046">46</a> of file <a class="el" href="../../d1/dcc/ToastStack_8h_source.html">ToastStack.h</a>.</p>
 
 </div>
 </div>
@@ -139,7 +179,7 @@ Public Attributes</h2></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p class="definition">Definition at line <a class="el" href="../../d1/dcc/ToastStack_8h_source.html#l00024">24</a> of file <a class="el" href="../../d1/dcc/ToastStack_8h_source.html">ToastStack.h</a>.</p>
+<p class="definition">Definition at line <a class="el" href="../../d1/dcc/ToastStack_8h_source.html#l00043">43</a> of file <a class="el" href="../../d1/dcc/ToastStack_8h_source.html">ToastStack.h</a>.</p>
 
 </div>
 </div>

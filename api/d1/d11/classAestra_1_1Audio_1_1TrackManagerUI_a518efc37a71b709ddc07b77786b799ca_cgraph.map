@@ -1,0 +1,21 @@
+<map id="Aestra::Audio::TrackManagerUI::openTrackContextMenu" name="Aestra::Audio::TrackManagerUI::openTrackContextMenu">
+<area shape="rect" id="Node000001" title="Open the lane context menu." alt="" coords="5,237,213,282"/>
+<area shape="poly" id="edge8_Node000001_Node000001" title=" " alt="" coords="60,237,59,227,67,218,84,213,109,211,137,213,154,221,149,223,135,218,109,216,85,218,70,223,64,229,66,237"/>
+<area shape="rect" id="Node000002" href="$d1/d11/classAestra_1_1Audio_1_1TrackManagerUI.html#a8820b12c8a4e51576727618c3bdc15c7" title="The curve the lane&#39;s automation edits: the last one chosen, Volume until one is." alt="" coords="261,5,468,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="119,236,141,198,172,151,212,102,259,60,270,56,266,59,262,64,216,106,176,154,145,201,124,238"/>
+<area shape="rect" id="Node000003" href="$d1/d11/classAestra_1_1Audio_1_1TrackManagerUI.html#a6b26c3e914336001eb5f32aaed12d275" title="Rename the track on row in place (header double&#45;click, or &quot;Rename Track&quot; in its menu); one undo step." alt="" coords="261,99,468,143"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="136,235,192,194,259,153,276,148,271,151,262,158,195,198,140,239"/>
+<area shape="rect" id="Node000004" href="$d0/d17/classAestra_1_1Audio_1_1MoveTrackCommand.html#a74c27ac7872b980ecc213f093828a0bc" title="Whether the row holding laneId can move that way (for enabling the menu items)." alt="" coords="271,168,458,213"/>
+<area shape="poly" id="edge4_Node000001_Node000004" title=" " alt="" coords="193,234,267,216,263,219,195,239"/>
+<area shape="rect" id="Node000005" href="$d1/d11/classAestra_1_1Audio_1_1TrackManagerUI.html#ad3aac3c5f5a123221208b2c3c0e193f3" title="Delete every selected track the same way, as one undo step with one question. False when none is sele..." alt="" coords="261,237,468,282"/>
+<area shape="poly" id="edge5_Node000001_Node000005" title=" " alt="" coords="212,257,248,258,243,261,214,262"/>
+<area shape="rect" id="Node000006" href="$d1/d11/classAestra_1_1Audio_1_1TrackManagerUI.html#a0846c8a6fb34a616ba92c0d9251213c5" title="One lane for each selected track, top to bottom (a track with several lanes counts once)." alt="" coords="516,268,723,313"/>
+<area shape="poly" id="edge11_Node000001_Node000006" title=" " alt="" coords="194,280,261,292,384,299,503,298,498,300,384,304,260,297,195,285"/>
+<area shape="rect" id="Node000007" href="$d1/d11/classAestra_1_1Audio_1_1TrackManagerUI.html#a206a41f008a45639247a241f09b0e23d" title="Delete the row&#39;s whole track (lanes, track, its own channel), asking first when it holds clips; one u..." alt="" coords="261,357,468,402"/>
+<area shape="poly" id="edge7_Node000001_Node000007" title=" " alt="" coords="152,280,262,336,292,351,287,351,260,341,151,285"/>
+<area shape="rect" id="Node000008" href="$d1/d11/classAestra_1_1Audio_1_1TrackManagerUI.html#aa17de31164aacf2414ada391cbf1c574" title="Expand the lane&#39;s owning track, rebuild rows, and scroll it into view." alt="" coords="261,451,468,495"/>
+<area shape="poly" id="edge9_Node000001_Node000008" title=" " alt="" coords="130,280,187,343,223,379,262,412,306,443,301,443,259,416,220,383,183,347,128,285"/>
+<area shape="poly" id="edge3_Node000003_Node000003" title=" " alt="" coords="316,97,314,88,323,80,339,74,364,72,392,75,410,83,405,84,391,80,364,77,340,79,325,84,319,90,321,99"/>
+<area shape="poly" id="edge6_Node000005_Node000006" title=" " alt="" coords="468,269,503,276,498,277,469,275"/>
+<area shape="poly" id="edge10_Node000008_Node000008" title=" " alt="" coords="316,449,314,440,323,432,339,426,364,424,392,427,410,436,405,435,391,432,364,429,340,431,325,436,319,442,321,452"/>
+</map>

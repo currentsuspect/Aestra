@@ -1,0 +1,7 @@
+<map id="Aestra::isProjectSidecar" name="Aestra::isProjectSidecar">
+<area shape="rect" id="Node000001" title="Kept beside a project and part of it, never a row: X.takes and X.history folders, X...." alt="" coords="230,32,405,60"/>
+<area shape="rect" id="Node000002" href="$d8/d94/namespaceAestra.html#a0015f1879344e91a47241b90d534fba6" title="Where the projects are, found by looking: Recent, the Aestra folder, its subfolders (two levels) that..." alt="" coords="9,5,178,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="211,34,178,32,178,27,217,33"/>
+<area shape="rect" id="Node000003" href="$d8/d94/namespaceAestra.html#a7a80541d24c0d918d53ced0dea9361e3" title="Folders that hold projects (with their count), then projects; both sorted case&#45;insensitively by name." alt="" coords="5,57,182,85"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="212,58,182,64,182,59,217,57"/>
+</map>
