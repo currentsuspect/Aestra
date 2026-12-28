@@ -54,6 +54,8 @@ public:
     float getDPIScale() const override { return m_dpiScale; }
 
     void setCursorVisible(bool visible) override;
+    bool drawsCursorPictures() const override { return true; }
+    void setCursorPicture(const CursorPicture* picture) override;
 
     // Set cursor position (screen coordinates)
     void setCursorPosition(int x, int y) override;
@@ -127,6 +129,8 @@ private:
 
     // Cursor state
     bool m_cursorVisible = true;
+    HCURSOR m_pictureCursor = nullptr; ///< what setCursorPicture() asked for
+    std::unordered_map<const CursorPicture*, HCURSOR> m_pictureCursors;
     bool m_mouseTrackingLeave = false;
 
     // Event callbacks

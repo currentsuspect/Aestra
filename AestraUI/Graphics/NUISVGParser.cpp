@@ -133,6 +133,29 @@ std::shared_ptr<NUISVGDocument> NUISVGParser::parseFile(const std::string& fileP
 // Global SVG cache — safe because all NUI rendering is single-threaded on the UI thread.
 static NUISVGCache svgCache;
 
+std::vector<unsigned char> NUISVGRenderer::toRGBA(const std::string& svg, int size) {
+    if (size <= 0 || !ensureThorVGInitialized()) return {};
+    const std::unique_ptr<tvg::SwCanvas> canvas(tvg::SwCanvas::gen());
+    const auto side = static_cast<uint32_t>(size);
+    std::vector<uint32_t> pixels(static_cast<size_t>(side) * side, 0);
+    if (!canvas || canvas->target(pixels.data(), side, side, side, tvg::ColorSpace::ABGR8888S) != tvg::Result::Success) return {};
+    auto* picture = tvg::Picture::gen();
+    if (!picture) return {};
+    if (picture->load(svg.data(), static_cast<uint32_t>(svg.size()), "svg", nullptr, true) != tvg::Result::Success) {
+        tvg::Paint::rel(picture);
+        return {};
+    }
+    picture->size(static_cast<float>(size), static_cast<float>(size));
+    if (canvas->add(picture) != tvg::Result::Success) return {};
+    canvas->draw();
+    canvas->sync();
+    std::vector<unsigned char> rgba(pixels.size() * 4);
+    for (size_t i = 0; i < pixels.size(); ++i)
+        for (int channel = 0; channel < 4; ++channel)
+            rgba[i * 4 + channel] = static_cast<unsigned char>(pixels[i] >> (8 * channel));
+    return rgba;
+}
+
 void NUISVGRenderer::render(NUIRenderer& renderer, const NUISVGDocument& svg, const NUIRect& bounds) {
     render(renderer, svg, bounds, NUIColor(1.0f, 1.0f, 1.0f, 0.0f));
 }

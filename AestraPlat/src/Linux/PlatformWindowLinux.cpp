@@ -672,6 +672,28 @@ float PlatformWindowLinux::getDPIScale() const {
     return m_dpiScale;
 }
 
+bool PlatformWindowLinux::drawsCursorPictures() const {
+    static const bool asked = std::getenv("AESTRA_SYSTEM_CURSOR") != nullptr;
+    return asked;
+}
+
+void PlatformWindowLinux::setCursorPicture(const CursorPicture* picture) {
+    if (picture == m_cursorPicture) return;
+    m_cursorPicture = picture;
+    SDL_Cursor* cursor = nullptr;
+    if (picture && picture->rgba.size() == static_cast<size_t>(picture->width) * picture->height * 4) {
+        const auto [known, added] = m_pictureCursors.try_emplace(picture, nullptr);
+        if (added) {
+            SDL_Surface* surface = SDL_CreateRGBSurfaceWithFormatFrom(const_cast<std::uint8_t*>(picture->rgba.data()), picture->width,
+                                                                      picture->height, 32, picture->width * 4, SDL_PIXELFORMAT_RGBA32);
+            if (surface) known->second = SDL_CreateColorCursor(surface, picture->hotX, picture->hotY);
+            SDL_FreeSurface(surface);
+        }
+        cursor = known->second;
+    }
+    SDL_SetCursor(cursor ? cursor : SDL_GetDefaultCursor());
+}
+
 void PlatformWindowLinux::setCursorVisible(bool visible) {
     SDL_ShowCursor(visible ? SDL_ENABLE : SDL_DISABLE);
 }
