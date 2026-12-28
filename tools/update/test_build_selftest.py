@@ -34,6 +34,8 @@ expect("not newer" in tb.problem_with("0.9.0-beta.1.22", "0.9.0-beta.2"), "a bui
 expect("not newer" in tb.problem_with("0.9.0-beta.2", "0.9.0-beta.2"), "the public version itself is refused")
 expect("release's number" in tb.problem_with("0.9.0", "0.9.0-beta.2"), "a release's number is kept for the release")
 expect("not a version" in tb.problem_with("2.1", "0.9.0-beta.2"), "a short number is refused")
+for typo in ("0.9.0-beta..3", "0.9.0-beta.3.", "0.9.0-.3", "0.9.0-"):
+    expect("not a version" in tb.problem_with(typo, "0.9.0-beta.2"), f"{typo} is refused before a build")
 
 text = tb.message("0.9.0-beta.2.1", "The driver stays | - Opens on Windows N\n", "Settings > Audio")
 expect(text.startswith("**Test build 0.9.0-beta.2.1**\nFixed:\n- The driver stays\n- Opens on Windows N\n\nTry:\n- Settings > Audio\n"), "each point gets its own line")
@@ -68,6 +70,10 @@ Discord.status = 404
 why = refused(lambda: tb.post("hello", hook))
 expect("HTTP 404" in why and "SECRET" not in why, "a refusal is reported without the webhook's address")
 expect(len(received) == 2, "a refused post is not sent again")
+for bad in (hook + " /", "hook/SECRET", "http://127.0.0.1:SECRET/hook"):
+    why = refused(lambda: tb.post("hello", bad))
+    expect("paste it again" in why and "SECRET" not in why, "a badly pasted webhook is reported without its address")
+expect(len(received) == 2, "nothing is sent to a bad address")
 server.shutdown()
 
 if failures:

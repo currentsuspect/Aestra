@@ -10,6 +10,7 @@ TEST_BUILD_FIXED says what is fixed and TEST_BUILD_TRY (may be empty) what to tr
 Several points: one per line, or separated by " | ". The files are put online first, by publish_installer.sh with
 AESTRA_FILE_ONLY=1. Used by the Beta Installer workflow (publish: test).
 """
+import http.client
 import json
 import os
 import re
@@ -18,7 +19,7 @@ import urllib.error
 import urllib.request
 
 BASE = os.environ.get("AESTRA_UPDATE_BASE", "https://update.aestra.studio")
-VERSION = re.compile(r"^\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?$")
+VERSION = re.compile(r"^\d+\.\d+\.\d+(-[0-9A-Za-z]+(\.[0-9A-Za-z]+)*)?$")
 LIMIT = 2000  # Discord refuses a longer message
 SUPPRESS_EMBEDS = 1 << 2
 
@@ -94,7 +95,9 @@ def post(text, webhook):
             print("Discord took the post:", reply.status)
     except urllib.error.HTTPError as err:
         raise RuntimeError(f"Discord refused the post: HTTP {err.code}") from None
-    except (urllib.error.URLError, ValueError, OSError):
+    except (http.client.InvalidURL, ValueError):  # a bad address: nothing was sent
+        raise RuntimeError("DISCORD_TEST_BUILDS_WEBHOOK is not a web address: paste it again, without spaces") from None
+    except (http.client.HTTPException, OSError):
         raise RuntimeError("no answer from Discord: look at the channel before you run this again") from None
 
 
