@@ -10,6 +10,7 @@
 #include "UIMixerInsertList.h"
 #include "UIMixerStrip.h"
 #include "UIOutputChip.h"
+#include "NUIContextMenu.h"
 
 #include "Core/ChannelSlotMap.h"
 #include "Models/MeterSnapshot.h"
@@ -253,6 +254,37 @@ int main() {
         const float shortest = master->masterReadingsRect().height;
         master->setBounds({0, 0, 146, 600});
         check(master->masterReadingsRect().height > shortest && master->masterReadingsRect().height > 90.0f, "a tall mixer shows every reading");
+    }
+
+    std::cout << "[11] a click on \"to Master\" opens the list of places the channel can go (owner, 27 Dec)\n";
+    {
+        auto strip = makeStrip(lone->getChannelId());
+        const auto b = strip->outputChip()->getBounds();
+        AestraUI::NUIMouseEvent e;
+        e.position = {b.x + b.width * 0.5f, b.y + b.height * 0.5f};
+        e.button = AestraUI::NUIMouseButton::Left;
+        e.type = AestraUI::NUIMouseEventType::Down;
+        e.pressed = true;
+        strip->onMouseEvent(e);
+        e.type = AestraUI::NUIMouseEventType::Up;
+        e.pressed = false;
+        e.released = true;
+        strip->onMouseEvent(e);
+        std::shared_ptr<AestraUI::NUIContextMenu> menu;
+        for (const auto& child : strip->getChildren())
+            if (auto m = std::dynamic_pointer_cast<AestraUI::NUIContextMenu>(child)) menu = m;
+        check(menu && menu->isVisible(), "the click opens a list");
+        std::shared_ptr<AestraUI::NUIContextMenuItem> master, toBus;
+        for (const auto& item : menu ? menu->getItems() : std::vector<std::shared_ptr<AestraUI::NUIContextMenuItem>>{}) {
+            if (item->getText() == "Master") master = item;
+            if (item->getText() == "Drum Bus") toBus = item;
+        }
+        check(master && master->isChecked(), "Master is ticked, where it goes now");
+        check(toBus && !toBus->isChecked(), "the bus is offered");
+        if (toBus) toBus->getOnClick()();
+        check(vm.getChannelById(lone->getChannelId())->mainOutputId == bus->getChannelId(), "picking the bus sends the channel there");
+        strip->onUpdate(0.016);
+        check(strip->outputChip()->label() == "Drum Bus", "and the strip names it");
     }
 
     std::cout << (g_failures == 0 ? "ALL PASS\n" : "FAILURES\n");

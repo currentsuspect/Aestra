@@ -666,8 +666,13 @@ void UIRoutingMap::dragGain(const NUIMouseEvent& event) {
     // Right and up are louder. Shift is fine. The bottom of the bar is silence.
     const float travel = (p.x - drag.last.x) - (p.y - drag.last.y);
     drag.last = p;
+    // Settled since the last move (saved, or undone): the drag goes on from the level there is now.
+    if (drag.changed && m_viewModel && !m_viewModel->dragsLevel(drag.id, drag.sendId))
+        drag.db = std::max(gainDb(drag.id, drag.sendId).value_or(drag.db), kBarFloorDb);
+    const float before = drag.db;
     drag.db = std::clamp(drag.db + travel * ((event.modifiers & NUIModifiers::Shift) ? 0.05f : 0.25f), kBarFloorDb,
                          drag.sendId ? kSendTopDb : kFaderTopDb);
+    if (drag.db == before) return; // a level below the bar's floor is not silenced by a move that went nowhere
     drag.changed = true;
     setGain(drag.id, drag.sendId, drag.db <= kBarFloorDb ? kFaderFloorDb : drag.db, true);
     repaint();
@@ -676,7 +681,9 @@ void UIRoutingMap::dragGain(const NUIMouseEvent& event) {
 void UIRoutingMap::cancelGain() {
     if (!m_gainDrag) return;
     const GainDrag drag = *std::exchange(m_gainDrag, std::nullopt);
-    if (drag.changed) setGain(drag.id, drag.sendId, drag.startDb, false);
+    // The mixer knows where the drag began: at the press, or at the last save if that came later.
+    if (m_viewModel && m_viewModel->dragsLevel(drag.id, drag.sendId))
+        drag.sendId ? m_viewModel->cancelSendLevel() : m_viewModel->cancelFader();
     repaint();
 }
 
@@ -929,7 +936,8 @@ bool UIRoutingMap::onMouseEvent(const NUIMouseEvent& event) {
         } else if (event.released && event.button == NUIMouseButton::Left) {
             const GainDrag drag = *std::exchange(m_gainDrag, std::nullopt);
             if (!drag.moved) typeGain(drag.id, drag.sendId);
-            else if (drag.changed) setGain(drag.id, drag.sendId, drag.db <= kBarFloorDb ? kFaderFloorDb : drag.db, false);
+            else if (drag.changed && m_viewModel && m_viewModel->dragsLevel(drag.id, drag.sendId)) // not undone meanwhile
+                setGain(drag.id, drag.sendId, drag.db <= kBarFloorDb ? kFaderFloorDb : drag.db, false);
             updateCursor(p);
             repaint();
         }
@@ -1134,7 +1142,7 @@ bool UIRoutingMap::onMouseEvent(const NUIMouseEvent& event) {
         }
         if (m_gainHover) {
             const float db = gainDb(m_gainHover->id, m_gainHover->sendId).value_or(0.0f);
-            m_gainDrag = GainDrag{m_gainHover->id, m_gainHover->sendId, db, std::max(db, kBarFloorDb), false, false, p};
+            m_gainDrag = GainDrag{m_gainHover->id, m_gainHover->sendId, std::max(db, kBarFloorDb), false, false, p};
             return true;
         }
         const int port = hitOutputPort(p);

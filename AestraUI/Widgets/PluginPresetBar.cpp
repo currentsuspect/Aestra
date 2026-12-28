@@ -9,6 +9,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <utility>
 
 namespace AestraUI {
 
@@ -222,6 +223,10 @@ NUIRect PluginPresetBar::controlRect(int which) const {
 }
 
 int PluginPresetBar::chipCount() const { return m_session->canSaveToProject() ? 4 : 3; }
+
+PluginPresetBar::~PluginPresetBar() {
+    NUIComponent::hideRemoteTooltip(this);
+}
 
 void PluginPresetBar::setFilter(int f) {
     m_filter = std::clamp(f, 0, chipCount() - 1);
@@ -642,6 +647,7 @@ bool PluginPresetBar::onMouseEvent(const NUIMouseEvent& e) {
     const bool onPower = m_twoRow && m_actions.setBypassed && l.power.contains(e.position);
     if (!frame.contains(e.position) && !onPower) {
         if (m_hoverControl != -1) m_hoverControl = -1;
+        NUIComponent::hideRemoteTooltip(this);
         return false;
     }
     m_hoverControl = l.prev.contains(e.position)   ? 0
@@ -652,6 +658,17 @@ bool PluginPresetBar::onMouseEvent(const NUIMouseEvent& e) {
                      : (m_twoRow && l.more.contains(e.position)) ? 6
                      : onPower ? 7
                                                    : -1;
+    if (e.button == NUIMouseButton::None) {
+        const auto [area, text] = m_hoverControl == 0   ? std::pair{l.prev, "Previous preset"}
+                                  : m_hoverControl == 1 ? std::pair{l.name, "Presets\nClick to browse and hear them"}
+                                  : m_hoverControl == 2 ? std::pair{l.next, "Next preset"}
+                                  : m_hoverControl == 3 ? std::pair{l.save, "Save\nKeeps these settings as a preset"}
+                                  : m_hoverControl == 4 ? std::pair{l.ab, "Compare\nSwitches between two versions of the settings"}
+                                  : m_hoverControl == 6 ? std::pair{l.more, "More"}
+                                  : m_hoverControl == 7 ? std::pair{l.power, "On or off\nOff lets the sound through untouched"}
+                                                        : std::pair{NUIRect{}, ""};
+        NUIComponent::showRemoteTooltip(text, area, this); // no text takes it away
+    }
     if (e.wheelDelta != 0.0f && (m_hoverControl == 1)) {
         m_session->step(e.wheelDelta > 0 ? -1 : 1);
         return true;

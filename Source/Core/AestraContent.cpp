@@ -4477,6 +4477,8 @@ void AestraContent::refreshProjectViews() {
     setDirty(true);
 }
 
+void AestraContent::settleDrags(bool keep, bool goOn) { if (m_mixerPanel) keep ? m_mixerPanel->getViewModel()->settleDrags(goOn) : m_mixerPanel->getViewModel()->dropDrags(); }
+
 void AestraContent::refreshAfterHistoryChange() {
     if (!m_trackManager)
         return;
@@ -4587,7 +4589,7 @@ bool AestraContent::onKeyEvent(const AestraUI::NUIKeyEvent& event) {
         event.keyCode == AestraUI::NUIKeyCode::F2 ||
         ((event.modifiers & AestraUI::NUIModifiers::Ctrl) && ArsenalPanel::takesCtrlKey(event.keyCode));
     const bool pianoRollShown = m_pianoRollPanel && m_pianoRollPanel->isVisible();
-    if (arsenalPanelKey && WorkspaceFocusModel::arsenalOwnsSelectionKeys(m_viewFocus, pianoRollShown, m_keySurface) &&
+    if (arsenalPanelKey && !(event.keyCode == AestraUI::NUIKeyCode::Escape && pianoRollShown && m_pianoRollPanel->wantsEscape(event.repeat)) && WorkspaceFocusModel::arsenalOwnsSelectionKeys(m_viewFocus, pianoRollShown, m_keySurface) &&
         m_sequencerPanel &&
         m_sequencerPanel->isVisible() &&
         dynamic_cast<AestraUI::NUITextInput*>(AestraUI::NUIComponent::getFocusedComponent()) == nullptr &&
@@ -4639,7 +4641,7 @@ bool AestraContent::onKeyEvent(const AestraUI::NUIKeyEvent& event) {
     // undo/redo works regardless of which panel has focus
     if (event.modifiers & AestraUI::NUIModifiers::Ctrl) {
         bool performed = false;
-
+        if (event.keyCode == AestraUI::NUIKeyCode::Z || event.keyCode == AestraUI::NUIKeyCode::Y) settleDrags(event.keyCode == AestraUI::NUIKeyCode::Z && !(event.modifiers & AestraUI::NUIModifiers::Shift));
         if (m_trackManager) {
             if ((event.keyCode == AestraUI::NUIKeyCode::Z && (event.modifiers & AestraUI::NUIModifiers::Shift)) ||
                 event.keyCode == AestraUI::NUIKeyCode::Y) {
@@ -4651,8 +4653,6 @@ bool AestraContent::onKeyEvent(const AestraUI::NUIKeyEvent& event) {
             } else if (event.keyCode == AestraUI::NUIKeyCode::Z) {
                 performed = m_trackManager->getCommandHistory().undo();
                 AESTRA_LOG_DEBUG("[AestraContent] Ctrl+Z pressed, undo=" + std::to_string(performed));
-            } else {
-                AESTRA_LOG_DEBUG("[AestraContent] Ctrl+Key: code=" + std::to_string(static_cast<int>(event.keyCode)));
             }
         }
 

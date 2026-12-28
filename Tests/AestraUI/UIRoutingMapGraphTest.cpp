@@ -410,6 +410,17 @@ int main() {
         rig.release(x - 60, y);
         check(near(volume(), start) && !rig.tm.getCommandHistory().canUndo(), "Escape puts it back and records nothing");
 
+        dragLeft();
+        const float saved = volume();
+        rig.vm.settleDrags(); // Ctrl+S with the gain still held
+        rig.move(x - 90, y);
+        check(volume() < saved, "the drag goes on after a save");
+        rig.map->onKeyEvent(esc);
+        rig.release(x - 90, y);
+        check(near(volume(), saved), "Escape then goes back to what was saved");
+        check(rig.tm.getCommandHistory().undo() && near(volume(), start) && !rig.tm.getCommandHistory().canUndo(),
+              "and the saved part is the only edit");
+
         rig.press(x, y);
         rig.release(x, y);
         check(rig.map->editingGain() && stayed(), "a click opens the field to type in");
@@ -474,6 +485,39 @@ int main() {
         check(!rig.tm.getCommandHistory().canUndo() && rig.tm.getCommandHistory().canRedo(),
               "and it was not an edit: what was undone before can still be redone");
 
+        // Ctrl+Z or Ctrl+S with the level still under the mouse: the app settles the drag first.
+        dragLeft();
+        const float held = level();
+        rig.vm.settleDrags();
+        check(near(level(), held) && rig.tm.getCommandHistory().canUndo(), "settling keeps the level heard, as an edit");
+        check(rig.tm.getCommandHistory().undo() && near(level(), start), "undo during a drag goes back to where it began");
+        rig.frame();
+        rig.map->onKeyEvent(esc);
+        rig.release(x - 60, y);
+        rig.frame();
+        check(near(level(), start) && !rig.tm.getCommandHistory().canUndo(), "and letting go afterwards brings nothing old back");
+        dragLeft();
+        rig.vm.settleDrags();
+        rig.tm.getCommandHistory().undo();
+        rig.frame();
+        rig.release(x - 60, y); // Ctrl+Z, then let go without another move
+        rig.frame();
+        check(near(level(), start) && rig.tm.getCommandHistory().canRedo(), "letting go after Ctrl+Z keeps the undo, and its redo");
+        dragLeft();
+        rig.vm.settleDrags();
+        rig.tm.getCommandHistory().undo();
+        rig.frame();
+        rig.move(x - 62, y);
+        check(level() > start * 0.8f, "moving on after Ctrl+Z starts from the level that came back");
+        rig.map->onKeyEvent(esc);
+        rig.release(x - 62, y);
+        rig.frame();
+        rig.vm.previewFader(lead, -20.0f);
+        rig.vm.settleDrags();
+        check(rig.tm.getCommandHistory().canUndo() && rig.tm.getCommandHistory().undo() &&
+                  near(rig.tm.getChannelById(lead)->getVolume(), fader), "a fader being dragged settles the same way");
+        rig.frame();
+
         const float quiet = std::pow(10.0f, -70.0f / 20.0f); // under the bottom of the drag
         rig.vm.setSendLevel(lead, send, quiet);
         rig.frame();
@@ -482,6 +526,26 @@ int main() {
         rig.move(x + 6, y);
         rig.release(x + 6, y);
         check(std::abs(level() - quiet) < 1e-6f, "a nudge too small to change a quiet level does not silence it");
+        rig.frame();
+
+        const float faint = std::pow(10.0f, -100.0f / 20.0f); // a loaded song can hold a level under the field's own floor
+        rig.vm.setSendLevel(lead, send, faint);
+        rig.frame();
+        rig.move(x, y);
+        rig.press(x, y);
+        rig.move(x + 30, y);
+        rig.move(x + 90, y);
+        check(level() > faint * 2.0f, "a drag brings a faint level up");
+        rig.map->onKeyEvent(esc);
+        rig.release(x + 90, y);
+        check(level() == faint, "Escape puts back the exact level, not silence");
+        rig.frame();
+
+        rig.press(x, y);
+        rig.move(x + 6, y);
+        rig.move(x + 7, y + 1);
+        rig.release(x + 7, y + 1);
+        check(level() == faint, "a move that goes nowhere leaves a faint level alone");
         rig.frame();
 
         rig.move(x, y);

@@ -36,6 +36,7 @@ namespace AestraUI {
  */
 class UIMixerStrip : public NUIComponent {
 public:
+    ~UIMixerStrip() override;
     UIMixerStrip(uint32_t channelId,
                  int trackNumber,
                  Aestra::MixerViewModel* viewModel,
@@ -82,7 +83,6 @@ public:
     /// An insert's name on the strip was clicked: open that insert's editor (owner, 13 Dec 2026).
     std::function<void(uint32_t channelId, int slot)> onInsertOpened;
     /// The output chip was clicked: the owner opens the output picker for this channel.
-    std::function<void(uint32_t channelId)> onOutputClicked;
 
     // Callback fired when fader value changes — for undo/redo wiring
     std::function<void(float newDb)> onFaderChanged;
@@ -107,6 +107,8 @@ private:
     std::shared_ptr<UIMixerHeader> m_header;
     std::shared_ptr<UIMixerInsertList> m_insertList;
     std::shared_ptr<UIOutputChip> m_outputChip;
+    std::shared_ptr<NUIContextMenu> m_outputMenu;
+    void openOutputMenu();
     std::shared_ptr<UIParamBar> m_panBar;
     std::shared_ptr<UIMixerSendList> m_sendList;
     std::shared_ptr<UIMixerButtonRow> m_buttons;

@@ -25,6 +25,43 @@ namespace {
 constexpr uint32_t kInspectorKnobBase = 0x4000u;
 } // namespace
 
+void AestraEQEditor::collectHints(std::vector<Hint>& hints) const {
+    if (m_lookMenu != LookMenu::None || m_typeMenuBand >= 0 || m_stereoMenuBand >= 0 || bandMenuOpen()) return;
+    const auto what = [](Knob knob) -> const char* {
+        switch (knob) {
+        case Knob::Freq: return "Frequency\nWhere this band works; double-click the number to type";
+        case Knob::Gain: return "Gain\nLouder or quieter here";
+        case Knob::Q: return "Width\nNarrow for one spot, wide for a gentle change";
+        case Knob::Type: return "Shape\nBell, shelf, cut and more";
+        case Knob::Stereo: return "Stereo\nBoth sides, only the middle, or only the sides";
+        case Knob::Enable: return "On or off\nThis band only";
+        case Knob::DynamicEnable: return "Dynamic\nThe band moves with the sound";
+        case Knob::Threshold: return "Threshold\nHow loud the sound must be before the band moves";
+        case Knob::Attack: return "Attack\nHow fast the band moves";
+        case Knob::Release: return "Release\nHow fast it moves back";
+        case Knob::Knee: return "Knee\nHow gently it starts";
+        case Knob::Range: return "Range\nHow far the band may move";
+        case Knob::Slope: return "Slope\nHow steep the cut is";
+        case Knob::SidechainLink: return "Link\nListens at the band's own frequency";
+        case Knob::None: break;
+        }
+        return nullptr;
+    };
+    if (m_selectedBand >= 0)
+        for (const auto& item : m_inspectorItems)
+            if (const char* text = what(item.knob)) hints.push_back({item.rect, text});
+    hints.push_back({m_analyzerSegRect, "Analyzer\nOff, or draw the sound before or after the EQ"});
+    hints.push_back({m_curveScaleRect, "Range\nHow many dB the graph shows"});
+    hints.push_back({m_polarityRect, "Polarity\nTurns the wave upside down"});
+    hints.push_back({m_outputSlider.rect, "Output\nThe level after the EQ"});
+    const auto eq = std::dynamic_pointer_cast<Aestra::Audio::Plugins::AestraEQ>(m_instance);
+    if (eq && eq->findNextAvailableDynamicBandSlot() >= 0) // full: the button is not drawn
+        hints.push_back({m_addBandRect, "Add a band\nOr click an empty spot on the graph"});
+    if (m_selectedBand >= 0) hints.push_back({m_viewSegRect, "Static or Dynamic\nShow the settings of this band, or how it reacts to the sound"});
+    for (size_t i = 0; i < m_tabRects.size() && i < m_bands.size(); ++i)
+        hints.push_back({m_tabRects[i], "Band\nClick to pick it, double-click to turn it on or off"});
+}
+
 bool AestraEQEditor::onMouseEvent(const NUIMouseEvent& event) {
     if (!isVisible())
         return false;
