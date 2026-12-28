@@ -3,6 +3,7 @@
 
 #include "AestraLog.h"
 #include "WasapiDiagnostics.h"
+#include "OutputChannels.h"
 #include "WasapiEndpoints.h"
 #include "AudioTelemetry.h"
 #include "DitherUtils.h"
@@ -534,6 +535,7 @@ bool WASAPISharedDriver::initializeAudioClient() {
 }
 
 void WASAPISharedDriver::closeStream() {
+    if (m_isRunning) stopStream(); // its thread uses what closeDevice() releases
     unregisterDeviceNotifier();
     closeDevice();
     m_state = DriverState::INITIALIZED;
@@ -668,7 +670,12 @@ void WASAPISharedDriver::audioThreadProc() {
     // Temporary buffer for user callback
     std::vector<float> userBuffer(m_bufferFrameCount * m_config.numOutputChannels);
 
+    // The mix is stereo; the output is whatever Windows says: a 7.1 headset wants eight channels.
     WAVEFORMATEX* wf = reinterpret_cast<WAVEFORMATEX*>(m_waveFormat);
+    const uint32_t outputChannels = wf->nChannels;
+    const bool sameLayout = outputChannels == m_config.numOutputChannels;
+    std::vector<float> outputBuffer(sameLayout ? 0 : static_cast<size_t>(m_bufferFrameCount) * outputChannels);
+    const float* const samples = sameLayout ? userBuffer.data() : outputBuffer.data();
     std::cout << "[WASAPI Shared] Audio thread running with " << m_bufferFrameCount << " frames at "
               << wf->nSamplesPerSec << " Hz" << std::endl;
 
@@ -730,6 +737,9 @@ void WASAPISharedDriver::audioThreadProc() {
             std::fill(userBuffer.begin(), userBuffer.end(), 0.0f);
         }
 
+        if (!sameLayout)
+            fitOutputChannels(userBuffer.data(), m_config.numOutputChannels, outputBuffer.data(), outputChannels, availableFrames);
+
         m_statistics.callbackCount++;
 
         // Convert float to WASAPI format
@@ -737,7 +747,7 @@ void WASAPISharedDriver::audioThreadProc() {
             (wf->wFormatTag == WAVE_FORMAT_EXTENSIBLE &&
              ((WAVEFORMATEXTENSIBLE*)wf)->SubFormat == KSDATAFORMAT_SUBTYPE_IEEE_FLOAT)) {
             // 32-bit float - direct copy
-            std::memcpy(reinterpret_cast<void*>(data), userBuffer.data(), availableFrames * wf->nBlockAlign);
+            std::memcpy(reinterpret_cast<void*>(data), samples, availableFrames * wf->nBlockAlign);
         } else if (wf->wFormatTag == WAVE_FORMAT_PCM ||
                    (wf->wFormatTag == WAVE_FORMAT_EXTENSIBLE &&
                     ((WAVEFORMATEXTENSIBLE*)wf)->SubFormat == KSDATAFORMAT_SUBTYPE_PCM)) {
@@ -747,8 +757,8 @@ void WASAPISharedDriver::audioThreadProc() {
                 int16_t* pcmData = reinterpret_cast<int16_t*>(data);
                 const float ditherScale = 1.0f / 32768.0f;
 
-                for (uint32_t i = 0; i < availableFrames * m_config.numOutputChannels; ++i) {
-                    float sample = userBuffer[i];
+                for (uint32_t i = 0; i < availableFrames * outputChannels; ++i) {
+                    float sample = samples[i];
 
                     // Apply TPDF Dither
                     if (m_ditherEnabled) {
@@ -766,8 +776,8 @@ void WASAPISharedDriver::audioThreadProc() {
                 uint8_t* pcmData = data;
                 const float ditherScale = 1.0f / 8388608.0f;
 
-                for (uint32_t i = 0; i < availableFrames * m_config.numOutputChannels; ++i) {
-                    float sample = userBuffer[i];
+                for (uint32_t i = 0; i < availableFrames * outputChannels; ++i) {
+                    float sample = samples[i];
 
                     // Apply TPDF Dither
                     if (m_ditherEnabled.load(std::memory_order_relaxed)) {

@@ -9,6 +9,7 @@
 
 #include "AestraAudio.h"
 #include "DummyAudioDriver.h"
+#include "OutputChannels.h"
 
 #include <iostream>
 #include <memory>
@@ -213,6 +214,18 @@ int main() {
         check(manager->setSampleRate(44100) && list->opened == 0, "and after a new sample rate");
         check(manager->switchDevice(1) && list->opened == 1 && manager->getCurrentConfig().outputName == "C", "and the next one can be picked");
         manager->closeStream();
+    }
+
+    // A 7.1 headset takes eight channels and the mix has two: reading eight from two ran past the end (review, #1720).
+    {
+        const std::vector<float> stereo{0.5f, -0.25f, 1.0f, 0.75f};
+        std::vector<float> surround(16, 9.0f);
+        fitOutputChannels(stereo.data(), 2, surround.data(), 8, 2);
+        check(surround == std::vector<float>{0.5f, -0.25f, 0, 0, 0, 0, 0, 0, 1.0f, 0.75f, 0, 0, 0, 0, 0, 0},
+              "on a surround output the mix plays front left and right, the rest is silent");
+        std::vector<float> mono(2, 9.0f);
+        fitOutputChannels(stereo.data(), 2, mono.data(), 1, 2);
+        check(mono == std::vector<float>{0.125f, 0.875f}, "on a mono output both sides are heard");
     }
 
     if (g_failures > 0) {
