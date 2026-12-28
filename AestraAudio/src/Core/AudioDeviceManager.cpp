@@ -550,11 +550,11 @@ AudioStreamConfig AudioDeviceManager::getCurrentConfig() const {
 // ---------------------------------------------------------------------------
 
 AudioDeviceManager::Playing AudioDeviceManager::playingLocked() const {
-    return {m_currentConfig, m_idDriver, m_activeDriver, isStreamRunningLocked(), m_preferredDriverType, m_driverChosen,
+    return {m_currentConfig, grantedLocked(), m_idDriver, m_activeDriver, isStreamRunningLocked(), m_preferredDriverType, m_driverChosen,
             m_fallbackReason, m_activeDeviceName, m_activeInputName, m_restorePending};
 }
 
-void AudioDeviceManager::goBackLocked(const Playing& before) {
+void AudioDeviceManager::goBackLocked(const Playing& before, PendingModeChange& outPending) {
     closeStreamLocked();
     m_currentConfig = before.config;
     m_idDriver = before.idDriver;
@@ -572,13 +572,19 @@ void AudioDeviceManager::goBackLocked(const Playing& before) {
         return;
     }
     m_restorePending = before.restorePending && onSafetyDriverLocked(); // still waiting for the lost device
-    // The host still has the settings of the driver before; it is told only when another one had to open.
-    if (before.driver && m_activeDriver != before.driver && !firePreRestartConfigCallbackLocked()) {
-        AESTRA_LOG_ERROR("[AudioDeviceManager] The driver that opened instead was refused too; stopping");
+    // The host still has the settings from before. It is told when another driver had to open, or the same one gave others.
+    const AudioStreamConfig granted = grantedLocked();
+    const bool same = m_activeDriver == before.driver && granted.sampleRate == before.granted.sampleRate &&
+                      granted.bufferSize == before.granted.bufferSize && granted.numInputChannels == before.granted.numInputChannels;
+    if (before.driver && !same && !firePreRestartConfigCallbackLocked()) {
+        AESTRA_LOG_ERROR("[AudioDeviceManager] What opened instead was refused too; stopping");
         closeStreamLocked();
         return;
     }
-    if (before.running) startStreamLocked();
+    if (before.running && !startStreamLocked()) {
+        AESTRA_LOG_ERROR("[AudioDeviceManager] The driver from before the change opened and did not start");
+        switchToSafetyDriverLocked(outPending); // keeps the app running, says so, and looks for the device again
+    }
 }
 
 bool AudioDeviceManager::switchDevice(uint32_t deviceId) {
@@ -612,7 +618,7 @@ bool AudioDeviceManager::switchDevice(uint32_t deviceId) {
                 m_fallbackReason.clear();
             }
             if (!openStreamLocked(m_currentConfig, m_currentCallback, m_currentUserData) || !firePreRestartConfigCallbackLocked()) {
-                goBackLocked(before); // so we do not leave a dead stream
+                goBackLocked(before, pending); // so we do not leave a dead stream
                 result = false;
             } else {
                 if (endsNoSound && !m_driverChosen) { // no driver to go back to: the one that opened is the pick
@@ -636,6 +642,7 @@ bool AudioDeviceManager::switchDevice(uint32_t deviceId) {
 bool AudioDeviceManager::switchInputDevice(uint32_t deviceId) {
     stopHealthMonitor();
     bool result;
+    PendingModeChange pending;
     {
         std::lock_guard<std::mutex> lock(m_mutex);
         if (!m_initialized) {
@@ -663,7 +670,7 @@ bool AudioDeviceManager::switchInputDevice(uint32_t deviceId) {
                 }
 
                 if (!openStreamLocked(m_currentConfig, m_currentCallback, m_currentUserData) || !firePreRestartConfigCallbackLocked()) {
-                    goBackLocked(before);
+                    goBackLocked(before, pending);
                     result = false;
                 } else {
                     result = (!m_wasRunning) || startStreamLocked();
@@ -671,6 +678,7 @@ bool AudioDeviceManager::switchInputDevice(uint32_t deviceId) {
             }
         }
     }
+    fireModeChange(pending);
     if (isStreamRunning()) {
         startHealthMonitorIfStopped();
     }
@@ -681,6 +689,7 @@ bool AudioDeviceManager::setSampleRate(uint32_t sampleRate) {
     AESTRA_LOG_DEBUG("Request to set sample rate to: " + std::to_string(sampleRate));
     stopHealthMonitor();
     bool result;
+    PendingModeChange pending;
     {
         std::lock_guard<std::mutex> lock(m_mutex);
         if (!m_initialized) {
@@ -710,13 +719,14 @@ bool AudioDeviceManager::setSampleRate(uint32_t sampleRate) {
             if (!openStreamLocked(m_currentConfig, m_currentCallback, m_currentUserData) || !firePreRestartConfigCallbackLocked()) {
                 AESTRA_LOG_ERROR("[AudioDeviceManager] The sample rate " + std::to_string(sampleRate) + " was refused, going back to " +
                                  std::to_string(before.config.sampleRate));
-                goBackLocked(before);
+                goBackLocked(before, pending);
                 result = false;
             } else {
                 result = (!m_wasRunning) || startStreamLocked();
             }
         }
     }
+    fireModeChange(pending);
     if (isStreamRunning()) {
         startHealthMonitorIfStopped();
     }
@@ -726,6 +736,7 @@ bool AudioDeviceManager::setSampleRate(uint32_t sampleRate) {
 bool AudioDeviceManager::setBufferSize(uint32_t bufferSize) {
     stopHealthMonitor();
     bool result;
+    PendingModeChange pending;
     {
         std::lock_guard<std::mutex> lock(m_mutex);
         if (!m_initialized) {
@@ -747,13 +758,14 @@ bool AudioDeviceManager::setBufferSize(uint32_t bufferSize) {
             if (!openStreamLocked(m_currentConfig, m_currentCallback, m_currentUserData) || !firePreRestartConfigCallbackLocked()) {
                 AESTRA_LOG_ERROR("[AudioDeviceManager] The buffer size " + std::to_string(bufferSize) + " was refused, going back to " +
                                  std::to_string(before.config.bufferSize));
-                goBackLocked(before);
+                goBackLocked(before, pending);
                 result = false;
             } else {
                 result = (!m_wasRunning) || startStreamLocked();
             }
         }
     }
+    fireModeChange(pending);
     if (isStreamRunning()) {
         startHealthMonitorIfStopped();
     }
@@ -765,25 +777,23 @@ void AudioDeviceManager::setPreRestartConfigCallback(std::function<bool(const Au
     m_preRestartConfigCallback = std::move(callback);
 }
 
+AudioStreamConfig AudioDeviceManager::grantedLocked() const {
+    // Drivers may deliver different sizes than asked for. The request stands when a driver reports no value.
+    AudioStreamConfig actual = m_currentConfig;
+    if (!m_activeDriver) return actual;
+    if (const uint32_t buffer = m_activeDriver->getStreamBufferSize(); buffer != 0) actual.bufferSize = buffer;
+    if (const uint32_t rate = m_activeDriver->getStreamSampleRate(); rate != 0) actual.sampleRate = rate;
+    if (onSafetyDriverLocked()) actual.numInputChannels = 0;
+    return actual;
+}
+
 bool AudioDeviceManager::firePreRestartConfigCallbackLocked() {
     if (!m_preRestartConfigCallback || !m_activeDriver) {
         return true; // No callback registered: accept by default
     }
-    // Apply the ACTUAL granted config (post-backend), not the request: drivers
-    // may deliver different sizes than asked for. Fall back to the request when
-    // a driver reports no value. Caller holds m_mutex; the callback must not
-    // re-enter the manager (documented on setPreRestartConfigCallback).
-    AudioStreamConfig actual = m_currentConfig;
-    const uint32_t actualBuffer = m_activeDriver->getStreamBufferSize();
-    const uint32_t actualRate = m_activeDriver->getStreamSampleRate();
-    if (actualBuffer != 0) {
-        actual.bufferSize = actualBuffer;
-    }
-    if (actualRate != 0) {
-        actual.sampleRate = actualRate;
-    }
+    // Caller holds m_mutex; the callback must not re-enter the manager (documented on setPreRestartConfigCallback).
     try {
-        return m_preRestartConfigCallback(actual);
+        return m_preRestartConfigCallback(grantedLocked());
     } catch (const std::exception& e) {
         AESTRA_LOG_ERROR(std::string("[AudioDeviceManager] Pre-restart config callback threw: ") + e.what());
         return false; // Reject on exception
@@ -1052,7 +1062,7 @@ void AudioDeviceManager::checkAndAutoScaleBuffer() {
                                 startStreamLocked();
                             }
                         } else {
-                            goBackLocked(before);
+                            goBackLocked(before, pending);
                         }
                     }
                 }

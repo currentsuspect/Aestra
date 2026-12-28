@@ -501,7 +501,7 @@ private:
     bool isStreamRunningLocked() const;
     /// What plays before a change, to go back to when the change is refused.
     struct Playing {
-        AudioStreamConfig config;
+        AudioStreamConfig config, granted; ///< asked for, and what the driver gave: the engine has the second
         IAudioDriver* idDriver;
         IAudioDriver* driver;
         bool running;
@@ -511,7 +511,9 @@ private:
         bool restorePending;
     };
     Playing playingLocked() const;
-    void goBackLocked(const Playing& before);
+    void goBackLocked(const Playing& before, PendingModeChange& outPending);
+    /// m_currentConfig as the open driver really runs it: its rate and buffer, and no input on the silent driver.
+    AudioStreamConfig grantedLocked() const;
     IAudioDriver* m_goBackTo = nullptr; ///< tried first while going back
     bool openStreamLocked(const AudioStreamConfig& config, AudioCallback callback, void* userData);
     /// @p config's output by its number in the list as it is now (see AudioStreamConfig::outputName).

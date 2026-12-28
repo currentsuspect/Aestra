@@ -25,8 +25,14 @@
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <iterator>
 #include <sstream>
 #include <string>
+#include <thread>
+#ifdef __linux__
+#include <csignal>
+#include <sys/resource.h>
+#endif
 
 using Aestra::AudioSettings;
 using Aestra::isPlausibleBufferSize;
@@ -127,16 +133,35 @@ void wholeFileTests() {
     };
     check(Aestra::replaceWholeFile(file, "driver=1\n") && text() == "driver=1", "a new file is written");
     check(Aestra::replaceWholeFile(file, "driver=2\n") && text() == "driver=2", "and replaced");
-    fs::path beside = file;
-    beside += ".tmp";
-    check(!fs::exists(beside), "nothing is left beside it");
-    fs::create_directories(beside / "in the way"); // the new file cannot be written
-    check(!Aestra::replaceWholeFile(file, "driver=3\n") && text() == "driver=2", "a write that fails says so, and the old file is whole");
+    const auto files = [&dir] { return std::distance(fs::directory_iterator(dir), fs::directory_iterator()); };
+    check(files() == 1, "nothing is left beside it");
+    fs::create_directories(dir / "folder" / "in the way"); // cannot be replaced by a file
+    check(!Aestra::replaceWholeFile(dir / "folder", "driver=3\n") && files() == 2, "a write that fails says so and leaves nothing");
 #ifdef __linux__
-    fs::remove_all(beside);
-    fs::create_symlink("/dev/full", beside); // opens, and has no room
-    check(!Aestra::replaceWholeFile(file, "driver=4\n") && text() == "driver=2", "a full disk too");
+    // As on a full disk: the file opens, and what is written does not fit.
+    rlimit before{};
+    getrlimit(RLIMIT_FSIZE, &before);
+    const auto handler = std::signal(SIGXFSZ, SIG_IGN);
+    rlimit small = before;
+    small.rlim_cur = 4;
+    setrlimit(RLIMIT_FSIZE, &small);
+    const bool written = Aestra::replaceWholeFile(file, "driver=4\n");
+    setrlimit(RLIMIT_FSIZE, &before);
+    std::signal(SIGXFSZ, handler);
+    check(!written && text() == "driver=2" && files() == 2, "no room: the old file is whole");
 #endif
+    // Two copies of Aestra save at once: one of the two is there, never a mix.
+    const std::string longer = "driver=5\n" + std::string(20000, 'a'), shorter = "driver=6\n";
+    int mixed = 0;
+    for (int round = 0; round < 200; ++round) {
+        std::thread other([&] { Aestra::replaceWholeFile(file, longer); });
+        Aestra::replaceWholeFile(file, shorter);
+        other.join();
+        std::ifstream in(file);
+        const std::string now{std::istreambuf_iterator<char>(in), {}};
+        mixed += now != longer && now != shorter;
+    }
+    check(mixed == 0 && files() == 2, "two saves at once: one whole file");
     fs::remove_all(dir);
 }
 

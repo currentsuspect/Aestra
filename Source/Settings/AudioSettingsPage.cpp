@@ -745,6 +745,7 @@ bool AudioSettingsPage::saveSettings() {
     // A driver was picked and is not saved yet: what plays now is written, not the lists. They hold the devices of the one
     // before it until they have loaded, and the silent driver when the pick did not open.
     const bool savePlaying = m_audioManager && m_pickedDriverType != Aestra::Settings::kNoPersistedValue;
+    bool pickStaysOpen = false; // it did not open: a later save must not take the silent driver for a choice either
     std::string playingOn, recordingFrom;
     if (savePlaying) {
         const auto playing = m_audioManager->getCurrentConfig();
@@ -763,6 +764,7 @@ bool AudioSettingsPage::saveSettings() {
             inputDeviceValue = valueToPersist(false, inputDeviceValue, m_savedInputDeviceId);
             playingOn = savedOutput;
             recordingFrom = savedInput;
+            pickStaysOpen = true;
         }
     }
 
@@ -771,13 +773,19 @@ bool AudioSettingsPage::saveSettings() {
     file << "input_device=" << inputDeviceValue << "\n";
     // Ids are list positions and shift as devices come and go; the name is what the selection means.
     // A list with no device (not loaded yet, or a driver without inputs) says nothing about the name saved before: it is kept.
+    std::vector<std::pair<std::string, int>> outputs, inputs;
+    {
+        std::lock_guard<std::mutex> lock(m_deviceDataMutex); // the lists can be loading right now
+        outputs = m_cachedDevices.outputDevices;
+        inputs = m_cachedDevices.inputDevices;
+    }
     const auto nameFor = [](const std::vector<std::pair<std::string, int>>& list, int id, const std::string& before) {
         if (list.empty() || list.front().second < 0) return before; // -1: the "none found" row
         for (const auto& [name, deviceId] : list) if (deviceId == id) return name;
         return std::string();
     };
-    if (const auto n = savePlaying ? playingOn : nameFor(m_cachedDevices.outputDevices, deviceValue, savedOutput); !n.empty()) file << "device_name=" << n << "\n";
-    if (const auto n = savePlaying ? recordingFrom : nameFor(m_cachedDevices.inputDevices, inputDeviceValue, savedInput); !n.empty()) file << "input_device_name=" << n << "\n";
+    if (const auto n = savePlaying ? playingOn : nameFor(outputs, deviceValue, savedOutput); !n.empty()) file << "device_name=" << n << "\n";
+    if (const auto n = savePlaying ? recordingFrom : nameFor(inputs, inputDeviceValue, savedInput); !n.empty()) file << "input_device_name=" << n << "\n";
     file << "samplerate=" << m_sampleRateDropdown->getSelectedValue() << "\n";
     file << "buffersize=" << m_bufferSizeDropdown->getSelectedValue() << "\n";
     file << "quality_preset=" << m_qualityPresetDropdown->getSelectedValue() << "\n";
@@ -795,7 +803,7 @@ bool AudioSettingsPage::saveSettings() {
     m_savedDriverType = driverValue;
     m_savedDeviceId = deviceValue;
     m_savedInputDeviceId = inputDeviceValue;
-    m_pickedDriverType = Aestra::Settings::kNoPersistedValue;
+    if (!pickStaysOpen) m_pickedDriverType = Aestra::Settings::kNoPersistedValue;
     Log::info("[AudioSettingsPage] Settings saved to " + configPath.string());
     return true;
 }

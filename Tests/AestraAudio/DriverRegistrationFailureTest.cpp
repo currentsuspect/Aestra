@@ -59,6 +59,8 @@ public:
         for (auto& device : m_devices) --device.id;
     }
     bool startStream() override { return starts && DummyAudioDriver::startStream(); }
+    uint32_t getStreamBufferSize() const override { return gives != 0 ? gives : DummyAudioDriver::getStreamBufferSize(); }
+    uint32_t gives = 0; ///< the buffer it runs with, whatever was asked for; 0: what was asked for
     bool works = true;
     bool starts = true;
     bool present = true;
@@ -438,7 +440,7 @@ int main() {
         manager->tryRestorePreferredDriver();
         check(!manager->tryRestorePreferredDriver() && manager->getActiveDriverType() == AudioDriverType::DUMMY && manager->isStreamRunning(),
               "it opens and does not start: the silent driver runs again");
-        check(timesTold == 2 && told.deviceId == manager->getCurrentConfig().deviceId && told.deviceId == 0,
+        check(timesTold == 2 && told.deviceId == manager->getCurrentConfig().deviceId && told.deviceId == 0 && told.numInputChannels == 0,
               "and the engine has the silent driver's settings, not those of the one that did not start");
         shared->starts = true;
         manager->tryRestorePreferredDriver();
@@ -477,6 +479,47 @@ int main() {
                       manager->isStreamRunning() && manager->getActiveInputName() == "Interface",
                   std::string("a refused change stays on the driver that played, after a new ") +
                       (change == 0 ? "buffer size" : change == 1 ? "sample rate" : change == 2 ? "output" : "input"));
+            manager->closeStream();
+        }
+
+        // The driver from before opens again and has changed: it gives another buffer, or it does not start (review, #1726).
+        for (const bool starts : {true, false}) {
+            manager = std::make_unique<AudioDeviceManager>();
+            manager->initialize(false);
+            auto only = std::make_unique<ListedDriver>(AudioDriverType::ASIO_EXTERNAL, std::vector<AudioDeviceInfo>{device(0, "Interface", true, 2, 2)});
+            ListedDriver* driver = only.get();
+            manager->addDriver(std::move(only));
+            manager->addDriver(std::make_unique<DummyAudioDriver>());
+            config = silentConfig(*manager);
+            config.numInputChannels = 2;
+            check(manager->openStream(config, silentCallback, nullptr) && manager->startStream() &&
+                      manager->getActiveDriverType() == AudioDriverType::ASIO_EXTERNAL, "premise: it plays");
+            uint32_t engineHas = 256;
+            int asked = 0;
+            manager->setPreRestartConfigCallback([&](const AudioStreamConfig& granted) {
+                if (++asked == 1) { // the change itself is refused, and the driver is not the same afterwards
+                    if (starts) driver->gives = 512;
+                    driver->starts = starts;
+                    return false;
+                }
+                engineHas = granted.bufferSize;
+                return true;
+            });
+            int lost = 0;
+            manager->setDriverModeChangeCallback([&](AudioDriverType, AudioDriverType now, const std::string&) { lost += now == AudioDriverType::DUMMY; });
+            check(!manager->setBufferSize(1024) && manager->isStreamRunning(), "a refused change never leaves a stopped driver");
+            if (starts) {
+                check(manager->getActiveDriverType() == AudioDriverType::ASIO_EXTERNAL && engineHas == 512 && asked == 2,
+                      "it came back with another buffer: the engine has that one");
+            } else {
+                check(manager->getActiveDriverType() == AudioDriverType::DUMMY && lost == 1, "it did not start: the silent driver runs, and the app is told");
+                manager->stopHealthMonitor();
+                manager->setRestoreProbeInterval(std::chrono::milliseconds(0));
+                driver->starts = true;
+                manager->tryRestorePreferredDriver();
+                check(manager->tryRestorePreferredDriver() && manager->getActiveDriverType() == AudioDriverType::ASIO_EXTERNAL && manager->isStreamRunning(),
+                      "and the sound comes back by itself");
+            }
             manager->closeStream();
         }
 
