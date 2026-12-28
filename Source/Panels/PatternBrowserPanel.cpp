@@ -1,5 +1,6 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #include "PatternBrowserPanel.h"
+#include "../../AestraUI/Core/NUIAppIcons.h"
 #include "../../AestraUI/Graphics/ButtonShape.h"
 #include "../Components/TextFit.h"
 #include "../AestraUI/Core/NUIWheel.h"
@@ -156,19 +157,19 @@ PatternBrowserPanel::PatternBrowserPanel(TrackManager* trackManager)
     m_trashIcon->setColor(themeManager.getColor("error").withAlpha(0.9f));
     
     m_midiIcon = std::make_shared<AestraUI::NUIIcon>();
-    const char* midiSvg = R"(<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>)";
+    const char* midiSvg = AestraUI::Icons::kSounds;
     m_midiIcon->loadSVG(midiSvg);
     m_midiIcon->setIconSize(16, 16);
     m_midiIcon->setColor(m_selectedColor);
     
     m_audioIcon = std::make_shared<AestraUI::NUIIcon>();
-    const char* audioSvg = R"(<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h3l3-6 4 12 4-8 3 4h3"/></svg>)";
+    const char* audioSvg = AestraUI::Icons::kSamples;
     m_audioIcon->loadSVG(audioSvg);
     m_audioIcon->setIconSize(16, 16);
     m_audioIcon->setColor(m_selectedColor);
 
     m_playIcon = std::make_shared<AestraUI::NUIIcon>();
-    const char* playSvg = R"(<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>)";
+    const char* playSvg = AestraUI::Icons::kPlay;
     m_playIcon->loadSVG(playSvg);
     m_playIcon->setIconSize(10, 10);
     m_playIcon->setColor(themeManager.getColor("textPrimary").withAlpha(0.92f));

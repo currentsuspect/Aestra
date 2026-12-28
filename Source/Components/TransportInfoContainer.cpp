@@ -5,6 +5,7 @@
  */
 
 #include "TransportInfoContainer.h"
+#include "../../AestraUI/Core/NUIAppIcons.h"
 #include "TransportModuleStyle.h"
 #include <sstream>
 #include <iomanip>
@@ -39,21 +40,13 @@ BPMDisplay::BPMDisplay()
     , m_holdDelay(0.0f)
 {
     // Create up arrow icon (small triangle pointing up)
-    const char* upArrowSvg = R"(
-        <svg viewBox="0 0 24 24" fill="currentColor">
-            <path d="M7 14l5-5 5 5z"/>
-        </svg>
-    )";
+    const char* upArrowSvg = AestraUI::Icons::kChevronUp;
     m_upArrow = std::make_shared<AestraUI::NUIIcon>(upArrowSvg);
     m_upArrow->setIconSize(AestraUI::NUIIconSize::Small);
     m_upArrow->setColorFromTheme("textSecondary"); 	// #9a9aa3 - Inactive by default
     
     // Create down arrow icon (small triangle pointing down)
-    const char* downArrowSvg = R"(
-        <svg viewBox="0 0 24 24" fill="currentColor">
-            <path d="M7 10l5 5 5-5z"/>
-        </svg>
-    )";
+    const char* downArrowSvg = AestraUI::Icons::kChevronDown;
     m_downArrow = std::make_shared<AestraUI::NUIIcon>(downArrowSvg);
     m_downArrow->setIconSize(AestraUI::NUIIconSize::Small);
     m_downArrow->setColorFromTheme("textSecondary");

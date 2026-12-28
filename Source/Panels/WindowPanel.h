@@ -41,6 +41,15 @@ public:
     // Window state
     void setMinimized(bool minimized);
     bool isMinimized() const { return m_minimized; }
+    /// Where the panel is on screen: its title bar when rolled up (it keeps its full bounds to open again), else its bounds.
+    AestraUI::NUIRect getShownBounds() const {
+        auto shown = getBounds();
+        if (m_minimized) shown.height = m_titleBarHeight;
+        return shown;
+    }
+    bool letsDropThroughAt(const AestraUI::NUIPoint& position) const override {
+        return isDropPassThrough() && !getShownBounds().contains(position);
+    }
     
     void setMaximized(bool maximized);
     bool isMaximized() const { return m_maximized; }
@@ -149,6 +158,7 @@ protected:
 
 private:
     void renderPanel(AestraUI::NUIRenderer& renderer); // the panel itself, no motion
+    void renderShown(AestraUI::NUIRenderer& renderer); // all of it, or the title bar when rolled up
     void renderWithMotion(AestraUI::NUIRenderer& renderer);
     float motionStep(); // advances m_motion by the real time since the last step
     AestraUI::PanelMotion m_motion;

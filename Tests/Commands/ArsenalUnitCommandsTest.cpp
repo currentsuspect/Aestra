@@ -12,6 +12,7 @@
 #include "Commands/SetUnitSoloCommand.h"
 #include "Models/TrackManager.h"
 
+#include <algorithm>
 #include <iostream>
 #include <memory>
 #include <string>
@@ -146,7 +147,7 @@ int main() {
 
     {
         // #1435: duplicating units (one or a selection) is one undo step. Undo takes out the copies, their
-        // default patterns and the mixer channels made for them; redo puts back the same ids.
+        // default patterns; redo puts back the same ids. The copies share their sources' mixer channels.
         TrackManager manager;
         manager.getUnitManager().setPatternManager(&manager.getPatternManager()); // the app wires this (AestraContent)
         auto& units = manager.getUnitManager();
@@ -155,6 +156,10 @@ int main() {
         const UnitID snare = units.createUnit("Snare", UnitType::Sampler);
         auto* source = manager.getPatternManager().getPattern(units.getUnit(kick)->defaultPatternId);
         source->getMidiNotes().push_back(MidiNote{36, 0.0, 0.25, 0.8f, 0.0f, kick});
+
+        const auto bus = manager.addChannel("Kick bus");
+        manager.addChannel("Free"); // empty: a copy used to be put here
+        units.setUnitMixerChannel(kick, bus->getChannelId());
 
         const size_t unitsBefore = units.getUnitCount();
         const size_t patternsBefore = manager.getPatternManager().getAllPatterns().size();
@@ -176,14 +181,18 @@ int main() {
         check(copyInfo && copyInfo->name == "Kick Copy", "the copy is named after its source");
         check(copyPattern.isValid() && copyPattern != units.getUnit(kick)->defaultPatternId,
               "the copy has its own default pattern");
-        check(copyChannel != MASTER_MIXER_CHANNEL_ID && copyChannel != units.getUnitMixerChannel(kick),
-              "the copy gets its own mixer channel");
+        check(copyChannel == bus->getChannelId() && units.getUnitMixerChannel(kick) == copyChannel,
+              "the copy is on its source's mixer channel");
+        check(units.getUnitMixerChannel(duplicated.copies.back()) == units.getUnitMixerChannel(snare) &&
+                  manager.getChannelCount() == channelsBefore, "a source on the master stays there, and no channel is made");
+
+        check(manager.getPatternManager().getPattern(copyPattern)->getMidiNotes().empty(), "a plain copy has no notes");
 
         history.undo();
         check(units.getUnit(kickCopy) == nullptr && units.getUnitCount() == unitsBefore, "undo removes the copies");
         check(manager.getPatternManager().getAllPatterns().size() == patternsBefore,
               "undo removes the copies' default patterns");
-        check(manager.getChannelCount() == channelsBefore, "undo removes the mixer channels made for the copies");
+        check(manager.getChannelCount() == channelsBefore, "undo leaves the mixer as it was");
         check(units.getUnit(kick) && units.getUnit(kick)->name == "Kick" &&
                   manager.getPatternManager().getPattern(units.getUnit(kick)->defaultPatternId)->getMidiNotes().size() == 1,
               "undo leaves the source unit and its notes alone");
@@ -194,6 +203,36 @@ int main() {
               "redo puts back the same default pattern");
         check(units.getUnitMixerChannel(kickCopy) == copyChannel, "redo routes the copy to the same channel");
         check(units.getAllUnitIDs().back() == duplicated.copies.back(), "redo keeps the copies in their places");
+
+        // With notes (Ctrl+Shift+D): wherever the kick plays, its copy plays the same, as its own notes; one undo step.
+        history.undo();
+        auto& patterns = manager.getPatternManager();
+        MidiPayload shared;
+        shared.notes = {MidiNote{36, 1.0, 0.25, 0.6f, 0.0f, kick}, MidiNote{38, 2.0, 0.25, 0.8f, 0.0f, snare}};
+        shared.notes[0].ratchet = 3;
+        const PatternID beat = patterns.createMidiPattern("Beat", 8.0, shared);
+        const auto count = [&](PatternID id, UnitID unit) {
+            const auto& notes = patterns.getPattern(id)->getMidiNotes();
+            return std::count_if(notes.begin(), notes.end(), [unit](const MidiNote& n) { return n.unitId == unit; });
+        };
+        patterns.applyPatch(beat, [kick](PatternSource& p) { p.setUnitSwing(kick, 0.7f); });
+        auto withNotes = duplicateUnitsAsOneStep(manager, {kick}, true);
+        history.pushExecuted(withNotes.step);
+        const UnitID player = withNotes.copies.front();
+        const PatternID kickHome = units.getUnit(kick)->defaultPatternId;
+        check(count(beat, player) == 1 && count(kickHome, player) == 1, "the copy has the kick's notes in every pattern");
+        check(count(beat, kick) == 1 && count(beat, snare) == 1, "the others' notes stay as they were");
+        const auto& beatNotes = patterns.getPattern(beat)->getMidiNotes();
+        check(beatNotes.back().unitId == player && beatNotes.back().startBeat == 1.0 && beatNotes.back().ratchet == 3,
+              "a copied note keeps its place and its ratchet");
+        check(patterns.getPattern(beat)->swingForUnit(player) == 0.7f && !patterns.getPattern(kickHome)->unitSwingOverride(player),
+              "and the copy swings as the kick does, where it has a swing of its own");
+        history.undo();
+        check(!patterns.getPattern(beat)->unitSwingOverride(player) && patterns.getPattern(beat)->swingForUnit(kick) == 0.7f,
+              "undo takes the copy's swing out too");
+        check(count(beat, player) == 0 && beatNotes.size() == 2 && !units.getUnit(player), "one undo takes the copy and its notes out");
+        history.redo();
+        check(count(beat, player) == 1 && units.getUnit(player) && patterns.getPattern(beat)->swingForUnit(player) == 0.7f, "redo brings all of it back");
 
         auto nothing = duplicateUnitsAsOneStep(manager, {UnitID{987654}});
         check(nothing.copies.empty() && !history.pushExecuted(nothing.step), "duplicating a missing unit records nothing");

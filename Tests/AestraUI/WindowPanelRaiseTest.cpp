@@ -180,6 +180,24 @@ void test_a_panel_exactly_over_an_area_hides_it() {
 
 } // namespace
 
+// Owner, 27 Dec 2026: a rolled-up panel shows its title bar only, yet it still took every press in its full height, so the
+// timeline under it was dead.
+void test_rolled_up_panel_takes_only_its_title_bar() {
+    NUIComponent overlay;
+    overlay.setBounds({0, 0, 900, 600});
+    auto panel = std::make_shared<WindowPanel>("ROLLED");
+    panel->setBounds({100, 100, 400, 300});
+    overlay.addChild(panel);
+    check(dispatchPress(overlay, leftPress(300, 300)), "open, a press in the panel is the panel's");
+    panel->setMinimized(true);
+    check(!dispatchPress(overlay, leftPress(300, 300)), "rolled up, a press below the title bar goes to what is there");
+    check(dispatchPress(overlay, leftPress(200, 106)), "its title bar still takes a press");
+    check(panel->getShownBounds().height == panel->getTitleBarHeight(), "it shows its title bar");
+    check(panel->isDropPassThrough(), "and a drop below it goes through too");
+    panel->setMinimized(false);
+    check(panel->getShownBounds().height == 300.0f && !panel->isDropPassThrough(), "opened again, all of it is back");
+}
+
 int main() {
     test_a_panel_exactly_over_an_area_hides_it();
     std::cout << "=== WindowPanelRaise Unit Tests ===\n\n";
@@ -190,6 +208,7 @@ int main() {
     test_raise_requires_bounds_not_z_position();
     test_deliberate_open_stays_in_front_of_the_panel_that_saw_the_click();
     test_priority_raise_outside_dispatch_is_immediate();
+    test_rolled_up_panel_takes_only_its_title_bar();
 
     if (g_failures != 0) {
         std::cout << "\n=== Results: " << g_failures << " failed ===\n";

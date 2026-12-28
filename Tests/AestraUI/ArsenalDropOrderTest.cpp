@@ -107,6 +107,21 @@ void testArsenalOpensUnderStillPointer() {
     check(rig.loadedPath == rig.data.filePath, "B: it loads into Arsenal");
 }
 
+// Rolled up, Arsenal is its title bar: a drop on that is Arsenal's, one below it goes to what shows there (review, #1709).
+void testRolledUpArsenal() {
+    for (const bool onTitle : {true, false}) {
+        Rig rig;
+        rig.arsenal->setMinimized(true);
+        auto& dnd = NUIDragDropManager::getInstance();
+        const NUIPoint at{600.0f, onTitle ? 100.0f : 600.0f};
+        dnd.beginDrag(rig.data, {150.0f, 464.0f}, nullptr);
+        dnd.updateDrag({190.0f, 464.0f});
+        dnd.updateDrag(at);
+        dnd.endDrag(at);
+        check(rig.timeline->dropped != onTitle, onTitle ? "R: a drop on the title bar does not reach the timeline" : "R: one below it does");
+    }
+}
+
 // Owner, 2026-12-22: "I can't drag and drop MIDI". A .mid lands in Arsenal like a sound does, on a row or on the floor.
 void testMidiDropsIntoArsenal() {
     Rig rig;
@@ -181,6 +196,7 @@ void testReplacingASoundLeavesTheUnitToTheLoader() {
 int main() {
     std::cout << "ArsenalDropOrderTest\n";
     testMoveOverArsenal();
+    testRolledUpArsenal();
     testArsenalOpensUnderStillPointer();
     testMidiDropsIntoArsenal();
     testPluginDropResult();

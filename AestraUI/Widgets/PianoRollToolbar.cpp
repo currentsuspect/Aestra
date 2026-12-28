@@ -1,6 +1,7 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 
 #include "NUIPianoRollWidgets.h"
+#include "NUIAppIcons.h"
 #include "../Helpers/TextFit.h"
 #include "../Graphics/NUIDepth.h"
 #include "GuessInk.h"
@@ -52,7 +53,7 @@ void PianoRollToolbar::setupUI() {
     m_menuBtn = std::make_shared<NUIButton>("");
     m_menuBtn->setTooltip("More");
     
-    const char* menuSvg = R"(<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>)";
+    const char* menuSvg = Icons::kMore;
     m_menuIcon = std::make_shared<NUIIcon>(menuSvg);
     
     m_menuBtn->setOnClick([this]() {
@@ -257,17 +258,17 @@ void PianoRollToolbar::setupUI() {
     });
     
     // Icons
-    const char* ptrSvg = R"(<svg viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M5.4 2.5v15.9l4.2-3.9 3.1 6.7 2.6-1.2-3.1-6.5 5.7-.6L5.4 2.5zm2.1 4.4 5.6 4.6-3.9.4 3 6.4-.7.3-3-6.5-1 1V6.9z"/></svg>)";
+    const char* ptrSvg = Icons::kSelect;
     m_ptrIcon = std::make_shared<NUIIcon>(ptrSvg);
     
-    const char* penSvg = R"(<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>)";
+    const char* penSvg = Icons::kDraw;
     m_pencilIcon = std::make_shared<NUIIcon>(penSvg);
     
-    const char* eraserSvg = R"(<svg viewBox="0 0 24 24" fill="currentColor"><path d="M15.14 3c-.51 0-1.02.2-1.41.59L2.59 14.73c-.78.78-.78 2.05 0 2.83L5.43 20.39c.39.39.9.59 1.41.59.51 0 1.02-.2 1.41-.59l10.96-10.96c.78-.78.78-2.05 0-2.83l-2.66-2.67c-.39-.39-.9-.59-1.41-.59zM9 16l-3.37-3.37L15.14 3.1 19 6.9 9 16z"/></svg>)";
+    const char* eraserSvg = Icons::kErase;
     m_eraserIcon = std::make_shared<NUIIcon>(eraserSvg);
 
-    const char* minusSvg = R"(<svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 11h14v2H5z"/></svg>)";
-    const char* plusSvg = R"(<svg viewBox="0 0 24 24" fill="currentColor"><path d="M11 5h2v14h-2zM5 11h14v2H5z"/></svg>)";
+    const char* minusSvg = Icons::kMinus;
+    const char* plusSvg = Icons::kPlus;
     m_lengthDownIcon = std::make_shared<NUIIcon>(minusSvg);
     m_lengthUpIcon = std::make_shared<NUIIcon>(plusSvg);
 

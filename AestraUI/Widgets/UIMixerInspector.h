@@ -120,6 +120,7 @@ private:
 
     // Sends
     std::shared_ptr<class UISendCard> m_sendCard; ///< the open send's controls
+    bool m_levelHeld{false};                      ///< its level is under the mouse, as a drag the model knows
     uint64_t m_expandedSendId{0};                 ///< the open send, by its own id (rows shift, ids do not); 0 = none
     std::shared_ptr<class NUIContextMenu> m_menu;
     void openSend(uint64_t sendId);

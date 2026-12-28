@@ -9,6 +9,7 @@
 #include "NUIRenderer.h"
 #include "SlotText.h"
 
+#include <cmath>
 #include <memory>
 #include <string>
 #include <unordered_map>
@@ -23,7 +24,7 @@ inline void icon(NUIRenderer& renderer, const char* svg, const NUIRect& at, cons
         glyph = std::make_shared<NUIIcon>(svg);
     glyph->setIconSize(at.width, at.height);
     glyph->setColor(color);
-    glyph->setBounds(at);
+    glyph->setBounds({std::round(at.x), std::round(at.y), at.width, at.height}); // whole pixels, or the lines go grey
     glyph->onRender(renderer);
 }
 
