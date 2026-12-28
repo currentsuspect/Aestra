@@ -55,7 +55,10 @@ void PianoRollNoteLayer::rememberHover(const NUIMouseEvent& event) {
 }
 
 std::array<float, 6> PianoRollNoteLayer::hoverView() const {
-    return {scrollX_, scrollY_, pixelsPerBeat_, keyHeight_, showOtherPatterns_ ? 1.0f : 0.0f, static_cast<float>(notes_.size())};
+    uint32_t where = static_cast<uint32_t>(notes_.size()); // the arrow keys move a note under a pointer at rest
+    for (const auto& note : notes_)
+        where = where * 31u + static_cast<uint32_t>(note.pitch) + static_cast<uint32_t>(std::hash<double>{}(note.startBeat * 7.0 + note.durationBeats));
+    return {scrollX_, scrollY_, pixelsPerBeat_, keyHeight_, showOtherPatterns_ ? 1.0f : 0.0f, static_cast<float>(where & 0xFFFFFFu)};
 }
 
 void PianoRollNoteLayer::pointerIsHere(const NUIMouseEvent& event) {

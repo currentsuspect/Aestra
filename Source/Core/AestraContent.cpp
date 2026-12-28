@@ -4477,7 +4477,7 @@ void AestraContent::refreshProjectViews() {
     setDirty(true);
 }
 
-void AestraContent::settleDrags(bool keep) { if (m_mixerPanel) keep ? m_mixerPanel->getViewModel()->settleDrags() : m_mixerPanel->getViewModel()->dropDrags(); }
+void AestraContent::settleDrags(bool keep, bool goOn) { if (m_mixerPanel) keep ? m_mixerPanel->getViewModel()->settleDrags(goOn) : m_mixerPanel->getViewModel()->dropDrags(); }
 
 void AestraContent::refreshAfterHistoryChange() {
     if (!m_trackManager)

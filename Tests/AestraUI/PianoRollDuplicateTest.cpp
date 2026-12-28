@@ -401,6 +401,20 @@ int main() {
             at(10.0, true, false, true);
             at(10.0, false, true, true);
             check(!view.getLoopZone(), "a cleared loop stays cleared");
+
+            // Esc twice with a new range still under the mouse, then let go where it began (review, #1718).
+            raise();
+            at(10.0, true, false, true);
+            at(13.0, false, false, true);
+            NUIKeyEvent off;
+            off.keyCode = NUIKeyCode::Escape;
+            off.pressed = true;
+            view.onKeyEvent(off);
+            view.onKeyEvent(off);
+            check(!view.getLoopZone(), "Esc twice clears the loop, even mid-drag");
+            at(10.0, false, false, true);
+            at(10.0, false, true, true);
+            check(!view.getLoopZone(), "and letting go does not bring the old one back");
         }
 
         raise();

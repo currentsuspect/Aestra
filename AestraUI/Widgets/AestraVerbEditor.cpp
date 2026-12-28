@@ -184,7 +184,7 @@ void AestraVerbEditor::collectHints(std::vector<Hint>& hints) const {
         case Verb::kHighCut: return "High cut\nTakes the highs out of the reverb";
         case Verb::kModRate: return "Mod rate\nHow fast the tail moves";
         case Verb::kModDepth: return "Mod depth\nHow much the tail moves";
-        case Verb::kAttack: return "Attack\nHow slowly the reverb comes in";
+        case Verb::kAttack: return "Attack\nThe first reflections against the tail";
         case Verb::kShape: return "Shape\nHow the first reflections build up";
         case Verb::kMix: return "Mix\nHow much of the effect you hear against the dry sound";
         case Verb::kMode: return "Room\nThe kind of space";

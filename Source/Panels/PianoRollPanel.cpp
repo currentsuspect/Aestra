@@ -188,6 +188,7 @@ PianoRollPanel::PianoRollPanel(std::shared_ptr<TrackManager> trackManager)
         if (!m_trackManager) return;
 
         m_trackManager->setUserScrubbing(active);
+        m_heldScrubBeat.reset();
         double positionSeconds = 0.0;
         bool applyScrub = true;
         if (m_trackManager->isPatternMode()) {
@@ -208,6 +209,7 @@ PianoRollPanel::PianoRollPanel(std::shared_ptr<TrackManager> trackManager)
             // editor playhead vanished and the scrub looked like it did nothing.
             positionSeconds = m_trackManager->getPlaylistModel().beatToSeconds(*songBeat);
             m_lastArrangementBeatInPattern = *songBeat;
+            if (active) m_heldScrubBeat = beat;
         } else {
             // No clip of this pattern to land in: leave the song position alone. The toast
             // fires once, on release, not on every drag motion.
@@ -853,7 +855,8 @@ void PianoRollPanel::onUpdate(double deltaTime) {
                         // Beats to seconds and back can land a hair before the clip's first beat.
                         const double arrangementBeat = m_trackManager->getPlaylistModel().secondsToBeats(seconds) + 1e-9;
                         // Playing, what the scheduler was given: a clip mid-drag still sounds where it was.
-                        if (const auto local = Aestra::Audio::patternLocalBeatAt(mappingInstances(), m_currentPatternId,
+                        if (!playing && m_heldScrubBeat) playheadBeat = *m_heldScrubBeat;
+                        else if (const auto local = Aestra::Audio::patternLocalBeatAt(mappingInstances(), m_currentPatternId,
                                                                                  arrangementBeat)) {
                             playheadBeat = *local;
                             follow = playing && m_followPlayhead;

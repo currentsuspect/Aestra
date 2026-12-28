@@ -112,6 +112,10 @@ public:
     /// Puts an accessory (the preset bar) in the title bar; nullptr removes it.
     void setTitleAccessory(std::shared_ptr<PanelTitleAccessory> accessory);
     PanelTitleAccessory* titleAccessory() const { return m_accessory.get(); }
+    /// The accessory is not a component, but its hint is this window's, and goes when something covers the window.
+    bool subtreeContains(const void* candidate) const override {
+        return (candidate && candidate == static_cast<const void*>(m_accessory.get())) || NUIComponent::subtreeContains(candidate);
+    }
     /// Keys for the accessory while its popover is open; false when it does not want them.
     bool routeKeyToAccessory(const NUIKeyEvent& event);
     void setBadgeText(const std::string& text);   // empty = no badge

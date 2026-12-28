@@ -716,6 +716,7 @@ public:
     void setTotalDurationBeats(double beats) { totalDurationBeats_ = beats; }
     void setLoopZone(std::optional<std::pair<double, double>> zone) { loopZone_ = zone; }
     /// Whether Esc has something to let go of here: the open note popup, a drag, or selected notes.
+    bool editingProperties() const { return propNoteIndex_ >= 0; } ///< its popup is modal: every key is for it
     bool wantsEscape() const {
         return propNoteIndex_ >= 0 || state_ != State::None ||
                std::any_of(notes_.begin(), notes_.end(), [](const MidiNote& n) { return n.selected && !n.isDeleted; });

@@ -335,10 +335,11 @@ public:
         return m_sendDrag && m_sendDrag->channelId == channelId && m_sendDrag->sendId == sendId;
     }
     /// A level still under the mouse becomes an edit, exactly as if it had been let go. Call before anything that treats the
-    /// mix as final: saving, undo. The drag goes on from there.
-    void settleDrags();
+    /// mix as final: saving, undo. @p goOn: the drag is still open afterwards, from the level just kept (a save, not an undo).
+    void settleDrags(bool goOn = false);
     /// Before a redo: a level still under the mouse goes back. Keeping it would be a new edit, and that empties the redo list.
-    void dropDrags() { cancelSendLevel(); cancelFader(); }
+    /// With nothing to redo the drag goes on.
+    void dropDrags();
     void setSendDestination(uint32_t channelId, uint64_t sendId, uint32_t targetId);
     void setSendPostFader(uint32_t channelId, uint64_t sendId, bool postFader);
     void setSendSidechainOnly(uint32_t channelId, uint64_t sendId, bool sidechainOnly);
@@ -392,6 +393,9 @@ private:
     };
     std::optional<FaderDrag> m_faderDrag; ///< a channel's fader being dragged
     void showFader(ChannelViewModel& ch, float db);
+    /// A drag was taken back. An autosave during it copied the dragged level, so the next one has to run. A project without
+    /// changes was not copied, and stays without.
+    void copyAgain();
 
     /// Stable storage - pointers remain valid across add/remove
     std::vector<std::unique_ptr<ChannelViewModel>> m_channels;
