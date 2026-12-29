@@ -1941,11 +1941,13 @@ if(WIN32)
     add_custom_command(TARGET CrashCatcherTest POST_BUILD COMMAND ${CMAKE_COMMAND} -E copy_if_different
         $<TARGET_FILE:AestraCrashHelper> $<TARGET_FILE_DIR:CrashCatcherTest>)
 endif()
-add_executable(CrashReportTest App/CrashReportTest.cpp ${CMAKE_SOURCE_DIR}/Source/App/CrashReport.cpp)
-target_include_directories(CrashReportTest PRIVATE ${CMAKE_SOURCE_DIR}/Source)
-target_link_libraries(CrashReportTest PRIVATE AestraLicense)
-add_test(NAME CrashReportTest COMMAND CrashReportTest)
-set_tests_properties(CrashReportTest PROPERTIES LABELS "regression;contract:application" TIMEOUT 30)
+if(TARGET AestraLicense) # the sanitizer builds leave it out
+    add_executable(CrashReportTest App/CrashReportTest.cpp ${CMAKE_SOURCE_DIR}/Source/App/CrashReport.cpp)
+    target_include_directories(CrashReportTest PRIVATE ${CMAKE_SOURCE_DIR}/Source)
+    target_link_libraries(CrashReportTest PRIVATE AestraLicense)
+    add_test(NAME CrashReportTest COMMAND CrashReportTest)
+    set_tests_properties(CrashReportTest PROPERTIES LABELS "regression;contract:application" TIMEOUT 30)
+endif()
 add_test(NAME CrashCatcherTest COMMAND CrashCatcherTest)
 set_tests_properties(CrashCatcherTest PROPERTIES LABELS "regression;contract:application" TIMEOUT 120)
 
