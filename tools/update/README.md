@@ -24,6 +24,16 @@ Settings when you say so. The feed is signed; the app trusts the signature, not 
   fetched (`seen:<key hash>` in the same namespace). No IP address and no machine id; the app sends nothing extra.
   `founders.py list` shows it. The tester READ ME says so in one line.
 
+## Crash reports
+- After a crash Aestra asks, every time; only Send sends. `PUT /reports/<id>` is public, takes one JSON report of at most
+  4 MB, and keeps only the fields it knows (`worker/src/reports.mjs`). It never answers with a report's contents.
+- Reports are in the private bucket `aestra-crash-reports`. Reading needs `REPORTS_KEY`, which is not the upload key.
+- Nothing about the sender's address is stored; it only feeds the limiter (5 a minute). 500 reports a day at most.
+- A private Discord channel gets one line for each: version, system, place, plugin, id. Never the log or the dump.
+- Set up once: `wrangler r2 bucket create aestra-crash-reports`, then
+  `wrangler r2 bucket lifecycle add aestra-crash-reports delete-after-90-days --expire-days 90`, then the secrets named
+  in `wrangler.toml`.
+
 ## Public downloads (the website's buttons)
 - `update.aestra.studio/download/windows` and `/download/linux` redirect (cached 5 minutes) to the installer that
   `stable/<platform>/installer.json` names: `Aestra-<version>-windows-x64-setup.exe` or `Aestra-<version>-linux-x64.AppImage`.
