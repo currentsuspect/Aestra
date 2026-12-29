@@ -497,6 +497,7 @@ bool TrackManagerUI::handleSelectionBoxMouse(const AestraUI::NUIMouseEvent& even
         // A bridge-generated event (focus-loss release, re-resolution) ends
         // the gesture WITHOUT applying a selection the user never made.
         if (event.synthetic) {
+            if (m_bandHighlight) clearRulerSelection();
             m_marquee.finalize();
             return true;
         }
@@ -521,7 +522,12 @@ bool TrackManagerUI::handleSelectionBoxMouse(const AestraUI::NUIMouseEvent& even
             kind = Aestra::Components::MarqueeEventKind::Other; // Scroll, Enter, Leave, None
             break;
         }
-        if (m_marquee.onEvent(kind, marqueeButton, targetX, targetY)) {
+        const bool finished = m_marquee.onEvent(kind, marqueeButton, targetX, targetY);
+        if (kind == Aestra::Components::MarqueeEventKind::Move || finished) updateBandHighlight(targetX);
+        if (finished) {
+            const auto highlight = std::exchange(m_bandHighlight, std::nullopt);
+            const auto time = getSelectionBeatRange();
+            const bool highlighted = highlight && m_hasRulerSelection;
             const AestraUI::NUIRect selectionRect(m_marquee.rectMinX(), m_marquee.rectMinY(), m_marquee.rectWidth(),
                                                   m_marquee.rectHeight());
             const auto plan =
@@ -538,7 +544,7 @@ bool TrackManagerUI::handleSelectionBoxMouse(const AestraUI::NUIMouseEvent& even
             // no clip was boxed.
             std::vector<ClipInstanceID> boxed;
             for (auto& trackUI : m_trackUIComponents) {
-                if (!trackUI)
+                if (!trackUI || (highlight && highlight->inClip))
                     continue;
                 for (const auto& [clipId, clipRect] : trackUI->getAllClipBounds()) {
                     if (selectionRect.intersects(clipRect)) {
@@ -577,6 +583,8 @@ bool TrackManagerUI::handleSelectionBoxMouse(const AestraUI::NUIMouseEvent& even
             // marquee over the grid selects clips, and the track headers beside
             // it are left alone. The grid is the grid; the header rail is the
             // header rail.
+
+            if (highlighted) highlightTime(time.first, time.second); // selecting the clips let go of it
 
             Log::info("Selection box completed: " +
                       std::string(m_clipSelection.empty()
@@ -637,12 +645,7 @@ bool TrackManagerUI::beginGridMarquee(const AestraUI::NUIMouseEvent& event) {
         clearRulerSelection();
         selectMarker(0); // clicking the grid is the marker selection's exit, like the clip selection's
     }
-    const auto leftButton = static_cast<Aestra::Components::MarqueeButton>(AestraUI::NUIMouseButton::Left);
-    if (!m_marquee.begin(true, leftButton, event.position.x, event.position.y, true)) {
-        return false;
-    }
-    m_marqueeOrigin = Aestra::Components::MarqueeOrigin::Grid;
-    return true;
+    return beginBand(event.position, intent == TrackSelectionIntent::Replace, false);
 }
 
 bool TrackManagerUI::handleTimelineWheel(const AestraUI::NUIMouseEvent& event, const AestraUI::NUIPoint& localPos, bool isInRuler, bool isInTrackArea) {
@@ -1232,6 +1235,9 @@ bool TrackManagerUI::onKeyEvent(const AestraUI::NUIKeyEvent& event) {
             }
         }
 
+        const bool deleteKey = event.keyCode == AestraUI::NUIKeyCode::Delete || event.keyCode == AestraUI::NUIKeyCode::Backspace;
+        if (deleteKey && (event.modifiers & AestraUI::NUIModifiers::Shift) && deleteKeyOnHighlight(event)) return true;
+
         // Delete on a selected marker: only when no clip owns the key, so the
         // clip delete stays the one that fires on a normal selection.
         if ((event.keyCode == AestraUI::NUIKeyCode::Delete || event.keyCode == AestraUI::NUIKeyCode::Backspace) &&
@@ -1318,6 +1324,8 @@ bool TrackManagerUI::onKeyEvent(const AestraUI::NUIKeyEvent& event) {
             return true;
         }
 
+        if (deleteKey && deleteKeyOnHighlight(event)) return true;
+
         // Last in line: the selected tracks. A held key must not run on from a clip delete into its track.
         if ((event.keyCode == AestraUI::NUIKeyCode::Delete || event.keyCode == AestraUI::NUIKeyCode::Backspace) &&
             !event.repeat && deleteSelectedTracks()) {
@@ -1342,6 +1350,14 @@ bool TrackManagerUI::onKeyEvent(const AestraUI::NUIKeyEvent& event) {
         // Prompt 1 H: Escape clears the automation point selection first;
         // with no points selected, the selection exit below runs as before.
         if (event.keyCode == AestraUI::NUIKeyCode::Escape && clearSelectedAutomationPointSelection()) {
+            return true;
+        }
+
+        // Esc while highlighting: the drag is over and nothing stays selected.
+        if (event.keyCode == AestraUI::NUIKeyCode::Escape && m_bandHighlight) {
+            clearRulerSelection();
+            m_bandHighlight.reset();
+            m_marquee.finalize();
             return true;
         }
 

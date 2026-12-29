@@ -19,10 +19,12 @@
 #include "TrackManager.h"
 #include "TrackManagerUI.h"
 #include "TrackManagerUIMath.h"
+#include "TrackUIComponent.h"
 
 #include "../Support/NullRenderer.h"
 #include "NUIThemeSystem.h"
 
+#include <cmath>
 #include <iostream>
 #include <memory>
 #include <string>
@@ -469,9 +471,112 @@ void testCutAndPasteAStretch() {
     check(covered(inside) == 1 && covered(41.0) == 0, "a paste and a cut are one undo each");
 }
 
+// A 32-beat clip on one track, drawn once so its rect is known, with Select in hand.
+struct ClipFixture : Fixture {
+    PlaylistLaneID lane;
+    AestraUI::NUIRect clip;
+    ClipFixture() {
+        CreateTrackWithLaneCommand(*trackManager, "Video").execute();
+        auto& playlist = trackManager->getPlaylistModel();
+        lane = playlist.getLaneId(0);
+        const auto pattern = trackManager->getPatternManager().createMidiPattern("Take", 32.0, MidiPayload{});
+        playlist.addClipFromPattern(lane, pattern, 0.0, 32.0);
+        ui->refreshTracks();
+        ui->setCurrentTool(PlaylistTool::Select);
+        Aestra::Testing::NullRenderer renderer;
+        static_cast<AestraUI::NUIComponent&>(*ui).onRender(renderer);
+        for (const auto& child : ui->getChildren())
+            if (const auto* row = dynamic_cast<const TrackUIComponent*>(child.get()))
+                for (const auto& [id, rect] : row->getAllClipBounds()) clip = rect;
+    }
+    float xAt(double beat) const { return gridX + static_cast<float>(beat * ui->getHorizontalZoom()); }
+    float body() const { return clip.y + clip.height * 0.7f; }
+    void drag(double fromBeat, double toBeat, float y) {
+        using T = AestraUI::NUIMouseEventType;
+        const auto left = AestraUI::NUIMouseButton::Left;
+        ui->onMouseEvent(mouse(T::Down, left, xAt(fromBeat), y));
+        ui->onMouseEvent(mouse(T::Move, AestraUI::NUIMouseButton::None, xAt((fromBeat + toBeat) * 0.5), y));
+        ui->onMouseEvent(mouse(T::Move, AestraUI::NUIMouseButton::None, xAt(toBeat), y));
+        ui->onMouseEvent(mouse(T::Up, left, xAt(toBeat), y));
+    }
+    bool key(AestraUI::NUIKeyCode code, AestraUI::NUIModifiers mods = AestraUI::NUIModifiers::None, bool repeat = false) {
+        AestraUI::NUIKeyEvent e;
+        e.keyCode = code;
+        e.pressed = true;
+        e.repeat = repeat;
+        e.modifiers = mods;
+        return ui->onKeyEvent(e);
+    }
+    double clipBeats() const {
+        double sum = 0.0;
+        for (const auto& c : trackManager->getPlaylistModel().getLane(lane)->clips) sum += c.durationBeats;
+        return sum;
+    }
+    double songEnd() const { return trackManager->getPlaylistModel().getTotalDurationBeats(); }
+};
+
+// Owner, 29 Dec 2026: highlight on the grid, Shift+Delete, and only that time is gone. No trip to the ruler, no loop.
+void testADragInAClipHighlightsTimeAndShiftDeleteTakesIt() {
+    ClipFixture f;
+    check(f.clip.width > 50.0f && f.clip.height > 20.0f, "the clip is on screen (so the drags below land on it)");
+    f.drag(4.0, 8.0, f.body());
+    const auto [from, to] = f.ui->getSelectionBeatRange();
+    check(f.ui->hasRulerSelection() && std::abs(from - 4.0) < 0.01 && std::abs(to - 8.0) < 0.01, "a drag in a clip highlights 4 to 8");
+    check(!f.ui->isLoopEnabled(), "and does not make a loop");
+    check(f.trackManager->getPlaylistModel().getLane(f.lane)->clips.front().startBeat == 0.0, "the clip has not moved");
+    check(f.key(AestraUI::NUIKeyCode::Delete, AestraUI::NUIModifiers::Shift), "Shift+Delete is taken");
+    check(std::abs(f.songEnd() - 28.0) < 0.01 && std::abs(f.clipBeats() - 28.0) < 0.01, "four beats are gone and the song closed up");
+    check(!f.ui->hasRulerSelection(), "the highlight goes with the time");
+    f.key(AestraUI::NUIKeyCode::Delete, AestraUI::NUIModifiers::Shift, true);
+    check(std::abs(f.clipBeats() - 28.0) < 0.01, "keys still held down take nothing more");
+    f.trackManager->getCommandHistory().undo();
+    check(std::abs(f.clipBeats() - 32.0) < 0.01, "one undo brings it back");
+}
+
+void testDeleteOnAHighlightLeavesAGap() {
+    ClipFixture f;
+    f.drag(8.0, 4.0, f.body()); // leftwards is the same stretch
+    check(f.key(AestraUI::NUIKeyCode::Delete), "Delete is taken");
+    check(std::abs(f.songEnd() - 32.0) < 0.01 && std::abs(f.clipBeats() - 28.0) < 0.01, "the stretch is empty and nothing moved");
+}
+
+void testAHeaderDragStillMovesTheClip() {
+    ClipFixture f;
+    f.drag(4.0, 8.0, f.clip.y + 4.0f);
+    check(!f.ui->hasRulerSelection(), "a drag on the header highlights nothing");
+    check(f.trackManager->getPlaylistModel().getLane(f.lane)->clips.front().startBeat > 0.0, "it moves the clip");
+}
+
+void testAGridHighlightLeavesTheLoopAlone() {
+    ClipFixture f;
+    f.ui->selectLoopRange(16.0, 24.0);
+    f.drag(4.0, 8.0, f.clip.bottom() + 30.0f); // empty grid under the track
+    check(f.ui->hasRulerSelection() && std::abs(f.ui->getSelectionBeatRange().first - 4.0) < 0.01, "empty grid highlights too");
+    check(f.ui->isLoopEnabled() && f.ui->getLoopEndBeat() == 24.0, "the loop stays where it was");
+    f.drag(12.0, 12.01, f.clip.bottom() + 30.0f);
+    check(!f.ui->hasRulerSelection(), "a click clears the highlight");
+}
+
+void testEscEndsAHighlightDrag() {
+    using T = AestraUI::NUIMouseEventType;
+    ClipFixture f;
+    f.ui->onMouseEvent(mouse(T::Down, AestraUI::NUIMouseButton::Left, f.xAt(4.0), f.body()));
+    f.ui->onMouseEvent(mouse(T::Move, AestraUI::NUIMouseButton::None, f.xAt(8.0), f.body()));
+    check(f.ui->hasRulerSelection(), "the highlight shows while dragging");
+    f.key(AestraUI::NUIKeyCode::Escape);
+    f.ui->onMouseEvent(mouse(T::Move, AestraUI::NUIMouseButton::None, f.xAt(10.0), f.body()));
+    f.ui->onMouseEvent(mouse(T::Up, AestraUI::NUIMouseButton::Left, f.xAt(10.0), f.body()));
+    check(!f.ui->hasRulerSelection() && !f.ui->isMarqueeActive(), "Esc drops it, and it stays gone");
+}
+
 } // namespace
 
 int main() {
+    testADragInAClipHighlightsTimeAndShiftDeleteTakesIt();
+    testDeleteOnAHighlightLeavesAGap();
+    testAHeaderDragStillMovesTheClip();
+    testAGridHighlightLeavesTheLoopAlone();
+    testEscEndsAHighlightDrag();
     testOnlyARightClickClearsTheLoop();
     testCutAndPasteAStretch();
     testClickOnEmptyGridClearsTheRulerZone();

@@ -2058,14 +2058,14 @@ bool TrackUIComponent::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
             }
         }
 
-        // Hand cursor where a press would move the clip (owner 2026-11-07): the body with Select, the
-        // header band with Split (its body cuts). Trim, fade corners and the menu glyph keep their own.
+        // Hand cursor where a drag would move the clip (owner 2026-11-07): the header band; with Select the body
+        // highlights time, with Split it cuts. Trim, fade corners and the menu glyph keep their own.
         bool newMoveZone = false;
         if (overClip && newHoverEdge == TrimEdge::None && newHoverFade == FadeHandle::None &&
             !m_hoveredClipMenuId.isValid() && m_playlistMode != PlaylistMode::Automation) {
             if (auto parentMgr = dynamic_cast<TrackManagerUI*>(getParent())) {
                 const PlaylistTool tool = parentMgr->getCurrentTool();
-                newMoveZone = tool == PlaylistTool::Select ||
+                newMoveZone = (tool == PlaylistTool::Select && !dragHighlightsAt(event.position)) ||
                               (tool == PlaylistTool::Split && !splitTargetAt(event.position).isValid());
             }
         }
@@ -2563,9 +2563,7 @@ bool TrackUIComponent::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
     
     // PRIORITY 3: Handle drag threshold detection on MOUSE MOVE
     if (m_clipDragPotential && !event.pressed && !event.released && !dragManager.isDragging()) {
-        float dx = event.position.x - m_clipDragStartPos.x;
-        float dy = event.position.y - m_clipDragStartPos.y;
-        float distance = std::sqrt(dx * dx + dy * dy);
+        const float distance = std::hypot(event.position.x - m_clipDragStartPos.x, event.position.y - m_clipDragStartPos.y);
         
         const float DRAG_THRESHOLD = 5.0f;
         if (distance >= DRAG_THRESHOLD && m_activeClipId.isValid()) {
@@ -2591,8 +2589,9 @@ bool TrackUIComponent::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
                 }
             }
 
+            if (auto* mgr = dynamic_cast<TrackManagerUI*>(getParent());
+                mgr && dragHighlightsAt(m_clipDragStartPos) && mgr->beginHighlightInClip(m_clipDragStartPos, event)) return true;
             m_isDraggingClip = true;
-
             // Normal clip movement uses the low-latency arrangement drag path.
             // Moving a clip only moves it. It used to audition MIDI pattern
             // clips while dragging, which stopped a playing song, played the

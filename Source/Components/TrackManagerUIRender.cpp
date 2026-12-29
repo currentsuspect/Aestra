@@ -190,7 +190,7 @@ void TrackManagerUI::onRender(AestraUI::NUIRenderer& renderer) {
     }
 
     // Render selection box if currently drawing one
-    if (m_marquee.active()) {
+    if (m_marquee.active() && !(m_bandHighlight && m_bandHighlight->inClip)) {
         const float minX = m_marquee.rectMinX();
         const float maxX = m_marquee.rectMaxX();
         const float minY = m_marquee.rectMinY();
@@ -772,6 +772,8 @@ void TrackManagerUI::onUpdate(double deltaTime) {
             // Keep the active gesture aligned with the newly scrolled view.
             if (m_isDraggingClipInstant) {
                 updateInstantClipDrag(m_lastMousePos);
+            } else if (m_marquee.active()) {
+                updateBandHighlight(m_lastMousePos.x);
             } else if (m_isDraggingRulerSelection) {
                 const float localMouseX = m_lastMousePos.x - gridStartX + m_timelineScrollOffset;
                 double positionInBeats = std::max(0.0, snapBeatToGrid(localMouseX / m_pixelsPerBeat));

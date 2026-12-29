@@ -489,6 +489,12 @@ public:
      * @return True if the press started a marquee (the Select tool, left button, none active).
      */
     bool beginGridMarquee(const ::AestraUI::NUIMouseEvent& event);
+    /**
+     * @brief A drag that began in a clip's body, under its header: it highlights time and moves nothing (owner,
+     * 7 Nov 2026: body = time, header = move, edges = trim).
+     * @return False when the tool in hand does not highlight; the drag is then the clip's.
+     */
+    bool beginHighlightInClip(const ::AestraUI::NUIPoint& press, const ::AestraUI::NUIMouseEvent& event);
     /** @brief Drop the ruler zone. The loop region it set stays. */
     void clearRulerSelection();
     bool hasRulerSelection() const { return m_hasRulerSelection; }
@@ -836,6 +842,8 @@ private:
     /// The selected stretch of time, for a right-click on it: add, delete or clear it. True when the menu opened.
     bool openTimeMenu(const ::AestraUI::NUIPoint& windowPos);
     void editSelectedTime(TimeEdit edit);
+    /// Shift+Delete on a highlight: that time goes and the song closes up. Delete alone empties it.
+    bool deleteKeyOnHighlight(const ::AestraUI::NUIKeyEvent& event);
     /// Copy or cut what is under the selected stretch, on every track; paste puts it at the selection, or the playhead.
     /// The first two answer false when it is clips that are selected, or nothing is.
     bool copySelectedTime();
@@ -875,6 +883,15 @@ private:
     /// history's listener stays safe if this view goes first.
     std::shared_ptr<std::atomic<bool>> m_namesDirty = std::make_shared<std::atomic<bool>>(false);
     ::Aestra::Components::MarqueeOrigin m_marqueeOrigin = ::Aestra::Components::MarqueeOrigin::Tool;
+    /// A plain drag on the grid highlights the time it crosses, as a drag in the ruler does, and leaves the loop alone.
+    struct BandHighlight {
+        double anchorBeat; ///< where the drag began; in beats, so an edge scroll does not move it
+        bool inClip;       ///< began in a clip's body: only the time is selected, never the clips
+    };
+    std::optional<BandHighlight> m_bandHighlight;
+    bool beginBand(const ::AestraUI::NUIPoint& press, bool highlights, bool inClip);
+    void updateBandHighlight(float windowX);
+    void highlightTime(double startBeat, double endBeat);
 
     // === SMOOTH ZOOM ANIMATION ===
     bool m_pendingStartView = false; // showStartOfNewProject() asked, not yet applied

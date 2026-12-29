@@ -588,7 +588,9 @@ bool TrackManagerUI::openTimeMenu(const AestraUI::NUIPoint& windowPos) {
     add("Add time" + much, TimeEdit::Add);
     add("Clear clips here", TimeEdit::Clear);
     menu->addSeparator();
-    add("Delete time" + much, TimeEdit::Delete)->setDestructive(true);
+    const auto deleteTime = add("Delete time" + much, TimeEdit::Delete);
+    deleteTime->setDestructive(true);
+    deleteTime->setShortcut("Shift+Del");
     attachAndShowContextMenu(this, menu, windowPos);
     return true;
 }
@@ -600,6 +602,68 @@ void TrackManagerUI::editSelectedTime(TimeEdit edit) {
     refreshTracks();
     invalidateCache();
     scheduleTimelineMinimapRebuild();
+}
+
+bool TrackManagerUI::deleteKeyOnHighlight(const AestraUI::NUIKeyEvent& event) {
+    const bool closesUp = (event.modifiers & AestraUI::NUIModifiers::Shift) != 0;
+    if (closesUp && event.repeat) return true; // held down, it must not run on into the clips
+    if (!m_hasRulerSelection || !m_trackManager) return false;
+    if (!closesUp && (m_selectedClipId.isValid() || !m_clipSelection.empty())) return false; // Delete is the clips'
+    if (event.repeat || m_trackManager->isRecording()) return true;
+    if (!closesUp) {
+        editSelectedTime(TimeEdit::Clear);
+        return true;
+    }
+    clearClipSelection(); // the time is what was asked about, whatever clips the drag also crossed
+    selectClip(ClipInstanceID{});
+    editSelectedTime(TimeEdit::Delete);
+    clearRulerSelection(); // what follows has moved in here: the same keys again must not take it too
+    return true;
+}
+
+void TrackManagerUI::highlightTime(double startBeat, double endBeat) {
+    const double from = std::min(startBeat, endBeat), to = std::max(startBeat, endBeat);
+    const bool any = to - from > 0.001;
+    if (any == m_hasRulerSelection && (!any || (from == m_rulerSelectionStartBeat && to == m_rulerSelectionEndBeat))) return;
+    m_rulerSelectionStartBeat = from;
+    m_rulerSelectionEndBeat = to;
+    m_hasRulerSelection = any;
+    m_minimapSelectionBeatRange = {};
+    if (any) m_minimapSelectionBeatRange = {from, to};
+    invalidateCache(); // only when it reaches another grid line, not on every move
+}
+
+void TrackManagerUI::updateBandHighlight(float windowX) {
+    if (!m_bandHighlight || m_pixelsPerBeat <= 0.0f) return;
+    const AestraUI::NUIRect bounds = getBounds();
+    const float left = timelineGridStartX(bounds.x, AestraUI::NUIThemeManager::getInstance().getLayoutDimensions().trackControlsWidth);
+    if (m_marquee.rectWidth() < Aestra::Components::kGridMarqueeClickSlopPx) return highlightTime(0.0, 0.0); // a click, so far
+    const float x = std::clamp(windowX, left, std::max(left, bounds.right() - kTimelineScrollbarWidth));
+    highlightTime(snapBeatToGrid(m_bandHighlight->anchorBeat), std::max(0.0, snapBeatToGrid(gridOffsetToBeat(x - left))));
+}
+
+bool TrackManagerUI::beginBand(const AestraUI::NUIPoint& press, bool highlights, bool inClip) {
+    const auto left = static_cast<Aestra::Components::MarqueeButton>(AestraUI::NUIMouseButton::Left);
+    if (!m_marquee.begin(true, left, press.x, press.y, true)) return false;
+    m_marqueeOrigin = Aestra::Components::MarqueeOrigin::Grid;
+    m_bandHighlight.reset();
+    if (highlights) {
+        const float gridStartX = timelineGridStartX(
+            getBounds().x, AestraUI::NUIThemeManager::getInstance().getLayoutDimensions().trackControlsWidth);
+        m_bandHighlight = BandHighlight{std::max(0.0, gridOffsetToBeat(press.x - gridStartX)), inClip};
+    }
+    return true;
+}
+
+bool TrackManagerUI::beginHighlightInClip(const AestraUI::NUIPoint& press, const AestraUI::NUIMouseEvent& event) {
+    const bool bandTool = m_currentTool == PlaylistTool::Select || (m_currentTool == PlaylistTool::Paint && !canPaintClip());
+    if (!bandTool || event.modifiers != AestraUI::NUIModifiers::None) return false;
+    clearClipSelection();
+    selectClip(ClipInstanceID{});
+    clearRulerSelection();
+    selectMarker(0);
+    if (!beginBand(press, true, true)) return false;
+    return onMouseEvent(event); // the band takes it from here, this first move included
 }
 
 bool TrackManagerUI::copySelectedTime() {
