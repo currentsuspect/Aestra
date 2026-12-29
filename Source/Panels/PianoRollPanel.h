@@ -161,6 +161,7 @@ private:
     void refreshHarmony(); ///< V83-HS1: chords and key for the ruler, grid, Key box and status line (FD-63)
     void refreshMuseIdeas(); ///< V83-MU1: Quiet mode's ideas for the editing unit (these four: PianoRollMuse.cpp)
     void connectMuse();
+    void onClosed() override { hearIdea(-1); } ///< a hidden panel gets no updates, so it stops here
     void hearIdea(int index);            ///< the bar before and the idea, on the real sounds; -1 stops it
     void learnFromIdeas(int kept);
     void followHeardIdea();              ///< the line over the idea while it plays

@@ -137,6 +137,7 @@ private:
 struct HeardNote {
     int pitch;
     double endBeat;
+    bool slides; ///< it is held into the note that starts at endBeat: let go only once that one has begun
 };
 HeardNote heardNote(const MidiPayload& midi, const MidiNote& note, const UnitInfo* unit);
 

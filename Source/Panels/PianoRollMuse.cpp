@@ -152,16 +152,20 @@ void PianoRollPanel::hearIdea(int index) {
     const double tempo = std::max(1.0, m_trackManager->getTimelineClock().getCurrentTempo());
     m_heardFramesPerBeat = m_audioEngine->getSampleRate() * 60.0 / tempo;
     std::vector<PhraseNote> phrase;
-    MidiPayload played;
+    MidiPayload written, played; // which note comes next is read off the written ones, as the scheduler does
+    written.notes = notes;
     played.notes = expandForPlayback(notes, *pattern, pattern->id.value, 0, 0);
     for (const auto& n : played.notes) {
         if (n.unitId == 0) continue;
-        const HeardNote heard = heardNote(played, n, m_trackManager->getUnitManager().getUnit(n.unitId));
+        const auto* unit = m_trackManager->getUnitManager().getUnit(n.unitId);
+        HeardNote heard = heardNote(written, n, unit);
+        if (heard.slides) heard.endBeat = std::max(heard.endBeat, heardNote(played, n, unit).endBeat); // where swing put it
         const int pitch = transposedMidiNote(heard.pitch, harmony ? harmony->transposeFor(n.unitId) : 0);
         const double start = std::max(from, n.startBeat);
         if (heard.endBeat <= start + 1e-6) continue; // over before the preview begins
+        const uint32_t past = heard.slides ? 2 : 0; // frames, so the next note has begun: both ends are rounded down
         phrase.push_back({n.unitId, static_cast<uint32_t>((start - from) * m_heardFramesPerBeat),
-                          static_cast<uint32_t>(std::max(1.0, (heard.endBeat - start) * m_heardFramesPerBeat)), static_cast<uint8_t>(pitch),
+                          static_cast<uint32_t>(std::max(1.0, (heard.endBeat - start) * m_heardFramesPerBeat)) + past, static_cast<uint8_t>(pitch),
                           static_cast<uint8_t>(std::clamp(static_cast<int>(std::lround(n.velocity * 127.0f)), 0, 127))});
     }
     if (m_audioEngine->phrasePlayer().play(phrase)) m_heardFrom = from;
@@ -170,7 +174,6 @@ void PianoRollPanel::hearIdea(int index) {
 void PianoRollPanel::followHeardIdea() {
     if (m_heardFrom < 0.0 || !m_audioEngine) return;
     PhrasePlayer& player = m_audioEngine->phrasePlayer();
-    if (!isVisible()) player.stop();
     if (player.isPlaying()) return m_pianoRoll->setIdeaPlayhead(m_heardFrom + player.position() / m_heardFramesPerBeat);
     m_heardFrom = -1.0;
     m_pianoRoll->setIdeaPlayhead(-1.0);

@@ -2309,11 +2309,11 @@ void AudioEngine::renderGraph(const AudioGraph& graph, uint32_t numFrames, uint3
             drainLiveMidi(unitMidiRoutes.data(), unitMidiRouteCount);
         } else {
             // No routable units: drain-and-drop so stale live events cannot pile
-            // up and land as a burst when units appear.
-            drainLiveMidi(nullptr, 0);
+            // up and land as a burst when units appear. A phrase runs out too, instead of waiting for them.
+            injectPendingUnitAudition(nullptr, 0, numFrames); drainLiveMidi(nullptr, 0);
         }
     } else {
-        drainLiveMidi(nullptr, 0);
+        injectPendingUnitAudition(nullptr, 0, numFrames); drainLiveMidi(nullptr, 0);
     }
 
     // Clear all per-track buffers for this block up front so routed audio can

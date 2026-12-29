@@ -131,7 +131,7 @@ HeardNote heardNote(const MidiPayload& midi, const MidiNote& note, const UnitInf
     const NoteOffTiming off = calculateNoteOffTiming(midi, note, 0.0, std::numeric_limits<double>::max(), pitched);
     const MidiNote* next = off.suppressNoteOff ? findNextActiveStepForUnit(midi, note) : nullptr;
     return {pitched ? resolvePitchedSamplerMidiNote(note, sampler ? sampler->getRootMidiNote() : 60) : std::clamp(note.pitch, 0, 127),
-            next ? next->startBeat : off.offBeat};
+            next ? next->startBeat : off.offBeat, next != nullptr};
 }
 
 PatternPlaybackEngine::PatternPlaybackEngine(TimelineClock* clock, PatternManager* patternMgr, UnitManager* unitMgr)

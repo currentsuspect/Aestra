@@ -67,10 +67,9 @@ void AudioEngine::applyAuditionUnitRt(const AudioQueueCommand& cmd) {
 
 void AudioEngine::injectPendingUnitAudition(PatternPlaybackEngine::UnitMidiRoute* routes, size_t routeCount,
                                             uint32_t numFrames) noexcept {
-    if (!routes || routeCount == 0 || numFrames == 0) {
-        return;
-    }
+    if (numFrames == 0) return;
     m_phrasePlayer.render(routes, routeCount, numFrames, m_transportPlaying.load(std::memory_order_relaxed));
+    if (!routes || routeCount == 0) return;
 
     for (auto& slot : m_unitAuditionStates) {
         if (!slot.active) {

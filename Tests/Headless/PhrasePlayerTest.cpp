@@ -57,6 +57,13 @@ int main() {
         around.notes = {step};
         require(std::fabs(heardNote(around, step, &pitched).endBeat - 1.1) < 1e-6, "its gate shortens it");
         require(std::fabs(heardNote(around, step, nullptr).endBeat - 2.0) < 1e-6, "another sound's note is as long as it is drawn");
+        require(!heardNote(around, step, &pitched).slides, "a note on its own slides nowhere");
+        MidiNote next = step;
+        next.startBeat = 1.25;
+        around.notes[0].slide = step.slide = true;
+        around.notes.push_back(next);
+        const HeardNote slid = heardNote(around, step, &pitched);
+        require(slid.slides && std::fabs(slid.endBeat - 1.25) < 1e-6, "a slide is held into the next step, and says so");
     }
 
     UnitManager unitManager;
@@ -183,6 +190,17 @@ int main() {
     }
     phrase.stop();
     peakOver(0.1);
+
+    // The song's last sound is taken away while a phrase plays: the phrase still runs out, and does not wait for a new one.
+    UnitManager nobody;
+    phrase.play({note(0.0, 0.3, 60)});
+    peakOver(0.1);
+    engine.setUnitManager(&nobody);
+    peakOver(0.4);
+    require(!phrase.isPlaying(), "a phrase with no sounds left ends on time");
+    engine.setUnitManager(&unitManager);
+    peakOver(0.1);
+    at(listen(0.3), "...", "and does not come back with the sounds");
 
     phrase.play({note(0.0, 3.0, 60)});
     peakOver(0.2);
