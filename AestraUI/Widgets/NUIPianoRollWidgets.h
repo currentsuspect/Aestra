@@ -54,7 +54,8 @@ enum class MuseMode : uint8_t { Off, Quiet };
 /// One next-bar idea from Muse, as notes to preview and keep.
 struct PianoRollIdea {
     std::string label;          ///< "Answer bar 2, a step up"
-    std::vector<MidiNote> notes; ///< absolute beats, inside the idea's bar
+    std::vector<MidiNote> notes; ///< absolute beats, inside the idea's bars
+    double lengthBeats = 0.0;    ///< how long it is; 0 = one bar
 };
 
 /// "A4 = 3rd of F": what a pitch is in a chord, or empty when it is not one of its tones.
@@ -1170,6 +1171,13 @@ public:
     int getPreviewedIdea() const { return m_previewIdea; }
     void previewIdea(int index);
     bool keepPreviewedIdea();
+    double getIdeaBar() const { return m_ideaBar; }
+    /** @brief The idea now shown, so the host can play it; -1 when none is any more. */
+    void setOnIdeaPreviewed(std::function<void(int)> cb) { m_onIdeaPreviewed = std::move(cb); }
+    /** @brief The producer decided: the idea they kept, or -1 when they closed the ideas without one. */
+    void setOnIdeasDecided(std::function<void(int)> cb) { m_onIdeasDecided = std::move(cb); }
+    /** @brief Where the idea being heard has got to, in pattern beats; negative hides the line. */
+    void setIdeaPlayhead(double beat) { if (m_ideaPlayhead != beat) { m_ideaPlayhead = beat; repaint(); } }
     void setMuseMode(MuseMode mode);
     MuseMode getMuseMode() const;
     void setOnMuseModeChanged(std::function<void(MuseMode)> cb) { m_onMuseModeChanged = std::move(cb); }
@@ -1213,6 +1221,9 @@ private:
     double m_ideaBar = -1.0;
     int m_previewIdea = -1;               ///< the idea drawn dashed in the grid, or -1
     std::function<void(MuseMode)> m_onMuseModeChanged;
+    std::function<void(int)> m_onIdeaPreviewed, m_onIdeasDecided;
+    double m_ideaPlayhead = -1.0;
+    double ideaLength(const PianoRollIdea& idea) const { return idea.lengthBeats > 0.0 ? idea.lengthBeats : m_beatsPerBar; }
     void renderMusePreview(NUIRenderer& renderer);
     void syncMuseSurfaces();              ///< ruler dot, inspector list
     void renderStatusLine(NUIRenderer& renderer);

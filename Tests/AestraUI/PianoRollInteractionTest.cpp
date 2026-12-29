@@ -1631,6 +1631,25 @@ static void test_muse_quiet_keys() {
     view.setMuseIdeas(8.0, {idea("E", 60)});
     ASSERT(view.getMuseIdeas().empty(), "Off: no ideas are shown");
     ASSERT(!key(NUIKeyCode::Tab) || view.getNotes().size() == 3, "and Tab does nothing to the pattern");
+
+    // The host hears of every idea shown, of the end of it, and of what was decided.
+    std::vector<int> shown, decided;
+    view.setOnIdeaPreviewed([&](int i) { shown.push_back(i); });
+    view.setOnIdeasDecided([&](int i) { decided.push_back(i); });
+    view.setMuseMode(MuseMode::Quiet);
+    view.setMuseIdeas(4.0, {idea("F", 60), idea("G", 62)});
+    key(NUIKeyCode::Tab);
+    key(NUIKeyCode::Tab, NUIModifiers::Shift);
+    key(NUIKeyCode::Tab);
+    ASSERT((shown == std::vector<int>{0, 1, -1}) && (decided == std::vector<int>{1}), "shown, shown, over; the second was kept");
+    view.setMuseIdeas(4.0, {idea("H", 60)});
+    key(NUIKeyCode::Tab);
+    key(NUIKeyCode::Escape);
+    ASSERT(shown.back() == -1 && decided.back() == -1 && decided.size() == 2, "Esc: over, and none was kept");
+    view.setMuseIdeas(4.0, {idea("I", 60)});
+    view.previewIdea(0);
+    view.clearMuseIdeas();
+    ASSERT(shown.back() == -1 && decided.size() == 2, "typing over an idea ends it and decides nothing");
     PASS("Muse Quiet: Tab previews, Tab keeps as one step, Shift+Tab next, Esc drops, Off is off");
 }
 

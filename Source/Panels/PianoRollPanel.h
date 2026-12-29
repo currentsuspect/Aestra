@@ -3,6 +3,7 @@
 
 #include "WindowPanel.h"
 #include "Harmony/HarmonyAnalysis.h"
+#include "Muse/MuseIdeas.h"
 #include "../AestraUI/Widgets/NUIPianoRollWidgets.h"
 #include "TrackManager.h"
 #include "../Core/SelectionModel.h"
@@ -108,6 +109,11 @@ public:
     /** @brief Muse's waiting ideas (V83-MU1), and the mode switch, for tests and the host. */
     const Aestra::Audio::Harmony::HarmonyTimeline& getHarmony() const { return m_harmony; }
     const std::vector<AestraUI::PianoRollIdea>& getMuseIdeas() const { return m_pianoRoll->getMuseIdeas(); }
+    /** @brief What the producer has kept and passed over so far, and word when it grows. It stays on this computer. */
+    void setMuseTaste(const Aestra::Audio::Muse::IdeaTaste& taste, std::function<void(const Aestra::Audio::Muse::IdeaTaste&)> onLearned) {
+        m_museTaste = taste;
+        m_onTasteLearned = std::move(onLearned);
+    }
     void setMuseMode(AestraUI::MuseMode mode) { m_pianoRoll->setMuseMode(mode); }
     /** @brief A pattern that has no scale of its own yet starts with Snap to scale on (SPEC-021, newcomers). */
     void setSnapNewPatternsToScale(bool snap) { m_snapNewPatternsToScale = snap; }
@@ -153,7 +159,17 @@ private:
     void updateGhostChannels();
     void rebuildTimelineMinimap();
     void refreshHarmony(); ///< V83-HS1: chords and key for the ruler, grid, Key box and status line (FD-63)
-    void refreshMuseIdeas(); ///< V83-MU1: Quiet mode's next-bar ideas for the editing unit
+    void refreshMuseIdeas(); ///< V83-MU1: Quiet mode's ideas for the editing unit (these four: PianoRollMuse.cpp)
+    void connectMuse();
+    void hearIdea(int index);            ///< the bar before and the idea, on the real sounds; -1 stops it
+    void learnFromIdeas(int kept);
+    void followHeardIdea();              ///< the line over the idea while it plays
+    std::vector<Aestra::Audio::Muse::IdeaKind> m_ideaKinds; ///< of the ideas on show
+    std::vector<bool> m_ideasHeard;      ///< which of them the producer looked at
+    Aestra::Audio::Muse::IdeaTaste m_museTaste;
+    std::function<void(const Aestra::Audio::Muse::IdeaTaste&)> m_onTasteLearned;
+    double m_heardFrom = -1.0;           ///< the beat the phrase began on, -1 when none plays
+    double m_heardFramesPerBeat = 1.0;
     Aestra::Audio::Harmony::HarmonyTimeline m_harmony; ///< the last analysis, for Muse
     double m_museIdle = 0.0;     ///< seconds since the last committed edit
     bool m_museWanted = false;   ///< an edit or load has not been answered with ideas yet

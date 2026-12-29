@@ -569,6 +569,46 @@ void testMuseIdeasAfterAPause() {
     expect(editor.getMuseIdeas().empty(), "Off: no ideas, however long the pause");
 }
 
+// A sound with no notes yet gets a part that suits its name; one that is not music and does not say what it is, none.
+// Keeping one is remembered.
+void testMuseStartsAnEmptySound() {
+    auto trackManager = std::make_shared<TrackManager>();
+    auto& units = trackManager->getUnitManager();
+    const UnitID kick = units.createUnit("Kick 01", UnitGroup::Drums);
+    const UnitID bass = units.createUnit("Bass", UnitGroup::Synth);
+    const UnitID oneShot = units.createUnit("zz 17", UnitGroup::Drums);
+    MidiPayload payload;
+    for (double at : {0.0, 1.5, 4.0, 5.5}) {
+        Aestra::Audio::MidiNote n;
+        n.pitch = 60; n.startBeat = at; n.durationBeats = 0.25; n.velocity = 0.8f; n.unitId = kick;
+        payload.notes.push_back(n);
+    }
+    const PatternID pattern = trackManager->getPatternManager().createMidiPattern("Empty bass", 8.0, payload);
+    PianoRollPanel editor(trackManager);
+    editor.setVisible(true);
+    Aestra::Audio::Muse::IdeaTaste learned;
+    int lessons = 0;
+    editor.setMuseTaste({}, [&](const Aestra::Audio::Muse::IdeaTaste& taste) { learned = taste; ++lessons; });
+    editor.loadPattern(pattern);
+    editor.setEditingUnit(oneShot);
+    for (int i = 0; i < 4; ++i) editor.onUpdate(0.5);
+    expect(editor.getMuseIdeas().empty(), "a one-shot that does not say what it is gets no part");
+    editor.setEditingUnit(bass);
+    for (int i = 0; i < 4; ++i) editor.onUpdate(0.5);
+    const auto ideas = editor.getMuseIdeas();
+    expect(ideas.size() == 3, "an empty bass gets three parts");
+    std::vector<double> at;
+    if (!ideas.empty()) for (const auto& n : ideas[0].notes) at.push_back(n.startBeat);
+    expect((at == std::vector<double>{0.0, 1.5, 4.0, 5.5}), "the first plays with the kick");
+    expect(!ideas.empty() && ideas[0].lengthBeats == 8.0 && ideas[0].notes[0].unitId == bass, "over the whole pattern, for the bass");
+    editor.view().previewIdea(0);
+    editor.view().keepPreviewedIdea();
+    size_t kept = 0;
+    for (const auto& n : std::get<MidiPayload>(trackManager->getPatternManager().getPattern(pattern)->payload).notes) kept += n.unitId == bass;
+    expect(kept == 4, "kept, it is in the pattern beside the kick");
+    expect(lessons == 1 && learned.lean(Aestra::Audio::Muse::IdeaKind::Start) > 0.0, "and it is remembered");
+}
+
 // A loop zone was drawn on the ruler and played, then cleared. Stopped at the top, the playhead must be at beat 0
 // (bar 1). The panel used to read the zone the last playback was SCHEDULED with, which only resets on the next play,
 // so it kept showing the cleared zone's start bar: "stuck at a bar, reset does not go back to 1".
@@ -706,6 +746,7 @@ int main() {
     testDuplicateKeepsChanceAndRatchet();
     testChordsReachTheRulerAndFollowEdits();
     testMuseIdeasAfterAPause();
+    testMuseStartsAnEmptySound();
     testDrumsStayOutOfTheHarmony();
     testTimelinePlaybackMovesThePanelPlayhead();
     testStoppedTimelinePlayheadShowsAndSeeks();

@@ -78,6 +78,10 @@ public:
     // FirstRunSetup.cpp.
     FirstRunAnswers firstRun;
 
+    // What Muse has learned from the ideas that were kept and passed over (Muse::IdeaTaste::toText). LIVE: read and
+    // written by FirstRunSetup.cpp; saved with the rest at shutdown.
+    std::string museTaste;
+
     // --- Recent files ----------------------------------------------------------
     // Filled by AestraApp::rememberRecentProject (a project opened, or saved as the
     // document) and listed by File > Open Recent (ProjectLifecycle.cpp).

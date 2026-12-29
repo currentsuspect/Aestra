@@ -3804,6 +3804,7 @@ if(AESTRA_ENABLE_UI)
         AestraUI/PianoRollPanelPersistenceTest.cpp
         ${CMAKE_SOURCE_DIR}/Source/Panels/WindowPanel.cpp
         ${CMAKE_SOURCE_DIR}/Source/Panels/PianoRollPanel.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Panels/PianoRollMuse.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TimelineMinimapBar.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TimelineMinimapRenderer.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TimelineSummaryCache.cpp

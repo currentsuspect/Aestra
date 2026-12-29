@@ -228,6 +228,87 @@ static void testEdges() {
             for (const auto& nn : i.notes) CHECK(nn.pitch >= 0 && nn.pitch <= 127);
 }
 
+// An empty sound gets whole parts, over the chords that are there.
+static void testStartsFromNothing() {
+    HarmonyTimeline song = dMinorWithBbAtBar2();
+    for (Part part : {Part::Any, Part::Kick, Part::Snare, Part::Hat, Part::Percussion, Part::Bass, Part::Chords, Part::Lead})
+        for (double beats : {3.0, 4.0, 7.0})
+            for (int center : {0, 40, 60, 127}) {
+                const auto ideas = startIdeas({part, 5, beats, center, {}}, song);
+                CHECK(ideas.size() == 3);
+                for (const auto& i : ideas) {
+                    CHECK(!i.notes.empty() && !i.label.empty() && i.kind == IdeaKind::Start);
+                    for (const auto& n : i.notes)
+                        CHECK(n.startBeat >= 0.0 && n.durationBeats > 0.0 && n.startBeat + n.durationBeats <= 5 * beats + 1e-9 && n.pitch >= 0 && n.pitch <= 127 && n.velocity > 0.0f && n.velocity <= 1.0f);
+                }
+            }
+    // Bar 1 is Dm and bar 2 is Bb: every held chord tone belongs to its bar's chord.
+    const auto chords = startIdeas({Part::Chords, 2, 4.0, 60, {}}, song);
+    for (const auto& n : chords[0].notes) {
+        const auto tones = n.startBeat < 4.0 ? chordTones(2, ChordQuality::Minor) : chordTones(10, ChordQuality::Major);
+        CHECK(std::find(tones.begin(), tones.end(), n.pitch % 12) != tones.end());
+    }
+    CHECK(chords[0].notes.size() == 6);
+    // The bass plays with the kick, on the root.
+    const std::vector<double> kicks = {0, 1.5, 2.5, 4, 5.5, 6.5};
+    const auto bass = startIdeas({Part::Bass, 2, 4.0, 40, kicks}, song);
+    CHECK(bass[0].notes.size() == kicks.size());
+    for (size_t i = 0; i < bass[0].notes.size() && i < kicks.size(); ++i)
+        CHECK(bass[0].notes[i].startBeat == kicks[i] && bass[0].notes[i].pitch % 12 == (kicks[i] < 4 ? 2 : 10));
+    // A drum plays its own note and nothing else.
+    for (const auto& i : startIdeas({Part::Hat, 4, 4.0, 60, {}}, {}))
+        for (const auto& n : i.notes) CHECK(n.pitch == 60);
+    // Nothing to go by: still something to change.
+    CHECK(startIdeas({Part::Chords, 4, 4.0, 60, {}}, {}).size() == 3);
+}
+
+// Two bars written: the next two; four written: the next two and four. Every note inside them, and they carry on the form.
+static void testLongerPhrases() {
+    const auto drums = [](int bars) {
+        std::vector<HarmonyNote> v;
+        for (int b = 0; b < bars; ++b)
+            for (double at : (b % 2 == 0 ? std::vector<double>{0, 1.5, 2.5} : std::vector<double>{0, 2, 3.5})) v.push_back({b * 4.0 + at, 0.25, 60, 0.9f});
+        return v;
+    };
+    CHECK(nextPhraseIdeas(drums(1), {}, 4.0, 4.0).empty());
+    CHECK(nextPhraseIdeas(drums(2), {}, 4.0, 8.0).size() == 1);
+    CHECK(nextPhraseIdeas({}, {}, 4.0, 0.0).empty());
+    const auto two = nextPhraseIdeas(drums(4), {}, 4.0, 16.0);
+    CHECK(two.size() == 2);
+    for (size_t i = 0; i < two.size(); ++i) {
+        const double end = 16.0 + (i == 0 ? 8.0 : 16.0);
+        CHECK(two[i].kind == IdeaKind::Phrase && two[i].notes.back().startBeat >= end - 4.0);
+        for (const auto& n : two[i].notes) CHECK(n.startBeat >= 16.0 && n.startBeat + n.durationBeats <= end + 1e-9);
+    }
+    // A B A B goes on as A B: the first new bar has A's rhythm.
+    std::vector<double> first;
+    for (const auto& n : two[0].notes) if (n.startBeat < 20.0) first.push_back(n.startBeat - 16.0);
+    CHECK((first == std::vector<double>{0, 1.5, 2.5}));
+}
+
+static void testLearnsWhatIsKept() {
+    IdeaTaste taste;
+    CHECK(taste.lean(IdeaKind::Move) == 0.0);
+    for (int i = 0; i < 12; ++i) { taste.keep(IdeaKind::Ending); taste.pass(IdeaKind::Move); }
+    CHECK(taste.lean(IdeaKind::Ending) > 0.05 && taste.lean(IdeaKind::Move) < -0.05 && taste.lean(IdeaKind::Mix) == 0.0);
+    const IdeaTaste back = IdeaTaste::fromText(taste.toText());
+    CHECK(back.kept == taste.kept && back.passed == taste.passed);
+    for (const char* bad : {"", "2 1 1", "1 5", "1 -1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0", "hello"}) CHECK(IdeaTaste::fromText(bad).lean(IdeaKind::Again) == 0.0);
+    IdeaTaste years;
+    for (int i = 0; i < 5000; ++i) years.keep(IdeaKind::Fill);
+    CHECK(years.lean(IdeaKind::Fill) <= 0.15 && years.kept[static_cast<size_t>(IdeaKind::Fill)] < 200);
+
+    // Someone who always moves the chord, and never keeps an ending, is shown the move first.
+    IdeaTaste mover;
+    for (int i = 0; i < 40; ++i) { mover.keep(IdeaKind::Move); mover.pass(IdeaKind::Ending); mover.pass(IdeaKind::Again); mover.pass(IdeaKind::Mix); }
+    const auto place = [](const std::vector<Idea>& v) {
+        return std::find_if(v.begin(), v.end(), [](const Idea& i) { return i.kind == IdeaKind::Move; }) - v.begin();
+    };
+    const auto h = dMinorWithBbAtBar2();
+    const auto usual = nextBarIdeas(boardPhrase(), h, 4.0, 4.0, 6), theirs = nextBarIdeas(boardPhrase(), h, 4.0, 4.0, 6, {}, mover);
+    CHECK(place(theirs) <= place(usual) && place(theirs) == 0);
+}
+
 int main() {
     testNextBarStart();
     testReadsTheForm();
@@ -236,6 +317,9 @@ int main() {
     testListensToTheOthers();
     testAShapeThatMoves();
     testThreeDifferentIdeas();
+    testStartsFromNothing();
+    testLongerPhrases();
+    testLearnsWhatIsKept();
     testChordFallbackFromAnalysis();
     testEdges();
     if (g_failures == 0) std::cout << "MuseIdeasTest OK\n";

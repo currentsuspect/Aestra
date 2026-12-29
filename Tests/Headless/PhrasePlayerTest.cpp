@@ -1,0 +1,139 @@
+// © 2026 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
+// PhrasePlayerTest
+// An idea from Muse is heard before it is kept: a short phrase on the unit's own sound, while the transport stands
+// still. Checks its timing, that a new one or a stop ends it cleanly, and that Play makes it give way.
+
+#include "Core/AudioEngine.h"
+#include "Models/PatternManager.h"
+#include "Models/UnitManager.h"
+#include "Playback/PatternPlaybackEngine.h"
+#include "Playback/TimelineClock.h"
+#include "Plugin/SamplerPlugin.h"
+
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <memory>
+#include <string>
+#include <vector>
+
+namespace {
+void require(bool cond, const char* msg) {
+    if (!cond) {
+        std::fprintf(stderr, "FAIL: %s\n", msg);
+        std::exit(1);
+    }
+}
+} // namespace
+
+int main() {
+    using namespace Aestra::Audio;
+    constexpr uint32_t sampleRate = 48000;
+    constexpr uint32_t blockSize = 256;
+    constexpr uint32_t channels = 2;
+
+    UnitManager unitManager;
+    PatternManager patternManager;
+    TimelineClock clock(120.0);
+    PatternPlaybackEngine playbackEngine(&clock, &patternManager, &unitManager);
+
+    // A 2 s sustained tone, full sustain and a short release: what you hear is how long the note is held.
+    auto sampler = std::make_shared<Plugins::SamplerPlugin>();
+    require(sampler->initialize(sampleRate, blockSize), "SamplerPlugin failed to initialize");
+    sampler->activate();
+    sampler->setEnvelope(0.002f, 0.01f, 1.0f, 0.01f);
+    {
+        std::vector<float> data(sampleRate * 2, 0.0f);
+        for (size_t i = 0; i < data.size(); ++i) {
+            data[i] = 0.5f * static_cast<float>(
+                                 std::sin(2.0 * 3.14159265358979 * 220.0 * static_cast<double>(i) / sampleRate));
+        }
+        require(sampler->loadSampleData("phrase-tone", std::move(data), sampleRate, 1),
+                "loadSampleData failed");
+    }
+    const UnitID unitId = unitManager.createUnit("Phrase Sampler", UnitGroup::Synth);
+    unitManager.attachPlugin(unitId, "com.Aestrastudios.sampler", sampler);
+    unitManager.setUnitEnabled(unitId, true);
+    unitManager.setUnitMixerChannel(unitId, MASTER_MIXER_CHANNEL_ID);
+    unitManager.captureUnitPluginState(unitId);
+
+    AudioEngine engine;
+    require(engine.initialize(), "AudioEngine failed to initialize");
+    engine.setSampleRate(sampleRate);
+    engine.setBufferConfig(blockSize, channels);
+    engine.setBPM(120.0f);
+    engine.setUnitManager(&unitManager);
+    engine.setPatternPlaybackEngine(&playbackEngine);
+    engine.setPatternPlaybackMode(true, 2.0);
+
+    std::vector<float> out(blockSize * channels, 0.0f);
+    // Peak of the output over the next `seconds`.
+    auto peakOver = [&](double seconds) {
+        float peak = 0.0f;
+        const uint32_t blocks = static_cast<uint32_t>(seconds * sampleRate / blockSize);
+        for (uint32_t b = 0; b < blocks; ++b) {
+            std::fill(out.begin(), out.end(), 0.0f);
+            engine.processBlock(out.data(), nullptr, blockSize, 0.0);
+            for (float v : out)
+                peak = std::max(peak, std::fabs(v));
+        }
+        return peak;
+    };
+    peakOver(0.1);
+
+    // Where the output is loud, in tenths of a second.
+    auto listen = [&](double seconds) {
+        std::string heard;
+        for (int i = 0; i < static_cast<int>(seconds * 10 + 0.5); ++i) heard += peakOver(0.1) > 0.02f ? '#' : '.';
+        return heard;
+    };
+    const auto note = [&](double at, double length, int pitch) {
+        return PhraseNote{unitId, static_cast<uint32_t>(at * sampleRate), static_cast<uint32_t>(length * sampleRate), static_cast<uint8_t>(pitch), 100};
+    };
+    PhrasePlayer& phrase = engine.phrasePlayer();
+    const auto at = [&](const std::string& heard, const char* wanted, const char* what) {
+        std::printf("%s %s: %s\n", heard == wanted ? "[PASS]" : "[FAIL]", what, heard.c_str());
+        require(heard == wanted, what);
+    };
+
+    require(!phrase.isPlaying(), "silent until asked");
+    require(phrase.play({note(0.0, 0.2, 60), note(0.5, 0.2, 64), note(1.0, 0.1, 67)}), "a phrase starts");
+    peakOver(0.02); // so a tenth does not begin on the edge of a note
+    require(phrase.isPlaying(), "it says it plays");
+    at(listen(1.4), "##...##...#...", "three notes at their times, transport stopped");
+    require(!phrase.isPlaying(), "and it says when it is over");
+    require(!engine.isTransportPlaying(), "the transport never moved");
+
+    phrase.play({note(0.0, 3.0, 60)});
+    peakOver(0.2);
+    phrase.play({note(0.3, 0.2, 62)});
+    peakOver(0.05);
+    at(listen(0.7), "..##...", "a new phrase cuts the one before, held notes too");
+
+    phrase.play({note(0.0, 3.0, 60), note(0.0, 3.0, 64), note(0.0, 3.0, 67)});
+    peakOver(0.2);
+    phrase.stop();
+    peakOver(0.05);
+    at(listen(0.5), ".....", "stop lets every note go");
+    require(!phrase.isPlaying(), "and it is over");
+
+    // A key struck again as it ends, the way a line repeats a note: both are heard, and nothing hangs.
+    phrase.play({note(0.0, 0.2, 60), note(0.2, 0.2, 60)});
+    peakOver(0.02);
+    at(listen(0.8), "####....", "a repeated key");
+
+    require(!phrase.play({}), "an empty phrase is not one");
+    std::vector<PhraseNote> many(5000, note(0.0, 0.05, 60));
+    phrase.play(many);
+    peakOver(0.3);
+    at(listen(0.3), "...", "far too many notes end like the rest");
+
+    phrase.play({note(0.0, 3.0, 60)});
+    peakOver(0.2);
+    engine.setTransportPlaying(true); // nothing is scheduled, so anything heard is the phrase
+    peakOver(0.1);
+    at(listen(0.4), "....", "Play makes the phrase stop");
+    require(!phrase.isPlaying(), "and it does not come back");
+    return 0;
+}

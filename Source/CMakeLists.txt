@@ -106,6 +106,7 @@ set(Aestra_SOURCES
 	Panels/WindowPanel.cpp
 	Panels/PianoRollPanel.h
 	Panels/PianoRollPanel.cpp
+	Panels/PianoRollMuse.cpp
 	Panels/MixerPanel.h
 	Panels/MixerPanel.cpp
 	Panels/ArsenalPanel.h

@@ -353,6 +353,23 @@ if(TARGET AestraAudioCore)
     )
 endif()
 
+# Phrase Player Test: Muse's ideas are heard on the unit's own sound while the transport stands still.
+if(TARGET AestraAudioCore)
+    add_executable(PhrasePlayerTest
+        PhrasePlayerTest.cpp
+    )
+    target_link_libraries(PhrasePlayerTest PRIVATE AestraAudioCore)
+    target_include_directories(PhrasePlayerTest PRIVATE
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include
+        ${CMAKE_SOURCE_DIR}/AestraCore/include
+    )
+    add_test(NAME PhrasePlayerTest COMMAND PhrasePlayerTest)
+    set_tests_properties(PhrasePlayerTest PROPERTIES
+        LABELS "headless;arsenal;audio;contract:audio"
+        ENVIRONMENT "AESTRA_HEADLESS=1"
+    )
+endif()
+
 # Sampler One-Shot Envelope Test — regression for #452: one-shot samples
 # shorter than the configured release must be audible with the DEFAULT
 # envelope. Drives SamplerPlugin directly; core-linked, every CI lane.

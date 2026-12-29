@@ -6,6 +6,7 @@
 #include <cmath>
 #include <iterator>
 #include <set>
+#include <sstream>
 #include <utility>
 
 namespace Aestra {
@@ -76,8 +77,7 @@ struct Scale {
 
 std::string barName(int bar) { return "bar " + std::to_string(bar + 1); }
 
-/// What was done to the bar. Three ideas should be three different things to try, not one thing three times.
-enum class Kind { Again, Mix, Move, Ending, Space, Fill, Ghost };
+using Kind = IdeaKind;
 
 struct Candidate {
     Bar bar;
@@ -89,8 +89,8 @@ struct Candidate {
 class Writer {
 public:
     Writer(const std::vector<HarmonyNote>& notes, const Harmony::HarmonyTimeline& harmony, double beatsPerBar, double barStart,
-           const std::vector<HarmonyNote>& others)
-        : m_harmony(harmony), m_others(others), m_beats(beatsPerBar), m_start(barStart), m_scale(harmony.key, notes) {
+           const std::vector<HarmonyNote>& others, const IdeaTaste& taste)
+        : m_harmony(harmony), m_others(others), m_taste(taste), m_beats(beatsPerBar), m_start(barStart), m_scale(harmony.key, notes) {
         m_next = static_cast<int>(std::floor(barStart / beatsPerBar + 0.5));
         m_bars.resize(static_cast<size_t>(std::max(0, m_next)));
         std::set<int> pitches;
@@ -132,7 +132,7 @@ public:
             if (pick < 0) break;
             const Candidate& c = m_candidates[static_cast<size_t>(pick)];
             kept.push_back(&c);
-            Idea idea{c.label, c.bar};
+            Idea idea{c.label, c.bar, c.kind};
             for (IdeaNote& n : idea.notes) n.startBeat += m_start;
             out.push_back(std::move(idea));
         }
@@ -198,7 +198,7 @@ private:
             }
             if (!m_onePitch && !m_scale.in[pcOf(n.pitch)]) outside += 1.0;
         }
-        double worth = expected(c.bar) + c.bonus;
+        double worth = expected(c.bar) + c.bonus + m_taste.lean(c.kind);
         if (length > 0.0) worth -= 0.4 * std::min(1.0, clash / length);
         worth -= 0.1 * outside / static_cast<double>(std::max<size_t>(1, c.bar.size()));
         return worth;
@@ -398,6 +398,7 @@ private:
 
     const Harmony::HarmonyTimeline& m_harmony;
     const std::vector<HarmonyNote>& m_others;
+    const IdeaTaste& m_taste;
     double m_beats, m_start;
     Scale m_scale;
     std::vector<Bar> m_bars;
@@ -409,6 +410,54 @@ private:
 
 } // namespace
 
+std::vector<Idea> nextPhraseIdeas(const std::vector<HarmonyNote>& notes, const Harmony::HarmonyTimeline& harmony, double beatsPerBar,
+                                  double barStartBeat, const std::vector<HarmonyNote>& others, const IdeaTaste& taste) {
+    std::vector<Idea> out;
+    if (!(beatsPerBar > 0.0)) return out;
+    std::vector<HarmonyNote> soFar = notes;
+    Idea phrase{"", {}, IdeaKind::Phrase};
+    for (int bar = 0; bar < 4; ++bar) {
+        if (barStartBeat + 1e-6 < (bar < 2 ? 2 : 4) * beatsPerBar) break; // not enough written to go on from
+        const auto next = nextBarIdeas(soFar, harmony, beatsPerBar, barStartBeat + bar * beatsPerBar, 1, others, taste);
+        if (next.empty()) break;
+        for (const IdeaNote& n : next.front().notes) {
+            phrase.notes.push_back(n);
+            soFar.push_back({n.startBeat, n.durationBeats, n.pitch, n.velocity});
+        }
+        if (bar != 1 && bar != 3) continue;
+        phrase.label = bar == 1 ? "The next 2 bars" : "The next 4 bars";
+        out.push_back(phrase);
+    }
+    return out;
+}
+
+void IdeaTaste::count(std::array<int, kIdeaKinds>& in, IdeaKind kind) {
+    if (++in[static_cast<size_t>(kind)] < 200) return;
+    for (int& n : kept) n /= 2; // old choices fade, so a change of taste is heard
+    for (int& n : passed) n /= 2;
+}
+
+double IdeaTaste::lean(IdeaKind kind) const {
+    const double yes = kept[static_cast<size_t>(kind)], no = passed[static_cast<size_t>(kind)];
+    return 0.3 * ((yes + 2.0) / (yes + no + 4.0) - 0.5);
+}
+
+std::string IdeaTaste::toText() const {
+    std::string out = "1";
+    for (size_t i = 0; i < kIdeaKinds; ++i) out += " " + std::to_string(kept[i]) + " " + std::to_string(passed[i]);
+    return out;
+}
+
+IdeaTaste IdeaTaste::fromText(const std::string& text) {
+    std::istringstream in(text);
+    IdeaTaste out;
+    int version = 0;
+    if (!(in >> version) || version != 1) return {};
+    for (size_t i = 0; i < kIdeaKinds; ++i)
+        if (!(in >> out.kept[i] >> out.passed[i]) || out.kept[i] < 0 || out.passed[i] < 0 || out.kept[i] > 200 || out.passed[i] > 200) return {};
+    return out;
+}
+
 double nextBarStart(const std::vector<HarmonyNote>& notes, double beatsPerBar) {
     if (notes.empty() || beatsPerBar <= 0.0) return -1.0;
     double end = 0.0;
@@ -417,9 +466,9 @@ double nextBarStart(const std::vector<HarmonyNote>& notes, double beatsPerBar) {
 }
 
 std::vector<Idea> nextBarIdeas(const std::vector<HarmonyNote>& notes, const Harmony::HarmonyTimeline& harmony, double beatsPerBar,
-                               double barStartBeat, int maxIdeas, const std::vector<HarmonyNote>& others) {
+                               double barStartBeat, int maxIdeas, const std::vector<HarmonyNote>& others, const IdeaTaste& taste) {
     if (maxIdeas <= 0 || beatsPerBar <= 0.0 || barStartBeat < beatsPerBar - kEps) return {};
-    return Writer(notes, harmony, beatsPerBar, barStartBeat, others).best(maxIdeas);
+    return Writer(notes, harmony, beatsPerBar, barStartBeat, others, taste).best(maxIdeas);
 }
 
 } // namespace Muse

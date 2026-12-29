@@ -24,6 +24,7 @@
 #include "Plugin/HostTransport.h"
 #include "Models/TrackManager.h" // [NEW] For headless rendering
 #include "Playback/LiveNoteStamps.h"
+#include "Playback/PhrasePlayer.h"
 #include "Playback/ScheduleSnapshot.h"
 #include "Core/TransportStart.h"
 #include "Core/RealtimeSharedSlot.h"
@@ -640,7 +641,7 @@ public:
     void setAuditionEngine(AuditionEngine* engine) { m_auditionEngine.store(engine, std::memory_order_relaxed); }
     /** @brief Enable or disable audition mode. */
     void setAuditionModeEnabled(bool enabled) { m_auditionModeEnabled.store(enabled, std::memory_order_relaxed); }
-    /** @brief Check whether audition mode is enabled. */
+    PhrasePlayer& phrasePlayer() { return m_phrasePlayer; } ///< a short phrase while the transport stands still
     bool isAuditionModeEnabled() const { return m_auditionModeEnabled.load(std::memory_order_relaxed); }
 
     /** @brief Bind the preview engine mixed into the main output. */
@@ -1063,12 +1064,11 @@ private:
 
     struct UnitAuditionState {
         UnitID unitId{0};
-        uint8_t note{48}; // [FIX] C3 (MIDI 48) — canonical default octave for melodic instruments
-        uint8_t velocity{100};
+        uint8_t note{48}, velocity{100}; // C3 (MIDI 48): the default octave for melodic instruments
         uint32_t noteOffSamplesRemaining{0};
-        bool noteOnPending{false};
-        bool active{false};
+        bool noteOnPending{false}, active{false};
     };
+    PhrasePlayer m_phrasePlayer;
     // Small slot pool so a chord stamp auditions every pitch, not just the
     // root. Slots are claimed per AuditionUnit command (free-first, else the
     // one closest to its note-off) — all touched on the RT thread only.

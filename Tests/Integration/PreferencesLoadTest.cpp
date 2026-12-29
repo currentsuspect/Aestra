@@ -104,9 +104,12 @@ int main() {
         preferences.firstRun.version = FirstRunAnswers::kVersion;
         preferences.firstRun.experience = "little";
         preferences.firstRun.completedAt = "2026-12-22T17:00:00Z";
+        preferences.museTaste = "1 3 1";
         preferences.save();
+        preferences.museTaste.clear();
         preferences.firstRun = {};
         preferences.load();
+        require(preferences.museTaste == "1 3 1", "what Muse learned comes back");
         require(preferences.firstRun.asked() && preferences.firstRun.experience == "little" &&
                     preferences.firstRun.makeFirst == "none" && preferences.firstRun.snapsToScale() &&
                     preferences.firstRun.completedAt == "2026-12-22T17:00:00Z",

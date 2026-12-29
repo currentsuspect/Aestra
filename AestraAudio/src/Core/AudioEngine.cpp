@@ -507,45 +507,6 @@ void AudioEngine::applyPendingCommands() {
     }
 }
 
-void AudioEngine::injectPendingUnitAudition(PatternPlaybackEngine::UnitMidiRoute* routes, size_t routeCount,
-                                            uint32_t numFrames) noexcept {
-    if (!routes || routeCount == 0 || numFrames == 0) {
-        return;
-    }
-
-    for (auto& slot : m_unitAuditionStates) {
-        if (!slot.active) {
-            continue;
-        }
-
-        MidiBuffer* target = nullptr;
-        for (size_t i = 0; i < routeCount; ++i) {
-            if (routes[i].unitId == slot.unitId) {
-                target = routes[i].midiBuffer;
-                break;
-            }
-        }
-
-        if (!target) {
-            continue;
-        }
-
-        if (slot.noteOnPending) {
-            target->addNoteOn(1, slot.note, slot.velocity, 0);
-            slot.noteOnPending = false;
-        }
-
-        if (slot.noteOffSamplesRemaining <= numFrames) {
-            const uint32_t noteOffOffset = std::min(numFrames - 1, slot.noteOffSamplesRemaining - 1);
-            target->addNoteOff(1, slot.note, 0, noteOffOffset);
-            slot.noteOffSamplesRemaining = 0;
-            slot.active = false;
-        } else {
-            slot.noteOffSamplesRemaining -= numFrames;
-        }
-    }
-}
-
 void AudioEngine::drainLiveMidi(PatternPlaybackEngine::UnitMidiRoute* routes, size_t routeCount) noexcept {
     // Drains both live-input queues (UI keyboard + hardware MIDI thread) — each
     // is SPSC with this function as its sole consumer.

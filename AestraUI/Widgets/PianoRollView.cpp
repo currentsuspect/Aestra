@@ -746,6 +746,7 @@ bool PianoRollView::onKeyEvent(const NUIKeyEvent& event) {
         return true;
     }
     if (event.pressed && event.keyCode == NUIKeyCode::Escape && m_previewIdea >= 0) {
+        if (m_onIdeasDecided) m_onIdeasDecided(-1);
         clearMuseIdeas();
         return true;
     }
@@ -897,7 +898,10 @@ void PianoRollView::setMuseIdeas(double barStartBeat, std::vector<PianoRollIdea>
     if (getMuseMode() == MuseMode::Off) ideas.clear();
     m_ideaBar = ideas.empty() ? -1.0 : barStartBeat;
     m_ideas = std::move(ideas);
+    const bool shown = m_previewIdea >= 0;
     m_previewIdea = -1;
+    m_ideaPlayhead = -1.0;
+    if (shown && m_onIdeaPreviewed) m_onIdeaPreviewed(-1);
     syncMuseSurfaces();
     repaint();
 }
@@ -908,11 +912,11 @@ void PianoRollView::previewIdea(int index) {
     if (m_ideas.empty()) return;
     const int n = static_cast<int>(m_ideas.size());
     m_previewIdea = ((index % n) + n) % n;
-    // The idea's bar comes into view: it is usually the bar just past the right edge.
+    // The idea comes into view: it is usually just past the right edge.
     if (m_grid) {
         const float visibleW = m_grid->getWidth();
         const float barX = static_cast<float>(m_ideaBar) * m_pixelsPerBeat;
-        const float barEndX = barX + static_cast<float>(m_beatsPerBar) * m_pixelsPerBeat;
+        const float barEndX = barX + static_cast<float>(ideaLength(m_ideas[static_cast<size_t>(m_previewIdea)])) * m_pixelsPerBeat;
         if (barEndX > m_scrollX + visibleW || barX < m_scrollX) {
             m_scrollX = std::clamp(barEndX - visibleW + 24.0f, 0.0f, std::max(0.0f, barX));
             m_targetScrollX = m_scrollX;
@@ -921,12 +925,14 @@ void PianoRollView::previewIdea(int index) {
         }
     }
     syncMuseSurfaces();
+    if (m_onIdeaPreviewed) m_onIdeaPreviewed(m_previewIdea);
     repaint();
 }
 
 bool PianoRollView::keepPreviewedIdea() {
     if (m_previewIdea < 0 || m_previewIdea >= static_cast<int>(m_ideas.size())) return false;
     const auto notes = m_ideas[static_cast<size_t>(m_previewIdea)].notes;
+    if (m_onIdeasDecided) m_onIdeasDecided(m_previewIdea);
     clearMuseIdeas();
     m_notes->appendNotes(notes); // one committed edit: one undo step
     return true;
@@ -945,10 +951,10 @@ void PianoRollView::syncMuseSurfaces() {
     if (m_inspector) {
         std::string listening;
         if (!m_ideas.empty()) {
-            listening = "this pattern";
+            listening = m_ideaBar > 0.0 ? "every bar so far and your other sounds" : "your other sounds";
             for (const auto& c : m_chords)
-                if (m_ideaBar >= c.startBeat && m_ideaBar < c.endBeat) listening += ", " + c.name;
-            listening += ", your last bar.";
+                if (m_ideaBar >= c.startBeat && m_ideaBar < c.endBeat) listening += ", " + c.name + " here";
+            listening += ".";
         }
         m_inspector->setMuse(&m_ideas, m_previewIdea, getMuseMode(), listening);
     }
@@ -965,8 +971,8 @@ void PianoRollView::renderMusePreview(NUIRenderer& renderer) {
     const auto line = theme.getColor("selectionEdge");
     renderer.setClipRect(g);
     const float bx = g.x + static_cast<float>(m_ideaBar * m_pixelsPerBeat) - m_scrollX;
-    const float bw = static_cast<float>(m_beatsPerBar) * m_pixelsPerBeat;
-    // The bar is framed, not filled: this runs after the grid, and an opaque fill would hide the notes and lines under it.
+    const float bw = static_cast<float>(ideaLength(idea)) * m_pixelsPerBeat;
+    // It is framed, not filled: this runs after the grid, and an opaque fill would hide the notes and lines under it.
     const auto frame = theme.getColor("selectionEdge");
     renderer.fillRect(NUIRect(bx, g.y, bw, 2.0f), frame);
     renderer.fillRect(NUIRect(bx, g.bottom() - 2.0f, bw, 2.0f), frame);
@@ -984,6 +990,8 @@ void PianoRollView::renderMusePreview(NUIRenderer& renderer) {
             renderer.fillRect(NUIRect(r.right() - 1.0f, y, 1.0f, h), line);
         }
     };
+    if (m_ideaPlayhead >= 0.0)
+        renderer.fillRect(NUIRect(g.x + static_cast<float>(m_ideaPlayhead * m_pixelsPerBeat) - m_scrollX, g.y, 1.0f, g.height), theme.getColor("textPrimary"));
     int top = -1;
     float topY = g.bottom();
     for (const auto& n : idea.notes) {

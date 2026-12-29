@@ -11,7 +11,7 @@ namespace Aestra {
 namespace Audio {
 
 bool AudioEngine::wakeForLiveNoteRt() noexcept {
-    if (!m_liveMidiQueue.wantsWaking() && !m_hardwareMidiQueue.wantsWaking())
+    if (!m_liveMidiQueue.wantsWaking() && !m_hardwareMidiQueue.wantsWaking() && !m_phrasePlayer.isPlaying())
         return false;
     m_fadeState.store(FadeState::None, std::memory_order_relaxed);
     return true;
@@ -62,6 +62,46 @@ void AudioEngine::applyAuditionUnitRt(const AudioQueueCommand& cmd) {
     // recovery, and matches the pre-first-play (None) state.
     if (m_fadeState.load(std::memory_order_relaxed) == FadeState::Silent) {
         m_fadeState.store(FadeState::None, std::memory_order_relaxed);
+    }
+}
+
+void AudioEngine::injectPendingUnitAudition(PatternPlaybackEngine::UnitMidiRoute* routes, size_t routeCount,
+                                            uint32_t numFrames) noexcept {
+    if (!routes || routeCount == 0 || numFrames == 0) {
+        return;
+    }
+    m_phrasePlayer.render(routes, routeCount, numFrames, m_transportPlaying.load(std::memory_order_relaxed));
+
+    for (auto& slot : m_unitAuditionStates) {
+        if (!slot.active) {
+            continue;
+        }
+
+        MidiBuffer* target = nullptr;
+        for (size_t i = 0; i < routeCount; ++i) {
+            if (routes[i].unitId == slot.unitId) {
+                target = routes[i].midiBuffer;
+                break;
+            }
+        }
+
+        if (!target) {
+            continue;
+        }
+
+        if (slot.noteOnPending) {
+            target->addNoteOn(1, slot.note, slot.velocity, 0);
+            slot.noteOnPending = false;
+        }
+
+        if (slot.noteOffSamplesRemaining <= numFrames) {
+            const uint32_t noteOffOffset = std::min(numFrames - 1, slot.noteOffSamplesRemaining - 1);
+            target->addNoteOff(1, slot.note, 0, noteOffOffset);
+            slot.noteOffSamplesRemaining = 0;
+            slot.active = false;
+        } else {
+            slot.noteOffSamplesRemaining -= numFrames;
+        }
     }
 }
 
