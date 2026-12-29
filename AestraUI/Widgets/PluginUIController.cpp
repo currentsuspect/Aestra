@@ -14,6 +14,7 @@
 #include "GenericPluginEditor.h"
 #include "AestraEQEditor.h"
 #include "AestraCompEditor.h"
+#include "AestraDeEsserEditor.h"
 #include "AestraVerbEditor.h"
 #include "AestraDelayEditor.h"
 #include "AestraDriftEditor.h"
@@ -844,6 +845,8 @@ void PluginUIController::openPluginEditor(
             lfoEd->onResize(static_cast<int>(width), static_cast<int>(height));
         } else if (auto transientEd = std::dynamic_pointer_cast<AestraTransientEditor>(editorComp)) {
             transientEd->onResize(static_cast<int>(width), static_cast<int>(height));
+        } else if (auto deEsser = std::dynamic_pointer_cast<AestraDeEsserEditor>(editorComp)) {
+            deEsser->onResize(static_cast<int>(width), static_cast<int>(height));
         } else if (auto generic = std::dynamic_pointer_cast<GenericPluginEditor>(editorComp)) {
             generic->onResize();
 #ifdef AESTRAUI_ENABLE_PREMIUM_EDITORS

@@ -511,6 +511,29 @@ std::vector<Preset> verb() {
     };
 }
 
+std::vector<Preset> deEsser() {
+    // Every preset sets all three, so it sounds the same whichever one was picked before it.
+    auto row = [](const char* name, const char* group, const char* about, float amountDb, float khz, float sensDb,
+                  Tags tags) {
+        return make(name, group, about,
+                    {{"Amount", amountDb / 12.0f},
+                     {"Frequency", std::log10(khz / 3.0f) / std::log10(10.0f / 3.0f)},
+                     {"Sensitivity", (sensDb + 12.0f) / 24.0f}},
+                    std::move(tags));
+    };
+    constexpr float kMiddle = 5.477f; // kHz, where the knob starts
+    return {
+        row("Gentle Voice", "Vocals", "Takes the edge off and nothing more", 3, kMiddle, 0, {"vocal", "vox"}),
+        row("Voiceover", "Vocals", "For a voice close to the microphone", 6, kMiddle, 2, {"vocal", "vox"}),
+        row("Lead Vocal", "Vocals", "Firm on the s, with the air left in", 7, 6, 0, {"vocal", "vox"}),
+        row("Rap Vocal", "Vocals", "Quick, sharp words kept in check", 8, kMiddle, 3, {"vocal", "vox", "rap"}),
+        row("Deep Voice", "Vocals", "Starts lower, where a deep voice puts its s", 6, 4.2f, 0, {"vocal", "vox"}),
+        row("High Voice", "Vocals", "Starts higher and leaves the consonants clear", 6, 7, 0, {"vocal", "vox"}),
+        row("Backing Vocals", "Vocals", "Many voices, one soft s", 10, kMiddle, 4, {"vocal", "vox"}),
+        row("Bright Microphone", "Repair", "For a recording that hisses on every s", 12, 5, 4, {"vocal", "vox"}),
+    };
+}
+
 void put(std::map<std::string, std::vector<Preset>>& table, const char* pluginId, std::vector<Preset> presets) {
     for (auto& p : presets) p.pluginId = pluginId;
     table[pluginId] = std::move(presets);
@@ -520,6 +543,7 @@ void put(std::map<std::string, std::vector<Preset>>& table, const char* pluginId
 
 void addBuiltInFactoryPresets(std::map<std::string, std::vector<Preset>>& table) {
     put(table, "com.Aestrastudios.comp", comp());
+    put(table, "com.Aestrastudios.deesser", deEsser());
     put(table, "com.Aestrastudios.delay", delay());
     put(table, "com.Aestrastudios.drift", drift());
     put(table, "com.Aestrastudios.eq", eq());

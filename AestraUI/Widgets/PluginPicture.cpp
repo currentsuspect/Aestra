@@ -194,7 +194,8 @@ void PictureHistory::push(const Column& column) {
 
 void PictureHistory::update(double deltaTime) {
     const Feed* feed = m_watch.feed();
-    if (!m_clock.update(feed, deltaTime)) { // stopped: time goes on in silence
+    m_running = m_clock.update(feed, deltaTime);
+    if (!m_running) { // stopped: time goes on in silence
         m_silence += deltaTime;
         for (; m_silence >= m_columnSeconds; m_silence -= m_columnSeconds) push({});
         return;

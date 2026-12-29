@@ -43,7 +43,8 @@ int main() {
     const char* ids[] = {"com.Aestrastudios.comp",    "com.Aestrastudios.delay",  "com.Aestrastudios.drift",
                          "com.Aestrastudios.eq",      "com.Aestrastudios.filter", "com.Aestrastudios.lfo",
                          "com.Aestrastudios.limiter", "com.Aestrastudios.ott",    "com.Aestrastudios.sat",
-                         "com.Aestrastudios.transient", "com.Aestrastudios.verb"};
+                         "com.Aestrastudios.transient", "com.Aestrastudios.verb",
+                         "com.Aestrastudios.deesser"};
     int total = 0;
     for (const char* id : ids) {
         const auto presets = factoryPresets(id);
@@ -59,6 +60,9 @@ int main() {
             check(!p.category.empty() && !p.description.empty() && !p.tags.empty(),
                   what + ": has a category, a description and tags");
             check(p.source == PresetSource::Factory && p.pluginId == id && p.state.empty(), what + ": factory, params only");
+
+            if (who == "com.Aestrastudios.deesser")
+                check(p.params.size() == 3, what + ": sets all three knobs, whichever preset came before");
 
             auto plugin = InternalPluginRegistry::instance().createInstance(id);
             check(plugin != nullptr, what + ": plugin created");
