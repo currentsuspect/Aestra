@@ -121,5 +121,5 @@ void AestraContent::placePatternInTimeline(PatternID pid) {
     setDirty(true);
     const int bar = static_cast<int>(std::floor(target.startBeat / std::max(beatsPerBar, 1.0))) + 1;
     showToast("Placed " + (pattern->name.empty() ? std::string("pattern") : pattern->name) + " at bar " +
-              std::to_string(bar) + ", track " + trackName);
+              std::to_string(bar) + " on " + trackName);
 }
