@@ -9,10 +9,10 @@
 namespace Aestra {
 
 namespace {
-/// The fifteen Aestra Kit variants (FD-79), in the kit's order: Ink first, as the default, then Ember.
+/// The fifteen Aestra Kit variants (FD-79), in the kit's order: Ink first, then Ember. Monolith is the default.
 const std::vector<AestraUI::NUIThemePresets::KitTheme>& themeList() { return AestraUI::NUIThemePresets::kitThemes(); }
 
-/// Older preference values name the default theme by its earlier keys (Ink since 21 Nov 2026; Ember has its own keys).
+/// Older preference values name Ink, the default until 29 Dec 2026, by its earlier keys (Ink since 21 Nov 2026; Ember has its own keys).
 std::string canonicalTheme(const std::string& name) {
     if (name == "Aestra-dark" || name == "aestra-dark") return "ink-dark";
     if (name == "Aestra-light") return "ink-light";
@@ -24,7 +24,7 @@ std::string themeLabel(const AestraUI::NUIThemePresets::KitTheme& kit) {
     std::string mode = kit.modeName;
     if (!mode.empty()) mode[0] = static_cast<char>(mode[0] - 'A' + 'a');
     std::string label = std::string(kit.name) + " " + mode;
-    if (std::string(kit.key) == "ink-dark") label += " (default)";
+    if (std::string(kit.key) == "monolith-dark") label += " (default)";
     return label;
 }
 }

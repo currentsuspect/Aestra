@@ -150,14 +150,14 @@ void testInk() {
             check(std::string(k.name) == "Ink", std::string(k.key) + " is named simply Ink");
         }
     check(inkRows == 3, "Ink has dark, light and high contrast");
-    check(same(dark.timelineBed, hex(0x100e0c)) && same(dark.editorWell, hex(0x100e0c)) &&
-              same(dark.meterBackground, hex(0x100e0c)),
+    check(same(dark.timelineBed, hex(0x1e1d1c)) && same(dark.editorWell, hex(0x1e1d1c)) &&
+              same(dark.meterBackground, hex(0x1e1d1c)),
           "Ink dark: the outer bed, editor well and meter background are the panel ground (FD-112, 15 Dec)");
-    check(same(dark.backgroundPrimary, hex(0x100e0c)) && same(dark.backgroundSecondary, hex(0x1e1d1c)) &&
+    check(same(dark.backgroundPrimary, hex(0x1e1d1c)) && same(dark.backgroundSecondary, hex(0x141311)) &&
               same(dark.surfaceTertiary, hex(0x2a2928)) && same(dark.surfaceRaised, hex(0x393837)),
-          "Ink dark surfaces are greys with a hint of warmth on the deep warm black (owner, 29 Dec 2026: the browns looked ugly on a TV): panel, card, control, raised");
-    check(same(dark.mixerStripBg, hex(0x1e1d1c)) && same(dark.editorCard, hex(0x1e1d1c)) &&
-              same(dark.editorControl, hex(0x100e0c)),
+          "Ink dark is a warm grey ground with near-black cards (owner, 29 Dec 2026: \"we flip the color scheme\"): panel, card, control, raised");
+    check(same(dark.mixerStripBg, hex(0x141311)) && same(dark.editorCard, hex(0x141311)) &&
+              same(dark.editorControl, hex(0x1e1d1c)),
           "Ink dark mixer strip, editor card and control");
     check(same(dark.borderSubtle, hex(0x2a2928)) && same(dark.border, hex(0x4b4a48)) &&
               same(dark.borderStrong, hex(0x6f6d6a)) && same(dark.controlEdge, hex(0x6f6d6a)),
