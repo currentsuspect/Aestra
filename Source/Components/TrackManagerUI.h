@@ -169,6 +169,11 @@ public:
     bool isAutomationLaneShown(PlaylistLaneID laneId) const;
     /// The curve the lane's automation edits: the last one chosen, Volume until one is.
     AutomationRef automationLaneTarget(PlaylistLaneID laneId) const;
+    /// "Automate Volume": the first sound of the track's patterns, or the track itself (AutomationPlaces.h).
+    void automate(PlaylistLaneID laneId, AutomationTarget target);
+    AutomationRef firstAutomationTarget(PlaylistLaneID laneId, AutomationTarget target) const;
+    /// One of a track's places, or all of them through a bus. Makes the channel or bus it needs, and says so.
+    void automatePlace(PlaylistLaneID laneId, const AutomationPlace& place, AutomationTarget target, bool all);
 
     // Pattern Playback Mode (Arsenal) - Hides playhead/playline
     void setPatternMode(bool enabled);

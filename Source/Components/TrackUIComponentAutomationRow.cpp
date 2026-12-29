@@ -8,6 +8,7 @@
 #include "TrackUIComponent.h"
 
 #include "AutomationLaneEditing.h"
+#include "Models/AutomationPlaces.h"
 #include "Models/KnobAutomation.h"
 #include "TextFit.h"
 #include "NUIContextMenu.h"
@@ -79,10 +80,14 @@ void TrackUIComponent::renderAutomationRowHeader(AestraUI::NUIRenderer& renderer
     // A knob's name is as long as its effect makes it, and gives way to the value at the right: first the effect's name goes
     // (the ▾ menu still says it), then the end of the knob's.
     const float labelRoom = std::max(40.0f, controlArea.width - 134.0f);
-    std::string label = automationTargetLabel(m_editedAutomationTarget);
+    std::string label = automationLabel(*m_trackManager, m_laneId, m_editedAutomationTarget);
     if (const size_t knobAt = label.find(": ");
         knobAt != std::string::npos && renderer.measureText(label, labelSize).width > labelRoom)
         label.erase(0, knobAt + 2);
+    if (const size_t word = label.rfind(' '); !m_editedAutomationTarget.isKnob() && word != std::string::npos) // "Night A.. volume"
+        label = AestraUI::ellipsizeEnd(renderer, label.substr(0, word), labelSize,
+                                       std::max(20.0f, labelRoom - renderer.measureText(label.substr(word), labelSize).width)) +
+                label.substr(word);
     label = AestraUI::ellipsizeEnd(renderer, label, labelSize, labelRoom);
     const AestraUI::NUIColor text = theme.getColor("textPrimary").withAlpha(0.86f);
     const float cy = std::round(controlArea.y + controlArea.height * 0.5f);
@@ -175,18 +180,63 @@ bool TrackUIComponent::handleAutomationRowHeaderMouse(const AestraUI::NUIMouseEv
 }
 
 void TrackUIComponent::showAutomationTargetMenu(const AestraUI::NUIPoint& anchor) {
+    if (!m_trackManager) return;
     if (m_automationTargetMenu) {
         if (auto* parent = m_automationTargetMenu->getParent()) parent->removeChild(m_automationTargetMenu);
     }
     m_automationTargetMenu = std::make_shared<AestraUI::NUIContextMenu>();
-    // Volume and Pan, then every knob automated on this track, and the one just chosen from an effect's window.
-    std::vector<AutomationRef> refs{AutomationTarget::Volume, AutomationTarget::Pan};
+    auto& tm = *m_trackManager;
+    const auto pick = [this, weakSelf = weak_from_this()](const AutomationPlace& place, AutomationTarget target, bool all) {
+        if (weakSelf.expired() || !m_onAutomationPlacePicked) return;
+        const auto picked = m_onAutomationPlacePicked; // the row can be rebuilt while it runs
+        picked(place, target, all);
+    };
+    const auto fill = [&](AestraUI::NUIContextMenu& menu, AutomationTarget target) {
+        const auto places = automationPlaces(tm, m_laneId);
+        std::vector<AutomationRef> listed;
+        for (const auto& place : places) {
+            const AutomationRef ref = automationRefFor(place, target);
+            const std::string word = target == AutomationTarget::Pan ? " pan" : " volume";
+            const std::string label = place.unit != 0 || !place.name.empty() ? place.name + word : automationTargetLabel(ref);
+            const bool current = place.unit == 0 && m_editedAutomationTarget.target == target && m_editedAutomationTarget.channel == ref.channel;
+            if (place.unit == 0) listed.push_back(ref);
+            menu.addRadioItem(label, "automationRowTarget", current, [pick, place, target]() { pick(place, target, false); });
+        }
+        // Curves this track already has for something else: a bus, or a sound that is no longer in its patterns.
+        const auto offer = [&](const AutomationRef& ref) {
+            if (ref.target != target || ref.channel == 0 || std::find(listed.begin(), listed.end(), ref) != listed.end() || !tm.getChannelById(ref.channel)) return;
+            listed.push_back(ref);
+            menu.addRadioItem(automationLabel(tm, m_laneId, ref), "automationRowTarget", m_editedAutomationTarget == ref,
+                              [pick, ref]() { pick({ref.channel, "", 0}, ref.target, false); });
+        };
+        if (const auto* lane = tm.getPlaylistModel().getLane(m_laneId))
+            for (const auto& curve : lane->automationCurves) offer(AutomationRef::of(curve));
+        offer(m_editedAutomationTarget);
+        if (places.size() < 2) return;
+        const auto all = planAutomateAll(tm, m_laneId);
+        auto item = std::make_shared<AestraUI::NUIContextMenuItem>(target == AutomationTarget::Pan ? "All sounds' pan" : "All sounds' volume");
+        item->setNote(!all.possible ? "They go to different buses" : all.bus != 0 ? "Uses their bus" : "Makes a bus");
+        item->setEnabled(all.possible);
+        item->setOnClick([pick, target]() { pick({}, target, true); });
+        menu.addItem(item);
+    };
+    fill(*m_automationTargetMenu, AutomationTarget::Volume);
+    if (automationPlaces(tm, m_laneId).size() < 2) {
+        fill(*m_automationTargetMenu, AutomationTarget::Pan);
+    } else {
+        auto pans = std::make_shared<AestraUI::NUIContextMenu>();
+        fill(*pans, AutomationTarget::Pan);
+        m_automationTargetMenu->addSubmenu("Pan", pans);
+    }
+    // Then every knob automated on this track, and the one just chosen from an effect's window.
+    std::vector<AutomationRef> refs;
     const auto offer = [&refs](const AutomationRef& ref) {
         if (ref.isKnob() && std::find(refs.begin(), refs.end(), ref) == refs.end()) refs.push_back(ref);
     };
-    if (const auto* lane = m_trackManager ? m_trackManager->getPlaylistModel().getLane(m_laneId) : nullptr)
+    if (const auto* lane = tm.getPlaylistModel().getLane(m_laneId))
         for (const auto& curve : lane->automationCurves) offer(AutomationRef::of(curve));
     offer(m_editedAutomationTarget);
+    if (!refs.empty()) m_automationTargetMenu->addSeparator();
     for (const AutomationRef& target : refs) {
         m_automationTargetMenu->addRadioItem(automationTargetLabel(target), "automationRowTarget",
                                              target == m_editedAutomationTarget,
