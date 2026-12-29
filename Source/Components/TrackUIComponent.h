@@ -278,6 +278,9 @@ public:
      * the blade preview line both use this, so what is drawn is what a click does.
      */
     ClipInstanceID splitTargetAt(const AestraUI::NUIPoint& point) const;
+    /// True in the body of a clip that has a header to be moved by: a drag from here highlights time. A clip too small
+    /// for a header is moved from anywhere, as before.
+    bool dragHighlightsAt(const AestraUI::NUIPoint& point) const;
     /** @brief The colour this row paints @p clip in (its routed channel's colour, or its own). */
     AestraUI::NUIColor resolveClipDisplayColor(const ClipInstance& clip) const;
 

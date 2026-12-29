@@ -3,8 +3,10 @@
 
 #include "Commands/ICommand.h"
 #include "Commands/MacroCommand.h"
+#include "Models/PlaylistModel.h"
 
 #include <string>
+#include <vector>
 
 namespace Aestra {
 namespace Audio {
@@ -30,7 +32,9 @@ enum class TimeEdit {
  */
 class TimeRangeCommand final : public ICommand {
 public:
-    TimeRangeCommand(TrackManager& manager, TimeEdit edit, double startBeat, double endBeat);
+    /// @p lanes limits Clear to those lanes (a comp's own lane stands for its whole track); empty means every lane. Add
+    /// and Delete always move the whole song, or it would fall out of time with itself.
+    TimeRangeCommand(TrackManager& manager, TimeEdit edit, double startBeat, double endBeat, std::vector<PlaylistLaneID> lanes = {});
 
     void execute() override;
     void undo() override { m_macro.undo(); }
@@ -52,6 +56,7 @@ private:
     TimeEdit m_edit;
     double m_start;
     double m_end;
+    std::vector<PlaylistLaneID> m_lanes;
     MacroCommand m_macro;
     bool m_executed{false};
 };

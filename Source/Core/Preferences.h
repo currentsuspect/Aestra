@@ -54,6 +54,9 @@ public:
     // anything changing the theme must write both.
     std::string theme = "monolith-dark"; ///< a new copy starts in Monolith (owner, 29 Dec 2026); a saved "Aestra-dark" stays Ink
 
+    // timelineTool: LIVE. The tool the timeline starts with: "select" or "draw" (Settings > General).
+    std::string timelineTool = "select";
+
     // --- Auto-save: LIVE ------------------------------------------------------
     // Both are read at startup by AestraApp and applied to AutosaveManager.
     //

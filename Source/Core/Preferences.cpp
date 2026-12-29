@@ -215,6 +215,7 @@ void Preferences::createDefaults() {
     snapToGrid = true;
     gridSize = 0.25f;
     theme = "monolith-dark";
+    timelineTool = "select";
     autoSaveEnabled = true;
     autoSaveIntervalSeconds = 30;
     journalLocation = "appdata";
@@ -251,6 +252,7 @@ JSON Preferences::toJson() const {
     // UI
     JSON ui = JSON::object();
     ui.set("theme", JSON(theme));
+    ui.set("timelineTool", JSON(timelineTool));
     ui.set("showGrid", JSON(showGrid));
     ui.set("snapToGrid", JSON(snapToGrid));
     ui.set("gridSize", JSON(static_cast<double>(gridSize)));
@@ -304,6 +306,8 @@ void Preferences::fromJson(const JSON& json) {
         if (ui.has("theme") && ui["theme"].isString()) {
             theme = ui["theme"].asString();
         }
+        if (ui.has("timelineTool") && ui["timelineTool"].isString())
+            timelineTool = ui["timelineTool"].asString() == "draw" ? "draw" : "select";
         if (ui.has("showGrid") && ui["showGrid"].isBool()) {
             showGrid = ui["showGrid"].asBool();
         }

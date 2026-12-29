@@ -50,15 +50,18 @@ inline ClipInstance clipBetween(ClipInstance clip, double start, double end, dou
     return clip;
 }
 
-/// What the song has between two beats. Of a comped track, what is heard: its takes are not copied one by one.
-inline TimeCopy copyTime(TrackManager& manager, double start, double end) {
+/// What the song has between two beats, on @p only those lanes when any are named. Of a comped track, what is heard: its
+/// takes are not copied one by one, unless a take is what was named.
+inline TimeCopy copyTime(TrackManager& manager, double start, double end, const std::vector<PlaylistLaneID>& only = {}) {
     TimeCopy copy;
     copy.lengthBeats = end - start;
     const double bpm = manager.getPlaylistModel().getBPM();
     manager.getPlaylistModel().withLanes([&](const std::vector<PlaylistLane>& lanes) {
         for (const auto& lane : lanes) {
+            const auto named = [&](PlaylistLaneID id) { return std::find(only.begin(), only.end(), id) != only.end(); };
+            if (!only.empty() && !named(lane.id)) continue;
             const Track* track = manager.getTrack(lane.trackId);
-            if (track && track->compLaneId.isValid() && track->compLaneId != lane.id) continue;
+            if (track && track->compLaneId.isValid() && track->compLaneId != lane.id && (only.empty() || named(track->compLaneId))) continue;
             for (const auto& clip : lane.clips) {
                 if (clip.startBeat >= end - 1e-6 || clip.endBeat() <= start + 1e-6) continue;
                 copy.pieces.push_back({clipBetween(clip, start, end, bpm), lane.id});

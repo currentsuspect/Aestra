@@ -35,7 +35,7 @@
         "clips": [{"lane": 0, "start": 0, "length": 4}]
       },
       "steps": [
-        {"mouse": "down", "at": {"clip": 0, "fraction": 0.5}},
+        {"mouse": "down", "at": {"clip": 0, "fraction": 0.5, "header": true}},
         {"mouse": "move", "at": {"lane": 0, "beat": 2.5}},
         {"mouse": "move", "at": {"lane": 0, "beat": 4.5}},
         {"mouse": "move", "at": {"lane": 0, "beat": 6}},
@@ -53,7 +53,7 @@
         "clips": [{"lane": 0, "start": 4, "length": 4}]
       },
       "steps": [
-        {"mouse": "down", "at": {"clip": 0, "fraction": 0.5}},
+        {"mouse": "down", "at": {"clip": 0, "fraction": 0.5, "header": true}},
         {"mouse": "move", "at": {"lane": 1, "beat": 6}},
         {"mouse": "move", "at": {"lane": 2, "beat": 6}},
         {"mouse": "up", "at": {"lane": 2, "beat": 6}},
@@ -274,7 +274,7 @@
         {"mouse": "up", "at": {"lane": 0, "header": true}, "button": "right"},
         {"menu": "Automate Pan"},
         {"mode": "clips"},
-        {"mouse": "down", "at": {"clip": 0, "fraction": 0.5}},
+        {"mouse": "down", "at": {"clip": 0, "fraction": 0.5, "header": true}},
         {"mouse": "move", "at": {"lane": 0, "beat": 2.5}},
         {"mouse": "move", "at": {"lane": 0, "beat": 4.5}},
         {"mouse": "move", "at": {"lane": 0, "beat": 6}},
@@ -295,7 +295,7 @@
         {"mouse": "down", "at": {"lane": 0, "beat": 4, "value": 0.5, "target": "volume"}},
         {"mouse": "up", "at": {"lane": 0, "beat": 4, "value": 0.5, "target": "volume"}},
         {"expect": {"automation": {"lane": 0, "target": "volume", "points": [[4, 0.5]]}, "undoDepth": 1}},
-        {"mouse": "down", "at": {"clip": 0, "fraction": 0.5}},
+        {"mouse": "down", "at": {"clip": 0, "fraction": 0.5, "header": true}},
         {"mouse": "move", "at": {"lane": 1, "beat": 2.5}},
         {"mouse": "move", "at": {"lane": 1, "beat": 4.5}},
         {"mouse": "move", "at": {"lane": 1, "beat": 6}},

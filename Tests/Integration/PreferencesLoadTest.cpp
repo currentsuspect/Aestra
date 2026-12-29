@@ -112,9 +112,13 @@ int main() {
         preferences.firstRun.version = FirstRunAnswers::kVersion;
         preferences.firstRun.experience = "little";
         preferences.firstRun.completedAt = "2026-12-22T17:00:00Z";
+        require(preferences.timelineTool == "select", "a file that does not say starts the timeline on Select");
+        preferences.timelineTool = "draw";
         preferences.save();
         preferences.firstRun = {};
+        preferences.timelineTool = "select";
         preferences.load();
+        require(preferences.timelineTool == "draw", "the tool chosen in Settings comes back");
         require(preferences.firstRun.asked() && preferences.firstRun.experience == "little" &&
                     preferences.firstRun.makeFirst == "none" && preferences.firstRun.snapsToScale() &&
                     preferences.firstRun.completedAt == "2026-12-22T17:00:00Z",
