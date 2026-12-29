@@ -61,6 +61,9 @@ int main() {
                   what + ": has a category, a description and tags");
             check(p.source == PresetSource::Factory && p.pluginId == id && p.state.empty(), what + ": factory, params only");
 
+            if (who == "com.Aestrastudios.deesser")
+                check(p.params.size() == 3, what + ": sets all three knobs, whichever preset came before");
+
             auto plugin = InternalPluginRegistry::instance().createInstance(id);
             check(plugin != nullptr, what + ": plugin created");
             if (!plugin) continue;

@@ -143,6 +143,27 @@ void testListenIsExactlyWhatWasTaken() {
     check(worst < 1.0e-6f, "What was taken away, added back, is the sound that went in");
 }
 
+// Voice and Taken away are far apart in level: going from one to the other must be a fade, not a step.
+void testSwitchingWhatYouHearDoesNotClick() {
+    constexpr double kRate = 48000.0;
+    AestraDeEsser plugin;
+    plugin.initialize(kRate, 512);
+    plugin.activate();
+    Wave wave(48000);
+    for (size_t i = 0; i < wave.size(); ++i) wave[i] = static_cast<float>(0.5 * std::sin(2.0 * kPi * 140.0 * static_cast<double>(i) / kRate));
+    Wave l(wave.size()), r(wave.size());
+    for (size_t at = 0; at + 256 <= wave.size(); at += 256) {
+        plugin.setParameter(AestraDeEsser::kListen, at >= 16128 && at < 32256 ? 1.0f : 0.0f);
+        const float* in[] = {wave.data() + at, wave.data() + at};
+        float* out[] = {l.data() + at, r.data() + at};
+        plugin.process(in, out, 2, 2, 256);
+    }
+    float step = 0.0f;
+    for (size_t i = 1000; i + 256 < l.size(); ++i) step = std::max(step, std::abs(l[i] - l[i - 1]));
+    check(step < 0.012f, "switching between Voice and Taken away does not click (largest step " + std::to_string(step) + ")");
+    check(std::abs(l[20000]) < 1.0e-3f && std::abs(l[40000] - wave[40000]) < 1.0e-3f, "and both get there");
+}
+
 void testBlockSizeDoesNotMatter() {
     const Voice v = voice(48000.0);
     check(run(v, {6.0f, 0.0f, false, 512}) == run(v, {6.0f, 0.0f, false, 37}), "blocks of 512 and of 37 sound the same");
@@ -184,6 +205,7 @@ int main() {
     testLevelDoesNotMatter();
     testNothingToDoChangesNothing();
     testListenIsExactlyWhatWasTaken();
+    testSwitchingWhatYouHearDoesNotClick();
     testBlockSizeDoesNotMatter();
     testBothSidesMoveTogether();
     testSensitivity();

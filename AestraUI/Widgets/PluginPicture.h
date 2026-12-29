@@ -123,6 +123,7 @@ public:
     const Column& at(size_t age) const { return m_columns[(m_next + m_columns.size() - 1 - age) % m_columns.size()]; }
     size_t size() const { return m_columns.size(); }
     uint64_t count() const { return m_count; } ///< columns finished since the editor opened
+    bool running() const { return m_running; } ///< false once the plugin has stopped, as when its slot is bypassed
     double columnSeconds() const { return m_columnSeconds; }
     /// How often sound was missed because the window stalled for longer than the feed holds.
     uint64_t gaps() const { return m_gaps; }
@@ -141,6 +142,7 @@ private:
     uint64_t m_read = 0;
     uint64_t m_count = 0;
     uint64_t m_gaps = 0;
+    bool m_running = false;
     size_t m_next = 0;
 };
 

@@ -20,7 +20,7 @@ constexpr double kShownSeconds = 2.6;
 } // namespace
 
 AestraDeEsserEditor::AestraDeEsserEditor(std::shared_ptr<Aestra::Audio::IPluginInstance> instance)
-    : m_instance(std::move(instance)), m_history(m_instance, kColumns, kShownSeconds / kColumns), m_sides(m_instance) {
+    : m_instance(std::move(instance)), m_history(m_instance, kColumns, kShownSeconds / kColumns), m_sides(m_instance), m_takenAway(kColumns) {
     setId("AestraDeEsserEditor");
     setPanelTitle("De-Esser");
     setTwoRowHeader(true);
@@ -55,10 +55,12 @@ void AestraDeEsserEditor::onUpdate(double deltaTime) {
     m_meterTimer += deltaTime;
     if (m_meterTimer < 1.0 / 30.0) return;
     m_history.update(m_meterTimer);
+    const bool listening = m_instance && m_instance->getParameter(DeEsser::kListen) > 0.5f;
+    for (; m_marked < m_history.count(); ++m_marked) m_takenAway[m_marked % kColumns] = listening;
     m_sides.update(m_meterTimer);
     m_meterTimer = 0.0;
     if (auto deEsser = std::dynamic_pointer_cast<DeEsser>(m_instance)) {
-        const float now = -deEsser->getReductionDb();
+        const float now = m_history.running() ? -deEsser->getReductionDb() : 0.0f; // a stopped plugin turns nothing down
         m_turnedDownDb += (now - m_turnedDownDb) * (now > m_turnedDownDb ? 0.7f : 0.12f);
     }
     float loudest = 0.05f;
@@ -67,7 +69,7 @@ void AestraDeEsserEditor::onUpdate(double deltaTime) {
     repaint();
 }
 
-void AestraDeEsserEditor::drawVoice(NUIRenderer& renderer, bool bypassed, bool listening) {
+void AestraDeEsserEditor::drawVoice(NUIRenderer& renderer, bool bypassed) {
     const auto c = EditorKit::emberColors();
     const NUIRect& w = m_voiceWell;
     EditorKit::drawWell(renderer, w);
@@ -75,9 +77,11 @@ void AestraDeEsserEditor::drawVoice(NUIRenderer& renderer, bool bypassed, bool l
     const float x0 = w.x + 8.0f;
     renderer.fillRect(NUIRect(x0, std::round(mid), 2.0f * kColumns, 1.0f), c.gridMajor);
     for (size_t i = 0; i < kColumns; ++i) {
-        const auto& column = m_history.at(kColumns - 1 - i);
+        const size_t age = kColumns - 1 - i;
+        const auto& column = m_history.at(age);
+        const bool listening = age < m_marked && m_takenAway[(m_marked - 1 - age) % kColumns];
         const float in = std::min(column.inPeak(), m_loudest) * amp;
-        // While listening to what is taken away, the output is what was taken.
+        // While listening to what is taken away, the output was what was taken.
         const float out = std::min(listening ? std::max(0.0f, in - column.outPeak() * amp) : column.outPeak() * amp, in);
         const float x = x0 + static_cast<float>(i) * 2.0f;
         const float kept = bypassed ? in : out;
@@ -125,7 +129,7 @@ void AestraDeEsserEditor::drawContent(NUIRenderer& renderer, const NUIRect& cont
     const auto c = EditorKit::emberColors();
     const bool bypassed = EditorKit::isBypassed(*m_instance, DeEsser::kBypass);
     const bool listening = m_instance->getParameter(DeEsser::kListen) > 0.5f;
-    drawVoice(renderer, bypassed, listening);
+    drawVoice(renderer, bypassed);
     drawSpectrum(renderer, bypassed, listening);
     EditorKit::drawLegend(renderer, m_spectrumWell.right(), m_spectrumWell.y - 14.0f,
                           {{c.meter, "Your voice"}, {c.warn, "Taken away"}});

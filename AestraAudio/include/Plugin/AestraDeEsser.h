@@ -109,9 +109,11 @@ public:
             m_gainDb += (m_targetDb - m_gainDb) * (m_targetDb < m_gainDb ? m_downCoeff : m_upCoeff);
             mostDb = std::min(mostDb, m_gainDb);
             const Shelf shelf = shelfFor(m_gainDb);
+            // Voice and Taken away cross over in 10 ms, or the switch would click.
+            m_takenMix = m_listen ? std::min(1.0f, m_takenMix + m_takenStep) : std::max(0.0f, m_takenMix - m_takenStep);
             for (int c = 0; c < 2; ++c) {
                 const float x = shelf.run(m_shelf[c], in[c]);
-                const float out = settle(m_listen ? in[c] - x : x);
+                const float out = settle(m_takenMix <= 0.0f ? x : m_takenMix >= 1.0f ? in[c] - x : x + m_takenMix * (in[c] - 2.0f * x));
                 outPeak = std::max(outPeak, std::abs(out));
                 if (static_cast<uint32_t>(c) < numOutputChannels && outputs[c]) outputs[c][i] = out;
             }
@@ -232,6 +234,9 @@ private:
         const float block = static_cast<float>(kCtrlBlock) / static_cast<float>(m_sampleRate);
         m_glideCoeff = 1.0f - std::exp(-block / 0.01f);
         m_usualFall = 4.0f * block; // 4 dB a second
+        m_listen = getParameter(kListen) > 0.5f;
+        m_takenMix = m_listen ? 1.0f : 0.0f;
+        m_takenStep = 1.0f / (0.010f * static_cast<float>(m_sampleRate));
         m_inputLevel.store(0.0f, std::memory_order_relaxed);
         m_outputLevel.store(0.0f, std::memory_order_relaxed);
         m_reductionDb.store(0.0f, std::memory_order_relaxed);
@@ -266,6 +271,7 @@ private:
     float m_riseCoeff = 0.0f, m_fallCoeff = 0.0f, m_downCoeff = 0.0f, m_upCoeff = 0.0f, m_glideCoeff = 0.0f, m_usualFall = 0.0f;
     uint32_t m_untilControl = 0;
     bool m_listen = false;
+    float m_takenMix = 0.0f, m_takenStep = 0.0f; ///< 0 the voice, 1 what was taken away
     bool m_wasBypassed = false;
     std::atomic<float> m_inputLevel{0.0f}, m_outputLevel{0.0f}, m_reductionDb{0.0f};
 };

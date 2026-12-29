@@ -31,7 +31,7 @@ protected:
 
 private:
     void layoutControls();
-    void drawVoice(NUIRenderer& renderer, bool bypassed, bool listening);
+    void drawVoice(NUIRenderer& renderer, bool bypassed);
     void drawSpectrum(NUIRenderer& renderer, bool bypassed, bool listening);
 
     std::shared_ptr<Aestra::Audio::IPluginInstance> m_instance;
@@ -40,6 +40,9 @@ private:
     EditorKit::PictureHandle m_handle; ///< on the spectrum: left and right sets Frequency
     EditorKit::EmberKnobBoard m_board;
     EditorKit::EmberSegments m_listen;
+
+    std::vector<bool> m_takenAway; ///< for each column of m_history: what was heard then was what is taken away
+    uint64_t m_marked = 0;         ///< columns of m_history marked so far
 
     NUIRect m_voiceWell, m_spectrumWell, m_plot;
     float m_loudest = 0.1f;     ///< what fills the voice picture, so a quiet voice is as easy to read

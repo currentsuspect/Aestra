@@ -512,25 +512,25 @@ std::vector<Preset> verb() {
 }
 
 std::vector<Preset> deEsser() {
-    auto amount = [](float db) { return db / 12.0f; };
-    auto khz = [](float k) { return std::log10(k / 3.0f) / std::log10(10.0f / 3.0f); };
-    auto sens = [](float db) { return (db + 12.0f) / 24.0f; };
+    // Every preset sets all three, so it sounds the same whichever one was picked before it.
+    auto row = [](const char* name, const char* group, const char* about, float amountDb, float khz, float sensDb,
+                  Tags tags) {
+        return make(name, group, about,
+                    {{"Amount", amountDb / 12.0f},
+                     {"Frequency", std::log10(khz / 3.0f) / std::log10(10.0f / 3.0f)},
+                     {"Sensitivity", (sensDb + 12.0f) / 24.0f}},
+                    std::move(tags));
+    };
+    constexpr float kMiddle = 5.477f; // kHz, where the knob starts
     return {
-        make("Gentle Voice", "Vocals", "Takes the edge off and nothing more", {{"Amount", amount(3)}}, {"vocal", "vox"}),
-        make("Voiceover", "Vocals", "For a voice close to the microphone",
-             {{"Amount", amount(6)}, {"Sensitivity", sens(2)}}, {"vocal", "vox"}),
-        make("Lead Vocal", "Vocals", "Firm on the s, with the air left in",
-             {{"Amount", amount(7)}, {"Frequency", khz(6)}}, {"vocal", "vox"}),
-        make("Rap Vocal", "Vocals", "Quick, sharp words kept in check",
-             {{"Amount", amount(8)}, {"Sensitivity", sens(3)}}, {"vocal", "vox", "rap"}),
-        make("Deep Voice", "Vocals", "Starts lower, where a deep voice puts its s",
-             {{"Amount", amount(6)}, {"Frequency", khz(4.2f)}}, {"vocal", "vox"}),
-        make("High Voice", "Vocals", "Starts higher and leaves the consonants clear",
-             {{"Amount", amount(6)}, {"Frequency", khz(7)}}, {"vocal", "vox"}),
-        make("Backing Vocals", "Vocals", "Many voices, one soft s",
-             {{"Amount", amount(10)}, {"Sensitivity", sens(4)}}, {"vocal", "vox"}),
-        make("Bright Microphone", "Repair", "For a recording that hisses on every s",
-             {{"Amount", amount(12)}, {"Frequency", khz(5)}, {"Sensitivity", sens(4)}}, {"vocal", "vox"}),
+        row("Gentle Voice", "Vocals", "Takes the edge off and nothing more", 3, kMiddle, 0, {"vocal", "vox"}),
+        row("Voiceover", "Vocals", "For a voice close to the microphone", 6, kMiddle, 2, {"vocal", "vox"}),
+        row("Lead Vocal", "Vocals", "Firm on the s, with the air left in", 7, 6, 0, {"vocal", "vox"}),
+        row("Rap Vocal", "Vocals", "Quick, sharp words kept in check", 8, kMiddle, 3, {"vocal", "vox", "rap"}),
+        row("Deep Voice", "Vocals", "Starts lower, where a deep voice puts its s", 6, 4.2f, 0, {"vocal", "vox"}),
+        row("High Voice", "Vocals", "Starts higher and leaves the consonants clear", 6, 7, 0, {"vocal", "vox"}),
+        row("Backing Vocals", "Vocals", "Many voices, one soft s", 10, kMiddle, 4, {"vocal", "vox"}),
+        row("Bright Microphone", "Repair", "For a recording that hisses on every s", 12, 5, 4, {"vocal", "vox"}),
     };
 }
 

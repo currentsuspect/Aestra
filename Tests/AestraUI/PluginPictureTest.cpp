@@ -298,7 +298,9 @@ void testHistoryHoldsPeaksAndEmpties() {
     check(std::abs(history.at(20).inPeak() - 0.5f) < 0.02f, "a column holds the true peak that went in");
     check(history.count() >= 95 && history.count() <= 101, "one second is a hundred 10 ms columns");
     check(history.gaps() == 0, "nothing was missed");
+    check(history.running(), "a plugin that is playing is running");
     for (int i = 0; i < 300; ++i) history.update(0.01);
+    check(!history.running(), "and is not once it has stopped, so no reading of it is kept");
     check(history.at(0).inPeak() == 0.0f, "a stopped plugin's history runs on into silence");
 }
 
