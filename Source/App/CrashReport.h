@@ -28,8 +28,9 @@ std::optional<std::filesystem::path> findCrash(const std::filesystem::path& logs
 /// @p home as the system writes it; may be empty.
 CrashReport buildCrashReport(const std::filesystem::path& record, const std::string& home);
 
-/// Every crash written down in @p logs goes, with its dump. The logs stay: they are the person's own.
-void forgetCrashes(const std::filesystem::path& logs);
+/// The crash asked about and any older ones go, with their dumps. A newer one (this run, while the question was open) is for
+/// the next start. The logs stay: they are the person's own.
+void forgetCrashes(const std::filesystem::path& upTo);
 
 /// Blocks for up to 30 s; not for the main thread. True when the server has it.
 bool sendCrashReport(License::IHttpTransport& transport, const std::string& baseUrl, const CrashReport& report);

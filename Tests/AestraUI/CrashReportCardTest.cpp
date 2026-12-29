@@ -99,8 +99,8 @@ int main() {
         check(!r.sees("first line of the report"), "the report is folded away at first");
         r.click("See what is in it");
         check(r.sees("first line of the report") && !r.sees("very last line"), "one click shows it from the start");
-        r.wheel(-1.0f);
-        check(!r.sees("first line of the report") || !r.sees("line 24 "), "the wheel moves it");
+        for (int i = 0; i < 6; ++i) r.wheel(-1.0f);
+        check(!r.sees("first line of the report") && !r.sees("very last line"), "the wheel moves it");
         for (int i = 0; i < 80; ++i) r.key(NUIKeyCode::PageDown);
         check(r.sees("very last line"), "and it can be read to the very end");
         check(r.answers.empty() && r.sees("Send report"), "reading answers nothing");

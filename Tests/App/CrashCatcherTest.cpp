@@ -4,6 +4,7 @@
 #include "../../Source/App/CrashCatcher.h"
 #include "../../tools/crash/CrashRecord.h"
 
+#include <chrono>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -57,6 +58,9 @@ int crashAs(const std::string& how, const std::string& record) {
     if (how == "exception") std::thread([] { throw std::runtime_error("the reason\nin two lines"); }).join();
     if (how == "abort") std::abort();
     if (how == "stack") return useUpTheStack(0);
+#if defined(__linux__) && defined(__x86_64__)
+    if (how == "ruined") __asm__ volatile("mov $1, %rsp\n\tmov $1, %rbp\n\tud2"); // nothing left to walk
+#endif
     return 91;
 }
 
@@ -134,6 +138,13 @@ void testRealCrashes(const std::string& self) {
         check(!ec && size > 1024 && size < 3 * 1024 * 1024, how + ": a small dump beside it, " + std::to_string(ec ? 0 : size / 1024) + " KB");
 #endif
     }
+#if defined(__linux__) && defined(__x86_64__)
+    const auto begun = std::chrono::steady_clock::now();
+    check(endsBadly(self, "ruined", dir / "ruined.crash"), "a ruined stack: the program still ends as a crash");
+    const CrashRecord ruined = read(dir / "ruined.crash");
+    check(ruined.reason == "SIGILL" && whereItCrashed(ruined).rfind(stem, 0) == 0, "a ruined stack: the place is known, " + whereItCrashed(ruined));
+    check(std::chrono::steady_clock::now() - begun < std::chrono::seconds(8), "and nothing waits for the alarm");
+#endif
     const fs::path quiet = dir / "nothing.crash";
     check(!endsBadly(self, "nothing", quiet) && !fs::exists(quiet), "a normal end leaves nothing");
     CrashCatcher::note(quiet, "1.2.3-test", "caught in\nmain");
@@ -147,7 +158,9 @@ void testRealCrashes(const std::string& self) {
 int main(int argc, char** argv) {
     if (argc == 4 && std::strcmp(argv[1], "--crash") == 0) return crashAs(argv[2], argv[3]);
     testReader();
+#if defined(__linux__) || defined(_WIN32) // the catcher is not on macOS yet
     testRealCrashes(fs::absolute(argv[0]).string());
+#endif
     std::printf("%s\n", failures ? "FAILED" : "ok");
     return failures ? 1 : 0;
 }

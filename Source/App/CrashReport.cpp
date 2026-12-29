@@ -88,6 +88,10 @@ std::string onlyText(const std::string& in) {
         size_t length = c < 0x80 ? 1 : (c >= 0xC2 && c < 0xE0) ? 2 : (c >= 0xE0 && c < 0xF0) ? 3 : (c >= 0xF0 && c < 0xF5) ? 4 : 0;
         for (size_t k = 1; k < length; ++k)
             if (i + k >= in.size() || (static_cast<unsigned char>(in[i + k]) & 0xC0) != 0x80) length = 0;
+        if (length >= 3) { // right in shape, but too long a way to write it, half of a pair, or past the last character there is
+            const auto second = static_cast<unsigned char>(in[i + 1]);
+            if ((c == 0xE0 && second < 0xA0) || (c == 0xED && second > 0x9F) || (c == 0xF0 && second < 0x90) || (c == 0xF4 && second > 0x8F)) length = 0;
+        }
         if (length == 0) { out += '?'; ++i; continue; }
         if (length > 1 || c >= 0x20 || c == '\n' || c == '\t') out.append(in, i, length);
         i += length;
@@ -124,7 +128,13 @@ std::string newId() {
 
 bool isCrashRecord(const fs::path& path) { return path.extension() == ".crash" && path.filename().string().rfind("aestra-", 0) == 0; }
 
-std::string cut(const std::string& text, size_t max) { return text.size() <= max ? text : text.substr(0, max); }
+/// At most @p max bytes, and no character cut in half.
+std::string cut(const std::string& text, size_t max) {
+    if (text.size() <= max) return text;
+    size_t end = max;
+    while (end > 0 && max - end < 3 && (static_cast<unsigned char>(text[end]) & 0xC0) == 0x80) --end;
+    return text.substr(0, end);
+}
 
 } // namespace
 
@@ -145,11 +155,11 @@ std::optional<fs::path> findCrash(const fs::path& logs) {
     return newest;
 }
 
-void forgetCrashes(const fs::path& logs) {
+void forgetCrashes(const fs::path& upTo) {
     std::error_code ec;
     std::vector<fs::path> gone;
-    for (const auto& entry : fs::directory_iterator(logs, ec))
-        if (isCrashRecord(entry.path())) gone.push_back(entry.path());
+    for (const auto& entry : fs::directory_iterator(upTo.parent_path(), ec))
+        if (isCrashRecord(entry.path()) && entry.path().filename() <= upTo.filename()) gone.push_back(entry.path());
     for (fs::path path : gone) {
         fs::remove(path, ec);
         fs::remove(path.replace_extension(".dmp"), ec);
@@ -169,7 +179,7 @@ CrashReport buildCrashReport(const fs::path& recordPath, const std::string& home
     std::ifstream recordFile(recordPath);
     const CrashRecord record = readCrashRecord(recordFile);
     report.version = record.version;
-    report.where = cut(onlyText(whereItCrashed(record)), 200);
+    report.where = cut(onlyText(withoutPerson(whereItCrashed(record), home)), 200);
 
     std::ostringstream details;
     details << "Reason: " << (record.reason.empty() ? "unknown" : record.reason) << "\n";
@@ -181,7 +191,7 @@ CrashReport buildCrashReport(const fs::path& recordPath, const std::string& home
     std::deque<std::string> tail;
     size_t tailBytes = 0;
     for (std::string line; std::getline(logFile, line);) {
-        if (line.size() > 2000) line.resize(2000);
+        line = cut(line, 2000);
         line = asUtf8(std::move(line)); // some lines are in Windows' older encoding: a name with an accent would be missed
         constexpr const char* kComputer = "[Computer] ";
         if (const size_t at = line.find(kComputer); at != std::string::npos) {
@@ -191,7 +201,7 @@ CrashReport buildCrashReport(const fs::path& recordPath, const std::string& home
         }
         // The last plugin that went down in that run may have nothing to do with it, but it is the first thing to ask.
         const size_t host = line.find("[PluginHost] "), crashed = line.find(" marked crashed");
-        if (host != std::string::npos && crashed != std::string::npos && crashed > host) report.plugin = cut(onlyText(line.substr(host + 13, crashed - host - 13)), 120);
+        if (host != std::string::npos && crashed != std::string::npos && crashed > host) report.plugin = cut(onlyText(withoutPerson(line.substr(host + 13, crashed - host - 13), home)), 120);
         tailBytes += line.size() + 1;
         tail.push_back(std::move(line));
         while (tailBytes > kMaxLogBytes) {
