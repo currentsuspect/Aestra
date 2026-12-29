@@ -1172,6 +1172,8 @@ public:
     void previewIdea(int index);
     bool keepPreviewedIdea();
     double getIdeaBar() const { return m_ideaBar; }
+    /** @brief The highest pitch in view, for tests: an idea must be seen, not only heard. */
+    int topPitchInView() const { return 127 - static_cast<int>(m_scrollY / m_keyHeight); }
     /** @brief The idea now shown, so the host can play it; -1 when none is any more. */
     void setOnIdeaPreviewed(std::function<void(int)> cb) { m_onIdeaPreviewed = std::move(cb); }
     /** @brief The producer decided: the idea they kept, or -1 when they closed the ideas without one. */

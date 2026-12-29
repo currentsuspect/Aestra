@@ -924,6 +924,21 @@ void PianoRollView::previewIdea(int index) {
             syncChildren();
         }
     }
+    // And its notes, up or down: a bass answers far under what was on screen. No move when they are all in view.
+    if (const auto& notes = m_ideas[static_cast<size_t>(m_previewIdea)].notes; m_grid && !notes.empty()) {
+        const auto [low, high] = std::minmax_element(notes.begin(), notes.end(), [](const auto& a, const auto& b) { return a.pitch < b.pitch; });
+        const float margin = 36.0f; // the pill sits above the highest note
+        const float top = static_cast<float>(127 - high->pitch) * m_keyHeight - margin;
+        const float bottom = static_cast<float>(128 - low->pitch) * m_keyHeight + m_keyHeight;
+        const float visibleH = m_grid->getHeight();
+        if (top < m_scrollY || bottom > m_scrollY + visibleH) {
+            const float wanted = top < m_scrollY ? top : std::min(top, bottom - visibleH);
+            m_scrollY = safeClampScroll(wanted, std::max(0.0f, 128.0f * m_keyHeight - visibleH));
+            m_targetScrollY = m_scrollY;
+            updateScrollbars();
+            syncChildren();
+        }
+    }
     syncMuseSurfaces();
     if (m_onIdeaPreviewed) m_onIdeaPreviewed(m_previewIdea);
     repaint();

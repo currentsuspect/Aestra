@@ -1632,6 +1632,18 @@ static void test_muse_quiet_keys() {
     ASSERT(view.getMuseIdeas().empty(), "Off: no ideas are shown");
     ASSERT(!key(NUIKeyCode::Tab) || view.getNotes().size() == 3, "and Tab does nothing to the pattern");
 
+    // An idea far from what is on screen comes into view; one that is in view moves nothing.
+    view.setMuseMode(MuseMode::Quiet);
+    view.setMuseIdeas(4.0, {idea("Low", 28), idea("Same", 30), idea("High", 110)});
+    view.previewIdea(0);
+    const int lowTop = view.topPitchInView();
+    ASSERT(lowTop >= 30 && lowTop < 72, "a bass idea is scrolled to");
+    view.previewIdea(1);
+    ASSERT(view.topPitchInView() == lowTop, "the next one is in view already: nothing moves");
+    view.previewIdea(2);
+    ASSERT(view.topPitchInView() >= 112, "and up again for a high one");
+    view.clearMuseIdeas();
+
     // The host hears of every idea shown, of the end of it, and of what was decided.
     std::vector<int> shown, decided;
     view.setOnIdeaPreviewed([&](int i) { shown.push_back(i); });
