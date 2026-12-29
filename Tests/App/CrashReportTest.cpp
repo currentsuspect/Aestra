@@ -77,7 +77,11 @@ void testReport() {
     check(r.system == "Linux (Arch Linux)" && has(r.details, "Memory: 15.5 GB"), "the computer, from the log of that run");
     check(r.plugin == "Vital (audio.vital.synth)", "the plugin that stopped: " + r.plugin);
     check(r.log.size() <= 62 * 1024 && has(r.log, "last line") && !has(r.log, "first line of all"), "the end of the log, " + std::to_string(r.log.size()) + " bytes");
+#ifdef _WIN32 // reads such a line in its older encoding first (asUtf8), so other characters stand there: real ones
+    check(has(r.log, "half a pair ") && !has(r.log, "\xED\xA0\x80") && !has(r.log, "\xE0\x80\x80") && !has(r.log, "\xF4\x90\x80\x80"), "only real characters are sent");
+#else
     check(has(r.log, "half a pair ???, too long ???, past the end ????, fine \xE2\x82\xAC\n"), "only real characters are sent");
+#endif
     check(r.dump == "TURNUCE=", "the dump as base64: " + r.dump);
     check(r.id.size() == 32 && r.id.find_first_not_of("0123456789abcdef") == std::string::npos && r.id != buildCrashReport(*crash, "").id, "a new id each time");
     const std::string json = r.toJson(), text = r.toText();
