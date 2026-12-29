@@ -22,6 +22,7 @@
 #endif
 #include <windows.h>
 #else
+#include <csignal>
 #include <sys/wait.h>
 #include <unistd.h>
 #endif
@@ -65,9 +66,10 @@ int crashAs(const std::string& how, const std::string& record) {
     return 91;
 }
 
-/// Runs this program again with @p how; true when it ended badly.
-bool endsBadly(const std::string& self, const std::string& how, const fs::path& record) {
+/// Runs this program again with @p how; true when it ended badly. @p signal: which one ended it (not on Windows).
+bool endsBadly(const std::string& self, const std::string& how, const fs::path& record, int* signal = nullptr) {
 #ifdef _WIN32
+    (void)signal;
     std::wstring command = L"\"" + fs::path(self).wstring() + L"\" --crash " + std::wstring(how.begin(), how.end()) + L" \"" + record.wstring() + L"\"";
     STARTUPINFOW start{};
     start.cb = sizeof(start);
@@ -88,6 +90,7 @@ bool endsBadly(const std::string& self, const std::string& how, const fs::path& 
     }
     int status = 0;
     waitpid(child, &status, 0);
+    if (signal) *signal = WIFSIGNALED(status) ? WTERMSIG(status) : 0;
     return WIFSIGNALED(status); // it must still die of the signal: the system's own core dump depends on that
 #endif
 }
@@ -141,7 +144,8 @@ void testRealCrashes(const std::string& self) {
     }
 #if defined(__linux__) && defined(__x86_64__)
     const auto begun = std::chrono::steady_clock::now();
-    check(endsBadly(self, "ruined", dir / "ruined.crash"), "a ruined stack: the program still ends as a crash");
+    int signal = 0;
+    check(endsBadly(self, "ruined", dir / "ruined.crash", &signal) && signal == SIGILL, "a ruined stack: the program still ends by the first signal");
     const CrashRecord ruined = read(dir / "ruined.crash");
     check(ruined.reason == "SIGILL" && whereItCrashed(ruined).rfind(stem, 0) == 0, "a ruined stack: the place is known, " + whereItCrashed(ruined));
     check(std::chrono::steady_clock::now() - begun < std::chrono::seconds(8), "and nothing waits for the alarm");

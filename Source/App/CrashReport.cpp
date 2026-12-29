@@ -197,7 +197,7 @@ CrashReport buildCrashReport(const fs::path& recordPath, const std::string& home
         if (const size_t at = line.find(kComputer); at != std::string::npos) {
             const std::string fact = line.substr(at + std::char_traits<char>::length(kComputer));
             details << fact << "\n";
-            if (fact.rfind("System: ", 0) == 0) report.system = cut(onlyText(fact.substr(8)), 120);
+            if (fact.rfind("System: ", 0) == 0) report.system = cut(onlyText(withoutPerson(fact.substr(8), home)), 120);
         }
         // The last plugin that went down in that run may have nothing to do with it, but it is the first thing to ask.
         const size_t host = line.find("[PluginHost] "), crashed = line.find(" marked crashed");

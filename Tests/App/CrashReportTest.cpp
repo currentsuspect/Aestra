@@ -118,6 +118,8 @@ void testNamesInTheShortLines() {
     std::ofstream(dir / "aestra-20261229-110000.log", std::ios::binary)
         << "[t] [WARN]  [PluginHost] amina Synth marked crashed: gone\n[t] [INFO]  [Computer] System: x" << longName << "\n";
     const CrashReport r = buildCrashReport(dir / "aestra-20261229-110000.crash", "/home/amina");
+    std::ofstream(dir / "aestra-20261229-110000.log", std::ios::app) << "[t] [INFO]  plugin [Computer] System: amina\n";
+    check(buildCrashReport(dir / "aestra-20261229-110000.crash", "/home/amina").system == "(you)", "nor through a plugin named like the system line");
     check(!has(r.toJson(), "amina") && r.plugin == "(you) Synth" && r.where == "(you) Synth.so+0x20", "the name is taken out of the plugin and the place: " + r.plugin);
     check(r.system.size() == 119 && r.system == "x" + longName.substr(0, 118), "a long text ends with a whole character, " + std::to_string(r.system.size()) + " bytes");
     fs::remove_all(dir);
