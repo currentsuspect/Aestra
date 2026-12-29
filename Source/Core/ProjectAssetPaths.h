@@ -6,6 +6,7 @@
 // runs). Kept out of ProjectSerializer.cpp, which is size-pinned.
 
 #include "AestraJSON.h"
+#include "AudioFileTypes.h"
 #include "ProjectSerializer.h"
 
 #include <algorithm>
@@ -43,9 +44,7 @@ inline std::string storedName(const std::string& name) {
 }
 
 inline bool hasDecodableAudioExtension(const std::filesystem::path& path) {
-    const std::string ext = lowerCase(path.extension().string());
-    return ext == ".wav" || ext == ".wave" || ext == ".mp3" || ext == ".flac" || ext == ".ogg" || ext == ".aiff" ||
-           ext == ".aif" || ext == ".m4a";
+    return Aestra::AudioFileTypes::isSound(path.extension().string());
 }
 
 /// A stored path made absolute against the project file (or the asset base a rollback load passes).

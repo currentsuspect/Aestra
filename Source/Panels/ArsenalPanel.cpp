@@ -26,6 +26,7 @@
 #include "Commands/SetPatternLengthCommand.h"
 #include "PatternBrowserPanel.h" // For m_patternBrowser
 #include "AestraPlatform.h"
+#include "AudioFileTypes.h"
 #include "../AestraUI/Widgets/PluginBrowserPanel.h"
 #include "NUIButton.h"
 #include "../AestraUI/Core/NUIThemeSystem.h"
@@ -101,14 +102,7 @@ bool isAudioFileDrag(const AestraUI::DragData& data) {
         return false;
     }
 
-    const auto dot = data.filePath.find_last_of('.');
-    if (dot == std::string::npos) {
-        return false;
-    }
-
-    std::string ext = data.filePath.substr(dot + 1);
-    std::transform(ext.begin(), ext.end(), ext.begin(), ::tolower);
-    return ext == "wav" || ext == "mp3" || ext == "flac" || ext == "ogg" || ext == "aiff";
+    return Aestra::AudioFileTypes::opensHere(data.filePath);
 }
 
 bool patternUsesNoteRoll(const PatternSource* pattern, UnitID unitId, UnitType type, int rootPitch) {

@@ -1,6 +1,7 @@
 // © 2026 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #pragma once
 
+#include "AudioFileTypes.h"
 #include "FilePicking.h"
 
 #include <algorithm>
@@ -80,8 +81,7 @@ struct KitFolderLoad {
 
     /// The sounds a sampler row plays: the same file types its arrows step through (ArsenalSoundStrip::isAudioFile).
     static bool isKitSound(const std::filesystem::path& p) {
-        const std::string ext = FilePicking::lower(p.extension().string());
-        return ext == ".wav" || ext == ".flac" || ext == ".mp3" || ext == ".ogg" || ext == ".aif" || ext == ".aiff";
+        return AudioFileTypes::opensHere(p.extension().string());
     }
 
 private:

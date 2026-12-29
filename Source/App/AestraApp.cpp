@@ -33,6 +33,7 @@
 #include "../Settings/AboutPanel.h"
 #include "../Settings/MissingAssetsDialog.h"
 #include "../Settings/ExportDialog.h"
+#include "AudioFileTypes.h"
 #include "PluginManager.h"
 #include "AudioGraphBuilder.h"
 #include "TakeManager.h"
@@ -775,10 +776,7 @@ void AestraApp::relinkMissingAssetFrom(const Aestra::MissingAssetsDialog::Missin
         try {
             std::string pickedPath = chosenPath;
             if (pickedPath.empty() && utils) {
-                const std::string filter = std::string(
-                    "Audio Files\0*.wav;*.flac;*.ogg;*.mp3;*.aif;*.aiff\0All Files\0*.*\0",
-                    sizeof("Audio Files\0*.wav;*.flac;*.ogg;*.mp3;*.aif;*.aiff\0All Files\0*.*\0") - 1);
-                pickedPath = utils->openFileDialog("Relink missing audio file", filter);
+                pickedPath = utils->openFileDialog("Relink missing audio file", Aestra::AudioFileTypes::dialogFilter());
             }
             if (pickedPath.empty() || !std::filesystem::exists(pickedPath)) {
                 Log::info("[MissingAssets] Relink cancelled for '" + storedPath + "'");

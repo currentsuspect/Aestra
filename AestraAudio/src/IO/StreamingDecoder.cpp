@@ -3,6 +3,7 @@
 
 #include "AestraLog.h"
 #include "MiniAudioDecoder.h"
+#include "OggDecoders.h"
 #include "PathUtils.h"
 
 #if defined(AESTRA_USE_MINIAUDIO)
@@ -356,6 +357,7 @@ bool StreamingDecoder::openDecoder(const std::string& path) {
 #if defined(AESTRA_USE_MINIAUDIO)
     auto* decoder = new ma_decoder;
     ma_decoder_config config = ma_decoder_config_init(ma_format_f32, 0, 0);
+    addOggDecoders(config, path);
 
 #ifdef _WIN32
     ma_result result = ma_decoder_init_file_w(pathStringToWide(path).c_str(), &config, decoder);

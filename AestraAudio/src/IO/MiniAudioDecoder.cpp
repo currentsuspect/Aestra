@@ -6,6 +6,7 @@
 
 #include "AestraLog.h"
 #include "MiniAudioDecoder.h"
+#include "OggDecoders.h"
 #include "PathUtils.h"
 
 #include <algorithm>
@@ -362,6 +363,7 @@ bool loadWithMiniAudio(const std::string& filePath, std::vector<float>& audioDat
                        uint32_t& numChannels, std::function<void(float)> progressCallback) {
 #if defined(AESTRA_USE_MINIAUDIO)
     ma_decoder_config config = ma_decoder_config_init(ma_format_f32, 0, 0);
+    addOggDecoders(config, filePath);
     ma_decoder decoder;
 #ifdef _WIN32
     if (ma_decoder_init_file_w(pathStringToWide(filePath).c_str(), &config, &decoder) != MA_SUCCESS)
@@ -461,6 +463,7 @@ bool decodeAudioPreview(const std::string& filePath, std::vector<float>& audioDa
     }
 
     ma_decoder_config config = ma_decoder_config_init(ma_format_f32, 2, 0);
+    addOggDecoders(config, filePath);
     ma_decoder decoder;
 #ifdef _WIN32
     if (ma_decoder_init_file_w(pathStringToWide(filePath).c_str(), &config, &decoder) != MA_SUCCESS)
