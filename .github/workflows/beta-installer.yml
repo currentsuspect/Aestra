@@ -174,14 +174,14 @@ jobs:
           }
 
       - name: Build
-        run: cmake --build build --config Release --target Aestra AestraPluginHost AestraUpdater --parallel -- -k 0
+        run: cmake --build build --config Release --target Aestra AestraPluginHost AestraUpdater AestraCrashHelper --parallel -- -k 0
 
       - name: Lay out the app folder
         shell: pwsh
         run: |
           $out = "Aestra-$env:AESTRA_BUILD_VERSION-windows-x64"
           New-Item -ItemType Directory -Force -Path $out | Out-Null
-          Copy-Item build\bin\Aestra.exe, build\bin\AestraPluginHost.exe, build\bin\AestraUpdater.exe $out\
+          Copy-Item build\bin\Aestra.exe, build\bin\AestraPluginHost.exe, build\bin\AestraUpdater.exe, build\bin\AestraCrashHelper.exe $out\
           Get-ChildItem build\bin -Filter *.dll | Copy-Item -Destination $out\
           # App-local Visual C++ runtime (Microsoft permits this), so a fresh PC does not fail with "MSVCP140.dll was not found".
           $crt = Get-ChildItem "$env:VCToolsRedistDir\x64" -Directory -Filter "Microsoft.VC*.CRT" | Select-Object -First 1
@@ -208,7 +208,7 @@ jobs:
           if (-not $env:PFX_BASE64 -or -not $env:PFX_PASSWORD) { "No signing certificate configured; the build stays unsigned."; exit 0 }
           $pfx = "$env:RUNNER_TEMP\codesign.pfx"
           [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:PFX_BASE64))
-          foreach ($exe in @("Aestra.exe", "AestraPluginHost.exe", "AestraUpdater.exe")) {
+          foreach ($exe in @("Aestra.exe", "AestraPluginHost.exe", "AestraUpdater.exe", "AestraCrashHelper.exe")) {
             signtool sign /f $pfx /p $env:PFX_PASSWORD /tr http://timestamp.digicert.com /td sha256 /fd sha256 "$env:APP_DIR\$exe"
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
@@ -275,7 +275,7 @@ jobs:
 
           $p = Start-Process -FilePath $env:SETUP -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',"/LOG=$PWD\smoke-out\install.log" -PassThru -Wait
           if ($p.ExitCode -ne 0) { Write-Error "setup exited with $($p.ExitCode)"; exit 1 }
-          foreach ($f in @("Aestra.exe", "AestraPluginHost.exe", "AestraUpdater.exe", "AestraAssets\fonts\Archivo\Archivo-Regular.ttf", "LICENSE")) {
+          foreach ($f in @("Aestra.exe", "AestraPluginHost.exe", "AestraUpdater.exe", "AestraCrashHelper.exe", "AestraAssets\fonts\Archivo\Archivo-Regular.ttf", "LICENSE")) {
             if (-not (Test-Path "$app\$f")) { Write-Error "installed app has no $f"; exit 1 }
           }
           if (-not (Test-Path $uninst)) { Write-Error "no uninstaller outside the app folder at $uninst"; exit 1 }
@@ -327,7 +327,13 @@ jobs:
           [System.Drawing.Graphics]::FromImage($bmp).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
           $bmp.Save("smoke-out\screen.png")
           $alive = -not $a.HasExited
-          if ($alive) { Stop-Process -Id $a.Id -Force; Start-Sleep -Seconds 3 } else { "Aestra exited with code $($a.ExitCode)" }
+          # The crash helper waits beside the app, leaves with it, and being stopped from outside is not a crash.
+          if ($alive -and -not (Get-Process AestraCrashHelper -ErrorAction SilentlyContinue)) { Write-Error "AestraCrashHelper is not running beside Aestra"; exit 1 }
+          if ($alive) {
+            Stop-Process -Id $a.Id -Force; Start-Sleep -Seconds 3
+            if (Get-Process AestraCrashHelper -ErrorAction SilentlyContinue) { Write-Error "AestraCrashHelper stayed behind"; exit 1 }
+            if (Get-ChildItem "$env:LOCALAPPDATA\Aestra\logs" -Filter "aestra-*.crash") { Write-Error "a crash was written down, but nothing crashed"; exit 1 }
+          } else { "Aestra exited with code $($a.ExitCode)" }
           # The app writes one log per run to its per-user state folder (Source/App/RunLog.h).
           $run = Get-ChildItem "$env:LOCALAPPDATA\Aestra\logs" -Filter "aestra-*.log" -ErrorAction SilentlyContinue | Sort-Object Name | Select-Object -Last 1
           if (-not $run) { Write-Error "no run log in $env:LOCALAPPDATA\Aestra\logs"; exit 1 }
