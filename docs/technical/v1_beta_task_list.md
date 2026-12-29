@@ -2,6 +2,9 @@
 
 Date: January 3, 2026
 
+!!! note "The beta is out"
+    The public beta came out on 25 December 2026, free for Windows and Linux: [download it](https://www.aestra.studio/download). This page is kept as history and is not a list of what is missing today.
+
 This is the execution backlog for shipping **Aestra v1 Beta by December 2026**. It is intentionally biased toward **trust + finishability** over feature breadth.
 
 ## Current repo status (quick reality check)

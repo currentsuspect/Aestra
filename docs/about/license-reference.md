@@ -220,7 +220,7 @@ run on our servers. Aestra explains what each of these costs to run.
 
 **For licensing questions or enterprise sales:**
 - 📧 Email: licensing@aestra.studio
-- 🌐 Website: Coming Soon
+- 🌐 Website: https://www.aestra.studio
 - 💼 Enterprise: Contact for volume licensing
 
 **For contribution questions:**

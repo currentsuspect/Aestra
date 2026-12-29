@@ -55,7 +55,10 @@ inline std::vector<UnitID> soundsOf(TrackManager& tm, PlaylistLaneID laneId, boo
 inline bool isFedOnlyBy(TrackManager& tm, uint32_t channel, const std::set<uint32_t>& heads, const std::vector<UnitID>& sounds) {
     for (size_t i = 0; i < tm.getChannelCount(); ++i) {
         const auto* c = tm.getChannel(i);
-        if (c && c->getMainOutputId() == channel && heads.count(c->getChannelId()) == 0) return false;
+        if (!c || heads.count(c->getChannelId()) != 0) continue;
+        if (c->getMainOutputId() == channel) return false;
+        for (const auto& send : c->getSends())
+            if (send.targetChannelId == channel) return false; // a part of it, but it would fade as well
     }
     for (const UnitID id : tm.getUnitManager().getAllUnitIDs())
         if (tm.getUnitManager().getUnitMixerChannel(id) == channel && std::find(sounds.begin(), sounds.end(), id) == sounds.end())

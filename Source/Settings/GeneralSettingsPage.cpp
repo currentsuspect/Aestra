@@ -80,6 +80,13 @@ void GeneralSettingsPage::createUI() {
         Preferences::instance().save();
     });
     addChild(m_askPasteToggle);
+
+    m_toolDropdown = std::make_shared<AestraUI::NUIDropdown>();
+    m_toolDropdown->addItem("Select", 0);
+    m_toolDropdown->addItem("Draw (pencil)", 1);
+    m_toolDropdown->syncSelectedIndex(Preferences::instance().timelineTool == "draw" ? 1 : 0);
+    m_toolDropdown->setOnSelectionChanged([this](int) { m_dirty = true; }); // kept by Save changes
+    addChild(m_toolDropdown);
 }
 
 void GeneralSettingsPage::onUpdate(double deltaTime) {
@@ -103,10 +110,16 @@ void GeneralSettingsPage::syncAutoSaveLabel() {
 }
 
 void GeneralSettingsPage::applyChanges() {
+    const std::string tool = m_toolDropdown->getSelectedIndex() == 1 ? "draw" : "select";
+    if (Preferences::instance().timelineTool != tool) {
+        Preferences::instance().timelineTool = tool;
+        Preferences::instance().save();
+    }
     m_dirty = false;
 }
 
 void GeneralSettingsPage::cancelChanges() {
+    m_toolDropdown->syncSelectedIndex(Preferences::instance().timelineTool == "draw" ? 1 : 0);
     m_dirty = false;
 }
 
@@ -132,6 +145,8 @@ void GeneralSettingsPage::layoutComponents() {
     m_form.section("PROJECTS");
     m_form.row("Aestra folder", m_projectsPathInput, "", kPathWidth);
     m_form.row("Auto-save", m_autoSaveToggle, m_autoSaveDetail->getText(), 40.0f);
+    m_form.section("TIMELINE");
+    m_form.row("Start with", m_toolDropdown, "Right-click: Select opens a menu, Draw erases");
     m_form.section("ARSENAL");
     m_form.row("Paste over pads", m_askPasteToggle, "Ask before replacing what is there", 40.0f);
     m_form.layout(getBounds());

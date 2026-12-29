@@ -17,7 +17,7 @@ Documentation for Aestra's Muse AI integration — intelligent music generation 
 
 **Muse** is Aestra's AI-powered music generation and production assistant. It leverages machine learning models to help producers create, enhance, and refine their music with intelligent suggestions and automation.
 
-> **Note**: Muse is currently in private development and not yet available in the public build. This documentation serves as a reference for future integration.
+> **Note**: The public beta has a first part of Muse: it offers ideas for the next bar in the piano roll, made on your own computer. The rest of this page describes plans, not what is in the app today.
 
 ### Vision
 

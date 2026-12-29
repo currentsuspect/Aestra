@@ -85,7 +85,10 @@ struct Row {
 
 inline Row row(const NUIThemeProperties& t, const RowState& s, const NUIColor& identity) {
     Row r;
-    r.lit = s.selected && !s.dropTarget;
+    // Monolith's primary is bone, not a colour: a whole row of it was the brightest thing on screen (owner, 29 Dec 2026:
+    // "its whites are too white, like on the selections"). There a selected row is a raised grey with a bone outline.
+    const bool bone = t.mode == 0 && std::max({t.primary.r, t.primary.g, t.primary.b}) - std::min({t.primary.r, t.primary.g, t.primary.b}) < 0.08f;
+    r.lit = s.selected && !s.dropTarget && !bone;
     r.fill = t.backgroundSecondary;
     r.edge = NUIColor(0.0f, 0.0f, 0.0f, 0.0f);
     r.name = t.textPrimary;
@@ -99,6 +102,12 @@ inline Row row(const NUIThemeProperties& t, const RowState& s, const NUIColor& i
         r.fill = t.selectionTint;
         r.edge = t.selectionEdge;
         r.edgeWidth = 2.0f;
+    } else if (s.selected && bone) {
+        r.fill = t.controlSelected;
+        r.edge = t.primary;
+        r.edgeWidth = 2.0f;
+        r.name = r.kind = r.kindGuess = r.grip = t.textPrimary;
+        r.keyFill = t.backgroundPrimary;
     } else if (s.selected) {
         r.fill = t.primary;
         r.edge = t.primary;

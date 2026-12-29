@@ -21,8 +21,7 @@
 //     header recommends, which raises g_eventDispatchDepth the way the real
 //     runtime does.
 //
-// Plain right-click is deliberately the fast-path delete, so Shift is the menu
-// gesture.
+// With Draw a plain right-click is the fast-path delete, and Shift opens the menu; every other tool opens it without.
 
 #include "../Support/NullRenderer.h"
 #include "AutomationLaneEditing.h"
@@ -223,6 +222,19 @@ void testShiftRightClickOnClipOpensMenu() {
 
 // Without this, a menu that opened on any click anywhere would satisfy the test
 // above while the gesture was not clip-targeted at all.
+// Owner, 29 Dec 2026: with Select a plain right click is the menu; Draw keeps FL Studio's delete.
+void testPlainRightClickFollowsTheTool() {
+    for (const bool draw : {false, true}) {
+        Fixture fixture;
+        if (!fixture.build()) return;
+        fixture.manager->setCurrentTool(draw ? PlaylistTool::Paint : PlaylistTool::Select);
+        AestraUI::NUIComponent::dispatchMouseEvent(fixture.lane.get(), rightClickAt(fixture.clipCentre(), /*withShift=*/false));
+        const bool alive = fixture.trackManager->getPlaylistModel().getClip(fixture.clipId) != nullptr;
+        const bool menu = findVisibleMenu(*fixture.root) != nullptr;
+        check(draw ? !alive && !menu : alive && menu, draw ? "Draw: a right click deletes the clip" : "Select: a right click opens the clip's menu");
+    }
+}
+
 void testGestureIsClipTargeted() {
     Fixture fixture;
     if (!fixture.build()) {
@@ -462,6 +474,7 @@ void testAutomationGestureClearsTimelineClipSelection() {
 } // namespace
 
 int main() {
+    testPlainRightClickFollowsTheTool();
     testShiftRightClickOnClipOpensMenu();
     testGestureIsClipTargeted();
     testAutomationPointRightClickOpensMenu();
