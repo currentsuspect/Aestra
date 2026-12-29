@@ -87,7 +87,7 @@ graph TB
 |----------|--------|----------------|
 | Windows 10/11 | ✅ Complete | Win32 API |
 | Linux | ✅ Beta | Window, input and portal file dialogs |
-| macOS | 📅 Post-Beta | Cocoa | Deferred until after v1 Beta |
+| macOS | 📅 Post-Beta | Cocoa | Not supported yet |
 
 **Public API:**
 ```cpp

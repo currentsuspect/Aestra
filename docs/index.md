@@ -6,7 +6,7 @@
 
 Active engineering repo for Aestra. The public tree includes the core engine, UI framework, platform layer, tests, and contributor docs.
 
-Aestra is in **beta** (0.9).
+Aestra is in **beta** (0.9). The public beta came out on 25 December 2026, free for Windows and Linux: [download it](https://www.aestra.studio/download).
 
 <div class="cta-buttons" markdown="1">
 [Get Started](getting-started/index.md){ .cta-button }
@@ -106,9 +106,9 @@ Build, test, architecture, and roadmap docs are available directly in the repo f
 
 For detailed build instructions, see the [Building Guide](getting-started/building.md).
 
-## 📌 Current Engineering Snapshot (March 2026)
+## 📌 Engineering Snapshot (March 2026)
 
-Aestra is still in active development, but a few paths are now concretely proven:
+Before the beta, these paths were proven first:
 
 - internal built-in plugin discovery works through normal manager lookup
 - `Aestra Rumble` can be instantiated, saved, restored, and rendered in headless tests
