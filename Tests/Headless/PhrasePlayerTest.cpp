@@ -221,8 +221,9 @@ int main() {
         auto tracks = std::make_shared<TrackManager>();
         const auto channel = tracks->addChannel("Keys");
         engine.setTrackManager(tracks);
-        unitManager.setUnitMixerChannel(unitId, channel->getChannelId());
         phrase.play({note(0.0, 3.0, 60)});
+        require(peakOver(0.2) > 0.0f, "the phrase is already sounding when the bounce starts");
+        unitManager.setUnitMixerChannel(unitId, channel->getChannelId());
         const auto file = std::filesystem::temp_directory_path() / ("aestra_phrase_bounce_" + std::to_string(std::random_device{}()) + ".wav");
         require(engine.bounceRangeToWav(0.0, 2.0, file.string(), 0), "the track bounces");
         std::vector<float> bounced;

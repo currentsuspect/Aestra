@@ -3454,6 +3454,7 @@ void AudioEngine::processArsenalUnits(uint32_t numFrames, uint32_t bufferOffset,
         if (bufIdx >= m_unitMidiBuffers.size())
             break;
         m_unitMidiBuffers[bufIdx].clear();
+        if (targetBuffer != nullptr && m_bounceSilencesUnits) addMidiPanic(m_unitMidiBuffers[bufIdx]);
         unitMidiRoutes[unitMidiRouteCount++] =
             PatternPlaybackEngine::UnitMidiRoute{static_cast<UnitID>(unit.id), &m_unitMidiBuffers[bufIdx], unit.enabled && !unit.isMuted && (!anyUnitSolo || unit.isSolo)};
         ++bufIdx;
@@ -3656,6 +3657,9 @@ bool AudioEngine::bounceRangeToWav(double startBeat, double endBeat, const std::
 
     Aestra::Log::info("[AudioEngine] Starting isolated track bounce: " + std::to_string(totalFrames) + " frames.");
 
+    // What still rings from before (a held note, a row's click, an idea from Muse) is not part of the track.
+    resetCachedSamplerVoicesRt();
+    m_bounceSilencesUnits = true; // the first block starts every instrument from silence
     while (framesRemaining > 0) {
         uint32_t framesThisBlock = (uint32_t)std::min((uint64_t)blockSize, framesRemaining);
 
@@ -3695,6 +3699,7 @@ bool AudioEngine::bounceRangeToWav(double startBeat, double endBeat, const std::
         // renderBlock handles PreviewToMaster; this call processes track-routed
         // Arsenal units that need MIDI buffer population for pattern playback.
         processArsenalUnits(framesThisBlock, 0, currentFrame, blockBuffer.data(), isolatedMixerChannelId);
+        m_bounceSilencesUnits = false;
 
         // Buffer Conversion (Double -> Float)
         for (size_t i = 0; i < framesThisBlock * 2; ++i) {

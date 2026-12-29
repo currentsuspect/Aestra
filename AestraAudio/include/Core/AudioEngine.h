@@ -1322,6 +1322,7 @@ private:
     ScheduleSnapshotPublisher m_schedulePublication;
     std::atomic<size_t> m_manualRenderOwner{0}; // thread tag holding the manual-render lease; 0 = none
     uint32_t m_manualRenderNesting{0};          // owner thread only
+    bool m_bounceSilencesUnits{false};          // bounce thread only: its next block silences every instrument first
     std::atomic<uint32_t> m_processBlocksInFlight{0};
     TransportStartState m_transportStart; // Core/TransportStart.h
     bool holdStartForScheduleRt(bool transportRestart, float* output, uint32_t numFrames, uint32_t channels);
