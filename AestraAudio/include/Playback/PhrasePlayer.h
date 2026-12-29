@@ -10,6 +10,7 @@
 #include <array>
 #include <atomic>
 #include <cstdint>
+#include <memory>
 #include <vector>
 
 namespace Aestra {
@@ -48,7 +49,7 @@ public:
             return a.frame != b.frame ? a.frame < b.frame : (a.velocity == 0) > (b.velocity == 0);
         });
         for (const Event& e : events)
-            if (!m_queue.push(e)) { stop(); return false; }
+            if (!m_queue->push(e)) { stop(); return false; }
         m_end.store(end, std::memory_order_relaxed);
         m_frame.store(0, std::memory_order_relaxed);
         m_ready.store(take, std::memory_order_release);
@@ -79,14 +80,14 @@ public:
             m_clock = 0;
         }
         Event e;
-        while (m_queue.peek(e) && static_cast<int32_t>(m_take - e.take) > 0) m_queue.pop(); // what the last one left
+        while (m_queue->peek(e) && static_cast<int32_t>(m_take - e.take) > 0) m_queue->pop(); // what the last one left
         if (m_finished.load(std::memory_order_relaxed) == m_take || m_ready.load(std::memory_order_acquire) != m_take) return;
         const uint32_t end = transportPlaying ? 0 : m_end.load(std::memory_order_relaxed);
         const uint64_t until = static_cast<uint64_t>(m_clock) + frames;
-        while (m_queue.peek(e)) {
+        while (m_queue->peek(e)) {
             if (e.take != m_take) break; // of a phrase that starts with the next block
             if (!transportPlaying && e.frame >= until) break;
-            m_queue.pop();
+            m_queue->pop();
             if (!transportPlaying) send(routes, routeCount, e, std::min(frames - 1, e.frame - std::min(e.frame, m_clock)));
         }
         m_clock = static_cast<uint32_t>(std::min<uint64_t>(until, UINT32_MAX));
@@ -128,13 +129,18 @@ private:
         }
     }
 
-    LockFreeSPSCQueue<Event, kMaxNotes * 4 + 8> m_queue; ///< room for a whole phrase behind one that was cut short
+    /// Room for a whole phrase behind one that was cut short. On the heap: it is 96 KB, and an engine on the stack has
+    /// to fit in the 1 MB Windows gives a thread. Made once with the player, never by render().
+    using Queue = LockFreeSPSCQueue<Event, kMaxNotes * 4 + 8>;
+    const std::unique_ptr<Queue> m_queue = std::make_unique<Queue>();
     std::atomic<uint32_t> m_wanted{0}, m_ready{0}, m_finished{0}, m_end{0}, m_frame{0};
     // Audio thread only.
     std::array<Held, 64> m_held{};
     size_t m_heldCount = 0;
     uint32_t m_take = 0, m_clock = 0;
 };
+
+static_assert(sizeof(PhrasePlayer) < 4096, "PhrasePlayer sits inside AudioEngine: keep its queue off the stack");
 
 } // namespace Audio
 } // namespace Aestra
