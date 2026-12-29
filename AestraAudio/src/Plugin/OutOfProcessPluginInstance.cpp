@@ -1299,27 +1299,28 @@ void OutOfProcessPluginInstance::workerLoop() {
             continue;
         }
 
-        uint8_t pendingReady = 2;
-        if (!m_pendingState.compare_exchange_strong(pendingReady, 3, std::memory_order_acq_rel)) {
+        PluginHandOff::Slot* const chunk = m_pending.claimPosted();
+        if (!chunk) {
             // process() posts the moment it hands a block over; the timeout keeps knob moves flowing while stopped.
             m_wake->wait(std::chrono::milliseconds(2));
             noticeDeadHelper();
             continue;
         }
 
-        const uint32_t frames = m_pendingFrames.load(std::memory_order_acquire);
-        const size_t midiBytes = m_pendingMidiBytes.load(std::memory_order_acquire);
+        const uint32_t frames = chunk->frames;
+        const size_t midiBytes = chunk->midiBytes;
         const size_t sampleCount = static_cast<size_t>(frames) * m_transportChannels;
         if (sampleCount <= m_workerInput.size()) {
-            std::copy_n(m_pendingInput.data(), sampleCount, m_workerInput.data());
+            std::copy_n(chunk->audio.data(), sampleCount, m_workerInput.data());
         }
         if (midiBytes <= m_workerMidiData.size()) {
-            std::copy_n(m_pendingMidiData.data(), midiBytes, m_workerMidiData.data());
+            std::copy_n(chunk->midi.data(), midiBytes, m_workerMidiData.data());
         }
-        m_workerTransport = m_pendingTransport;
-        m_workerStart = m_pendingStart;
+        m_workerTransport = chunk->transport;
+        m_workerStart = chunk->start;
+        m_workerSerial = chunk->serial;
         m_workerBusy.store(true, std::memory_order_release); // before the slot is freed: a render start waits for this call
-        m_pendingState.store(0, std::memory_order_release);
+        chunk->release();
 
         // Deactivated while this block was queued (a double stop resets every plugin: deactivate, then activate). The
         // helper answers ERR for a deactivated plugin, and a failed block marks the plugin crashed for good. So "is it
@@ -1351,28 +1352,7 @@ void OutOfProcessPluginInstance::workerLoop() {
             continue;
         }
 
-        uint8_t readyEmpty = 0;
-        bool posted = false;
-        if (m_readyState.compare_exchange_strong(readyEmpty, 1, std::memory_order_acq_rel)) {
-            const size_t outputSamples = std::min(sampleCount, m_workerOutput.size());
-            std::copy_n(m_workerOutput.data(), outputSamples, m_readyOutput.data());
-            m_readyStart = m_workerStart;
-            m_readyFrames.store(frames, std::memory_order_release);
-            m_readyState.store(2, std::memory_order_release);
-            posted = true;
-        } else if (uint8_t readyFull = 2; m_readyState.compare_exchange_strong(readyFull, 1, std::memory_order_acq_rel)) {
-            // The previous result has not been played yet (the two parts of a split callback were sent apart): this one
-            // follows it on the timeline, so it joins it, if it fits. Otherwise it is lost, as before.
-            const uint32_t have = m_readyFrames.load(std::memory_order_acquire);
-            const size_t at = static_cast<size_t>(have) * m_transportChannels;
-            if (m_workerStart == m_readyStart + have && at + sampleCount <= m_readyOutput.size() &&
-                sampleCount <= m_workerOutput.size()) {
-                std::copy_n(m_workerOutput.data(), sampleCount, m_readyOutput.data() + at);
-                m_readyFrames.store(have + frames, std::memory_order_release);
-                posted = true;
-            }
-            m_readyState.store(2, std::memory_order_release);
-        }
+        const bool posted = publishResult(m_workerOutput, frames);
         m_workerBusy.store(false, std::memory_order_release); // published, or lost: either way no longer in flight
         if (posted) {
             // Published last, so an observer that sees this advance is guaranteed

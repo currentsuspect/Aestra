@@ -115,20 +115,17 @@ void OutOfProcessPluginInstance::process(const float* const* inputs, float** out
     // 1. A finished chunk joins the output, at its place on the timeline. A gap (a result the
     //    helper could not hand over) restarts the output there.
     const auto takeFinishedChunk = [&] {
-        uint8_t readyFull = 2;
-        if (m_readyState.compare_exchange_strong(readyFull, 3, std::memory_order_acq_rel)) {
-            const uint32_t frames = std::min(m_readyFrames.load(std::memory_order_acquire), m_maxBlockSize);
-            if (m_outFifo.frames() == 0 || m_readyStart != m_outStart + m_outFifo.frames()) {
+        while (PluginHandOff::Slot* const result = m_ready.claimPosted()) {
+            if (m_outFifo.frames() == 0 || result->start != m_outStart + m_outFifo.frames()) {
                 m_outFifo.clear();
-                m_outStart = m_readyStart;
+                m_outStart = result->start;
             }
-            m_outFifo.pushInterleaved(m_readyOutput.data(), frames);
-            m_readyState.store(0, std::memory_order_release);
+            m_outFifo.pushInterleaved(result->audio.data(), std::min(result->frames, m_maxBlockSize));
+            result->release();
             m_helperBlocks.fetch_add(1, std::memory_order_relaxed);
         }
     };
     takeFinishedChunk();
-    const uint64_t processedBeforeSend = m_processedBlocks.load(std::memory_order_acquire);
     bool sentChunk = false;
 
     // 2. This callback's input and MIDI join the input FIFO.
@@ -148,56 +145,15 @@ void OutOfProcessPluginInstance::process(const float* const* inputs, float** out
         }
     }
 
-    // 3. What has come in goes to the helper when its slot is free, at most one chunk of it: the newest. More than a chunk
+    // 3. What has come in goes to the helper when it can take them, at most one chunk of it: the newest. More than a chunk
     //    waiting means the helper fell behind and the older frames' time has passed (they played dry). Their MIDI is kept and
     //    lands at the start of what does go. Everything is sent, not whole chunks only: callbacks need not all be the chunk's
     //    size (PipeWire resampling 48 kHz to 44.1 kHz delivers 411 and 412 frames in turn), and fixed chunks then drift against
     //    the callbacks, so every callback wanted frames that had not gone yet: a short silence in every block, a pulsing crackle.
     //    Sent this way, each callback's frames come back by the next one, which the one-chunk delay (the largest callback) covers.
     if (chunk > 0 && m_inFifo.frames() > 0) { // nothing before the first frames (a 0-frame callback)
-        // The worker holds the slot (3) only while it copies the chunk out: a bounded copy of at most one block. The second part
-        // of a split callback arrives right then often enough to be heard (the first part's post is what woke the worker), so
-        // wait out that copy, for a hard-capped few microseconds. The worker can also take the chunk between this thread's two
-        // attempts (send to a free slot, join a posted one), so a failed round where the worker was seen taking it goes again,
-        // a few times at most. Past those caps the frames count as unsent, as before.
-        bool handed = false;
-        for (int round = 0; round < 4 && !handed; ++round) {
-            for (int spin = 0; spin < 512 && m_pendingState.load(std::memory_order_acquire) == 3; ++spin) {
-#if defined(__x86_64__) || defined(__i386__)
-                __builtin_ia32_pause();
-#endif
-            }
-            uint8_t pendingEmpty = 0;
-            if (m_pendingState.compare_exchange_strong(pendingEmpty, 1, std::memory_order_acq_rel)) {
-                if (m_inFifo.frames() > chunk) {
-                    m_inFifo.discard(m_inFifo.frames() - chunk);
-                }
-                const auto sendFrames = static_cast<uint32_t>(m_inFifo.frames());
-                const uint64_t chunkStart = m_inFifoEnd - sendFrames;
-                m_inFifo.popInterleaved(m_pendingInput.data(), sendFrames);
-                const size_t midiBytes = m_midiQueue.takeChunk(chunkStart, chunkStart + sendFrames, m_pendingMidiData.data(),
-                                                               m_pendingMidiData.size());
-                m_pendingTransport = HostTransportClock::current().advancedBy(m_sliceOffset);
-                m_pendingStart = chunkStart;
-                m_pendingMidiBytes.store(midiBytes, std::memory_order_release);
-                m_pendingFrames.store(sendFrames, std::memory_order_release);
-                m_pendingState.store(2, std::memory_order_release);
-                wakeWorker();
-                handed = true;
-            } else if (appendToPendingChunk()) {
-                // A callback split in two (a loop wrap renders up to the loop end, then from the loop start): the second part
-                // arrives before the helper has picked up the first, and joins it, so both come back by the next callback.
-                handed = true;
-            } else if (m_pendingState.load(std::memory_order_acquire) != 3 &&
-                       m_pendingState.load(std::memory_order_acquire) != 0) {
-                break; // posted but not joinable (not contiguous, or too large): no point trying again
-            }
-        }
-        if (handed) {
-            sentChunk = true;
-        } else {
-            m_unsentBlocks.fetch_add(1, std::memory_order_relaxed);
-        }
+        sentChunk = sendWaitingFrames(chunk);
+        if (!sentChunk) m_unsentBlocks.fetch_add(1, std::memory_order_relaxed);
     }
     if (queued < numFrames) {
         m_unsentBlocks.fetch_add(1, std::memory_order_relaxed); // the helper fell a whole FIFO behind
@@ -209,7 +165,7 @@ void OutOfProcessPluginInstance::process(const float* const* inputs, float** out
     //     Never on the live audio thread: only the exporter sets this, around a render on its own thread.
     if (sentChunk && OfflineRenderMode::active()) {
         const auto giveUpAt = std::chrono::steady_clock::now() + std::chrono::seconds(5);
-        while (m_processedBlocks.load(std::memory_order_acquire) == processedBeforeSend &&
+        while (m_finishedSerial.load(std::memory_order_acquire) < m_sentSerial && // this chunk, not one sent before the render
                !m_crashed.load(std::memory_order_acquire) && std::chrono::steady_clock::now() < giveUpAt) {
             std::this_thread::yield();
         }
@@ -259,15 +215,13 @@ void OutOfProcessPluginInstance::flushForRenderBoundary(bool startingRender) {
         const auto giveUpAt = std::chrono::steady_clock::now() + std::chrono::seconds(1);
         // The worker frees the pending slot before it calls the helper, so "pending and ready both empty" can still mean a live
         // chunk is with the helper; its result would then satisfy the render's first wait and land in the bounce. m_workerBusy
-        // covers that call too.
-        while ((m_pendingState.load(std::memory_order_acquire) == 1 || m_pendingState.load(std::memory_order_acquire) == 2 ||
-                m_readyState.load(std::memory_order_acquire) == 1 || m_workerBusy.load(std::memory_order_acquire)) &&
+        // covers that call too, and is set before the slot is freed: asked last, it cannot be missed.
+        while ((!m_pending.empty() || m_workerBusy.load(std::memory_order_acquire)) &&
                !m_crashed.load(std::memory_order_acquire) && std::chrono::steady_clock::now() < giveUpAt) {
             std::this_thread::yield();
         }
     }
-    uint8_t readyFull = 2;
-    m_readyState.compare_exchange_strong(readyFull, 0, std::memory_order_acq_rel); // a finished chunk of the other mode is dropped
+    while (PluginHandOff::Slot* const stale = m_ready.claimPosted()) stale->release(); // finished chunks of the other mode are dropped
     m_inFifo.reset(static_cast<size_t>(std::max<uint32_t>(1, m_maxBlockSize)) * 3, m_transportChannels);
     m_outFifo.reset(static_cast<size_t>(std::max<uint32_t>(1, m_maxBlockSize)) * 3, m_transportChannels);
     m_midiQueue.clear();
@@ -280,30 +234,65 @@ void OutOfProcessPluginInstance::flushForRenderBoundary(bool startingRender) {
     }
 }
 
-bool OutOfProcessPluginInstance::appendToPendingChunk() {
-    // Only while the helper has not picked the chunk up (2 -> 1 claims it back; the worker's 2 -> 3 take loses or wins the race),
-    // only when the new frames follow it exactly, and only while it fits the block size the plugin was prepared for.
-    uint8_t posted = 2;
-    if (!m_pendingState.compare_exchange_strong(posted, 1, std::memory_order_acq_rel)) {
-        return false;
+bool OutOfProcessPluginInstance::sendWaitingFrames(uint32_t chunk) {
+    // A callback split in two (a loop wrap renders up to the loop end, then from the loop start): the second part joins the
+    // first when the helper has not started on it, so both come back by the next callback. Only when it follows exactly, and
+    // fits the block size the plugin was prepared for.
+    if (PluginHandOff::Slot* const newest = m_pending.reopenNewest()) {
+        const auto add = static_cast<uint32_t>(m_inFifo.frames());
+        const uint64_t newStart = m_inFifoEnd - add;
+        const bool joins = newStart == newest->start + newest->frames && newest->frames + add <= m_maxBlockSize;
+        if (joins) {
+            m_inFifo.popInterleaved(newest->audio.data() + static_cast<size_t>(newest->frames) * m_transportChannels, add);
+            // Offsets stay relative to the chunk's start; the events taken are only the new frames' (earlier ones already went).
+            newest->midiBytes += m_midiQueue.takeChunk(newest->start, newStart + add, newest->midi.data() + newest->midiBytes,
+                                                       newest->midi.size() - newest->midiBytes);
+            newest->frames += add;
+        }
+        newest->post();
+        wakeWorker(); // also when nothing joined: the worker may have looked while the slot was open here
+        return joins; // a second chunk is never queued behind one the helper has not started on: it would come back too late
     }
-    const uint32_t have = m_pendingFrames.load(std::memory_order_acquire);
-    const auto add = static_cast<uint32_t>(m_inFifo.frames());
-    const uint64_t newStart = m_inFifoEnd - add;
-    if (add == 0 || newStart != m_pendingStart + have || have + add > m_maxBlockSize) {
-        m_pendingState.store(2, std::memory_order_release); // left as it was
-        return false;
+    // The worker has started on the newest chunk, or is done with it, so the other slot is free: there is nothing to wait for.
+    PluginHandOff::Slot* const slot = m_pending.claimFree();
+    if (!slot) return false;
+    if (m_inFifo.frames() > chunk) {
+        m_inFifo.discard(m_inFifo.frames() - chunk);
     }
-    m_inFifo.popInterleaved(m_pendingInput.data() + static_cast<size_t>(have) * m_transportChannels, add);
-    const size_t haveMidi = m_pendingMidiBytes.load(std::memory_order_acquire);
-    // Offsets stay relative to the chunk's start; the events taken are only the new frames' (earlier ones already went).
-    const size_t moreMidi = m_midiQueue.takeChunk(m_pendingStart, newStart + add, m_pendingMidiData.data() + haveMidi,
-                                                  m_pendingMidiData.size() - haveMidi);
-    m_pendingMidiBytes.store(haveMidi + moreMidi, std::memory_order_release);
-    m_pendingFrames.store(have + add, std::memory_order_release);
-    m_pendingState.store(2, std::memory_order_release);
+    slot->frames = static_cast<uint32_t>(m_inFifo.frames());
+    slot->start = m_inFifoEnd - slot->frames;
+    slot->serial = ++m_sentSerial;
+    m_inFifo.popInterleaved(slot->audio.data(), slot->frames);
+    slot->midiBytes = m_midiQueue.takeChunk(slot->start, slot->start + slot->frames, slot->midi.data(), slot->midi.size());
+    slot->transport = HostTransportClock::current().advancedBy(m_sliceOffset);
+    slot->post();
     wakeWorker();
     return true;
+}
+
+bool OutOfProcessPluginInstance::publishResult(const std::vector<float>& interleaved, uint32_t frames) {
+    const size_t samples = static_cast<size_t>(frames) * m_transportChannels;
+    bool published = false;
+    if (PluginHandOff::Slot* const slot = m_ready.claimFree()) {
+        std::copy_n(interleaved.data(), std::min(samples, interleaved.size()), slot->audio.data());
+        slot->start = m_workerStart;
+        slot->frames = frames;
+        slot->serial = m_workerSerial;
+        slot->post();
+        published = true;
+    } else if (PluginHandOff::Slot* const newest = m_ready.reopenNewest()) {
+        // Two results wait to be played: this one joins the newer when it follows it on the timeline and fits. Otherwise it is lost.
+        const size_t at = static_cast<size_t>(newest->frames) * m_transportChannels;
+        published = m_workerStart == newest->start + newest->frames && at + samples <= newest->audio.size() && samples <= interleaved.size();
+        if (published) {
+            std::copy_n(interleaved.data(), samples, newest->audio.data() + at);
+            newest->frames += frames;
+            newest->serial = m_workerSerial;
+        }
+        newest->post();
+    }
+    m_finishedSerial.store(m_workerSerial, std::memory_order_release); // last: a render that sees it finds the result readable
+    return published;
 }
 
 // The hand-off buffers and timeline, before the first block or when the plugin is prepared again (the worker is stopped).
@@ -311,17 +300,11 @@ void OutOfProcessPluginInstance::resetHandOff(double sampleRate, uint32_t maxBlo
     m_sampleRate = sampleRate;
     m_maxBlockSize = maxBlockSize;
     const size_t capacity = static_cast<size_t>(std::max<uint32_t>(1, maxBlockSize)) * m_transportChannels;
-    m_pendingInput.assign(capacity, 0.0f);
+    m_pending.reset(capacity, MidiBuffer::kMaxEvents * 8);
+    m_ready.reset(capacity, 0);
     m_workerInput.assign(capacity, 0.0f);
     m_workerOutput.assign(capacity, 0.0f);
-    m_readyOutput.assign(capacity, 0.0f);
-    m_pendingMidiData.assign(MidiBuffer::kMaxEvents * 8, 0);
     m_workerMidiData.assign(MidiBuffer::kMaxEvents * 8, 0);
-    m_pendingMidiBytes.store(0, std::memory_order_release);
-    m_pendingFrames.store(0, std::memory_order_release);
-    m_readyFrames.store(0, std::memory_order_release);
-    m_pendingState.store(0, std::memory_order_release);
-    m_readyState.store(0, std::memory_order_release);
     // Room for a chunk in flight plus two callbacks either side (see process()).
     m_inFifo.reset(static_cast<size_t>(std::max<uint32_t>(1, maxBlockSize)) * 3, m_transportChannels);
     m_outFifo.reset(static_cast<size_t>(std::max<uint32_t>(1, maxBlockSize)) * 3, m_transportChannels);

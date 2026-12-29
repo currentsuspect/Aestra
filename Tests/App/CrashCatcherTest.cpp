@@ -4,6 +4,8 @@
 #include "../../Source/App/CrashCatcher.h"
 #include "../../tools/crash/CrashRecord.h"
 
+#include <chrono>
+#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -20,6 +22,7 @@
 #endif
 #include <windows.h>
 #else
+#include <csignal>
 #include <sys/wait.h>
 #include <unistd.h>
 #endif
@@ -35,7 +38,7 @@ void check(bool ok, const std::string& what) {
     if (!ok) ++failures;
 }
 
-volatile int* volatile s_nowhere = nullptr;
+volatile int* volatile s_nowhere = reinterpret_cast<volatile int*>(uintptr_t{64}); // no memory there; not null, which UBSan would stop at before the crash
 
 // Recursive on purpose.
 #if defined(_MSC_VER)
@@ -57,12 +60,16 @@ int crashAs(const std::string& how, const std::string& record) {
     if (how == "exception") std::thread([] { throw std::runtime_error("the reason\nin two lines"); }).join();
     if (how == "abort") std::abort();
     if (how == "stack") return useUpTheStack(0);
+#if defined(__linux__) && defined(__x86_64__)
+    if (how == "ruined") __asm__ volatile("mov $1, %rsp\n\tmov $1, %rbp\n\tud2"); // nothing left to walk
+#endif
     return 91;
 }
 
-/// Runs this program again with @p how; true when it ended badly.
-bool endsBadly(const std::string& self, const std::string& how, const fs::path& record) {
+/// Runs this program again with @p how; true when it ended badly. @p signal: which one ended it (not on Windows).
+bool endsBadly(const std::string& self, const std::string& how, const fs::path& record, int* signal = nullptr) {
 #ifdef _WIN32
+    (void)signal;
     std::wstring command = L"\"" + fs::path(self).wstring() + L"\" --crash " + std::wstring(how.begin(), how.end()) + L" \"" + record.wstring() + L"\"";
     STARTUPINFOW start{};
     start.cb = sizeof(start);
@@ -83,6 +90,7 @@ bool endsBadly(const std::string& self, const std::string& how, const fs::path& 
     }
     int status = 0;
     waitpid(child, &status, 0);
+    if (signal) *signal = WIFSIGNALED(status) ? WTERMSIG(status) : 0;
     return WIFSIGNALED(status); // it must still die of the signal: the system's own core dump depends on that
 #endif
 }
@@ -134,6 +142,19 @@ void testRealCrashes(const std::string& self) {
         check(!ec && size > 1024 && size < 3 * 1024 * 1024, how + ": a small dump beside it, " + std::to_string(ec ? 0 : size / 1024) + " KB");
 #endif
     }
+#if defined(__linux__) && defined(__x86_64__)
+    const auto begun = std::chrono::steady_clock::now();
+#ifdef __SANITIZE_THREAD__
+    constexpr bool kSanitized = true; // its runtime puts its own handler in front, and that one dies of the ruined stack first
+#else
+    constexpr bool kSanitized = false;
+#endif
+    int signal = 0;
+    check(endsBadly(self, "ruined", dir / "ruined.crash", &signal) && (kSanitized || signal == SIGILL), "a ruined stack: the program still ends by the first signal");
+    const CrashRecord ruined = read(dir / "ruined.crash");
+    check(ruined.reason == "SIGILL" && whereItCrashed(ruined).rfind(stem, 0) == 0, "a ruined stack: the place is known, " + whereItCrashed(ruined));
+    check(std::chrono::steady_clock::now() - begun < std::chrono::seconds(8), "and nothing waits for the alarm");
+#endif
     const fs::path quiet = dir / "nothing.crash";
     check(!endsBadly(self, "nothing", quiet) && !fs::exists(quiet), "a normal end leaves nothing");
     CrashCatcher::note(quiet, "1.2.3-test", "caught in\nmain");
@@ -147,7 +168,9 @@ void testRealCrashes(const std::string& self) {
 int main(int argc, char** argv) {
     if (argc == 4 && std::strcmp(argv[1], "--crash") == 0) return crashAs(argv[2], argv[3]);
     testReader();
+#if defined(__linux__) || defined(_WIN32) // the catcher is not on macOS yet
     testRealCrashes(fs::absolute(argv[0]).string());
+#endif
     std::printf("%s\n", failures ? "FAILED" : "ok");
     return failures ? 1 : 0;
 }

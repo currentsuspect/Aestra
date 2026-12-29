@@ -16,6 +16,7 @@
 #include <execinfo.h>
 #include <fcntl.h>
 #include <pthread.h>
+#include <ucontext.h>
 #include <unistd.h>
 #endif
 
@@ -24,7 +25,7 @@ namespace CrashCatcher {
 namespace {
 
 // Fixed memory: a crash handler must not ask for more.
-char s_message[256] = "";
+thread_local char s_message[256] = ""; // each thread its own: a second one that fails must not rewrite the first one's
 char s_version[64] = "";
 
 void rememberException() noexcept {
@@ -55,6 +56,8 @@ namespace {
 
 char s_path[4096] = "";
 std::atomic<bool> s_crashed{false};
+std::atomic<pthread_t> s_writer{};   // the thread that writes, and the signal it is writing down
+std::atomic<int> s_signal{0};
 alignas(16) char s_stack[64 * 1024]; // the crash may be that the normal stack is full
 
 // Only async-signal-safe calls from here on: no allocation, no locks, no stdio.
@@ -115,10 +118,37 @@ void putMaps(int fd) {
     close(maps);
 }
 
-void onCrash(int signalNumber, siginfo_t*, void*) {
-    if (s_crashed.exchange(true)) { // another thread is already writing: it ends the process
-        for (;;) pause();
+/// End the way it would have ended without us, so the system's own core dump still happens.
+void endBy(int signalNumber) {
+    std::signal(signalNumber, SIG_DFL);
+    sigset_t only;
+    sigemptyset(&only);
+    sigaddset(&only, signalNumber);
+    pthread_sigmask(SIG_UNBLOCK, &only, nullptr);
+    raise(signalNumber);
+}
+
+/// The instruction it happened at, from the kernel: right even when the stack is ruined.
+const void* placeOf(const void* context) {
+    const auto& machine = static_cast<const ucontext_t*>(context)->uc_mcontext;
+#if defined(__x86_64__)
+    return reinterpret_cast<const void*>(machine.gregs[REG_RIP]);
+#elif defined(__aarch64__)
+    return reinterpret_cast<const void*>(machine.pc);
+#else
+    (void)machine;
+    return nullptr;
+#endif
+}
+
+void onCrash(int signalNumber, siginfo_t*, void* context) {
+    if (s_crashed.exchange(true)) {
+        // The writer itself again: the stack it was walking is ruined. What it has written stays, and it ends as it began.
+        if (pthread_equal(s_writer.load(), pthread_self())) return endBy(s_signal.load());
+        for (;;) pause(); // another thread is already writing: it ends the process
     }
+    s_signal = signalNumber;
+    s_writer = pthread_self();
     alarm(10); // if any of this gets stuck, the process still ends
     const int fd = open(s_path, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0600);
     if (fd >= 0) {
@@ -129,21 +159,18 @@ void onCrash(int signalNumber, siginfo_t*, void*) {
         put(fd, "\nmessage: ");
         put(fd, s_message);
         put(fd, "\n");
+        const void* const place = placeOf(context);
+        if (place) putAddress(fd, place);
+        putMaps(fd);
+        // Last, because walking a ruined stack can fail. 0 is this function and 1 is the kernel's return into it.
         static void* frames[64];
         const int count = backtrace(frames, 64);
-        // 0 is this function and 1 is the kernel's return into it.
-        for (int i = 2; i < count; ++i) putAddress(fd, frames[i]);
-        putMaps(fd);
+        for (int i = 2; i < count; ++i)
+            if (i > 2 || frames[i] != place) putAddress(fd, frames[i]);
         fsync(fd);
         close(fd);
     }
-    // End the way it would have ended without us, so the system's own core dump still happens.
-    std::signal(signalNumber, SIG_DFL);
-    sigset_t only;
-    sigemptyset(&only);
-    sigaddset(&only, signalNumber);
-    pthread_sigmask(SIG_UNBLOCK, &only, nullptr);
-    raise(signalNumber);
+    endBy(signalNumber);
 }
 
 } // namespace

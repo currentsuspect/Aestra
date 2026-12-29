@@ -16,8 +16,7 @@
 using namespace Aestra;
 
 void AestraApp::offerCrashReport() {
-    const auto logs = RunLog::path().parent_path();
-    const auto crash = findCrash(logs);
+    const auto crash = findCrash(RunLog::path().parent_path());
     if (!crash || !m_running || !m_content) return;
     if (!m_recoveryHandled || m_windowManager->isModalDialogOpen()) {
         enqueueMainThreadTask([this]() { offerCrashReport(); }); // the song comes first: look again next frame
@@ -34,10 +33,10 @@ void AestraApp::offerCrashReport() {
     Log::info("[CrashReport] The last session crashed in " + (report.where.empty() ? std::string("an unknown place") : report.where) + ". Asking whether to send a report");
     auto card = std::make_shared<CrashReportCard>();
     m_windowManager->addSheet(card);
-    card->show(report.toText(), !report.dump.empty(), [this, report, logs](bool send) {
+    card->show(report.toText(), !report.dump.empty(), [this, report, asked = *crash](bool send) {
         if (!send) {
             Log::info("[CrashReport] Not sent, as chosen");
-            return forgetCrashes(logs);
+            return forgetCrashes(asked);
         }
         const auto done = [this, queue = m_mainThreadQueue, alive = m_aliveToken](std::string text) {
             queue->enqueue([this, alive, text = std::move(text)]() {
@@ -45,11 +44,11 @@ void AestraApp::offerCrashReport() {
             });
         };
         try {
-            std::thread([report, logs, done]() {
+            std::thread([report, asked, done]() {
                 const auto transport = License::createDefaultHttpTransport();
                 const bool sent = transport && sendCrashReport(*transport, "https://update.aestra.studio", report);
                 Log::info(sent ? "[CrashReport] Sent: " + report.id : std::string("[CrashReport] Could not be sent; kept for the next start"));
-                if (sent) forgetCrashes(logs);
+                if (sent) forgetCrashes(asked);
                 done(sent ? "Report sent. Thank you" : "The report could not be sent. Aestra will ask again next time");
             }).detach();
         } catch (const std::exception&) {
