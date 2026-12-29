@@ -1,6 +1,7 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 
 #include "MixerViewModel.h"
+#include "Models/AutomationPlaces.h"
 #include "Commands/EffectCommands.h"
 #include "../AestraCore/include/AestraLog.h"
 #include "Commands/RoutingCommands.h"
@@ -126,6 +127,16 @@ void MixerViewModel::setPreviewDuckState(float gain, const std::string& sourceLa
     }
     m_previewDuckGain = std::clamp(gain, 0.0f, 1.0f);
     m_previewDuckSourceLabel = m_previewDuckGain < 0.995f ? sourceLabel : std::string{};
+}
+
+void MixerViewModel::syncSoundsElsewhere(Audio::TrackManager& trackManager) {
+    auto elsewhere = Audio::tracksPlayingElsewhere(trackManager);
+    for (auto& channel : m_channels) {
+        if (!channel) continue;
+        const auto it = elsewhere.find(channel->id);
+        channel->soundsElsewhere = it == elsewhere.end() ? std::vector<std::string>{} : std::move(it->second.names);
+        channel->soundsChannelId = it == elsewhere.end() ? 0 : it->second.first;
+    }
 }
 
 void MixerViewModel::syncFromEngine(const Audio::TrackManager& trackManager,

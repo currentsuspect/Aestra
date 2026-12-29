@@ -53,7 +53,9 @@ struct RoleBusPlan {
     RoleCategory category{RoleCategory::Unknown};
     std::string name;
     std::vector<RoleBusMember> members;
-    bool worthOffering() const { return category != RoleCategory::Unknown && members.size() >= 2; }
+    bool byHand{false};                         ///< asked for, so it needs no role
+    uint32_t output{MASTER_MIXER_CHANNEL_ID};   ///< where the bus itself goes
+    bool worthOffering() const { return (byHand || category != RoleCategory::Unknown) && members.size() >= 2; }
 };
 
 namespace role_bus_detail {

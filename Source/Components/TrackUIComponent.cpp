@@ -6,6 +6,7 @@
 #include "../AestraUI/Platform/NUIPlatformBridge.h"
 #include "MixerChannel.h"
 #include "TrackManager.h"
+#include "Models/ChannelKind.h"
 #include "PlaylistModel.h"
 #include "PatternManager.h"
 #include "WaveformCache.h"
@@ -337,11 +338,10 @@ void TrackUIComponent::showClipRoutingMenu(const ClipInstanceID& clipId, const A
 
         m_clipRoutingMenu->addSeparator();
         addDestination(0, "Master");
-        for (size_t i = 0; i < m_trackManager->getChannelCount(); ++i) {
-            if (const auto* channel = m_trackManager->getChannel(i)) {
-                addDestination(channel->getChannelId(), std::to_string(i + 1) + "  " + channel->getName());
-            }
-        }
+        const auto kinds = Aestra::Audio::channelKinds(*m_trackManager); // a clip is not offered the sounds' channels
+        for (size_t i = 0; i < m_trackManager->getChannelCount(); ++i)
+            if (const auto* c = m_trackManager->getChannel(i); c && kinds.at(c->getChannelId()) != Aestra::Audio::ChannelKind::Sound)
+                addDestination(c->getChannelId(), std::to_string(i + 1) + "  " + c->getName());
         m_clipRoutingMenu->addSubmenu("Route linked clips", routingMenu);
     }
 

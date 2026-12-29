@@ -16,6 +16,7 @@
 #include "PluginEditorRegistry.h"
 
 #include "AestraCompEditor.h"
+#include "AestraDeEsserEditor.h"
 #include "AestraDelayEditor.h"
 #include "AestraDriftEditor.h"
 #include "AestraEQEditor.h"
@@ -67,7 +68,8 @@ PluginEditorFactory factoryFor() {
     X(AestraFilterEditor)                                                                                              \
     X(AestraOTTEditor)                                                                                                 \
     X(AestraLFOEditor)                                                                                                 \
-    X(AestraTransientEditor)
+    X(AestraTransientEditor)                                                                                           \
+    X(AestraDeEsserEditor)
 #ifdef AESTRAUI_ENABLE_PREMIUM_EDITORS
 #define AESTRA_PREMIUM_PLUGIN_EDITORS(X) X(RumblePluginEditor)
 #else

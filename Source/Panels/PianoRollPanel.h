@@ -83,6 +83,11 @@ public:
     void choosePattern(PatternID patternId);
     /// Edit another unit's notes in this pattern, and have the Arsenal follow.
     void chooseUnit(UnitID unitId);
+    /// Hear only the unit being edited, or everything again: one undo step. While it is on from here, the solo goes with
+    /// this panel to another unit (Alt+click, the unit menu, the Arsenal's selection), which is not an undo step.
+    void toggleSolo();
+    /// Whether the unit being edited is the only one heard.
+    bool isUnitSoloed() const;
     /// Fired after choosePattern() switched, so the Arsenal and playback follow. loadPattern() never fires it.
     void setOnPatternChosen(std::function<void(PatternID)> callback) { m_onPatternChosen = std::move(callback); }
     /**
@@ -149,6 +154,7 @@ public:
 private:
     void rebuildPatternSwitcher();
     void rebuildUnitSwitcher();
+    void moveSoloTo(UnitID unitId);
     void updateGhostChannels();
     void rebuildTimelineMinimap();
     void refreshHarmony(); ///< V83-HS1: chords and key for the ruler, grid, Key box and status line (FD-63)

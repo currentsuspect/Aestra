@@ -9,6 +9,7 @@
 #include "RecoveryDialog.h"
 #include "TakeManager.h"
 #include "../Core/AestraWindowManager.h"
+#include "../Core/ProjectUpgradeCopy.h"
 #include "../Core/RecoveryInfo.h"
 #include "../../AestraCore/include/AestraLog.h"
 #include "Models/RecordingTakeStream.h"
@@ -76,6 +77,17 @@ static bool archiveAutosave(const std::string& autosavePath, const std::string& 
     return true;
 }
 
+// The next start looks only at files marked with the session whose crash flag it finds, and that is this session's: the
+// flag stays, and the files get this session's mark in place of the last one's.
+void AestraApp::offerAgainNextStart(const std::vector<std::string>& autosaves) {
+    m_keepSessionForRecovery = true;
+    for (const auto& file : autosaves) {
+        std::error_code ec;
+        if (!std::filesystem::exists(getRecoveryMarkerPath(file), ec)) continue;
+        writeRecoveryMarkerForAutosave(file, readRecoveryOriginalProjectPath(getRecoveryMarkerPath(file), m_previousRecoverySessionToken));
+    }
+}
+
 void AestraApp::onRecoveryResponse(Aestra::RecoveryResponse response, const std::string& autosavePath, const std::string& projectPath,
                                    bool hasRequestedProject, const std::string& originalProjectPath,
                                    const std::vector<std::string>& recoveryCandidates) {
@@ -86,7 +98,10 @@ void AestraApp::onRecoveryResponse(Aestra::RecoveryResponse response, const std:
         auto selected = ProjectSerializer::loadFirstValid(recoveryCandidates, m_content ? m_content->getTrackManager() : nullptr, originalProjectPath);
         auto result = std::move(selected.result);
         recordProjectLoadAttempt(result, ProjectLoadSource::Recovery);
-        if (result.ok) {
+        // Autosave goes on over the file it is recovered from: what a newer Aestra left there is kept first.
+        const bool kept = !result.ok || Aestra::ProjectUpgradeCopy::keepNewerAutosaves(recoveryCandidates, selected.loadedPath,
+                                                                                      ProjectSerializer::PROJECT_VERSION_CURRENT);
+        if (result.ok && kept) {
             const std::string selectedOriginal = readRecoveryOriginalProjectPath(
                 getRecoveryMarkerPath(selected.loadedPath), m_previousRecoverySessionToken);
             const std::string& effectiveOriginal = selectedOriginal.empty() ? originalProjectPath : selectedOriginal;
@@ -102,7 +117,9 @@ void AestraApp::onRecoveryResponse(Aestra::RecoveryResponse response, const std:
                 refreshVersionChip();
             }
         } else {
-            Log::error("[Recovery] Failed to load autosave");
+            Log::error(kept ? "[Recovery] Failed to load autosave" : "[Recovery] Autosave left alone: no copy of it could be made");
+            if (!kept) offerAgainNextStart(recoveryCandidates);
+            if (!kept && m_content) m_content->showToast("Not recovered yet. Aestra could not make a safety copy first, so it left the file as it is. Check that the disk has room, then start Aestra again.");
             if (m_content) m_content->resetToDefaultProject();
             clearProjectLoadReport();
             m_documentState.startUntitled(autosavePathOrEmpty());
@@ -116,10 +133,7 @@ void AestraApp::onRecoveryResponse(Aestra::RecoveryResponse response, const std:
             Log::error("[Recovery] Autosave kept because its rescued copy could not be written: " + autosavePath);
             m_pendingAutosavePath = autosavePath;
             m_recoveryHandled = false;
-            // Persist the retry, not just the file: keeping the crash flag means the next launch re-runs the
-            // crash-only candidate scan with this session's token and offers the retained autosave again
-            // (a normal exit would clear the flag and the file would sit there un-offered forever).
-            m_keepSessionForRecovery = true;
+            offerAgainNextStart({autosavePath}); // the retry has to last, not just the file
             return;
         }
         std::error_code ec;

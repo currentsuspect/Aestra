@@ -252,6 +252,8 @@ private:
                                                      ProjectSerializer::LoadResult result);
     ProjectSerializer::LoadResult loadProject();
     bool saveProject();
+    void sayNotOpened(const std::string& path, bool needsNewer);
+    void protectOpenedFile(const ProjectSerializer::LoadResult& result); ///< from Save, when it holds what is not loaded
     void sayWhatStillLoads(); ///< names the plugins still loading their sound after a song opened
     bool savedEverything(bool saved) const; ///< safe to leave the song: false when a plugin's settings were missed
     bool sayNotSaved(); ///< tells the user a save failed; always false
@@ -314,6 +316,7 @@ private:
     Aestra::RecoveryInfo::Info recoveryInfoFor(const std::string& originalProjectPath, const std::vector<std::string>& candidates);
     /// The recovery card's player for unfinished recordings (AestraAppRecovery.cpp): preview engine, shapes read on a worker.
     void wireRecordingPreview(Aestra::RecoveryDialog& dialog);
+    void offerAgainNextStart(const std::vector<std::string>& autosaves);
     void onRecoveryResponse(Aestra::RecoveryResponse response, const std::string& autosavePath, const std::string& projectPath,
                             bool hasRequestedProject, const std::string& originalProjectPath, const std::vector<std::string>& candidates);
     void showVersionPicker(float x);

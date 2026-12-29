@@ -332,8 +332,16 @@ public:
     void setUnitName(UnitID id, const std::string& name);
     /** @brief Set muted state for a unit. */
     void setUnitMute(UnitID id, bool muted);
-    /** @brief Set solo state for a unit. */
+    /** @brief Set solo state for a unit. A change made here is no longer the piano roll's solo (soloSession). */
     void setUnitSolo(UnitID id, bool solo);
+    /** @brief The solo the piano roll made: kept beside the solo flags so undo, redo and the Arsenal keep them true to each other. */
+    struct SoloSession {
+        UnitID unit{0};       ///< the unit it soloed (0 = none)
+        bool wasMuted{false}; ///< it was muted before, and is again when its solo ends
+        bool follows{false};  ///< the solo goes along to the next unit shown
+    };
+    const SoloSession& soloSession() const { return m_soloSession; }
+    void setSoloSession(const SoloSession& session) { m_soloSession = session; }
     /** @brief Set armed state for a unit. */
     void setUnitArmed(UnitID id, bool armed);
     /** @brief Set enabled state for a unit. */
@@ -446,6 +454,7 @@ private:
     UnitID nextId{1};
     std::unordered_map<UnitID, UnitInfo> m_units;
     std::vector<UnitID> m_unitOrder;
+    SoloSession m_soloSession; // not saved: a project opens with no solo of the piano roll's
     mutable bool m_lastCaptureFailed{false};
     mutable std::vector<std::string> m_pluginsNotRead;
     std::function<uint32_t(size_t)> m_defaultColor;

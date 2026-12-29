@@ -149,6 +149,7 @@ void MixerPanel::refreshChannels()
     }
     
     m_viewModel->syncFromEngine(*m_trackManager, slotMap);
+    m_viewModel->syncSoundsElsewhere(*m_trackManager);
     
     // Direct sync: read volume from MixerChannel and update ViewModel faderGainDb
     // This ensures undo/redo reflects immediately without waiting for audio thread

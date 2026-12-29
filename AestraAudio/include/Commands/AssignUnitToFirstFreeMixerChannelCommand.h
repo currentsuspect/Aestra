@@ -2,10 +2,10 @@
 #pragma once
 
 #include "Commands/ICommand.h"
+#include "Models/ChannelKind.h"
 #include "Models/TrackManager.h"
 
 #include <memory>
-#include <unordered_set>
 
 namespace Aestra {
 namespace Audio {
@@ -20,29 +20,12 @@ struct FirstFreeMixerChannelResult {
 inline FirstFreeMixerChannelResult selectOrCreateFirstFreeMixerChannel(TrackManager& manager, UnitID unitId,
                                                                         const std::string& destinationName,
                                                                         uint32_t color) {
-    std::unordered_set<uint32_t> usedChannelIds;
-    for (const UnitID otherUnitId : manager.getUnitManager().getAllUnitIDs()) {
-        if (otherUnitId == unitId)
-            continue;
-        const uint32_t channelId = manager.getUnitManager().getUnitMixerChannel(otherUnitId);
-        if (channelId != MASTER_MIXER_CHANNEL_ID) {
-            usedChannelIds.insert(channelId);
-        }
-    }
-    for (const auto& pattern : manager.getPatternManager().getAllPatterns()) {
-        if (!pattern || !pattern->isAudio())
-            continue;
-        const uint32_t channelId = pattern->getMixerChannelId();
-        if (channelId != MASTER_MIXER_CHANNEL_ID) {
-            usedChannelIds.insert(channelId);
-        }
-    }
-
+    const auto kinds = channelKinds(manager, unitId); // a track's channel is taken, and so is a bus or a return
     for (size_t i = 0; i < manager.getChannelCount(); ++i) {
         const auto* channel = manager.getChannel(i);
-        if (channel && usedChannelIds.find(channel->getChannelId()) == usedChannelIds.end()) {
-            return {channel->getChannelId(), false};
-        }
+        if (!channel) continue;
+        const auto kind = kinds.find(channel->getChannelId());
+        if (kind != kinds.end() && kind->second == ChannelKind::Open) return {channel->getChannelId(), false};
     }
 
     auto* channel = manager.addChannel(destinationName);

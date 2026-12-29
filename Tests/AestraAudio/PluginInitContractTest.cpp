@@ -11,6 +11,7 @@
 // This is the regression for the parameter-wipe bug found on #474.
 
 #include "Plugin/AestraComp.h"
+#include "Plugin/AestraDeEsser.h"
 #include "Plugin/AestraDelay.h"
 #include "Plugin/AestraDrift.h"
 #include "Plugin/AestraFilter.h"
@@ -125,6 +126,7 @@ int main() {
         {"AestraComp", [] { return reinitContract<AestraComp>("AestraComp"); }},
         {"AestraVerb", [] { return reinitContract<AestraVerb>("AestraVerb"); }},
         {"AestraDelay", [] { return reinitContract<AestraDelay>("AestraDelay"); }},
+        {"AestraDeEsser", [] { return reinitContract<AestraDeEsser>("AestraDeEsser"); }},
         {"AestraDrift", [] { return reinitContract<AestraDrift>("AestraDrift"); }},
         {"AestraLimit", [] { return reinitContract<AestraLimit>("AestraLimit"); }},
         {"AestraLFO", [] { return reinitContract<AestraLFO>("AestraLFO"); }},
