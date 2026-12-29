@@ -160,7 +160,7 @@ void testInk() {
               same(dark.editorControl, hex(0x1e1d1c)),
           "Ink dark mixer strip, editor card and control");
     check(same(dark.borderSubtle, hex(0x2a2928)) && same(dark.border, hex(0x4b4a48)) &&
-              same(dark.borderStrong, hex(0x6f6d6a)) && same(dark.controlEdge, hex(0x6f6d6a)),
+              same(dark.borderStrong, hex(0x6f6d6a)) && same(dark.controlEdge, hex(0x777572)),
           "Ink dark borders are the same greys");
     {
         // The whole family is tinted: every surface, border, wash and shade leans the same warm way (red >= green >= blue,
