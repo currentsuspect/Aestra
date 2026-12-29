@@ -913,6 +913,8 @@ private:
     bool handleGridRightClick(const ::AestraUI::NUIMouseEvent& event);
     void deleteHighlightedTime();
     void drawGridHighlight(::AestraUI::NUIRenderer& renderer);
+    bool beginDrawSelectBox(const AestraUI::NUIMouseEvent& event); ///< Ctrl+drag with Draw
+    std::optional<ClipInstanceID> m_selectBoxPress;                ///< set while that box is open: the clip it began on, if any
 
     // === SMOOTH ZOOM ANIMATION ===
     bool m_pendingStartView = false; // showStartOfNewProject() asked, not yet applied

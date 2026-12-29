@@ -198,7 +198,7 @@ bool TrackManagerUI::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
         return true;
     }
 
-    if (beginClipToolStroke(event)) {
+    if (beginDrawSelectBox(event) || beginClipToolStroke(event)) {
         return true;
     }
 
@@ -370,7 +370,7 @@ void TrackManagerUI::updateToolbarHover(const AestraUI::NUIMouseEvent& event) {
             else if (m_multiSelectToolHovered && !oldMultiSelectHovered)
                 tooltipText = "Multi-select tool";
             else if (m_paintToolHovered && !oldPaintHovered)
-                tooltipText = "Draw (2)\nDrag clips to move them; click to place the copied one; right-click deletes";
+                tooltipText = "Draw (2)\nDrag moves a clip, Ctrl+drag selects several; click places the copied one; right-click erases";
             else if (m_followPlayheadHovered && !oldFollowHovered)
                 tooltipText = "Follow playhead\nThe view moves with the song; right-click to choose how";
             else if (m_snapHovered && !oldSnapHovered)
@@ -529,6 +529,7 @@ bool TrackManagerUI::handleSelectionBoxMouse(const AestraUI::NUIMouseEvent& even
         if (kind == Aestra::Components::MarqueeEventKind::Move || finished) updateBandHighlight(targetX);
         if (finished) {
             const auto highlight = std::exchange(m_bandHighlight, std::nullopt);
+            const auto boxPress = std::exchange(m_selectBoxPress, std::nullopt);
             const AestraUI::NUIRect selectionRect(m_marquee.rectMinX(), m_marquee.rectMinY(), m_marquee.rectWidth(),
                                                   m_marquee.rectHeight());
             const auto plan =
@@ -537,6 +538,8 @@ bool TrackManagerUI::handleSelectionBoxMouse(const AestraUI::NUIMouseEvent& even
                 // A click on empty grid, not a band: the press already cleared the selection. Or a highlight.
                 m_marquee.finalize();
                 if (highlight) selectClipsInHighlight();
+                else if (boxPress && boxPress->isValid()) selectClips({*boxPress}, TrackSelectionIntent::Toggle); // Ctrl+click
+                else if (boxPress) clearClipSelection();
                 invalidateCache();
                 return true;
             }
@@ -1359,6 +1362,7 @@ bool TrackManagerUI::onKeyEvent(const AestraUI::NUIKeyEvent& event) {
         if (event.keyCode == AestraUI::NUIKeyCode::Escape && m_bandHighlight) {
             clearRulerSelection();
             m_bandHighlight.reset();
+            m_selectBoxPress.reset();
             m_marquee.finalize();
             return true;
         }

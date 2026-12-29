@@ -646,6 +646,53 @@ void testDrawMovesAClipFromItsBody() {
           "with Draw a drag in a clip moves it");
 }
 
+void testCtrlDragSelectsWithDraw() {
+    using T = AestraUI::NUIMouseEventType;
+    const auto left = AestraUI::NUIMouseButton::Left, none = AestraUI::NUIMouseButton::None;
+    const auto ctrl = AestraUI::NUIModifiers::Ctrl;
+    ClipFixture f;
+    f.ui->setCurrentTool(PlaylistTool::Paint);
+    const float endY = f.otherClip.bottom() - 4.0f;
+    f.ui->onMouseEvent(mouse(T::Down, left, f.xAt(4.0), f.body(), ctrl));
+    f.ui->onMouseEvent(mouse(T::Move, none, f.xAt(10.0), endY, ctrl));
+    f.ui->onMouseEvent(mouse(T::Up, left, f.xAt(10.0), endY, ctrl));
+    check(f.ui->clipSelection().size() == 2, "with Draw, Ctrl+drag takes the clips the box touches, also when it starts on one");
+    check(!f.ui->hasRulerSelection() && f.trackManager->getPlaylistModel().getLane(f.lane)->clips.front().startBeat == 0.0,
+          "it lights no grid and moves nothing");
+    f.ui->onMouseEvent(mouse(T::Down, left, f.xAt(6.0), f.body(), ctrl));
+    f.ui->onMouseEvent(mouse(T::Up, left, f.xAt(6.0), f.body(), ctrl));
+    check(f.ui->clipSelection().size() == 1, "Ctrl+click takes one out");
+    f.ui->onMouseEvent(mouse(T::Down, left, f.xAt(6.0), f.body(), ctrl));
+    f.ui->onMouseEvent(mouse(T::Up, left, f.xAt(6.0), f.body(), ctrl));
+    check(f.ui->clipSelection().size() == 2, "and puts it back");
+    f.drag(6.0, 14.0, f.body());
+    auto& playlist = f.trackManager->getPlaylistModel();
+    check(playlist.getLane(f.lane)->clips.front().startBeat > 0.0 && playlist.getLane(f.other)->clips.front().startBeat > 0.0,
+          "dragging one of them moves them both");
+}
+
+void testTheHighlightLeavesClipsTheirColour() {
+    struct Seen : Aestra::Testing::NullRenderer {
+        AestraUI::NUIColor lit;
+        std::vector<AestraUI::NUIRect> fills;
+        void fillRect(const AestraUI::NUIRect& r, const AestraUI::NUIColor& c) override {
+            if (c.r == lit.r && c.g == lit.g && c.b == lit.b && c.a == lit.a) fills.push_back(r);
+        }
+        bool covers(float x, float y) const {
+            for (const auto& r : fills)
+                if (r.contains({x, y})) return true;
+            return false;
+        }
+    };
+    ClipFixture f;
+    f.drag(28.0, 40.0, f.body()); // over the clip's end and the empty grid after it
+    Seen seen;
+    seen.lit = AestraUI::NUIThemeManager::getInstance().getColor("selected");
+    static_cast<AestraUI::NUIComponent&>(*f.ui).onRender(seen);
+    check(f.ui->isGridHighlight() && seen.covers(f.xAt(37.0), f.body()), "the empty grid is filled, at full strength");
+    check(!seen.covers(f.xAt(30.0), f.body()), "nothing is painted over the clip");
+}
+
 void testEscEndsAHighlightDrag() {
     using T = AestraUI::NUIMouseEventType;
     ClipFixture f;
@@ -669,6 +716,8 @@ int main() {
     testRightClickIsAboutWhatIsUnderIt();
     testDrawMovesAClipFromItsBody();
     testDrawsRightButtonIsTheRubber();
+    testCtrlDragSelectsWithDraw();
+    testTheHighlightLeavesClipsTheirColour();
     testEscEndsAHighlightDrag();
     testOnlyARightClickClearsTheLoop();
     testCutAndPasteAStretch();

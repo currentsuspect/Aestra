@@ -691,6 +691,7 @@ bool TrackManagerUI::beginBand(const AestraUI::NUIPoint& press, bool highlights)
     if (!m_marquee.begin(true, left, press.x, press.y, true)) return false;
     m_marqueeOrigin = Aestra::Components::MarqueeOrigin::Grid;
     m_bandHighlight.reset();
+    m_selectBoxPress.reset();
     if (highlights) {
         const float gridStartX = timelineGridStartX(
             getBounds().x, AestraUI::NUIThemeManager::getInstance().getLayoutDimensions().trackControlsWidth);
@@ -769,8 +770,61 @@ void TrackManagerUI::drawGridHighlight(AestraUI::NUIRenderer& renderer) {
             continue;
         const auto r = row->getBounds();
         const float y0 = std::max(r.y, top), y1 = std::min(r.bottom(), bounds.bottom());
-        if (y1 > y0) renderer.fillRect({x0, y0, x1 - x0, y1 - y0}, theme.getColor("selectionFill").withAlpha(0.6f)); // over the clips too
+        if (y1 <= y0) continue;
+        // The grid is filled; a clip keeps its own colour and gets the highlight along its edges (owner, 29 Dec 2026:
+        // painted over, the clips went dull).
+        const AestraUI::NUIColor lit = theme.getColor("selected");
+        std::vector<std::pair<float, float>> clips;
+        for (const auto& [id, rect] : row->getAllClipBounds())
+            if (rect.right() > x0 && rect.x < x1) clips.push_back({std::max(rect.x, x0), std::min(rect.right(), x1)});
+        std::sort(clips.begin(), clips.end());
+        const auto fillGrid = [&](float a, float b) {
+            if (b - a < 0.5f) return;
+            renderer.fillRect({a, y0, b - a, y1 - y0}, lit);
+            const double bar = std::max(1, m_beatsPerBar);
+            const double step = bar * std::max(1.0, std::ceil(24.0 / (bar * m_pixelsPerBeat))); // no closer than 24 px
+            for (double beat = std::ceil(from / step) * step; beat < to; beat += step) // the grid stays readable through it
+                if (const float x = std::round(at(beat)); x > a && x < b) renderer.fillRect({x, y0, 1.0f, y1 - y0}, AestraUI::NUIColor::black().withAlpha(0.28f));
+        };
+        float x = x0;
+        for (const auto& [a, b] : clips) {
+            fillGrid(x, a);
+            const float start = std::max(a, x); // clips can overlap
+            if (b > start) {
+                renderer.fillRect({start, y0, b - start, 2.0f}, lit);
+                renderer.fillRect({start, y1 - 2.0f, b - start, 2.0f}, lit);
+            }
+            x = std::max(x, b);
+        }
+        fillGrid(x, x1);
+        if (!clips.empty()) { // where it starts and ends, also through a clip
+            renderer.fillRect({x0, y0, 2.0f, y1 - y0}, lit);
+            renderer.fillRect({x1 - 2.0f, y0, 2.0f, y1 - y0}, lit);
+        }
     }
+}
+
+bool TrackManagerUI::beginDrawSelectBox(const AestraUI::NUIMouseEvent& event) {
+    // Draw's way to select, as in FL Studio (owner, 29 Dec 2026): Ctrl+drag a box, from a clip or from the grid.
+    if (m_currentTool != PlaylistTool::Paint || !event.pressed || event.button != AestraUI::NUIMouseButton::Left ||
+        !(event.modifiers & (AestraUI::NUIModifiers::Ctrl | AestraUI::NUIModifiers::Super)))
+        return false;
+    const AestraUI::NUIRect bounds = getBounds();
+    const float left = timelineGridStartX(bounds.x, AestraUI::NUIThemeManager::getInstance().getLayoutDimensions().trackControlsWidth);
+    if (event.position.x < left || event.position.x > bounds.right() - kTimelineScrollbarWidth ||
+        event.position.y < bounds.y + kTimelineTimeBandHeight || event.position.y > bounds.bottom())
+        return false;
+    ClipInstanceID pressed;
+    for (const auto& row : m_trackUIComponents) {
+        if (!row || !row->isVisible() || !row->getBounds().contains(event.position)) continue;
+        if (row->isAutomationRow() || row->getPlaylistMode() == PlaylistMode::Automation) return false; // its points have their own
+        for (const auto& [id, rect] : row->getAllClipBounds())
+            if (rect.contains(event.position)) pressed = id;
+    }
+    if (!beginBand(event.position, false)) return false;
+    clearRulerSelection();
+    m_selectBoxPress = pressed;
+    return true;
 }
 
 bool TrackManagerUI::copySelectedTime() {
