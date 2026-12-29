@@ -1644,6 +1644,18 @@ static void test_muse_quiet_keys() {
     ASSERT(view.topPitchInView() >= 112, "and up again for a high one");
     view.clearMuseIdeas();
 
+    // Four bars do not fit: the view starts at the idea and turns the page as its line reaches the edge.
+    PianoRollIdea four = idea("Four bars", 60);
+    four.lengthBeats = 400.0; // wider than any test window
+    view.setMuseIdeas(4.0, {four});
+    view.previewIdea(0);
+    const double opened = view.firstBeatInView();
+    ASSERT(opened <= 4.0 + 1e-3, "its start is in view");
+    double beat = 4.0;
+    for (; beat < 404.0 && view.firstBeatInView() <= opened; beat += 0.25) view.setIdeaPlayhead(beat);
+    ASSERT(beat < 404.0 && view.firstBeatInView() < beat, "the line reached the edge and is in view on the next page");
+    view.clearMuseIdeas();
+
     // The host hears of every idea shown, of the end of it, and of what was decided.
     std::vector<int> shown, decided;
     view.setOnIdeaPreviewed([&](int i) { shown.push_back(i); });

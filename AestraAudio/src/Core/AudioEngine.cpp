@@ -2275,7 +2275,7 @@ void AudioEngine::renderGraph(const AudioGraph& graph, uint32_t numFrames, uint3
                 if (unit.id != 0 && unit.plugin) {
                     m_scratchMidiBuffers[bufIdx].clear();
                     unitMidiRoutes[unitMidiRouteCount++] = PatternPlaybackEngine::UnitMidiRoute{
-                        static_cast<UnitID>(unit.id), &m_scratchMidiBuffers[bufIdx]};
+                        static_cast<UnitID>(unit.id), &m_scratchMidiBuffers[bufIdx], unit.enabled && !unit.isMuted && (!anyUnitSolo || unit.isSolo)};
                     ++bufIdx;
                 }
             }
@@ -3455,7 +3455,7 @@ void AudioEngine::processArsenalUnits(uint32_t numFrames, uint32_t bufferOffset,
             break;
         m_unitMidiBuffers[bufIdx].clear();
         unitMidiRoutes[unitMidiRouteCount++] =
-            PatternPlaybackEngine::UnitMidiRoute{static_cast<UnitID>(unit.id), &m_unitMidiBuffers[bufIdx]};
+            PatternPlaybackEngine::UnitMidiRoute{static_cast<UnitID>(unit.id), &m_unitMidiBuffers[bufIdx], unit.enabled && !unit.isMuted && (!anyUnitSolo || unit.isSolo)};
         ++bufIdx;
     }
 

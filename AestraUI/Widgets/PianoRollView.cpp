@@ -908,6 +908,20 @@ void PianoRollView::setMuseIdeas(double barStartBeat, std::vector<PianoRollIdea>
 
 void PianoRollView::clearMuseIdeas() { setMuseIdeas(-1.0, {}); }
 
+void PianoRollView::setIdeaPlayhead(double beat) {
+    if (m_ideaPlayhead == beat) return;
+    const double before = std::exchange(m_ideaPlayhead, beat);
+    if (m_grid && before >= 0.0 && beat > before) {
+        const float edge = m_scrollX + m_grid->getWidth(); // only as the line crosses it: a view scrolled by hand stays
+        if (before * m_pixelsPerBeat <= edge && beat * m_pixelsPerBeat > edge) {
+            m_scrollX = m_targetScrollX = std::max(0.0f, static_cast<float>(beat) * m_pixelsPerBeat - 24.0f);
+            updateScrollbars();
+            syncChildren();
+        }
+    }
+    repaint();
+}
+
 void PianoRollView::previewIdea(int index) {
     if (m_ideas.empty()) return;
     const int n = static_cast<int>(m_ideas.size());

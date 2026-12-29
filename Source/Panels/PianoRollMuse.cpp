@@ -89,8 +89,10 @@ void PianoRollPanel::refreshMuseIdeas() {
         // What the other sounds play, so an idea does not clash with them. With no unit chosen, every note is "mine".
         std::vector<Harmony::HarmonyNote> others;
         if (m_editingUnitId != 0) others = harmonyNotes(*pattern, units, m_editingUnitId);
-        found = M::nextBarIdeas(mine, harmony, bpb, bar, 3, others, m_museTaste);
-        for (auto& phrase : M::nextPhraseIdeas(mine, harmony, bpb, bar, others, m_museTaste)) found.push_back(std::move(phrase));
+        const auto* unit = units.getUnit(m_editingUnitId);
+        const bool drum = unit && (unit->role.category == RoleCategory::Drums || unit->role.category == RoleCategory::Percussion);
+        found = M::nextBarIdeas(mine, harmony, bpb, bar, 3, others, m_museTaste, drum);
+        for (auto& phrase : M::nextPhraseIdeas(mine, harmony, bpb, bar, others, m_museTaste, drum)) found.push_back(std::move(phrase));
     }
     m_ideaKinds.clear();
     std::vector<AestraUI::PianoRollIdea> ideas;
@@ -127,9 +129,8 @@ void PianoRollPanel::hearIdea(int index) {
     const auto& idea = ideas[static_cast<size_t>(index)];
     const double from = std::max(0.0, m_pianoRoll->getIdeaBar() - m_pianoRoll->getBeatsPerBar());
     const double to = m_pianoRoll->getIdeaBar() + idea.lengthBeats;
+    // The idea first: a phrase holds so many notes, and it is the one that must be heard.
     std::vector<MidiNote> notes;
-    for (const auto& n : std::get<MidiPayload>(pattern->payload).notes)
-        if (n.startBeat >= from - 1e-6 && n.startBeat < std::min(to, pattern->lengthBeats) - 1e-6) notes.push_back(n);
     for (const auto& n : idea.notes) {
         MidiNote note;
         note.pitch = n.pitch;
@@ -139,16 +140,29 @@ void PianoRollPanel::hearIdea(int index) {
         note.unitId = m_editingUnitId;
         notes.push_back(note);
     }
+    for (const auto& n : std::get<MidiPayload>(pattern->payload).notes) {
+        if (n.startBeat >= std::min(to, pattern->lengthBeats) - 1e-6) continue;
+        if (n.startBeat < from - 1e-6) { // a chord still held when the preview begins; never a drum, that would hit again
+            const auto* unit = m_trackManager->getUnitManager().getUnit(n.unitId);
+            if (!unit || !unit->followsKey() || n.startBeat + n.durationBeats < from + 0.25) continue;
+        }
+        notes.push_back(n);
+    }
     const auto harmony = m_trackManager->getUnitManager().playbackHarmony();
     const double tempo = std::max(1.0, m_trackManager->getTimelineClock().getCurrentTempo());
     m_heardFramesPerBeat = m_audioEngine->getSampleRate() * 60.0 / tempo;
     std::vector<PhraseNote> phrase;
-    for (const auto& n : expandForPlayback(notes, *pattern, pattern->id.value, 0, 0)) {
-        const int pitch = n.pitch + (harmony ? harmony->transposeFor(n.unitId) : 0);
-        if (n.unitId == 0 || pitch < 0 || pitch > 127) continue;
-        phrase.push_back({n.unitId, static_cast<uint32_t>(std::max(0.0, n.startBeat - from) * m_heardFramesPerBeat),
-                          static_cast<uint32_t>(std::max(1.0, n.durationBeats * m_heardFramesPerBeat)), static_cast<uint8_t>(pitch),
-                          static_cast<uint8_t>(std::clamp(static_cast<int>(std::lround(n.velocity * 127.0f)), 1, 127))});
+    MidiPayload played;
+    played.notes = expandForPlayback(notes, *pattern, pattern->id.value, 0, 0);
+    for (const auto& n : played.notes) {
+        if (n.unitId == 0) continue;
+        const HeardNote heard = heardNote(played, n, m_trackManager->getUnitManager().getUnit(n.unitId));
+        const int pitch = transposedMidiNote(heard.pitch, harmony ? harmony->transposeFor(n.unitId) : 0);
+        const double start = std::max(from, n.startBeat);
+        if (heard.endBeat <= start + 1e-6) continue; // over before the preview begins
+        phrase.push_back({n.unitId, static_cast<uint32_t>((start - from) * m_heardFramesPerBeat),
+                          static_cast<uint32_t>(std::max(1.0, (heard.endBeat - start) * m_heardFramesPerBeat)), static_cast<uint8_t>(pitch),
+                          static_cast<uint8_t>(std::clamp(static_cast<int>(std::lround(n.velocity * 127.0f)), 0, 127))});
     }
     if (m_audioEngine->phrasePlayer().play(phrase)) m_heardFrom = from;
 }

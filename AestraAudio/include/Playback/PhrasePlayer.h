@@ -40,8 +40,9 @@ public:
         for (size_t i = 0; i < count; ++i) {
             const PhraseNote& n = notes[i];
             if (n.length == 0 || n.velocity == 0) continue;
-            events.push_back({n.unit, take, n.start, n.pitch, n.velocity});
-            events.push_back({n.unit, take, n.start + n.length, n.pitch, 0});
+            const uint16_t which = static_cast<uint16_t>(i);
+            events.push_back({n.unit, take, n.start, n.pitch, n.velocity, which});
+            events.push_back({n.unit, take, n.start + n.length, n.pitch, 0, which});
             end = std::max(end, n.start + n.length);
         }
         // A note that ends where the next one on the same key begins ends first.
@@ -70,10 +71,11 @@ public:
     /// Audio thread. @p transportPlaying: the song has started, and the phrase makes way for it.
     void render(const PatternPlaybackEngine::UnitMidiRoute* routes, size_t routeCount, uint32_t frames, bool transportPlaying) noexcept {
         const uint32_t wanted = m_wanted.load(std::memory_order_acquire);
-        if (wanted != m_take || (transportPlaying && m_heldCount > 0)) {
-            for (size_t i = 0; i < m_heldCount; ++i)
-                if (MidiBuffer* to = bufferOf(routes, routeCount, m_held[i].unit)) to->addNoteOff(1, m_held[i].pitch, 0, 0);
-            m_heldCount = 0;
+        const bool endAll = wanted != m_take || transportPlaying;
+        for (size_t i = 0; i < m_heldCount;) {
+            m_held[i].ending = m_held[i].ending || endAll;
+            if (m_held[i].ending && endNote(routes, routeCount, m_held[i], 0)) m_held[i] = m_held[--m_heldCount];
+            else ++i;
         }
         if (wanted != m_take) {
             m_take = wanted;
@@ -102,31 +104,46 @@ private:
         uint32_t frame = 0;
         uint8_t pitch = 0;
         uint8_t velocity = 0; ///< 0 = the note ends
+        uint16_t note = 0;    ///< which note of the phrase
     };
-    struct Held { UnitID unit = 0; uint8_t pitch = 0; };
+    struct Held {
+        UnitID unit = 0;
+        uint8_t pitch = 0;
+        uint16_t note = 0;
+        bool ending = false; ///< over, but its sound has not been told: muted, or no room in the block
+    };
 
-    static MidiBuffer* bufferOf(const PatternPlaybackEngine::UnitMidiRoute* routes, size_t count, UnitID unit) noexcept {
+    static const PatternPlaybackEngine::UnitMidiRoute* routeOf(const PatternPlaybackEngine::UnitMidiRoute* routes, size_t count, UnitID unit) noexcept {
         for (size_t i = 0; i < count; ++i)
-            if (routes[i].unitId == unit) return routes[i].midiBuffer;
+            if (routes[i].unitId == unit) return routes[i].midiBuffer ? &routes[i] : nullptr;
         return nullptr;
     }
 
+    /// True once there is nothing left to tell the sound. A muted one is not run, so it would never read its note-off.
+    static bool endNote(const PatternPlaybackEngine::UnitMidiRoute* routes, size_t count, const Held& held, uint32_t offset) noexcept {
+        const auto* to = routeOf(routes, count, held.unit);
+        return !to || (to->heard && to->midiBuffer->addNoteOff(1, held.pitch, 0, offset));
+    }
+
     void send(const PatternPlaybackEngine::UnitMidiRoute* routes, size_t count, const Event& e, uint32_t offset) noexcept {
-        MidiBuffer* to = bufferOf(routes, count, e.unit);
+        const auto* to = routeOf(routes, count, e.unit);
         if (!to) return;
         size_t at = 0;
         while (at < m_heldCount && (m_held[at].unit != e.unit || m_held[at].pitch != e.pitch)) ++at;
         if (e.velocity == 0) {
-            if (at == m_heldCount) return;
-            to->addNoteOff(1, e.pitch, 0, offset);
-            m_held[at] = m_held[--m_heldCount];
-        } else if (at < m_heldCount) { // the same key again before it was let go
-            to->addNoteOff(1, e.pitch, 0, offset);
-            to->addNoteOn(1, e.pitch, e.velocity, offset);
-        } else if (m_heldCount < m_held.size()) { // with no room to remember it, a note could hang: leave it out
-            to->addNoteOn(1, e.pitch, e.velocity, offset);
-            m_held[m_heldCount++] = {e.unit, e.pitch};
+            if (at == m_heldCount || m_held[at].note != e.note) return; // the same key has been struck again since
+            if (endNote(routes, count, m_held[at], offset)) m_held[at] = m_held[--m_heldCount];
+            else m_held[at].ending = true;
+            return;
         }
+        if (!to->heard) return;
+        if (at < m_heldCount) { // the same key again before it was let go
+            if (!endNote(routes, count, m_held[at], offset)) return;
+            m_held[at] = m_held[--m_heldCount];
+        }
+        // With no room to remember it, a note could hang: leave it out.
+        if (m_heldCount < m_held.size() && to->midiBuffer->addNoteOn(1, e.pitch, e.velocity, offset))
+            m_held[m_heldCount++] = {e.unit, e.pitch, e.note, false};
     }
 
     /// Room for a whole phrase behind one that was cut short. On the heap: it is 96 KB, and an engine on the stack has

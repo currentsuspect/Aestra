@@ -142,6 +142,15 @@ static void testDrumsKeepTheirPitch() {
     CHECK(std::any_of(ideas.begin(), ideas.end(), [](const Idea& i) { return i.label != "Play bar 2 again" && i.label.rfind("Like bar 2, ", 0) == 0; }));
 }
 
+// A kick tuned down to C2 is a kick after one bar already; without being told, one bar on one note could be a bass.
+static void testADrumOnAnotherKey() {
+    const std::vector<HarmonyNote> kick = {hn(0, 0.25, 36), hn(1.5, 0.25, 36), hn(2.5, 0.25, 36)};
+    const auto ideas = nextBarIdeas(kick, dMinorWithBbAtBar2(), 4.0, 4.0, 6, {}, {}, true);
+    CHECK(ideas.size() > 1);
+    for (const auto& i : ideas)
+        for (const auto& n : i.notes) CHECK(n.pitch == 36);
+}
+
 // The chord the other sounds play in the next bar is the one to land on, and a semitone against them counts against an idea.
 static void testListensToTheOthers() {
     const auto mine = barOf({{0, 62}, {1, 65}, {2, 69}, {3, 65}}, 0, 1.0);
@@ -258,6 +267,19 @@ static void testStartsFromNothing() {
     // A drum plays its own note and nothing else.
     for (const auto& i : startIdeas({Part::Hat, 4, 4.0, 60, {}}, {}))
         for (const auto& n : i.notes) CHECK(n.pitch == 60);
+    for (int key : {0, 36, 127})
+        for (const auto& i : startIdeas({Part::Hat, 1, 4.0, key, {}}, {}))
+            for (const auto& n : i.notes) CHECK(n.pitch == key);
+    // Short bars: a snare still has something, and a bass note stays in the bar whose chord it plays.
+    CHECK(!startIdeas({Part::Snare, 2, 1.0, 60, {}}, song).empty());
+    HarmonyTimeline two = song;
+    two.chords[0].endBeat = two.chords[1].startBeat = 2.0;
+    for (const auto& i : startIdeas({Part::Bass, 2, 2.0, 40, {}}, two))
+        for (const auto& n : i.notes) {
+            const auto tones = n.startBeat < 2.0 ? chordTones(2, ChordQuality::Minor) : chordTones(10, ChordQuality::Major);
+            CHECK(std::find(tones.begin(), tones.end(), n.pitch % 12) != tones.end());
+            CHECK(n.startBeat >= 2.0 || n.startBeat + n.durationBeats <= 2.0 + 1e-9);
+        }
     // Nothing to go by: still something to change.
     CHECK(startIdeas({Part::Chords, 4, 4.0, 60, {}}, {}).size() == 3);
 }
@@ -314,6 +336,7 @@ int main() {
     testReadsTheForm();
     testChordsAreAnsweredWithChords();
     testDrumsKeepTheirPitch();
+    testADrumOnAnotherKey();
     testListensToTheOthers();
     testAShapeThatMoves();
     testThreeDifferentIdeas();

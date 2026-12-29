@@ -52,16 +52,17 @@ double nextBarStart(const std::vector<Harmony::HarmonyNote>& notes, double beats
 /// Up to maxIdeas ideas for the bar starting at barStartBeat, best first. Deterministic: same input, same output.
 /// Chords are answered with chords, a line with a line, and a part on one pitch (a drum) keeps its pitch and gets
 /// rhythm ideas. @p others: what the other pitched sounds play, so an idea does not clash with them.
+/// @p drum: the sound is one, so a single pitch is its hit and never a line that has yet to move.
 /// Empty when there is nothing to answer (no notes before barStartBeat).
 std::vector<Idea> nextBarIdeas(const std::vector<Harmony::HarmonyNote>& notes, const Harmony::HarmonyTimeline& harmony,
                                double beatsPerBar, double barStartBeat, int maxIdeas = 3,
-                               const std::vector<Harmony::HarmonyNote>& others = {}, const IdeaTaste& taste = {});
+                               const std::vector<Harmony::HarmonyNote>& others = {}, const IdeaTaste& taste = {}, bool drum = false);
 
 /// The next two bars, and the next four, once at least as many are written: each bar is the best answer to the ones before
 /// it, the new ones included. Empty for a shorter pattern.
 std::vector<Idea> nextPhraseIdeas(const std::vector<Harmony::HarmonyNote>& notes, const Harmony::HarmonyTimeline& harmony,
                                   double beatsPerBar, double barStartBeat,
-                                  const std::vector<Harmony::HarmonyNote>& others = {}, const IdeaTaste& taste = {});
+                                  const std::vector<Harmony::HarmonyNote>& others = {}, const IdeaTaste& taste = {}, bool drum = false);
 
 /// What an empty sound could be asked to play.
 enum class Part { Any, Kick, Snare, Hat, Percussion, Bass, Chords, Lead };

@@ -33,6 +33,32 @@ int main() {
     constexpr uint32_t blockSize = 256;
     constexpr uint32_t channels = 2;
 
+    {   // A block with no room for the note's end: it is told in the next one.
+        PhrasePlayer player;
+        auto midi = std::make_unique<MidiBuffer>();
+        const PatternPlaybackEngine::UnitMidiRoute route(7, midi.get());
+        player.play({{7, 0, 100, 60, 100}});
+        player.render(&route, 1, 64, false);
+        require(midi->getEventCount() == 1, "the note starts");
+        while (midi->addNoteOn(2, 1, 1, 0)) {}
+        player.render(&route, 1, 64, false);
+        midi->clear();
+        player.render(&route, 1, 64, false);
+        require(midi->getEventCount() == 1 && midi->getEvent(0).data[0] == 0x80, "its end is not lost to a full block");
+    }
+    {   // The scheduler's own reading of a pitched sampler's note.
+        UnitInfo pitched;
+        pitched.type = UnitType::PitchedSampler;
+        MidiNote step;
+        step.startBeat = 1.0;
+        step.durationBeats = 1.0;
+        step.gate = 0.1f;
+        MidiPayload around;
+        around.notes = {step};
+        require(std::fabs(heardNote(around, step, &pitched).endBeat - 1.1) < 1e-6, "its gate shortens it");
+        require(std::fabs(heardNote(around, step, nullptr).endBeat - 2.0) < 1e-6, "another sound's note is as long as it is drawn");
+    }
+
     UnitManager unitManager;
     PatternManager patternManager;
     TimelineClock clock(120.0);
@@ -128,6 +154,19 @@ int main() {
     // A key struck again as it ends, the way a line repeats a note: both are heard, and nothing hangs.
     phrase.play({note(0.0, 0.2, 60), note(0.2, 0.2, 60)});
     at(listen(0.8), "####....", "a repeated key");
+
+    // The same key struck again inside a longer note: the first one's end is not the second one's.
+    phrase.play({note(0.0, 0.2, 60), note(0.1, 0.4, 60)});
+    at(listen(0.8), "#####...", "a key struck again rings for its own length");
+
+    // Muted while a note sounds, and heard again after the note is over: the note is over too.
+    phrase.play({note(0.0, 0.4, 60)});
+    peakOver(0.2);
+    unitManager.setUnitMute(unitId, true);
+    peakOver(0.6);
+    unitManager.setUnitMute(unitId, false);
+    peakOver(0.05); // the release it was owed
+    at(listen(0.4), "....", "a note that ended under a mute does not come back");
 
     require(!phrase.play({}), "an empty phrase is not one");
     std::vector<PhraseNote> many(5000, note(0.0, 0.05, 60));

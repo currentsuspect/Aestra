@@ -29,7 +29,8 @@ class Starter {
 public:
     Starter(const StartRequest& request, const Harmony::HarmonyTimeline& harmony)
         : m_request(request), m_beats(request.beatsPerBar), m_bars(std::clamp(request.bars, 1, 16)) {
-        m_request.center = std::clamp(request.center, 24, 103);
+        const bool pitched = request.part == Part::Any || request.part == Part::Bass || request.part == Part::Chords || request.part == Part::Lead;
+        m_request.center = pitched ? std::clamp(request.center, 24, 103) : std::clamp(request.center, 0, 127);
         chooseChords(harmony);
     }
 
@@ -44,6 +45,7 @@ public:
             hits("On two and four", {1.0, 3.0}, {3.75}, 0.9f);
             hits("Half time, on three", {2.0}, {3.5, 3.75}, 0.9f);
             hits("Two and four, with ghosts", {1.0, 1.75, 2.25, 3.0}, {}, 0.9f, {1.75, 2.25});
+            if (m_out.empty()) hits("Between the beats", every(1.0, 0.5), {}, 0.9f); // a bar too short for a two
             break;
         case Part::Hat:
             hits("Between the beats", every(1.0, 0.5), {}, 0.8f);
@@ -130,6 +132,9 @@ private:
             const Chord& chord = m_chords[static_cast<size_t>(i)];
             const int root = nearestTo(m_request.center, chord.root);
             const int next = nearestTo(root, m_chords[static_cast<size_t>((i + 1) % m_bars)].root);
+            const auto put = [&](double at, double length, int pitch, float velocity) { // a bar's notes stay in it: the next has its own chord
+                if (at < m_beats - 1e-6) notes.push_back({from + at, std::min(length, m_beats - at), pitch, velocity});
+            };
             if (way == 0) {
                 std::vector<double> at;
                 if (locked)
@@ -138,20 +143,20 @@ private:
                 if (at.empty()) at = {0.0, 1.5, 2.5};
                 for (size_t k = 0; k < at.size(); ++k) {
                     const double room = (k + 1 < at.size() ? at[k + 1] : m_beats) - at[k];
-                    if (room > 0.05) notes.push_back({from + at[k], std::min(1.0, room * 0.9), root, k == 0 ? 0.9f : 0.8f});
+                    if (room > 0.05) put(at[k], std::min(1.0, room * 0.9), root, k == 0 ? 0.9f : 0.8f);
                 }
             } else if (way == 1) {
-                for (double at : every(1.0, 0.5)) notes.push_back({from + at, 0.4, root, 0.85f});
+                for (double at : every(1.0, 0.5)) put(at, 0.4, root, 0.85f);
             } else {
                 const std::vector<int> tones = chord.tones();
                 const int fifth = nearestTo(root + 6, tones.size() > 2 ? tones[2] : chord.root);
-                notes.push_back({from, 1.25, root, 0.9f});
-                notes.push_back({from + 1.5, 0.45, root, 0.75f});
-                notes.push_back({from + 2.0, 0.9, fifth, 0.8f});
+                put(0.0, 1.25, root, 0.9f);
+                put(1.5, 0.45, root, 0.75f);
+                put(2.0, 0.9, fifth, 0.8f);
                 if (m_beats >= 4.0) {
-                    notes.push_back({from + 3.0, 0.45, std::min(127, root + 12), 0.8f});
+                    put(3.0, 0.45, std::min(127, root + 12), 0.8f);
                     const int into = next == root ? fifth : next + (next > root ? -2 : 2); // a step away from where it goes
-                    notes.push_back({from + 3.5, 0.45, std::clamp(into, 0, 127), 0.7f});
+                    put(3.5, 0.45, std::clamp(into, 0, 127), 0.7f);
                 }
             }
         }

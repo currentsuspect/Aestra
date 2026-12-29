@@ -1174,12 +1174,13 @@ public:
     double getIdeaBar() const { return m_ideaBar; }
     /** @brief The highest pitch in view, for tests: an idea must be seen, not only heard. */
     int topPitchInView() const { return 127 - static_cast<int>(m_scrollY / m_keyHeight); }
+    double firstBeatInView() const { return m_scrollX / m_pixelsPerBeat; }
     /** @brief The idea now shown, so the host can play it; -1 when none is any more. */
     void setOnIdeaPreviewed(std::function<void(int)> cb) { m_onIdeaPreviewed = std::move(cb); }
     /** @brief The producer decided: the idea they kept, or -1 when they closed the ideas without one. */
     void setOnIdeasDecided(std::function<void(int)> cb) { m_onIdeasDecided = std::move(cb); }
     /** @brief Where the idea being heard has got to, in pattern beats; negative hides the line. */
-    void setIdeaPlayhead(double beat) { if (m_ideaPlayhead != beat) { m_ideaPlayhead = beat; repaint(); } }
+    void setIdeaPlayhead(double beat); ///< -1 when no idea sounds; the view turns the page for one wider than it
     void setMuseMode(MuseMode mode);
     MuseMode getMuseMode() const;
     void setOnMuseModeChanged(std::function<void(MuseMode)> cb) { m_onMuseModeChanged = std::move(cb); }

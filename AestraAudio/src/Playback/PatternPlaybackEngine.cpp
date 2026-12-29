@@ -125,6 +125,15 @@ int resolvePitchedSamplerMidiNote(const MidiNote& note, int rootMidiNote) {
 }
 } // namespace
 
+HeardNote heardNote(const MidiPayload& midi, const MidiNote& note, const UnitInfo* unit) {
+    const bool pitched = unit && unit->type == UnitType::PitchedSampler;
+    const auto sampler = unit ? std::dynamic_pointer_cast<Plugins::SamplerPlugin>(unit->plugin) : nullptr;
+    const NoteOffTiming off = calculateNoteOffTiming(midi, note, 0.0, std::numeric_limits<double>::max(), pitched);
+    const MidiNote* next = off.suppressNoteOff ? findNextActiveStepForUnit(midi, note) : nullptr;
+    return {pitched ? resolvePitchedSamplerMidiNote(note, sampler ? sampler->getRootMidiNote() : 60) : std::clamp(note.pitch, 0, 127),
+            next ? next->startBeat : off.offBeat};
+}
+
 PatternPlaybackEngine::PatternPlaybackEngine(TimelineClock* clock, PatternManager* patternMgr, UnitManager* unitMgr)
     : m_clock(clock), m_patternManager(patternMgr), m_unitManager(unitMgr), m_overflowCounter(0),
       m_processedCounter(0) {

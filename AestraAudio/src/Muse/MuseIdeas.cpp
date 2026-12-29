@@ -89,7 +89,7 @@ struct Candidate {
 class Writer {
 public:
     Writer(const std::vector<HarmonyNote>& notes, const Harmony::HarmonyTimeline& harmony, double beatsPerBar, double barStart,
-           const std::vector<HarmonyNote>& others, const IdeaTaste& taste)
+           const std::vector<HarmonyNote>& others, const IdeaTaste& taste, bool drum)
         : m_harmony(harmony), m_others(others), m_taste(taste), m_beats(beatsPerBar), m_start(barStart), m_scale(harmony.key, notes) {
         m_next = static_cast<int>(std::floor(barStart / beatsPerBar + 0.5));
         m_bars.resize(static_cast<size_t>(std::max(0, m_next)));
@@ -104,7 +104,7 @@ public:
         for (Bar& bar : m_bars) sortBar(bar);
         while (m_first < m_next && m_bars[static_cast<size_t>(m_first)].empty()) ++m_first;
         // Drum hits in the Arsenal all sit on C4. One other pitch, or one bar, can still be a bass that has not moved yet.
-        m_onePitch = pitches.size() == 1 && (*pitches.begin() == 60 || m_next - m_first > 2);
+        m_onePitch = pitches.size() == 1 && (drum || *pitches.begin() == 60 || m_next - m_first > 2);
     }
 
     std::vector<Idea> best(int count) {
@@ -411,14 +411,14 @@ private:
 } // namespace
 
 std::vector<Idea> nextPhraseIdeas(const std::vector<HarmonyNote>& notes, const Harmony::HarmonyTimeline& harmony, double beatsPerBar,
-                                  double barStartBeat, const std::vector<HarmonyNote>& others, const IdeaTaste& taste) {
+                                  double barStartBeat, const std::vector<HarmonyNote>& others, const IdeaTaste& taste, bool drum) {
     std::vector<Idea> out;
     if (!(beatsPerBar > 0.0)) return out;
     std::vector<HarmonyNote> soFar = notes;
     Idea phrase{"", {}, IdeaKind::Phrase};
     for (int bar = 0; bar < 4; ++bar) {
         if (barStartBeat + 1e-6 < (bar < 2 ? 2 : 4) * beatsPerBar) break; // not enough written to go on from
-        const auto next = nextBarIdeas(soFar, harmony, beatsPerBar, barStartBeat + bar * beatsPerBar, 1, others, taste);
+        const auto next = nextBarIdeas(soFar, harmony, beatsPerBar, barStartBeat + bar * beatsPerBar, 1, others, taste, drum);
         if (next.empty()) break;
         for (const IdeaNote& n : next.front().notes) {
             phrase.notes.push_back(n);
@@ -466,9 +466,9 @@ double nextBarStart(const std::vector<HarmonyNote>& notes, double beatsPerBar) {
 }
 
 std::vector<Idea> nextBarIdeas(const std::vector<HarmonyNote>& notes, const Harmony::HarmonyTimeline& harmony, double beatsPerBar,
-                               double barStartBeat, int maxIdeas, const std::vector<HarmonyNote>& others, const IdeaTaste& taste) {
+                               double barStartBeat, int maxIdeas, const std::vector<HarmonyNote>& others, const IdeaTaste& taste, bool drum) {
     if (maxIdeas <= 0 || beatsPerBar <= 0.0 || barStartBeat < beatsPerBar - kEps) return {};
-    return Writer(notes, harmony, beatsPerBar, barStartBeat, others, taste).best(maxIdeas);
+    return Writer(notes, harmony, beatsPerBar, barStartBeat, others, taste, drum).best(maxIdeas);
 }
 
 } // namespace Muse
