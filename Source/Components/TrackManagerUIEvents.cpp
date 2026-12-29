@@ -501,6 +501,8 @@ bool TrackManagerUI::handleSelectionBoxMouse(const AestraUI::NUIMouseEvent& even
         // the gesture WITHOUT applying a selection the user never made.
         if (event.synthetic) {
             if (m_bandHighlight) clearRulerSelection();
+            m_bandHighlight.reset(); // or the next selection box would highlight
+            m_selectBoxPress.reset();
             m_marquee.finalize();
             return true;
         }

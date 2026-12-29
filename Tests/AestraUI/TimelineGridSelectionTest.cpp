@@ -771,9 +771,30 @@ void testEscEndsAHighlightDrag() {
     check(!f.ui->hasRulerSelection() && !f.ui->isMarqueeActive(), "Esc drops it, and it stays gone");
 }
 
+// Another window took the focus in the middle of a highlight: the next box, with another tool, is only a box.
+void testAHighlightCutShortLeavesNothingBehind() {
+    ClipFixture f;
+    using T = AestraUI::NUIMouseEventType;
+    const auto left = AestraUI::NUIMouseButton::Left;
+    f.ui->onMouseEvent(mouse(T::Down, left, f.xAt(4.0), f.body()));
+    f.ui->onMouseEvent(mouse(T::Move, AestraUI::NUIMouseButton::None, f.xAt(6.0), f.body()));
+    f.ui->onMouseEvent(mouse(T::Move, AestraUI::NUIMouseButton::None, f.xAt(8.0), f.body()));
+    check(f.ui->isGridHighlight(), "a highlight is being dragged (so the next checks are not vacuous)");
+    auto lost = mouse(T::Up, left, f.xAt(8.0), f.body());
+    lost.synthetic = true;
+    f.ui->onMouseEvent(lost);
+    check(!f.ui->isGridHighlight() && !f.ui->isMarqueeActive(), "losing the focus ends it");
+    f.ui->setCurrentTool(PlaylistTool::MultiSelect);
+    f.ui->onMouseEvent(mouse(T::Down, left, f.xAt(36.0), f.body()));
+    f.ui->onMouseEvent(mouse(T::Move, AestraUI::NUIMouseButton::None, f.xAt(44.0), f.body()));
+    check(f.ui->isMarqueeActive() && !f.ui->isGridHighlight(), "and the next selection box highlights nothing");
+    f.ui->onMouseEvent(mouse(T::Up, left, f.xAt(44.0), f.body()));
+}
+
 } // namespace
 
 int main() {
+    testAHighlightCutShortLeavesNothingBehind();
     testADragInAClipHighlightsTimeAndShiftDeleteTakesIt();
     testDeleteOnAHighlightLeavesAGap();
     testAHeaderDragStillMovesTheClip();
