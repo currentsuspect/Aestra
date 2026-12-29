@@ -5,6 +5,7 @@
 #include "../Helpers/TextFit.h"
 #include "../Graphics/NUIDepth.h"
 #include "GuessInk.h"
+#include "UnitRowLook.h"
 #include "../Helpers/PianoRollInteraction.h"
 #include "NUIRenderer.h"
 #include "NUIThemeSystem.h"
@@ -151,6 +152,8 @@ void PianoRollToolbar::setupUI() {
             if (auto n = notes_.lock()) n->humanizeSelectedVelocities();
         });
 
+        if (m_soloBtn->getBounds().width <= 0.0f) // no room for the key in the header: it is here instead
+            menu->addCheckbox("Solo this sound", m_soloed, [this](bool) { if (onSoloToggled_) onSoloToggled_(); });
         menu->addHeader("VIEW");
         menu->addCheckbox("Follow playhead", m_followPlayhead, [this](bool on) {
             m_followPlayhead = on;
@@ -311,6 +314,10 @@ void PianoRollToolbar::setupUI() {
                        [this](int v) { if (onUnitChoiceSelected_) onUnitChoiceSelected_(v); });
     });
 
+    m_soloBtn = std::make_shared<NUIButton>("");
+    m_soloBtn->setTooltip("Solo: hear only this sound");
+    m_soloBtn->setOnClick([this]() { if (onSoloToggled_) onSoloToggled_(); });
+
     // FD-63 Muse switch. v0.8.3 has Quiet and Off; On joins when it ships (FD-68: first-timers move to it then).
     m_museQuietBtn = std::make_shared<NUIButton>("");
     m_museQuietBtn->setTooltip("Muse listens and puts a dot on the ruler when an idea is ready; Tab shows it");
@@ -334,6 +341,7 @@ void PianoRollToolbar::setupUI() {
     addChild(m_menuBtn);
     addChild(m_patternCrumbBtn);
     addChild(m_unitCrumbBtn);
+    addChild(m_soloBtn);
     addChild(m_ptrBtn);
     addChild(m_pencilBtn);
     addChild(m_eraserBtn);
@@ -341,7 +349,7 @@ void PianoRollToolbar::setupUI() {
 
     // The row draws its own chrome (outline, active fill, glyphs) over these; the buttons only take input, so their own
     // fills must not show through as purple blocks.
-    for (const auto& btn : {m_menuBtn, m_patternCrumbBtn, m_unitCrumbBtn, m_ptrBtn, m_pencilBtn, m_eraserBtn,
+    for (const auto& btn : {m_menuBtn, m_patternCrumbBtn, m_unitCrumbBtn, m_soloBtn, m_ptrBtn, m_pencilBtn, m_eraserBtn,
                             m_scaleBtn, m_lengthDownBtn, m_lengthUpBtn, m_followBtn, m_centerBtn, m_museQuietBtn,
                             m_museOffBtn}) {
         if (!btn) continue;
@@ -540,6 +548,7 @@ void PianoRollToolbar::applyHarmonyContextEdit(int rootKey, ScaleType scaleType,
 namespace {
 // Truncate @p text with an ellipsis so its measured width fits @p maxWidth. Nothing is drawn past its slot.
 constexpr float kChordSlot = 66.0f; // "Csus2?": a steady width, so the Key beside it stays put as chords change
+constexpr float kSoloKey = 26.0f;    // the S key: as tall as the chips it follows
 constexpr float kSegmentPad = 16.0f; // a segment's text plus this is its width (24 starved the names beside it)
 std::string truncateToWidth(AestraUI::NUIRenderer& renderer, const std::string& text, float fontSize, float maxWidth) {
     if (maxWidth <= 0.0f) return std::string();
@@ -608,7 +617,10 @@ void PianoRollToolbar::onRender(NUIRenderer& renderer) {
         float toolNames = 0.0f;
         for (const char* toolName : {"Draw", "Select", "Erase"}) toolNames += renderer.measureText(toolName, fs).width;
         const float chipsAtLeast = 2.0f * (24.0f + 34.0f + 8.0f) + 12.0f;
-        const float leftAtLeast = (x - b.x) + chipsAtLeast + 6.0f + toolNames + 3.0f * kSegmentPad + 14.0f;
+        float leftAtLeast = (x - b.x) + chipsAtLeast + 6.0f + toolNames + 3.0f * kSegmentPad + 14.0f;
+        // The S key goes into More only where even the tools' narrowest would not leave it a place.
+        const bool showSolo = leftAtLeast - 1.5f * kSegmentPad + kSoloKey + 8.0f + moreReserve <= b.width;
+        if (showSolo) leftAtLeast += kSoloKey + 8.0f;
         const float museSwitchW = 28.0f + 10.0f + museSegW + 8.0f;
         showMuseWord = leftAtLeast + moreReserve + museSwitchW + museLabelW <= b.width;
         showMuseSwitch = leftAtLeast + moreReserve + museSwitchW <= b.width;
@@ -620,6 +632,7 @@ void PianoRollToolbar::onRender(NUIRenderer& renderer) {
         // was drawn over "Select" and "Erase" was hidden (QA, 19 Dec 2026). Long names shorten instead.
         float toolsReserve = 12.0f + 6.0f + 14.0f + kChordSlot; // and the chord after it: names shorten before it goes
         for (const char* toolName : {"Draw", "Select", "Erase"}) toolsReserve += renderer.measureText(toolName, fs).width + toolPad;
+        if (showSolo) toolsReserve += kSoloKey + 8.0f;
         const float rightReserve = rightLimit - toolsReserve;
         // Each name is a chip with a chevron, so it reads as the dropdown it is (both open their list).
         // The chip's text is truncated to fit its own slot; nothing overflows into the next control.
@@ -649,6 +662,15 @@ void PianoRollToolbar::onRender(NUIRenderer& renderer) {
                   unitChipW);
         crumbChip(unitLabel.empty() ? std::string("Unit") : unitLabel, fs, 180.0f, m_unitCrumbBtn,
                   unitLabel.empty() ? muted : secondary);
+        if (showSolo) { // the Arsenal's S key: the same letter and the same colour when on
+            const NUIRect r(x, std::round(y + (hRow - kSoloKey) * 0.5f), kSoloKey, kSoloKey);
+            const auto look = UnitRowLook::row(themeManager.getCurrentTheme(), {}, m_unitColor);
+            m_soloBtn->setBounds(r);
+            renderer.fillRoundedRect(r, Depth::Radius::button(r.height), m_soloed ? look.soloFill : look.keyFill);
+            if (m_soloBtn->isHovered() && !m_soloed) renderer.fillRoundedRect(r, Depth::Radius::button(r.height), themeManager.getColor("hover"));
+            renderer.drawTextCentered("S", r, fs, m_soloed ? look.soloLabel : look.keyLabel);
+            x += kSoloKey + 8.0f;
+        } else park(m_soloBtn);
         x += 12.0f;
     }
 
@@ -853,6 +875,7 @@ bool PianoRollToolbar::onMouseEvent(const NUIMouseEvent& event) {
     // roll's Pattern / Sample / Snap controls unable to open.
     if (m_patternCrumbBtn && m_patternCrumbBtn->onMouseEvent(event)) return true;
     if (m_unitCrumbBtn && m_unitCrumbBtn->onMouseEvent(event)) return true;
+    if (m_soloBtn && m_soloBtn->onMouseEvent(event)) return true;
     if (m_museQuietBtn && m_museQuietBtn->onMouseEvent(event)) return true;
     if (m_museOffBtn && m_museOffBtn->onMouseEvent(event)) return true;
 

@@ -151,6 +151,7 @@ private:
     void buildMissingAssetsDialog(); // lightweight — needed before the first project load (T-7)
     void buildProjectBrowserDialog(); // File > Open Project: Aestra project browser (#19, slice 1)
     void buildFirstRunCard();   // Muse's greeting, once (FirstRunSetup.cpp, SPEC-021)
+    void offerCrashReport();    // after a crash: may Aestra send a report? (AestraAppCrashReport.cpp)
     void offerFirstRun();       // waits for recovery and any other question to be answered first
     void applyFirstRun(const Aestra::FirstRunAnswers& answers);
     std::shared_ptr<Aestra::FirstRunCard> m_firstRunCard;
@@ -251,6 +252,8 @@ private:
                                                      ProjectSerializer::LoadResult result);
     ProjectSerializer::LoadResult loadProject();
     bool saveProject();
+    void sayNotOpened(const std::string& path, bool needsNewer);
+    void protectOpenedFile(const ProjectSerializer::LoadResult& result); ///< from Save, when it holds what is not loaded
     void sayWhatStillLoads(); ///< names the plugins still loading their sound after a song opened
     bool savedEverything(bool saved) const; ///< safe to leave the song: false when a plugin's settings were missed
     bool sayNotSaved(); ///< tells the user a save failed; always false
@@ -313,6 +316,7 @@ private:
     Aestra::RecoveryInfo::Info recoveryInfoFor(const std::string& originalProjectPath, const std::vector<std::string>& candidates);
     /// The recovery card's player for unfinished recordings (AestraAppRecovery.cpp): preview engine, shapes read on a worker.
     void wireRecordingPreview(Aestra::RecoveryDialog& dialog);
+    void offerAgainNextStart(const std::vector<std::string>& autosaves);
     void onRecoveryResponse(Aestra::RecoveryResponse response, const std::string& autosavePath, const std::string& projectPath,
                             bool hasRequestedProject, const std::string& originalProjectPath, const std::vector<std::string>& candidates);
     void showVersionPicker(float x);

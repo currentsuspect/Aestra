@@ -264,7 +264,7 @@ void AutomationClipLayer::showCreateMenu(TrackManager& tm, PlaylistLaneID laneId
     const double start = hooks.snapBeat ? hooks.snapBeat(std::max(0.0, beat)) : std::max(0.0, beat);
 
     const uint32_t channelId = [&]() {
-        const uint32_t resolved = tm.resolveLaneChannelId(laneId);
+        const uint32_t resolved = target.channel != 0 ? target.channel : tm.resolveLaneChannelId(laneId);
         return resolved != 0 ? resolved : static_cast<uint32_t>(MASTER_MIXER_CHANNEL_ID);
     }();
     const auto* channel = tm.getChannelById(channelId);

@@ -61,6 +61,8 @@ int main() {
         std::ofstream(scratch / "logs" / ("aestra-202601" + std::to_string(10 + i) + "-000000.log")) << "x";
     }
     std::ofstream(scratch / "logs" / "keep-me.txt") << "x";
+    for (const char* name : {"aestra-20260110-000000.crash", "aestra-20260110-000000.dmp", "aestra-20260134-000000.crash"})
+        std::ofstream(scratch / "logs" / name) << "x";
     Aestra::RunLog::pruneOldRuns(scratch / "logs", 20);
     size_t logs = 0;
     for (const auto& e : fs::directory_iterator(scratch / "logs"))
@@ -70,6 +72,9 @@ int main() {
     check(fs::exists(scratch / "logs" / "aestra-20260134-000000.log") &&
               !fs::exists(scratch / "logs" / "aestra-20260110-000000.log"),
           "the newest are kept, the oldest go");
+    check(!fs::exists(scratch / "logs" / "aestra-20260110-000000.crash") && !fs::exists(scratch / "logs" / "aestra-20260110-000000.dmp") &&
+              fs::exists(scratch / "logs" / "aestra-20260134-000000.crash"),
+          "what a crash left goes with its log, and stays with it");
     check(fs::exists(scratch / "logs" / "keep-me.txt"), "files that are not run logs are never touched");
 
     fs::remove_all(scratch, ec);

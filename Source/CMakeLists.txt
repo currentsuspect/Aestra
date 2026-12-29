@@ -12,6 +12,9 @@ set(Aestra_SOURCES
 	App/Main.cpp
 	App/AestraApp.h
 	App/AestraApp.cpp
+	App/AestraAppCrashReport.cpp
+	App/CrashCatcher.cpp
+	App/CrashReport.cpp
 	App/AestraAppVersions.cpp
 	App/AestraAppViewMenu.cpp
 	App/AestraAppUpdates.cpp
@@ -159,6 +162,8 @@ set(Aestra_SOURCES
 	Settings/InAppFilePicker.h
 	Settings/FilePickerDialog.h
 	Settings/FilePickerDialog.cpp
+	Settings/CrashReportCard.h
+	Settings/CrashReportCard.cpp
 	Settings/FirstRunCard.h
 	Settings/FirstRunCard.cpp
 	Settings/ProjectBrowserModel.h
@@ -300,6 +305,11 @@ if(TARGET AestraPluginHost)
 		COMMAND ${CMAKE_COMMAND} -DAESTRA_EXE=$<TARGET_FILE:Aestra> -DHELPER=$<TARGET_FILE:AestraPluginHost>
 			-P ${CMAKE_SOURCE_DIR}/cmake/CheckPluginHostBesideApp.cmake
 		VERBATIM)
+endif()
+
+# Windows: writes down where Aestra crashed. Found next to the binary, like the plugin helper.
+if(TARGET AestraCrashHelper)
+	add_dependencies(Aestra AestraCrashHelper)
 endif()
 
 # FD-104: snapshot renders run in MuseRepl beside the app. Without this a clean

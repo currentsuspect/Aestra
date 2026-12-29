@@ -206,6 +206,8 @@ list(APPEND AESTRAUI_CORE_SOURCES
     Widgets/AestraSatEditor.cpp
     Widgets/AestraTransientEditor.h
     Widgets/AestraTransientEditor.cpp
+    Widgets/AestraDeEsserEditor.h
+    Widgets/AestraDeEsserEditor.cpp
     Widgets/AestraFilterEditor.h
     Widgets/AestraFilterEditor.cpp
     Widgets/AestraOTTEditor.h

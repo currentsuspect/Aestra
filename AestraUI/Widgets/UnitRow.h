@@ -62,8 +62,17 @@ public:
      * @brief Refresh cached unit state from the backing managers.
      */
     void updateState();
+    /** @brief Mute and solo also change elsewhere (the piano roll's Solo, undo, Muse): the keys show what is so now. */
+    void onUpdate(double deltaTime) override {
+        NUIComponent::onUpdate(deltaTime);
+        const auto* const unit = m_manager.getUnit(m_unitId);
+        if (!unit || (unit->isSolo == m_isSolo && unit->isMuted == m_isMuted)) return;
+        updateState();
+        invalidateVisuals();
+    }
     /** @brief Create a new mixer channel and route this unit to it in one undoable step. */
     void routeToNewMixerChannel();
+    void addMixerRouteItems(NUIContextMenu& menu); ///< Master, the sounds' channels, the groups; tracks in a submenu
     /** @brief Open the mixer-routing menu for this unit at a screen position. */
     void showMixerRoutingMenu(const NUIPoint& pos);
     /** @brief Route this unit to the first unused mixer insert, creating one when needed. */

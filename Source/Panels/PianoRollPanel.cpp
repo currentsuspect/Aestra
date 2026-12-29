@@ -16,6 +16,7 @@
 #include "Commands/CommandHistory.h"
 #include "Commands/CommandTransaction.h"
 #include "Commands/SetPatternLengthCommand.h"
+#include "Commands/SoloOnlyUnitCommand.h"
 #include "../AestraCore/include/AestraLog.h"
 #include "Music/ScaleContext.h"
 #include "Harmony/HarmonyAnalysis.h"
@@ -26,6 +27,7 @@
 #include <random>
 #include <algorithm>
 #include <limits>
+#include <utility>
 
 using namespace Aestra::Audio;
 
@@ -107,6 +109,7 @@ PianoRollPanel::PianoRollPanel(std::shared_ptr<TrackManager> trackManager)
         }
         chooseUnit(static_cast<UnitID>(unitValue));
     });
+    m_pianoRoll->setOnSoloToggled([this]() { toggleSolo(); });
     m_pianoRoll->setOnGhostNoteOpened([this](uint64_t patternId, uint64_t unitId) {
         choosePattern(PatternID(patternId)); // nothing to do when it is another sound in this pattern
         chooseUnit(static_cast<UnitID>(unitId));
@@ -388,6 +391,30 @@ void PianoRollPanel::chooseUnit(UnitID unitId) {
     // Let the rest of the app follow the switch (Arsenal selection, hardware
     // MIDI + musical-typing target) via the same choke point Arsenal uses.
     if (m_onEditingUnitChanged) m_onEditingUnitChanged(unitId);
+}
+
+bool PianoRollPanel::isUnitSoloed() const {
+    return m_trackManager && m_editingUnitId != 0 && isOnlySolo(m_trackManager->getUnitManager(), m_editingUnitId);
+}
+
+void PianoRollPanel::toggleSolo() {
+    if (!m_trackManager) return;
+    auto& units = m_trackManager->getUnitManager();
+    if (!units.getUnit(m_editingUnitId)) return;
+    const bool on = !isUnitSoloed();
+    m_applyingUndoRedo = true; // own push, and no note changed: a reload would drop the selection
+    m_trackManager->getCommandHistory().pushAndExecute(std::make_shared<SoloOnlyUnitCommand>(units, on ? m_editingUnitId : 0));
+    m_applyingUndoRedo = false;
+    m_pianoRoll->setUnitSoloed(on);
+}
+
+void PianoRollPanel::moveSoloTo(UnitID unitId) {
+    auto& units = m_trackManager->getUnitManager();
+    auto session = units.soloSession();
+    if (!session.follows) return;
+    if (units.getUnit(unitId) && session.unit == m_editingUnitId && isUnitSoloed()) return soloOnly(units, unitId);
+    session.follows = false; // no unit to go to, or the solo is on one that was not on screen
+    units.setSoloSession(session);
 }
 
 void PianoRollPanel::choosePattern(PatternID patternId) {
@@ -747,6 +774,7 @@ void PianoRollPanel::setEditingUnit(UnitID unitId) {
         savePattern(); // Commit pending edits under the old unit before re-filtering
         m_switchingUnit = false;
     }
+    if (changed && m_trackManager && isVisible()) moveSoloTo(unitId);
     m_editingUnitId = unitId;
     if (m_pianoRoll) {
         m_pianoRoll->setDefaultUnitId(unitId);
@@ -805,6 +833,7 @@ void PianoRollPanel::onUpdate(double deltaTime) {
     }
     m_wasVisible = isVisible();
     if (isVisible()) {
+        m_pianoRoll->setUnitSoloed(isUnitSoloed()); // the Arsenal, undo and Muse change it too
         updateGhostChannels();
         if (m_trackManager && m_pianoRoll) {
             double playheadBeat = 0.0;

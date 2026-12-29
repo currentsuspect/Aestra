@@ -2,6 +2,7 @@
 
 #include "Commands/ArrangePatternCommand.h"
 #include "Commands/AssignUnitToFirstFreeInsertCommand.h"
+#include "Commands/CreateTrackWithLaneCommand.h"
 #include "Commands/MakeAudioClipUniqueCommand.h"
 #include "Commands/SetAudioPatternMixerChannelCommand.h"
 #include "Commands/SetClipEditsCommand.h"
@@ -178,6 +179,41 @@ int main() {
     require(patternOccupiedTracks.getChannelCount() == 2 &&
                 patternOccupiedTracks.getPlaylistModel().getLaneCount() == 0,
             "First-free routing created project structure despite an available insert");
+
+    // Owner, 29 Dec 2026: a track's channel is the track's. A new sound makes its own, after them, and never takes a
+    // bus or a return either. An older song in which both use one keeps it.
+    auto kindsOwner = std::make_unique<TrackManager>();
+    auto& song = *kindsOwner;
+    std::vector<uint32_t> trackChannels;
+    for (int i = 0; i < 3; ++i) {
+        CreateTrackWithLaneCommand create(song, "Track");
+        create.execute();
+        trackChannels.push_back(create.getChannelId());
+    }
+    const auto addSound = [&song](const char* name) {
+        const UnitID id = song.getUnitManager().createUnit(name, UnitType::Sampler);
+        require(routeUnitToFirstFreeMixerChannel(song, id, name, 0xFF224466), "a new sound could not get a channel");
+        return song.getUnitManager().getUnitMixerChannel(id);
+    };
+    const uint32_t kick = addSound("Kick"), snare = addSound("Snare");
+    require(song.getChannelCount() == 5 && song.getChannel(3)->getChannelId() == kick && song.getChannel(4)->getChannelId() == snare,
+            "three tracks and two sounds are five channels, the sounds' after the tracks'");
+    auto* bus = song.addChannel("Drum Bus");
+    song.getChannelById(kick)->setMainOutputId(bus->getChannelId());
+    const uint32_t hat = addSound("Hat");
+    require(hat != bus->getChannelId() && song.getChannelCount() == 7, "a new sound took a bus");
+    auto kinds = channelKinds(song);
+    require(kinds.at(trackChannels[0]) == ChannelKind::Track && kinds.at(kick) == ChannelKind::Sound &&
+                kinds.at(bus->getChannelId()) == ChannelKind::Group,
+            "a channel's kind does not follow who uses it");
+    const UnitID older = song.getUnitManager().createUnit("From an older song", UnitType::Sampler);
+    song.getUnitManager().setUnitMixerChannel(older, trackChannels[1]);
+    require(channelKinds(song).at(trackChannels[1]) == ChannelKind::Shared &&
+                song.getUnitManager().getUnitMixerChannel(older) == trackChannels[1],
+            "a channel a track and a sound share is not told apart");
+    auto* spare = song.addChannel("Spare");
+    require(channelKinds(song).at(spare->getChannelId()) == ChannelKind::Open && addSound("Clap") == spare->getChannelId(),
+            "a channel nothing uses was not given to the new sound");
 
     auto missingRedoTracksOwner = std::make_unique<TrackManager>();
     auto& missingRedoTracks = *missingRedoTracksOwner;

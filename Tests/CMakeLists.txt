@@ -1933,6 +1933,24 @@ target_include_directories(StartFailureTest PRIVATE ${CMAKE_SOURCE_DIR}/Source)
 add_test(NAME StartFailureTest COMMAND StartFailureTest)
 set_tests_properties(StartFailureTest PROPERTIES LABELS "regression;contract:application" TIMEOUT 30)
 
+add_executable(CrashCatcherTest App/CrashCatcherTest.cpp ${CMAKE_SOURCE_DIR}/Source/App/CrashCatcher.cpp)
+target_link_libraries(CrashCatcherTest PRIVATE Threads::Threads)
+if(WIN32)
+    # The helper is looked for beside the program, as it is beside Aestra.
+    add_dependencies(CrashCatcherTest AestraCrashHelper)
+    add_custom_command(TARGET CrashCatcherTest POST_BUILD COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        $<TARGET_FILE:AestraCrashHelper> $<TARGET_FILE_DIR:CrashCatcherTest>)
+endif()
+if(TARGET AestraLicense) # the sanitizer builds leave it out
+    add_executable(CrashReportTest App/CrashReportTest.cpp ${CMAKE_SOURCE_DIR}/Source/App/CrashReport.cpp)
+    target_include_directories(CrashReportTest PRIVATE ${CMAKE_SOURCE_DIR}/Source)
+    target_link_libraries(CrashReportTest PRIVATE AestraLicense)
+    add_test(NAME CrashReportTest COMMAND CrashReportTest)
+    set_tests_properties(CrashReportTest PROPERTIES LABELS "regression;contract:application" TIMEOUT 30)
+endif()
+add_test(NAME CrashCatcherTest COMMAND CrashCatcherTest)
+set_tests_properties(CrashCatcherTest PROPERTIES LABELS "regression;contract:application" TIMEOUT 120)
+
 add_executable(AudioDeviceNoticeTest App/AudioDeviceNoticeTest.cpp)
 target_include_directories(AudioDeviceNoticeTest PRIVATE ${CMAKE_SOURCE_DIR}/Source)
 add_test(NAME AudioDeviceNoticeTest COMMAND AudioDeviceNoticeTest)
@@ -4338,6 +4356,23 @@ if(AESTRA_ENABLE_UI)
     add_test(NAME ProjectBrowserDialogTextFitTest COMMAND ProjectBrowserDialogTextFitTest)
     set_tests_properties(ProjectBrowserDialogTextFitTest PROPERTIES LABELS "ui;project-browser;regression;contract:application")
 
+    # After a crash: may Aestra send a report?
+    aestra_require_ui_targets(CrashReportCardTest AestraUI_Core AestraUI_Platform)
+    add_executable(CrashReportCardTest
+        AestraUI/CrashReportCardTest.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Settings/CrashReportCard.cpp
+    )
+    target_link_libraries(CrashReportCardTest PRIVATE AestraUI_Core AestraUI_Platform)
+    target_include_directories(CrashReportCardTest PRIVATE
+        ${CMAKE_SOURCE_DIR}/Source/Settings
+        ${CMAKE_SOURCE_DIR}/AestraUI
+        ${CMAKE_SOURCE_DIR}/AestraUI/Core
+        ${CMAKE_SOURCE_DIR}/AestraUI/Widgets
+        ${CMAKE_SOURCE_DIR}/AestraCore/include
+    )
+    add_test(NAME CrashReportCardTest COMMAND CrashReportCardTest)
+    set_tests_properties(CrashReportCardTest PROPERTIES LABELS "ui;regression;contract:application")
+
     # Muse's greeting, shown once (SPEC-021 v1).
     aestra_require_ui_targets(FirstRunCardTest AestraUI_Core AestraUI_Platform)
     add_executable(FirstRunCardTest
@@ -6610,6 +6645,7 @@ set_tests_properties(SegmentedControlSyncTest PROPERTIES LABELS "ui;input;regres
         FilePickerDialogTest
         CursorHandoverTest
         FirstRunCardTest
+        CrashReportCardTest
         ArsenalDropOrderTest
         ExportDialogWidgetsTest
         AutomationClipLayerTest

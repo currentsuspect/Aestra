@@ -909,7 +909,7 @@ ProjectSerializer::SerializeResult ProjectSerializer::serialize(const std::share
     if (!trackManager) return result;
 
     JSON root = JSON::object();
-    root.set("version", JSON(static_cast<double>(ProjectSerializer::PROJECT_VERSION_CURRENT)));
+    ProjectVersion::write(root);
     root.set("tempo", JSON(tempo));
     root.set("playhead", JSON(playheadSeconds));
 
@@ -1393,8 +1393,8 @@ bool ProjectSerializer::save(const std::string& path,
 
     // Only create backup once we know serialization succeeded
     if (std::error_code unreadable; fs::exists(path, unreadable)) { // no throw: the write below fails and says so
-        // An older schema's file is kept once as Song.vN.aes (ProjectUpgradeCopy.h).
-        ProjectUpgradeCopy::keepBeforeSave(path, PROJECT_VERSION_CURRENT);
+        // A file another version of Aestra wrote is kept beside it, or a newer one's is not written over (ProjectUpgradeCopy.h).
+        if (ProjectUpgradeCopy::keepBeforeSave(path, PROJECT_VERSION_CURRENT) == ProjectUpgradeCopy::Kept::Failed) return false;
         fs::path backupPath = path;
         backupPath += ".bak";
         std::error_code ec;
@@ -1548,14 +1548,14 @@ ProjectSerializer::LoadResult ProjectSerializer::load(const std::string& path,
         return result;
     }
 
-    if (fileVersion > ProjectSerializer::PROJECT_VERSION_CURRENT) {
-        result.errorMessage = "Project file version " + std::to_string(fileVersion) +
-                              " is newer than this version of AESTRA (" +
-                              std::to_string(ProjectSerializer::PROJECT_VERSION_CURRENT) +
-                              "). Please update AESTRA to open this project.";
-        Log::error("[ProjectLoad] " + result.errorMessage);
+    result.savedByNewer = ProjectVersion::isFromNewer(root);
+    if (result.needsNewer = !ProjectVersion::opens(root); result.needsNewer) {
+        result.errorMessage = "This song needs a newer Aestra. Update Aestra to open it.";
+        Log::error("[ProjectLoad] " + result.errorMessage + " (file v" + std::to_string(fileVersion) + ", this one opens v" +
+                   std::to_string(ProjectSerializer::PROJECT_VERSION_CURRENT) + ")");
         return result;
     }
+    if (result.savedByNewer) Log::warning("[ProjectLoad] Saved by a newer Aestra: what only that one knows is not loaded");
 
     if (!validateProjectStructure(root, result.errorMessage)) {
         Log::error("[ProjectLoad] " + result.errorMessage);

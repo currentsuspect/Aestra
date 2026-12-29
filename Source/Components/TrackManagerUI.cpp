@@ -948,9 +948,9 @@ void TrackManagerUI::openTrackContextMenu(const ::AestraUI::NUIPoint& position,
         // the track (other tracks stay as they are); the curve itself is created by its first point.
         for (const auto& [label, target] : {std::pair{"Automate Volume", AutomationTarget::Volume},
                                             std::pair{"Automate Pan", AutomationTarget::Pan}}) {
-            const bool current = isAutomationLaneShown(laneId) && automationLaneTarget(laneId) == target;
+            const bool current = isAutomationLaneShown(laneId) && automationLaneTarget(laneId).target == target;
             menu->addRadioItem(label, "automationTarget", current, [this, laneId, target = target]() {
-                showAutomationLane(laneId, target);
+                automate(laneId, target);
                 invalidateCache();
             });
         }
