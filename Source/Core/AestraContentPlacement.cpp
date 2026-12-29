@@ -1,5 +1,5 @@
 // © 2026 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
-// "Place in timeline" (the Arsenal's header button): put the active pattern into the arrangement as one clip,
+// "Place in timeline" (the Arsenal's header button and the pattern list): put the active pattern into the arrangement as one clip,
 // where Models/PatternPlacement.h says. Kept out of AestraContent.cpp, which is at its size pin.
 #include "AestraContent.h"
 #include "Commands/AddClipCommand.h"
@@ -70,12 +70,9 @@ void AestraContent::placePatternInTimeline(PatternID pid) {
         laneEligible[i] = true;
     }
 
-    // In the Arsenal the transport is the pattern loop, so the timeline's cursor is where it was left on the way in.
-    const double cursorSeconds = m_viewFocus == ViewFocus::Arsenal ? m_savedTimelinePosition : tm.getPosition();
     const double beatsPerBar = static_cast<double>(tm.getTimelineClock().getBeatsPerBar());
     const PlacementTarget target =
-        planPlacement(clips, static_cast<int>(laneIds.size()), laneEligible, pid.value, pattern->lengthBeats,
-                      playlist.secondsToBeats(std::max(0.0, cursorSeconds)), beatsPerBar);
+        planPlacement(clips, static_cast<int>(laneIds.size()), laneEligible, pid.value, pattern->lengthBeats, beatsPerBar);
 
     // A new lane and its clip are one undo step, like a drop (the lane is part of the edit).
     std::shared_ptr<CreateTrackWithLaneCommand> laneCommand;
@@ -119,8 +116,7 @@ void AestraContent::placePatternInTimeline(PatternID pid) {
 
     tm.refreshTimelinePatternInstances(); // a clip added while playing must be scheduled
     if (m_trackManagerUI) {
-        m_trackManagerUI->refreshTracks();
-        m_trackManagerUI->invalidateCache();
+        m_trackManagerUI->showPlacedClip(laneId, target.startBeat, pattern->lengthBeats);
     }
     setDirty(true);
     const int bar = static_cast<int>(std::floor(target.startBeat / std::max(beatsPerBar, 1.0))) + 1;

@@ -415,7 +415,8 @@ public:
     bool nudgeSelectedClips(double beats, int laneDelta);
     bool clampInstantClipDragPosition(::AestraUI::NUIPoint& position) const;
     bool placeFileOnTimeline(const std::string& filePath, const std::string& displayName = "");
-    bool placePatternOnTimeline(PatternID patternId);
+    /// A clip a button has placed: scrolled to when it is out of view, and lit for a moment.
+    void showPlacedClip(PlaylistLaneID lane, double startBeat, double durationBeats);
 
     // === IDropTarget Interface ===
     ::AestraUI::DropFeedback onDragEnter(const ::AestraUI::DragData& data,
