@@ -64,6 +64,7 @@ public:
     void updateState();
     /** @brief Create a new mixer channel and route this unit to it in one undoable step. */
     void routeToNewMixerChannel();
+    void addMixerRouteItems(NUIContextMenu& menu); ///< Master, the sounds' channels, the groups; tracks in a submenu
     /** @brief Open the mixer-routing menu for this unit at a screen position. */
     void showMixerRoutingMenu(const NUIPoint& pos);
     /** @brief Route this unit to the first unused mixer insert, creating one when needed. */
