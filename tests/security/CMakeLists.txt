@@ -98,6 +98,7 @@ add_executable(SecPluginTrustedPath plugin_trusted_path.cpp)
 add_executable(SecOutOfProcessPluginHost out_of_process_plugin_host.cpp)
 add_executable(SecPluginScanIsolation plugin_scan_isolation.cpp)
 add_executable(SecProjectLoadHardening project_load_hardening.cpp)
+add_executable(SecEffectChainStateBounds effect_chain_state_bounds.cpp)
 
 add_test(NAME SecFlacVendorlenBounds COMMAND SecFlacVendorlenBounds)
 add_test(NAME SecCacheMtimeIntegrity COMMAND SecCacheMtimeIntegrity)
@@ -118,6 +119,7 @@ else()
     add_test(NAME SecPluginScanIsolation COMMAND SecPluginScanIsolation $<TARGET_FILE:AestraPluginHost> ${CMAKE_BINARY_DIR}/missing-lsp-plugins.clap)
 endif()
 add_test(NAME SecProjectLoadHardening COMMAND SecProjectLoadHardening)
+add_test(NAME SecEffectChainStateBounds COMMAND SecEffectChainStateBounds)
 set_tests_properties(SecPluginScanIsolation PROPERTIES SKIP_RETURN_CODE 77)
 # Both of these spawn AestraPluginHost out of process; if that binary is absent
 # the run says nothing about the code under test, so they exit 77 and ctest
@@ -242,6 +244,15 @@ if(TARGET AestraAudio AND TARGET AestraCore AND TARGET AestraPlat)
         ${REPO_ROOT}/AestraPlat/include
     )
     target_link_libraries(SecProjectLoadHardening PRIVATE AestraAudio AestraPlat)
+
+    target_include_directories(SecEffectChainStateBounds PRIVATE
+        ${REPO_ROOT}/AestraAudio/include
+        ${REPO_ROOT}/AestraAudio/include/Plugin
+        ${REPO_ROOT}/AestraAudio/include/Core
+        ${REPO_ROOT}/AestraAudio/include/IO
+        ${REPO_ROOT}/AestraCore/include
+    )
+    target_link_libraries(SecEffectChainStateBounds PRIVATE AestraAudio)
 endif()
 
 if(TARGET AestraLicense)
