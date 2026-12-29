@@ -155,8 +155,6 @@ private:
     void rebuildPatternSwitcher();
     void rebuildUnitSwitcher();
     void moveSoloTo(UnitID unitId);
-    bool m_soloFollows{false};  ///< this panel soloed the unit it shows
-    UnitID m_mutedBeforeSolo{0}; ///< it was muted, and is again when its solo ends (0 = none)
     void updateGhostChannels();
     void rebuildTimelineMinimap();
     void refreshHarmony(); ///< V83-HS1: chords and key for the ruler, grid, Key box and status line (FD-63)

@@ -1,5 +1,6 @@
 // © 2026 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 
+#include "Commands/AddUnitCommand.h"
 #include "Commands/SetPatternLengthCommand.h"
 #include "Models/PatternSource.h"
 #include "Models/TrackManager.h"
@@ -730,8 +731,92 @@ void testSoloFollowsTheSoundOnScreen() {
     expect(soloed() == "Bass ", "closed, it moves no solo");
 }
 
+// The solo stays true to undo, redo and the Arsenal, whatever the order.
+void testSoloAndUndoAgree() {
+    auto trackManager = std::make_shared<TrackManager>();
+    auto& units = trackManager->getUnitManager();
+    auto& history = trackManager->getCommandHistory();
+    const UnitID a = units.createUnit("A", UnitType::Sampler);
+    const UnitID b = units.createUnit("B", UnitType::Sampler);
+    const auto state = [&] {
+        std::string s;
+        for (const UnitID id : units.getAllUnitIDs()) {
+            const auto* u = units.getUnit(id);
+            s += u->name + (u->isSolo ? "s" : "") + (u->isMuted ? "m" : "") + " ";
+        }
+        return s;
+    };
+    PianoRollPanel editor(trackManager);
+    editor.setVisible(true);
+    editor.setEditingUnit(a);
+    units.setUnitMute(a, true);
+
+    editor.toggleSolo();
+    editor.toggleSolo();
+    history.undo();
+    expect(state() == "As B ", "undo of Solo off: soloed again");
+    editor.toggleSolo();
+    expect(state() == "Am B ", "and off once more, it is muted as it was");
+    history.undo();
+    editor.chooseUnit(b);
+    expect(state() == "Am Bs ", "a solo that undo gave back goes along to the next sound");
+    editor.toggleSolo();
+
+    editor.chooseUnit(a);
+    editor.toggleSolo();
+    editor.setVisible(false);
+    editor.setEditingUnit(b);
+    editor.setVisible(true);
+    editor.toggleSolo();
+    expect(state() == "Am Bs ", "soloing another sound after the panel was closed mutes the first one again");
+    editor.toggleSolo();
+
+    editor.chooseUnit(a);
+    editor.toggleSolo();
+    units.setUnitSolo(b, true);
+    editor.toggleSolo();
+    editor.toggleSolo();
+    expect(state() == "Am B ", "taking the solo back from a second one keeps the mute in mind");
+
+    units.setUnitMute(a, false);
+    editor.toggleSolo();
+    units.setUnitSolo(a, false);
+    units.setUnitSolo(a, true);
+    editor.chooseUnit(b);
+    expect(state() == "As B ", "off and on in the Arsenal, it is the Arsenal's solo and stays");
+    units.setUnitSolo(a, false);
+
+    editor.chooseUnit(a);
+    editor.toggleSolo();
+    const auto add = std::make_shared<Aestra::Audio::AddUnitCommand>(units, "C", UnitType::Sampler);
+    history.pushAndExecute(add);
+    editor.chooseUnit(add->getCreatedUnitId());
+    expect(state() == "A B Cs ", "a new sound takes the solo");
+    history.undo();
+    history.undo();
+    history.redo();
+    history.redo();
+    expect(state() == "As B C ", "solo and new sound redone: still one soloed");
+
+    MidiPayload payload;
+    Aestra::Audio::MidiNote n;
+    n.pitch = 60; n.startBeat = 0.0; n.durationBeats = 1.0; n.velocity = 0.8f; n.unitId = a;
+    payload.notes.push_back(n);
+    editor.setEditingUnit(a);
+    editor.loadPattern(trackManager->getPatternManager().createMidiPattern("Sel", 4.0, payload));
+    AestraUI::NUIKeyEvent ctrlA;
+    ctrlA.keyCode = AestraUI::NUIKeyCode::A;
+    ctrlA.modifiers = AestraUI::NUIModifiers::Ctrl;
+    ctrlA.pressed = true;
+    editor.handleKeyEvent(ctrlA);
+    expect(!editor.getNotes().empty() && editor.getNotes()[0].selected, "the note is selected");
+    editor.toggleSolo();
+    expect(!editor.getNotes().empty() && editor.getNotes()[0].selected, "Solo leaves the selection alone");
+}
+
 int main() {
     testSoloFollowsTheSoundOnScreen();
+    testSoloAndUndoAgree();
     testChoosingAUnitReportsIt();
     testChoosingAPatternReportsIt();
     testPanelShellMatchesOtherPanels();

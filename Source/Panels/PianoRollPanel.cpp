@@ -399,27 +399,21 @@ bool PianoRollPanel::isUnitSoloed() const {
 void PianoRollPanel::toggleSolo() {
     if (!m_trackManager) return;
     auto& units = m_trackManager->getUnitManager();
-    const auto* const unit = units.getUnit(m_editingUnitId);
-    if (!unit) return;
+    if (!units.getUnit(m_editingUnitId)) return;
     const bool on = !isUnitSoloed();
-    const UnitID muteAgain = !on && m_mutedBeforeSolo == m_editingUnitId ? m_editingUnitId : 0;
-    m_mutedBeforeSolo = on && unit->isMuted ? m_editingUnitId : 0;
-    m_soloFollows = on;
-    m_trackManager->getCommandHistory().pushAndExecute(
-        std::make_shared<SoloOnlyUnitCommand>(units, on ? m_editingUnitId : 0, muteAgain));
+    m_applyingUndoRedo = true; // own push, and no note changed: a reload would drop the selection
+    m_trackManager->getCommandHistory().pushAndExecute(std::make_shared<SoloOnlyUnitCommand>(units, on ? m_editingUnitId : 0));
+    m_applyingUndoRedo = false;
     m_pianoRoll->setUnitSoloed(on);
 }
 
 void PianoRollPanel::moveSoloTo(UnitID unitId) {
     auto& units = m_trackManager->getUnitManager();
-    const auto* const next = units.getUnit(unitId);
-    if (!next || !isUnitSoloed()) { // no unit to go to, or the solo was changed elsewhere since
-        m_soloFollows = false;
-        return;
-    }
-    const UnitID muteAgain = std::exchange(m_mutedBeforeSolo, next->isMuted ? unitId : 0);
-    soloOnly(units, unitId);
-    if (muteAgain != 0) units.setUnitMute(muteAgain, true);
+    auto session = units.soloSession();
+    if (!session.follows) return;
+    if (units.getUnit(unitId) && session.unit == m_editingUnitId && isUnitSoloed()) return soloOnly(units, unitId);
+    session.follows = false; // no unit to go to, or the solo is on one that was not on screen
+    units.setSoloSession(session);
 }
 
 void PianoRollPanel::choosePattern(PatternID patternId) {
@@ -779,7 +773,7 @@ void PianoRollPanel::setEditingUnit(UnitID unitId) {
         savePattern(); // Commit pending edits under the old unit before re-filtering
         m_switchingUnit = false;
     }
-    if (changed && m_soloFollows && isVisible()) moveSoloTo(unitId);
+    if (changed && m_trackManager && isVisible()) moveSoloTo(unitId);
     m_editingUnitId = unitId;
     if (m_pianoRoll) {
         m_pianoRoll->setDefaultUnitId(unitId);
