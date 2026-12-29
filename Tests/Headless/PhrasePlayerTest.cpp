@@ -4,6 +4,8 @@
 // still. Checks its timing, that a new one or a stop ends it cleanly, and that Play makes it give way.
 
 #include "Core/AudioEngine.h"
+#include "IO/MiniAudioDecoder.h"
+#include "Models/TrackManager.h"
 #include "Models/PatternManager.h"
 #include "Models/UnitManager.h"
 #include "Playback/NoteExpression.h"
@@ -15,7 +17,9 @@
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <filesystem>
 #include <memory>
+#include <random>
 #include <string>
 #include <vector>
 
@@ -211,6 +215,29 @@ int main() {
     engine.setUnitManager(&unitManager);
     peakOver(0.1);
     at(listen(0.3), "...", "and does not come back with the sounds");
+
+    // A track bounced while a phrase plays: the phrase is for the ears only, and stays out of the file.
+    {
+        auto tracks = std::make_shared<TrackManager>();
+        const auto channel = tracks->addChannel("Keys");
+        engine.setTrackManager(tracks);
+        unitManager.setUnitMixerChannel(unitId, channel->getChannelId());
+        phrase.play({note(0.0, 3.0, 60)});
+        const auto file = std::filesystem::temp_directory_path() / ("aestra_phrase_bounce_" + std::to_string(std::random_device{}()) + ".wav");
+        require(engine.bounceRangeToWav(0.0, 2.0, file.string(), 0), "the track bounces");
+        std::vector<float> bounced;
+        uint32_t rate = 0, width = 0;
+        const bool read = decodeAudioFile(file.string(), bounced, rate, width);
+        std::filesystem::remove(file);
+        require(read && bounced.size() > sampleRate, "and the file opens");
+        float peak = 0.0f;
+        for (float v : bounced) peak = std::max(peak, std::fabs(v));
+        std::printf("%s a preview stays out of a bounced track: %f\n", peak == 0.0f ? "[PASS]" : "[FAIL]", peak);
+        require(peak == 0.0f, "a preview stays out of a bounced track");
+        phrase.stop();
+        unitManager.setUnitMixerChannel(unitId, MASTER_MIXER_CHANNEL_ID);
+        peakOver(0.2);
+    }
 
     phrase.play({note(0.0, 3.0, 60)});
     peakOver(0.2);

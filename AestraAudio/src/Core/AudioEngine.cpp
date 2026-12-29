@@ -3465,15 +3465,15 @@ void AudioEngine::processArsenalUnits(uint32_t numFrames, uint32_t bufferOffset,
                                     unitMidiRouteCount);
     }
 
-    injectPendingUnitAudition(unitMidiRoutes.data(), unitMidiRouteCount, numFrames);
-
     // Live note input in Arsenal mode (this function early-returns unless
     // patternPlaybackMode, so this is the only drain per block here). Runs with
     // or without the transport — playing an instrument must not require play.
     // Offline isolated-track bounce (targetBuffer set) runs on a non-RT thread
     // while the realtime callback may still be live: it must never touch the
     // single-consumer queue, which also keeps live notes out of bounced files.
+    // The same goes for what is only being tried out: a row's click, an idea from Muse.
     if (targetBuffer == nullptr) {
+        injectPendingUnitAudition(unitMidiRoutes.data(), unitMidiRouteCount, numFrames);
         drainLiveMidi(unitMidiRoutes.data(), unitMidiRouteCount);
     }
 
