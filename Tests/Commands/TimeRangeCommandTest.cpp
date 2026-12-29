@@ -193,6 +193,20 @@ void testComp() {
     check(plays(2.0) == first && plays(8.0) == late, "delete: the take after the cut moves up: " + plays(8.0));
     s.tm->getCommandHistory().undo();
     check(s.state() == original, "delete: one undo gives the comp back");
+
+    // No range is left, but the takes are: the comp's lane still stands for them.
+    s.edit(TimeEdit::Delete, 0.0, 16.0);
+    for (const auto& take : takes) pl.addClipFromPattern(take, s.tm->getPatternManager().createMidiPattern("P", 8.0, MidiPayload{}), 0.0, 8.0);
+    check(track().comp.empty() && track().compLaneId.isValid(), "the comp has no ranges now (so the next check is not vacuous)");
+    const auto beats = [&] {
+        double sum = 0.0;
+        for (const auto& take : takes)
+            for (const auto& c : pl.getLane(take)->clips) sum += c.durationBeats;
+        return sum;
+    };
+    const double before = beats();
+    TimeRangeCommand(*s.tm, TimeEdit::Clear, 2.0, 4.0, {track().compLaneId}).execute();
+    check(before == 16.0 && beats() == 12.0, "clear on a comp with no ranges reaches its takes");
 }
 
 // Random songs and stretches: whatever happens, undo is exact, redo repeats, and a clip's total time adds up.

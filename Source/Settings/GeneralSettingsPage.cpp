@@ -85,12 +85,7 @@ void GeneralSettingsPage::createUI() {
     m_toolDropdown->addItem("Select", 0);
     m_toolDropdown->addItem("Draw (pencil)", 1);
     m_toolDropdown->syncSelectedIndex(Preferences::instance().timelineTool == "draw" ? 1 : 0);
-    m_toolDropdown->setOnSelectionChanged([](int index) {
-        const std::string tool = index == 1 ? "draw" : "select";
-        if (Preferences::instance().timelineTool == tool) return;
-        Preferences::instance().timelineTool = tool;
-        Preferences::instance().save();
-    });
+    m_toolDropdown->setOnSelectionChanged([this](int) { m_dirty = true; }); // kept by Save changes
     addChild(m_toolDropdown);
 }
 
@@ -115,10 +110,16 @@ void GeneralSettingsPage::syncAutoSaveLabel() {
 }
 
 void GeneralSettingsPage::applyChanges() {
+    const std::string tool = m_toolDropdown->getSelectedIndex() == 1 ? "draw" : "select";
+    if (Preferences::instance().timelineTool != tool) {
+        Preferences::instance().timelineTool = tool;
+        Preferences::instance().save();
+    }
     m_dirty = false;
 }
 
 void GeneralSettingsPage::cancelChanges() {
+    m_toolDropdown->syncSelectedIndex(Preferences::instance().timelineTool == "draw" ? 1 : 0);
     m_dirty = false;
 }
 

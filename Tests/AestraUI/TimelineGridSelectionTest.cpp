@@ -771,6 +771,61 @@ void testEscEndsAHighlightDrag() {
     check(!f.ui->hasRulerSelection() && !f.ui->isMarqueeActive(), "Esc drops it, and it stays gone");
 }
 
+// Ctrl+click in the ruler puts a highlight back as it was: on its own track, or Delete would clear the time on all of them.
+void testACtrlClickInTheRulerKeepsTheTracks() {
+    using T = AestraUI::NUIMouseEventType;
+    for (const auto button : {AestraUI::NUIMouseButton::Left, AestraUI::NUIMouseButton::Right}) {
+        const std::string how = button == AestraUI::NUIMouseButton::Left ? "Ctrl+click" : "right click";
+        const auto mods = button == AestraUI::NUIMouseButton::Left ? AestraUI::NUIModifiers::Ctrl : AestraUI::NUIModifiers::None;
+        ClipFixture f;
+        f.drag(4.0, 8.0, f.body());
+        check(f.ui->highlightedLanes().size() == 1, "one track is highlighted (so the next checks are not vacuous)");
+        const float ruler = kTimelineRulerTop + 6.0f;
+        f.ui->onMouseEvent(mouse(T::Down, button, f.xAt(6.0), ruler, mods));
+        f.ui->onMouseEvent(mouse(T::Up, button, f.xAt(6.0), ruler, mods));
+        check(f.ui->isGridHighlight() && f.ui->highlightedLanes() == std::vector<PlaylistLaneID>{f.lane}, how + " in the ruler leaves it on that track");
+        f.key(AestraUI::NUIKeyCode::Delete);
+        check(f.beatsOn(f.lane) == 28.0 && f.beatsOn(f.other) == 32.0, how + ", then Delete: the other track is not touched");
+    }
+}
+
+void testADragStraightDownHighlightsOneCell() {
+    using T = AestraUI::NUIMouseEventType;
+    ClipFixture f;
+    const auto none = AestraUI::NUIMouseButton::None;
+    f.ui->onMouseEvent(mouse(T::Down, AestraUI::NUIMouseButton::Left, f.xAt(37.0), f.body()));
+    f.ui->onMouseEvent(mouse(T::Move, none, f.xAt(37.0), f.otherClip.bottom() - 4.0f));
+    f.ui->onMouseEvent(mouse(T::Up, AestraUI::NUIMouseButton::Left, f.xAt(37.0), f.otherClip.bottom() - 4.0f));
+    check(f.ui->isGridHighlight() && f.ui->highlightedLanes().size() == 2, "straight down the grid: one cell on both tracks");
+}
+
+void testTheRubberAndTheOtherButton() {
+    using T = AestraUI::NUIMouseEventType;
+    const auto right = AestraUI::NUIMouseButton::Right, left = AestraUI::NUIMouseButton::Left;
+    ClipFixture f;
+    f.ui->setCurrentTool(PlaylistTool::Paint);
+    f.ui->onMouseEvent(mouse(T::Down, right, f.xAt(6.0), f.body()));
+    f.ui->onWindowMouseReleased(0.0f, 0.0f, left);
+    check(f.clipsOn(f.lane) == 1 && f.ui->getCurrentTool() == PlaylistTool::Erase, "the left button coming up does not end the rubber");
+    f.ui->onWindowMouseReleased(0.0f, 0.0f, right); // over a panel: only the window hears it
+    check(f.clipsOn(f.lane) == 0 && f.ui->getCurrentTool() == PlaylistTool::Paint, "its own button does, wherever it is let go");
+
+    ClipFixture g;
+    g.ui->setCurrentTool(PlaylistTool::Paint);
+    g.ui->onMouseEvent(mouse(T::Down, right, g.xAt(6.0), g.body()));
+    g.ui->setCurrentTool(PlaylistTool::Select);
+    check(!g.ui->isRubberShown() && g.clipsOn(g.lane) == 1, "another tool in the middle of it: no rubber is left under the pointer");
+
+    ClipFixture h; // from an empty cell that is highlighted, onto a clip
+    h.drag(33.0, 40.0, h.body());
+    h.ui->setCurrentTool(PlaylistTool::Paint);
+    h.ui->onMouseEvent(mouse(T::Down, right, h.xAt(35.0), h.body()));
+    check(h.ui->getCurrentTool() == PlaylistTool::Erase, "the rubber starts inside a highlight too");
+    h.ui->onMouseEvent(mouse(T::Move, AestraUI::NUIMouseButton::None, h.xAt(30.0), h.body()));
+    h.ui->onMouseEvent(mouse(T::Up, right, h.xAt(30.0), h.body()));
+    check(h.clipsOn(h.lane) == 0, "and takes the clip it reaches");
+}
+
 /// One frame, as the window runs it.
 void frame(Fixture& f) { static_cast<AestraUI::NUIComponent&>(*f.ui).onUpdate(0.016); }
 
@@ -821,6 +876,9 @@ void testAHighlightCutShortLeavesNothingBehind() {
 } // namespace
 
 int main() {
+    testACtrlClickInTheRulerKeepsTheTracks();
+    testADragStraightDownHighlightsOneCell();
+    testTheRubberAndTheOtherButton();
     testTheOverviewLetsGoOfASelectionBox();
     testAHighlightCutShortLeavesNothingBehind();
     testADragInAClipHighlightsTimeAndShiftDeleteTakesIt();

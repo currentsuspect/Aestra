@@ -113,6 +113,7 @@ void TrackManagerUI::createToolIcons() {
 void TrackManagerUI::setCurrentTool(PlaylistTool tool) {
     if (m_currentTool != tool) {
         if (m_stroke.active) endClipToolStroke(false); // a tool key mid-drag: the drag was the old tool's
+        m_rubberShown = 0.0;
         m_currentTool = tool;
         // Split AND Paint tools manage their own cursor visibility
         m_showSplitCursor = toolOwnsCursor(tool, true);
@@ -278,8 +279,11 @@ bool TrackManagerUI::minimapClaimsGrab() const {
     return m_timelineMinimap->isViewportPanActive() && isHoverPointerCurrent();
 }
 
-void TrackManagerUI::onWindowMouseReleased(float x, float y) {
-    if (m_stroke.active) endClipToolStroke(true); // released over a panel: the timeline is never sent it
+void TrackManagerUI::onWindowMouseReleased(float x, float y, AestraUI::NUIMouseButton button) {
+    // Released over a panel: the timeline is never sent it. The rubber is Draw's right button, the other tools' the left.
+    const bool right = button == AestraUI::NUIMouseButton::Right;
+    if (m_stroke.active && right == m_rubberHeld) endClipToolStroke(true);
+    if (right) return;
     // A minimap drag released over the transport bar never hears the release: on Linux and macOS nothing else
     // ends it (the minimap's own button poll is Windows-only), so the drag, its claim and a closed hand stuck.
     if (m_timelineMinimap && m_timelineMinimap->isViewportDragActive()) {

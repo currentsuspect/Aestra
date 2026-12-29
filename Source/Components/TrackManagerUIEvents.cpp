@@ -818,7 +818,7 @@ bool TrackManagerUI::handleRulerPress(const AestraUI::NUIMouseEvent& event, cons
             m_rulerSelectionStartBeat = positionInBeats;
             m_rulerSelectionEndBeat = positionInBeats;
             m_hasRulerSelection = false; // Not confirmed until mouse moves/releases
-            m_highlightLanes.clear();
+            m_lanesBeforePress = std::exchange(m_highlightLanes, {});
 
             invalidateCache(); // Selection started
             return true;
@@ -965,11 +965,13 @@ bool TrackManagerUI::handleRulerSelectionDrag(const AestraUI::NUIMouseEvent& eve
                 if (const auto had = std::exchange(m_selectionBeforePress, std::nullopt)) {
                     std::tie(m_rulerSelectionStartBeat, m_rulerSelectionEndBeat) = *had;
                     m_hasRulerSelection = true;
+                    m_highlightLanes = std::exchange(m_lanesBeforePress, {}); // on the tracks it was on, not on all of them
                 }
             } else if (const auto had = std::exchange(m_selectionBeforePress, std::nullopt);
                        had && positionInBeats >= had->first && positionInBeats <= had->second) {
                 // A right-click on the selection itself asks what to do with it.
-                updateSelectionLoopRegion(had->first, had->second);
+                if (m_lanesBeforePress.empty()) updateSelectionLoopRegion(had->first, had->second);
+                else highlightGrid(had->first, had->second, std::exchange(m_lanesBeforePress, {}));
                 openTimeMenu(event.position);
             } else {
                 // Right click without drag - clear selection and disable loop

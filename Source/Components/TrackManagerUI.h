@@ -212,7 +212,7 @@ public:
      *  consumed before they reached the timeline. Hover cursor claims are only
      *  honoured while it matches the timeline's own last-seen position. */
     void setWindowPointerPosition(float x, float y);
-    void onWindowMouseReleased(float x = 0.0f, float y = 0.0f);
+    void onWindowMouseReleased(float x = 0.0f, float y = 0.0f, AestraUI::NUIMouseButton button = AestraUI::NUIMouseButton::Left);
     /** @brief The timeline's cursor glyph (hand, trim, tool), painted by the window last so nothing covers it. */
     void renderCursorOverlay(::AestraUI::NUIRenderer& renderer); // the window saw a left release, which may never have reached the timeline
 
@@ -877,6 +877,7 @@ private:
     TimeCopy m_timeCopy; ///< set by the newest copy if that was a stretch of time, else empty
     PlaylistLaneID m_trackRangeStart; ///< where a Shift+click range begins: the last header clicked without Shift
     std::optional<std::pair<double, double>> m_selectionBeforePress; ///< what a press in the ruler may put back
+    std::vector<PlaylistLaneID> m_lanesBeforePress; ///< the tracks that selection was on, when it was a highlight on the grid
     /// A clip dragged against the top or bottom of the tracks scrolls them.
     void scrollTracksUnderDrag(double deltaTime);
     bool m_isDraggingLoopStart = false;

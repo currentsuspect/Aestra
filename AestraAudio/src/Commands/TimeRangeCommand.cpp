@@ -132,9 +132,11 @@ void TimeRangeCommand::editClips() {
     std::unordered_set<PlaylistLaneID> only(m_lanes.begin(), m_lanes.end());
     for (const uint64_t id : owners) {
         const Track* track = m_manager.getTrack(id);
-        if (!track || !track->compLaneId.isValid() || track->comp.empty()) continue;
-        if (only.count(track->compLaneId) != 0) only.insert(track->laneIds.begin(), track->laneIds.end());
-        else if (!only.empty() && std::none_of(track->laneIds.begin(), track->laneIds.end(), [&](const auto& l) { return only.count(l) != 0; }))
+        if (!track || !track->compLaneId.isValid()) continue;
+        const bool whole = only.count(track->compLaneId) != 0;
+        if (whole) only.insert(track->laneIds.begin(), track->laneIds.end()); // its takes, also when no range is left
+        if (track->comp.empty()) continue;
+        if (!whole && !only.empty() && std::none_of(track->laneIds.begin(), track->laneIds.end(), [&](const auto& l) { return only.count(l) != 0; }))
             continue; // none of its takes are touched
         comped.push_back({id, captureComp(playlist, *track)});
         derived.insert(track->compLaneId);

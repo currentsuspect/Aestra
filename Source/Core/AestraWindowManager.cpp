@@ -473,8 +473,9 @@ bool AestraWindowManager::initialize(const WindowConfig& config) {
                 AestraUI::NUIDragDropManager::getInstance().endDrag(AestraUI::NUIPoint((float)m_lastMouseX, (float)m_lastMouseY)); // Fixed arg
                 // The window hears every release; the timeline does not (one over the transport bar never
                 // reaches it), so a gesture it started must be told the button came up.
-                if (button == 0 && m_content->getTrackManagerUI()) {
-                    m_content->getTrackManagerUI()->onWindowMouseReleased(static_cast<float>(m_lastMouseX), static_cast<float>(m_lastMouseY));
+                if ((button == 0 || button == 1) && m_content->getTrackManagerUI()) {
+                    m_content->getTrackManagerUI()->onWindowMouseReleased(static_cast<float>(m_lastMouseX), static_cast<float>(m_lastMouseY),
+                        button == 0 ? AestraUI::NUIMouseButton::Left : AestraUI::NUIMouseButton::Right);
                 }
             }
         }

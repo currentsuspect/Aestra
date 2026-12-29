@@ -656,7 +656,7 @@ void TrackManagerUI::updateBandHighlight(float windowX) {
     const AestraUI::NUIRect bounds = getBounds();
     const float left = timelineGridStartX(bounds.x, AestraUI::NUIThemeManager::getInstance().getLayoutDimensions().trackControlsWidth);
     // Once it is a drag it stays one: back at the press, the first cell stays lit instead of blinking.
-    m_bandHighlight->dragged = m_bandHighlight->dragged || m_marquee.rectWidth() >= Aestra::Components::kGridMarqueeClickSlopPx;
+    m_bandHighlight->dragged = m_bandHighlight->dragged || std::max(m_marquee.rectWidth(), m_marquee.rectHeight()) >= Aestra::Components::kGridMarqueeClickSlopPx;
     if (!m_bandHighlight->dragged) return highlightGrid(0.0, 0.0, {});
     const float x = std::clamp(windowX, left, std::max(left, bounds.right() - kTimelineScrollbarWidth));
     // The cell that was pressed is always in it, whichever half was pressed; the other end goes to the nearest line.
@@ -742,6 +742,7 @@ bool TrackManagerUI::handleGridRightClick(const AestraUI::NUIMouseEvent& event) 
         highlightGrid(from, to, lanes);
         return handled;
     }
+    if (rightClickDeletes() && !(event.modifiers & AestraUI::NUIModifiers::Shift)) return false; // the rubber may start anywhere
     if (inside) return openTimeMenu(event.position);
     if (m_currentTool != PlaylistTool::Select || under.size() != 1) return false;
     clearClipSelection();
