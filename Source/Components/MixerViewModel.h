@@ -119,6 +119,8 @@ struct ChannelViewModel {
     /// a Return when other channels send to it, else a plain Track. A bus that also receives sends stays a Bus.
     enum class Role { Track, Bus, Return };
     Role role{Role::Track};
+    std::vector<std::string> soundsElsewhere; ///< the track's sounds, when none of them plays through this channel
+    uint32_t soundsChannelId{0};              ///< where the first of them does
 
     /// Highest peak since the last reset, in dB; the strip footer reads it. Cleared by resetPeaks().
     float peakSinceResetDb{MixerMath::DB_MIN};
@@ -214,6 +216,8 @@ public:
      */
     void syncFromEngine(const Audio::TrackManager& trackManager,
                         const Audio::ChannelSlotMap& slotMap);
+    /// Which strips no sound comes through, because the track's sounds have their own. After syncFromEngine().
+    void syncSoundsElsewhere(Audio::TrackManager& trackManager);
     void updateInputDiagnostics(const Audio::TrackManager& trackManager, double deltaTime);
 
     /**

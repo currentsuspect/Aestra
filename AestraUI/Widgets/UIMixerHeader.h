@@ -39,12 +39,15 @@ public:
     std::function<void()> onRenameRequested;
     /// "Delete channel" in the right-click menu. The master has none.
     std::function<void()> onDeleteRequested;
+    /// The tag under the name was clicked. Only a tag that leads somewhere sets it ("No sound here").
+    std::function<void()> onTagClicked;
     /// The channel's menu (rename, colour, delete); the strip opens it for a right-click on its own background too.
     void showMenu(const NUIPoint& at);
 
 private:
     std::string m_name;
     std::string m_route;
+    NUIRect m_tagRect; ///< where the tag was drawn
     int m_colorIndex{-1};
     uint32_t m_trackColorArgb{0xFF808080};
     bool m_selected{false};

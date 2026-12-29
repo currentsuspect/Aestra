@@ -70,6 +70,53 @@ int main() {
               "two headers: '" + join(panel.groupHeaderLabels()) + "'");
     }
 
+    std::cout << "[1b] a track whose sounds have their own channels says so, and leads to them\n";
+    {
+        auto song = std::make_shared<Audio::TrackManager>();
+        auto& playlist = song->getPlaylistModel();
+        const auto lane = playlist.createLane("Drums"), vocal = playlist.createLane("Vocal");
+        auto* drums = song->addChannel("Drums");
+        auto* voice = song->addChannel("Vocal");
+        song->createTrack(lane, "Drums", drums->getChannelId());
+        song->createTrack(vocal, "Vocal", voice->getChannelId());
+        Audio::MidiPayload notes;
+        uint32_t first = 0;
+        std::vector<Audio::UnitID> units;
+        for (const char* name : {"Kick", "Snare", "Hat", "Clap"}) {
+            auto* channel = song->addChannel(name);
+            if (first == 0) first = channel->getChannelId();
+            units.push_back(song->getUnitManager().createUnit(name, Audio::UnitType::Sampler));
+            song->getUnitManager().setUnitMixerChannel(units.back(), channel->getChannelId());
+            notes.notes.emplace_back();
+            notes.notes.back().unitId = units.back();
+        }
+        song->buildAndShareSlotMap();
+        auto model = std::make_shared<MixerViewModel>();
+        const auto sync = [&] {
+            model->syncFromEngine(*song, *song->getChannelSlotMapShared());
+            model->syncSoundsElsewhere(*song);
+        };
+        sync();
+        AestraUI::UIMixerPanel mixer(model, song);
+        mixer.setBounds({0, 0, 700, 600}); // too narrow for them all
+        mixer.onResize(700, 600);
+        const auto tagOf = [&](uint32_t id) {
+            sync();
+            auto* strip = const_cast<AestraUI::UIMixerStrip*>(mixer.stripForChannel(id));
+            static_cast<AestraUI::NUIComponent&>(*strip).onUpdate(0.016);
+            return strip->tag();
+        };
+        check(tagOf(drums->getChannelId()).empty(), "an empty track says nothing");
+        playlist.addClipFromPattern(lane, song->getPatternManager().createMidiPattern("Beat", 4.0, notes), 0.0, 4.0);
+        check(tagOf(drums->getChannelId()) == "No sound here", "with a pattern on it, the Drums strip does");
+        check(tagOf(voice->getChannelId()).empty() && tagOf(first).empty(), "the others do not");
+        auto* strip = const_cast<AestraUI::UIMixerStrip*>(mixer.stripForChannel(drums->getChannelId()));
+        if (strip->onGoToSounds) strip->onGoToSounds(model->getChannelById(drums->getChannelId())->soundsChannelId);
+        check(model->getSelectedChannelId() == static_cast<int32_t>(first), "its click goes to the first sound's channel");
+        song->getUnitManager().setUnitMixerChannel(units[2], drums->getChannelId());
+        check(tagOf(drums->getChannelId()).empty(), "once a sound plays through it, it says nothing");
+    }
+
     std::cout << "[2] the strips sit left to right in that order, with a gap between groups\n";
     {
         const auto* sKick = panel.stripForChannel(kick->getChannelId());

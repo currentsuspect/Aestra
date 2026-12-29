@@ -14,6 +14,7 @@
 #include "Models/TrackManager.h"
 
 #include <algorithm>
+#include <map>
 #include <set>
 #include <string>
 #include <vector>
@@ -197,6 +198,43 @@ inline AutomateAll planAutomateAll(TrackManager& tm, PlaylistLaneID laneId) {
     }
     all.possible = true;
     return all;
+}
+
+/// A track whose music all plays through its sounds' own channels: an effect on its strip would do nothing.
+struct SoundsElsewhere {
+    std::vector<std::string> names; ///< in the Arsenal's order
+    uint32_t first{0};              ///< the channel of the first one
+};
+
+/// Those tracks, by their channel (owner, 29 Dec 2026: the mixer says so on the strip).
+inline std::map<uint32_t, SoundsElsewhere> tracksPlayingElsewhere(TrackManager& tm) {
+    using namespace automation_places_detail;
+    std::set<uint32_t> heard; // something plays through it, or goes into it
+    for (const UnitID id : tm.getUnitManager().getAllUnitIDs()) heard.insert(tm.getUnitManager().getUnitMixerChannel(id));
+    for (const auto& pattern : tm.getPatternManager().getAllPatterns())
+        if (pattern && pattern->isAudio()) heard.insert(pattern->getMixerChannelId());
+    for (size_t i = 0; i < tm.getChannelCount(); ++i) {
+        const auto* channel = tm.getChannel(i);
+        if (!channel) continue;
+        heard.insert(channel->getMainOutputId());
+        for (const auto& send : channel->getSends()) heard.insert(send.targetChannelId);
+    }
+
+    std::map<uint32_t, SoundsElsewhere> found;
+    for (const Track* track : tm.getTracks()) {
+        if (!track || heard.count(track->channelId) != 0) continue;
+        for (const auto& laneId : track->laneIds) {
+            bool audio = false;
+            for (const UnitID id : soundsOf(tm, laneId, audio)) {
+                const auto* unit = tm.getUnitManager().getUnit(id);
+                if (!unit) continue;
+                auto& here = found[track->channelId];
+                if (here.names.empty()) here.first = unit->targetMixerChannelId;
+                if (std::find(here.names.begin(), here.names.end(), unit->name) == here.names.end()) here.names.push_back(unit->name);
+            }
+        }
+    }
+    return found;
 }
 
 } // namespace Audio

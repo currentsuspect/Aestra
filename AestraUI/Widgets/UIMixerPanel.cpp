@@ -276,6 +276,7 @@ void UIMixerPanel::refreshChannels()
         };
 
         strip->onRenameRequested = [this](uint32_t channelId, const NUIRect& plate) { beginChannelRename(channelId, plate); };
+        strip->onGoToSounds = [this](uint32_t channelId) { goToChannel(channelId); };
         strip->onDeleteRequested = [this](uint32_t channelId) { if (onDeleteChannelRequested) onDeleteChannelRequested(channelId); };
 
         // Wire input monitoring to CommandHistory for undo/redo + dirty parity
@@ -1004,6 +1005,21 @@ float UIMixerPanel::getChannelViewportWidth() const
 float UIMixerPanel::getChannelContentWidth() const
 {
     return m_strips.empty() ? 0.0f : (m_strips.size() * (stripWidth() + CHANNEL_SPACING) - CHANNEL_SPACING) + groupGapsWidth();
+}
+
+void UIMixerPanel::goToChannel(uint32_t channelId)
+{
+    if (!m_viewModel) return;
+    m_viewModel->setSelectedChannelId(static_cast<int32_t>(channelId));
+    const auto* strip = stripForChannel(channelId);
+    if (!strip) return; // the master is always in view
+    // Where it is in the row, whatever the scroll is now; then the least that shows all of it.
+    const float x = strip->getBounds().x - getBounds().x + m_scrollX;
+    const float w = strip->getBounds().width, view = getChannelViewportWidth();
+    if (x < m_targetScrollX) m_targetScrollX = x;
+    else if (x + w > m_targetScrollX + view) m_targetScrollX = x + w - view;
+    m_targetScrollX = std::clamp(m_targetScrollX, 0.0f, getChannelMaxScroll());
+    repaint();
 }
 
 float UIMixerPanel::getChannelMaxScroll() const
