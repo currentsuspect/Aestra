@@ -187,9 +187,7 @@ int main() {
                       envelopeDiagnostic, "truncated .aes", manager);
     requireDiagnostic(emptyPath, "", envelopeDiagnostic, "empty .aes", manager);
     const int futureVersion = currentVersion + 1;
-    const std::string futureDiagnostic =
-        "Project file version " + std::to_string(futureVersion) + " is newer than this version of AESTRA (" +
-        std::to_string(currentVersion) + "). Please update AESTRA to open this project.";
+    const std::string futureDiagnostic = "This song needs a newer Aestra. Update Aestra to open it.";
     const std::string futureProject =
         std::string("{\"version\":") + std::to_string(futureVersion) +
         ",\"tempo\":88,\"playhead\":9,\"sources\":[],\"patterns\":[],\"mixerChannels\":[],\"lanes\":[],"
