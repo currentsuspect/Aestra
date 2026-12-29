@@ -5,6 +5,7 @@
 #include "../../tools/crash/CrashRecord.h"
 
 #include <chrono>
+#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -36,7 +37,7 @@ void check(bool ok, const std::string& what) {
     if (!ok) ++failures;
 }
 
-volatile int* volatile s_nowhere = nullptr;
+volatile int* volatile s_nowhere = reinterpret_cast<volatile int*>(uintptr_t{64}); // no memory there; not null, which UBSan would stop at before the crash
 
 // Recursive on purpose.
 #if defined(_MSC_VER)
