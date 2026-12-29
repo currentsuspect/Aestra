@@ -394,7 +394,7 @@ void testMuteToolAndShortcuts() {
     if (!f.build()) {
         return;
     }
-    check(f.manager->getCurrentTool() == PlaylistTool::Paint, "the Track Manager starts on Draw");
+    check(f.manager->getCurrentTool() == PlaylistTool::Select, "the Track Manager starts on Select");
     const auto key = [&](AestraUI::NUIKeyCode code) {
         AestraUI::NUIKeyEvent e;
         e.keyCode = code;

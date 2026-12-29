@@ -630,7 +630,7 @@ void TrackManagerUI::clearRulerSelection() {
 }
 
 bool TrackManagerUI::beginGridMarquee(const AestraUI::NUIMouseEvent& event) {
-    // The Select tool's gesture, and Draw's too while Draw has nothing to stamp (the app starts on Draw).
+    // The Select tool's gesture, and Draw's too while Draw has nothing to stamp.
     const bool bandTool = m_currentTool == PlaylistTool::Select || (m_currentTool == PlaylistTool::Paint && !canPaintClip());
     if (!bandTool || !event.pressed || event.button != AestraUI::NUIMouseButton::Left) {
         return false;

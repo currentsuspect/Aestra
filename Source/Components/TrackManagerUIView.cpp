@@ -769,7 +769,7 @@ void TrackManagerUI::drawGridHighlight(AestraUI::NUIRenderer& renderer) {
             continue;
         const auto r = row->getBounds();
         const float y0 = std::max(r.y, top), y1 = std::min(r.bottom(), bounds.bottom());
-        if (y1 > y0) renderer.fillRect({x0, y0, x1 - x0, y1 - y0}, theme.getColor("primary").withAlpha(0.32f)); // over the clips too
+        if (y1 > y0) renderer.fillRect({x0, y0, x1 - x0, y1 - y0}, theme.getColor("selectionFill").withAlpha(0.6f)); // over the clips too
     }
 }
 

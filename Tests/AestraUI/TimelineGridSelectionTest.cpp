@@ -485,6 +485,7 @@ struct ClipFixture : Fixture {
         playlist.addClipFromPattern(lane, pattern, 0.0, 32.0);
         playlist.addClipFromPattern(other, pattern, 0.0, 32.0);
         ui->refreshTracks();
+        ui->setHorizontalZoom(20.0f); // 48 beats and more in view: a drag past the edge would be held at it
         paint();
     }
     void paint() {
