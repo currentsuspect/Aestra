@@ -135,7 +135,7 @@ void AestraApp::createNewProject() {
 
 void AestraApp::sayWhatStillLoads() {
     // One notice at a time: that parts may be missing matters more than what is still loading.
-    if (!m_content || m_documentState.protection() == ProjectDocumentState::Protection::FromNewerAestra) return;
+    if (!m_content || m_documentState.protection() == Aestra::ProjectDocumentState::Protection::FromNewerAestra) return;
     std::string first;
     size_t count = 0;
     for (const auto& plugin : ProjectSerializer::collectPluginStateTargets(m_content->getTrackManager())) {
@@ -149,7 +149,7 @@ void AestraApp::protectOpenedFile(const ProjectSerializer::LoadResult& result) {
     if (result.integrity == ProjectSerializer::LoadIntegrity::Mismatch) {
         m_documentState.protectCanonicalFromOverwrite();
     } else if (result.savedByNewer) {
-        m_documentState.protectCanonicalFromOverwrite(ProjectDocumentState::Protection::FromNewerAestra);
+        m_documentState.protectCanonicalFromOverwrite(Aestra::ProjectDocumentState::Protection::FromNewerAestra);
         if (m_content)
             m_content->showToast("This song was saved by a newer Aestra, so parts of it may be missing here. "
                                  "Save makes a new file and leaves this one as it is.");
@@ -158,7 +158,7 @@ void AestraApp::protectOpenedFile(const ProjectSerializer::LoadResult& result) {
 
 void AestraApp::sayNotOpened(const std::string& path, bool needsNewer) {
     if (!m_content) return;
-    const std::string name = PathText::utf8(std::filesystem::path(path).filename());
+    const std::string name = Aestra::PathText::utf8(std::filesystem::path(path).filename());
     m_content->showToast(needsNewer ? name + " needs a newer Aestra. Update Aestra to open it."
                                     : "Could not open " + name + ". The file is missing, damaged or not an Aestra song.");
 }
