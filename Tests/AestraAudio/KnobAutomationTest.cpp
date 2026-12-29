@@ -407,6 +407,12 @@ int main() {
         std::cout << "    all: " << both.first << ", " << both.second << "\n";
         check(std::fabs(grouped.first) < 0.1 && both.first > 6.0 && both.first < 40.0 && std::fabs(both.first - both.second) < 0.1, "and its curve fades both alike");
         check(planAutomateAll(tm, s.lane).bus == all.channel, "asked again, the same bus is used");
+        AudioRoute send;
+        send.targetChannelId = all.channel;
+        auto* outro = tm.getChannelById(tm.resolveLaneChannelId(s.other));
+        outro->addSend(send);
+        check(planAutomateAll(tm, s.lane).bus != all.channel, "but not when another channel sends into it: that would fade too");
+        outro->removeSend(outro->getSends().back().sendId);
         tm.getPlaylistModel().addClipFromPattern(s.other, s.pattern, 8.0, 8.0);
         check(planAutomateAll(tm, s.lane).alsoElsewhere.size() == 2, "sounds that another track plays too are named");
         tm.getCommandHistory().undo();

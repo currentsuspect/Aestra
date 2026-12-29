@@ -211,9 +211,9 @@ bool AestraWindowManager::initialize(const WindowConfig& config) {
     auto& themeManager = NUIThemeManager::getInstance();
     auto& preferences = Preferences::instance();
     if (!themeManager.setActiveTheme(preferences.theme)) {
-        preferences.theme = "Aestra-dark";
+        preferences.theme = "monolith-dark";
         themeManager.setActiveTheme(preferences.theme);
-        Log::warning("Unknown saved theme; using Aestra-dark");
+        Log::warning("Unknown saved theme; using Monolith dark");
     }
     // Design previews (tools/ui/theme_preview.sh): AESTRA_THEME_OVERRIDES names a theme JSON ({"colors": {...}}) laid on
     // top of the saved theme, so a colour idea is seen in the real renderer without a rebuild. Unset in normal use.

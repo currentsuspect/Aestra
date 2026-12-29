@@ -214,7 +214,7 @@ void Preferences::createDefaults() {
     showGrid = true;
     snapToGrid = true;
     gridSize = 0.25f;
-    theme = "Aestra-dark";
+    theme = "monolith-dark";
     timelineTool = "select";
     autoSaveEnabled = true;
     autoSaveIntervalSeconds = 30;
