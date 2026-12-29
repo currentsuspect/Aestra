@@ -56,6 +56,7 @@ void TrackManagerUI::startInstantClipDrag(TrackUIComponent* trackComp, ClipInsta
     if (!clip) {
         return;
     }
+    if (isGridHighlight()) clearRulerSelection(); // the clips move on; the highlight would stay behind
 
     m_isDraggingClipInstant = true;
     m_draggedClipTrack = trackComp;
@@ -804,7 +805,7 @@ void TrackManagerUI::pasteClipboardBlock() {
     for (const auto& entry : m_clipboardBlock) {
         minStart = std::min(minStart, entry.clip.startBeat);
     }
-    const double shift = snapBeatToGrid(secondsToBeats(m_trackManager->getPosition())) - minStart;
+    const double shift = (isGridHighlight() ? getSelectionBeatRange().first : snapBeatToGrid(secondsToBeats(m_trackManager->getPosition()))) - minStart;
 
     auto macro = std::make_shared<Aestra::Audio::MacroCommand>("Paste Clips");
     std::vector<ClipInstanceID> newIds;
@@ -882,7 +883,7 @@ void TrackManagerUI::pasteClipboardAtCursor() {
     // Find target lane (currently selected track)
     TrackUIComponent* targetTrack = nullptr;
     for (auto& track : m_trackUIComponents) {
-        if (track && track->isSelected()) {
+        if (track && (isGridHighlight() ? track->getLaneId() == m_highlightLanes.front() : track->isSelected())) {
             targetTrack = track.get();
             break;
         }
@@ -899,7 +900,7 @@ void TrackManagerUI::pasteClipboardAtCursor() {
     // Paste at playhead position (normal snap to nearest)
     double playheadSeconds = m_trackManager->getPosition();
     double playhead = secondsToBeats(playheadSeconds);
-    onPaintClip(targetTrack, playhead);
+    onPaintClip(targetTrack, isGridHighlight() ? getSelectionBeatRange().first : playhead); // where the grid is lit, else the playhead
 }
 
 void TrackManagerUI::pasteClipToRight() {

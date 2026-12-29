@@ -6,6 +6,7 @@
 
 // Include panel headers FIRST to define complete types before AestraContent.h forward declarations
 #include "../Components/TransportModuleStyle.h"
+#include "Preferences.h"
 #include "AestraContent.h"
 #include "UnitSignalColor.h"
 #include "SamplerEditHistory.h"
@@ -542,15 +543,14 @@ AestraContent::AestraContent()
 
 void AestraContent::setupTrackManagerUI() {
     // Create track manager UI (add to workspace)
-    m_trackManagerUI = std::make_shared<TrackManagerUI>(m_trackManager); m_trackManagerUI->setSelectionModel(&m_selectionModel); // one selection (spec slice 2)
+    m_trackManagerUI = std::make_shared<TrackManagerUI>(m_trackManager); m_trackManagerUI->setSelectionModel(&m_selectionModel); if (Preferences::instance().timelineTool == "draw") m_trackManagerUI->setCurrentTool(PlaylistTool::Paint);
     m_playbackContext->setUiPatternMirror([this](bool patternMode) {
         if (m_trackManagerUI) {
             m_trackManagerUI->setPatternMode(patternMode);
         }
     });
 
-    // Follow-playhead is the user's choice, remembered across launches (SPEC 3 §3.1, FD-23).
-    // Default off; focus changes only suspend it (setFollowSuspended), never overwrite it.
+    // Follow-playhead is remembered across launches (SPEC 3 §3.1, FD-23). Default off; focus changes only suspend it.
     if (auto* store = surfaceStore()) {
         const bool follow = store->boolPreference(Aestra::UISurfaceKeys::kTimelineFollowPlayhead).value_or(false);
         const bool continuous =

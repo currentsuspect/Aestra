@@ -85,9 +85,11 @@ void editCurve(AutomationCurve& curve, TimeEdit edit, double start, double end) 
 }
 } // namespace
 
-TimeRangeCommand::TimeRangeCommand(TrackManager& manager, TimeEdit edit, double startBeat, double endBeat)
+TimeRangeCommand::TimeRangeCommand(TrackManager& manager, TimeEdit edit, double startBeat, double endBeat,
+                                   std::vector<PlaylistLaneID> lanes)
     : m_manager(manager), m_edit(edit), m_start(std::max(0.0, std::min(startBeat, endBeat))),
-      m_end(std::max(startBeat, endBeat)), m_macro(nameOf(edit)) {}
+      m_end(std::max(startBeat, endBeat)), m_lanes(edit == TimeEdit::Clear ? std::move(lanes) : std::vector<PlaylistLaneID>{}),
+      m_macro(nameOf(edit)) {}
 
 std::string TimeRangeCommand::getName() const { return nameOf(m_edit); }
 
@@ -127,9 +129,13 @@ void TimeRangeCommand::editClips() {
             if (lane.trackId != 0 && seen.insert(lane.trackId).second) owners.push_back(lane.trackId);
         return 0;
     });
+    std::unordered_set<PlaylistLaneID> only(m_lanes.begin(), m_lanes.end());
     for (const uint64_t id : owners) {
         const Track* track = m_manager.getTrack(id);
         if (!track || !track->compLaneId.isValid() || track->comp.empty()) continue;
+        if (only.count(track->compLaneId) != 0) only.insert(track->laneIds.begin(), track->laneIds.end());
+        else if (!only.empty() && std::none_of(track->laneIds.begin(), track->laneIds.end(), [&](const auto& l) { return only.count(l) != 0; }))
+            continue; // none of its takes are touched
         comped.push_back({id, captureComp(playlist, *track)});
         derived.insert(track->compLaneId);
     }
@@ -142,7 +148,7 @@ void TimeRangeCommand::editClips() {
         std::vector<Found> out;
         playlist.withLanes([&](const std::vector<PlaylistLane>& lanes) {
             for (const auto& lane : lanes) {
-                if (derived.count(lane.id) != 0) continue;
+                if (derived.count(lane.id) != 0 || (!only.empty() && only.count(lane.id) == 0)) continue;
                 for (const auto& clip : lane.clips) out.push_back({clip.id, clip.startBeat, clip.endBeat()});
             }
             return 0;

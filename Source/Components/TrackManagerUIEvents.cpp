@@ -195,10 +195,10 @@ bool TrackManagerUI::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
         return true;
     }
 
-    // Inside the selected stretch a right-click is about the time. It comes before the clips, whose plain right-click
-    // deletes them.
+    // Inside the ruler's stripes a right-click is about the time, whatever it lands on. On the grid it is about what is
+    // under it: a clip or the grid.
     if (event.pressed && event.button == AestraUI::NUIMouseButton::Right && localPos.y >= kTimelineTimeBandHeight &&
-        openTimeMenu(event.position)) {
+        ((!isGridHighlight() && openTimeMenu(event.position)) || handleGridRightClick(event))) {
         return true;
     }
 
@@ -362,7 +362,7 @@ void TrackManagerUI::updateToolbarHover(const AestraUI::NUIMouseEvent& event) {
             if (m_menuHovered && !oldMenuHovered)
                 tooltipText = "Timeline menu\nLoop, snap and Audition";
             else if (m_selectToolHovered && !oldSelectHovered)
-                tooltipText = "Select (1)\nPick, move and trim clips";
+                tooltipText = "Select (1)\nDrag to highlight; move a clip by its name; right-click for its menu";
             else if (m_splitToolHovered && !oldSplitHovered)
                 tooltipText = "Split (3)\nClick a clip to cut it at the line";
             else if (m_muteToolHovered && !oldMuteHovered)
@@ -370,7 +370,7 @@ void TrackManagerUI::updateToolbarHover(const AestraUI::NUIMouseEvent& event) {
             else if (m_multiSelectToolHovered && !oldMultiSelectHovered)
                 tooltipText = "Multi-select tool";
             else if (m_paintToolHovered && !oldPaintHovered)
-                tooltipText = "Draw (2)\nClick the grid to place the copied clip once";
+                tooltipText = "Draw (2)\nDrag clips to move them; click to place the copied one; right-click deletes";
             else if (m_followPlayheadHovered && !oldFollowHovered)
                 tooltipText = "Follow playhead\nThe view moves with the song; right-click to choose how";
             else if (m_snapHovered && !oldSnapHovered)
@@ -529,15 +529,14 @@ bool TrackManagerUI::handleSelectionBoxMouse(const AestraUI::NUIMouseEvent& even
         if (kind == Aestra::Components::MarqueeEventKind::Move || finished) updateBandHighlight(targetX);
         if (finished) {
             const auto highlight = std::exchange(m_bandHighlight, std::nullopt);
-            const auto time = getSelectionBeatRange();
-            const bool highlighted = highlight && m_hasRulerSelection;
             const AestraUI::NUIRect selectionRect(m_marquee.rectMinX(), m_marquee.rectMinY(), m_marquee.rectWidth(),
                                                   m_marquee.rectHeight());
             const auto plan =
                 Aestra::Components::marqueeReleasePlan(m_marqueeOrigin, m_marquee.rectWidth(), m_marquee.rectHeight());
-            if (!plan.applySelection) {
-                // A click on empty grid, not a band: the press already cleared the selection.
+            if (!plan.applySelection || highlight) {
+                // A click on empty grid, not a band: the press already cleared the selection. Or a highlight.
                 m_marquee.finalize();
+                if (highlight) selectClipsInHighlight();
                 invalidateCache();
                 return true;
             }
@@ -547,7 +546,7 @@ bool TrackManagerUI::handleSelectionBoxMouse(const AestraUI::NUIMouseEvent& even
             // no clip was boxed.
             std::vector<ClipInstanceID> boxed;
             for (auto& trackUI : m_trackUIComponents) {
-                if (!trackUI || (highlight && highlight->inClip))
+                if (!trackUI)
                     continue;
                 for (const auto& [clipId, clipRect] : trackUI->getAllClipBounds()) {
                     if (selectionRect.intersects(clipRect)) {
@@ -587,8 +586,6 @@ bool TrackManagerUI::handleSelectionBoxMouse(const AestraUI::NUIMouseEvent& even
             // it are left alone. The grid is the grid; the header rail is the
             // header rail.
 
-            if (highlighted) highlightTime(time.first, time.second); // selecting the clips let go of it
-
             Log::info("Selection box completed: " +
                       std::string(m_clipSelection.empty()
                                       ? "0 clips"
@@ -627,6 +624,7 @@ void TrackManagerUI::clearRulerSelection() {
     // selection must not quietly change what plays.
     m_hasRulerSelection = false;
     m_isDraggingRulerSelection = false;
+    m_highlightLanes.clear();
     m_minimapSelectionBeatRange = {}; // the overview shows a highlight exactly when the grid does
     invalidateCache();
 }
@@ -648,7 +646,7 @@ bool TrackManagerUI::beginGridMarquee(const AestraUI::NUIMouseEvent& event) {
         clearRulerSelection();
         selectMarker(0); // clicking the grid is the marker selection's exit, like the clip selection's
     }
-    return beginBand(event.position, intent == TrackSelectionIntent::Replace, false);
+    return beginBand(event.position, intent == TrackSelectionIntent::Replace);
 }
 
 bool TrackManagerUI::handleTimelineWheel(const AestraUI::NUIMouseEvent& event, const AestraUI::NUIPoint& localPos, bool isInRuler, bool isInTrackArea) {
@@ -816,6 +814,7 @@ bool TrackManagerUI::handleRulerPress(const AestraUI::NUIMouseEvent& event, cons
             m_rulerSelectionStartBeat = positionInBeats;
             m_rulerSelectionEndBeat = positionInBeats;
             m_hasRulerSelection = false; // Not confirmed until mouse moves/releases
+            m_highlightLanes.clear();
 
             invalidateCache(); // Selection started
             return true;
@@ -1239,7 +1238,7 @@ bool TrackManagerUI::onKeyEvent(const AestraUI::NUIKeyEvent& event) {
         }
 
         const bool deleteKey = event.keyCode == AestraUI::NUIKeyCode::Delete || event.keyCode == AestraUI::NUIKeyCode::Backspace;
-        if (deleteKey && (event.modifiers & AestraUI::NUIModifiers::Shift) && deleteKeyOnHighlight(event)) return true;
+        if (deleteKey && ((event.modifiers & AestraUI::NUIModifiers::Shift) || isGridHighlight()) && deleteKeyOnHighlight(event)) return true;
 
         // Delete on a selected marker: only when no clip owns the key, so the
         // clip delete stays the one that fires on a normal selection.

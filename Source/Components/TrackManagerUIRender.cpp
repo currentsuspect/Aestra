@@ -190,7 +190,7 @@ void TrackManagerUI::onRender(AestraUI::NUIRenderer& renderer) {
     }
 
     // Render selection box if currently drawing one
-    if (m_marquee.active() && !(m_bandHighlight && m_bandHighlight->inClip)) {
+    if (m_marquee.active() && !m_bandHighlight) {
         const float minX = m_marquee.rectMinX();
         const float maxX = m_marquee.rectMaxX();
         const float minY = m_marquee.rectMinY();
@@ -438,7 +438,8 @@ void TrackManagerUI::renderTrackManagerDynamic(AestraUI::NUIRenderer& renderer) 
     renderLandedClips(renderer);
 
     // === LOOP AND SELECTION OVER THE LANES === (SpanTool: the piano roll draws the same)
-    const bool zone = m_isDraggingRulerSelection || m_hasRulerSelection;
+    if (m_playlistVisible && isGridHighlight()) drawGridHighlight(renderer);
+    const bool zone = (m_isDraggingRulerSelection || m_hasRulerSelection) && !isGridHighlight();
     const bool loopRuns = m_loopEnabled && m_loopEndBeat > m_loopStartBeat;
     if (m_playlistVisible && (zone || loopRuns)) {
         const double startBeat = zone ? std::min(m_rulerSelectionStartBeat, m_rulerSelectionEndBeat) : m_loopStartBeat;
@@ -887,7 +888,7 @@ void TrackManagerUI::renderTimeRuler(AestraUI::NUIRenderer& renderer, const Aest
     double selStartBeat = 0.0;
     double selEndBeat = 0.0;
     bool zoneShown = false;
-    if (m_isDraggingRulerSelection || m_hasRulerSelection) {
+    if ((m_isDraggingRulerSelection || m_hasRulerSelection) && !isGridHighlight()) {
         selStartBeat = std::min(m_rulerSelectionStartBeat, m_rulerSelectionEndBeat);
         selEndBeat = std::max(m_rulerSelectionStartBeat, m_rulerSelectionEndBeat);
         const bool sameAsLoop = loopShown && std::abs(selStartBeat - m_loopStartBeat) < 1e-3 &&

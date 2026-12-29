@@ -299,8 +299,8 @@ void TrackUIComponent::showClipRoutingMenu(const ClipInstanceID& clipId, const A
     if (auto* parentManager = dynamic_cast<TrackManagerUI*>(getParent())) {
         if (m_clipRoutingMenu->getItemCount() > 0)
             m_clipRoutingMenu->addSeparator();
-        addAction("Cut", "Ctrl+X", [parentManager]() { parentManager->cutSelectedClip(); });
-        addAction("Copy", "Ctrl+C", [parentManager]() { parentManager->copySelectedClip(); });
+        addAction("Cut", "Ctrl+X", [parentManager]() { parentManager->clearRulerSelection(); parentManager->cutSelectedClip(); });
+        addAction("Copy", "Ctrl+C", [parentManager]() { parentManager->clearRulerSelection(); parentManager->copySelectedClip(); });
         addAction("Duplicate", "Ctrl+D", [parentManager]() { parentManager->duplicateSelectedClip(); }); addAction(parentManager->isClipMuted(clipId) ? "Unmute" : "Mute", "Alt+Click", [parentManager, clipId]() { parentManager->toggleClipMute(clipId); });
         if (pattern) parentManager->addClipJobMenuItems(*m_clipRoutingMenu, clipId, pattern->isAudio(), true); // Bounce in Place, Denoise: each row its own progress bar (FD-106)
         if (pattern && pattern->isAudio()) parentManager->addDeleteSilenceMenu(*m_clipRoutingMenu, clipId); // Ctrl+Shift+X
@@ -354,6 +354,7 @@ void TrackUIComponent::showClipRoutingMenu(const ClipInstanceID& clipId, const A
         }
     });
     m_clipRoutingMenu->addItem(deleteItem);
+    if (auto* mgr = dynamic_cast<TrackManagerUI*>(getParent())) mgr->addHighlightMenuItems(*m_clipRoutingMenu);
     attachAndShowContextMenu(this, m_clipRoutingMenu, position);
 }
 
@@ -2858,14 +2859,13 @@ bool TrackUIComponent::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
                 m_onClipSelectedCallback(this, clickedClipId);
             }
 
-            if (event.modifiers & AestraUI::NUIModifiers::Shift) {
-                // Shift+right-click keeps the full contextual menu (routing,
-                // cut/copy/duplicate, editors) while plain right-click takes
-                // the fast path: immediate undoable delete.
-                showClipRoutingMenu(clickedClipId, event.position);
-            } else if (auto parentMgr = dynamic_cast<TrackManagerUI*>(getParent())) {
+            // A right click opens the clip's menu. With Draw it deletes the clip, as in FL Studio, and Shift opens
+            // the menu (owner, 29 Dec 2026).
+            auto* parentMgr = dynamic_cast<TrackManagerUI*>(getParent());
+            if (parentMgr && parentMgr->rightClickDeletes() && !(event.modifiers & AestraUI::NUIModifiers::Shift))
                 parentMgr->deleteSelectedClip();
-            }
+            else
+                showClipRoutingMenu(clickedClipId, event.position);
             return true;
         }
 

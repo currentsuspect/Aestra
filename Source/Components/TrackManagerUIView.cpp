@@ -583,14 +583,16 @@ bool TrackManagerUI::openTimeMenu(const AestraUI::NUIPoint& windowPos) {
     };
     act("Cut", "Ctrl+X", idle, &TrackManagerUI::cutSelectedClip);
     act("Copy", "Ctrl+C", true, &TrackManagerUI::copySelectedClip);
-    act("Paste", "Ctrl+V", idle && hasCopiedTime(), &TrackManagerUI::pasteClipboardAtCursor);
+    act("Paste", "Ctrl+V", idle && (hasCopiedTime() || (isGridHighlight() && hasClipboardClip())), &TrackManagerUI::pasteClipboardAtCursor);
     menu->addSeparator();
-    add("Add time" + much, TimeEdit::Add);
+    // The grid's highlight is on some tracks; time goes in and out of all of them, so the menu says so.
+    const std::string where = isGridHighlight() ? " on every track" : "";
+    add("Add time" + where + much, TimeEdit::Add);
     add("Clear clips here", TimeEdit::Clear);
     menu->addSeparator();
-    const auto deleteTime = add("Delete time" + much, TimeEdit::Delete);
+    const auto deleteTime = add("Delete time" + where + much, TimeEdit::Delete);
     deleteTime->setDestructive(true);
-    deleteTime->setShortcut("Shift+Del");
+    deleteTime->setShortcut("Shift+Delete");
     attachAndShowContextMenu(this, menu, windowPos);
     return true;
 }
@@ -598,7 +600,7 @@ bool TrackManagerUI::openTimeMenu(const AestraUI::NUIPoint& windowPos) {
 void TrackManagerUI::editSelectedTime(TimeEdit edit) {
     if (!m_hasRulerSelection || !m_trackManager || m_trackManager->isRecording()) return;
     const auto [start, end] = getSelectionBeatRange();
-    m_trackManager->getCommandHistory().pushAndExecute(std::make_shared<TimeRangeCommand>(*m_trackManager, edit, start, end));
+    m_trackManager->getCommandHistory().pushAndExecute(std::make_shared<TimeRangeCommand>(*m_trackManager, edit, start, end, m_highlightLanes));
     refreshTracks();
     invalidateCache();
     scheduleTimelineMinimapRebuild();
@@ -608,41 +610,83 @@ bool TrackManagerUI::deleteKeyOnHighlight(const AestraUI::NUIKeyEvent& event) {
     const bool closesUp = (event.modifiers & AestraUI::NUIModifiers::Shift) != 0;
     if (closesUp && event.repeat) return true; // held down, it must not run on into the clips
     if (!m_hasRulerSelection || !m_trackManager) return false;
-    if (!closesUp && (m_selectedClipId.isValid() || !m_clipSelection.empty())) return false; // Delete is the clips'
+    if (!closesUp && !isGridHighlight() && (m_selectedClipId.isValid() || !m_clipSelection.empty())) return false; // the clips'
     if (event.repeat || m_trackManager->isRecording()) return true;
-    if (!closesUp) {
-        editSelectedTime(TimeEdit::Clear);
-        return true;
-    }
-    clearClipSelection(); // the time is what was asked about, whatever clips the drag also crossed
-    selectClip(ClipInstanceID{});
-    editSelectedTime(TimeEdit::Delete);
-    clearRulerSelection(); // what follows has moved in here: the same keys again must not take it too
+    if (closesUp) deleteHighlightedTime();
+    else editSelectedTime(TimeEdit::Clear);
     return true;
 }
 
-void TrackManagerUI::highlightTime(double startBeat, double endBeat) {
+void TrackManagerUI::deleteHighlightedTime() {
+    if (!m_hasRulerSelection || !m_trackManager || m_trackManager->isRecording()) return;
+    editSelectedTime(TimeEdit::Delete);
+    clearRulerSelection(); // what follows has moved in here: the same keys again must not take it too
+}
+
+void TrackManagerUI::highlightGrid(double startBeat, double endBeat, std::vector<PlaylistLaneID> lanes) {
     const double from = std::min(startBeat, endBeat), to = std::max(startBeat, endBeat);
-    const bool any = to - from > 0.001;
-    if (any == m_hasRulerSelection && (!any || (from == m_rulerSelectionStartBeat && to == m_rulerSelectionEndBeat))) return;
+    const bool any = to - from > 0.001 && !lanes.empty();
+    if (!any) lanes.clear();
+    if (any == m_hasRulerSelection && lanes == m_highlightLanes &&
+        (!any || (from == m_rulerSelectionStartBeat && to == m_rulerSelectionEndBeat)))
+        return;
     m_rulerSelectionStartBeat = from;
     m_rulerSelectionEndBeat = to;
     m_hasRulerSelection = any;
+    m_highlightLanes = std::move(lanes);
     m_minimapSelectionBeatRange = {};
     if (any) m_minimapSelectionBeatRange = {from, to};
-    invalidateCache(); // only when it reaches another grid line, not on every move
+    invalidateCache(); // only when it reaches another grid line or track, not on every move
+}
+
+std::pair<double, double> TrackManagerUI::gridCellAt(double beat) const {
+    const double set = m_snapEnabled ? AestraUI::MusicTheory::getSnapDuration(m_snapSetting) : 0.0;
+    const double step = set > 0.00001 ? set : 1.0;
+    const double start = std::floor(std::max(0.0, beat) / step) * step;
+    return {start, start + step};
+}
+
+std::vector<PlaylistLaneID> TrackManagerUI::lanesBetween(float top, float bottom) const {
+    std::vector<PlaylistLaneID> lanes;
+    for (const auto& row : m_trackUIComponents) {
+        if (!row || !row->isVisible() || row->isAutomationRow()) continue;
+        const auto r = row->getBounds();
+        if (r.height > 1.0f && r.y <= bottom && r.bottom() > top) lanes.push_back(row->getLaneId());
+    }
+    return lanes;
 }
 
 void TrackManagerUI::updateBandHighlight(float windowX) {
     if (!m_bandHighlight || m_pixelsPerBeat <= 0.0f) return;
     const AestraUI::NUIRect bounds = getBounds();
     const float left = timelineGridStartX(bounds.x, AestraUI::NUIThemeManager::getInstance().getLayoutDimensions().trackControlsWidth);
-    if (m_marquee.rectWidth() < Aestra::Components::kGridMarqueeClickSlopPx) return highlightTime(0.0, 0.0); // a click, so far
+    if (m_marquee.rectWidth() < Aestra::Components::kGridMarqueeClickSlopPx) return highlightGrid(0.0, 0.0, {}); // a click, so far
     const float x = std::clamp(windowX, left, std::max(left, bounds.right() - kTimelineScrollbarWidth));
-    highlightTime(snapBeatToGrid(m_bandHighlight->anchorBeat), std::max(0.0, snapBeatToGrid(gridOffsetToBeat(x - left))));
+    double start = snapBeatToGrid(m_bandHighlight->anchorBeat), end = std::max(0.0, snapBeatToGrid(gridOffsetToBeat(x - left)));
+    if (std::abs(end - start) < 0.001) std::tie(start, end) = gridCellAt(m_bandHighlight->anchorBeat); // a short drag fills its cell
+    highlightGrid(start, end, lanesBetween(m_marquee.rectMinY(), m_marquee.rectMaxY()));
 }
 
-bool TrackManagerUI::beginBand(const AestraUI::NUIPoint& press, bool highlights, bool inClip) {
+void TrackManagerUI::selectClipsInHighlight() {
+    // What is lit is what is selected: the clips wholly inside, so they can be moved together by a header.
+    if (!isGridHighlight() || !m_trackManager) return;
+    const auto [from, to] = getSelectionBeatRange();
+    const auto lanes = m_highlightLanes;
+    std::vector<ClipInstanceID> inside;
+    m_trackManager->getPlaylistModel().withLanes([&, from = from, to = to](const std::vector<PlaylistLane>& all) {
+        for (const auto& lane : all) {
+            if (std::find(lanes.begin(), lanes.end(), lane.id) == lanes.end()) continue;
+            for (const auto& clip : lane.clips)
+                if (clip.startBeat >= from - 1e-6 && clip.endBeat() <= to + 1e-6) inside.push_back(clip.id);
+        }
+        return 0;
+    });
+    if (inside.empty()) return;
+    selectClips(inside, TrackSelectionIntent::Replace);
+    highlightGrid(from, to, lanes); // selecting the clips let go of it
+}
+
+bool TrackManagerUI::beginBand(const AestraUI::NUIPoint& press, bool highlights) {
     const auto left = static_cast<Aestra::Components::MarqueeButton>(AestraUI::NUIMouseButton::Left);
     if (!m_marquee.begin(true, left, press.x, press.y, true)) return false;
     m_marqueeOrigin = Aestra::Components::MarqueeOrigin::Grid;
@@ -650,26 +694,90 @@ bool TrackManagerUI::beginBand(const AestraUI::NUIPoint& press, bool highlights,
     if (highlights) {
         const float gridStartX = timelineGridStartX(
             getBounds().x, AestraUI::NUIThemeManager::getInstance().getLayoutDimensions().trackControlsWidth);
-        m_bandHighlight = BandHighlight{std::max(0.0, gridOffsetToBeat(press.x - gridStartX)), inClip};
+        m_bandHighlight = BandHighlight{std::max(0.0, gridOffsetToBeat(press.x - gridStartX))};
     }
     return true;
 }
 
 bool TrackManagerUI::beginHighlightInClip(const AestraUI::NUIPoint& press, const AestraUI::NUIMouseEvent& event) {
-    const bool bandTool = m_currentTool == PlaylistTool::Select || (m_currentTool == PlaylistTool::Paint && !canPaintClip());
-    if (!bandTool || event.modifiers != AestraUI::NUIModifiers::None) return false;
+    if (m_currentTool != PlaylistTool::Select || event.modifiers != AestraUI::NUIModifiers::None) return false;
     clearClipSelection();
     selectClip(ClipInstanceID{});
     clearRulerSelection();
     selectMarker(0);
-    if (!beginBand(press, true, true)) return false;
+    if (!beginBand(press, true)) return false;
     return onMouseEvent(event); // the band takes it from here, this first move included
 }
 
+bool TrackManagerUI::handleGridRightClick(const AestraUI::NUIMouseEvent& event) {
+    const float gridStartX = timelineGridStartX(getBounds().x, AestraUI::NUIThemeManager::getInstance().getLayoutDimensions().trackControlsWidth);
+    if (!m_playlistVisible || m_playlistMode != PlaylistMode::Clips || event.position.x < gridStartX ||
+        event.position.x >= getBounds().right() - kTimelineScrollbarWidth)
+        return false;
+    const auto under = lanesBetween(event.position.y, event.position.y);
+    const double beat = gridOffsetToBeat(event.position.x - gridStartX);
+    const auto [from, to] = getSelectionBeatRange();
+    const auto lanes = m_highlightLanes;
+    const bool inside = isGridHighlight() && beat >= from && beat <= to && under.size() == 1 &&
+                        std::find(lanes.begin(), lanes.end(), under.front()) != lanes.end();
+    bool onClip = false;
+    for (const auto& row : m_trackUIComponents) {
+        if (!row || !row->isVisible() || !row->getBounds().contains(event.position)) continue;
+        for (const auto& [id, rect] : row->getAllClipBounds()) onClip = onClip || rect.contains(event.position);
+    }
+    if (onClip) {
+        // The clip's own menu. Selecting the clip lets go of the highlight, so it is put back: the menu has a row about it.
+        if (!inside || rightClickDeletes()) return false;
+        m_menuTime = true;
+        const bool handled = AestraUI::NUIComponent::onMouseEvent(event);
+        m_menuTime = false;
+        highlightGrid(from, to, lanes);
+        return handled;
+    }
+    if (inside) return openTimeMenu(event.position);
+    if (m_currentTool != PlaylistTool::Select || under.size() != 1) return false;
+    clearClipSelection();
+    selectClip(ClipInstanceID{});
+    const auto cell = gridCellAt(beat);
+    highlightGrid(cell.first, cell.second, under); // the cell that was clicked is what the menu is about
+    return openTimeMenu(event.position);
+}
+
+void TrackManagerUI::addHighlightMenuItems(AestraUI::NUIContextMenu& menu) {
+    if (!m_menuTime || !m_trackManager) return;
+    auto item = std::make_shared<AestraUI::NUIContextMenuItem>("Delete highlighted time on every track");
+    item->setShortcut("Shift+Delete");
+    item->setEnabled(!m_trackManager->isRecording());
+    item->setDestructive(true);
+    item->setOnClick([this]() { deleteHighlightedTime(); });
+    menu.addSeparator();
+    menu.addItem(item);
+}
+
+void TrackManagerUI::drawGridHighlight(AestraUI::NUIRenderer& renderer) {
+    auto& theme = AestraUI::NUIThemeManager::getInstance();
+    const AestraUI::NUIRect bounds = getBounds();
+    const float left = timelineGridStartX(bounds.x, theme.getLayoutDimensions().trackControlsWidth);
+    const float right = bounds.right() - kTimelineScrollbarWidth, top = bounds.y + kTimelineTimeBandHeight;
+    const auto [from, to] = getSelectionBeatRange();
+    const auto at = [&](double beat) { return left + static_cast<float>(beat * m_pixelsPerBeat) - m_timelineScrollOffset; };
+    const float x0 = std::clamp(at(from), left, right), x1 = std::clamp(at(to), left, right);
+    if (x1 - x0 < 0.5f) return;
+    for (const auto& row : m_trackUIComponents) {
+        if (!row || !row->isVisible() || row->isAutomationRow() ||
+            std::find(m_highlightLanes.begin(), m_highlightLanes.end(), row->getLaneId()) == m_highlightLanes.end())
+            continue;
+        const auto r = row->getBounds();
+        const float y0 = std::max(r.y, top), y1 = std::min(r.bottom(), bounds.bottom());
+        if (y1 > y0) renderer.fillRect({x0, y0, x1 - x0, y1 - y0}, theme.getColor("primary").withAlpha(0.32f)); // over the clips too
+    }
+}
+
 bool TrackManagerUI::copySelectedTime() {
-    if (!m_hasRulerSelection || !m_trackManager || m_selectedClipId.isValid() || !m_clipSelection.empty()) return false;
+    if (!m_hasRulerSelection || !m_trackManager) return false;
+    if (!isGridHighlight() && (m_selectedClipId.isValid() || !m_clipSelection.empty())) return false;
     const auto [start, end] = getSelectionBeatRange();
-    auto copy = copyTime(*m_trackManager, start, end);
+    auto copy = copyTime(*m_trackManager, start, end, m_highlightLanes);
     if (!copy.empty()) m_timeCopy = std::move(copy); // nothing there to copy: the last copy stays
     return true;
 }
@@ -707,6 +815,7 @@ void TrackManagerUI::updateSelectionLoopRegion(double startBeat, double endBeat)
     setLoopRegion(startBeat, endBeat, true);
     m_rulerSelectionStartBeat = startBeat;
     m_rulerSelectionEndBeat = endBeat;
+    m_highlightLanes.clear(); // the ruler's highlight is the whole song's
     m_hasRulerSelection = endBeat > startBeat;
     m_minimapSelectionBeatRange = {startBeat, endBeat};
     if (m_onLoopRegionUpdate) {

@@ -490,14 +490,22 @@ public:
      */
     bool beginGridMarquee(const ::AestraUI::NUIMouseEvent& event);
     /**
-     * @brief A drag that began in a clip's body, under its header: it highlights time and moves nothing (owner,
+     * @brief A drag that began in a clip's body, under its header: it highlights the grid and moves nothing (owner,
      * 7 Nov 2026: body = time, header = move, edges = trim).
-     * @return False when the tool in hand does not highlight; the drag is then the clip's.
+     * @return False when the tool in hand is not Select; the drag is then the clip's.
      */
     bool beginHighlightInClip(const ::AestraUI::NUIPoint& press, const ::AestraUI::NUIMouseEvent& event);
     /** @brief Drop the ruler zone. The loop region it set stays. */
     void clearRulerSelection();
     bool hasRulerSelection() const { return m_hasRulerSelection; }
+    /// A highlight made on the grid: a stretch of time on some tracks, filled with colour. One made in the ruler is the
+    /// whole song's, and striped (owner, 29 Dec 2026).
+    bool isGridHighlight() const { return m_hasRulerSelection && !m_highlightLanes.empty(); }
+    const std::vector<PlaylistLaneID>& highlightedLanes() const { return m_highlightLanes; }
+    /// Draw deletes a clip on a right click, as in FL Studio. With every other tool a right click opens the clip's menu.
+    bool rightClickDeletes() const { return m_currentTool == PlaylistTool::Paint; }
+    /// Rows about the highlight, for the menu of a clip that was right-clicked inside it.
+    void addHighlightMenuItems(::AestraUI::NUIContextMenu& menu);
     bool isMarqueeActive() const { return m_marquee.active(); }
 
     // Time Signature Sync
@@ -750,7 +758,7 @@ private:
     // Current editing tool
     // Starts on Draw (owner, 2026-10-20: "select probably shouldn't be the default"). With nothing to stamp yet, a Draw click falls
     // through to the usual gestures (select, marquee), so the default never feels dead.
-    PlaylistTool m_currentTool = PlaylistTool::Paint;
+    PlaylistTool m_currentTool = PlaylistTool::Select; ///< the app sets the one chosen in Settings
     bool m_cursorHidden = false; // Track cursor visibility state
     std::function<void(bool)> m_onCursorVisibilityChanged;
     std::function<void(uint32_t)> m_onShowRoutingGraph;
@@ -883,15 +891,24 @@ private:
     /// history's listener stays safe if this view goes first.
     std::shared_ptr<std::atomic<bool>> m_namesDirty = std::make_shared<std::atomic<bool>>(false);
     ::Aestra::Components::MarqueeOrigin m_marqueeOrigin = ::Aestra::Components::MarqueeOrigin::Tool;
-    /// A plain drag on the grid highlights the time it crosses, as a drag in the ruler does, and leaves the loop alone.
+    std::vector<PlaylistLaneID> m_highlightLanes; ///< of a highlight made on the grid; empty for the ruler's
+    /// A plain drag on the grid highlights the time and the tracks it crosses, and leaves the loop alone.
     struct BandHighlight {
         double anchorBeat; ///< where the drag began; in beats, so an edge scroll does not move it
-        bool inClip;       ///< began in a clip's body: only the time is selected, never the clips
     };
     std::optional<BandHighlight> m_bandHighlight;
-    bool beginBand(const ::AestraUI::NUIPoint& press, bool highlights, bool inClip);
+    bool m_menuTime = false; ///< a clip's menu is being made for a right click inside the highlight
+    bool beginBand(const ::AestraUI::NUIPoint& press, bool highlights);
     void updateBandHighlight(float windowX);
-    void highlightTime(double startBeat, double endBeat);
+    void highlightGrid(double startBeat, double endBeat, std::vector<PlaylistLaneID> lanes);
+    /// The grid step @p beat is in.
+    std::pair<double, double> gridCellAt(double beat) const;
+    std::vector<PlaylistLaneID> lanesBetween(float top, float bottom) const; ///< window y; automation rows are not lanes of clips
+    void selectClipsInHighlight();
+    /// A right click on the grid: on a clip its own menu, elsewhere the grid's. Returns true when it is dealt with.
+    bool handleGridRightClick(const ::AestraUI::NUIMouseEvent& event);
+    void deleteHighlightedTime();
+    void drawGridHighlight(::AestraUI::NUIRenderer& renderer);
 
     // === SMOOTH ZOOM ANIMATION ===
     bool m_pendingStartView = false; // showStartOfNewProject() asked, not yet applied

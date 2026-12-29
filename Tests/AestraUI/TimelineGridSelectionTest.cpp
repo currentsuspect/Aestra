@@ -118,16 +118,16 @@ void testOtherToolsDoNotStartTheGridMarquee() {
     check(f.ui->hasRulerSelection(), "and it leaves the zone alone");
 }
 
-// The app starts on Draw, not Select. With nothing to stamp, Draw does what Select does on empty grid; with a clip in hand
-// it keeps the click for stamping.
-void testDrawIsTheDefaultAndFallsBackToTheBandWhenItHasNothingToStamp() {
+// Select is what the timeline starts with (owner, 29 Dec 2026); Settings can say Draw. With nothing to stamp, Draw does
+// what Select does on empty grid; with a clip in hand it keeps the click for stamping.
+void testSelectIsTheDefaultAndDrawFallsBackToTheBandWhenItHasNothingToStamp() {
     Fixture f;
-    check(f.ui->getCurrentTool() == PlaylistTool::Paint, "the Track Manager starts on Draw");
-    check(!f.ui->canPaintClip(), "a fresh project has nothing to stamp");
-    check(f.ui->beginGridMarquee(f.gridPress()), "so a press on empty grid still starts the selection band");
-    Fixture g; // a band is already running in f, so Select gets its own
-    g.ui->setCurrentTool(PlaylistTool::Select);
-    check(g.ui->beginGridMarquee(g.gridPress()), "and Select still does");
+    check(f.ui->getCurrentTool() == PlaylistTool::Select, "the Track Manager starts on Select");
+    check(f.ui->beginGridMarquee(f.gridPress()), "a press on empty grid starts the selection band");
+    Fixture g; // a band is already running in f, so Draw gets its own
+    g.ui->setCurrentTool(PlaylistTool::Paint);
+    check(!g.ui->canPaintClip(), "a fresh project has nothing to stamp");
+    check(g.ui->beginGridMarquee(g.gridPress()), "so Draw does the same");
 }
 
 // The loop has its own lane, with a grip at each end. A loop that is drawn can be grabbed, also after a click on the grid
@@ -471,23 +471,40 @@ void testCutAndPasteAStretch() {
     check(covered(inside) == 1 && covered(41.0) == 0, "a paste and a cut are one undo each");
 }
 
-// A 32-beat clip on one track, drawn once so its rect is known, with Select in hand.
+// Two tracks, a 32-beat clip on each, drawn once so their rects are known, with Select in hand.
 struct ClipFixture : Fixture {
-    PlaylistLaneID lane;
-    AestraUI::NUIRect clip;
+    PlaylistLaneID lane, other;
+    AestraUI::NUIRect clip, otherClip;
     ClipFixture() {
         CreateTrackWithLaneCommand(*trackManager, "Video").execute();
+        CreateTrackWithLaneCommand(*trackManager, "Music").execute();
         auto& playlist = trackManager->getPlaylistModel();
         lane = playlist.getLaneId(0);
+        other = playlist.getLaneId(1);
         const auto pattern = trackManager->getPatternManager().createMidiPattern("Take", 32.0, MidiPayload{});
         playlist.addClipFromPattern(lane, pattern, 0.0, 32.0);
+        playlist.addClipFromPattern(other, pattern, 0.0, 32.0);
         ui->refreshTracks();
-        ui->setCurrentTool(PlaylistTool::Select);
+        paint();
+    }
+    void paint() {
         Aestra::Testing::NullRenderer renderer;
         static_cast<AestraUI::NUIComponent&>(*ui).onRender(renderer);
         for (const auto& child : ui->getChildren())
             if (const auto* row = dynamic_cast<const TrackUIComponent*>(child.get()))
-                for (const auto& [id, rect] : row->getAllClipBounds()) clip = rect;
+                for (const auto& [id, rect] : row->getAllClipBounds()) (row->getLaneId() == lane ? clip : otherClip) = rect;
+    }
+    bool rightClick(double beat, float y) {
+        const auto right = AestraUI::NUIMouseButton::Right;
+        const bool taken = ui->onMouseEvent(mouse(AestraUI::NUIMouseEventType::Down, right, xAt(beat), y));
+        ui->onMouseEvent(mouse(AestraUI::NUIMouseEventType::Up, right, xAt(beat), y));
+        return taken;
+    }
+    size_t clipsOn(PlaylistLaneID id) const { return trackManager->getPlaylistModel().getLane(id)->clips.size(); }
+    double beatsOn(PlaylistLaneID id) const {
+        double sum = 0.0;
+        for (const auto& c : trackManager->getPlaylistModel().getLane(id)->clips) sum += c.durationBeats;
+        return sum;
     }
     float xAt(double beat) const { return gridX + static_cast<float>(beat * ui->getHorizontalZoom()); }
     float body() const { return clip.y + clip.height * 0.7f; }
@@ -507,11 +524,7 @@ struct ClipFixture : Fixture {
         e.modifiers = mods;
         return ui->onKeyEvent(e);
     }
-    double clipBeats() const {
-        double sum = 0.0;
-        for (const auto& c : trackManager->getPlaylistModel().getLane(lane)->clips) sum += c.durationBeats;
-        return sum;
-    }
+    double clipBeats() const { return beatsOn(lane); }
     double songEnd() const { return trackManager->getPlaylistModel().getTotalDurationBeats(); }
 };
 
@@ -522,10 +535,12 @@ void testADragInAClipHighlightsTimeAndShiftDeleteTakesIt() {
     f.drag(4.0, 8.0, f.body());
     const auto [from, to] = f.ui->getSelectionBeatRange();
     check(f.ui->hasRulerSelection() && std::abs(from - 4.0) < 0.01 && std::abs(to - 8.0) < 0.01, "a drag in a clip highlights 4 to 8");
+    check(f.ui->isGridHighlight() && f.ui->highlightedLanes() == std::vector<PlaylistLaneID>{f.lane}, "on that track only");
     check(!f.ui->isLoopEnabled(), "and does not make a loop");
     check(f.trackManager->getPlaylistModel().getLane(f.lane)->clips.front().startBeat == 0.0, "the clip has not moved");
     check(f.key(AestraUI::NUIKeyCode::Delete, AestraUI::NUIModifiers::Shift), "Shift+Delete is taken");
     check(std::abs(f.songEnd() - 28.0) < 0.01 && std::abs(f.clipBeats() - 28.0) < 0.01, "four beats are gone and the song closed up");
+    check(std::abs(f.beatsOn(f.other) - 28.0) < 0.01, "on every track, so the song stays in time");
     check(!f.ui->hasRulerSelection(), "the highlight goes with the time");
     f.key(AestraUI::NUIKeyCode::Delete, AestraUI::NUIModifiers::Shift, true);
     check(std::abs(f.clipBeats() - 28.0) < 0.01, "keys still held down take nothing more");
@@ -538,6 +553,7 @@ void testDeleteOnAHighlightLeavesAGap() {
     f.drag(8.0, 4.0, f.body()); // leftwards is the same stretch
     check(f.key(AestraUI::NUIKeyCode::Delete), "Delete is taken");
     check(std::abs(f.songEnd() - 32.0) < 0.01 && std::abs(f.clipBeats() - 28.0) < 0.01, "the stretch is empty and nothing moved");
+    check(std::abs(f.beatsOn(f.other) - 32.0) < 0.01, "and the track that was not highlighted is untouched");
 }
 
 void testAHeaderDragStillMovesTheClip() {
@@ -550,11 +566,59 @@ void testAHeaderDragStillMovesTheClip() {
 void testAGridHighlightLeavesTheLoopAlone() {
     ClipFixture f;
     f.ui->selectLoopRange(16.0, 24.0);
-    f.drag(4.0, 8.0, f.clip.bottom() + 30.0f); // empty grid under the track
-    check(f.ui->hasRulerSelection() && std::abs(f.ui->getSelectionBeatRange().first - 4.0) < 0.01, "empty grid highlights too");
+    check(!f.ui->isGridHighlight(), "the ruler's highlight is the whole song's");
+    f.drag(36.0, 40.0, f.body()); // empty grid, after the clip
+    check(f.ui->isGridHighlight() && std::abs(f.ui->getSelectionBeatRange().first - 36.0) < 0.01, "empty grid highlights too");
     check(f.ui->isLoopEnabled() && f.ui->getLoopEndBeat() == 24.0, "the loop stays where it was");
-    f.drag(12.0, 12.01, f.clip.bottom() + 30.0f);
+    f.drag(44.0, 44.01, f.body());
     check(!f.ui->hasRulerSelection(), "a click clears the highlight");
+    f.drag(37.0, 37.5, f.body());
+    check(f.ui->getSelectionBeatRange() == std::pair<double, double>(36.0, 40.0), "a short drag fills the cell it is in");
+    f.ui->selectLoopRange(16.0, 24.0);
+    check(!f.ui->isGridHighlight() && f.ui->highlightedLanes().empty(), "a new range in the ruler is the whole song's again");
+}
+
+void testAHighlightAcrossTracksSelectsWhatIsWhollyInside() {
+    ClipFixture f;
+    f.ui->onMouseEvent(mouse(AestraUI::NUIMouseEventType::Down, AestraUI::NUIMouseButton::Left, f.xAt(4.0), f.body()));
+    f.ui->onMouseEvent(mouse(AestraUI::NUIMouseEventType::Move, AestraUI::NUIMouseButton::None, f.xAt(8.0), f.otherClip.bottom() - 4.0f));
+    f.ui->onMouseEvent(mouse(AestraUI::NUIMouseEventType::Up, AestraUI::NUIMouseButton::Left, f.xAt(8.0), f.otherClip.bottom() - 4.0f));
+    check(f.ui->highlightedLanes().size() == 2, "a drag down over two tracks highlights both");
+    f.key(AestraUI::NUIKeyCode::Delete);
+    check(std::abs(f.beatsOn(f.lane) - 28.0) < 0.01 && std::abs(f.beatsOn(f.other) - 28.0) < 0.01, "Delete empties both");
+    f.paint();
+    f.drag(8.0, 34.0, f.body());
+    const double left = f.beatsOn(f.lane);
+    check(f.ui->isGridHighlight(), "selecting the clip inside keeps the highlight");
+    f.key(AestraUI::NUIKeyCode::X, AestraUI::NUIModifiers::Ctrl);
+    check(f.beatsOn(f.lane) < left && std::abs(f.beatsOn(f.other) - 28.0) < 0.01, "Cut takes what is lit, on that track");
+}
+
+// Select: a right click is a menu, of whatever is under it. Draw: it deletes the clip, as in FL Studio.
+void testRightClickIsAboutWhatIsUnderIt() {
+    ClipFixture f;
+    f.rightClick(38.0, f.body());
+    check(f.ui->isContextMenuOpen() && f.ui->isGridHighlight() && f.ui->highlightedLanes() == std::vector<PlaylistLaneID>{f.lane},
+          "on empty grid it lights the cell and opens the grid's menu");
+    ClipFixture g;
+    g.rightClick(6.0, g.body());
+    check(!g.ui->isContextMenuOpen() && g.clipsOn(g.lane) == 1, "on a clip it is not the grid's menu, and the clip is still there");
+    ClipFixture h;
+    h.drag(4.0, 12.0, h.body());
+    h.rightClick(6.0, h.body());
+    check(!h.ui->isContextMenuOpen() && h.clipsOn(h.lane) == 1 && h.ui->isGridHighlight(), "the same inside a highlight, which stays lit");
+    ClipFixture d;
+    d.ui->setCurrentTool(PlaylistTool::Paint);
+    d.rightClick(6.0, d.body());
+    check(d.clipsOn(d.lane) == 0 && d.clipsOn(d.other) == 1, "with Draw a right click deletes the clip");
+}
+
+void testDrawMovesAClipFromItsBody() {
+    ClipFixture f;
+    f.ui->setCurrentTool(PlaylistTool::Paint);
+    f.drag(4.0, 8.0, f.body());
+    check(!f.ui->hasRulerSelection() && f.trackManager->getPlaylistModel().getLane(f.lane)->clips.front().startBeat > 0.0,
+          "with Draw a drag in a clip moves it");
 }
 
 void testEscEndsAHighlightDrag() {
@@ -576,13 +640,16 @@ int main() {
     testDeleteOnAHighlightLeavesAGap();
     testAHeaderDragStillMovesTheClip();
     testAGridHighlightLeavesTheLoopAlone();
+    testAHighlightAcrossTracksSelectsWhatIsWhollyInside();
+    testRightClickIsAboutWhatIsUnderIt();
+    testDrawMovesAClipFromItsBody();
     testEscEndsAHighlightDrag();
     testOnlyARightClickClearsTheLoop();
     testCutAndPasteAStretch();
     testClickOnEmptyGridClearsTheRulerZone();
     testModifiedPressKeepsTheZone();
     testOtherToolsDoNotStartTheGridMarquee();
-    testDrawIsTheDefaultAndFallsBackToTheBandWhenItHasNothingToStamp();
+    testSelectIsTheDefaultAndDrawFallsBackToTheBandWhenItHasNothingToStamp();
     testLoopEndsAreGrabbedInTheirLane();
     testEscClearsALoneRulerZone();
     testTheHighlightGivesWayToWhatIsSelectedNext();
