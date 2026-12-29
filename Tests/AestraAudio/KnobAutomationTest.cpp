@@ -201,6 +201,8 @@ struct TwoSounds {
         }
         AudioEngine engine;
         GoldenAudio::prepareEngine(engine, tm, cfg);
+        engine.setUnitManager(&tm->getUnitManager()); // the Arsenal's sounds, as the app connects them
+        engine.setPatternPlaybackEngine(&tm->getPatternPlaybackEngine());
         AudioExporter exporter(engine, *tm);
         AudioExporter::Config c;
         c.scope = AudioExporter::RenderScope::FullSong;
@@ -208,6 +210,7 @@ struct TwoSounds {
         c.sampleRate = cfg.sampleRate;
         c.bitDepth = AudioExporter::BitDepth::Float_32;
         c.tailSeconds = 0.0;
+        c.scheduleTimelinePatterns = true; // as the app exports a song
         AudioExporter::RenderedAudio out;
         if (!exporter.renderToBuffer(c, out).ok() || out.frames < cfg.sampleRate * 3.7) return {99.0, 99.0};
         const auto level = [&](double hz, double at) { // 100 ms: whole cycles of both, so neither leaks into the other
