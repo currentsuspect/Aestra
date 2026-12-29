@@ -704,6 +704,57 @@ void testFirstSaveKeepsThePreUpgradeFile(const std::filesystem::path& tempDir) {
             "corrupt: an unreadable old file does not stop the save");
 }
 
+std::string withKey(const std::string& contents, const char* key, double value) {
+    JSON root = JSON::parse(contents);
+    root.set(key, JSON(value));
+    return root.toString();
+}
+
+// Owner, 28 Dec 2026: a song from a newer Aestra opens in an older one when the newer one says it can, and nothing
+// the older one does not know is lost: its file is never replaced without a copy beside it.
+void testANewerSongOpensAndIsNeverLost(const std::filesystem::path& tempDir) {
+    namespace fs = std::filesystem;
+    auto source = makeTracks();
+    source->getPlaylistModel().createLane("From the future");
+    source->addChannel("From the future");
+    const std::string now = ProjectSerializer::serialize(source, 120.0, 0.0, 0).contents;
+    const double next = ProjectVersion::kCurrent + 1;
+    const std::string nextVersion = withKey(withKey(now, "version", next), "hologram", 7);
+
+    struct Case {
+        const char* what;
+        std::string contents;
+        bool opens, newer;
+    };
+    const Case cases[] = {
+        {"our own file", now, true, false},
+        {"a newer version that this Aestra may open", nextVersion, true, true},
+        {"a newer version that needs a newer Aestra", withKey(nextVersion, ProjectVersion::kOpensWithKey, next), false, true},
+        {"a newer version that says nothing", withKey(nextVersion, ProjectVersion::kOpensWithKey, 0), false, true},
+        {"our version, saved with more in it", withKey(now, ProjectVersion::kRevisionKey, ProjectVersion::kRevision + 1), true, true},
+    };
+    for (const Case& c : cases) {
+        const fs::path path = tempDir / "from-newer.aes";
+        require(writeText(path, c.contents), "newer: write");
+        auto tracks = makeTracks();
+        const auto loaded = ProjectSerializer::load(path.string(), tracks);
+        require(loaded.ok == c.opens, std::string("newer: ") + c.what + (c.opens ? " opens" : " is refused"));
+        require(loaded.savedByNewer == c.newer, std::string("newer: ") + c.what + " is told apart");
+        if (loaded.ok) require(tracks->getPlaylistModel().getLaneIDs().size() == 1, std::string("newer: ") + c.what + " has its track");
+    }
+
+    // Saved over all the same (a version switch, a recovered autosave): the newer file is kept, every time.
+    const fs::path song = tempDir / "Song.aes";
+    require(writeText(song, nextVersion) && ProjectSerializer::save(song.string(), source, 120.0, 0.0), "newer: first save");
+    require(readBytes(tempDir / "Song.newer.aes") == nextVersion, "newer: its file is kept byte for byte");
+    require(ProjectSerializer::save(song.string(), source, 120.0, 0.0) && !fs::exists(tempDir / "Song.newer-2.aes"),
+            "newer: once saved here it is our own file, and no copy is made");
+    const std::string again = withKey(nextVersion, "hologram", 8);
+    require(writeText(song, again) && ProjectSerializer::save(song.string(), source, 120.0, 0.0), "newer: second time");
+    require(readBytes(tempDir / "Song.newer.aes") == nextVersion && readBytes(tempDir / "Song.newer-2.aes") == again,
+            "newer: later work from the newer Aestra gets a copy of its own");
+}
+
 void testCurrentLoadMetadata(const std::filesystem::path& tempDir) {
     auto source = makeTracks();
     source->getPlaylistModel().createLane("Current");
@@ -731,6 +782,7 @@ int main() {
     testMinimumSupportedVersionIsAProductPromise();
     testUnsupportedVersionsAreNonDestructive(tempDir.path());
     testCurrentLoadMetadata(tempDir.path());
+    testANewerSongOpensAndIsNeverLost(tempDir.path());
     testFixtureCorpus(tempDir.path());
     testLoadNeverModifiesTheOriginal();
     testFirstSaveKeepsThePreUpgradeFile(tempDir.path());

@@ -9,6 +9,7 @@
 #include "Core/AestraContent.h"
 #include "Panels/ArsenalPanel.h"
 #include "Components/TrackManagerUI.h"
+#include "Core/PathText.h"
 #include "Core/ProjectSerializer.h"
 #include "Models/ProjectReset.h"
 #include "MuseProjectLoadReport.h"
@@ -133,7 +134,8 @@ void AestraApp::createNewProject() {
 }
 
 void AestraApp::sayWhatStillLoads() {
-    if (!m_content) return;
+    // One notice at a time: that parts may be missing matters more than what is still loading.
+    if (!m_content || m_documentState.protection() == ProjectDocumentState::Protection::FromNewerAestra) return;
     std::string first;
     size_t count = 0;
     for (const auto& plugin : ProjectSerializer::collectPluginStateTargets(m_content->getTrackManager())) {
@@ -141,6 +143,24 @@ void AestraApp::sayWhatStillLoads() {
     }
     if (count == 1) m_content->showToast(first + " is still loading its sounds. It plays as soon as it is ready.");
     if (count > 1) m_content->showToast(std::to_string(count) + " plugins are still loading their sounds. They play as soon as they are ready.");
+}
+
+void AestraApp::protectOpenedFile(const ProjectSerializer::LoadResult& result) {
+    if (result.integrity == ProjectSerializer::LoadIntegrity::Mismatch) {
+        m_documentState.protectCanonicalFromOverwrite();
+    } else if (result.savedByNewer) {
+        m_documentState.protectCanonicalFromOverwrite(ProjectDocumentState::Protection::FromNewerAestra);
+        if (m_content)
+            m_content->showToast("This song was saved by a newer Aestra, so parts of it may be missing here. "
+                                 "Save makes a new file and leaves this one as it is.");
+    }
+}
+
+void AestraApp::sayNotOpened(const std::string& path, bool needsNewer) {
+    if (!m_content) return;
+    const std::string name = PathText::utf8(std::filesystem::path(path).filename());
+    m_content->showToast(needsNewer ? name + " needs a newer Aestra. Update Aestra to open it."
+                                    : "Could not open " + name + ". The file is missing, damaged or not an Aestra song.");
 }
 
 bool AestraApp::savedEverything(bool saved) const {

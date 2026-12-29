@@ -3,6 +3,7 @@
 
 #include "../AestraCore/include/AestraJSON.h"
 #include "../AestraCore/include/AestraLog.h"
+#include "ProjectVersion.h"
 
 #include <cmath>
 #include <filesystem>
@@ -22,8 +23,20 @@ inline std::string pathFor(const std::string& projectPath, int schemaVersion) {
         .string();
 }
 
+/// Where a file a newer Aestra wrote is kept: "Song.newer.aes", then "Song.newer-2.aes". Each one holds other work,
+/// so none is ever replaced.
+inline std::string newerPathFor(const std::string& projectPath) {
+    const std::filesystem::path p(projectPath);
+    std::error_code ec;
+    for (int n = 1;; ++n) {
+        const std::string mark = n == 1 ? ".newer" : ".newer-" + std::to_string(n);
+        const auto copy = p.parent_path() / (p.stem().string() + mark + p.extension().string());
+        if (!std::filesystem::exists(copy, ec)) return copy.string();
+    }
+}
+
 /**
- * @brief Before a save overwrites @p projectPath, keep it if an older schema wrote it.
+ * @brief Before a save overwrites @p projectPath, keep it if an older schema, or a newer Aestra, wrote it.
  *
  * .bak rotates on every save and history snapshots are pruned, so without this
  * the last file an older Aestra can open is gone after two saves. The copy is
@@ -49,9 +62,10 @@ inline std::string keepBeforeSave(const std::string& projectPath, int currentVer
         return {};
     }
     const int version = static_cast<int>(root["version"].asNumber());
-    if (version <= 0 || version >= currentVersion) return {};
+    const bool newer = ProjectVersion::isFromNewer(root);
+    if (version <= 0 || (version >= currentVersion && !newer)) return {};
 
-    const std::string copyPath = pathFor(projectPath, version);
+    const std::string copyPath = newer ? newerPathFor(projectPath) : pathFor(projectPath, version);
     std::error_code ec;
     if (fs::exists(copyPath, ec)) return {};
     fs::copy_file(projectPath, copyPath, fs::copy_options::none, ec);

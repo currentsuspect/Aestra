@@ -251,6 +251,8 @@ private:
                                                      ProjectSerializer::LoadResult result);
     ProjectSerializer::LoadResult loadProject();
     bool saveProject();
+    void sayNotOpened(const std::string& path, bool needsNewer);
+    void protectOpenedFile(const ProjectSerializer::LoadResult& result); ///< from Save, when it holds what is not loaded
     void sayWhatStillLoads(); ///< names the plugins still loading their sound after a song opened
     bool savedEverything(bool saved) const; ///< safe to leave the song: false when a plugin's settings were missed
     bool sayNotSaved(); ///< tells the user a save failed; always false
