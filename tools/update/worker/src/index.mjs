@@ -11,6 +11,7 @@
 //   PUT      /tools/<tool>/<version>/<file>           the owner uploads one (tools/update/publish_tool.sh), with the UPLOAD_KEY
 //   GET|HEAD /packs/<pack>/<version>/<file>           PUBLIC. Sounds and projects fetched on request (the demo song);
 //   PUT      /packs/<pack>/<version>/<file>           published once with the UPLOAD_KEY (tools/update/publish_pack.sh)
+//   /reports                                          crash reports people chose to send (reports.mjs)
 //   GET|HEAD /download/<windows|linux>                PUBLIC. Redirects to the newest installer on `stable` (the website's
 //                                                     download buttons point here, so a new build needs no site change)
 //   PUT      /stable/<platform>/installer.json        CI names the newest installer (tools/update/publish_installer.sh),
@@ -28,6 +29,8 @@
 // Counting testers: each founder read of `early` notes, once a day at most, the day, the platform and the last package
 // that key fetched, under `seen:<key hash>` in the same namespace. That is the only usage record: no IP address, no
 // machine id, nothing the app did not already send. `founders.py list` reads it back.
+
+import { handleReports } from './reports.mjs';
 
 const CHANNELS = new Set(['stable', 'early']);
 const PLATFORMS = new Set(['windows-x64', 'linux-x64', 'macos-arm64']);
@@ -437,6 +440,8 @@ async function putInstallerPointer(req, env, route) {
 export default {
   async fetch(req, env, ctx) {
     const pathname = new URL(req.url).pathname;
+    const reports = await handleReports(req, env, ctx, Boolean(env.REPORTS_KEY) && sameBytes(bearer(req), env.REPORTS_KEY));
+    if (reports) return reports;
     const tool = parseToolRoute(pathname);
     if (tool) {
       if (req.method === 'GET' || req.method === 'HEAD') return serve(req, env, tool, ctx);

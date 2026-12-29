@@ -199,3 +199,20 @@ jobs:
             echo "A new runtime dependency ships in the deployed worker. If that is intended, update this check."
             exit 1
           fi
+
+  # update.aestra.studio (tools/update/worker): Node's own test runner, nothing to install. A few seconds, so always run.
+  update-worker:
+    name: update and crash reports
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: tools/update/worker
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+      - name: Set up Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+      - name: Tests
+        run: npm test

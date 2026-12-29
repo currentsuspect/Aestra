@@ -14,6 +14,22 @@ enabled = false
 binding = "RELEASES"
 bucket_name = "aestra-releases"
 
+# Crash reports people chose to send. Private: nothing serves this bucket but reports.mjs, with REPORTS_KEY.
+[[r2_buckets]]
+binding = "REPORTS"
+bucket_name = "aestra-crash-reports"
+
+# Per sender, and for the Discord lines all together. A limit is per Cloudflare location and approximate.
+[[ratelimits]]
+name = "REPORT_SENDERS"
+namespace_id = "2901"
+simple = { limit = 5, period = 60 }
+
+[[ratelimits]]
+name = "REPORT_LINES"
+namespace_id = "2902"
+simple = { limit = 10, period = 60 }
+
 # Founder keys (hashes only). `kv namespace create` writes the id here; see README.md.
 [[kv_namespaces]]
 binding = "FOUNDERS"
@@ -25,4 +41,7 @@ id = "9bb181babcf04721aff480469be036d4"
 [vars]
 UPDATE_PUBLIC_KEY = "8607d73af647b6d289c56d567fe40787ebfde329aeaaf8e96fe1f1e9e6f616d4"
 
-# Secret (never in the repo): UPLOAD_KEY, set with `wrangler secret put UPLOAD_KEY`.
+# Secrets (never in the repo), set with `wrangler secret put <name>`:
+#   UPLOAD_KEY       CI uploads builds
+#   REPORTS_KEY      the owner reads crash reports
+#   REPORTS_WEBHOOK  the private Discord channel that gets one line for each report
