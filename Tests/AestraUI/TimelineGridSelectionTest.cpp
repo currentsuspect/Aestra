@@ -653,7 +653,8 @@ void testTheFirstCellStaysLit() {
         f.ui->onMouseEvent(mouse(T::Down, AestraUI::NUIMouseButton::Left, f.xAt(pressed), f.body()));
         bool lit = true;
         double last = 0.0;
-        for (double beat = pressed + 0.2; beat < 14.0; beat += 0.1) { // right, a pixel or two at a time
+        const double slop = (Aestra::Components::kGridMarqueeClickSlopPx + 1.0) / f.ui->getHorizontalZoom(); // a click until then
+        for (double beat = pressed + slop; beat < 14.0; beat += 0.1) { // right, a pixel or two at a time
             f.ui->onMouseEvent(mouse(T::Move, AestraUI::NUIMouseButton::None, f.xAt(beat), f.body()));
             const auto [from, to] = f.ui->getSelectionBeatRange();
             lit = lit && f.ui->hasRulerSelection() && from <= pressed && to >= pressed && to >= last;
@@ -666,6 +667,12 @@ void testTheFirstCellStaysLit() {
         }
         check(lit, "from the first light on, the pressed cell stays lit and the highlight never jumps");
     }
+    ClipFixture f;
+    f.drag(8.0, 9.0, f.body());
+    const auto right = f.ui->getSelectionBeatRange();
+    f.drag(8.0, 7.0, f.body());
+    const auto left = f.ui->getSelectionBeatRange();
+    check(std::abs(right.first - 8.0) < 0.01 && std::abs(left.second - 8.0) < 0.01, "pressed on a line: the side it is dragged to, never both");
 }
 
 void testCtrlDragSelectsWithDraw() {

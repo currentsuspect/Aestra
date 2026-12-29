@@ -27,6 +27,7 @@
 #include "TrackManager.h"
 
 #include <algorithm>
+#include <tuple>
 #include <cmath>
 #include <map>
 #include <memory>
@@ -667,8 +668,15 @@ void TrackManagerUI::updateBandHighlight(float windowX) {
     // The cell that was pressed is always in it, whichever half was pressed; the other end goes to the nearest line.
     const double anchor = m_bandHighlight->anchorBeat;
     const bool snaps = m_snapEnabled && m_snapSetting != AestraUI::SnapGrid::None; // without a grid it starts right there
-    const auto [first, last] = snaps ? gridCellAt(anchor) : std::pair{anchor, anchor};
-    const double end = std::max(0.0, snapBeatToGrid(gridOffsetToBeat(x - left)));
+    auto [first, last] = snaps ? gridCellAt(anchor) : std::pair{anchor, anchor};
+    // Pressed on a line, it is the cell on the side the pointer went to.
+    const double onLine = std::min(4.0 / m_pixelsPerBeat, (last - first) / 8.0);
+    const double pointer = gridOffsetToBeat(x - left);
+    if (snaps && pointer < anchor && anchor - first < onLine && first > 0.0)
+        std::tie(first, last) = gridCellAt(first - onLine);
+    else if (snaps && pointer > anchor && last - anchor < onLine)
+        std::tie(first, last) = gridCellAt(last + onLine);
+    const double end = std::max(0.0, snapBeatToGrid(pointer));
     highlightGrid(std::min(first, end), std::max(last, end), lanesBetween(m_marquee.rectMinY(), m_marquee.rectMaxY()));
 }
 
