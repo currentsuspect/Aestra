@@ -588,7 +588,7 @@ void testAHighlightAcrossTracksSelectsWhatIsWhollyInside() {
     f.key(AestraUI::NUIKeyCode::Delete);
     check(std::abs(f.beatsOn(f.lane) - 28.0) < 0.01 && std::abs(f.beatsOn(f.other) - 28.0) < 0.01, "Delete empties both");
     f.paint();
-    f.drag(8.0, 34.0, f.body());
+    f.drag(9.0, 34.0, f.body()); // not on the clip's edge: that is a trim
     const double left = f.beatsOn(f.lane);
     check(f.ui->isGridHighlight(), "selecting the clip inside keeps the highlight");
     f.key(AestraUI::NUIKeyCode::X, AestraUI::NUIModifiers::Ctrl);
@@ -612,6 +612,30 @@ void testRightClickIsAboutWhatIsUnderIt() {
     d.ui->setCurrentTool(PlaylistTool::Paint);
     d.rightClick(6.0, d.body());
     check(d.clipsOn(d.lane) == 0 && d.clipsOn(d.other) == 1, "with Draw a right click deletes the clip");
+}
+
+// Owner, 29 Dec 2026: with Draw the right button is the rubber while it is down, so the pointer says what it does.
+void testDrawsRightButtonIsTheRubber() {
+    using T = AestraUI::NUIMouseEventType;
+    const auto right = AestraUI::NUIMouseButton::Right, none = AestraUI::NUIMouseButton::None;
+    ClipFixture f;
+    f.ui->setCurrentTool(PlaylistTool::Paint);
+    f.ui->onMouseEvent(mouse(T::Down, right, f.xAt(6.0), f.body()));
+    check(f.ui->isRubberShown() && f.ui->getCurrentTool() == PlaylistTool::Erase && f.clipsOn(f.lane) == 1, "held, it is the rubber");
+    f.ui->onMouseEvent(mouse(T::Move, none, f.xAt(6.0), f.otherClip.bottom() - 4.0f));
+    f.ui->onMouseEvent(mouse(T::Up, right, f.xAt(6.0), f.otherClip.bottom() - 4.0f));
+    check(f.clipsOn(f.lane) == 0 && f.clipsOn(f.other) == 0, "a sweep takes every clip it crossed");
+    check(f.ui->getCurrentTool() == PlaylistTool::Paint && f.ui->isRubberShown(), "up again it is Draw, the rubber staying a moment");
+    static_cast<AestraUI::NUIComponent&>(*f.ui).onUpdate(0.5);
+    check(!f.ui->isRubberShown(), "and then the pencil is back");
+    f.trackManager->getCommandHistory().undo();
+    check(f.clipsOn(f.lane) == 1 && f.clipsOn(f.other) == 1, "one undo brings them all back");
+
+    ClipFixture g;
+    g.ui->setCurrentTool(PlaylistTool::Paint);
+    g.ui->onMouseEvent(mouse(T::Down, right, g.xAt(6.0), g.body()));
+    g.key(AestraUI::NUIKeyCode::Escape);
+    check(g.clipsOn(g.lane) == 1 && g.ui->getCurrentTool() == PlaylistTool::Paint, "Esc lets the clip be");
 }
 
 void testDrawMovesAClipFromItsBody() {
@@ -644,6 +668,7 @@ int main() {
     testAHighlightAcrossTracksSelectsWhatIsWhollyInside();
     testRightClickIsAboutWhatIsUnderIt();
     testDrawMovesAClipFromItsBody();
+    testDrawsRightButtonIsTheRubber();
     testEscEndsAHighlightDrag();
     testOnlyARightClickClearsTheLoop();
     testCutAndPasteAStretch();

@@ -191,14 +191,14 @@ bool TrackManagerUI::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
         return true;
     }
 
-    if (beginClipToolStroke(event)) {
-        return true;
-    }
-
     // Inside the ruler's stripes a right-click is about the time, whatever it lands on. On the grid it is about what is
     // under it: a clip or the grid.
     if (event.pressed && event.button == AestraUI::NUIMouseButton::Right && localPos.y >= kTimelineTimeBandHeight &&
         ((!isGridHighlight() && openTimeMenu(event.position)) || handleGridRightClick(event))) {
+        return true;
+    }
+
+    if (beginClipToolStroke(event)) {
         return true;
     }
 

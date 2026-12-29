@@ -520,6 +520,7 @@ void TrackManagerUI::onUpdate(double deltaTime) {
     syncAutomationSelection(); // a press, marquee or Escape on automation points changed which are selected (slice 4)
     if (m_pendingStartView) applyPendingStartView(); // laid out and visible now (launch, back from Audition)
     m_trackRename.onUpdate(deltaTime);
+    if (m_rubberShown > 0.0 && (m_rubberShown -= deltaTime) <= 0.0) AestraUI::NUIComponent::setDirty(true); // the pencil is back
     {
         int toolSeg = -1;
         switch (m_currentTool) {

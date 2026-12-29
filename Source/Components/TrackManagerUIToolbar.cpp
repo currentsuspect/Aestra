@@ -131,6 +131,10 @@ void TrackManagerUI::setCurrentTool(PlaylistTool tool) {
     }
 }
 
+bool TrackManagerUI::ownsGridCursor() const {
+    return m_rubberShown > 0.0 || toolOwnsCursor(m_currentTool, canPaintClip());
+}
+
 bool TrackManagerUI::isMinimapResizeCursorActive() const {
     return m_timelineMinimap && m_timelineMinimap->isVisible() &&
            m_timelineMinimap->getCursorHint() == AestraUI::TimelineMinimapCursorHint::ResizeHorizontal;
@@ -142,7 +146,7 @@ bool TrackManagerUI::isTrimCursorShown() const {
     // and the arrow rode the pointer along the whole transport (28 Nov 2026). The window reports every move, so
     // a hover is only honoured from a current pointer position. An active trim owns the pointer wherever it goes.
     // With Stretch, Brush, Slip or Erase a press on an edge is the tool's, not a trim.
-    const bool hoverCurrent = isHoverPointerCurrent() && clipToolIndexOf(m_currentTool) < 0;
+    const bool hoverCurrent = isHoverPointerCurrent() && clipToolIndexOf(m_currentTool) < 0 && m_rubberShown <= 0.0;
     for (const auto& trackUI : m_trackUIComponents) {
         if (trackUI && (trackUI->isTrimming() || (hoverCurrent && trackUI->isHoveringTrimEdge()))) {
             return true;
@@ -217,7 +221,7 @@ bool TrackManagerUI::isCustomCursorActive() const {
     // already window-absolute, so getGlobalBounds() (gone since V8-X2b 6b) double-counted the parent
     // offset and shifts the region down, leaving a top strip where the arrow is
     // not suppressed while the tool cursor still draws (both cursors visible).
-    if (hoverCurrent && toolOwnsCursor(m_currentTool, canPaintClip())) {
+    if (hoverCurrent && ownsGridCursor()) {
         AestraUI::NUIRect bounds = getBounds();
         auto& themeManager = AestraUI::NUIThemeManager::getInstance();
         const auto& layout = themeManager.getLayoutDimensions();
@@ -869,7 +873,7 @@ void TrackManagerUI::renderToolCursor(AestraUI::NUIRenderer& renderer, const Aes
     }
 
     // Only render if tool requires custom cursor
-    if (!toolOwnsCursor(m_currentTool, canPaintClip())) {
+    if (!ownsGridCursor()) {
         // No tool cursor needed - Main.cpp renders default arrow
         return;
     }
@@ -902,7 +906,7 @@ void TrackManagerUI::renderToolCursor(AestraUI::NUIRenderer& renderer, const Aes
     }
 
     // === PAINT TOOL LOGIC ===
-    if (m_currentTool == PlaylistTool::Paint) {
+    if (m_currentTool == PlaylistTool::Paint && m_rubberShown <= 0.0) {
         // Check if hovering over any clip
         bool hoveringClip = false;
         for (auto& trackUI : m_trackUIComponents) {
@@ -938,7 +942,7 @@ void TrackManagerUI::renderToolCursor(AestraUI::NUIRenderer& renderer, const Aes
                                 position);
         return;
     }
-    if (m_currentTool == PlaylistTool::Erase) {
+    if (m_currentTool == PlaylistTool::Erase || m_currentTool == PlaylistTool::Paint) {
         AestraUI::drawNuiCursorSvg(renderer, AestraUI::kNuiEraseCursorSvg, position);
         return;
     }
@@ -951,7 +955,7 @@ void TrackManagerUI::renderToolCursor(AestraUI::NUIRenderer& renderer, const Aes
 void TrackManagerUI::renderSplitGuide(AestraUI::NUIRenderer& renderer, const AestraUI::NUIPoint& position) {
     // Where the cut will land: part of the timeline, so it is painted with it (panels cover it). The blade glyph is
     // the cursor and is painted last, over everything, by renderCursorOverlay.
-    if (m_currentTool != PlaylistTool::Split || !toolOwnsCursor(m_currentTool, canPaintClip())) {
+    if (m_currentTool != PlaylistTool::Split || !ownsGridCursor()) {
         return;
     }
     const AestraUI::NUIRect bounds = getBounds();
@@ -1025,7 +1029,7 @@ void TrackManagerUI::renderMinimapResizeCursor(AestraUI::NUIRenderer& renderer, 
     }
 
     // 2. Split and Paint tools own the cursor while we're over the clip grid.
-    if (toolOwnsCursor(m_currentTool, canPaintClip())) {
+    if (ownsGridCursor()) {
         AestraUI::NUIRect bounds = getBounds();
         auto& themeManager = AestraUI::NUIThemeManager::getInstance();
         const auto& layout = themeManager.getLayoutDimensions();

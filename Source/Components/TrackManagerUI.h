@@ -153,6 +153,7 @@ public:
     /// Mute or unmute one clip as one undo step. @p target absent = flip it. Returns the state it is in afterwards.
     bool toggleClipMute(ClipInstanceID clipId, std::optional<bool> target = std::nullopt);
     /// Whether the Draw tool has a clip to stamp (copied or selected earlier).
+    bool isRubberShown() const { return m_rubberHeld || m_rubberShown > 0.0; }
     bool canPaintClip() const { return m_clipboardClip.id.isValid(); }
 
     // === VIEW MODES ===
@@ -708,6 +709,9 @@ private:
         std::vector<ClipInstanceID> crossed; // Erase: goes on release, all in one step
     };
     ClipToolStroke m_stroke;
+    bool ownsGridCursor() const;  ///< the tool, or Draw's rubber, draws its own cursor over the grid
+    bool m_rubberHeld = false;    ///< Draw's right button is down: the tool is Erase until it comes up
+    double m_rubberShown = 0.0;   ///< seconds the rubber stays under the pointer after that, or a quick click hides it
     bool m_stretchKeepsPitch = true;
     std::array<::AestraUI::NUIRect, 4> m_clipToolBounds;
     ::AestraUI::NUIRect m_keepPitchBounds;

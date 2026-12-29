@@ -128,7 +128,18 @@ bool TrackManagerUI::handleClipToolMouse(const AestraUI::NUIMouseEvent& event) {
 }
 
 bool TrackManagerUI::beginClipToolStroke(const AestraUI::NUIMouseEvent& event) {
-    if (clipToolIndexOf(m_currentTool) < 0 || !event.pressed || event.button != AestraUI::NUIMouseButton::Left || !m_trackManager)
+    // Draw's right button is the rubber for as long as it is down (owner, 29 Dec 2026). Shift is the clip's menu.
+    if (m_currentTool == PlaylistTool::Paint && !m_rubberHeld && event.pressed && event.button == AestraUI::NUIMouseButton::Right &&
+        !(event.modifiers & AestraUI::NUIModifiers::Shift)) {
+        m_currentTool = PlaylistTool::Erase;
+        m_rubberHeld = true;
+        if (beginClipToolStroke(event)) return true;
+        m_currentTool = PlaylistTool::Paint; // not on a track
+        m_rubberHeld = false;
+        return false;
+    }
+    if (clipToolIndexOf(m_currentTool) < 0 || !event.pressed || !m_trackManager ||
+        event.button != (m_rubberHeld ? AestraUI::NUIMouseButton::Right : AestraUI::NUIMouseButton::Left))
         return false;
     const AestraUI::NUIRect bounds = getBounds();
     const float gridX = timelineGridStartX(bounds.x, AestraUI::NUIThemeManager::getInstance().getLayoutDimensions().trackControlsWidth);
@@ -204,12 +215,19 @@ void TrackManagerUI::continueClipToolStroke(const AestraUI::NUIMouseEvent& event
         }
     }
     AestraUI::NUIComponent::setDirty(true);
-    if (event.released && event.button == AestraUI::NUIMouseButton::Left) endClipToolStroke(!event.synthetic); // synthetic: focus was lost
+    if (event.released && event.button == (m_rubberHeld ? AestraUI::NUIMouseButton::Right : AestraUI::NUIMouseButton::Left))
+        endClipToolStroke(!event.synthetic); // synthetic: focus was lost
 }
 
 void TrackManagerUI::endClipToolStroke(bool commit) {
     const ClipToolStroke stroke = std::move(m_stroke);
     m_stroke = ClipToolStroke{};
+    const PlaylistTool tool = m_currentTool;
+    if (m_rubberHeld) {
+        m_rubberHeld = false;
+        m_currentTool = PlaylistTool::Paint;
+        m_rubberShown = 0.4;
+    }
     if (m_window) m_window->setMouseCapture(false);
     AestraUI::NUIComponent::setDirty(true);
     if (!m_trackManager) return;
@@ -217,7 +235,7 @@ void TrackManagerUI::endClipToolStroke(bool commit) {
     auto& playlist = tracks.getPlaylistModel();
     const double by = stroke.beat - stroke.pressBeat;
 
-    switch (m_currentTool) {
+    switch (tool) {
     case PlaylistTool::Slip:
         if (auto* clip = playlist.getClip(stroke.clip.id)) {
             clip->sourceOffsetSeconds = stroke.clip.sourceOffsetSeconds; // back, so the command sees the whole move
