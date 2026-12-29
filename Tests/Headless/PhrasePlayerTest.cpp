@@ -129,6 +129,16 @@ int main() {
     peakOver(0.3);
     at(listen(0.3), "...", "far too many notes end like the rest");
 
+    // Flipping through full ideas: each starts, though the one before had most of its notes to go.
+    std::vector<PhraseNote> full;
+    for (int i = 0; i < 1000; ++i) full.push_back(note(0.1 + i * 0.01, 0.005, 40 + i % 40));
+    for (int i = 0; i < 6; ++i) {
+        require(phrase.play(full), "a full phrase starts over the last one");
+        peakOver(0.02);
+    }
+    phrase.stop();
+    peakOver(0.1);
+
     phrase.play({note(0.0, 3.0, 60)});
     peakOver(0.2);
     engine.setTransportPlaying(true); // nothing is scheduled, so anything heard is the phrase

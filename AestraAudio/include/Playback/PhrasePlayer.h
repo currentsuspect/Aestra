@@ -78,16 +78,16 @@ public:
             m_take = wanted;
             m_clock = 0;
         }
+        Event e;
+        while (m_queue.peek(e) && static_cast<int32_t>(m_take - e.take) > 0) m_queue.pop(); // what the last one left
         if (m_finished.load(std::memory_order_relaxed) == m_take || m_ready.load(std::memory_order_acquire) != m_take) return;
         const uint32_t end = transportPlaying ? 0 : m_end.load(std::memory_order_relaxed);
         const uint64_t until = static_cast<uint64_t>(m_clock) + frames;
-        Event e;
         while (m_queue.peek(e)) {
-            const int32_t age = static_cast<int32_t>(m_take - e.take);
-            if (age < 0) break; // of a phrase that starts with the next block
-            if (age == 0 && !transportPlaying && e.frame >= until) break;
+            if (e.take != m_take) break; // of a phrase that starts with the next block
+            if (!transportPlaying && e.frame >= until) break;
             m_queue.pop();
-            if (age == 0 && !transportPlaying) send(routes, routeCount, e, std::min(frames - 1, e.frame - std::min(e.frame, m_clock)));
+            if (!transportPlaying) send(routes, routeCount, e, std::min(frames - 1, e.frame - std::min(e.frame, m_clock)));
         }
         m_clock = static_cast<uint32_t>(std::min<uint64_t>(until, UINT32_MAX));
         m_frame.store(m_clock, std::memory_order_relaxed);
@@ -128,7 +128,7 @@ private:
         }
     }
 
-    LockFreeSPSCQueue<Event, kMaxNotes * 2 + 8> m_queue;
+    LockFreeSPSCQueue<Event, kMaxNotes * 4 + 8> m_queue; ///< room for a whole phrase behind one that was cut short
     std::atomic<uint32_t> m_wanted{0}, m_ready{0}, m_finished{0}, m_end{0}, m_frame{0};
     // Audio thread only.
     std::array<Held, 64> m_held{};
