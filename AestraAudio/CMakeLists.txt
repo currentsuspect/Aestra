@@ -251,6 +251,7 @@ set(AESTRA_AUDIO_CORE_SOURCES
     src/IO/StemExport.cpp
     src/IO/EncodedAudioWriter.cpp
     src/IO/MiniAudioDecoder.cpp
+    src/IO/OggDecoders.cpp
     src/IO/ProjectAssetDecode.cpp
     src/IO/StreamingDecoder.cpp
     src/IO/WaveformCache.cpp
@@ -536,6 +537,10 @@ set(AESTRA_USE_MINIAUDIO ON)
 if (AESTRA_USE_MINIAUDIO)
     target_compile_definitions(AestraAudioCore PRIVATE AESTRA_USE_MINIAUDIO)
 endif()
+
+# .ogg and .opus files (src/IO/OggDecoders.cpp)
+add_subdirectory(External/opus)
+target_link_libraries(AestraAudioCore PRIVATE AestraOggDecoder)
 
 # AestraVerb stage profiling (lab/benchmark only). Zero overhead when off.
 if (AESTRA_REVERB_PROFILE)

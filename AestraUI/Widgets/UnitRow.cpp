@@ -12,6 +12,7 @@
 #include "Commands/SetUnitMuteCommand.h"
 #include "Commands/SetUnitSoloCommand.h"
 #include "UnitGroupMenu.h"
+#include "AudioFileTypes.h"
 #include "NUIRenderer.h"
 #include "NoteStrip.h"
 #include "NUIThemeSystem.h"
@@ -1545,10 +1546,7 @@ DropFeedback UnitRow::onDragEnter(const DragData& data, const NUIPoint& position
     if (data.type == DragDataType::File || data.type == DragDataType::MidiClip) {
         // Check if it's an audio file
         std::string path = data.filePath;
-        std::string ext = path.substr(path.find_last_of('.') + 1);
-        std::transform(ext.begin(), ext.end(), ext.begin(), ::tolower);
-
-        if (ext == "wav" || ext == "mp3" || ext == "flac" || ext == "ogg" || ext == "aiff" || ext == "mid" || ext == "midi") {
+        if (Aestra::AudioFileTypes::opensHere(path) || Aestra::AudioFileTypes::isNotes(path)) {
             return markAccepted();
         }
     }
@@ -1593,10 +1591,7 @@ DropResult UnitRow::onDrop(const DragData& data, const NUIPoint& position) {
 
     if (data.type == DragDataType::File || data.type == DragDataType::MidiClip) {
         std::string path = data.filePath;
-        std::string ext = path.substr(path.find_last_of('.') + 1);
-        std::transform(ext.begin(), ext.end(), ext.begin(), ::tolower);
-
-        if (ext == "wav" || ext == "mp3" || ext == "flac" || ext == "ogg" || ext == "aiff" || ext == "mid" || ext == "midi") {
+        if (Aestra::AudioFileTypes::opensHere(path) || Aestra::AudioFileTypes::isNotes(path)) {
             // Extract filename for unit name
             std::string filename = path.substr(path.find_last_of("/\\") + 1);
             // Remove extension

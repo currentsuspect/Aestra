@@ -3,6 +3,7 @@
 #include "AestraApp.h"
 
 #include "AestraLog.h"
+#include "AudioFileTypes.h"
 #include "Core/AestraContent.h"
 #include "Settings/InAppFilePicker.h"
 #include "../AestraUI/Base/NUIContextMenu.h"
@@ -42,8 +43,7 @@ void AestraApp::addImportExportMenu(AestraUI::NUIContextMenu& menu) {
     };
     // First, because it is what people look for here (a Discord user could not find how to import an MP3, 27 Dec 2026).
     importMenu->addItem("Audio file...", [this, importFrom]() {
-        static constexpr char kFilter[] = "Audio\0*.wav;*.flac;*.mp3;*.ogg;*.oga;*.opus;*.aif;*.aiff;*.aifc;*.m4a;*.aac\0All Files\0*.*\0";
-        importFrom("Import an audio file", Aestra::FilePicking::Kind::Audio, std::string(kFilter, sizeof(kFilter) - 1),
+        importFrom("Import an audio file", Aestra::FilePicking::Kind::Audio, Aestra::AudioFileTypes::dialogFilter(),
                    [this](const std::string& path) { m_content->addSoundWhereYouAre(path); });
     });
     importMenu->addItem("MIDI file...", [this, importFrom]() {

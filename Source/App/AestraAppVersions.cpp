@@ -14,6 +14,7 @@
 #include "../AestraUI/Base/NUIContextMenu.h"
 #include "../Core/AuditionHooks.h"
 #include "AestraFileDialog.h"
+#include "AudioFileTypes.h"
 #include "../Settings/InAppFilePicker.h"
 #include <filesystem>
 #include <mutex>
@@ -263,7 +264,7 @@ void AestraApp::wireAudition() {
         const auto add = [this](const std::string& picked) { if (!picked.empty() && m_content) m_content->addAuditionReference(picked); };
         FilePickerRequest request{"Add a reference", FilePicking::Kind::Audio, "Add reference", {}, add, {}, {}};
         request.onBrowse = [this, add]() {
-            const std::string filter("Audio\0*.wav;*.flac;*.mp3;*.ogg;*.aiff;*.aif;*.m4a\0All Files\0*.*\0", sizeof("Audio\0*.wav;*.flac;*.mp3;*.ogg;*.aiff;*.aif;*.m4a\0All Files\0*.*\0") - 1);
+            const std::string filter = Aestra::AudioFileTypes::dialogFilter();
             pickFileAsync([filter](Aestra::IPlatformUtils& utils) { return utils.openFileDialog("Import a reference", filter); }, add);
         };
         InAppFilePicker::openOrBrowse(std::move(request));

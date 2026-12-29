@@ -1754,6 +1754,17 @@ set_tests_properties(PluginInsertTakesEffectWithoutClipMoveTest PluginRemoveTake
 # EffectChainInstanceIdentityTest, MasterEffectChainTest and
 # PluginGraphInvalidationTest, which is why removing it opens no real gap.
 
+# .ogg and .opus files open whole, in preview and while streaming; damaged ones are refused or cut short, never a crash.
+add_executable(OggDecodersTest AestraAudio/OggDecodersTest.cpp)
+target_link_libraries(OggDecodersTest PRIVATE AestraAudio)
+target_include_directories(OggDecodersTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include
+    ${CMAKE_SOURCE_DIR}/AestraCore/include
+)
+target_compile_definitions(OggDecodersTest PRIVATE AESTRA_OGG_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/Fixtures/ogg")
+add_test(NAME OggDecodersTest COMMAND OggDecodersTest)
+set_tests_properties(OggDecodersTest PROPERTIES LABELS "audio;decode;contract:audio")
+
 # Transient shaper material tests (P-1, TS-3)
 add_executable(AestraTransientTest AestraAudio/AestraTransientTest.cpp)
 target_link_libraries(AestraTransientTest PRIVATE AestraAudio)

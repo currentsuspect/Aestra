@@ -11,6 +11,7 @@
 #include <iostream>
 
 #include "MiniAudioDecoder.h"
+#include "AudioFileTypes.h"
 #include "AudioFileValidator.h"
 
 namespace AestraUI {
@@ -97,11 +98,7 @@ void FilePreviewPanel::setFile(const FileItem* file) {
     isWaveformLoading_ = false;
 
     if (hasCurrentFile_ && !currentFile_.isDirectory) {
-        std::string ext = std::filesystem::path(currentFile_.path).extension().string();
-        std::transform(ext.begin(), ext.end(), ext.begin(), ::tolower);
-
-        if (ext == ".wav" || ext == ".mp3" || ext == ".flac" || ext == ".ogg" ||
-            ext == ".aif" || ext == ".aiff" || ext == ".m4a" || ext == ".mp4") {
+        if (Aestra::AudioFileTypes::opensHere(currentFile_.path)) {
             pendingWaveformPath_ = currentFile_.path;
             pendingWaveformFileSize_ = currentFile_.size;
             pendingWaveformDelay_ = 0.18;

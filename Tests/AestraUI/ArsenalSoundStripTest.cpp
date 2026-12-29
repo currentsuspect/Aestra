@@ -30,6 +30,17 @@ int main() {
     touch(dir / "sub" / "deeper.wav");
 
     std::cout << "[1] neighbours are the audio files beside the current one\n";
+    // Each place had its own list: a row took .aiff but not .aif, and .ogg but not .opus.
+    for (const char* n : {"a.wav", "a.FLAC", "a.mp3", "a.ogg", "a.oga", "/kits/808/a.opus", "a.aif", "a.aiff"})
+        check(ArsenalSoundStrip::isAudioFile(n) && Aestra::AudioFileTypes::isSound(n), std::string("a sound: ") + n);
+    for (const char* n : {"a.txt", "a.mid", "opus", "", "kit.ogg/readme", "C:\\kit.wav\\readme"})
+        check(!Aestra::AudioFileTypes::isSound(n), std::string("not a sound: ") + n);
+    check(Aestra::AudioFileTypes::isNotes("beat.MID") && !Aestra::AudioFileTypes::isNotes("a.wav"), "notes are told apart");
+#ifdef _WIN32
+    check(ArsenalSoundStrip::isAudioFile("a.m4a"), "Windows opens .m4a itself");
+#else
+    check(!ArsenalSoundStrip::isAudioFile("a.m4a") && Aestra::AudioFileTypes::isSound("a.m4a"), ".m4a is a sound, but not one that opens here");
+#endif
     const auto list = ArsenalSoundStrip::siblings((dir / "kick_01.wav").string());
     check(list.size() == 4, "four audio files (text, images and subfolders left out): " + std::to_string(list.size()));
     check(list.size() == 4 && fs::path(list[0]).filename() == "hat.mp3" && fs::path(list[1]).filename() == "kick_01.wav", "sorted by name, ignoring case");

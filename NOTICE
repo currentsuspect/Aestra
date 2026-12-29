@@ -18,6 +18,8 @@ Third-Party Components:
 - GLAD (MIT License) 
 - ThorVG (MIT License)
 - MiniAudio (MIT License)
+- stb_vorbis by Sean Barrett (public domain)
+- libopus, opusfile and libogg by Xiph.Org and others (BSD; AestraAssets/third-party/Opus-LICENSE-BSD.txt)
 - RtAudio (MIT License)
 - Signalsmith Stretch and Signalsmith Linear (MIT License; AestraAudio/External/signalsmith)
 - VST3 SDK (Proprietary License from Steinberg)

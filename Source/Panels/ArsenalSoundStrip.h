@@ -2,6 +2,7 @@
 #pragma once
 
 #include "ArsenalClip.h"
+#include "AudioFileTypes.h"
 #include "NUIRenderer.h"
 #include "NUIThemeSystem.h"
 
@@ -30,13 +31,7 @@ public:
 
     enum class Hit { None, Prev, Next };
 
-    static bool isAudioFile(const std::string& name) {
-        const auto dot = name.find_last_of('.');
-        if (dot == std::string::npos) return false;
-        std::string ext = name.substr(dot + 1);
-        for (auto& c : ext) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
-        return ext == "wav" || ext == "flac" || ext == "mp3" || ext == "ogg" || ext == "aif" || ext == "aiff";
-    }
+    static bool isAudioFile(const std::string& name) { return Aestra::AudioFileTypes::opensHere(name); }
 
     /// Audio files in the same folder as @p path (full paths), sorted by name, case-insensitively. Capped.
     static std::vector<std::string> siblings(const std::string& path) {
