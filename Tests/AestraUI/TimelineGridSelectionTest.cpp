@@ -22,9 +22,11 @@
 #include "TrackUIComponent.h"
 
 #include "../Support/NullRenderer.h"
+#include "NUIContextMenu.h"
 #include "NUIThemeSystem.h"
 
 #include <cmath>
+#include <functional>
 #include <iostream>
 #include <memory>
 #include <string>
@@ -868,6 +870,25 @@ void testTimeEditsAreHeardWhilePlaying() {
     f.trackManager->stop();
 }
 
+// The menu's Delete time drops the highlight like the keys do: Shift+Delete after it must not take what closed up.
+void testDeleteTimeInTheMenuDropsTheHighlight() {
+    ClipFixture f;
+    f.ui->selectLoopRange(4.0, 8.0);
+    f.rightClick(6.0, kTimelineRulerTop + 6.0f);
+    std::function<void()> deleteTime;
+    for (const auto& child : f.ui->getChildren())
+        if (const auto* menu = dynamic_cast<const AestraUI::NUIContextMenu*>(child.get()))
+            for (const auto& item : menu->getItems())
+                if (item->getText().rfind("Delete time", 0) == 0) deleteTime = item->getOnClick();
+    check(deleteTime != nullptr, "the ruler's menu has Delete time");
+    if (!deleteTime) return;
+    deleteTime();
+    check(std::abs(f.songEnd() - 28.0) < 0.01, "it takes the four beats out");
+    check(!f.ui->hasRulerSelection(), "and the highlight goes with them");
+    f.key(AestraUI::NUIKeyCode::Delete, AestraUI::NUIModifiers::Shift);
+    check(std::abs(f.songEnd() - 28.0) < 0.01, "so Shift+Delete after it takes nothing more");
+}
+
 /// One frame, as the window runs it.
 void frame(Fixture& f) { static_cast<AestraUI::NUIComponent&>(*f.ui).onUpdate(0.016); }
 
@@ -921,6 +942,7 @@ int main() {
     testEscEndsDrawsBox();
     testEraseChosenWhileTheRubberIsHeld();
     testTimeEditsAreHeardWhilePlaying();
+    testDeleteTimeInTheMenuDropsTheHighlight();
     testACtrlClickInTheRulerKeepsTheTracks();
     testADragStraightDownHighlightsOneCell();
     testTheRubberAndTheOtherButton();
