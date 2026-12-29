@@ -4,7 +4,7 @@
 // area use the bed or the card, never a control grey (21 Nov 2026 sweep: "a flat mid-grey region bigger than a
 // control").
 //
-// Part 1 is a table over every theme: the card rises from the bed by at least the design step, and a control grey
+// Part 1 is a table over every theme: the card stands off the bed by at least the design step, and a control grey
 // (surfaceTertiary, surfaceRaised) is never the bed. Part 2 pins each big-area fill the sweep corrected, by reading
 // the painter's source line, so a later edit that puts a control grey back as a slab fails here with the file named.
 
@@ -60,11 +60,11 @@ int main() {
         const bool dark = kit.mode != 1;
         if (key.rfind("ink-", 0) != 0 || kit.mode == 2) continue; // Ink dark and light; high contrast keeps its own, smaller steps
         const std::string at = key + ": ";
-        check(ratio(t.backgroundSecondary, t.backgroundPrimary) >= kCardStep, at + "the card rises from the bed by the design step");
-        check(luma(t.backgroundSecondary) > luma(t.backgroundPrimary), at + "the card is lighter than the bed");
+        check(ratio(t.backgroundSecondary, t.backgroundPrimary) >= kCardStep, at + "the card stands off the bed by the design step");
+        check((luma(t.backgroundSecondary) > luma(t.backgroundPrimary)) == !dark, at + "the card is lighter than the bed on light, darker on dark (flipped, 29 Dec 2026)");
         if (key == "ink-dark") { // FD-112 (15 Dec): the outer bed returns to the panel ground, so transport and title bar (both on the bed) go grey with it
             check(ratio(t.backgroundPrimary, t.timelineBed) >= 0.99f && ratio(t.backgroundPrimary, t.timelineBed) <= 1.01f, at + "the outer bed is the panel ground");
-            check(ratio(t.backgroundSecondary, t.backgroundPrimary) <= 1.17f, at + "the grey card stays close to the black ground (owner's pick, 29 Dec 2026)");
+            check(ratio(t.backgroundSecondary, t.backgroundPrimary) <= 1.17f, at + "the near-black card stays close to the grey ground");
         }
         for (const NUIColor* control : {&t.surfaceTertiary, &t.surfaceRaised}) {
             if (dark) { // on dark the control greys climb past the card; on light they step down from the bed instead

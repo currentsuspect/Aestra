@@ -96,6 +96,14 @@ int main() {
         writePreferences(R"({"audio":{"bufferSize":1e100}})");
         expectDefaults(preferences, "out-of-range buffer size");
 
+        // A new copy starts in Monolith; someone who had the old default keeps Ink (owner, 29 Dec 2026).
+        writePreferences("");
+        preferences.load();
+        require(preferences.theme == "monolith-dark", "a new copy starts in Monolith dark");
+        writePreferences(R"({"ui":{"theme":"Aestra-dark"}})");
+        preferences.load();
+        require(preferences.theme == "Aestra-dark", "a saved old default is kept");
+
         // Muse's greeting is asked once: the answers must come back, and a file without them means not asked yet.
         writePreferences(R"({"autoSave":{"intervalSeconds":120}})");
         preferences.firstRun = {};
