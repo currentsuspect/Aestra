@@ -158,26 +158,35 @@ int main() {
         check(PI::readId(withPath, got, size - 1) == PI::ReadResult::Unreadable && got.empty(),
               "a file larger than the size counted gives no id, and is not looked at");
 
-        // A whole file of a version this Aestra does not open gives no id: the loader would refuse it.
-        std::string text = whole;
-        const size_t version = text.find("\"version\"");
-        check(version != std::string::npos, "the file keeps its version");
-        const size_t number = text.find_first_of("0123456789", version);
-        const size_t numberEnd = text.find_first_not_of("0123456789", number);
+        // The id and the loader agree on which versions open: a newer song that says this Aestra is new enough does, and
+        // one that says it is not, or that says nothing, gives no id.
         const auto newerPath = (dir.path() / "newer.aes").string();
-        for (const int v : {ProjectVersion::kCurrent + 1, 0}) {
-            {
-                std::ofstream out(newerPath, std::ios::binary);
-                out << text.substr(0, number) << v << text.substr(numberEnd);
-            }
-            check(PI::readId(newerPath, got) == PI::ReadResult::NotWhole && got.empty(),
-                  "a version the loader does not open gives no id");
-            std::shared_ptr<TrackManager> refused = std::make_shared<TrackManager>();
-            check(!ProjectSerializer::load(newerPath, refused).ok, "and the loader refuses it");
+        const auto withNumber = [](std::string text, const std::string& key, int value) {
+            const size_t at = text.find("\"" + key + "\"");
+            check(at != std::string::npos, ("the file keeps its " + key).c_str());
+            const size_t number = text.find_first_of("0123456789", at + key.size() + 2);
+            return text.substr(0, number) + std::to_string(value) + text.substr(text.find_first_not_of("0123456789", number));
+        };
+        const auto writeNewer = [&](const std::string& text) { std::ofstream(newerPath, std::ios::binary) << text; };
+        const int next = ProjectVersion::kCurrent + 1;
+        const std::string newer = withNumber(whole, "version", next);
+        const auto opens = [&] {
+            std::shared_ptr<TrackManager> into = std::make_shared<TrackManager>();
+            return ProjectSerializer::load(newerPath, into).ok;
+        };
+        writeNewer(newer);
+        check(PI::readId(newerPath, got) == PI::ReadResult::Whole && got == id, "a newer song this Aestra opens gives its id");
+        check(opens(), "and the loader opens it");
+        std::string silent = newer;
+        silent.replace(silent.find(ProjectVersion::kOpensWithKey), std::string(ProjectVersion::kOpensWithKey).size(), "opensWitx");
+        for (const std::string& text : {withNumber(newer, ProjectVersion::kOpensWithKey, next), silent, withNumber(whole, "version", 0)}) {
+            writeNewer(text);
+            check(PI::readId(newerPath, got) == PI::ReadResult::NotWhole && got.empty(), "a version the loader does not open gives no id");
+            check(!opens(), "and the loader refuses it");
         }
         {
             std::ofstream out(newerPath, std::ios::binary);
-            out << text.substr(0, number) << ProjectVersion::kMinSupported << text.substr(numberEnd);
+            out << withNumber(whole, "version", ProjectVersion::kMinSupported);
         }
         check(PI::readId(newerPath, got) == PI::ReadResult::Whole && got == id, "the oldest version it opens reads");
     }

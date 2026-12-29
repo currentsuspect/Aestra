@@ -9,6 +9,7 @@
 #include "RecoveryDialog.h"
 #include "TakeManager.h"
 #include "../Core/AestraWindowManager.h"
+#include "../Core/ProjectUpgradeCopy.h"
 #include "../Core/RecoveryInfo.h"
 #include "../../AestraCore/include/AestraLog.h"
 #include "Models/RecordingTakeStream.h"
@@ -86,7 +87,10 @@ void AestraApp::onRecoveryResponse(Aestra::RecoveryResponse response, const std:
         auto selected = ProjectSerializer::loadFirstValid(recoveryCandidates, m_content ? m_content->getTrackManager() : nullptr, originalProjectPath);
         auto result = std::move(selected.result);
         recordProjectLoadAttempt(result, ProjectLoadSource::Recovery);
-        if (result.ok) {
+        // Autosave goes on over the file it is recovered from: what a newer Aestra left there is kept first.
+        const bool kept = !result.ok || Aestra::ProjectUpgradeCopy::keepNewerAutosaves(recoveryCandidates, selected.loadedPath,
+                                                                                      ProjectSerializer::PROJECT_VERSION_CURRENT);
+        if (result.ok && kept) {
             const std::string selectedOriginal = readRecoveryOriginalProjectPath(
                 getRecoveryMarkerPath(selected.loadedPath), m_previousRecoverySessionToken);
             const std::string& effectiveOriginal = selectedOriginal.empty() ? originalProjectPath : selectedOriginal;
@@ -102,7 +106,9 @@ void AestraApp::onRecoveryResponse(Aestra::RecoveryResponse response, const std:
                 refreshVersionChip();
             }
         } else {
-            Log::error("[Recovery] Failed to load autosave");
+            Log::error(kept ? "[Recovery] Failed to load autosave" : "[Recovery] Autosave left alone: no copy of it could be made");
+            if (!kept) m_keepSessionForRecovery = true; // offered again on the next launch
+            if (!kept && m_content) m_content->showToast("Not recovered yet. Aestra could not make a safety copy first, so it left the file as it is. Check that the disk has room, then start Aestra again.");
             if (m_content) m_content->resetToDefaultProject();
             clearProjectLoadReport();
             m_documentState.startUntitled(autosavePathOrEmpty());
