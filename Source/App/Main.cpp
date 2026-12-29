@@ -19,6 +19,7 @@
  * All logging goes to runtime_log.txt in the working directory.
  */
 
+#include "CrashCatcher.h"
 #include "AestraApp.h"
 #include "RunLog.h"
 #include "StartFailure.h"
@@ -153,6 +154,13 @@ static void initializeFileLogging() {
     Log::info("========================================");
 }
 
+/// Where this run writes down a crash: beside its log, with the same name.
+static std::filesystem::path crashRecordPath() { return std::filesystem::path(Aestra::RunLog::path()).replace_extension(".crash"); }
+
+static void catchCrashes() {
+    if (!Aestra::CrashCatcher::install(crashRecordPath(), AESTRA_UPDATE_VERSION_STRING)) Log::warning("[CrashCatcher] A crash will not be written down in this run");
+}
+
 // Closing without a word leaves nothing to report.
 static void tellWhyItClosed(Aestra::StartFailure failure) {
     if (Aestra::startedByUpdater(Aestra::Platform::parentProgram())) return;
@@ -177,6 +185,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
     
     // Initialize file logging FIRST (before any other logging)
     initializeFileLogging();
+    catchCrashes();
     configureFontDirectoryEnv();
     
     // Initialize COM as STA (Single-Threaded Apartment) for ASIO support
@@ -210,6 +219,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
 #else
 int main(int argc, char* argv[]) {
     initializeFileLogging();
+    catchCrashes();
     configureFontDirectoryEnv();
     
     int exitCode = 0;
@@ -243,10 +253,12 @@ int main(int argc, char* argv[]) {
     catch (const std::exception& e) {
         Log::error(std::string("Fatal error: ") + e.what());
         failure.problem = e.what();
+        Aestra::CrashCatcher::note(crashRecordPath(), AESTRA_UPDATE_VERSION_STRING, e.what());
         exitCode = 1;
     }
     catch (...) {
         Log::error("Unknown fatal error");
+        Aestra::CrashCatcher::note(crashRecordPath(), AESTRA_UPDATE_VERSION_STRING, "unknown");
         exitCode = 1;
     }
     if (exitCode != 0) tellWhyItClosed(failure); // after the app is gone: its own window could cover the message

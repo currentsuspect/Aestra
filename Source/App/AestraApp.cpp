@@ -923,7 +923,7 @@ void AestraApp::openSettings(const std::string& pageId) {
 void AestraApp::buildMenuBar() {
     auto menuBar = std::make_shared<AestraUI::NUIMenuBar>();
 
-    buildProjectBrowserDialog(); buildFilePicker(); buildFirstRunCard(); // File > Open Project browser (#19, slice 1); Aestra's file picker
+    buildProjectBrowserDialog(); buildFilePicker(); buildFirstRunCard(); enqueueMainThreadTask([this]() { offerCrashReport(); }); // File > Open Project browser (#19, slice 1); Aestra's file picker
 
     // File Menu
     menuBar->addItem("File", [this]() {
@@ -2232,6 +2232,7 @@ ProjectSerializer::LoadResult AestraApp::loadProjectFromPath(const std::string& 
     recordProjectLoadAttempt(result, source);
     if (!result.ok) {
         Log::error("Failed to load project: " + path + " (" + result.errorMessage + ")");
+        if (source == ProjectLoadSource::Canonical) sayNotOpened(path, result.needsNewer);
         return result;
     }
     if (trackManager) { // a version or recovery copy is still the same project (ProjectIdentity.h)
@@ -2297,9 +2298,7 @@ ProjectSerializer::LoadResult AestraApp::applyLoadedProject(const std::string& p
         m_documentState.restoreSnapshot(path, resolvedCanonicalPath);
         break;
     }
-    if (result.integrity == ProjectSerializer::LoadIntegrity::Mismatch) {
-        m_documentState.protectCanonicalFromOverwrite();
-    }
+    protectOpenedFile(result);
 
     if (m_audioController && m_audioController->getEngine()) {
         auto* engine = m_audioController->getEngine();

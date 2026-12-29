@@ -5,6 +5,8 @@
 // per-lane state kept here (shown or hidden, which curve); the row itself is TrackUIComponentAutomationRow.cpp.
 #include "TrackManagerUI.h"
 
+#include "Commands/AssignUnitToFirstFreeMixerChannelCommand.h"
+#include "Models/AutomationPlaces.h"
 #include "TrackManager.h"
 #include "../AestraCore/include/AestraLog.h"
 
@@ -37,16 +39,73 @@ bool TrackManagerUI::isAutomationLaneShown(PlaylistLaneID laneId) const {
 
 AutomationRef TrackManagerUI::automationLaneTarget(PlaylistLaneID laneId) const {
     const auto* view = findAutomationLaneView(laneId);
-    if (view && view->chosen) return view->target;
+    const auto gone = [this](const AutomationRef& ref) { // its bus was undone, or its sound's channel deleted
+        return !ref.isKnob() && ref.channel != 0 && m_trackManager && !m_trackManager->getChannelById(ref.channel);
+    };
+    if (view && view->chosen && !gone(view->target)) return view->target;
     // Nothing picked yet: the curve the lane already has (a pan-only lane edits its pan), else Volume.
     const auto* lane = m_trackManager ? m_trackManager->getPlaylistModel().getLane(laneId) : nullptr;
-    if (lane && !lane->automationCurves.empty()) return AutomationRef::of(lane->automationCurves.front());
-    return AutomationTarget::Volume;
+    if (lane)
+        for (const auto& curve : lane->automationCurves)
+            if (const auto ref = AutomationRef::of(curve); !gone(ref)) return ref;
+    return firstAutomationTarget(laneId, AutomationTarget::Volume);
+}
+
+AutomationRef TrackManagerUI::firstAutomationTarget(PlaylistLaneID laneId, AutomationTarget target) const {
+    if (!m_trackManager) return target;
+    if (const auto* lane = m_trackManager->getPlaylistModel().getLane(laneId)) // the curve it has before a new one
+        for (const auto& curve : lane->automationCurves)
+            if (curve.getAutomationTarget() == target && (curve.mixerChannelId == 0 || m_trackManager->getChannelById(curve.mixerChannelId)))
+                return AutomationRef::of(curve);
+    const auto places = automationPlaces(*m_trackManager, laneId);
+    return places.empty() ? AutomationRef(target) : automationRefFor(places.front(), target);
+}
+
+void TrackManagerUI::automate(PlaylistLaneID laneId, AutomationTarget target) {
+    if (!m_trackManager) return;
+    const AutomationRef first = firstAutomationTarget(laneId, target);
+    const auto places = automationPlaces(*m_trackManager, laneId);
+    if (first.channel == 0 && !places.empty() && places.front().unit != 0) return automatePlace(laneId, places.front(), target, false);
+    showAutomationLane(laneId, first);
+}
+
+void TrackManagerUI::automatePlace(PlaylistLaneID laneId, const AutomationPlace& place, AutomationTarget target, bool all) {
+    if (!m_trackManager) return;
+    auto& tm = *m_trackManager;
+    AutomationRef ref = automationRefFor(place, target);
+    std::string said;
+    if (all) {
+        const auto plan = planAutomateAll(tm, laneId);
+        if (!plan.possible) return;
+        ref.channel = plan.bus;
+        if (plan.bus == 0) {
+            auto make = std::make_shared<CreateRoleBusCommand>(tm, plan.plan);
+            tm.getCommandHistory().pushAndExecute(make);
+            ref.channel = make->busChannelId();
+            if (ref.channel == 0) return;
+            said = "These sounds have separate channels, so they now go through \"" + plan.plan.name + "\".";
+        }
+        if (!plan.alsoElsewhere.empty())
+            said += (said.empty() ? "" : " ") + plan.alsoElsewhere.front() +
+                    (plan.alsoElsewhere.size() == 1 ? " also plays" : " and " + std::to_string(plan.alsoElsewhere.size() - 1) + " more also play") +
+                    " on other tracks, and will change there too.";
+    } else if (place.unit != 0) {
+        const auto* unit = tm.getUnitManager().getUnit(place.unit);
+        if (!unit) return;
+        const std::string name = unit->name;
+        tm.getCommandHistory().pushAndExecute(
+            std::make_shared<AssignUnitToFirstFreeMixerChannelCommand>(tm, place.unit, name, unit->color));
+        ref.channel = tm.getUnitManager().getUnitMixerChannel(place.unit);
+        if (ref.channel == MASTER_MIXER_CHANNEL_ID) return;
+        said = name + " went straight to Master. It has its own channel now, so only " + name + " will change.";
+    }
+    if (!said.empty() && m_onImportFailed) m_onImportFailed(said); // the timeline's one line to the notices
+    showAutomationLane(laneId, ref, true);
 }
 
 void TrackManagerUI::showAutomationLane(PlaylistLaneID laneId, const AutomationRef& target, bool deferred) {
     auto& view = automationLaneView(laneId);
-    const bool changed = !view.shown || view.target != target || !view.chosen ||
+    const bool changed = !view.shown || view.target != target || view.target.channel != target.channel || !view.chosen ||
                          view.target.rest != target.rest || view.target.name != target.name; // the row holds a copy of these
     view.shown = true;
     view.target = target;
@@ -139,6 +198,9 @@ std::shared_ptr<TrackUIComponent> TrackManagerUI::makeAutomationRow(const std::s
         auto& view = automationLaneView(laneId);
         view.target = changed;
         view.chosen = true;
+    });
+    row->setOnAutomationPlacePicked([this, laneId](const AutomationPlace& place, AutomationTarget picked, bool all) {
+        automatePlace(laneId, place, picked, all);
     });
     // Both arrive from inside the row's own handlers, so the rebuild waits for the next paint.
     row->setAutomationRow(

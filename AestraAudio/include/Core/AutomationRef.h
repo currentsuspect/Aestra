@@ -17,7 +17,7 @@ struct AutomationRef {
     AutomationTarget target{AutomationTarget::Volume};
     uint64_t device{0}; ///< the effect's instance id (Custom only)
     uint32_t param{0};  ///< the knob's parameter id (Custom only)
-    uint32_t channel{0}; ///< the mixer channel the effect is on, which its curve plays to (Custom only; 0 = the lane's own)
+    uint32_t channel{0}; ///< the mixer channel the curve plays to: the sound's, or the one the effect is on; 0 = the lane's own
     std::string name;   ///< what the lane is called ("EQ: Output"); not part of what it is
     float rest{0.0f};   ///< where the knob stood when it was chosen: a new curve starts there, so nothing jumps
 
@@ -32,7 +32,11 @@ struct AutomationRef {
         return ref;
     }
     static AutomationRef of(const AutomationCurve& curve) {
-        if (curve.getAutomationTarget() != AutomationTarget::Custom) return {curve.getAutomationTarget()};
+        if (curve.getAutomationTarget() != AutomationTarget::Custom) {
+            AutomationRef ref(curve.getAutomationTarget());
+            ref.channel = curve.mixerChannelId;
+            return ref;
+        }
         auto ref = knob(curve.deviceInstanceId, curve.paramId, curve.name, curve.getDefaultValue());
         ref.channel = curve.mixerChannelId;
         return ref;
@@ -40,7 +44,9 @@ struct AutomationRef {
 
     bool isKnob() const { return target == AutomationTarget::Custom; }
     friend bool operator==(const AutomationRef& a, const AutomationRef& b) {
-        return a.target == b.target && (!a.isKnob() || (a.device == b.device && a.param == b.param));
+        if (a.target != b.target) return false;
+        if (a.isKnob()) return a.device == b.device && a.param == b.param;
+        return a.channel == b.channel || a.channel == 0 || b.channel == 0; // one lane can hold Pad volume and Bass volume
     }
     friend bool operator!=(const AutomationRef& a, const AutomationRef& b) { return !(a == b); }
 };
@@ -63,6 +69,7 @@ inline AutomationCurve makeAutomationCurve(const AutomationRef& ref) {
         return curve;
     }
     AutomationCurve curve(ref.target == AutomationTarget::Pan ? "Pan" : "Volume", ref.target);
+    curve.mixerChannelId = ref.channel;
     curve.setDefaultValue(ref.target == AutomationTarget::Pan ? 0.0f : 1.0f);
     return curve;
 }

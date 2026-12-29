@@ -3,6 +3,7 @@
 // An insert effect's dry/wet knob and on/off switch, through both ways a chain plays: the live chain and the snapshot
 // the engine renders.
 #include "Plugin/AestraComp.h"
+#include "Plugin/AestraDeEsser.h"
 #include "Plugin/AestraDelay.h"
 #include "Plugin/AestraDrift.h"
 #include "Plugin/AestraEQ.h"
@@ -175,6 +176,36 @@ template <class Plugin> void testOwnBypassDoesNotClick(bool live, const char* pa
     }
 }
 
+// The de-esser leaves the low tone above alone, so it gets a sharp one: 8 kHz, six samples a cycle. What the button
+// adds has to come in and go out over many cycles, not in one.
+void testDeEsserBypassFades(bool live, const char* path) {
+    const auto play = [&](bool press) {
+        Rig rig(live, 64);
+        auto plugin = std::make_shared<AestraDeEsser>();
+        rig.chain.insertPlugin(0, plugin);
+        const auto tone = [](size_t i) { return sine(i, 8000.0); };
+        rig.play(150, tone);
+        std::vector<float> heard;
+        for (float off : {1.0f, 0.0f, 1.0f, 0.0f}) {
+            if (press) plugin->setParameter(AestraDeEsser::kBypass, off);
+            const auto part = rig.play(36, tone);
+            heard.insert(heard.end(), part.begin(), part.end());
+        }
+        return heard;
+    };
+    const auto on = play(false), switching = play(true);
+    double most = 0.0, jump = 0.0, before = 0.0;
+    for (size_t i = 0; i + 6 <= on.size(); i += 6) {
+        double cycle = 0.0;
+        for (size_t k = i; k < i + 6; ++k) cycle = std::max(cycle, std::fabs(double(on[k]) - switching[k]));
+        jump = std::max(jump, std::fabs(cycle - before));
+        most = std::max(most, cycle);
+        before = cycle;
+    }
+    check(most > 0.1, std::string(path) + ": De-Esser is heard to go off and on", most);
+    check(jump < most * 0.15, std::string(path) + ": De-Esser's own bypass fades, " + std::to_string(most) + " in all, most in one cycle", jump);
+}
+
 void testOldEchoesDoNotComeBack(bool live, const char* path) {
     Rig rig(live);
     auto delay = std::make_shared<AestraDelay>();
@@ -238,6 +269,7 @@ int main() {
         testTheSwitchDoesNotClick(live, path);
         testOldEchoesDoNotComeBack(live, path);
         testOwnBypassDoesNotClick<AestraComp>(live, path, "Comp");
+        testDeEsserBypassFades(live, path);
         testOwnBypassDoesNotClick<AestraDelay>(live, path, "Delay");
         testOwnBypassDoesNotClick<AestraDrift>(live, path, "Drift");
         testOwnBypassDoesNotClick<AestraEQ>(live, path, "EQ");

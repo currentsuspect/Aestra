@@ -83,6 +83,7 @@ public:
     void refreshChannels();
 
     /// Strip density and the Group-by-output switch (FD-28 points 1 and 4). Both persist per user.
+    void goToChannel(uint32_t channelId); ///< selects it and scrolls it into view
     void setDensity(MixerDensity density);
     MixerDensity density() const { return m_density; }
     void setGroupByOutput(bool on);

@@ -257,7 +257,18 @@ public:
                 return false;
             }
             const double fraction = at.has("fraction") ? at["fraction"].asNumber() : 0.5;
-            return pointAt(run, lane, clip->startBeat + clip->durationBeats * fraction, out);
+            if (!pointAt(run, lane, clip->startBeat + clip->durationBeats * fraction, out)) return false;
+            if (!at.has("header") || !at["header"].asBool()) return true;
+            // The band with the clip's name: with Select a drag there moves the clip, one below it highlights time.
+            const auto row = laneComponentFor(lane);
+            const auto& all = row->getAllClipBounds();
+            const auto it = all.find(clips_[i]);
+            if (it == all.end()) {
+                run.fail("at.clip " + std::to_string(i) + " has not been drawn");
+                return false;
+            }
+            out.y = it->second.y + 5.0f;
+            return true;
         }
         if (at.has("lane") && at.has("beat")) {
             if (!pointAt(run, static_cast<int>(at["lane"].asNumber()), at["beat"].asNumber(), out)) return false;

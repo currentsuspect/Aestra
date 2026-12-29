@@ -523,6 +523,8 @@ bool UnitManager::restoreUnit(const UnitInfo& info, size_t index) {
         return false;
     }
     UnitInfo restored = info;
+    // It was soloed when it went, and the piano roll's solo is on another unit now: that one alone is heard.
+    if (m_soloSession.follows && m_soloSession.unit != info.id) restored.isSolo = false;
     m_units[restored.id] = std::move(restored);
     index = std::min(index, m_unitOrder.size());
     m_unitOrder.insert(m_unitOrder.begin() + static_cast<std::ptrdiff_t>(index), info.id);
@@ -534,6 +536,7 @@ bool UnitManager::restoreUnit(const UnitInfo& info, size_t index) {
 void UnitManager::clear() {
     m_units.clear();
     m_unitOrder.clear();
+    m_soloSession = {};
     m_harmony = ProjectHarmony{};
     nextId = 1;
     publishSnapshot();
@@ -565,7 +568,16 @@ MusicalRole UnitManager::unitRole(UnitID id) const {
     return u ? u->role : MusicalRole{};
 }
 void UnitManager::setUnitMute(UnitID id, bool muted) { if (auto* u = getUnit(id)) { u->isMuted = muted; publishSnapshot(); } }
-void UnitManager::setUnitSolo(UnitID id, bool solo) { if (auto* u = getUnit(id)) { u->isSolo = solo; publishSnapshot(); } }
+void UnitManager::setUnitSolo(UnitID id, bool solo) {
+    auto* u = getUnit(id);
+    if (!u) return;
+    if (u->isSolo != solo) {
+        if (id == m_soloSession.unit) m_soloSession = {};
+        m_soloSession.follows = false;
+    }
+    u->isSolo = solo;
+    publishSnapshot();
+}
 void UnitManager::setUnitArmed(UnitID id, bool armed) { if (auto* u = getUnit(id)) u->isArmed = armed; }
 void UnitManager::setUnitEnabled(UnitID id, bool enabled) {
     if (auto* u = getUnit(id)) {

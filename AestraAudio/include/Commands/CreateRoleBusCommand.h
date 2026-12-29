@@ -33,6 +33,11 @@ public:
         if (bus == 0) return;
         m_steps.clear();
         m_steps.push_back(add);
+        if (m_plan.output != MASTER_MIXER_CHANNEL_ID && m_manager.canRouteTo(bus, m_plan.output)) {
+            m_steps.push_back(std::make_shared<SetMainOutputCommand>(m_manager, bus, m_plan.output));
+            m_steps.back()->execute();
+        }
+        m_members = 0;
         for (const auto& member : m_plan.members) {
             std::shared_ptr<ICommand> step;
             if (member.kind == RoleBusMember::Kind::UnitOnMaster) {
@@ -43,6 +48,7 @@ public:
             }
             step->execute();
             m_steps.push_back(std::move(step));
+            ++m_members;
         }
         m_busChannelId = bus;
         m_executed = true;
@@ -61,7 +67,7 @@ public:
     }
 
     uint32_t busChannelId() const { return m_executed ? m_busChannelId : 0; }
-    size_t memberCount() const { return m_steps.empty() ? 0 : m_steps.size() - 1; }
+    size_t memberCount() const { return m_members; }
 
     std::string getName() const override { return "Create " + m_plan.name; }
     size_t getSizeInBytes() const override { return sizeof(*this) + m_steps.size() * sizeof(void*) * 4; }
@@ -72,6 +78,7 @@ private:
     RoleBusPlan m_plan;
     std::vector<std::shared_ptr<ICommand>> m_steps; ///< the add first, then each member's route
     uint32_t m_busChannelId{0};
+    size_t m_members{0};
     bool m_executed{false};
 };
 

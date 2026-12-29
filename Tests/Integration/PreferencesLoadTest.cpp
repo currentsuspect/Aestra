@@ -96,6 +96,14 @@ int main() {
         writePreferences(R"({"audio":{"bufferSize":1e100}})");
         expectDefaults(preferences, "out-of-range buffer size");
 
+        // A new copy starts in Monolith; someone who had the old default keeps Ink (owner, 29 Dec 2026).
+        writePreferences("");
+        preferences.load();
+        require(preferences.theme == "monolith-dark", "a new copy starts in Monolith dark");
+        writePreferences(R"({"ui":{"theme":"Aestra-dark"}})");
+        preferences.load();
+        require(preferences.theme == "Aestra-dark", "a saved old default is kept");
+
         // Muse's greeting is asked once: the answers must come back, and a file without them means not asked yet.
         writePreferences(R"({"autoSave":{"intervalSeconds":120}})");
         preferences.firstRun = {};
@@ -104,9 +112,13 @@ int main() {
         preferences.firstRun.version = FirstRunAnswers::kVersion;
         preferences.firstRun.experience = "little";
         preferences.firstRun.completedAt = "2026-12-22T17:00:00Z";
+        require(preferences.timelineTool == "select", "a file that does not say starts the timeline on Select");
+        preferences.timelineTool = "draw";
         preferences.save();
         preferences.firstRun = {};
+        preferences.timelineTool = "select";
         preferences.load();
+        require(preferences.timelineTool == "draw", "the tool chosen in Settings comes back");
         require(preferences.firstRun.asked() && preferences.firstRun.experience == "little" &&
                     preferences.firstRun.makeFirst == "none" && preferences.firstRun.snapsToScale() &&
                     preferences.firstRun.completedAt == "2026-12-22T17:00:00Z",

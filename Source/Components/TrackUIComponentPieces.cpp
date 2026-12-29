@@ -8,6 +8,7 @@
 #include "TrackManager.h"
 #include "TrackManagerUI.h"
 #include "TrackManagerUIMath.h"
+#include "TimelineClipGeometry.h"
 #include "TrackUIComponent.h"
 #include "WaveformCache.h"
 
@@ -25,6 +26,11 @@ TrackUIComponent::RowsClip::RowsClip(const TrackUIComponent& row, AestraUI::NUIR
         rows.height = std::max(0.0f, rows.height - kTimelineTimeBandHeight);
     }
     renderer.setClipRect(rows.isEmpty() ? rect : AestraUI::intersectRects(rect, rows));
+}
+
+bool TrackUIComponent::dragHighlightsAt(const AestraUI::NUIPoint& point) const {
+    const auto it = m_allClipBounds.find(splitTargetAt(point));
+    return it != m_allClipBounds.end() && ClipPaint::showsHeaderBand(it->second.width, it->second.height);
 }
 
 TrackUIComponent::RowsClip::~RowsClip() {

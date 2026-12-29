@@ -21,13 +21,13 @@ namespace Audio {
  *    the last copy (the one ending latest) on that copy's lane, provided nothing is in its way;
  *  - B. Otherwise, the first eligible lane in order that is completely empty (no clips at all);
  *  - C. Otherwise, a new lane (-1). Never squeeze into a gap on a lane that holds other clips.
- * Copies of this pattern on non-eligible lanes are ignored for A, but still count towards
- * "end of song". Copies of other patterns never count towards stacking.
+ * Copies of this pattern on non-eligible lanes are ignored for A, but still count towards the start. Copies of other patterns never count towards stacking.
  * Start beat:
  *  - rule A: straight after that last copy;
- *  - rules B/C: after the end of the song so far, rounded up to a bar; when the timeline cursor
- *    stands later than that, its bar wins: the person chose the spot. A clip is never placed over
- *    another. Layering a pattern under another is a drag, not this button.
+ *  - rules B/C: the first bar, under what is already there: an idea is tried against the song at
+ *    once, and moved from there (owner, 29 Dec 2026; it used to go after the end of the song, far
+ *    from view). When copies of it exist that it cannot follow on their lane, the bar after the last
+ *    of them, so a pattern never plays twice at once. A clip is never placed over another.
  * Pure, so it is tested without a project.
  */
 struct PlacedClip {
@@ -44,7 +44,7 @@ struct PlacementTarget {
 
 inline PlacementTarget planPlacement(const std::vector<PlacedClip>& clips, int laneCount,
                                      const std::vector<bool>& laneEligible, uint64_t patternId, double patternBeats,
-                                     double cursorBeat, double beatsPerBar) {
+                                     double beatsPerBar) {
     const double length = std::max(patternBeats, 0.25);
     const double bar = std::max(beatsPerBar, 1.0);
 
@@ -74,13 +74,12 @@ inline PlacementTarget planPlacement(const std::vector<PlacedClip>& clips, int l
         return out;
     }
 
-    // B/C. Fresh space at the song's end (or the cursor), bar-aligned.
-    double songEnd = 0.0;
+    // B/C. The first bar, or the bar after the copies it could not follow.
+    double copiesEnd = 0.0;
     for (const auto& c : clips)
-        songEnd = std::max(songEnd, c.endBeat);
-    const double endBar = std::ceil(songEnd / bar - 1e-9) * bar;
-    const double cursorBar = std::floor(std::max(0.0, cursorBeat) / bar) * bar;
-    out.startBeat = std::max(endBar, cursorBar);
+        if (c.patternId == patternId)
+            copiesEnd = std::max(copiesEnd, c.endBeat);
+    out.startBeat = std::ceil(copiesEnd / bar - 1e-9) * bar;
     out.lane = -1;
 
     const auto emptyOn = [&](int lane) {

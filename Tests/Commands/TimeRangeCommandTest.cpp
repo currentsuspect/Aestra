@@ -193,6 +193,20 @@ void testComp() {
     check(plays(2.0) == first && plays(8.0) == late, "delete: the take after the cut moves up: " + plays(8.0));
     s.tm->getCommandHistory().undo();
     check(s.state() == original, "delete: one undo gives the comp back");
+
+    // No range is left, but the takes are: the comp's lane still stands for them.
+    s.edit(TimeEdit::Delete, 0.0, 16.0);
+    for (const auto& take : takes) pl.addClipFromPattern(take, s.tm->getPatternManager().createMidiPattern("P", 8.0, MidiPayload{}), 0.0, 8.0);
+    check(track().comp.empty() && track().compLaneId.isValid(), "the comp has no ranges now (so the next check is not vacuous)");
+    const auto beats = [&] {
+        double sum = 0.0;
+        for (const auto& take : takes)
+            for (const auto& c : pl.getLane(take)->clips) sum += c.durationBeats;
+        return sum;
+    };
+    const double before = beats();
+    TimeRangeCommand(*s.tm, TimeEdit::Clear, 2.0, 4.0, {track().compLaneId}).execute();
+    check(before == 16.0 && beats() == 12.0, "clear on a comp with no ranges reaches its takes");
 }
 
 // Random songs and stretches: whatever happens, undo is exact, redo repeats, and a clip's total time adds up.
@@ -227,6 +241,30 @@ void testRandom() {
         check(exact, "random run " + std::to_string(seed) + ": undo and redo are exact");
     }
 }
+// Clear on some tracks only: the grid's highlight (owner, 29 Dec 2026). Delete always takes the whole song's time.
+void testClearOnSomeTracks() {
+    Song s(2);
+    s.clip(0, 0.0, 16.0);
+    s.clip(1, 0.0, 16.0);
+    const std::string before = s.state();
+    const auto beats = [&](size_t i) {
+        double sum = 0.0;
+        for (const auto& c : s.tm->getPlaylistModel().getLane(s.lane(i))->clips) sum += c.durationBeats;
+        return sum;
+    };
+    const std::vector<PlaylistLaneID> second{s.lane(1)};
+    auto& history = s.tm->getCommandHistory();
+    history.pushAndExecute(std::make_shared<TimeRangeCommand>(*s.tm, TimeEdit::Clear, 4.0, 8.0, second));
+    check(beats(0) == 16.0 && beats(1) == 12.0, "clear empties the track it was given and no other");
+    history.undo();
+    check(s.state() == before, "one undo puts it back");
+    history.pushAndExecute(std::make_shared<TimeRangeCommand>(*s.tm, TimeEdit::Delete, 4.0, 8.0, second));
+    check(beats(0) == 12.0 && beats(1) == 12.0, "delete takes the time from every track, or the song falls out of time");
+    history.undo();
+    const auto copy = copyTime(*s.tm, 4.0, 8.0, second);
+    check(copy.pieces.size() == 1 && copy.pieces.front().lane == s.lane(1), "copy takes only what is lit");
+}
+
 } // namespace
 
 void testCopyAndPaste() {
@@ -287,6 +325,7 @@ void testPasteOnAComp() {
 }
 
 int main() {
+    testClearOnSomeTracks();
     testCopyAndPaste();
     testPasteOnAComp();
     testClipsAndMarkers();

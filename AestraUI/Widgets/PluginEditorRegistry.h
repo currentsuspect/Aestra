@@ -99,9 +99,9 @@ struct PluginEditorRegistration {
 /// CMake sets, so the two cannot disagree.
 inline constexpr size_t kPluginEditorCount =
 #ifdef AESTRAUI_ENABLE_PREMIUM_EDITORS
-    13;
+    14;
 #else
-    12;
+    13;
 #endif
 
 inline constexpr std::array<PluginEditorRegistration, kPluginEditorCount> pluginEditorRegistry{{
@@ -120,6 +120,7 @@ inline constexpr std::array<PluginEditorRegistration, kPluginEditorCount> plugin
     {"com.Aestrastudios.ott", "AestraOTTEditor"},
     {"com.Aestrastudios.lfo", "AestraLFOEditor"},
     {"com.Aestrastudios.transient", "AestraTransientEditor"},
+    {"com.Aestrastudios.deesser", "AestraDeEsserEditor"},
 }};
 
 inline constexpr bool pluginEditorHasDedicatedEntry(const std::string& pluginId) {

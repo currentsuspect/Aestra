@@ -196,6 +196,16 @@ else()
     message(STATUS "AestraFilterBench built but not registered (set AESTRA_ENABLE_EXPERIMENTAL_TESTS=ON to enable)")
 endif()
 
+# Aestra De-Esser: an s comes down, a vowel and a breath do not, at any level.
+add_executable(AestraDeEsserTest AestraAudio/AestraDeEsserTest.cpp)
+target_link_libraries(AestraDeEsserTest PRIVATE AestraAudio)
+target_include_directories(AestraDeEsserTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include
+    ${CMAKE_SOURCE_DIR}/AestraCore/include
+)
+add_test(NAME AestraDeEsserTest COMMAND AestraDeEsserTest)
+set_tests_properties(AestraDeEsserTest PROPERTIES LABELS "audio;plugins;deesser;contract:audio")
+
 # Aestra OTT Test
 add_executable(AestraOTTTest AestraAudio/AestraOTTTest.cpp)
 target_link_libraries(AestraOTTTest PRIVATE AestraAudio)

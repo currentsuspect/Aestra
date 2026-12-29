@@ -152,8 +152,13 @@ public:
     bool isClipMuted(ClipInstanceID clipId) const;
     /// Mute or unmute one clip as one undo step. @p target absent = flip it. Returns the state it is in afterwards.
     bool toggleClipMute(ClipInstanceID clipId, std::optional<bool> target = std::nullopt);
-    /// Whether the Draw tool has a clip to stamp (copied or selected earlier).
-    bool canPaintClip() const { return m_clipboardClip.id.isValid(); }
+    bool isRubberShown() const { return m_rubberHeld || m_rubberShown > 0.0; }
+    /// What Draw and Brush put down: the last clip touched or copied, and before that the pattern open in the Arsenal
+    /// (the one "Place in timeline" places), so the pencil draws from its first click. Its id is invalid with neither.
+    Audio::ClipInstance paintSource() const;
+    bool canPaintClip() const { return paintSource().id.isValid(); }
+    /// The pattern open in the Arsenal, asked for when nothing has been touched yet.
+    void setOpenPatternReader(std::function<PatternID()> reader) { m_openPattern = std::move(reader); }
 
     // === VIEW MODES ===
     /// Automation shows every lane's automation row; Clips hides them all (V82-T1: rows of their own now, so
@@ -169,6 +174,11 @@ public:
     bool isAutomationLaneShown(PlaylistLaneID laneId) const;
     /// The curve the lane's automation edits: the last one chosen, Volume until one is.
     AutomationRef automationLaneTarget(PlaylistLaneID laneId) const;
+    /// "Automate Volume": the first sound of the track's patterns, or the track itself (AutomationPlaces.h).
+    void automate(PlaylistLaneID laneId, AutomationTarget target);
+    AutomationRef firstAutomationTarget(PlaylistLaneID laneId, AutomationTarget target) const;
+    /// One of a track's places, or all of them through a bus. Makes the channel or bus it needs, and says so.
+    void automatePlace(PlaylistLaneID laneId, const AutomationPlace& place, AutomationTarget target, bool all);
 
     // Pattern Playback Mode (Arsenal) - Hides playhead/playline
     void setPatternMode(bool enabled);
@@ -202,7 +212,7 @@ public:
      *  consumed before they reached the timeline. Hover cursor claims are only
      *  honoured while it matches the timeline's own last-seen position. */
     void setWindowPointerPosition(float x, float y);
-    void onWindowMouseReleased(float x = 0.0f, float y = 0.0f);
+    void onWindowMouseReleased(float x = 0.0f, float y = 0.0f, AestraUI::NUIMouseButton button = AestraUI::NUIMouseButton::Left);
     /** @brief The timeline's cursor glyph (hand, trim, tool), painted by the window last so nothing covers it. */
     void renderCursorOverlay(::AestraUI::NUIRenderer& renderer); // the window saw a left release, which may never have reached the timeline
 
@@ -410,7 +420,8 @@ public:
     bool nudgeSelectedClips(double beats, int laneDelta);
     bool clampInstantClipDragPosition(::AestraUI::NUIPoint& position) const;
     bool placeFileOnTimeline(const std::string& filePath, const std::string& displayName = "");
-    bool placePatternOnTimeline(PatternID patternId);
+    /// A clip a button has placed: scrolled to when it is out of view, and lit for a moment.
+    void showPlacedClip(PlaylistLaneID lane, double startBeat, double durationBeats);
 
     // === IDropTarget Interface ===
     ::AestraUI::DropFeedback onDragEnter(const ::AestraUI::DragData& data,
@@ -476,7 +487,9 @@ public:
     // Selection query for looping
     std::pair<double, double> getSelectionBeatRange() const;
     /// Whether the overview shows a highlight; it must agree with hasRulerSelection().
-    bool minimapShowsSelection() const { return m_minimapSelectionBeatRange.end > m_minimapSelectionBeatRange.start; }
+    /// What the overview shows as selected: exactly what the grid does, asked for each time so it cannot be left behind.
+    ::AestraUI::TimelineRange minimapSelection() const;
+    bool minimapShowsSelection() const { return minimapSelection().isValid(); }
     bool isContextMenuOpen() const { return m_activeContextMenu && m_activeContextMenu->isVisible(); }
     void closeContextMenu() { if (m_activeContextMenu) m_activeContextMenu->hide(); }
 
@@ -489,9 +502,23 @@ public:
      * @return True if the press started a marquee (the Select tool, left button, none active).
      */
     bool beginGridMarquee(const ::AestraUI::NUIMouseEvent& event);
+    /**
+     * @brief A drag that began in a clip's body, under its header: it highlights the grid and moves nothing (owner,
+     * 7 Nov 2026: body = time, header = move, edges = trim).
+     * @return False when the tool in hand is not Select; the drag is then the clip's.
+     */
+    bool beginHighlightInClip(const ::AestraUI::NUIPoint& press, const ::AestraUI::NUIMouseEvent& event);
     /** @brief Drop the ruler zone. The loop region it set stays. */
     void clearRulerSelection();
     bool hasRulerSelection() const { return m_hasRulerSelection; }
+    /// A highlight made on the grid: a stretch of time on some tracks, filled with colour. One made in the ruler is the
+    /// whole song's, and striped (owner, 29 Dec 2026).
+    bool isGridHighlight() const { return m_hasRulerSelection && !m_highlightLanes.empty(); }
+    const std::vector<PlaylistLaneID>& highlightedLanes() const { return m_highlightLanes; }
+    /// Draw deletes a clip on a right click, as in FL Studio. With every other tool a right click opens the clip's menu.
+    bool rightClickDeletes() const { return m_currentTool == PlaylistTool::Paint; }
+    /// Rows about the highlight, for the menu of a clip that was right-clicked inside it.
+    void addHighlightMenuItems(::AestraUI::NUIContextMenu& menu);
     bool isMarqueeActive() const { return m_marquee.active(); }
 
     // Time Signature Sync
@@ -652,7 +679,6 @@ private:
     uint64_t m_minimapLaneColorsGeneration{0};
     uint64_t m_minimapLaneColorsHash{0};
     uint64_t m_minimapLaneFlagsHash{0};
-    ::AestraUI::TimelineRange m_minimapSelectionBeatRange{};
 
     // Tool icons (toolbar)
     std::shared_ptr<::AestraUI::NUIIcon> m_menuIcon; // Menu dropdown icon (down arrow)
@@ -666,6 +692,7 @@ private:
     std::shared_ptr<::AestraUI::NUIContextMenu> m_activeContextMenu; // Keep track for cleanup
 
     // Clipboard
+    std::function<PatternID()> m_openPattern;
     Audio::ClipInstance m_clipboardClip; // the anchor clip: the paint tool's stamp source and the single-clip paste
     struct ClipboardEntry {
         Audio::ClipInstance clip;
@@ -694,6 +721,9 @@ private:
         std::vector<ClipInstanceID> crossed; // Erase: goes on release, all in one step
     };
     ClipToolStroke m_stroke;
+    bool ownsGridCursor() const;  ///< the tool, or Draw's rubber, draws its own cursor over the grid
+    bool m_rubberHeld = false;    ///< Draw's right button is down: the tool is Erase until it comes up
+    double m_rubberShown = 0.0;   ///< seconds the rubber stays under the pointer after that, or a quick click hides it
     bool m_stretchKeepsPitch = true;
     std::array<::AestraUI::NUIRect, 4> m_clipToolBounds;
     ::AestraUI::NUIRect m_keepPitchBounds;
@@ -744,7 +774,7 @@ private:
     // Current editing tool
     // Starts on Draw (owner, 2026-10-20: "select probably shouldn't be the default"). With nothing to stamp yet, a Draw click falls
     // through to the usual gestures (select, marquee), so the default never feels dead.
-    PlaylistTool m_currentTool = PlaylistTool::Paint;
+    PlaylistTool m_currentTool = PlaylistTool::Select; ///< the app sets the one chosen in Settings
     bool m_cursorHidden = false; // Track cursor visibility state
     std::function<void(bool)> m_onCursorVisibilityChanged;
     std::function<void(uint32_t)> m_onShowRoutingGraph;
@@ -836,6 +866,8 @@ private:
     /// The selected stretch of time, for a right-click on it: add, delete or clear it. True when the menu opened.
     bool openTimeMenu(const ::AestraUI::NUIPoint& windowPos);
     void editSelectedTime(TimeEdit edit);
+    /// Shift+Delete on a highlight: that time goes and the song closes up. Delete alone empties it.
+    bool deleteKeyOnHighlight(const ::AestraUI::NUIKeyEvent& event);
     /// Copy or cut what is under the selected stretch, on every track; paste puts it at the selection, or the playhead.
     /// The first two answer false when it is clips that are selected, or nothing is.
     bool copySelectedTime();
@@ -845,6 +877,7 @@ private:
     TimeCopy m_timeCopy; ///< set by the newest copy if that was a stretch of time, else empty
     PlaylistLaneID m_trackRangeStart; ///< where a Shift+click range begins: the last header clicked without Shift
     std::optional<std::pair<double, double>> m_selectionBeforePress; ///< what a press in the ruler may put back
+    std::vector<PlaylistLaneID> m_lanesBeforePress; ///< the tracks that selection was on, when it was a highlight on the grid
     /// A clip dragged against the top or bottom of the tracks scrolls them.
     void scrollTracksUnderDrag(double deltaTime);
     bool m_isDraggingLoopStart = false;
@@ -875,6 +908,27 @@ private:
     /// history's listener stays safe if this view goes first.
     std::shared_ptr<std::atomic<bool>> m_namesDirty = std::make_shared<std::atomic<bool>>(false);
     ::Aestra::Components::MarqueeOrigin m_marqueeOrigin = ::Aestra::Components::MarqueeOrigin::Tool;
+    std::vector<PlaylistLaneID> m_highlightLanes; ///< of a highlight made on the grid; empty for the ruler's
+    /// A plain drag on the grid highlights the time and the tracks it crosses, and leaves the loop alone.
+    struct BandHighlight {
+        double anchorBeat; ///< where the drag began; in beats, so an edge scroll does not move it
+        bool dragged = false; ///< it has travelled further than a click
+    };
+    std::optional<BandHighlight> m_bandHighlight;
+    bool m_menuTime = false; ///< a clip's menu is being made for a right click inside the highlight
+    bool beginBand(const ::AestraUI::NUIPoint& press, bool highlights);
+    void updateBandHighlight(float windowX);
+    void highlightGrid(double startBeat, double endBeat, std::vector<PlaylistLaneID> lanes);
+    /// The grid step @p beat is in.
+    std::pair<double, double> gridCellAt(double beat) const;
+    std::vector<PlaylistLaneID> lanesBetween(float top, float bottom) const; ///< window y; automation rows are not lanes of clips
+    void selectClipsInHighlight();
+    /// A right click on the grid: on a clip its own menu, elsewhere the grid's. Returns true when it is dealt with.
+    bool handleGridRightClick(const ::AestraUI::NUIMouseEvent& event);
+    void deleteHighlightedTime();
+    void drawGridHighlight(::AestraUI::NUIRenderer& renderer);
+    bool beginDrawSelectBox(const AestraUI::NUIMouseEvent& event); ///< Ctrl+drag with Draw
+    std::optional<ClipInstanceID> m_selectBoxPress;                ///< set while that box is open: the clip it began on, if any
 
     // === SMOOTH ZOOM ANIMATION ===
     bool m_pendingStartView = false; // showStartOfNewProject() asked, not yet applied

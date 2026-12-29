@@ -145,7 +145,7 @@ AestraAudio/
 
 ### Muse AI — Post-Beta
 
-AI features are explicitly deferred until after v1 Beta. The roadmap cuts AI features from Beta scope to focus on core DAW stability. Muse integration will resume only after the base product is shippable.
+The beta has a first part of Muse: ideas for the next bar in the piano roll, made on your own computer. The larger AI features come after the beta.
 
 ### AestraPlat
 
@@ -413,6 +413,8 @@ commandQueue.push(AudioCommand::Start);  // Main thread
 ## Future Architecture Plans
 
 ### v1 Beta Focus (Dec 2026)
+
+The public beta came out on 25 December 2026, free for Windows and Linux: [download it](https://www.aestra.studio/download). This was the plan for it.
 
 1. **Built-in Plugins** — About a dozen instruments and effects (Rumble, EQ, Comp, Verb and more), ready to use
 2. **Recording Reliability** — Multi-track audio recording with device stress testing; stereo recording is in progress for 0.8.3

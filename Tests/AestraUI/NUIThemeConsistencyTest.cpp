@@ -462,12 +462,12 @@ void testEditorNeutralsFollowTheme() {
     // grey ramp, so the editors' near-blacks take its warm surface temperature like any tinted theme.
     manager.setActiveTheme("Aestra-dark");
     check(manager.getCurrentTheme().backgroundPrimary.r > manager.getCurrentTheme().backgroundPrimary.b,
-          "the default dark theme is a warm-tinted ramp, not a neutral grey one");
+          "Ink dark is a warm-tinted ramp, not a neutral grey one");
     check(editorNeutral(0.045f, 0.9f).r > editorNeutral(0.045f, 0.9f).b && std::fabs(editorNeutral(0.045f, 0.9f).a - 0.9f) < 1e-5f,
           "Ink's editor near-blacks take the warm temperature");
-    check(colorsEqual(manager.getColor("backgroundSecondary"), NUIColor::fromHex(0x1e1d1c)) &&
+    check(colorsEqual(manager.getColor("backgroundSecondary"), NUIColor::fromHex(0x141311)) &&
               colorsEqual(manager.getColor("surfaceRaised"), NUIColor::fromHex(0x393837)),
-          "the default dark surfaces are Ink's card and raised steps");
+          "Ink dark surfaces are Ink's card and raised steps");
 }
 
 void testControlKitTokens() {

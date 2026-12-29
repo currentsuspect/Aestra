@@ -190,7 +190,7 @@ void TrackManagerUI::onRender(AestraUI::NUIRenderer& renderer) {
     }
 
     // Render selection box if currently drawing one
-    if (m_marquee.active()) {
+    if (m_marquee.active() && !m_bandHighlight) {
         const float minX = m_marquee.rectMinX();
         const float maxX = m_marquee.rectMaxX();
         const float minY = m_marquee.rectMinY();
@@ -438,7 +438,8 @@ void TrackManagerUI::renderTrackManagerDynamic(AestraUI::NUIRenderer& renderer) 
     renderLandedClips(renderer);
 
     // === LOOP AND SELECTION OVER THE LANES === (SpanTool: the piano roll draws the same)
-    const bool zone = m_isDraggingRulerSelection || m_hasRulerSelection;
+    if (m_playlistVisible && isGridHighlight()) drawGridHighlight(renderer);
+    const bool zone = (m_isDraggingRulerSelection || m_hasRulerSelection) && !isGridHighlight();
     const bool loopRuns = m_loopEnabled && m_loopEndBeat > m_loopStartBeat;
     if (m_playlistVisible && (zone || loopRuns)) {
         const double startBeat = zone ? std::min(m_rulerSelectionStartBeat, m_rulerSelectionEndBeat) : m_loopStartBeat;
@@ -519,6 +520,7 @@ void TrackManagerUI::onUpdate(double deltaTime) {
     syncAutomationSelection(); // a press, marquee or Escape on automation points changed which are selected (slice 4)
     if (m_pendingStartView) applyPendingStartView(); // laid out and visible now (launch, back from Audition)
     m_trackRename.onUpdate(deltaTime);
+    if (m_rubberShown > 0.0 && (m_rubberShown -= deltaTime) <= 0.0) AestraUI::NUIComponent::setDirty(true); // the pencil is back
     {
         int toolSeg = -1;
         switch (m_currentTool) {
@@ -772,6 +774,8 @@ void TrackManagerUI::onUpdate(double deltaTime) {
             // Keep the active gesture aligned with the newly scrolled view.
             if (m_isDraggingClipInstant) {
                 updateInstantClipDrag(m_lastMousePos);
+            } else if (m_marquee.active()) {
+                updateBandHighlight(m_lastMousePos.x);
             } else if (m_isDraggingRulerSelection) {
                 const float localMouseX = m_lastMousePos.x - gridStartX + m_timelineScrollOffset;
                 double positionInBeats = std::max(0.0, snapBeatToGrid(localMouseX / m_pixelsPerBeat));
@@ -885,7 +889,7 @@ void TrackManagerUI::renderTimeRuler(AestraUI::NUIRenderer& renderer, const Aest
     double selStartBeat = 0.0;
     double selEndBeat = 0.0;
     bool zoneShown = false;
-    if (m_isDraggingRulerSelection || m_hasRulerSelection) {
+    if ((m_isDraggingRulerSelection || m_hasRulerSelection) && !isGridHighlight()) {
         selStartBeat = std::min(m_rulerSelectionStartBeat, m_rulerSelectionEndBeat);
         selEndBeat = std::max(m_rulerSelectionStartBeat, m_rulerSelectionEndBeat);
         const bool sameAsLoop = loopShown && std::abs(selStartBeat - m_loopStartBeat) < 1e-3 &&

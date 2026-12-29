@@ -77,7 +77,11 @@ int main() {
     require(named.statusNote() == "Snapshot", "a snapshot restore must say so");
     named.protectCanonicalFromOverwrite();
     require(named.statusNote() == "Integrity warning", "an integrity warning outranks every other note");
+    named.protectCanonicalFromOverwrite(ProjectDocumentState::Protection::FromNewerAestra);
+    require(named.statusNote() == "From a newer Aestra" && named.requiresSaveAs(),
+            "a song from a newer Aestra says so, and Save must not replace it");
     named.openCanonical("/music/.aes");
+    require(!named.isOverwriteProtected(), "the next song opened is not protected by the last one's reason");
     require(named.displayName() == ".aes", "a dotfile keeps its name rather than becoming empty");
 
     std::cout << "[PASS] ProjectDocumentStateTest\n";

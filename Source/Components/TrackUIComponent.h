@@ -21,6 +21,7 @@
 #include "NUISlider.h"
 #include "NUIDragDrop.h"
 #include "Core/AutomationRef.h"
+#include "Models/AutomationPlaces.h"
 #include <memory>
 #include <map>
 #include <unordered_map>
@@ -92,6 +93,9 @@ public:
     // V82-T1 (FD-50 board 8): a row of its own under the track that shows one automation curve, instead of the
     // old view that drew every curve over every track's clips. Same lane as the track row above it; it draws no
     // clips, and its header names the parameter (▾ switches it), shows its value at the playhead, and × hides it.
+    void setOnAutomationPlacePicked(std::function<void(const AutomationPlace&, AutomationTarget, bool)> picked) {
+        m_onAutomationPlacePicked = std::move(picked);
+    }
     void setAutomationRow(const AutomationRef& target, std::function<void(const AutomationRef&)> onSwitch,
                           std::function<void()> onHide);
     bool isAutomationRow() const { return m_isAutomationRow; }
@@ -224,7 +228,7 @@ public:
     // point makes that curve the edited one; the target picker (V8-A3) sets it.
     void setEditedAutomationTarget(const AutomationRef& target) {
         m_automationTargetChosen = true;
-        if (m_editedAutomationTarget != target) {
+        if (m_editedAutomationTarget != target || m_editedAutomationTarget.channel != target.channel) {
             m_editedAutomationTarget = target;
             setDirty(true);
             if (m_onEditedAutomationTargetChanged) m_onEditedAutomationTargetChanged(target);
@@ -274,6 +278,9 @@ public:
      * the blade preview line both use this, so what is drawn is what a click does.
      */
     ClipInstanceID splitTargetAt(const AestraUI::NUIPoint& point) const;
+    /// True in the body of a clip that has a header to be moved by: a drag from here highlights time. A clip too small
+    /// for a header is moved from anywhere, as before.
+    bool dragHighlightsAt(const AestraUI::NUIPoint& point) const;
     /** @brief The colour this row paints @p clip in (its routed channel's colour, or its own). */
     AestraUI::NUIColor resolveClipDisplayColor(const ClipInstance& clip) const;
 
@@ -308,6 +315,7 @@ private:
     bool m_isAutomationRow = false; // V82-T1: the automation lane under a track (setAutomationRow)
     bool m_hasHiddenAutomation = false;
     std::function<void(const AutomationRef&)> m_onAutomationRowSwitch;
+    std::function<void(const AutomationPlace&, AutomationTarget, bool)> m_onAutomationPlacePicked; ///< true = all the sounds
     std::function<void()> m_onAutomationRowHide;
     std::function<void(const AutomationRef&)> m_onEditedAutomationTargetChanged;
     std::function<void()> m_onShowAutomation;

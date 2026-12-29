@@ -7,6 +7,7 @@
 #include "NUILabel.h"
 #include "NUITextInput.h"
 #include "SettingsForm.h"
+#include "NUIDropdown.h"
 
 #include <functional>
 
@@ -48,6 +49,7 @@ private:
     std::shared_ptr<AestraUI::NUILabel> m_autoSaveDetail;
 
     std::shared_ptr<AestraUI::NUIToggle> m_askPasteToggle;
+    std::shared_ptr<AestraUI::NUIDropdown> m_toolDropdown; ///< the timeline's first tool
 
     std::function<void(bool)> m_onAutoSaveToggled;
 };

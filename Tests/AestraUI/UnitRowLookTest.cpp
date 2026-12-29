@@ -88,7 +88,13 @@ int main() {
                 expectRatio(letter, on, labelFloor, at + name + "'s letter when on");
             }
             if (kit.mode == 1 && !r.lit) expectRatio(r.keyFill, r.fill, 1.65f, at + "an off M/S key against a light card");
-            if (st.s.selected && !st.s.dropTarget) {
+            if (key == "monolith-dark" && st.s.selected) { // bone is not a colour: a grey row with an outline, not a white slab
+                check(!r.lit && r.fill.r == t.controlSelected.r, at + "a selected row is the selected grey");
+                check(r.edge.r == t.primary.r && r.edgeWidth >= 2.0f, at + "with a bone outline");
+                expectRatio(r.edge, r.fill, kPart, at + "outline on the row");
+                expectRatio(r.edge, rest.fill, kPart, at + "outline against an unselected row");
+                expectRatio(r.grip, r.fill, kPart, at + "grip");
+            } else if (st.s.selected && !st.s.dropTarget) {
                 check(r.lit, at + "selected is lit");
                 check(r.fill.r == t.primary.r && r.fill.g == t.primary.g && r.fill.b == t.primary.b, at + "a lit row is the primary");
                 check(r.name.r == t.textOnPrimary.r && r.name.g == t.textOnPrimary.g, at + "its name is textOnPrimary");

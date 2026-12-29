@@ -6,6 +6,7 @@
 #include "../AestraUI/Platform/NUIPlatformBridge.h"
 #include "MixerChannel.h"
 #include "TrackManager.h"
+#include "Models/ChannelKind.h"
 #include "PlaylistModel.h"
 #include "PatternManager.h"
 #include "WaveformCache.h"
@@ -299,8 +300,8 @@ void TrackUIComponent::showClipRoutingMenu(const ClipInstanceID& clipId, const A
     if (auto* parentManager = dynamic_cast<TrackManagerUI*>(getParent())) {
         if (m_clipRoutingMenu->getItemCount() > 0)
             m_clipRoutingMenu->addSeparator();
-        addAction("Cut", "Ctrl+X", [parentManager]() { parentManager->cutSelectedClip(); });
-        addAction("Copy", "Ctrl+C", [parentManager]() { parentManager->copySelectedClip(); });
+        addAction("Cut", "Ctrl+X", [parentManager]() { parentManager->clearRulerSelection(); parentManager->cutSelectedClip(); });
+        addAction("Copy", "Ctrl+C", [parentManager]() { parentManager->clearRulerSelection(); parentManager->copySelectedClip(); });
         addAction("Duplicate", "Ctrl+D", [parentManager]() { parentManager->duplicateSelectedClip(); }); addAction(parentManager->isClipMuted(clipId) ? "Unmute" : "Mute", "Alt+Click", [parentManager, clipId]() { parentManager->toggleClipMute(clipId); });
         if (pattern) parentManager->addClipJobMenuItems(*m_clipRoutingMenu, clipId, pattern->isAudio(), true); // Bounce in Place, Denoise: each row its own progress bar (FD-106)
         if (pattern && pattern->isAudio()) parentManager->addDeleteSilenceMenu(*m_clipRoutingMenu, clipId); // Ctrl+Shift+X
@@ -337,11 +338,10 @@ void TrackUIComponent::showClipRoutingMenu(const ClipInstanceID& clipId, const A
 
         m_clipRoutingMenu->addSeparator();
         addDestination(0, "Master");
-        for (size_t i = 0; i < m_trackManager->getChannelCount(); ++i) {
-            if (const auto* channel = m_trackManager->getChannel(i)) {
-                addDestination(channel->getChannelId(), std::to_string(i + 1) + "  " + channel->getName());
-            }
-        }
+        const auto kinds = Aestra::Audio::channelKinds(*m_trackManager); // a clip is not offered the sounds' channels
+        for (size_t i = 0; i < m_trackManager->getChannelCount(); ++i)
+            if (const auto* c = m_trackManager->getChannel(i); c && kinds.at(c->getChannelId()) != Aestra::Audio::ChannelKind::Sound)
+                addDestination(c->getChannelId(), std::to_string(i + 1) + "  " + c->getName());
         m_clipRoutingMenu->addSubmenu("Route linked clips", routingMenu);
     }
 
@@ -354,6 +354,7 @@ void TrackUIComponent::showClipRoutingMenu(const ClipInstanceID& clipId, const A
         }
     });
     m_clipRoutingMenu->addItem(deleteItem);
+    if (auto* mgr = dynamic_cast<TrackManagerUI*>(getParent())) mgr->addHighlightMenuItems(*m_clipRoutingMenu);
     attachAndShowContextMenu(this, m_clipRoutingMenu, position);
 }
 
@@ -2058,14 +2059,14 @@ bool TrackUIComponent::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
             }
         }
 
-        // Hand cursor where a press would move the clip (owner 2026-11-07): the body with Select, the
-        // header band with Split (its body cuts). Trim, fade corners and the menu glyph keep their own.
+        // Hand cursor where a drag would move the clip (owner 2026-11-07): the header band; with Select the body
+        // highlights time, with Split it cuts. Trim, fade corners and the menu glyph keep their own.
         bool newMoveZone = false;
         if (overClip && newHoverEdge == TrimEdge::None && newHoverFade == FadeHandle::None &&
             !m_hoveredClipMenuId.isValid() && m_playlistMode != PlaylistMode::Automation) {
             if (auto parentMgr = dynamic_cast<TrackManagerUI*>(getParent())) {
                 const PlaylistTool tool = parentMgr->getCurrentTool();
-                newMoveZone = tool == PlaylistTool::Select ||
+                newMoveZone = (tool == PlaylistTool::Select && !dragHighlightsAt(event.position)) ||
                               (tool == PlaylistTool::Split && !splitTargetAt(event.position).isValid());
             }
         }
@@ -2563,9 +2564,7 @@ bool TrackUIComponent::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
     
     // PRIORITY 3: Handle drag threshold detection on MOUSE MOVE
     if (m_clipDragPotential && !event.pressed && !event.released && !dragManager.isDragging()) {
-        float dx = event.position.x - m_clipDragStartPos.x;
-        float dy = event.position.y - m_clipDragStartPos.y;
-        float distance = std::sqrt(dx * dx + dy * dy);
+        const float distance = std::hypot(event.position.x - m_clipDragStartPos.x, event.position.y - m_clipDragStartPos.y);
         
         const float DRAG_THRESHOLD = 5.0f;
         if (distance >= DRAG_THRESHOLD && m_activeClipId.isValid()) {
@@ -2591,8 +2590,9 @@ bool TrackUIComponent::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
                 }
             }
 
+            if (auto* mgr = dynamic_cast<TrackManagerUI*>(getParent());
+                mgr && dragHighlightsAt(m_clipDragStartPos) && mgr->beginHighlightInClip(m_clipDragStartPos, event)) return true;
             m_isDraggingClip = true;
-
             // Normal clip movement uses the low-latency arrangement drag path.
             // Moving a clip only moves it. It used to audition MIDI pattern
             // clips while dragging, which stopped a playing song, played the
@@ -2859,14 +2859,13 @@ bool TrackUIComponent::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
                 m_onClipSelectedCallback(this, clickedClipId);
             }
 
-            if (event.modifiers & AestraUI::NUIModifiers::Shift) {
-                // Shift+right-click keeps the full contextual menu (routing,
-                // cut/copy/duplicate, editors) while plain right-click takes
-                // the fast path: immediate undoable delete.
-                showClipRoutingMenu(clickedClipId, event.position);
-            } else if (auto parentMgr = dynamic_cast<TrackManagerUI*>(getParent())) {
+            // A right click opens the clip's menu. With Draw it deletes the clip, as in FL Studio, and Shift opens
+            // the menu (owner, 29 Dec 2026).
+            auto* parentMgr = dynamic_cast<TrackManagerUI*>(getParent());
+            if (parentMgr && parentMgr->rightClickDeletes() && !(event.modifiers & AestraUI::NUIModifiers::Shift))
                 parentMgr->deleteSelectedClip();
-            }
+            else
+                showClipRoutingMenu(clickedClipId, event.position);
             return true;
         }
 

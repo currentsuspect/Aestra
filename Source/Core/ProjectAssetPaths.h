@@ -142,10 +142,7 @@ inline std::vector<std::string> listProjectAudioAssets(const std::string& projec
     if (!root.isObject() || !consumedAll || !root.has("sources") || !root["sources"].isArray())
         return paths;
     // A version the loader will refuse decodes nothing: the open would only throw the audio away.
-    const JSON& version = root["version"];
-    if (!version.isNumber() || !std::isfinite(version.asNumber()) ||
-        version.asInt() < ProjectSerializer::PROJECT_VERSION_MIN_SUPPORTED ||
-        version.asInt() > ProjectSerializer::PROJECT_VERSION_CURRENT)
+    if (!ProjectVersion::opens(root))
         return paths;
     const JSON& sources = root["sources"];
     const std::filesystem::path assetRoot(assetBasePath);

@@ -7,6 +7,7 @@
 #include "Plugin/AestraEQ.h"
 #include "Plugin/AestraComp.h"
 #include "Plugin/AestraVerb.h"
+#include "Plugin/AestraDeEsser.h"
 #include "Plugin/AestraDelay.h"
 #include "Plugin/AestraDrift.h"
 #include "Plugin/AestraLimit.h"
@@ -262,6 +263,26 @@ const PluginInfo& transientInfo() {
     return info;
 }
 
+const PluginInfo& deEsserInfo() {
+    static const PluginInfo info = [] {
+        PluginInfo p;
+        p.id = "com.Aestrastudios.deesser";
+        p.name = "Aestra De-Esser";
+        p.vendor = "Aestra Studios";
+        p.version = "0.1.0";
+        p.category = "Dynamics";
+        p.format = PluginFormat::Internal;
+        p.type = PluginType::Effect;
+        p.numAudioInputs = 2;
+        p.numAudioOutputs = 2;
+        p.hasMidiInput = false;
+        p.hasMidiOutput = false;
+        p.hasEditor = true;
+        return p;
+    }();
+    return info;
+}
+
 namespace {
 void applyInfo(const PluginInfo& info, const PluginInstancePtr& instance) {
     if (!instance) {
@@ -294,6 +315,8 @@ void applyInfo(const PluginInfo& info, const PluginInstancePtr& instance) {
         lfo->setInfo(info);
     } else if (auto transient = std::dynamic_pointer_cast<Aestra::Audio::Plugins::AestraTransient>(instance)) {
         transient->setInfo(info);
+    } else if (auto deEsser = std::dynamic_pointer_cast<Aestra::Audio::Plugins::AestraDeEsser>(instance)) {
+        deEsser->setInfo(info);
     }
 }
 
@@ -327,6 +350,7 @@ void registerCoreBuiltIns() {
         registry.registerPlugin(makeRegistration<Plugins::AestraOTT>(ottInfo()));
         registry.registerPlugin(makeRegistration<Plugins::AestraLFO>(lfoInfo()));
         registry.registerPlugin(makeRegistration<Plugins::AestraTransient>(transientInfo()));
+        registry.registerPlugin(makeRegistration<Plugins::AestraDeEsser>(deEsserInfo()));
     });
 }
 
