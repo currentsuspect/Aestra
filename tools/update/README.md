@@ -30,6 +30,9 @@ Settings when you say so. The feed is signed; the app trusts the signature, not 
 - Reports are in the private bucket `aestra-crash-reports`. Reading needs `REPORTS_KEY`, which is not the upload key.
 - Nothing about the sender's address is stored; it only feeds the limiter (5 a minute). 500 reports a day at most.
 - A private Discord channel gets one line for each: version, system, place, plugin, id. Never the log or the dump.
+- Reading them: `reports.py list`, `reports.py show <day>/<id>`. It names the line of code when the build's symbols are at hand:
+  `reports.py symbols <version>` fetches them from the Beta Installer run. GitHub keeps them 90 days, so do it once for every
+  build that goes out.
 - Set up once: `wrangler r2 bucket create aestra-crash-reports`, then
   `wrangler r2 bucket lifecycle add aestra-crash-reports delete-after-90-days --expire-days 90`, then the secrets named
   in `wrangler.toml`.
