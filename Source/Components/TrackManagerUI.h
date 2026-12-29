@@ -487,7 +487,9 @@ public:
     // Selection query for looping
     std::pair<double, double> getSelectionBeatRange() const;
     /// Whether the overview shows a highlight; it must agree with hasRulerSelection().
-    bool minimapShowsSelection() const { return m_minimapSelectionBeatRange.end > m_minimapSelectionBeatRange.start; }
+    /// What the overview shows as selected: exactly what the grid does, asked for each time so it cannot be left behind.
+    ::AestraUI::TimelineRange minimapSelection() const;
+    bool minimapShowsSelection() const { return minimapSelection().isValid(); }
     bool isContextMenuOpen() const { return m_activeContextMenu && m_activeContextMenu->isVisible(); }
     void closeContextMenu() { if (m_activeContextMenu) m_activeContextMenu->hide(); }
 
@@ -677,7 +679,6 @@ private:
     uint64_t m_minimapLaneColorsGeneration{0};
     uint64_t m_minimapLaneColorsHash{0};
     uint64_t m_minimapLaneFlagsHash{0};
-    ::AestraUI::TimelineRange m_minimapSelectionBeatRange{};
 
     // Tool icons (toolbar)
     std::shared_ptr<::AestraUI::NUIIcon> m_menuIcon; // Menu dropdown icon (down arrow)

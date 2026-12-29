@@ -771,6 +771,33 @@ void testEscEndsAHighlightDrag() {
     check(!f.ui->hasRulerSelection() && !f.ui->isMarqueeActive(), "Esc drops it, and it stays gone");
 }
 
+/// One frame, as the window runs it.
+void frame(Fixture& f) { static_cast<AestraUI::NUIComponent&>(*f.ui).onUpdate(0.016); }
+
+// Owner, 29 Dec 2026: the overview still showed a selection after a new clip was made and clicked.
+void testTheOverviewLetsGoOfASelectionBox() {
+    ClipFixture f;
+    using T = AestraUI::NUIMouseEventType;
+    const auto left = AestraUI::NUIMouseButton::Left;
+    f.ui->setCurrentTool(PlaylistTool::Paint);
+    f.ui->onMouseEvent(mouse(T::Down, left, f.xAt(36.0), f.body(), AestraUI::NUIModifiers::Ctrl));
+    f.ui->onMouseEvent(mouse(T::Move, AestraUI::NUIMouseButton::None, f.xAt(44.0), f.body()));
+    frame(f); // a frame while it is open
+    check(f.ui->minimapShowsSelection(), "an open selection box shows in the overview (so the next check is not vacuous)");
+    f.ui->onMouseEvent(mouse(T::Up, left, f.xAt(44.0), f.body()));
+    frame(f);
+    check(!f.ui->minimapShowsSelection(), "and is gone from it with the box");
+
+    f.ui->setCurrentTool(PlaylistTool::Select);
+    f.drag(36.0, 40.0, f.body());
+    frame(f);
+    check(f.ui->minimapShowsSelection(), "a highlight shows in the overview");
+    f.ui->onMouseEvent(mouse(T::Down, left, f.xAt(6.0), f.body())); // a click on a clip
+    f.ui->onMouseEvent(mouse(T::Up, left, f.xAt(6.0), f.body()));
+    frame(f);
+    check(!f.ui->hasRulerSelection() && !f.ui->minimapShowsSelection(), "and leaves both when a clip is clicked");
+}
+
 // Another window took the focus in the middle of a highlight: the next box, with another tool, is only a box.
 void testAHighlightCutShortLeavesNothingBehind() {
     ClipFixture f;
@@ -794,6 +821,7 @@ void testAHighlightCutShortLeavesNothingBehind() {
 } // namespace
 
 int main() {
+    testTheOverviewLetsGoOfASelectionBox();
     testAHighlightCutShortLeavesNothingBehind();
     testADragInAClipHighlightsTimeAndShiftDeleteTakesIt();
     testDeleteOnAHighlightLeavesAGap();

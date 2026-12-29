@@ -204,6 +204,19 @@ void TrackManagerUI::zoomTimelineAroundBeat(double anchorBeat, float zoomMultipl
     updateTimelineMinimap(0.0);
 }
 
+AestraUI::TimelineRange TrackManagerUI::minimapSelection() const {
+    double from = 0.0, to = 0.0;
+    if (m_marquee.active() && !m_bandHighlight) { // a selection box, for as long as it is open
+        const float gridX = timelineGridStartX(getBounds().x, AestraUI::NUIThemeManager::getInstance().getLayoutDimensions().trackControlsWidth);
+        from = std::max(0.0, gridOffsetToBeat(m_marquee.rectMinX() - gridX));
+        to = std::max(0.0, gridOffsetToBeat(m_marquee.rectMaxX() - gridX));
+    } else if (m_hasRulerSelection || m_isDraggingRulerSelection) {
+        from = std::min(m_rulerSelectionStartBeat, m_rulerSelectionEndBeat);
+        to = std::max(m_rulerSelectionStartBeat, m_rulerSelectionEndBeat);
+    }
+    return {from, to};
+}
+
 void TrackManagerUI::updateTimelineMinimap(double deltaTime) {
     if (!m_timelineMinimap)
         return;
@@ -359,28 +372,12 @@ void TrackManagerUI::updateTimelineMinimap(double deltaTime) {
         m_minimapLaneColorsPending = false;
     }
 
-    if (m_marquee.active()) {
-        auto& themeManager = AestraUI::NUIThemeManager::getInstance();
-        const auto& layout = themeManager.getLayoutDimensions();
-        const float controlAreaWidth = layout.trackControlsWidth;
-        const float gridStartXAbs = getBounds().x + controlAreaWidth + kTimelineGridInsetX;
-
-        const float minX = m_marquee.rectMinX();
-        const float maxX = m_marquee.rectMaxX();
-
-        const double startBeat =
-            (static_cast<double>((minX - gridStartXAbs) + m_timelineScrollOffset)) / m_pixelsPerBeat;
-        const double endBeat = (static_cast<double>((maxX - gridStartXAbs) + m_timelineScrollOffset)) / m_pixelsPerBeat;
-        m_minimapSelectionBeatRange.start = std::max(0.0, std::min(startBeat, endBeat));
-        m_minimapSelectionBeatRange.end = std::max(0.0, std::max(startBeat, endBeat));
-    }
-
     AestraUI::TimelineMinimapModel model;
     model.summary = &m_timelineSummarySnapshot;
     model.view.start = viewStartBeat;
     model.view.end = viewEndBeat;
     model.playheadBeat = playheadBeat;
-    model.selection = m_minimapSelectionBeatRange;
+    model.selection = minimapSelection();
     model.mode = m_minimapMode;
     model.aggregation = m_minimapAggregation;
     model.beatsPerBar = m_beatsPerBar;
@@ -498,7 +495,6 @@ void TrackManagerUI::clearLoopRange() {
     m_hasRulerSelection = false;
     m_rulerSelectionStartBeat = 0.0;
     m_rulerSelectionEndBeat = 0.0;
-    m_minimapSelectionBeatRange = {};
     m_loopPreset = TimelineLoopPreset::Off;
     if (m_onLoopPresetChanged) {
         m_onLoopPresetChanged(timelineLoopPresetId(TimelineLoopPreset::Off));
@@ -635,8 +631,6 @@ void TrackManagerUI::highlightGrid(double startBeat, double endBeat, std::vector
     m_rulerSelectionEndBeat = to;
     m_hasRulerSelection = any;
     m_highlightLanes = std::move(lanes);
-    m_minimapSelectionBeatRange = {};
-    if (any) m_minimapSelectionBeatRange = {from, to};
     invalidateCache(); // only when it reaches another grid line or track, not on every move
 }
 
@@ -884,7 +878,6 @@ void TrackManagerUI::updateSelectionLoopRegion(double startBeat, double endBeat)
     m_rulerSelectionEndBeat = endBeat;
     m_highlightLanes.clear(); // the ruler's highlight is the whole song's
     m_hasRulerSelection = endBeat > startBeat;
-    m_minimapSelectionBeatRange = {startBeat, endBeat};
     if (m_onLoopRegionUpdate) {
         m_onLoopRegionUpdate(startBeat, endBeat);
     }

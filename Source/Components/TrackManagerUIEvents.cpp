@@ -630,7 +630,6 @@ void TrackManagerUI::clearRulerSelection() {
     m_hasRulerSelection = false;
     m_isDraggingRulerSelection = false;
     m_highlightLanes.clear();
-    m_minimapSelectionBeatRange = {}; // the overview shows a highlight exactly when the grid does
     invalidateCache();
 }
 
