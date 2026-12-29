@@ -352,6 +352,10 @@ public:
     void setPatternLengthBeats(double beats);
     /** @brief The editing unit's colour, shown as a chip beside the unit name. */
     void setUnitColor(const NUIColor& color) { if (color == m_unitColor) return; m_unitColor = color; repaint(); } // set every frame
+    /** @brief The S key beside the unit: only this unit is heard. The owner solos; the key shows what is so. */
+    void setSoloed(bool soloed) { if (soloed == m_soloed) return; m_soloed = soloed; repaint(); } // set every frame
+    bool isSoloed() const { return m_soloed; }
+    void setOnSoloToggled(std::function<void()> cb) { onSoloToggled_ = std::move(cb); }
     void setPatternChoices(const std::vector<PatternChoice>& choices, int selectedValue);
     /** @brief Populate the unit switcher (reuses the PatternChoice value/label shape). */
     void setUnitChoices(const std::vector<PatternChoice>& choices, int selectedValue);
@@ -411,6 +415,9 @@ private:
     // FD-63 header (board A + C): the pattern and unit as a breadcrumb; each opens a menu.
     std::shared_ptr<NUIButton> m_patternCrumbBtn;
     std::shared_ptr<NUIButton> m_unitCrumbBtn;
+    std::shared_ptr<NUIButton> m_soloBtn; // S, right after the unit; in More when the header has no room
+    bool m_soloed = false;
+    std::function<void()> onSoloToggled_;
     std::string m_chord;         // the chord at the playhead ("Dadd9"), empty between chords
     bool m_chordSet = false;     // the producer named it, so it is not a guess
     void openChoiceMenu(const NUIRect& anchor, const std::vector<PatternChoice>& choices, int selected,
@@ -1149,6 +1156,8 @@ public:
     void setOnAdjustPatternLength(std::function<void(int barsDelta)> cb);
     void setOnPatternChoiceSelected(std::function<void(int patternValue)> cb);
     void setOnUnitChoiceSelected(std::function<void(int unitValue)> cb);
+    void setUnitSoloed(bool soloed) { if (m_toolbar) m_toolbar->setSoloed(soloed); }
+    void setOnSoloToggled(std::function<void()> cb) { if (m_toolbar) m_toolbar->setOnSoloToggled(std::move(cb)); }
     void setOnHarmonyContextChanged(std::function<void(int, ScaleType, bool)> cb);
     void setOnPlayheadScrubbed(std::function<void(double beat, bool active)> cb);
     /** @brief Forward follow-playhead state/toggle to the toolbar. */
