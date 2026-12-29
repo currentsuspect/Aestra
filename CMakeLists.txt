@@ -111,6 +111,19 @@ if(UNIX AND NOT APPLE)
   set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 endif()
 
+# Release builds keep the files that turn an address in a crash report into a line of code (tools/update/reports.py).
+# They are not shipped: the programs people get are the same size and speed.
+option(AESTRA_KEEP_SYMBOLS "Make symbols for a release build" OFF)
+if(AESTRA_KEEP_SYMBOLS)
+    if(MSVC)
+        add_compile_options(/Z7)
+        # /DEBUG alone turns the size optimisations off; PDBALTPATH keeps the build folder out of the program.
+        add_link_options(/DEBUG /OPT:REF /OPT:ICF /INCREMENTAL:NO /PDBALTPATH:%_PDB%)
+    else()
+        add_compile_options(-g1)
+    endif()
+endif()
+
 # =============================================================================
 # Dependencies
 # =============================================================================

@@ -164,6 +164,7 @@ jobs:
             -DAestra_CORE_MODE=ON `
             -DAESTRA_ENABLE_UI=ON `
             -DAESTRA_ENABLE_TESTS=OFF `
+            -DAESTRA_KEEP_SYMBOLS=ON `
             -DAESTRA_UPDATE_VERSION="$env:AESTRA_BUILD_VERSION" `
             -DCMAKE_TOOLCHAIN_FILE="$env:RUNNER_TEMP\vcpkg\scripts\buildsystems\vcpkg.cmake" `
             -DVCPKG_TARGET_TRIPLET=x64-windows 2>&1 | Tee-Object -FilePath configure.log
@@ -190,6 +191,9 @@ jobs:
           Copy-Item LICENSE $out\
           (Get-Content "installer\READ ME FIRST.txt" -Raw).Replace('@VERSION@', $env:AESTRA_BUILD_VERSION) | Set-Content "$out\READ ME FIRST.txt" -NoNewline
           "APP_DIR=$out" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          New-Item -ItemType Directory -Force -Path symbols | Out-Null
+          foreach ($p in @("Aestra", "AestraPluginHost", "AestraCrashHelper")) { Copy-Item "build\bin\$p.exe", "build\bin\$p.pdb" symbols\ -ErrorAction Stop }
+          if (Get-ChildItem -Recurse $out -Filter *.pdb) { Write-Error "symbols are in the download"; exit 1 }
           Get-ChildItem -Recurse $out | Select-Object FullName, Length
           # "N" editions of Windows have no Media Foundation: Aestra may ask for it later, never at start.
           $needs = (dumpbin /DEPENDENTS "$out\Aestra.exe" | Out-String) -split "delay load dependencies"
@@ -386,6 +390,14 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+      # Reading a crash report needs these (tools/update/reports.py). 90 days is GitHub's limit here, and how long reports are kept.
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: Aestra-${{ env.AESTRA_BUILD_VERSION }}-windows-x64-symbols
+          path: symbols
+          if-no-files-found: error
+          retention-days: 90
+
   linux:
     name: Linux package
     needs: version
@@ -413,7 +425,7 @@ jobs:
       - name: Configure (UI enabled)
         run: |
           set -euo pipefail
-          cmake -B build -S . -G Ninja -DCMAKE_BUILD_TYPE=Release -DAestra_CORE_MODE=ON -DAESTRA_ENABLE_UI=ON -DAESTRA_ENABLE_TESTS=OFF -DAESTRA_UPDATE_VERSION="$AESTRA_BUILD_VERSION" | tee configure.log
+          cmake -B build -S . -G Ninja -DCMAKE_BUILD_TYPE=Release -DAestra_CORE_MODE=ON -DAESTRA_ENABLE_UI=ON -DAESTRA_ENABLE_TESTS=OFF -DAESTRA_KEEP_SYMBOLS=ON -DAESTRA_UPDATE_VERSION="$AESTRA_BUILD_VERSION" | tee configure.log
           grep -q "VST3 SDK: Found" configure.log || { echo "::error::VST3 SDK missing"; exit 1; }
           grep -q "CLAP SDK: Found" configure.log || { echo "::error::CLAP SDK missing"; exit 1; }
           # 0.9.0-beta.1 shipped without this: no update check, sign-in or downloads on Linux.
@@ -432,6 +444,8 @@ jobs:
           cp LICENSE installer/linux/install.sh installer/linux/aestra-256.png installer/linux/aestra-project.xml "$out/"
           sed "s/@VERSION@/$AESTRA_BUILD_VERSION/g" "installer/READ ME FIRST.txt" > "$out/READ ME FIRST.txt"
           chmod +x "$out/install.sh"
+          mkdir -p symbols
+          cp "$out/Aestra" "$out/AestraPluginHost" symbols/
           strip "$out/Aestra" "$out/AestraPluginHost" "$out/AestraUpdater"
           # libsodium's soname differs between distros (.so.23 here, .so.26 on Arch/newer), so ship ours
           # next to the binary and point the RPATH at it. The other libs keep stable sonames everywhere.
@@ -530,6 +544,14 @@ jobs:
             ${{ env.PACKAGE }}
           if-no-files-found: error
           retention-days: 14
+
+      # Reading a crash report needs these (tools/update/reports.py). 90 days is GitHub's limit here, and how long reports are kept.
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: Aestra-${{ env.AESTRA_BUILD_VERSION }}-linux-x64-symbols
+          path: symbols
+          if-no-files-found: error
+          retention-days: 90
 
   # What a tester does: download the AppImage on a plain machine, make it executable, run it. A fresh runner has none
   # of the build tools, only the libraries a desktop already has. No FUSE here, so the AppImage unpacks itself to run.
