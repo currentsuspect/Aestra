@@ -1631,6 +1631,49 @@ static void test_muse_quiet_keys() {
     view.setMuseIdeas(8.0, {idea("E", 60)});
     ASSERT(view.getMuseIdeas().empty(), "Off: no ideas are shown");
     ASSERT(!key(NUIKeyCode::Tab) || view.getNotes().size() == 3, "and Tab does nothing to the pattern");
+
+    // An idea far from what is on screen comes into view; one that is in view moves nothing.
+    view.setMuseMode(MuseMode::Quiet);
+    view.setMuseIdeas(4.0, {idea("Low", 28), idea("Same", 30), idea("High", 110)});
+    view.previewIdea(0);
+    const int lowTop = view.topPitchInView();
+    ASSERT(lowTop >= 30 && lowTop < 72, "a bass idea is scrolled to");
+    view.previewIdea(1);
+    ASSERT(view.topPitchInView() == lowTop, "the next one is in view already: nothing moves");
+    view.previewIdea(2);
+    ASSERT(view.topPitchInView() >= 112, "and up again for a high one");
+    view.clearMuseIdeas();
+
+    // Four bars do not fit: the view starts at the idea and turns the page as its line reaches the edge.
+    PianoRollIdea four = idea("Four bars", 60);
+    four.lengthBeats = 400.0; // wider than any test window
+    view.setMuseIdeas(4.0, {four});
+    view.previewIdea(0);
+    const double opened = view.firstBeatInView();
+    ASSERT(opened <= 4.0 + 1e-3, "its start is in view");
+    double beat = 4.0;
+    for (; beat < 404.0 && view.firstBeatInView() <= opened; beat += 0.25) view.setIdeaPlayhead(beat);
+    ASSERT(beat < 404.0 && view.firstBeatInView() < beat, "the line reached the edge and is in view on the next page");
+    view.clearMuseIdeas();
+
+    // The host hears of every idea shown, of the end of it, and of what was decided.
+    std::vector<int> shown, decided;
+    view.setOnIdeaPreviewed([&](int i) { shown.push_back(i); });
+    view.setOnIdeasDecided([&](int i) { decided.push_back(i); });
+    view.setMuseMode(MuseMode::Quiet);
+    view.setMuseIdeas(4.0, {idea("F", 60), idea("G", 62)});
+    key(NUIKeyCode::Tab);
+    key(NUIKeyCode::Tab, NUIModifiers::Shift);
+    key(NUIKeyCode::Tab);
+    ASSERT((shown == std::vector<int>{0, 1, -1}) && (decided == std::vector<int>{1}), "shown, shown, over; the second was kept");
+    view.setMuseIdeas(4.0, {idea("H", 60)});
+    key(NUIKeyCode::Tab);
+    key(NUIKeyCode::Escape);
+    ASSERT(shown.back() == -1 && decided.back() == -1 && decided.size() == 2, "Esc: over, and none was kept");
+    view.setMuseIdeas(4.0, {idea("I", 60)});
+    view.previewIdea(0);
+    view.clearMuseIdeas();
+    ASSERT(shown.back() == -1 && decided.size() == 2, "typing over an idea ends it and decides nothing");
     PASS("Muse Quiet: Tab previews, Tab keeps as one step, Shift+Tab next, Esc drops, Off is off");
 }
 

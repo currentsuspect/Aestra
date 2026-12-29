@@ -507,45 +507,6 @@ void AudioEngine::applyPendingCommands() {
     }
 }
 
-void AudioEngine::injectPendingUnitAudition(PatternPlaybackEngine::UnitMidiRoute* routes, size_t routeCount,
-                                            uint32_t numFrames) noexcept {
-    if (!routes || routeCount == 0 || numFrames == 0) {
-        return;
-    }
-
-    for (auto& slot : m_unitAuditionStates) {
-        if (!slot.active) {
-            continue;
-        }
-
-        MidiBuffer* target = nullptr;
-        for (size_t i = 0; i < routeCount; ++i) {
-            if (routes[i].unitId == slot.unitId) {
-                target = routes[i].midiBuffer;
-                break;
-            }
-        }
-
-        if (!target) {
-            continue;
-        }
-
-        if (slot.noteOnPending) {
-            target->addNoteOn(1, slot.note, slot.velocity, 0);
-            slot.noteOnPending = false;
-        }
-
-        if (slot.noteOffSamplesRemaining <= numFrames) {
-            const uint32_t noteOffOffset = std::min(numFrames - 1, slot.noteOffSamplesRemaining - 1);
-            target->addNoteOff(1, slot.note, 0, noteOffOffset);
-            slot.noteOffSamplesRemaining = 0;
-            slot.active = false;
-        } else {
-            slot.noteOffSamplesRemaining -= numFrames;
-        }
-    }
-}
-
 void AudioEngine::drainLiveMidi(PatternPlaybackEngine::UnitMidiRoute* routes, size_t routeCount) noexcept {
     // Drains both live-input queues (UI keyboard + hardware MIDI thread) — each
     // is SPSC with this function as its sole consumer.
@@ -2314,7 +2275,7 @@ void AudioEngine::renderGraph(const AudioGraph& graph, uint32_t numFrames, uint3
                 if (unit.id != 0 && unit.plugin) {
                     m_scratchMidiBuffers[bufIdx].clear();
                     unitMidiRoutes[unitMidiRouteCount++] = PatternPlaybackEngine::UnitMidiRoute{
-                        static_cast<UnitID>(unit.id), &m_scratchMidiBuffers[bufIdx]};
+                        static_cast<UnitID>(unit.id), &m_scratchMidiBuffers[bufIdx], unit.enabled && !unit.isMuted && (!anyUnitSolo || unit.isSolo)};
                     ++bufIdx;
                 }
             }
@@ -2335,7 +2296,7 @@ void AudioEngine::renderGraph(const AudioGraph& graph, uint32_t numFrames, uint3
                 }
             }
 
-            // Pop MIDI from Pattern Engine (only while transport is playing)
+            if (isPlaying) m_phrasePlayer.render(unitMidiRoutes.data(), unitMidiRouteCount, numFrames, true); // a preview lets go before the song's notes go in
             auto* patEng = m_patternEngine.load(std::memory_order_acquire);
             if (isPlaying && patEng) {
                 patEng->processAudio(patternFrameStart, static_cast<int>(numFrames), unitMidiRoutes.data(),
@@ -2348,11 +2309,11 @@ void AudioEngine::renderGraph(const AudioGraph& graph, uint32_t numFrames, uint3
             drainLiveMidi(unitMidiRoutes.data(), unitMidiRouteCount);
         } else {
             // No routable units: drain-and-drop so stale live events cannot pile
-            // up and land as a burst when units appear.
-            drainLiveMidi(nullptr, 0);
+            // up and land as a burst when units appear. A phrase runs out too, instead of waiting for them.
+            injectPendingUnitAudition(nullptr, 0, numFrames); drainLiveMidi(nullptr, 0);
         }
     } else {
-        drainLiveMidi(nullptr, 0);
+        injectPendingUnitAudition(nullptr, 0, numFrames); drainLiveMidi(nullptr, 0);
     }
 
     // Clear all per-track buffers for this block up front so routed audio can
@@ -3494,7 +3455,7 @@ void AudioEngine::processArsenalUnits(uint32_t numFrames, uint32_t bufferOffset,
             break;
         m_unitMidiBuffers[bufIdx].clear();
         unitMidiRoutes[unitMidiRouteCount++] =
-            PatternPlaybackEngine::UnitMidiRoute{static_cast<UnitID>(unit.id), &m_unitMidiBuffers[bufIdx]};
+            PatternPlaybackEngine::UnitMidiRoute{static_cast<UnitID>(unit.id), &m_unitMidiBuffers[bufIdx], unit.enabled && !unit.isMuted && (!anyUnitSolo || unit.isSolo)};
         ++bufIdx;
     }
 
@@ -3504,15 +3465,15 @@ void AudioEngine::processArsenalUnits(uint32_t numFrames, uint32_t bufferOffset,
                                     unitMidiRouteCount);
     }
 
-    injectPendingUnitAudition(unitMidiRoutes.data(), unitMidiRouteCount, numFrames);
-
     // Live note input in Arsenal mode (this function early-returns unless
     // patternPlaybackMode, so this is the only drain per block here). Runs with
     // or without the transport — playing an instrument must not require play.
     // Offline isolated-track bounce (targetBuffer set) runs on a non-RT thread
     // while the realtime callback may still be live: it must never touch the
     // single-consumer queue, which also keeps live notes out of bounced files.
+    // The same goes for what is only being tried out: a row's click, an idea from Muse.
     if (targetBuffer == nullptr) {
+        injectPendingUnitAudition(unitMidiRoutes.data(), unitMidiRouteCount, numFrames);
         drainLiveMidi(unitMidiRoutes.data(), unitMidiRouteCount);
     }
 

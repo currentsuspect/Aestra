@@ -55,11 +55,6 @@ static bool inDMinor(int pitch) {
     return std::find(std::begin(pcs), std::end(pcs), pc) != std::end(pcs);
 }
 
-static const Idea* find(const std::vector<Idea>& v, const std::string& label) {
-    for (const auto& i : v) if (i.label == label) return &i;
-    return nullptr;
-}
-
 static bool sameIdeas(const std::vector<Idea>& a, const std::vector<Idea>& b) {
     if (a.size() != b.size()) return false;
     for (size_t i = 0; i < a.size(); ++i) {
@@ -80,76 +75,126 @@ static void testNextBarStart() {
     CHECK(nextBarStart(boardPhrase(), 4.0) == 4.0);
 }
 
-static void testAnswerStepUp() {
-    auto ideas = nextBarIdeas(boardPhrase(), dMinorWithBbAtBar2(), 4.0, 4.0);
-    CHECK(!ideas.empty());
-    CHECK(ideas.size() <= 3);
-    CHECK(!ideas.empty() && ideas[0].label == "Answer bar 1, a step up");
-    const Idea* a = find(ideas, "Answer bar 1, a step up");
-    CHECK(a != nullptr);
-    if (!a) return;
-    CHECK(a->notes.size() == 6);
-    const double starts[] = {4, 4.5, 5, 6, 6.5, 7};
-    const int ups[] = {70, 74, 72, 70, 69};
-    const float vels[] = {0.9f, 0.8f, 0.7f, 0.6f, 0.5f, 0.4f};
-    for (size_t i = 0; i < a->notes.size() && i < 6; ++i) {
-        CHECK(a->notes[i].startBeat == starts[i]);
-        CHECK(a->notes[i].velocity == vels[i]);
-        if (i < 5) CHECK(a->notes[i].pitch == ups[i]);
-    }
-    // Bar-2 chord is Bb (Bb D F): the last note lands on one of its tones, nearest to the stepped G4 (F4).
-    int lastPc = a->notes.back().pitch % 12;
-    CHECK(lastPc == 10 || lastPc == 2 || lastPc == 5);
-    CHECK(a->notes.back().pitch == 65);
-    // Same rhythm lengths as the source melody.
-    CHECK(a->notes[0].durationBeats == 0.5);
-    CHECK(a->notes[2].durationBeats == 1.0);
+static std::vector<HarmonyNote> barOf(const std::vector<std::pair<double, int>>& line, int bar, double length = 0.5) {
+    std::vector<HarmonyNote> out;
+    for (const auto& [at, pitch] : line) out.push_back(hn(bar * 4 + at, length, pitch));
+    return out;
+}
+static std::vector<HarmonyNote> song(std::initializer_list<std::vector<HarmonyNote>> bars) {
+    std::vector<HarmonyNote> out;
+    for (const auto& b : bars) out.insert(out.end(), b.begin(), b.end());
+    return out;
+}
+static bool isBar(const Idea& idea, const std::vector<HarmonyNote>& bar, double shift) {
+    if (idea.notes.size() != bar.size()) return false;
+    for (size_t i = 0; i < bar.size(); ++i)
+        if (idea.notes[i].startBeat != bar[i].startBeat + shift || idea.notes[i].pitch != bar[i].pitch) return false;
+    return true;
+}
+static int onsets(const Idea& idea) {
+    std::vector<double> at;
+    for (const auto& n : idea.notes) at.push_back(n.startBeat);
+    return static_cast<int>(std::unique(at.begin(), at.end()) - at.begin());
 }
 
-static void testRepeatLandsOnRoot() {
-    auto ideas = nextBarIdeas(boardPhrase(), dMinorWithBbAtBar2(), 4.0, 4.0);
-    const Idea* r = find(ideas, "Repeat bar 1, land on the root");
-    CHECK(r != nullptr);
-    if (!r) return;
-    CHECK(r->notes.size() == 6);
-    CHECK(r->notes[0].pitch == 69);
-    CHECK(r->notes[4].pitch == 67);
-    CHECK(r->notes.back().pitch == 70); // Bb root nearest F4 (65): Bb4 is 5 away, Bb3 (58) is 7 away
+// A B A B: the next bar is A. A B C D: after four different bars the first comes round.
+static void testReadsTheForm() {
+    const std::vector<std::pair<double, int>> a = {{0, 62}, {1, 65}, {2, 69}, {3, 65}}, b = {{0, 60}, {1.5, 64}, {3, 67}},
+                                              c = {{0.5, 58}, {2, 62}, {2.5, 65}}, d = {{0, 57}, {1, 61}, {2, 64}, {3.5, 69}};
+    auto notes = song({barOf(a, 0), barOf(b, 1), barOf(a, 2), barOf(b, 3)});
+    auto ideas = nextBarIdeas(notes, analyzeHarmony(notes, 4.0), 4.0, 16.0);
+    CHECK(!ideas.empty() && isBar(ideas[0], barOf(a, 0), 16.0) && ideas[0].label == "Back to bar 3");
+    notes = song({barOf(a, 0), barOf(b, 1), barOf(c, 2), barOf(d, 3)});
+    ideas = nextBarIdeas(notes, analyzeHarmony(notes, 4.0), 4.0, 16.0);
+    CHECK(std::any_of(ideas.begin(), ideas.end(), [&](const Idea& i) { return isBar(i, barOf(a, 0), 16.0) && i.label == "Back to bar 1"; }));
+    // A line that has not repeated itself is not told to.
+    notes = song({barOf(a, 0), barOf(b, 1)});
+    for (const auto& i : nextBarIdeas(notes, analyzeHarmony(notes, 4.0), 4.0, 8.0)) CHECK(i.label != "Play bar 2 again");
 }
 
-static void testWalkToTonic() {
-    auto ideas = nextBarIdeas(boardPhrase(), dMinorWithBbAtBar2(), 4.0, 4.0);
-    const Idea* w = find(ideas, "Walk down to the tonic");
-    CHECK(w != nullptr);
-    if (!w) return;
-    CHECK(!w->notes.empty());
-    CHECK(w->notes.back().pitch % 12 == 2);
-    double total = 0.0;
-    for (size_t i = 0; i < w->notes.size(); ++i) {
-        CHECK(inDMinor(w->notes[i].pitch));
-        CHECK(w->notes[i].startBeat >= 4.0 && w->notes[i].startBeat + w->notes[i].durationBeats <= 8.0 + 1e-9);
-        if (i > 0) CHECK(w->notes[i].pitch < w->notes[i - 1].pitch);
-        total += w->notes[i].durationBeats;
+// It used to answer a chord pattern with one line of single notes.
+static void testChordsAreAnsweredWithChords() {
+    std::vector<HarmonyNote> notes;
+    for (double at : {0.0, 1.5, 2.5})
+        for (int pitch : {50, 57, 60, 65}) notes.push_back(hn(at, 1.0, pitch));
+    const auto ideas = nextBarIdeas(notes, analyzeHarmony(notes, 4.0), 4.0, 4.0);
+    CHECK(ideas.size() == 3);
+    bool moved = false;
+    for (const auto& i : ideas) {
+        CHECK(static_cast<int>(i.notes.size()) == 4 * onsets(i));
+        moved = moved || i.label.find(", on ") != std::string::npos;
+        for (size_t n = 1; n < i.notes.size(); ++n) CHECK(i.notes[n].startBeat != i.notes[n - 1].startBeat || i.notes[n].pitch != i.notes[n - 1].pitch);
+        for (const auto& n : i.notes) CHECK(n.pitch >= 43 && n.pitch <= 77); // near where the hands were
     }
-    CHECK(std::fabs(total - 4.0) < 1e-9);
-    // Source ends on F4: E4, then D4 reached early and held for the rest of the bar.
-    CHECK(w->notes.size() == 2);
-    CHECK(w->notes[0].pitch == 64 && w->notes[1].pitch == 62);
-    CHECK(w->notes[1].durationBeats == 3.0);
+    CHECK(moved);
 }
 
-static void testWalkFullBar() {
-    // Source ends on Bb4: A G F E, the final E4 replaced by the nearest tonic D4.
-    std::vector<HarmonyNote> n = {hn(0, 1, 72), hn(1, 1, 70)};
-    auto ideas = nextBarIdeas(n, dMinorWithBbAtBar2(), 4.0, 4.0);
-    const Idea* w = find(ideas, "Walk down to the tonic");
-    CHECK(w != nullptr);
-    if (!w) return;
-    CHECK(w->notes.size() == 4);
-    if (w->notes.size() == 4) {
-        CHECK(w->notes[0].pitch == 69 && w->notes[1].pitch == 67 && w->notes[2].pitch == 65);
-        CHECK(w->notes[3].pitch == 62);
+// It used to tell a hat to go a step up, and gave drums alone nothing at all, for want of a key.
+static void testDrumsKeepTheirPitch() {
+    std::vector<HarmonyNote> hats;
+    for (int bar = 0; bar < 2; ++bar)
+        for (int i = 0; i < 8; ++i) hats.push_back(hn(bar * 4 + i * 0.5, 0.25, 60, i % 2 ? 0.5f : 0.9f));
+    const auto ideas = nextBarIdeas(hats, HarmonyTimeline{}, 4.0, 8.0);
+    CHECK(ideas.size() == 3);
+    CHECK(!ideas.empty() && ideas[0].label == "Play bar 2 again");
+    for (const auto& i : ideas)
+        for (const auto& n : i.notes) CHECK(n.pitch == 60 && n.velocity > 0.0f && n.velocity <= 1.0f);
+    CHECK(std::any_of(ideas.begin(), ideas.end(), [](const Idea& i) { return i.label != "Play bar 2 again" && i.label.rfind("Like bar 2, ", 0) == 0; }));
+}
+
+// A kick tuned down to C2 is a kick after one bar already; without being told, one bar on one note could be a bass.
+static void testADrumOnAnotherKey() {
+    const std::vector<HarmonyNote> kick = {hn(0, 0.25, 36), hn(1.5, 0.25, 36), hn(2.5, 0.25, 36)};
+    const auto ideas = nextBarIdeas(kick, dMinorWithBbAtBar2(), 4.0, 4.0, 6, {}, {}, true);
+    CHECK(ideas.size() > 1);
+    for (const auto& i : ideas)
+        for (const auto& n : i.notes) CHECK(n.pitch == 36);
+}
+
+// The chord the other sounds play in the next bar is the one to land on, and a semitone against them counts against an idea.
+static void testListensToTheOthers() {
+    const auto mine = barOf({{0, 62}, {1, 65}, {2, 69}, {3, 65}}, 0, 1.0);
+    std::vector<HarmonyNote> others;
+    for (int pitch : {50, 53, 57}) others.push_back(hn(0, 4, pitch));
+    for (int pitch : {46, 50, 53}) others.push_back(hn(4, 4, pitch)); // Bb
+    auto all = mine;
+    all.insert(all.end(), others.begin(), others.end());
+    const auto ideas = nextBarIdeas(mine, analyzeHarmony(all, 4.0), 4.0, 4.0, 3, others);
+    CHECK(std::any_of(ideas.begin(), ideas.end(), [](const Idea& i) { return i.label.rfind("Like bar 1, on Bb", 0) == 0; }));
+
+    // Now a sound that plays a semitone above Muse's first idea: another idea comes first.
+    const HarmonyTimeline alone = analyzeHarmony(mine, 4.0);
+    const auto free = nextBarIdeas(mine, alone, 4.0, 4.0);
+    CHECK(!free.empty());
+    if (free.empty()) return;
+    std::vector<HarmonyNote> against;
+    for (const auto& n : free[0].notes) against.push_back(hn(n.startBeat, n.durationBeats, n.pitch + 1));
+    const auto careful = nextBarIdeas(mine, alone, 4.0, 4.0, 3, against);
+    CHECK(!careful.empty() && !sameIdeas({free[0]}, {careful[0]}));
+}
+
+// Bar 2 is bar 1 moved down four as it is (D major, then Bb major): that way of moving is offered again.
+static void testAShapeThatMoves() {
+    std::vector<HarmonyNote> notes;
+    for (int bar = 0; bar < 2; ++bar)
+        for (double at : {0.0, 2.0})
+            for (int pitch : {62, 66, 69}) notes.push_back(hn(bar * 4 + at, 1.5, pitch - 4 * bar));
+    bool offered = false;
+    for (const auto& i : nextBarIdeas(notes, analyzeHarmony(notes, 4.0), 4.0, 8.0)) {
+        if (i.label.find(", same shape") == std::string::npos) continue;
+        offered = true;
+        for (size_t n = 0; n + 2 < i.notes.size(); n += 3) CHECK(i.notes[n + 1].pitch - i.notes[n].pitch == 4 && i.notes[n + 2].pitch - i.notes[n].pitch == 7);
     }
+    CHECK(offered);
+}
+
+static void testThreeDifferentIdeas() {
+    const auto ideas = nextBarIdeas(boardPhrase(), dMinorWithBbAtBar2(), 4.0, 4.0);
+    CHECK(ideas.size() == 3);
+    for (size_t a = 0; a < ideas.size(); ++a)
+        for (size_t b = a + 1; b < ideas.size(); ++b) CHECK(ideas[a].label != ideas[b].label && !sameIdeas({ideas[a]}, {{ideas[a].label, ideas[b].notes}}));
+    for (const auto& i : ideas)
+        for (const auto& n : i.notes) CHECK(inDMinor(n.pitch) || i.label.find("same shape") != std::string::npos);
 }
 
 static void testChordFallbackFromAnalysis() {
@@ -165,7 +210,7 @@ static void testChordFallbackFromAnalysis() {
 static void testEdges() {
     HarmonyTimeline noKey;
     CHECK(nextBarIdeas({}, dMinorWithBbAtBar2(), 4.0, 4.0).empty());
-    CHECK(nextBarIdeas(boardPhrase(), noKey, 4.0, 4.0).empty());
+    CHECK(!nextBarIdeas(boardPhrase(), noKey, 4.0, 4.0).empty()); // no key is no reason to say nothing
     CHECK(nextBarIdeas({}, noKey, 4.0, 0.0).empty());
     // Nothing before the target bar.
     CHECK(nextBarIdeas({hn(8, 1, 60)}, dMinorWithBbAtBar2(), 4.0, 4.0).empty());
@@ -192,12 +237,112 @@ static void testEdges() {
             for (const auto& nn : i.notes) CHECK(nn.pitch >= 0 && nn.pitch <= 127);
 }
 
+// An empty sound gets whole parts, over the chords that are there.
+static void testStartsFromNothing() {
+    HarmonyTimeline song = dMinorWithBbAtBar2();
+    for (Part part : {Part::Any, Part::Kick, Part::Snare, Part::Hat, Part::Percussion, Part::Bass, Part::Chords, Part::Lead})
+        for (double beats : {3.0, 4.0, 7.0})
+            for (int center : {0, 40, 60, 127}) {
+                const auto ideas = startIdeas({part, 5, beats, center, {}}, song);
+                CHECK(ideas.size() == 3);
+                for (const auto& i : ideas) {
+                    CHECK(!i.notes.empty() && !i.label.empty() && i.kind == IdeaKind::Start);
+                    for (const auto& n : i.notes)
+                        CHECK(n.startBeat >= 0.0 && n.durationBeats > 0.0 && n.startBeat + n.durationBeats <= 5 * beats + 1e-9 && n.pitch >= 0 && n.pitch <= 127 && n.velocity > 0.0f && n.velocity <= 1.0f);
+                }
+            }
+    // Bar 1 is Dm and bar 2 is Bb: every held chord tone belongs to its bar's chord.
+    const auto chords = startIdeas({Part::Chords, 2, 4.0, 60, {}}, song);
+    for (const auto& n : chords[0].notes) {
+        const auto tones = n.startBeat < 4.0 ? chordTones(2, ChordQuality::Minor) : chordTones(10, ChordQuality::Major);
+        CHECK(std::find(tones.begin(), tones.end(), n.pitch % 12) != tones.end());
+    }
+    CHECK(chords[0].notes.size() == 6);
+    // The bass plays with the kick, on the root.
+    const std::vector<double> kicks = {0, 1.5, 2.5, 4, 5.5, 6.5};
+    const auto bass = startIdeas({Part::Bass, 2, 4.0, 40, kicks}, song);
+    CHECK(bass[0].notes.size() == kicks.size());
+    for (size_t i = 0; i < bass[0].notes.size() && i < kicks.size(); ++i)
+        CHECK(bass[0].notes[i].startBeat == kicks[i] && bass[0].notes[i].pitch % 12 == (kicks[i] < 4 ? 2 : 10));
+    // A drum plays its own note and nothing else.
+    for (const auto& i : startIdeas({Part::Hat, 4, 4.0, 60, {}}, {}))
+        for (const auto& n : i.notes) CHECK(n.pitch == 60);
+    for (int key : {0, 36, 127})
+        for (const auto& i : startIdeas({Part::Hat, 1, 4.0, key, {}}, {}))
+            for (const auto& n : i.notes) CHECK(n.pitch == key);
+    // Short bars: a snare still has something, and a bass note stays in the bar whose chord it plays.
+    CHECK(!startIdeas({Part::Snare, 2, 1.0, 60, {}}, song).empty());
+    HarmonyTimeline two = song;
+    two.chords[0].endBeat = two.chords[1].startBeat = 2.0;
+    for (const auto& i : startIdeas({Part::Bass, 2, 2.0, 40, {}}, two))
+        for (const auto& n : i.notes) {
+            const auto tones = n.startBeat < 2.0 ? chordTones(2, ChordQuality::Minor) : chordTones(10, ChordQuality::Major);
+            CHECK(std::find(tones.begin(), tones.end(), n.pitch % 12) != tones.end());
+            CHECK(n.startBeat >= 2.0 || n.startBeat + n.durationBeats <= 2.0 + 1e-9);
+        }
+    // Nothing to go by: still something to change.
+    CHECK(startIdeas({Part::Chords, 4, 4.0, 60, {}}, {}).size() == 3);
+}
+
+// Two bars written: the next two; four written: the next two and four. Every note inside them, and they carry on the form.
+static void testLongerPhrases() {
+    const auto drums = [](int bars) {
+        std::vector<HarmonyNote> v;
+        for (int b = 0; b < bars; ++b)
+            for (double at : (b % 2 == 0 ? std::vector<double>{0, 1.5, 2.5} : std::vector<double>{0, 2, 3.5})) v.push_back({b * 4.0 + at, 0.25, 60, 0.9f});
+        return v;
+    };
+    CHECK(nextPhraseIdeas(drums(1), {}, 4.0, 4.0).empty());
+    CHECK(nextPhraseIdeas(drums(2), {}, 4.0, 8.0).size() == 1);
+    CHECK(nextPhraseIdeas({}, {}, 4.0, 0.0).empty());
+    const auto two = nextPhraseIdeas(drums(4), {}, 4.0, 16.0);
+    CHECK(two.size() == 2);
+    for (size_t i = 0; i < two.size(); ++i) {
+        const double end = 16.0 + (i == 0 ? 8.0 : 16.0);
+        CHECK(two[i].kind == IdeaKind::Phrase && two[i].notes.back().startBeat >= end - 4.0);
+        for (const auto& n : two[i].notes) CHECK(n.startBeat >= 16.0 && n.startBeat + n.durationBeats <= end + 1e-9);
+    }
+    // A B A B goes on as A B: the first new bar has A's rhythm.
+    std::vector<double> first;
+    for (const auto& n : two[0].notes) if (n.startBeat < 20.0) first.push_back(n.startBeat - 16.0);
+    CHECK((first == std::vector<double>{0, 1.5, 2.5}));
+}
+
+static void testLearnsWhatIsKept() {
+    IdeaTaste taste;
+    CHECK(taste.lean(IdeaKind::Move) == 0.0);
+    for (int i = 0; i < 12; ++i) { taste.keep(IdeaKind::Ending); taste.pass(IdeaKind::Move); }
+    CHECK(taste.lean(IdeaKind::Ending) > 0.05 && taste.lean(IdeaKind::Move) < -0.05 && taste.lean(IdeaKind::Mix) == 0.0);
+    const IdeaTaste back = IdeaTaste::fromText(taste.toText());
+    CHECK(back.kept == taste.kept && back.passed == taste.passed);
+    for (const char* bad : {"", "2 1 1", "1 5", "1 -1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0", "hello"}) CHECK(IdeaTaste::fromText(bad).lean(IdeaKind::Again) == 0.0);
+    IdeaTaste years;
+    for (int i = 0; i < 5000; ++i) years.keep(IdeaKind::Fill);
+    CHECK(years.lean(IdeaKind::Fill) <= 0.15 && years.kept[static_cast<size_t>(IdeaKind::Fill)] < 200);
+
+    // Someone who always moves the chord, and never keeps an ending, is shown the move first.
+    IdeaTaste mover;
+    for (int i = 0; i < 40; ++i) { mover.keep(IdeaKind::Move); mover.pass(IdeaKind::Ending); mover.pass(IdeaKind::Again); mover.pass(IdeaKind::Mix); }
+    const auto place = [](const std::vector<Idea>& v) {
+        return std::find_if(v.begin(), v.end(), [](const Idea& i) { return i.kind == IdeaKind::Move; }) - v.begin();
+    };
+    const auto h = dMinorWithBbAtBar2();
+    const auto usual = nextBarIdeas(boardPhrase(), h, 4.0, 4.0, 6), theirs = nextBarIdeas(boardPhrase(), h, 4.0, 4.0, 6, {}, mover);
+    CHECK(place(theirs) <= place(usual) && place(theirs) == 0);
+}
+
 int main() {
     testNextBarStart();
-    testAnswerStepUp();
-    testRepeatLandsOnRoot();
-    testWalkToTonic();
-    testWalkFullBar();
+    testReadsTheForm();
+    testChordsAreAnsweredWithChords();
+    testDrumsKeepTheirPitch();
+    testADrumOnAnotherKey();
+    testListensToTheOthers();
+    testAShapeThatMoves();
+    testThreeDifferentIdeas();
+    testStartsFromNothing();
+    testLongerPhrases();
+    testLearnsWhatIsKept();
     testChordFallbackFromAnalysis();
     testEdges();
     if (g_failures == 0) std::cout << "MuseIdeasTest OK\n";

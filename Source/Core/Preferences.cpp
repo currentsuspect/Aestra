@@ -221,6 +221,7 @@ void Preferences::createDefaults() {
     journalLocation = "appdata";
     confirmArsenalPaste = true;
     firstRun = {};
+    museTaste.clear();
     recentFiles.clear();
 }
 
@@ -269,6 +270,7 @@ JSON Preferences::toJson() const {
     questions.set("arsenalPaste", JSON(confirmArsenalPaste));
     root.set("questions", questions);
 
+    if (!museTaste.empty()) root.set("museTaste", JSON(museTaste));
     if (firstRun.asked()) {
         JSON first = JSON::object();
         first.set("version", JSON(static_cast<double>(firstRun.version)));
@@ -338,6 +340,7 @@ void Preferences::fromJson(const JSON& json) {
         if (questions.has("arsenalPaste") && questions["arsenalPaste"].isBool())
             confirmArsenalPaste = questions["arsenalPaste"].asBool();
     }
+    if (json.has("museTaste") && json["museTaste"].isString()) museTaste = json["museTaste"].asString();
     if (json.has("firstRun") && json["firstRun"].isObject()) {
         const JSON& first = json["firstRun"];
         const auto text = [&first](const char* key, std::string& into) {
