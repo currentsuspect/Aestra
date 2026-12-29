@@ -135,7 +135,7 @@ void AestraApp::createNewProject() {
 
 void AestraApp::sayWhatStillLoads() {
     // One notice at a time: that parts may be missing matters more than what is still loading.
-    if (!m_content || m_documentState.protection() == Aestra::ProjectDocumentState::Protection::FromNewerAestra) return;
+    if (!m_content || m_documentState.isOverwriteProtected()) return;
     std::string first;
     size_t count = 0;
     for (const auto& plugin : ProjectSerializer::collectPluginStateTargets(m_content->getTrackManager())) {
@@ -146,10 +146,11 @@ void AestraApp::sayWhatStillLoads() {
 }
 
 void AestraApp::protectOpenedFile(const ProjectSerializer::LoadResult& result) {
-    if (result.integrity == ProjectSerializer::LoadIntegrity::Mismatch) {
-        m_documentState.protectCanonicalFromOverwrite();
-    } else if (result.savedByNewer) {
-        m_documentState.protectCanonicalFromOverwrite(Aestra::ProjectDocumentState::Protection::FromNewerAestra);
+    using Protection = Aestra::ProjectDocumentState::Protection;
+    // Damaged is what the title shows when it is both; the notice about the newer Aestra comes either way.
+    const bool damaged = result.integrity == ProjectSerializer::LoadIntegrity::Mismatch;
+    if (damaged || result.savedByNewer) m_documentState.protectCanonicalFromOverwrite(damaged ? Protection::Damaged : Protection::FromNewerAestra);
+    if (result.savedByNewer) {
         if (m_content)
             m_content->showToast("This song was saved by a newer Aestra, so parts of it may be missing here. "
                                  "Save makes a new file and leaves this one as it is.");

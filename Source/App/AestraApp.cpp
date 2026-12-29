@@ -2234,7 +2234,7 @@ ProjectSerializer::LoadResult AestraApp::loadProjectFromPath(const std::string& 
     recordProjectLoadAttempt(result, source);
     if (!result.ok) {
         Log::error("Failed to load project: " + path + " (" + result.errorMessage + ")");
-        if (source == ProjectLoadSource::Canonical) sayNotOpened(path, result.savedByNewer);
+        if (source == ProjectLoadSource::Canonical) sayNotOpened(path, result.needsNewer);
         return result;
     }
     if (trackManager) { // a version or recovery copy is still the same project (ProjectIdentity.h)

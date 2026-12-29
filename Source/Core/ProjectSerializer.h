@@ -144,6 +144,8 @@ public:
 
         /// A newer Aestra saved this file: it may hold what this one would drop, so Save must not replace it.
         bool savedByNewer{false};
+        /// Not opened, because it says this Aestra is too old for it. Any other failure is the file's.
+        bool needsNewer{false};
 
         std::string errorMessage;
         std::vector<std::string> missingAssets;

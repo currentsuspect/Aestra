@@ -740,6 +740,7 @@ void testANewerSongOpensAndIsNeverLost(const std::filesystem::path& tempDir) {
         const auto loaded = ProjectSerializer::load(path.string(), tracks);
         require(loaded.ok == c.opens, std::string("newer: ") + c.what + (c.opens ? " opens" : " is refused"));
         require(loaded.savedByNewer == c.newer, std::string("newer: ") + c.what + " is told apart");
+        require(loaded.needsNewer == !c.opens, std::string("newer: ") + c.what + " asks for an update only when it needs one");
         if (loaded.ok) require(tracks->getPlaylistModel().getLaneIDs().size() == 1, std::string("newer: ") + c.what + " has its track");
     }
 
@@ -753,6 +754,35 @@ void testANewerSongOpensAndIsNeverLost(const std::filesystem::path& tempDir) {
     require(writeText(song, again) && ProjectSerializer::save(song.string(), source, 120.0, 0.0), "newer: second time");
     require(readBytes(tempDir / "Song.newer.aes") == nextVersion && readBytes(tempDir / "Song.newer-2.aes") == again,
             "newer: later work from the newer Aestra gets a copy of its own");
+
+    // Broken as well as newer: an update would not help, so it is not what the notice says.
+    const fs::path broken = tempDir / "newer-broken.aes";
+    require(writeText(broken, withKey(nextVersion, "lanes", 3)), "newer: write a broken one");
+    const auto refused = ProjectSerializer::load(broken.string(), makeTracks());
+    require(!refused.ok && refused.savedByNewer && !refused.needsNewer, "newer: a broken file is refused as broken");
+
+#ifndef _WIN32
+    // No copy, no save. The name leaves room for ".bak" and ".tmp" but not for ".newer".
+    const fs::path crowded = tempDir / (std::string(246, 'n') + ".aes");
+    require(writeText(crowded, now) && ProjectSerializer::save(crowded.string(), source, 120.0, 0.0), "newer: our own file saves under that name");
+    fs::remove(crowded.string() + ".bak");
+    require(writeText(crowded, nextVersion) && !ProjectSerializer::save(crowded.string(), source, 120.0, 0.0),
+            "newer: when its copy cannot be made the save stops");
+    require(readBytes(crowded) == nextVersion && !fs::exists(crowded.string() + ".bak"), "newer: and the file is as it was");
+#endif
+
+    // A recovered autosave: the copy goes beside the main file, not in the folder of backups, which is pruned.
+    const fs::path autosaves = tempDir / "autosaves", backups = autosaves / "backups";
+    fs::create_directories(backups);
+    const std::string main = (autosaves / "autosave.aes").string(), backup = (backups / "1.aes").string();
+    require(writeText(main, nextVersion) && writeText(backup, again), "newer: autosaves");
+    require(ProjectUpgradeCopy::keepNewerAutosaves({main, backup}, backup, ProjectVersion::kCurrent), "newer: autosaves are kept");
+    require(readBytes(autosaves / "autosave.newer.aes") == nextVersion && readBytes(autosaves / "autosave.newer-2.aes") == again &&
+                std::distance(fs::directory_iterator(backups), fs::directory_iterator{}) == 1,
+            "newer: the main one and the one that opened, both beside the main one");
+    require(writeText(main, now) && ProjectUpgradeCopy::keepNewerAutosaves({main}, main, ProjectVersion::kCurrent) &&
+                !fs::exists(autosaves / "autosave.newer-3.aes"),
+            "newer: our own autosave needs no copy");
 }
 
 void testCurrentLoadMetadata(const std::filesystem::path& tempDir) {

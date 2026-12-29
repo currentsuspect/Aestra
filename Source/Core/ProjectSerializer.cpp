@@ -1393,8 +1393,8 @@ bool ProjectSerializer::save(const std::string& path,
 
     // Only create backup once we know serialization succeeded
     if (std::error_code unreadable; fs::exists(path, unreadable)) { // no throw: the write below fails and says so
-        // A file another version of Aestra wrote is kept beside it (ProjectUpgradeCopy.h).
-        ProjectUpgradeCopy::keepBeforeSave(path, PROJECT_VERSION_CURRENT);
+        // A file another version of Aestra wrote is kept beside it, or a newer one's is not written over (ProjectUpgradeCopy.h).
+        if (ProjectUpgradeCopy::keepBeforeSave(path, PROJECT_VERSION_CURRENT) == ProjectUpgradeCopy::Kept::Failed) return false;
         fs::path backupPath = path;
         backupPath += ".bak";
         std::error_code ec;
@@ -1549,7 +1549,7 @@ ProjectSerializer::LoadResult ProjectSerializer::load(const std::string& path,
     }
 
     result.savedByNewer = ProjectVersion::isFromNewer(root);
-    if (!ProjectVersion::opens(root)) {
+    if (result.needsNewer = !ProjectVersion::opens(root); result.needsNewer) {
         result.errorMessage = "This song needs a newer Aestra. Update Aestra to open it.";
         Log::error("[ProjectLoad] " + result.errorMessage + " (file v" + std::to_string(fileVersion) + ", this one opens v" +
                    std::to_string(ProjectSerializer::PROJECT_VERSION_CURRENT) + ")");
