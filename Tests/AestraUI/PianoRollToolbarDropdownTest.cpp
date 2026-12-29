@@ -89,8 +89,19 @@ int main() {
     dispatchThrough(unit);
     check(countVisibleMenus(parent) >= before + 1, "Unit drops down too");
 
+    // Owner, 27 Dec 2026: hear only the notes on screen, one click.
+    int solos = 0;
+    toolbar->setOnSoloToggled([&] { ++solos; });
+    toolbar->setBounds(NUIRect(100, 100, 900, 32));
+    parent->onRender(rend);
+    auto solo = findButtonByTooltip(toolbar, "Solo: hear only this sound");
+    check(solo && solo->getBounds().x >= unit->getBounds().right(), "the S key follows the sound's name");
+    dispatchThrough(solo); // the first press may only close the menu left open above
+    if (solos == 0) dispatchThrough(solo);
+    check(solos == 1 && !toolbar->isSoloed(), "a press asks for the solo once; the key lights when it is so");
+
     // Owner, 22 Dec 2026: in a narrow piano roll "Draw" was printed over the Muse switch.
-    const char* tips[] = {"Pattern", "Unit", "Draw", "Select", "Erase", "Muse listens and puts a dot on the ruler when an idea is ready; Tab shows it",
+    const char* tips[] = {"Pattern", "Unit", "Solo: hear only this sound", "Draw", "Select", "Erase", "Muse listens and puts a dot on the ruler when an idea is ready; Tab shows it",
                           "Muse off: nothing drawn, nothing computed"};
     std::string clash;
     for (float w = 345.0f; w <= 1100.0f && clash.empty(); w += 5.0f) {

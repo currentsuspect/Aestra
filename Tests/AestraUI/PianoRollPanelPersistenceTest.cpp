@@ -676,7 +676,62 @@ void testChoosingAUnitReportsIt() {
     expect(editor.getEditingUnitId() == bass && told.size() == 1, "the same sound, or one that is gone, changes nothing");
 }
 
+// The piano roll's Solo: only what it shows is heard, it goes along to the next sound, and undo gives everything back (owner, 27 Dec 2026).
+void testSoloFollowsTheSoundOnScreen() {
+    auto trackManager = std::make_shared<TrackManager>();
+    auto& units = trackManager->getUnitManager();
+    auto& history = trackManager->getCommandHistory();
+    const UnitID kick = units.createUnit("Kick", UnitType::Sampler);
+    const UnitID bass = units.createUnit("Bass", UnitType::Sampler);
+    const UnitID lead = units.createUnit("Lead", UnitType::Sampler);
+    const auto soloed = [&] {
+        std::string who;
+        for (const UnitID id : {kick, bass, lead})
+            if (units.getUnit(id)->isSolo) who += units.getUnit(id)->name + (units.getUnit(id)->isMuted ? "(muted) " : " ");
+        return who;
+    };
+    PianoRollPanel editor(trackManager);
+    editor.setVisible(true);
+    editor.toggleSolo();
+    expect(soloed().empty(), "with no sound open there is nothing to solo");
+
+    units.setUnitSolo(lead, true); // from the Arsenal, before
+    units.setUnitMute(bass, true);
+    editor.setEditingUnit(kick);
+    expect(soloed() == "Lead " && !editor.isUnitSoloed(), "a solo made in the Arsenal stays where it is");
+    const size_t steps = history.getUndoStack().size();
+    editor.toggleSolo();
+    expect(soloed() == "Kick " && editor.isUnitSoloed(), "only the sound on screen is heard");
+    editor.chooseUnit(bass);
+    expect(soloed() == "Bass " && !units.getUnit(bass)->isMuted, "the solo goes along, and a muted sound is heard");
+    expect(history.getUndoStack().size() == steps + 1, "going to another sound is not an undo step");
+    editor.chooseUnit(lead);
+    expect(soloed() == "Lead " && units.getUnit(bass)->isMuted, "the muted sound is muted again once left");
+    history.undo();
+    expect(soloed() == "Lead " && units.getUnit(bass)->isMuted && !units.getUnit(kick)->isMuted, "undo: the solos and mutes from before");
+
+    units.setUnitSolo(lead, false);
+    editor.chooseUnit(bass);
+    expect(soloed().empty(), "with the solo gone, nothing follows");
+    editor.toggleSolo();
+    expect(soloed() == "Bass ", "a muted sound can be soloed");
+    editor.toggleSolo();
+    expect(soloed().empty() && units.getUnit(bass)->isMuted, "off: everything is as before, mute included");
+
+    editor.toggleSolo();
+    units.setUnitSolo(kick, true); // a second one, in the Arsenal
+    expect(!editor.isUnitSoloed(), "with two soloed it is not only this one");
+    editor.chooseUnit(lead);
+    expect(soloed() == "Kick Bass ", "a solo changed in the Arsenal is left alone");
+    units.setUnitSolo(kick, false);
+    editor.setVisible(false);
+    editor.setEditingUnit(bass);
+    editor.setEditingUnit(kick);
+    expect(soloed() == "Bass ", "closed, it moves no solo");
+}
+
 int main() {
+    testSoloFollowsTheSoundOnScreen();
     testChoosingAUnitReportsIt();
     testChoosingAPatternReportsIt();
     testPanelShellMatchesOtherPanels();
