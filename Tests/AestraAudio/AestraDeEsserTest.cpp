@@ -140,7 +140,7 @@ void testListenIsExactlyWhatWasTaken() {
     const Wave out = run(v), taken = run(v, {6.0f, 0.0f, true});
     float worst = 0.0f;
     for (size_t i = 0; i < out.size(); ++i) worst = std::max(worst, std::abs(out[i] + taken[i] - v.wave[i]));
-    check(worst < 1.0e-6f, "Only the s, added back, is the sound that went in");
+    check(worst < 1.0e-6f, "What was taken away, added back, is the sound that went in");
 }
 
 void testBlockSizeDoesNotMatter() {

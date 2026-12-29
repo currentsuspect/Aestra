@@ -27,7 +27,7 @@ AestraDeEsserEditor::AestraDeEsserEditor(std::shared_ptr<Aestra::Audio::IPluginI
     setSize(kWinW, kWinH);
     setEnforceParentBounds(true);
     m_listen.param = DeEsser::kListen;
-    m_listen.labels = {"Voice", "Only the s"};
+    m_listen.labels = {"Voice", "Taken away"};
     layoutControls();
 }
 
@@ -77,7 +77,7 @@ void AestraDeEsserEditor::drawVoice(NUIRenderer& renderer, bool bypassed, bool l
     for (size_t i = 0; i < kColumns; ++i) {
         const auto& column = m_history.at(kColumns - 1 - i);
         const float in = std::min(column.inPeak(), m_loudest) * amp;
-        // Only the s is coming out while listening to it: then the output is what was taken.
+        // While listening to what is taken away, the output is what was taken.
         const float out = std::min(listening ? std::max(0.0f, in - column.outPeak() * amp) : column.outPeak() * amp, in);
         const float x = x0 + static_cast<float>(i) * 2.0f;
         const float kept = bypassed ? in : out;
@@ -139,7 +139,7 @@ void AestraDeEsserEditor::collectHints(std::vector<Hint>& hints) const {
         case DeEsser::kAmount: return "Amount\nThe most a sharp s is turned down";
         case DeEsser::kFrequency: return "Frequency\nOnly the sound above this is turned down";
         case DeEsser::kSensitivity: return "Sensitivity\nUp catches softer s sounds too";
-        case DeEsser::kListen: return "You hear\nOnly the s plays just what is taken away";
+        case DeEsser::kListen: return "You hear\nTaken away plays only the s sounds that are removed";
         default: return nullptr;
         }
     };
