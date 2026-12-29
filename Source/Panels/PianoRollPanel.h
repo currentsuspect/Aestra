@@ -106,6 +106,7 @@ public:
     /** @brief The chords the ruler shows (V83-HS1). */
     const std::vector<AestraUI::PianoRollChord>& getChords() const { return m_pianoRoll->getChords(); }
     /** @brief Muse's waiting ideas (V83-MU1), and the mode switch, for tests and the host. */
+    const Aestra::Audio::Harmony::HarmonyTimeline& getHarmony() const { return m_harmony; }
     const std::vector<AestraUI::PianoRollIdea>& getMuseIdeas() const { return m_pianoRoll->getMuseIdeas(); }
     void setMuseMode(AestraUI::MuseMode mode) { m_pianoRoll->setMuseMode(mode); }
     /** @brief A pattern that has no scale of its own yet starts with Snap to scale on (SPEC-021, newcomers). */

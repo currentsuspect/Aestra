@@ -1,7 +1,8 @@
 // © 2026 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
-// V83-MU1 (FD-63): the Muse Quiet idea engine. Given the notes so far and the harmony service's answer, it writes
-// a few short ideas for the next bar. Rules only: no learning, no randomness, no network. Pure data in, pure data
-// out; it runs on demand on a non-real-time thread and never touches the project.
+// V83-MU1 (FD-63): the Muse Quiet idea engine. It reads every bar so far (which bars come back, and after how many),
+// the harmony, and what the other sounds play, writes many candidates for the next bar out of the producer's own bars,
+// scores them, and returns the best few that differ. Rules only: no learning, no randomness, no network. Pure data in,
+// pure data out; it runs on demand on a non-real-time thread and never touches the project.
 #pragma once
 
 #include "Harmony/HarmonyAnalysis.h"
@@ -29,9 +30,12 @@ struct Idea {
 double nextBarStart(const std::vector<Harmony::HarmonyNote>& notes, double beatsPerBar);
 
 /// Up to maxIdeas ideas for the bar starting at barStartBeat, best first. Deterministic: same input, same output.
-/// Empty when there is nothing to answer (no notes before barStartBeat) or no key.
+/// Chords are answered with chords, a line with a line, and a part on one pitch (a drum) keeps its pitch and gets
+/// rhythm ideas. @p others: what the other pitched sounds play, so an idea does not clash with them.
+/// Empty when there is nothing to answer (no notes before barStartBeat).
 std::vector<Idea> nextBarIdeas(const std::vector<Harmony::HarmonyNote>& notes, const Harmony::HarmonyTimeline& harmony,
-                               double beatsPerBar, double barStartBeat, int maxIdeas = 3);
+                               double beatsPerBar, double barStartBeat, int maxIdeas = 3,
+                               const std::vector<Harmony::HarmonyNote>& others = {});
 
 } // namespace Muse
 } // namespace Audio

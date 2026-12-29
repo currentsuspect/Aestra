@@ -496,6 +496,29 @@ void testChordsReachTheRulerAndFollowEdits() {
     expect(nameAt(1.0) == "Em", "after transposing up two semitones bar 1 reads Em");
 }
 
+// Every pad hit is a C4: a busy hat used to pull the key and the chords on the ruler towards C.
+void testDrumsStayOutOfTheHarmony() {
+    auto trackManager = std::make_shared<TrackManager>();
+    auto& units = trackManager->getUnitManager();
+    const auto hat = units.createUnit("Hat", UnitType::Sampler);
+    const auto keys = units.createUnit("Keys", UnitType::Sampler);
+    MidiPayload payload;
+    const auto put = [&](double at, double length, int pitch, UnitID unit) {
+        Aestra::Audio::MidiNote n;
+        n.pitch = pitch; n.startBeat = at; n.durationBeats = length; n.velocity = 0.8f; n.unitId = unit;
+        payload.notes.push_back(n);
+    };
+    for (int i = 0; i < 32; ++i) put(i * 0.25, 0.25, 60, hat);
+    for (int bar = 0; bar < 2; ++bar)
+        for (int pitch : {52, 56, 59, 63}) put(bar * 4.0, 1.0, pitch, keys); // Emaj7
+    PianoRollPanel editor(trackManager);
+    editor.setVisible(true);
+    editor.loadPattern(trackManager->getPatternManager().createMidiPattern("Beat", 8.0, payload));
+    const auto& harmony = editor.getHarmony();
+    expect(!harmony.chords.empty() && harmony.chords.front().root == 4, "the chord is the one the keys play");
+    expect(std::none_of(harmony.chords.begin(), harmony.chords.end(), [](const auto& c) { return c.root == 0; }), "no C chord from the hat");
+}
+
 // V83-MU1 (FD-63 Quiet): ideas come after a pause, for the bar after the last note; an edit clears them; Off is off.
 void testMuseIdeasAfterAPause() {
     auto trackManager = std::make_shared<TrackManager>();
@@ -528,7 +551,7 @@ void testMuseIdeasAfterAPause() {
     for (const auto& idea : ideas)
         for (const auto& n : idea.notes) inBar2 = inBar2 && n.startBeat >= 4.0 && n.startBeat < 8.0;
     expect(inBar2, "every idea is for bar 2, the bar after the last note");
-    expect(!ideas.empty() && ideas[0].label == "Answer bar 1, a step up", "the first is the answer a step up");
+    expect(!ideas.empty() && ideas[0].label.rfind("Like bar 1, ", 0) == 0, "the first is made from bar 1");
 
     AestraUI::NUIKeyEvent ctrlA;
     ctrlA.keyCode = AestraUI::NUIKeyCode::A;
@@ -683,6 +706,7 @@ int main() {
     testDuplicateKeepsChanceAndRatchet();
     testChordsReachTheRulerAndFollowEdits();
     testMuseIdeasAfterAPause();
+    testDrumsStayOutOfTheHarmony();
     testTimelinePlaybackMovesThePanelPlayhead();
     testStoppedTimelinePlayheadShowsAndSeeks();
     testClearedLoopZoneDoesNotPinTheStoppedPlayhead();

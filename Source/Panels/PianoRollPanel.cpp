@@ -1022,7 +1022,24 @@ void PianoRollPanel::updateGhostChannels() {
     }
 }
 
-// V83-HS1 (FD-63): the harmony of the whole pattern, every unit, re-read after each load and committed edit. The
+namespace {
+/// The notes of @p pattern that say something about its harmony. Drum hits do not: the Arsenal puts them all on C4, and
+/// a busy hat made every song lean towards C. A sampler that plays any other note is playing music.
+std::vector<Aestra::Audio::Harmony::HarmonyNote> harmonyNotes(const PatternSource& pattern, const UnitManager& units, UnitID except = 0) {
+    std::unordered_map<UnitID, bool> plays;
+    const auto& notes = std::get<MidiPayload>(pattern.payload).notes;
+    for (const auto& n : notes) {
+        const auto* unit = units.getUnit(n.unitId);
+        plays[n.unitId] = plays[n.unitId] || n.pitch != 60 || !unit || unit->followsKey();
+    }
+    std::vector<Aestra::Audio::Harmony::HarmonyNote> out;
+    for (const auto& n : notes)
+        if (n.durationBeats > 0.0 && plays[n.unitId] && (except == 0 || n.unitId != except)) out.push_back({n.startBeat, n.durationBeats, n.pitch, n.velocity});
+    return out;
+}
+} // namespace
+
+// V83-HS1 (FD-63): the harmony of the whole pattern, every pitched unit, re-read after each load and committed edit. The
 // analysis is a few hundred notes of arithmetic, so it runs here on the UI thread; the audio thread never sees it.
 void PianoRollPanel::refreshHarmony() {
     if (!m_trackManager || !m_pianoRoll || !m_currentPatternId.isValid()) return;
@@ -1032,7 +1049,7 @@ void PianoRollPanel::refreshHarmony() {
         return;
     }
     namespace H = Aestra::Audio::Harmony;
-    m_harmony = H::analyzeHarmony(H::gatherPatternNotes(*pattern), m_pianoRoll->getBeatsPerBar());
+    m_harmony = H::analyzeHarmony(harmonyNotes(*pattern, m_trackManager->getUnitManager()), m_pianoRoll->getBeatsPerBar());
     const H::HarmonyTimeline& timeline = m_harmony;
     // The notes changed: ideas for the old notes are stale (typing over an idea ignores it, FD-63); new ones come
     // after a pause.
@@ -1077,7 +1094,13 @@ void PianoRollPanel::refreshMuseIdeas() {
     const double bar = M::nextBarStart(mine, bpb);
     if (bar < 0.0) return;
     std::vector<AestraUI::PianoRollIdea> ideas;
-    for (const auto& idea : M::nextBarIdeas(mine, m_harmony, bpb, bar)) {
+    // What the other sounds play, so an idea does not clash with them. With no unit chosen, every note is "mine".
+    std::vector<Aestra::Audio::Harmony::HarmonyNote> others;
+    if (m_editingUnitId != 0) others = harmonyNotes(*pattern, m_trackManager->getUnitManager(), m_editingUnitId);
+    Aestra::Audio::Harmony::HarmonyTimeline harmony = m_harmony;
+    if (const auto& set = m_trackManager->getUnitManager().harmony(); set.hasKey()) // the key the producer chose wins over the guess
+        harmony.key = {set.writtenTonic, set.minor ? Aestra::Audio::Harmony::KeyMode::Minor : Aestra::Audio::Harmony::KeyMode::Major, 1.0};
+    for (const auto& idea : M::nextBarIdeas(mine, harmony, bpb, bar, 3, others)) {
         AestraUI::PianoRollIdea out;
         out.label = idea.label;
         for (const auto& n : idea.notes) {
