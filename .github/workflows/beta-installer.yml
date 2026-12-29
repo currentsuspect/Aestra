@@ -52,7 +52,7 @@ on:
         options: ['no', 'test', 'stable']
         default: 'no'
       fixed:
-        description: 'Test build only: what it fixes, in plain words, for #test-builds on Discord. Separate points with " | "'
+        description: 'Test build only: what it fixes, in plain words, for #test-builds on Discord. Separate points with " | "; one that ends with ":" is a heading'
         required: false
         default: ''
       try:
