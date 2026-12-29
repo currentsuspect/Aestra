@@ -913,6 +913,9 @@ bool EffectChain::loadState(const std::vector<uint8_t>& state, PluginManager& ma
         }
 
         // Read plugin state length
+        if (offset + sizeof(uint32_t) > state.size()) {
+            return false;
+        }
         uint32_t stateLen;
         std::memcpy(&stateLen, &state[offset], sizeof(stateLen));
         offset += sizeof(stateLen);
