@@ -50,6 +50,7 @@ const std::vector<std::string>& dedicatedPluginIds() {
         "com.Aestrastudios.ott",
         "com.Aestrastudios.lfo",
         "com.Aestrastudios.transient",
+        "com.Aestrastudios.deesser",
     };
     return kIds;
 }

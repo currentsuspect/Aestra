@@ -9,6 +9,7 @@
 #include "AestraLimitEditor.h"
 #include "AestraOTTEditor.h"
 #include "AestraSatEditor.h"
+#include "AestraDeEsserEditor.h"
 #include "AestraTransientEditor.h"
 #include "Plugin/AestraDelay.h"
 #include "Plugin/AestraDrift.h"
@@ -17,6 +18,7 @@
 #include "Plugin/AestraLimit.h"
 #include "Plugin/AestraOTT.h"
 #include "Plugin/AestraSat.h"
+#include "Plugin/AestraDeEsser.h"
 #include "Plugin/AestraTransient.h"
 #include "Plugin/AestraVerb.h"
 #include "Plugin/EffectChain.h"
@@ -366,6 +368,7 @@ template <class Editor, class Plugin> void opensAndDraws(const std::string& name
 
 void testEveryEditorDraws() {
     namespace P = Aestra::Audio::Plugins;
+    opensAndDraws<AestraDeEsserEditor, P::AestraDeEsser>("De-Esser", 4);
     opensAndDraws<AestraDelayEditor, P::AestraDelay>("Delay", 11);
     opensAndDraws<AestraDriftEditor, P::AestraDrift>("Drift", 10);
     opensAndDraws<AestraFilterEditor, P::AestraFilter>("Filter", 8);

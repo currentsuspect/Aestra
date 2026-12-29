@@ -501,6 +501,7 @@ set(AESTRA_AUDIO_CORE_HEADERS
     include/Plugin/VST3Host.h
     include/Plugin/AestraEQ.h
     include/Plugin/AestraComp.h
+    include/Plugin/AestraDeEsser.h
     include/Plugin/AestraVerb.h
     include/Plugin/AestraDelay.h
     include/Playback/AuditionEngine.h

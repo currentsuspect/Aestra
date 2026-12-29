@@ -43,7 +43,8 @@ int main() {
     const char* ids[] = {"com.Aestrastudios.comp",    "com.Aestrastudios.delay",  "com.Aestrastudios.drift",
                          "com.Aestrastudios.eq",      "com.Aestrastudios.filter", "com.Aestrastudios.lfo",
                          "com.Aestrastudios.limiter", "com.Aestrastudios.ott",    "com.Aestrastudios.sat",
-                         "com.Aestrastudios.transient", "com.Aestrastudios.verb"};
+                         "com.Aestrastudios.transient", "com.Aestrastudios.verb",
+                         "com.Aestrastudios.deesser"};
     int total = 0;
     for (const char* id : ids) {
         const auto presets = factoryPresets(id);

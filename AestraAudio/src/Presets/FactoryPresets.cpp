@@ -511,6 +511,29 @@ std::vector<Preset> verb() {
     };
 }
 
+std::vector<Preset> deEsser() {
+    auto amount = [](float db) { return db / 12.0f; };
+    auto khz = [](float k) { return std::log10(k / 3.0f) / std::log10(10.0f / 3.0f); };
+    auto sens = [](float db) { return (db + 12.0f) / 24.0f; };
+    return {
+        make("Gentle Voice", "Vocals", "Takes the edge off and nothing more", {{"Amount", amount(3)}}, {"vocal", "vox"}),
+        make("Voiceover", "Vocals", "For a voice close to the microphone",
+             {{"Amount", amount(6)}, {"Sensitivity", sens(2)}}, {"vocal", "vox"}),
+        make("Lead Vocal", "Vocals", "Firm on the s, with the air left in",
+             {{"Amount", amount(7)}, {"Frequency", khz(6)}}, {"vocal", "vox"}),
+        make("Rap Vocal", "Vocals", "Quick, sharp words kept in check",
+             {{"Amount", amount(8)}, {"Sensitivity", sens(3)}}, {"vocal", "vox", "rap"}),
+        make("Deep Voice", "Vocals", "Starts lower, where a deep voice puts its s",
+             {{"Amount", amount(6)}, {"Frequency", khz(4.2f)}}, {"vocal", "vox"}),
+        make("High Voice", "Vocals", "Starts higher and leaves the consonants clear",
+             {{"Amount", amount(6)}, {"Frequency", khz(7)}}, {"vocal", "vox"}),
+        make("Backing Vocals", "Vocals", "Many voices, one soft s",
+             {{"Amount", amount(10)}, {"Sensitivity", sens(4)}}, {"vocal", "vox"}),
+        make("Bright Microphone", "Repair", "For a recording that hisses on every s",
+             {{"Amount", amount(12)}, {"Frequency", khz(5)}, {"Sensitivity", sens(4)}}, {"vocal", "vox"}),
+    };
+}
+
 void put(std::map<std::string, std::vector<Preset>>& table, const char* pluginId, std::vector<Preset> presets) {
     for (auto& p : presets) p.pluginId = pluginId;
     table[pluginId] = std::move(presets);
@@ -520,6 +543,7 @@ void put(std::map<std::string, std::vector<Preset>>& table, const char* pluginId
 
 void addBuiltInFactoryPresets(std::map<std::string, std::vector<Preset>>& table) {
     put(table, "com.Aestrastudios.comp", comp());
+    put(table, "com.Aestrastudios.deesser", deEsser());
     put(table, "com.Aestrastudios.delay", delay());
     put(table, "com.Aestrastudios.drift", drift());
     put(table, "com.Aestrastudios.eq", eq());
