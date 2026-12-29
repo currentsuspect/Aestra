@@ -2296,7 +2296,7 @@ void AudioEngine::renderGraph(const AudioGraph& graph, uint32_t numFrames, uint3
                 }
             }
 
-            // Pop MIDI from Pattern Engine (only while transport is playing)
+            if (isPlaying) m_phrasePlayer.render(unitMidiRoutes.data(), unitMidiRouteCount, numFrames, true); // a preview lets go before the song's notes go in
             auto* patEng = m_patternEngine.load(std::memory_order_acquire);
             if (isPlaying && patEng) {
                 patEng->processAudio(patternFrameStart, static_cast<int>(numFrames), unitMidiRoutes.data(),

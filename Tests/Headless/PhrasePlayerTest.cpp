@@ -109,12 +109,14 @@ int main() {
     engine.setPatternPlaybackMode(true, 2.0);
 
     std::vector<float> out(blockSize * channels, 0.0f);
+    bool songPlays = false; // then its notes are planned ahead of each block, as the app does
     // Peak of the output over the next `seconds`.
     auto peakOver = [&](double seconds) {
         float peak = 0.0f;
         const uint32_t blocks = static_cast<uint32_t>(seconds * sampleRate / blockSize);
         for (uint32_t b = 0; b < blocks; ++b) {
             std::fill(out.begin(), out.end(), 0.0f);
+            if (songPlays) engine.refillNoteSchedule();
             engine.processBlock(out.data(), nullptr, blockSize, 0.0);
             for (float v : out)
                 peak = std::max(peak, std::fabs(v));
@@ -216,5 +218,29 @@ int main() {
     peakOver(0.1);
     at(listen(0.4), "....", "Play makes the phrase stop");
     require(!phrase.isPlaying(), "and it does not come back");
+
+    // The song starts on the very key the phrase is holding: the phrase lets go first, or its end would be the song's.
+    MidiNote first;
+    first.pitch = 60;
+    first.durationBeats = 1.9;
+    first.velocity = 0.8f;
+    first.unitId = unitId;
+    MidiPayload song;
+    song.notes = {first};
+    const PatternID songId = patternManager.createMidiPattern("Song", 2.0, song);
+    engine.setHoldStartForSchedule(true); // Play waits for its notes, so the first block has them and the phrase's end
+    for (const bool held : {false, true}) {
+        songPlays = false;
+        engine.setTransportPlaying(false);
+        peakOver(0.2);
+        if (held) phrase.play({note(0.0, 3.0, 60)});
+        peakOver(0.2);
+        engine.setGlobalSamplePos(0);
+        engine.setTransportPlaying(true);
+        playbackEngine.rewindScheduledInstances();
+        playbackEngine.schedulePatternInstance(songId, 0.0, 1);
+        songPlays = true;
+        at(listen(0.6), "######", held ? "the song's first note rings, on the key the phrase held" : "the song's first note rings");
+    }
     return 0;
 }
