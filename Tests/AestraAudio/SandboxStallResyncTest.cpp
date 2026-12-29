@@ -13,6 +13,7 @@
 
 #include <cassert>
 #include <cstdio>
+#include <thread>
 #include <vector>
 
 using namespace Aestra::Audio;
@@ -82,6 +83,22 @@ public:
 
     int lost() const { return m_helper.lost; }
 
+    // A callback split at the loop point, with the worker paused by the system while it copies the first part out. It goes on
+    // afterwards and returns both parts in time. True when the second part had somewhere to go.
+    bool splitWhileTheWorkerIsPaused(uint32_t first, uint32_t second) {
+        const uint64_t before = m_plugin.unsentBlockCount();
+        m_paused = true;
+        callback(first);
+        PluginHandOff::Slot* const held = m_plugin.holdChunkForTest();
+        assert(held && "premise: the first part was sent");
+        callback(second);
+        m_paused = false;
+        m_plugin.finishChunkForTest(*held, m_helper.held, m_helper.frames);
+        post();
+        helperTurn(0);
+        return m_plugin.unsentBlockCount() == before;
+    }
+
 private:
     void post() {
         if (!m_plugin.postResultForTest(m_helper.held, m_helper.frames)) {
@@ -92,6 +109,7 @@ private:
 
     // A real helper finishes one chunk, then takes the next; it is only ever late, never early.
     void helperTurn(int stallFor) {
+        if (m_paused) return;
         if (m_helper.holding) {
             if (m_helper.lateCallbacks > 0) {
                 --m_helper.lateCallbacks;
@@ -111,6 +129,7 @@ private:
     OutOfProcessPluginInstance m_plugin;
     Helper m_helper;
     uint64_t m_position = 0;
+    bool m_paused = false;
 };
 
 const char* describe(int64_t heard) {
@@ -179,6 +198,19 @@ void testSplitCallbacksStayExact() {
     std::printf("[PASS] split callbacks (256 / 100+156) keep exactly 256 frames of delay\n");
 }
 
+// The same split, at the worst moment: heard as a gap at the loop point, and seen on a busy Windows machine now and then.
+void testSplitWhileTheWorkerIsPaused() {
+    Rig rig;
+    rig.callback(256);
+    for (int i = 0; i < 20; ++i) {
+        const bool sent = rig.splitWhileTheWorkerIsPaused(100, 156);
+        assert(sent && "the second part had somewhere to go");
+        assert(rig.callback(256) == 256 && "and both parts are heard, one chunk later");
+        assert(rig.callback(256) == 256);
+    }
+    std::printf("[PASS] a worker paused between the two parts of a split callback: nothing is lost\n");
+}
+
 // The callback grows: the chunk (and the reported latency) grows with it, and the delay follows.
 void testGrowingCallbackFollows() {
     Rig rig;
@@ -204,13 +236,54 @@ void testEmptyFirstCallback() {
     std::printf("[PASS] a 0-frame first callback returns, and the delay starts normally after it\n");
 }
 
+// The slots alone, with two real threads: everything posted arrives once, whole and in order, joined parts too.
+void testHandOffBetweenThreads() {
+    constexpr uint64_t kItems = 300000;
+    PluginHandOff slots;
+    slots.reset(8, 0);
+    std::thread reader([&] {
+        for (uint64_t next = 0; next < kItems;) {
+            PluginHandOff::Slot* const slot = slots.claimPosted();
+            if (!slot) {
+                std::this_thread::yield();
+                continue;
+            }
+            assert(slot->start == next && slot->frames >= 1 && slot->frames <= 8);
+            for (uint32_t i = 0; i < slot->frames; ++i) assert(slot->audio[i] == static_cast<float>((next + i) % 1000));
+            next += slot->frames;
+            slot->release();
+        }
+    });
+    for (uint64_t item = 0; item < kItems;) {
+        PluginHandOff::Slot* slot = slots.reopenNewest();
+        const bool joins = slot && slot->frames < 8;
+        if (slot && !joins) slot->post();
+        if (!joins) {
+            slot = slots.claimFree();
+            if (!slot) {
+                std::this_thread::yield();
+                continue;
+            }
+            slot->start = item;
+            slot->frames = 0;
+        }
+        slot->audio[slot->frames++] = static_cast<float>(item++ % 1000);
+        slot->post();
+    }
+    reader.join();
+    assert(slots.empty());
+    std::printf("[PASS] two threads: every part arrives once and in order\n");
+}
+
 } // namespace
 
 int main() {
+    testHandOffBetweenThreads();
     testSteadyDelayIsOneChunk();
     testRecoversAfterStall(1);
     testRecoversAfterStall(3);
     testSplitCallbacksStayExact();
+    testSplitWhileTheWorkerIsPaused();
     testGrowingCallbackFollows();
     testEmptyFirstCallback();
     return 0;

@@ -4,6 +4,7 @@
 #include "PluginHost.h"
 #include "Plugin/SandboxBlockFifo.h"
 #include "Plugin/HostTransport.h"
+#include "Plugin/PluginHandOff.h"
 
 #include "AestraThreading.h"
 
@@ -136,9 +137,8 @@ public:
     /**
      * @brief Blocks the worker has finished, monotonically increasing.
      *
-     * The audio path here is a SINGLE-SLOT double buffer, not a queue: every
-     * process() overwrites the pending slot, so a block that has not been picked
-     * up yet is simply lost. That makes "has the worker caught up?" unobservable
+     * The hand-off holds one posted chunk, not a queue: a block that cannot join
+     * a chunk still waiting for the helper is lost. That makes "has the worker caught up?" unobservable
      * from outside, and tests were left sleeping a fixed 20ms and hoping — a race
      * that failed on a loaded macOS runner (#622) and could not be fixed by
      * polling, because polling means calling process(), which destroys the very
@@ -157,26 +157,20 @@ public:
     double preparedSampleRateForTest() const { return m_sampleRate; }
     void prepareHandOffForTest(double sampleRate, uint32_t maxBlockSize) { resetHandOff(sampleRate, maxBlockSize); }
     bool takeChunkForTest(std::vector<float>& interleaved, uint32_t& frames) {
-        uint8_t posted = 2;
-        if (!m_pendingState.compare_exchange_strong(posted, 3, std::memory_order_acq_rel)) {
-            return false;
-        }
-        frames = m_pendingFrames.load(std::memory_order_acquire);
-        interleaved.assign(m_pendingInput.begin(), m_pendingInput.begin() + size_t(frames) * m_transportChannels);
-        m_workerStart = m_pendingStart;
-        m_pendingState.store(0, std::memory_order_release);
-        return true;
+        PluginHandOff::Slot* const held = holdChunkForTest();
+        if (held) finishChunkForTest(*held, interleaved, frames);
+        return held != nullptr;
+    }
+    /// The first half of takeChunkForTest(): the worker is paused by the system while it copies the chunk out.
+    PluginHandOff::Slot* holdChunkForTest() { return m_pending.claimPosted(); }
+    void finishChunkForTest(PluginHandOff::Slot& held, std::vector<float>& interleaved, uint32_t& frames) {
+        frames = held.frames;
+        interleaved.assign(held.audio.begin(), held.audio.begin() + size_t(frames) * m_transportChannels);
+        m_workerStart = held.start;
+        held.release();
     }
     bool postResultForTest(const std::vector<float>& interleaved, uint32_t frames) {
-        uint8_t empty = 0;
-        if (!m_readyState.compare_exchange_strong(empty, 1, std::memory_order_acq_rel)) {
-            return false; // the audio thread has not taken the last one: the result is lost, as in workerLoop()
-        }
-        std::copy_n(interleaved.data(), size_t(frames) * m_transportChannels, m_readyOutput.data());
-        m_readyStart = m_workerStart;
-        m_readyFrames.store(frames, std::memory_order_release);
-        m_readyState.store(2, std::memory_order_release);
-        return true;
+        return publishResult(interleaved, frames);
     }
 #endif
 
@@ -276,25 +270,14 @@ private:
     std::atomic<uint64_t> m_processedBlocks{0};
     std::atomic<bool> m_workerRunning{false};
 
-    std::vector<float> m_pendingInput;
+    PluginHandOff m_pending; ///< audio thread to worker: at most one chunk posted, beside one the worker is copying out
+    PluginHandOff m_ready;   ///< worker to audio thread
     std::vector<float> m_workerInput;
     std::vector<float> m_workerOutput;
-    std::vector<float> m_readyOutput;
-    std::vector<uint8_t> m_pendingMidiData;
     std::vector<uint8_t> m_workerMidiData;
-    // The block's tempo and playhead, handed over with its input under the same pending-slot protocol.
-    HostTransport m_pendingTransport;
     HostTransport m_workerTransport;
-    // Where each chunk starts on the input timeline (m_inFifoEnd's), carried with it to the helper and back, so
-    // its result plays at exactly that place one chunk later (#1229). Same slot protocol as the transport.
-    uint64_t m_pendingStart{0};
     uint64_t m_workerStart{0};
-    uint64_t m_readyStart{0};
-    std::atomic<size_t> m_pendingMidiBytes{0};
-    std::atomic<uint32_t> m_pendingFrames{0};
-    std::atomic<uint32_t> m_readyFrames{0};
-    std::atomic<uint8_t> m_pendingState{0};
-    std::atomic<uint8_t> m_readyState{0};
+    bool publishResult(const std::vector<float>& interleaved, uint32_t frames); ///< worker: false when it is lost
 
     // Audio-thread side of the hand-over (process(), OutOfProcessPluginInstanceRt.cpp). The helper is fed chunks
     // of one constant size and the output plays exactly one chunk behind, however the engine cuts its callbacks
@@ -308,8 +291,8 @@ private:
     uint32_t m_sliceOffset = 0;              ///< audio thread: where the slice being processed starts in its render block
     std::atomic<bool> m_workerBusy{false};   ///< the worker holds a chunk: from taking it until its result is published or dropped
     uint32_t m_seenRenderEpoch = 0;          ///< OfflineRenderMode::epoch() this instance last flushed for
-    void flushForRenderBoundary(bool startingRender);
-    bool appendToPendingChunk(); ///< audio thread: the frames waiting join a chunk the helper has not picked up yet ///< empties the hand-off and silences the plugin when a render starts or ends
+    void flushForRenderBoundary(bool startingRender); ///< empties the hand-off and silences the plugin when a render starts or ends
+    bool sendWaitingFrames(uint32_t chunk); ///< audio thread: what has come in goes to the helper; false when it cannot
     std::atomic<uint32_t> m_chunkFrames{0}; ///< chunk size: the largest callback seen, 0 before the first
     std::atomic<uint64_t> m_midiDrops{0};
 
