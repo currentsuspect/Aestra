@@ -653,8 +653,8 @@ void testTheFirstCellStaysLit() {
         f.ui->onMouseEvent(mouse(T::Down, AestraUI::NUIMouseButton::Left, f.xAt(pressed), f.body()));
         bool lit = true;
         double last = 0.0;
-        const double slop = (Aestra::Components::kGridMarqueeClickSlopPx + 1.0) / f.ui->getHorizontalZoom(); // a click until then
-        for (double beat = pressed + slop; beat < 14.0; beat += 0.1) { // right, a pixel or two at a time
+        const double drags = 6.0 / f.ui->getHorizontalZoom(); // a shorter move is still a click
+        for (double beat = pressed + drags; beat < 14.0; beat += 0.1) { // right, a pixel or two at a time
             f.ui->onMouseEvent(mouse(T::Move, AestraUI::NUIMouseButton::None, f.xAt(beat), f.body()));
             const auto [from, to] = f.ui->getSelectionBeatRange();
             lit = lit && f.ui->hasRulerSelection() && from <= pressed && to >= pressed && to >= last;
@@ -667,12 +667,13 @@ void testTheFirstCellStaysLit() {
         }
         check(lit, "from the first light on, the pressed cell stays lit and the highlight never jumps");
     }
-    ClipFixture f;
-    f.drag(8.0, 9.0, f.body());
-    const auto right = f.ui->getSelectionBeatRange();
-    f.drag(8.0, 7.0, f.body());
-    const auto left = f.ui->getSelectionBeatRange();
-    check(std::abs(right.first - 8.0) < 0.01 && std::abs(left.second - 8.0) < 0.01, "pressed on a line: the side it is dragged to, never both");
+    const auto litBy = [](double to) {
+        ClipFixture f; // its own, so the second press is not a double-click
+        f.drag(8.0, to, f.body());
+        return f.ui->getSelectionBeatRange();
+    };
+    const auto right = litBy(9.0), left = litBy(7.0);
+    check(std::abs(right.first - 8.0) < 0.01 && right.second > 8.5 && left.first < 7.5 && std::abs(left.second - 8.0) < 0.01, "pressed on a line: the side it is dragged to, never both");
 }
 
 void testCtrlDragSelectsWithDraw() {
