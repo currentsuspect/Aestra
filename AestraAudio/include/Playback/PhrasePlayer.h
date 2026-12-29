@@ -119,15 +119,15 @@ private:
         return nullptr;
     }
 
-    /// True once there is nothing left to tell the sound. A muted one is not run, so it would never read its note-off.
+    /// True once there is nothing left to tell the sound. A muted one is not run, so it would never read its note-off. The
+    /// end also waits for a sound that is gone: it comes back with undo, and would ring on.
     static bool endNote(const PatternPlaybackEngine::UnitMidiRoute* routes, size_t count, const Held& held, uint32_t offset) noexcept {
         const auto* to = routeOf(routes, count, held.unit);
-        return !to || (to->heard && to->midiBuffer->addNoteOff(1, held.pitch, 0, offset));
+        return to && to->heard && to->midiBuffer->addNoteOff(1, held.pitch, 0, offset);
     }
 
     void send(const PatternPlaybackEngine::UnitMidiRoute* routes, size_t count, const Event& e, uint32_t offset) noexcept {
         const auto* to = routeOf(routes, count, e.unit);
-        if (!to) return;
         size_t at = 0;
         while (at < m_heldCount && (m_held[at].unit != e.unit || m_held[at].pitch != e.pitch)) ++at;
         if (e.velocity == 0) {
@@ -136,11 +136,13 @@ private:
             else m_held[at].ending = true;
             return;
         }
-        if (!to->heard) return;
+        if (!to || !to->heard) return;
         if (at < m_heldCount) { // the same key again before it was let go
             if (!endNote(routes, count, m_held[at], offset)) return;
             m_held[at] = m_held[--m_heldCount];
         }
+        for (size_t i = 0; m_heldCount == m_held.size() && i < m_heldCount; ++i) // full: what waits for a sound that is gone makes room
+            if (m_held[i].ending && !routeOf(routes, count, m_held[i].unit)) m_held[i] = m_held[--m_heldCount];
         // With no room to remember it, a note could hang: leave it out.
         if (m_heldCount < m_held.size() && to->midiBuffer->addNoteOn(1, e.pitch, e.velocity, offset))
             m_held[m_heldCount++] = {e.unit, e.pitch, e.note, false};

@@ -140,6 +140,9 @@ struct HeardNote {
     bool slides; ///< it is held into the note that starts at endBeat: let go only once that one has begun
 };
 HeardNote heardNote(const MidiPayload& midi, const MidiNote& note, const UnitInfo* unit);
+/// The same for @p note of @p played (the notes after swing): a slide lasts until swing lets the next one start. Which one
+/// is next is read off @p written, as the scheduler does.
+HeardNote heardNote(const MidiPayload& written, const MidiPayload& played, float swing, const MidiNote& note, const UnitInfo* unit);
 
 /**
  * @brief Pattern playback engine with lookahead scheduling

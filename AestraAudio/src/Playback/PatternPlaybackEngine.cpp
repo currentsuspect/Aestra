@@ -134,6 +134,13 @@ HeardNote heardNote(const MidiPayload& midi, const MidiNote& note, const UnitInf
             next ? next->startBeat : off.offBeat, next != nullptr};
 }
 
+HeardNote heardNote(const MidiPayload& written, const MidiPayload& played, float swing, const MidiNote& note, const UnitInfo* unit) {
+    HeardNote heard = heardNote(written, note, unit);
+    if (heard.slides)
+        heard.endBeat = std::max(heard.endBeat + swingDelayBeats(heard.endBeat, swing), heardNote(played, note, unit).endBeat);
+    return heard;
+}
+
 PatternPlaybackEngine::PatternPlaybackEngine(TimelineClock* clock, PatternManager* patternMgr, UnitManager* unitMgr)
     : m_clock(clock), m_patternManager(patternMgr), m_unitManager(unitMgr), m_overflowCounter(0),
       m_processedCounter(0) {

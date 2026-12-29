@@ -158,8 +158,7 @@ void PianoRollPanel::hearIdea(int index) {
     for (const auto& n : played.notes) {
         if (n.unitId == 0) continue;
         const auto* unit = m_trackManager->getUnitManager().getUnit(n.unitId);
-        HeardNote heard = heardNote(written, n, unit);
-        if (heard.slides) heard.endBeat = std::max(heard.endBeat, heardNote(played, n, unit).endBeat); // where swing put it
+        const HeardNote heard = heardNote(written, played, pattern->swingForUnit(n.unitId), n, unit);
         const int pitch = transposedMidiNote(heard.pitch, harmony ? harmony->transposeFor(n.unitId) : 0);
         const double start = std::max(from, n.startBeat);
         if (heard.endBeat <= start + 1e-6) continue; // over before the preview begins

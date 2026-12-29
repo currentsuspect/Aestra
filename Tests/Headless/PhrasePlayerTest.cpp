@@ -6,6 +6,7 @@
 #include "Core/AudioEngine.h"
 #include "Models/PatternManager.h"
 #include "Models/UnitManager.h"
+#include "Playback/NoteExpression.h"
 #include "Playback/PatternPlaybackEngine.h"
 #include "Playback/TimelineClock.h"
 #include "Plugin/SamplerPlugin.h"
@@ -64,6 +65,13 @@ int main() {
         around.notes.push_back(next);
         const HeardNote slid = heardNote(around, step, &pitched);
         require(slid.slides && std::fabs(slid.endBeat - 1.25) < 1e-6, "a slide is held into the next step, and says so");
+        MidiPayload pair, swung; // from the first step into the second, which full swing starts later
+        step.startBeat = 0.0;
+        next.startBeat = 0.25;
+        pair.notes = swung.notes = {step, next};
+        swung.notes[1].startBeat += swingDelayBeats(0.25, 1.0f);
+        require(std::fabs(heardNote(pair, swung, 1.0f, step, &pitched).endBeat - swung.notes[1].startBeat) < 1e-6, "with swing it waits for that step");
+        require(std::fabs(heardNote(pair, pair, 0.0f, step, &pitched).endBeat - 0.25) < 1e-6, "and without swing it does not");
     }
 
     UnitManager unitManager;
