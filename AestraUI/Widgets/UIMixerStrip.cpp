@@ -28,6 +28,7 @@
 namespace AestraUI {
 
 namespace {
+constexpr const char* kChannelHint = "Channel\nDouble-click to rename, right-click for colours";
     constexpr float HEADER_H = 30.0f;
     constexpr float PAN_H = 14.0f;       // the pan row (board p-mixer2): a 4px sunk track and a 10px thumb in 14px
     constexpr float MIN_METER_H = 120.0f;
@@ -129,6 +130,24 @@ namespace {
     }
 }
 
+void UIMixerStrip::showWhereSoundsAre(const Aestra::ChannelViewModel& channel) {
+    m_soundsChannelId = channel.soundsChannelId;
+    if (channel.soundsElsewhere == m_soundsElsewhere) return;
+    m_soundsElsewhere = channel.soundsElsewhere;
+    if (m_soundsElsewhere.empty()) {
+        m_header->setTooltip(kChannelHint);
+        m_header->onTagClicked = nullptr;
+        return;
+    }
+    std::string names;
+    const size_t shown = m_soundsElsewhere.size() > 3 ? 2 : m_soundsElsewhere.size(); // "and 1 more" says less than a name
+    for (size_t i = 0; i < shown; ++i)
+        names += (i == 0 ? "" : i + 1 == m_soundsElsewhere.size() ? " and " : ", ") + m_soundsElsewhere[i];
+    if (shown < m_soundsElsewhere.size()) names += " and " + std::to_string(m_soundsElsewhere.size() - shown) + " more";
+    m_header->setTooltip("No sound here\n" + names + (m_soundsElsewhere.size() == 1 ? " has its own channel. Click to go there" : " have their own channels. Click to go there"));
+    m_header->onTagClicked = [this]() { if (onGoToSounds) onGoToSounds(m_soundsChannelId); };
+}
+
 UIMixerStrip::UIMixerStrip(uint32_t channelId,
                            int trackNumber,
                            Aestra::MixerViewModel* viewModel,
@@ -144,7 +163,7 @@ UIMixerStrip::UIMixerStrip(uint32_t channelId,
     cacheThemeColors();
 
     m_header = std::make_shared<UIMixerHeader>();
-    if (m_channelId != 0) m_header->setTooltip("Channel\nDouble-click to rename, right-click for colours");
+    if (m_channelId != 0) m_header->setTooltip(kChannelHint);
     m_header->setIsMaster(m_channelId == 0);
     m_header->onRenameRequested = [this]() {
         if (onRenameRequested && m_header) onRenameRequested(m_channelId, m_header->getBounds());
@@ -679,7 +698,9 @@ void UIMixerStrip::onUpdate(double deltaTime)
         // BUS / RETURN under the name; plain tracks say nothing.
         const std::string tag = channel->id == 0 ? std::string()
             : channel->role == Aestra::ChannelViewModel::Role::Bus ? std::string("BUS")
-            : channel->role == Aestra::ChannelViewModel::Role::Return ? std::string("RETURN") : std::string();
+            : channel->role == Aestra::ChannelViewModel::Role::Return ? std::string("RETURN")
+            : channel->soundsElsewhere.empty() ? std::string() : std::string(m_density == MixerDensity::Narrow ? "No sound" : "No sound here");
+        showWhereSoundsAre(*channel);
         if (m_cachedTag != tag) {
             m_cachedTag = tag;
             invalidateStaticCache();

@@ -91,7 +91,7 @@ inline Kept keepBeforeSave(const std::string& projectPath, int currentVersion, c
  *
  * Autosave writes over @p candidates' first file and prunes the backups, which are the rest. So the first one, and the
  * one that was opened, get a copy beside the first, where nothing is pruned.
- * @return false when one of them could not be copied; autosave must then not go on there.
+ * @return false when one of them could not be read or copied; autosave must then not go on there.
  */
 inline bool keepNewerAutosaves(const std::vector<std::string>& candidates, const std::string& opened, int currentVersion) {
     if (candidates.empty()) return true;
@@ -99,7 +99,8 @@ inline bool keepNewerAutosaves(const std::vector<std::string>& candidates, const
     const auto safe = [&](const std::string& file) {
         std::ifstream in(file, std::ios::binary);
         std::ostringstream text;
-        if (!in || !(text << in.rdbuf())) return true;
+        std::error_code ec;
+        if (!in || !(text << in.rdbuf())) return !std::filesystem::exists(file, ec) && !ec; // there, but unreadable: not known to be ours
         try {
             if (!ProjectVersion::isFromNewer(JSON::parse(text.str()))) return true;
         } catch (...) {

@@ -915,14 +915,7 @@ void AestraContent::setupBrowserPanels() {
         openPatternInPianoRoll(patternId);
     });
     m_patternBrowser->setOnPatternPreviewRequested([this](PatternID patternId) { startPatternClipPreview(patternId); });
-    m_patternBrowser->setOnPatternPlaceOnTimelineRequested([this](PatternID patternId) {
-        if (!m_trackManagerUI || !patternId.isValid()) {
-            return;
-        }
-        if (!m_trackManagerUI->placePatternOnTimeline(patternId)) {
-            AESTRA_LOG_WARNING("[AestraContent] Failed to place pattern from bin onto timeline.");
-        }
-    });
+    m_patternBrowser->setOnPatternPlaceOnTimelineRequested([this](PatternID patternId) { placePatternInTimeline(patternId); });
     m_patternBrowser->setOnClipPreviewRequested([this](const std::string& filePath) {
         if (filePath.empty()) {
             return;
