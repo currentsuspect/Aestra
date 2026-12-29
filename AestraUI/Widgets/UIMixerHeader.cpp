@@ -106,6 +106,7 @@ void UIMixerHeader::onRender(NUIRenderer& renderer)
     // Safety check for invalid bounds
     if (bounds.width <= 0 || bounds.height <= 0) return;
 
+    m_tagRect = {};
     // The selected strip's name plate is the solid highlight every list uses; the strip draws it edge to edge.
 
     // Design Spec, Mixer (board p-mixer2, locked): no plate. The name is textPrimary, centred, on the strip's Wash
@@ -168,7 +169,8 @@ void UIMixerHeader::onRender(NUIRenderer& renderer)
         if (!second.empty()) {
             renderer.drawTextCentered(fitText(renderer, second, font, textRect.width), {textRect.x, y, textRect.width, lineH}, font, ink);
         } else if (!m_route.empty()) {
-            renderer.drawTextCentered(m_route, {textRect.x, y, textRect.width, 9.0f}, 8.0f, routeInk);
+            m_tagRect = {textRect.x, y, textRect.width, 9.0f};
+            renderer.drawTextCentered(fitText(renderer, m_route, 8.0f, textRect.width), m_tagRect, 8.0f, routeInk);
         }
         return;
     }
@@ -193,6 +195,7 @@ void UIMixerHeader::onRender(NUIRenderer& renderer)
 
     if (!m_route.empty()) {
         NUIRect routeRect{textRect.x, stackY + TRACK_NAME_H + TRACK_GAP, textRect.width, TRACK_ROUTE_H};
+        m_tagRect = routeRect;
         renderer.drawTextCentered(m_route, routeRect, routeFont, routeInk);
     }
 }
@@ -202,6 +205,10 @@ bool UIMixerHeader::onMouseEvent(const NUIMouseEvent& event)
     if (!isVisible() || !isEnabled()) return false;
     if (!getBounds().contains(event.position)) return false;
 
+    if (event.pressed && event.button == NUIMouseButton::Left && onTagClicked && m_tagRect.contains(event.position)) {
+        onTagClicked();
+        return true;
+    }
     if (event.pressed && event.button == NUIMouseButton::Left && m_doubleClick.press(event.position, event.doubleClick) &&
         !m_isMaster && onRenameRequested) {
         onRenameRequested();

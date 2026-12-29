@@ -95,10 +95,16 @@ public:
     /// The header asked to rename this channel; @p nameplate is where its name is drawn.
     std::function<void(uint32_t channelId, const NUIRect& nameplate)> onRenameRequested;
     std::function<void(uint32_t channelId)> onDeleteRequested;
+    /// "No sound here" was clicked: go to the channel the track's first sound plays through.
+    std::function<void(uint32_t channelId)> onGoToSounds;
+    const std::string& tag() const { return m_cachedTag; }
 
 private:
     uint32_t m_channelId{0};
     MixerDensity m_density{MixerDensity::Normal};
+    void showWhereSoundsAre(const Aestra::ChannelViewModel& channel); ///< the tag's hint and its click
+    std::vector<std::string> m_soundsElsewhere;
+    uint32_t m_soundsChannelId{0};
     int m_trackNumber{0};
     Aestra::MixerViewModel* m_viewModel{nullptr};
     std::shared_ptr<Aestra::Audio::MeterSnapshotBuffer> m_meterSnapshots;

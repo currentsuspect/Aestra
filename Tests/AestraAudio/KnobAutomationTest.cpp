@@ -7,9 +7,11 @@
 #include "Core/AudioEngine.h"
 #include "Core/AudioGraphBuilder.h"
 #include "IO/AudioExporter.h"
+#include "Models/AutomationPlaces.h"
 #include "Models/KnobAutomation.h"
 #include "Models/TrackManager.h"
 #include "Plugin/PluginManager.h"
+#include "Plugin/SamplerPlugin.h"
 
 #include <cmath>
 #include <cstdlib>
@@ -142,6 +144,89 @@ Exported exportWith(Move move, bool swapEffects = false) {
     for (double t = 0.25; t < 3.87; t += 0.05) result.furthest = std::max(result.furthest, std::fabs(levelDb(t) - drawnDb(t)));
     return result;
 }
+
+/// A track whose one pattern plays two steady tones, 300 Hz ("Low") and 900 Hz ("High"), each a sound with its own channel.
+struct TwoSounds {
+    GoldenAudio::SessionConfig cfg;
+    std::shared_ptr<TrackManager> tm = std::make_shared<TrackManager>();
+    PlaylistLaneID lane, other;
+    PatternID pattern;
+    UnitID low{0}, high{0};
+
+    TwoSounds() {
+        tm->setOutputSampleRate(cfg.sampleRate);
+        tm->getPlaylistModel().setBPM(120.0);
+        lane = tm->getPlaylistModel().createLane("Keys");
+        other = tm->getPlaylistModel().createLane("Outro");
+        tm->createTrack(lane, "Keys", tm->addChannel("Channel 1")->getChannelId());
+        tm->createTrack(other, "Outro", tm->addChannel("Channel 2")->getChannelId());
+        low = sound("Low", 300.0);
+        high = sound("High", 900.0);
+        MidiPayload notes;
+        for (const UnitID unit : {low, high}) {
+            MidiNote note;
+            note.pitch = 60;
+            note.startBeat = 0.0;
+            note.durationBeats = 8.0;
+            note.velocity = 1.0f;
+            note.unitId = unit;
+            notes.notes.push_back(note);
+        }
+        pattern = tm->getPatternManager().createMidiPattern("Keys", 8.0, notes);
+        tm->getPlaylistModel().addClipFromPattern(lane, pattern, 0.0, 8.0);
+    }
+    UnitID sound(const std::string& name, double hz) {
+        auto& units = tm->getUnitManager();
+        const UnitID id = units.createUnit(name, UnitType::Sampler);
+        auto sampler = std::make_shared<Plugins::SamplerPlugin>();
+        sampler->initialize(cfg.sampleRate, 256);
+        sampler->activate();
+        std::vector<float> tone(static_cast<size_t>(cfg.sampleRate) * 5);
+        for (size_t i = 0; i < tone.size(); ++i) tone[i] = 0.1f * static_cast<float>(std::sin(6.283185307 * hz * i / cfg.sampleRate));
+        sampler->loadSampleData(name, std::move(tone), cfg.sampleRate, 1);
+        units.attachPlugin(id, "com.Aestrastudios.sampler", sampler);
+        units.setUnitEnabled(id, true);
+        units.captureUnitPluginState(id);
+        units.setUnitMixerChannel(id, tm->addChannel(name + " ch")->getChannelId());
+        return id;
+    }
+    /// Fades @p ref from full to a tenth over the song. How far each tone falls between 0.5 s and 3.5 s, in dB.
+    std::pair<double, double> fall(const AutomationRef* ref) {
+        auto& curves = tm->getPlaylistModel().getLane(lane)->automationCurves;
+        curves.clear();
+        if (ref) {
+            curves.push_back(makeAutomationCurve(*ref));
+            curves.back().addPoint(0.0, 1.0f, 24000.0);
+            curves.back().addPoint(8.0, 0.1f, 24000.0);
+        }
+        AudioEngine engine;
+        GoldenAudio::prepareEngine(engine, tm, cfg);
+        engine.setUnitManager(&tm->getUnitManager()); // the Arsenal's sounds, as the app connects them
+        engine.setPatternPlaybackEngine(&tm->getPatternPlaybackEngine());
+        AudioExporter exporter(engine, *tm);
+        AudioExporter::Config c;
+        c.scope = AudioExporter::RenderScope::FullSong;
+        c.endBeat = 8.0;
+        c.sampleRate = cfg.sampleRate;
+        c.bitDepth = AudioExporter::BitDepth::Float_32;
+        c.tailSeconds = 0.0;
+        c.scheduleTimelinePatterns = true; // as the app exports a song
+        AudioExporter::RenderedAudio out;
+        if (!exporter.renderToBuffer(c, out).ok() || out.frames < cfg.sampleRate * 3.7) return {99.0, 99.0};
+        const auto level = [&](double hz, double at) { // 100 ms: whole cycles of both, so neither leaks into the other
+            double re = 0.0, im = 0.0;
+            const auto first = static_cast<size_t>(at * out.sampleRate), count = static_cast<size_t>(out.sampleRate / 10);
+            for (size_t f = first; f < first + count; ++f) {
+                const double w = 6.283185307179586 * hz * static_cast<double>(f) / out.sampleRate, s = out.interleaved[f * out.numChannels];
+                re += s * std::cos(w);
+                im += s * std::sin(w);
+            }
+            return 20.0 * std::log10(std::max(1.0e-9, std::sqrt(re * re + im * im) / static_cast<double>(count)));
+        };
+        if (level(300.0, 0.5) < -60.0 || level(900.0, 0.5) < -60.0) return {99.0, 99.0}; // silent: it would prove nothing
+        return {level(300.0, 0.5) - level(300.0, 3.5), level(900.0, 0.5) - level(900.0, 3.5)};
+    }
+};
 } // namespace
 
 int main() {
@@ -285,6 +370,66 @@ int main() {
         check(knob.ok && knob.rise > 10.0 && knob.furthest < 0.1, "an automated knob follows its curve in time");
         check(swapped.ok && std::fabs(swapped.rise - knob.rise) < 0.01, "and stays with its effect when the effects are reordered");
         check(volume.ok && volume.rise > 5.0 && volume.furthest < 0.1, "so does the volume");
+    }
+
+    std::cout << "a track's volume, when its sounds have channels of their own\n";
+    {
+        TwoSounds s;
+        auto& tm = *s.tm;
+        const auto places = automationPlaces(tm, s.lane);
+        check(places.size() == 2 && places[0].name == "Low" && places[1].name == "High", "it offers the sounds, in the Arsenal's order");
+        const AutomationRef low = automationRefFor(places[0], AutomationTarget::Volume), high = automationRefFor(places[1], AutomationTarget::Volume);
+        check(automationLabel(tm, s.lane, low) == "Low volume" &&
+                  automationLabel(tm, s.lane, automationRefFor(places[1], AutomationTarget::Pan)) == "High pan", "each named after its sound");
+        check(low != high && low == AutomationRef(AutomationTarget::Volume), "two sounds' volumes are two curves");
+        const auto empty = automationPlaces(tm, s.other);
+        check(empty.size() == 1 && empty[0].channel == tm.resolveLaneChannelId(s.other) && empty[0].name.empty(), "a track with no sounds is itself");
+
+        AutomationRef track(AutomationTarget::Volume);
+        track.channel = tm.resolveLaneChannelId(s.lane);
+        const auto still = s.fall(nullptr), old = s.fall(&track), one = s.fall(&low), two = s.fall(&high);
+        std::cout << "    fall in dB (low, high): nothing " << still.first << ", " << still.second << " | the track's channel " << old.first << ", " << old.second
+                  << " | Low " << one.first << ", " << one.second << " | High " << two.first << ", " << two.second << "\n";
+        check(std::fabs(still.first) < 0.1 && std::fabs(still.second) < 0.1, "with nothing drawn both stay level");
+        check(std::fabs(old.first) < 0.1 && std::fabs(old.second) < 0.1, "the track's own channel moves neither: why the sounds are offered");
+        check(one.first > 6.0 && one.first < 40.0 && std::fabs(one.second) < 0.1, "Low volume fades Low alone");
+        check(two.second > 6.0 && two.second < 40.0 && std::fabs(two.first) < 0.1, "High volume fades High alone");
+
+        const auto plan = planAutomateAll(tm, s.lane);
+        check(plan.possible && plan.bus == 0 && plan.plan.members.size() == 2 && plan.alsoElsewhere.empty(), "all of them need a bus");
+        const size_t channels = tm.getChannelCount();
+        auto make = std::make_shared<CreateRoleBusCommand>(tm, plan.plan);
+        tm.getCommandHistory().pushAndExecute(make);
+        AutomationRef all(AutomationTarget::Volume);
+        all.channel = make->busChannelId();
+        check(automationLabel(tm, s.lane, all) == "Keys bus volume", "named after the track");
+        const auto grouped = s.fall(nullptr), both = s.fall(&all);
+        std::cout << "    all: " << both.first << ", " << both.second << "\n";
+        check(std::fabs(grouped.first) < 0.1 && both.first > 6.0 && both.first < 40.0 && std::fabs(both.first - both.second) < 0.1, "and its curve fades both alike");
+        check(planAutomateAll(tm, s.lane).bus == all.channel, "asked again, the same bus is used");
+        tm.getPlaylistModel().addClipFromPattern(s.other, s.pattern, 8.0, 8.0);
+        check(planAutomateAll(tm, s.lane).alsoElsewhere.size() == 2, "sounds that another track plays too are named");
+        tm.getCommandHistory().undo();
+        check(tm.getChannelCount() == channels && planAutomateAll(tm, s.lane).bus == 0, "one undo takes the bus away");
+
+        // Two that go to different buses: one bus over both would take them out of theirs.
+        auto* busA = tm.addChannel("A"); auto* busB = tm.addChannel("B"); auto* guest = tm.addChannel("Guest"); auto* guest2 = tm.addChannel("Guest 2");
+        const auto channelOf = [&](UnitID id) { return tm.getChannelById(tm.getUnitManager().getUnitMixerChannel(id)); };
+        channelOf(s.low)->setMainOutputId(busA->getChannelId());
+        guest->setMainOutputId(busA->getChannelId());
+        channelOf(s.high)->setMainOutputId(busB->getChannelId());
+        guest2->setMainOutputId(busB->getChannelId());
+        check(!planAutomateAll(tm, s.lane).possible, "sounds in two different buses are not pulled out of them");
+        channelOf(s.high)->setMainOutputId(busA->getChannelId());
+        const auto inside = planAutomateAll(tm, s.lane);
+        check(inside.possible && inside.bus == 0 && inside.plan.output == busA->getChannelId(), "in one bus with others: the new bus goes into it");
+
+        tm.getUnitManager().setUnitMixerChannel(s.low, MASTER_MIXER_CHANNEL_ID);
+        const auto direct = automationPlaces(tm, s.lane);
+        check(direct.front().unit == s.low && direct.front().channel == MASTER_MIXER_CHANNEL_ID, "a sound on Master says it needs a channel first");
+        tm.getUnitManager().setUnitMixerChannel(s.high, tm.resolveLaneChannelId(s.lane));
+        const auto shared = automationPlaces(tm, s.lane);
+        check(shared.size() == 2 && shared[1].channel == tm.resolveLaneChannelId(s.lane), "an older song's shared channel is still the one its sound plays through");
     }
 
     std::cout << (g_failures ? "[FAIL] KnobAutomationTest\n" : "[PASS] KnobAutomationTest\n");

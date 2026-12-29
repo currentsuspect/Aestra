@@ -477,41 +477,17 @@ bool TrackManagerUI::placeFileOnTimeline(const std::string& filePath, const std:
     return dropResult.accepted;
 }
 
-bool TrackManagerUI::placePatternOnTimeline(PatternID patternId) {
-    if (!m_trackManager || !patternId.isValid()) {
-        return false;
-    }
-
-    int targetLane = 0;
-    if (auto* selectedTrack = getSelectedTrackUI()) {
-        for (size_t i = 0; i < m_trackUIComponents.size(); ++i) {
-            if (m_trackUIComponents[i].get() == selectedTrack) {
-                targetLane = static_cast<int>(i);
-                break;
-            }
-        }
-    }
-
-    auto& theme = AestraUI::NUIThemeManager::getInstance();
-    const auto bounds = getBounds();
-    const float y = bounds.y +
-                    timelineRowTopY(currentTimelineLayout(), rowHeights(), static_cast<float>(m_trackSpacing),
-                                    targetLane, m_scrollOffset) +
-                    2.0f;
-    const float gridStartX = timelineGridStartX(0.0f, theme.getLayoutDimensions().trackControlsWidth);
-    const double playheadBeats =
-        snapBeatToGrid(m_trackManager->getPlaylistModel().secondsToBeats(std::max(0.0, m_trackManager->getPosition())));
-    const float x =
-        bounds.x + gridStartX + static_cast<float>(playheadBeats * m_pixelsPerBeat) - m_timelineScrollOffset + 2.0f;
-
-    AestraUI::DragData dragData;
-    dragData.type = AestraUI::DragDataType::Pattern;
-    dragData.customData = patternId;
-    if (const auto* pattern = m_trackManager->getPatternManager().getPattern(patternId)) {
-        dragData.displayName = pattern->name;
-    }
-    const auto dropResult = placeDrop(dragData, AestraUI::NUIPoint(x, y)); // placed from the library: focus stays there
-    return dropResult.accepted;
+void TrackManagerUI::showPlacedClip(PlaylistLaneID lane, double startBeat, double durationBeats) {
+    refreshTracks();
+    for (size_t i = 0; i < m_trackUIComponents.size(); ++i)
+        if (m_trackUIComponents[i] && m_trackUIComponents[i]->getLaneId() == lane) scrollRowIntoView(i);
+    // Sideways only when its start is out of view, with a little room before it.
+    const float x = static_cast<float>(startBeat * m_pixelsPerBeat);
+    const float width = timelineGridEndX(0.0f, getBounds().width) -
+                        timelineGridStartX(0.0f, AestraUI::NUIThemeManager::getInstance().getLayoutDimensions().trackControlsWidth);
+    if (x < m_timelineScrollOffset || x > m_timelineScrollOffset + width - 48.0f) setHorizontalScroll(x - 48.0f);
+    noteClipLanded(lane, startBeat, durationBeats);
+    invalidateCache();
 }
 
 bool TrackManagerUI::moveDraggedClipToNewTrack() {

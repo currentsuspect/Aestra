@@ -107,7 +107,7 @@ void ArsenalPanel::showControlHints(const ::AestraUI::NUIMouseEvent& event) {
             }
     showHints(event, {{m_scenes.addRect(), "New pattern"},
                       {m_scenes.swingRect(), "Swing\nPlays every second step a little late"},
-                      {m_scenes.placeRect(), "Place in timeline\nPuts this pattern in the song"},
+                      {m_scenes.placeRect(), "Place in timeline\nPuts this pattern in the song; its sounds keep their own channels"},
                       {m_barsDecrementRect, "Shorter pattern"},
                       {m_barsValueRect, "Pattern length"},
                       {m_barsIncrementRect, "Longer pattern"},
