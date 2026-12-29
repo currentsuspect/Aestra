@@ -275,7 +275,10 @@ bool TrackManagerUI::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
         return true;
     }
 
-    return handled;
+    // Below the last track is grid too: the same press, the same highlight.
+    const bool onOpenGrid = m_playlistVisible && isInTrackArea && localPos.x >= rulerContentStartX &&
+                            localPos.x < bounds.width - kTimelineScrollbarWidth;
+    return onOpenGrid && beginGridMarquee(event);
 }
 
 bool TrackManagerUI::handleTrackSeamSelect(const AestraUI::NUIMouseEvent& event,

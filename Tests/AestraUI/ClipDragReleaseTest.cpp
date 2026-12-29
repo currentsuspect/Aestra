@@ -431,7 +431,7 @@ void send(Fixture& f, AestraUI::NUIMouseEventType type, AestraUI::NUIPoint at) {
     AestraUI::NUIComponent::dispatchMouseEvent(f.root.get(), pointer(type, at));
 }
 
-AestraUI::NUIPoint clipBody(Fixture& f) {
+AestraUI::NUIPoint clipHeader(Fixture& f) {
     // Clip rects are published by painting, as in ClipEdgeZonesTest.
     Aestra::Testing::NullRenderer renderer;
     f.root->onRender(renderer);
@@ -443,12 +443,12 @@ AestraUI::NUIPoint clipBody(Fixture& f) {
         check(false, "the lane laid out no rect for the clip");
         return f.grabPoint();
     }
-    return {it->second.x + it->second.width * 0.5f, it->second.y + it->second.height * 0.75f};
+    return {it->second.x + it->second.width * 0.5f, it->second.y + 5.0f};
 }
 
 void startDrag(Fixture& f) {
     f.manager->setCurrentTool(PlaylistTool::Select);
-    const auto grab = clipBody(f);
+    const auto grab = clipHeader(f);
     send(f, AestraUI::NUIMouseEventType::Down, grab);
     send(f, AestraUI::NUIMouseEventType::Move, {grab.x + 20.0f, grab.y});
 }
@@ -462,7 +462,7 @@ void testLettingGoPastTheTimelineStartReleasesTheClip() {
     }
     startDrag(f);
     check(f.lane->isDraggingClip() && f.manager->isInstantClipDragActive(), "past start: the drag is live");
-    const AestraUI::NUIPoint outside(f.lane->getBounds().x + 20.0f, clipBody(f).y);
+    const AestraUI::NUIPoint outside(f.lane->getBounds().x + 20.0f, clipHeader(f).y);
     send(f, AestraUI::NUIMouseEventType::Move, outside);
     send(f, AestraUI::NUIMouseEventType::Up, outside);
     check(!f.manager->isInstantClipDragActive(), "past start: the timeline's move ended");
@@ -478,7 +478,7 @@ void testLettingGoOverTheMinimapReleasesTheClip() {
     const size_t undo = f.undoDepth();
     startDrag(f);
     const float zoom = f.manager->getHorizontalZoom();
-    const auto grab = clipBody(f);
+    const auto grab = clipHeader(f);
     send(f, AestraUI::NUIMouseEventType::Move, {grab.x + 8.0f * zoom, grab.y});
     const double landed = f.clipStart();
     check(landed > 0.0, "minimap: the clip moved with the pointer");
