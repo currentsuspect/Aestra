@@ -657,6 +657,12 @@ endif()
 # system libraries transitively.
 if(WIN32)
     target_link_libraries(AestraAudioCore PUBLIC mfplat mfreadwrite mfuuid)
+    if(MSVC)
+        # "N" editions of Windows do not have these two, and a program that asks for them at start never opens there.
+        # Loaded on first use instead (src/IO/MediaFoundation.h). 4199: a program that uses neither.
+        target_link_libraries(AestraAudioCore PUBLIC delayimp)
+        target_link_options(AestraAudioCore INTERFACE /DELAYLOAD:mfplat.dll /DELAYLOAD:mfreadwrite.dll /IGNORE:4199)
+    endif()
 endif()
 
 add_executable(AestraPluginHost

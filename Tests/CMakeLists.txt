@@ -1928,6 +1928,11 @@ target_include_directories(ReportDetailsTest PRIVATE ${CMAKE_SOURCE_DIR}/Source)
 add_test(NAME ReportDetailsTest COMMAND ReportDetailsTest)
 set_tests_properties(ReportDetailsTest PROPERTIES LABELS "regression;contract:application" TIMEOUT 30)
 
+add_executable(StartFailureTest App/StartFailureTest.cpp)
+target_include_directories(StartFailureTest PRIVATE ${CMAKE_SOURCE_DIR}/Source)
+add_test(NAME StartFailureTest COMMAND StartFailureTest)
+set_tests_properties(StartFailureTest PROPERTIES LABELS "regression;contract:application" TIMEOUT 30)
+
 add_executable(AudioDeviceNoticeTest App/AudioDeviceNoticeTest.cpp)
 target_include_directories(AudioDeviceNoticeTest PRIVATE ${CMAKE_SOURCE_DIR}/Source)
 add_test(NAME AudioDeviceNoticeTest COMMAND AudioDeviceNoticeTest)
@@ -4068,6 +4073,13 @@ endif()
 # The clip editor's hierarchy, headless: Space plays, the song's playhead, trim, zoom, slicing on the hero, text fit.
 if(AESTRA_ENABLE_UI)
     # A notice about a state that lasts (no sound) stays until it is answered or over.
+    aestra_require_ui_targets(RendererNeverStartedTest AestraUI_Core AestraUI_OpenGL)
+    add_executable(RendererNeverStartedTest AestraUI/RendererNeverStartedTest.cpp)
+    target_link_libraries(RendererNeverStartedTest PRIVATE AestraUI_OpenGL AestraUI_Core AestraCore)
+    target_include_directories(RendererNeverStartedTest PRIVATE ${CMAKE_SOURCE_DIR}/AestraUI ${CMAKE_SOURCE_DIR}/AestraUI/Core ${CMAKE_SOURCE_DIR}/AestraUI/Graphics/OpenGL)
+    add_test(NAME RendererNeverStartedTest COMMAND RendererNeverStartedTest)
+    set_tests_properties(RendererNeverStartedTest PROPERTIES LABELS "regression;ui;contract:application" TIMEOUT 30)
+
     aestra_require_ui_targets(NotificationToastTest AestraUI_Core AestraUI_Platform)
     add_executable(NotificationToastTest AestraUI/NotificationToastTest.cpp)
     target_link_libraries(NotificationToastTest PRIVATE AestraUI_Core AestraUI_Platform)
@@ -6678,6 +6690,7 @@ set_tests_properties(SegmentedControlSyncTest PROPERTIES LABELS "ui;input;regres
         ClipEditorPanelTest
         PanelReachTest
         NotificationToastTest
+        RendererNeverStartedTest
     )
     foreach(_t IN LISTS AESTRA_REQUIRED_UI_TESTS)
         if(NOT TARGET ${_t})

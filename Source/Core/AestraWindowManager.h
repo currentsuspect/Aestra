@@ -73,6 +73,7 @@ public:
 
     /** @brief Get the platform bridge/window wrapper. */
     AestraUI::NUIPlatformBridge* getWindow() { return m_window.get(); }
+    const std::string& startProblem() const { return m_startProblem; } ///< why initialize() failed, for the user
     /** @brief Get the active renderer. */
     AestraUI::NUIRenderer* getRenderer() { return m_renderer.get(); }
     /** @brief Get the root component attached to the window. */
@@ -223,6 +224,7 @@ public:
 
 private:
     std::unique_ptr<AestraUI::NUIPlatformBridge> m_window;
+    std::string m_startProblem;
     std::unique_ptr<AestraUI::NUIRenderer> m_renderer;
     Aestra::DragChip m_dragChip; ///< what the pointer carries during a drag
 

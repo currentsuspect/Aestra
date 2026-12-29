@@ -465,6 +465,11 @@ public:
     static bool initialize();
     static void shutdown();
 
+    /// A message from the system itself, for when Aestra's own window cannot open; waits until it is closed. @p details is
+    /// what a bug report needs: a copy is offered on Windows, on Linux it is shown.
+    static void showPlainMessage(const std::string& title, const std::string& text, const std::string& details);
+    static std::string parentProgram(); ///< the name of the program that started this one; empty when unknown
+
     // Threading
     enum class ThreadPriority {
         Low,

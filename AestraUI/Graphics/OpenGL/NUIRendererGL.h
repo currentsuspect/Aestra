@@ -40,6 +40,7 @@ public:
     
     bool initialize(int width, int height) override;
     std::string deviceDescription() const override;
+    static std::string currentDevice(); ///< the same for the current context, also when it is too old to start on
     void shutdown() override;
     void resize(int width, int height) override;
     
@@ -375,7 +376,7 @@ private:
     std::unordered_map<uint32_t, FontData> fontCacheMedium_;
     std::unordered_map<uint32_t, FontData> fontCacheSmall_;
     std::unordered_map<uint32_t, FontData> fontCacheXSmall_;
-    bool fontInitialized_;
+    bool fontInitialized_ = false; // read by shutdown(), also when initialize() stopped before the fonts
     bool fontUseLCD_ = true;       // Enable subpixel LCD rendering when available
     bool fontHasKerning_ = false;  // Kerning support advertised by the font
     int atlasFontSize_ = 40;       // Pixel height of glyphs baked into the large atlas
@@ -436,8 +437,8 @@ private:
     mutable std::unordered_map<KerningCacheKey, float, KerningCacheKeyHash> kerningCache_;
     static constexpr size_t kKerningCacheMaxSize = 4096;
 
-    FT_Library ftLibrary_;
-    FT_Face ftFace_;
+    FT_Library ftLibrary_ = nullptr;
+    FT_Face ftFace_ = nullptr;
     FT_Face ftCJKFace_ = nullptr;
     FT_Face ftSymbolFace_ = nullptr; ///< dingbats/arrows the UI face lacks (after CJK)
     std::vector<FT_Face> ftScriptFaces_; ///< Arabic, Hebrew, Devanagari, Thai, broad sans (after CJK, before symbols)

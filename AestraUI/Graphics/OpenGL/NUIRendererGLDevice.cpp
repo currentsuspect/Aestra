@@ -9,7 +9,11 @@
 namespace AestraUI {
 
 std::string NUIRendererGL::deviceDescription() const {
-    if (vao_ == 0 || !glGetString) return {}; // before initialize(); another renderer may have loaded OpenGL already
+    return vao_ == 0 ? std::string() : currentDevice(); // before initialize(); another renderer may have loaded OpenGL already
+}
+
+std::string NUIRendererGL::currentDevice() {
+    if (!glGetString) return {};
     const auto text = [](GLenum name) {
         const auto* value = reinterpret_cast<const char*>(glGetString(name));
         return std::string(value ? value : "?");

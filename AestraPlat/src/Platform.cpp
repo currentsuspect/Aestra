@@ -77,6 +77,11 @@ IPlatformWindow* Platform::createWindow() {
 #endif
 }
 
+#if !AESTRA_PLATFORM_WINDOWS && !(AESTRA_PLATFORM_LINUX && defined(AESTRA_HAS_SDL2))
+void Platform::showPlainMessage(const std::string&, const std::string&, const std::string&) {}
+std::string Platform::parentProgram() { return {}; }
+#endif
+
 IPlatformUtils* Platform::getUtils() {
     return s_utils.get();
 }

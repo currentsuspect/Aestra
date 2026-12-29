@@ -31,6 +31,7 @@ if(WIN32)
         src/Win32/PlatformUtilsWin32.cpp
         src/Win32/PlatformDPIWin32.cpp
         src/Win32/PlatformThreadWin32.cpp
+        src/Win32/PlainMessageWin32.cpp
     )
     list(APPEND AESTRA_PLAT_HEADERS
         src/Win32/PlatformWindowWin32.h
@@ -46,6 +47,7 @@ elseif(UNIX AND NOT APPLE)
             src/Linux/PlatformUtilsLinux.cpp
             src/Linux/XdgPortalFileChooser.cpp
             src/Linux/PlatformThreadLinux.cpp
+            src/Linux/PlainMessageLinux.cpp
         )
         list(APPEND AESTRA_PLAT_HEADERS
             src/Linux/PlatformWindowLinux.h
