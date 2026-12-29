@@ -82,10 +82,20 @@ int main() {
     };
     peakOver(0.1);
 
-    // Where the output is loud, in tenths of a second.
+    // Where the output is loud, in tenths of a second: the middle of each, so a note that starts or ends on the line
+    // belongs to one of them only. Counted in frames, since a tenth is not a whole number of blocks.
     auto listen = [&](double seconds) {
         std::string heard;
-        for (int i = 0; i < static_cast<int>(seconds * 10 + 0.5); ++i) heard += peakOver(0.1) > 0.02f ? '#' : '.';
+        double now = 0.0;
+        const auto until = [&](double when) {
+            float peak = 0.0f;
+            for (; now < when; now += static_cast<double>(blockSize) / sampleRate) peak = std::max(peak, peakOver(1.01 * blockSize / sampleRate));
+            return peak;
+        };
+        for (int i = 0; i < static_cast<int>(seconds * 10 + 0.5); ++i) {
+            until(i * 0.1 + 0.03);
+            heard += until(i * 0.1 + 0.08) > 0.02f ? '#' : '.';
+        }
         return heard;
     };
     const auto note = [&](double at, double length, int pitch) {
@@ -99,7 +109,6 @@ int main() {
 
     require(!phrase.isPlaying(), "silent until asked");
     require(phrase.play({note(0.0, 0.2, 60), note(0.5, 0.2, 64), note(1.0, 0.1, 67)}), "a phrase starts");
-    peakOver(0.02); // so a tenth does not begin on the edge of a note
     require(phrase.isPlaying(), "it says it plays");
     at(listen(1.4), "##...##...#...", "three notes at their times, transport stopped");
     require(!phrase.isPlaying(), "and it says when it is over");
@@ -108,19 +117,16 @@ int main() {
     phrase.play({note(0.0, 3.0, 60)});
     peakOver(0.2);
     phrase.play({note(0.3, 0.2, 62)});
-    peakOver(0.05);
-    at(listen(0.7), "..##...", "a new phrase cuts the one before, held notes too");
+    at(listen(0.7), "...##..", "a new phrase cuts the one before, held notes too");
 
     phrase.play({note(0.0, 3.0, 60), note(0.0, 3.0, 64), note(0.0, 3.0, 67)});
     peakOver(0.2);
     phrase.stop();
-    peakOver(0.05);
     at(listen(0.5), ".....", "stop lets every note go");
     require(!phrase.isPlaying(), "and it is over");
 
     // A key struck again as it ends, the way a line repeats a note: both are heard, and nothing hangs.
     phrase.play({note(0.0, 0.2, 60), note(0.2, 0.2, 60)});
-    peakOver(0.02);
     at(listen(0.8), "####....", "a repeated key");
 
     require(!phrase.play({}), "an empty phrase is not one");
