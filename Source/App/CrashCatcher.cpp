@@ -251,7 +251,11 @@ bool install(const std::filesystem::path& record, const char* version) {
         rememberException();
         raiseAsCrash();
     });
-    std::signal(SIGABRT, [](int) { raiseAsCrash(); });
+    // Windows keeps the terminate handler per thread: an error nobody caught on another one comes by here instead.
+    std::signal(SIGABRT, [](int) {
+        rememberException();
+        raiseAsCrash();
+    });
     _set_purecall_handler([] { raiseAsCrash(); });
     _set_invalid_parameter_handler([](const wchar_t*, const wchar_t*, const wchar_t*, unsigned, uintptr_t) { raiseAsCrash(); });
     return true;
