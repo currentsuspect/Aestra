@@ -140,7 +140,7 @@ inline ReadResult readId(const std::string& aesPathUtf8, std::string& id, uintma
         return ReadResult::Unreadable;
     bool consumedAllInput = false;
     const JSON root = JSON::parseStrict(text, consumedAllInput);
-    if (!consumedAllInput || !ProjectVersion::isSupported(ProjectVersion::of(root)) || !hasProjectStructure(root))
+    if (!consumedAllInput || !ProjectVersion::opens(root) || !hasProjectStructure(root))
         return ReadResult::NotWhole;
     id = fromJson(root);
     return ReadResult::Whole;

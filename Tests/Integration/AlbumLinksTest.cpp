@@ -1111,7 +1111,7 @@ void testPlacesAndProofs(const fs::path& root) {
     check(r.state == LinkState::Found && (r.changed || r.unverified),
           "or, with nothing left to read, unverified" + got(r));
 
-    // A project the loader would refuse (a newer version) is not proven by the id inside it: it is only offered.
+    // A project the loader would refuse (a newer version that does not say this Aestra opens it) is not proven by the id inside it: it is only offered.
     const std::string id = Aestra::ProjectIdentity::generate();
     const fs::path song = dir / "Projects" / "Song.aes";
     makeProjectAt(song, id, {});
