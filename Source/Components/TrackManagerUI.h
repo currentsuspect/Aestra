@@ -899,6 +899,7 @@ private:
     /// A plain drag on the grid highlights the time and the tracks it crosses, and leaves the loop alone.
     struct BandHighlight {
         double anchorBeat; ///< where the drag began; in beats, so an edge scroll does not move it
+        bool dragged = false; ///< it has travelled further than a click
     };
     std::optional<BandHighlight> m_bandHighlight;
     bool m_menuTime = false; ///< a clip's menu is being made for a right click inside the highlight

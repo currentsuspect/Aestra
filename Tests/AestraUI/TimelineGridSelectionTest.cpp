@@ -646,6 +646,28 @@ void testDrawMovesAClipFromItsBody() {
           "with Draw a drag in a clip moves it");
 }
 
+void testTheFirstCellStaysLit() {
+    using T = AestraUI::NUIMouseEventType;
+    for (double pressed : {5.2, 5.8}) { // either half of a cell
+        ClipFixture f;
+        f.ui->onMouseEvent(mouse(T::Down, AestraUI::NUIMouseButton::Left, f.xAt(pressed), f.body()));
+        bool lit = true;
+        double last = 0.0;
+        for (double beat = pressed + 0.2; beat < 14.0; beat += 0.1) { // right, a pixel or two at a time
+            f.ui->onMouseEvent(mouse(T::Move, AestraUI::NUIMouseButton::None, f.xAt(beat), f.body()));
+            const auto [from, to] = f.ui->getSelectionBeatRange();
+            lit = lit && f.ui->hasRulerSelection() && from <= pressed && to >= pressed && to >= last;
+            last = to;
+        }
+        for (double beat = 14.0; beat > 1.0; beat -= 0.1) { // back over the press, and on to the left
+            f.ui->onMouseEvent(mouse(T::Move, AestraUI::NUIMouseButton::None, f.xAt(beat), f.body()));
+            const auto [from, to] = f.ui->getSelectionBeatRange();
+            lit = lit && f.ui->hasRulerSelection() && from <= pressed && to >= pressed;
+        }
+        check(lit, "from the first light on, the pressed cell stays lit and the highlight never jumps");
+    }
+}
+
 void testCtrlDragSelectsWithDraw() {
     using T = AestraUI::NUIMouseEventType;
     const auto left = AestraUI::NUIMouseButton::Left, none = AestraUI::NUIMouseButton::None;
@@ -716,6 +738,7 @@ int main() {
     testRightClickIsAboutWhatIsUnderIt();
     testDrawMovesAClipFromItsBody();
     testDrawsRightButtonIsTheRubber();
+    testTheFirstCellStaysLit();
     testCtrlDragSelectsWithDraw();
     testTheHighlightLeavesClipsTheirColour();
     testEscEndsAHighlightDrag();

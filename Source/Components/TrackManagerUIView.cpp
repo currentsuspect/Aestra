@@ -660,11 +660,16 @@ void TrackManagerUI::updateBandHighlight(float windowX) {
     if (!m_bandHighlight || m_pixelsPerBeat <= 0.0f) return;
     const AestraUI::NUIRect bounds = getBounds();
     const float left = timelineGridStartX(bounds.x, AestraUI::NUIThemeManager::getInstance().getLayoutDimensions().trackControlsWidth);
-    if (m_marquee.rectWidth() < Aestra::Components::kGridMarqueeClickSlopPx) return highlightGrid(0.0, 0.0, {}); // a click, so far
+    // Once it is a drag it stays one: back at the press, the first cell stays lit instead of blinking.
+    m_bandHighlight->dragged = m_bandHighlight->dragged || m_marquee.rectWidth() >= Aestra::Components::kGridMarqueeClickSlopPx;
+    if (!m_bandHighlight->dragged) return highlightGrid(0.0, 0.0, {});
     const float x = std::clamp(windowX, left, std::max(left, bounds.right() - kTimelineScrollbarWidth));
-    double start = snapBeatToGrid(m_bandHighlight->anchorBeat), end = std::max(0.0, snapBeatToGrid(gridOffsetToBeat(x - left)));
-    if (std::abs(end - start) < 0.001) std::tie(start, end) = gridCellAt(m_bandHighlight->anchorBeat); // a short drag fills its cell
-    highlightGrid(start, end, lanesBetween(m_marquee.rectMinY(), m_marquee.rectMaxY()));
+    // The cell that was pressed is always in it, whichever half was pressed; the other end goes to the nearest line.
+    const double anchor = m_bandHighlight->anchorBeat;
+    const bool snaps = m_snapEnabled && m_snapSetting != AestraUI::SnapGrid::None; // without a grid it starts right there
+    const auto [first, last] = snaps ? gridCellAt(anchor) : std::pair{anchor, anchor};
+    const double end = std::max(0.0, snapBeatToGrid(gridOffsetToBeat(x - left)));
+    highlightGrid(std::min(first, end), std::max(last, end), lanesBetween(m_marquee.rectMinY(), m_marquee.rectMaxY()));
 }
 
 void TrackManagerUI::selectClipsInHighlight() {
