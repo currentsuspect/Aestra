@@ -316,6 +316,7 @@ private:
     Aestra::RecoveryInfo::Info recoveryInfoFor(const std::string& originalProjectPath, const std::vector<std::string>& candidates);
     /// The recovery card's player for unfinished recordings (AestraAppRecovery.cpp): preview engine, shapes read on a worker.
     void wireRecordingPreview(Aestra::RecoveryDialog& dialog);
+    void offerAgainNextStart(const std::vector<std::string>& autosaves);
     void onRecoveryResponse(Aestra::RecoveryResponse response, const std::string& autosavePath, const std::string& projectPath,
                             bool hasRequestedProject, const std::string& originalProjectPath, const std::vector<std::string>& candidates);
     void showVersionPicker(float x);

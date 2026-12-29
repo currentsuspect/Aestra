@@ -783,6 +783,8 @@ void testANewerSongOpensAndIsNeverLost(const std::filesystem::path& tempDir) {
     require(writeText(main, now) && ProjectUpgradeCopy::keepNewerAutosaves({main}, main, ProjectVersion::kCurrent) &&
                 !fs::exists(autosaves / "autosave.newer-3.aes"),
             "newer: our own autosave needs no copy");
+    require(ProjectUpgradeCopy::keepNewerAutosaves({(autosaves / "gone.aes").string()}, "", ProjectVersion::kCurrent), "newer: a file that is not there needs no copy");
+    require(!ProjectUpgradeCopy::keepNewerAutosaves({backups.string()}, "", ProjectVersion::kCurrent), "newer: one that is there but cannot be read stops the recovery");
 }
 
 void testCurrentLoadMetadata(const std::filesystem::path& tempDir) {
