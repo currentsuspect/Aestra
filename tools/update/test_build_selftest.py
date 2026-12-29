@@ -43,6 +43,9 @@ expect("/stable/windows-x64/Aestra-0.9.0-beta.2.1-windows-x64-setup.exe" in text
 expect("/stable/linux-x64/Aestra-0.9.0-beta.2.1-linux-x64.AppImage" in text, "the Linux file is linked")
 expect("Try:" not in tb.message("0.9.0-beta.2.1", "One fix", ""), "nothing to try, no heading")
 expect("what this build fixes" in refused(lambda: tb.message("0.9.0-beta.2.1", " | \n", "x")), "a post without a fix is refused")
+expect("what this build fixes" in refused(lambda: tb.message("0.9.0-beta.2.1", "New:", "")), "headings alone are not a note")
+text = tb.message("0.9.0-beta.2.1", "New: | A de-esser | Fixed: | A gap at the loop", "")
+expect(text.startswith("**Test build 0.9.0-beta.2.1**\nNew:\n- A de-esser\n\nFixed:\n- A gap at the loop\n\nWindows:"), "a point that ends with a colon is a heading")
 expect("shorten" in refused(lambda: tb.message("0.9.0-beta.2.1", "x" * 2000, "")), "a post too long for Discord is refused")
 
 received = []

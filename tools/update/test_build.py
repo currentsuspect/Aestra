@@ -7,7 +7,8 @@
   test_build.py post <version>    send it (DISCORD_TEST_BUILDS_WEBHOOK)
 
 TEST_BUILD_FIXED says what is fixed and TEST_BUILD_TRY (may be empty) what to try, for the people who read the channel.
-Several points: one per line, or separated by " | ". The files are put online first, by publish_installer.sh with
+Several points: one per line, or separated by " | ". A point that ends with ":" is a heading; when the first one is, it
+takes the place of "Fixed:". The files are put online first, by publish_installer.sh with
 AESTRA_FILE_ONLY=1. Used by the Beta Installer workflow (publish: test).
 """
 import http.client
@@ -42,11 +43,19 @@ def links(version):
     }
 
 
+def listed(found, heading):
+    """The points as a list under `heading`, or under their own headings (points that end with ":")."""
+    lines = [] if found[0].endswith(":") else [heading]
+    for p in found:
+        lines += (["", p] if lines else [p]) if p.endswith(":") else [f"- {p}"]
+    return lines
+
+
 def message(version, fixed, to_try):
     fixed, to_try = points(fixed), points(to_try)
-    if not fixed:
+    if all(p.endswith(":") for p in fixed):
         raise ValueError("say what this build fixes (the 'fixed' box): testers read it")
-    lines = [f"**Test build {version}**", "Fixed:", *(f"- {p}" for p in fixed)]
+    lines = [f"**Test build {version}**", *listed(fixed, "Fixed:")]
     if to_try:
         lines += ["", "Try:", *(f"- {p}" for p in to_try)]
     lines += ["", *(f"{name}: {url}" for name, url in links(version).items())]
