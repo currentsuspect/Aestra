@@ -37,8 +37,8 @@ def points(text):
 
 def links(version):
     return {
-        "Windows": f"{BASE}/stable/windows-x64/Aestra-{version}-windows-x64-setup.exe",
-        "Linux": f"{BASE}/stable/linux-x64/Aestra-{version}-linux-x64.AppImage",
+        "Windows": f"{BASE}/stable/windows-x64/Aestra-{version}-windows-x64-setup.exe?from=discord",
+        "Linux": f"{BASE}/stable/linux-x64/Aestra-{version}-linux-x64.AppImage?from=discord",
     }
 
 

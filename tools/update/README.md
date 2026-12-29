@@ -37,6 +37,19 @@ Settings when you say so. The feed is signed; the app trusts the signature, not 
   `wrangler r2 bucket lifecycle add aestra-crash-reports delete-after-90-days --expire-days 90`, then the secrets named
   in `wrangler.toml`.
 
+## Counts
+- How many, never who: a total for each day, kind, platform, version and source (`worker/src/counts.mjs`). No row for a
+  person or a request, no IP address, no id. Never kept anywhere else.
+- `download`: the setup or the AppImage. A link can say where it was posted: `/download/windows?from=youtube`. Words the
+  Worker does not know become `other`. The website adds the word itself.
+- `week`: once a week Aestra adds two lines to its ordinary update check, `x-aestra-week: first` and its version. It tells
+  the user once before the first time, and Settings > Updates > Count this copy turns it off.
+- Reading them: `counts.py` (last four weeks). A copy that is offline, or has update checks off, is not in them.
+- The privacy page on aestra.studio describes this. Change one, change the other, page first.
+- To start counting, in this order: put the privacy page live; `wrangler d1 create aestra-counts`;
+  `wrangler d1 execute aestra-counts --remote --file counts.sql`; fill in `[[d1_databases]]` in `wrangler.toml`; deploy.
+  Without it the Worker counts nothing.
+
 ## Public downloads (the website's buttons)
 - `update.aestra.studio/download/windows` and `/download/linux` redirect (cached 5 minutes) to the installer that
   `stable/<platform>/installer.json` names: `Aestra-<version>-windows-x64-setup.exe` or `Aestra-<version>-linux-x64.AppImage`.

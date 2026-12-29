@@ -52,6 +52,7 @@ private:
     std::shared_ptr<AestraUI::NUIButton> m_earlyButton;
     std::shared_ptr<AestraUI::NUITextInput> m_keyInput;
     std::shared_ptr<AestraUI::NUIToggle> m_autoToggle;
+    std::shared_ptr<AestraUI::NUIToggle> m_countToggle; ///< "Count this copy", once a week
     std::shared_ptr<AestraUI::NUIButton> m_installButton; // Download and install / Restart and update / Try again
     std::shared_ptr<AestraUI::NUIButton> m_cancelButton;
 

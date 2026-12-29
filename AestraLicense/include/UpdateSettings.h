@@ -7,6 +7,8 @@
 //   channel      "stable" (default) or "early"
 //   founderKey   the early channel's key, given to founders privately
 //   autoCheck    whether to look for updates by itself (default on); "Check now" always works
+//   countUse     whether this copy may be counted once a week (default on); countNoticeShown: the user has been told so
+//   countedWeek  the last week it was counted (useWeekOf), so it is counted once
 //   lastNotified the newest version the user has already been told about, so a version is announced once, not every day
 
 #include "AestraJSON.h"
@@ -14,6 +16,7 @@
 
 #include <cstdint>
 #include <cstdio>
+#include <ctime>
 #include <string>
 
 namespace Aestra {
@@ -24,7 +27,21 @@ struct UpdateSettings {
     std::string founderKey;
     bool autoCheck = true;
     std::string lastNotified;
+    bool countUse = true;
+    bool countNoticeShown = false;
+    int countedWeek = 0;
 };
+
+/// Weeks since 1970, starting on Monday, in UTC: the same week for everyone.
+inline int useWeekOf(std::time_t now) { return static_cast<int>((static_cast<int64_t>(now) / 86400 + 3) / 7); }
+
+/// Whether the next check may say "first time this week": never before the user has been told, never twice a week.
+inline bool mayCountUse(const UpdateSettings& s, int week) { return s.countUse && s.countNoticeShown && s.countedWeek != week; }
+
+/// Said once, before the first count.
+inline const char* countNoticeText() {
+    return "Once a week, Aestra adds one to a count of copies in use. No name, no ID. Settings > Updates turns it off.";
+}
 
 /// Whether a check result should tell the user something: a newer build, not announced yet, automatic checks on.
 /// (A manual "Check now" shows its own answer in Settings; this is only about the unprompted notification.)
@@ -104,6 +121,9 @@ inline UpdateSettings parseUpdateSettings(const std::string& text) {
         if (j["founderKey"].isString() && j["founderKey"].asString().size() <= 128) s.founderKey = j["founderKey"].asString();
         if (j["autoCheck"].isBool()) s.autoCheck = j["autoCheck"].asBool();
         if (j["lastNotified"].isString() && j["lastNotified"].asString().size() <= 64) s.lastNotified = j["lastNotified"].asString();
+        if (j["countUse"].isBool()) s.countUse = j["countUse"].asBool();
+        if (j["countNoticeShown"].isBool()) s.countNoticeShown = j["countNoticeShown"].asBool();
+        if (j["countedWeek"].isNumber()) s.countedWeek = j["countedWeek"].asInt();
     } catch (...) {
         return UpdateSettings(); // a damaged file means defaults, never a crash
     }
@@ -116,6 +136,9 @@ inline std::string serializeUpdateSettings(const UpdateSettings& s) {
     j["founderKey"] = s.founderKey;
     j["autoCheck"] = s.autoCheck;
     j["lastNotified"] = s.lastNotified;
+    j["countUse"] = s.countUse;
+    j["countNoticeShown"] = s.countNoticeShown;
+    j["countedWeek"] = static_cast<double>(s.countedWeek);
     return j.toString(2);
 }
 

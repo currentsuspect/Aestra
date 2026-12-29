@@ -25,6 +25,7 @@ struct UpdateConfig {
     std::string platform;                 ///< currentUpdatePlatform()
     unsigned char publicKey[32] = {0};    ///< the key feeds must be signed with
     int timeoutMs = 10000;
+    bool countThisWeek = false;           ///< say "first time this week" and the version (mayCountUse)
 };
 
 enum class UpdateCheckStatus {
@@ -40,6 +41,7 @@ struct UpdateCheckResult {
     UpdateCheckStatus status = UpdateCheckStatus::NetworkError;
     UpdateManifest manifest; ///< filled when status == Available
     std::string detail;      ///< short, for the log (never contains the founder key)
+    bool counted = false;    ///< the host heard countThisWeek, so this week is done
 };
 
 /// "https://host/path" -> "host" (lower case, no port, no credentials); empty if it is not an https URL.

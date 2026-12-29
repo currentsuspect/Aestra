@@ -171,6 +171,35 @@ int main() {
         check(run(t, config("early")) == UpdateCheckStatus::BadFeed, "a captive portal's page is a bad feed, not a crash");
     }
 
+    // Counting weekly use: told first, once a week, and nothing extra is sent the rest of the time.
+    {
+        constexpr std::time_t monday = 1798416000; // 28 Dec 2026, 00:00 UTC
+        const int week = useWeekOf(monday);
+        check(useWeekOf(monday - 1) == week - 1 && useWeekOf(monday + 7 * 86400 - 1) == week, "a week runs Monday to Sunday, UTC");
+        UpdateSettings s;
+        check(!mayCountUse(s, week), "never counted before the user has been told");
+        s.countNoticeShown = true;
+        check(mayCountUse(s, week), "told: counted");
+        s.countedWeek = week;
+        check(!mayCountUse(s, week) && mayCountUse(s, week + 1), "once a week");
+        s.countUse = false;
+        check(!mayCountUse(s, week + 1), "turned off: never");
+        const UpdateSettings back = parseUpdateSettings(serializeUpdateSettings(s));
+        check(!back.countUse && back.countNoticeShown && back.countedWeek == week, "the choice survives a restart");
+
+        FakeTransport t;
+        t.reply = status(404);
+        UpdateConfig c = config("stable");
+        check(!checkForUpdate(t, c).counted && t.seen.back().headers.size() == 1, "an ordinary check sends nothing extra");
+        c.countThisWeek = true;
+        check(checkForUpdate(t, c).counted, "the host heard it");
+        const auto sent = t.seen.back().headers;
+        check(sent.size() == 3 && sent.at("X-Aestra-Week") == "first" && sent.at("X-Aestra-Version") == "0.8.1",
+              "a counted check adds the week and the version, nothing else");
+        t.reply = status(0);
+        check(!checkForUpdate(t, c).counted, "not heard: try again at the next check");
+    }
+
     // Settings and the announcement rule.
     {
         UpdateSettings s;
