@@ -728,14 +728,14 @@ public:
         return std::max(0.0, outMs) / 1000.0;
     }
 
-    /**
-     * @brief Set input channel count
-     * @param count Number of hardware input channels currently available.
-     */
+    /// Set how many hardware input channels there are, and publish the monitored ones.
     void setInputChannelCount(int count) {
         m_inputChannelCount = count;
         publishInputMonitoringSnapshot();
     }
+    /// The same from the thread that opens the stream, which can be the device monitor's: the routes do not depend on the
+    /// count, and publishing them reads the channel list, which belongs to the UI thread.
+    void setInputChannelCountOfStream(int count) { m_inputChannelCount = count; }
     void setRecordingProjectPath(const std::string& projectPath) { m_recordingProjectPath = projectPath; }
     const std::string& recordingProjectPath() const { return m_recordingProjectPath; }
 
@@ -1006,7 +1006,8 @@ public:
     static constexpr uint64_t kUnknownTransportFrame = UINT64_MAX;
     void processInput(const float* input, uint32_t frames, AudioTelemetry* telemetry = nullptr,
                       uint64_t transportFrame = kUnknownTransportFrame) {
-        if (!m_isCapturing.load(std::memory_order_relaxed) || !input || frames == 0 || m_inputChannelCount <= 0) {
+        const int inputChannels = getInputChannelCount();
+        if (!m_isCapturing.load(std::memory_order_relaxed) || !input || frames == 0 || inputChannels <= 0) {
             return;
         }
 
@@ -1049,7 +1050,7 @@ public:
                 continue;
             }
             if (capture->capacity == 0 || !capture->samples ||
-                !InputSelection::isHeard(capture->inputIndex, m_inputChannelCount)) {
+                !InputSelection::isHeard(capture->inputIndex, inputChannels)) {
                 continue;
             }
             uint32_t startFrame = 0;
@@ -1070,7 +1071,7 @@ public:
                 }
             }
 
-            capture->append(input, startFrame, frames, m_inputChannelCount);
+            capture->append(input, startFrame, frames, inputChannels);
             bool expectedStart = false;
             if (capture->hasStarted.compare_exchange_strong(expectedStart, true, std::memory_order_acq_rel)) {
                 capture->startBeat.store(effectiveCaptureBeat, std::memory_order_release);
@@ -1123,18 +1124,19 @@ public:
      * @param frames Number of frames in the block.
      */
     void updateInputDiagnostics(const float* input, uint32_t frames) {
-        if (!input || frames == 0 || m_inputChannelCount <= 0) {
+        const int inputChannels = getInputChannelCount();
+        if (!input || frames == 0 || inputChannels <= 0) {
             return;
         }
 
         const int maxTrackedInputs = static_cast<int>(m_inputPeaks.size());
-        const int trackedInputs = std::min(m_inputChannelCount, maxTrackedInputs);
+        const int trackedInputs = std::min(inputChannels, maxTrackedInputs);
 
         for (int ch = 0; ch < trackedInputs; ++ch) {
             float peak = 0.0f;
             for (uint32_t frame = 0; frame < frames; ++frame) {
                 const size_t sampleIndex =
-                    static_cast<size_t>(frame) * static_cast<size_t>(m_inputChannelCount) + static_cast<size_t>(ch);
+                    static_cast<size_t>(frame) * static_cast<size_t>(inputChannels) + static_cast<size_t>(ch);
                 peak = std::max(peak, std::abs(input[sampleIndex]));
             }
             m_inputPeaks[static_cast<size_t>(ch)].store(peak, std::memory_order_relaxed);
@@ -1145,10 +1147,7 @@ public:
         }
     }
 
-    /**
-     * @brief Get the latest live peak for a hardware input channel.
-     * @param inputIndex Zero-based hardware input channel index.
-     */
+    /// The latest live peak of a hardware input channel, counted from zero.
     float getInputPeak(int inputIndex) const {
         if (inputIndex < 0 || inputIndex >= static_cast<int>(m_inputPeaks.size())) {
             return 0.0f;
@@ -1156,10 +1155,8 @@ public:
         return m_inputPeaks[static_cast<size_t>(inputIndex)].load(std::memory_order_relaxed);
     }
 
-    /**
-     * @brief Get the number of currently configured hardware input channels.
-     */
-    int getInputChannelCount() const { return m_inputChannelCount; }
+    /// The number of currently configured hardware input channels.
+    int getInputChannelCount() const { return m_inputChannelCount.load(std::memory_order_relaxed); }
 
     /**
      * @brief Mix live monitored input into the realtime output buffer.
@@ -1169,7 +1166,8 @@ public:
      * @param outputChannels Number of output channels in the destination buffer.
      */
     void mixInputMonitoring(const float* input, float* output, uint32_t frames, uint32_t outputChannels) const {
-        if (!input || !output || frames == 0 || outputChannels == 0 || m_inputChannelCount <= 0) {
+        const int inputChannels = getInputChannelCount();
+        if (!input || !output || frames == 0 || outputChannels == 0 || inputChannels <= 0) {
             return;
         }
 
@@ -1185,13 +1183,13 @@ public:
         // at the same reference level. Only the N-input normalization remains.
         const float monitorMixScale = 1.0f / static_cast<float>(monitoredCount);
         for (uint32_t frame = 0; frame < frames; ++frame) {
-            const size_t inputBaseIndex = static_cast<size_t>(frame) * static_cast<size_t>(m_inputChannelCount);
+            const size_t inputBaseIndex = static_cast<size_t>(frame) * static_cast<size_t>(inputChannels);
             InputSelection::Frame monitored;
 
             const auto& routes = m_inputMonitorSnapshots[snapshotIndex];
             for (uint32_t routeIndex = 0; routeIndex < monitoredCount && routeIndex < routes.size(); ++routeIndex) {
                 const auto heard =
-                    InputSelection::read(input + inputBaseIndex, routes[routeIndex].inputIndex, m_inputChannelCount);
+                    InputSelection::read(input + inputBaseIndex, routes[routeIndex].inputIndex, inputChannels);
                 monitored.left += heard.left * routes[routeIndex].volume;
                 monitored.right += heard.right * routes[routeIndex].volume;
             }
@@ -2218,7 +2216,7 @@ private:
         pushRecordingState(!beginLoopRecordSession()); // only Loop record wraps the playhead at the loop end during a take
         publishRecordingCaptureSnapshot();
         startTakeDrainThread();
-        Log::info("[TrackManager] Recording session started. Armed tracks: " + std::to_string(getTrackArmedCount()) + ", input channels: " + std::to_string(m_inputChannelCount));
+        Log::info("[TrackManager] Recording session started. Armed tracks: " + std::to_string(getTrackArmedCount()) + ", input channels: " + std::to_string(getInputChannelCount()));
     }
 
     bool beginLoopRecordSession(); // TrackManager.cpp; also fixes the punch window
@@ -2532,7 +2530,7 @@ private:
 
     double m_outputSampleRate{48000.0};
     double m_inputSampleRate{48000.0};
-    int m_inputChannelCount{0};
+    std::atomic<int> m_inputChannelCount{0}; ///< written with no callback running, by whichever thread opens the stream
     std::atomic<double> m_position{0.0};
     std::atomic<double> m_playStartPosition{0.0};
     std::atomic<uint64_t> m_timelineRescheduleCount{0};

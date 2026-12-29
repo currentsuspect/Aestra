@@ -6,6 +6,7 @@
 #include <array>
 #include <filesystem>
 #include <fstream>
+#include <random>
 
 namespace Aestra {
 
@@ -88,6 +89,22 @@ AudioSettings parseAudioSettings(std::istream& in) {
     }
 
     return settings;
+}
+
+bool replaceWholeFile(const std::filesystem::path& target, const std::string& text) {
+    std::filesystem::path beside = target;
+    // A name of its own: two copies of Aestra that save at once must not write into one file.
+    std::random_device random;
+    beside += "." + std::to_string(random()) + std::to_string(random()) + ".tmp";
+    std::ofstream out(beside, std::ios::trunc);
+    out << text;
+    out.close(); // a full disk can show only here
+    std::error_code error;
+    if (out) std::filesystem::rename(beside, target, error);
+    if (out && !error) return true;
+    std::error_code ignored;
+    std::filesystem::remove(beside, ignored);
+    return false;
 }
 
 void serializeAudioSettings(std::ostream& out, const AudioSettings& settings) {

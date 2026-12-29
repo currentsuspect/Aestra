@@ -164,6 +164,12 @@ int main() {
         check(clean[0] == 0.0f && clean[1] == 0.25f && clean[2] == 0.5f && clean[3] == 0.0f, "a broken sample is silence, on its own side only");
         const float huge[2] = {std::numeric_limits<float>::max(), std::numeric_limits<float>::max()};
         check(InputSelection::read(huge, InputSelection::kAuto, 2).left == 0.0f, "nor do all inputs together ever make one");
+        tm->setInputChannelCountOfStream(4); // the device came back with four inputs
+        const float four[8] = {0.5f, -0.25f, 0.9f, 0.9f, 0.125f, -0.5f, 0.9f, 0.9f};
+        float back[4] = {};
+        tm->mixInputMonitoring(four, back, 2, 2);
+        check(tm->getInputChannelCount() == 4 && back[0] == 0.5f && back[1] == -0.25f && back[2] == 0.125f && back[3] == -0.5f,
+              "a device that comes back is still monitored, on the same inputs");
         tm->setInputChannelCount(18);
         std::vector<float> wide(18, 0.0f);
         wide[8] = 0.5f;

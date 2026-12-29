@@ -149,6 +149,12 @@ AestraAudioController::AestraAudioController() {
             AESTRA_LOG_ERROR("[AestraAudioController] Engine rejected buffer config; aborting stream reconfiguration");
             return false;
         }
+        // Another driver can have another number of inputs. Now, while no callback reads them.
+        if (auto content = m_content.lock()) {
+            auto tm = content->getTrackManager();
+            const int inputs = static_cast<int>(actualConfig.numInputChannels);
+            if (tm && tm->getInputChannelCount() != inputs) tm->setInputChannelCountOfStream(inputs);
+        }
         m_streamConfig = actualConfig;
         m_liveRate.store(actualConfig.sampleRate, std::memory_order_release);
         rateRollback.commit();
@@ -287,6 +293,8 @@ bool AestraAudioController::openPreparedStream() {
         // Open audio stream
         if (m_audioManager->openStream(m_streamConfig, audioCallback, m_preparedUserData)) {
             Log::info("Audio stream opened");
+            // A driver can have fewer inputs than were asked for. The project reads the input buffer by this count.
+            m_streamConfig.numInputChannels = m_audioManager->getCurrentConfig().numInputChannels;
             m_initialized = true;
             return true;
         }
@@ -304,6 +312,19 @@ bool AestraAudioController::prepareDefaultStream(void* userData) {
     m_preparedUserData = callbackUserData;
 
     try {
+        // One parser for audio_settings.conf (#649). The previous local reader
+        // understood only `device`/`input_device`, which is why the user's saved
+        // sample rate and buffer size reached nothing.
+        const Aestra::AudioSettings saved = Aestra::loadAudioSettings();
+
+        // The saved driver first: the device list below is its list. "No sound" is not a choice to start with: it is also
+        // what is saved when the real device was lost, and Aestra would stay silent from then on.
+        const auto savedDriver = static_cast<AudioDriverType>(saved.driver);
+        if (saved.driver == static_cast<int>(savedDriver) && savedDriver != AudioDriverType::DUMMY &&
+            m_audioManager->isDriverTypeAvailable(savedDriver)) {
+            m_audioManager->setPreferredDriverType(savedDriver);
+        }
+
         std::vector<AudioDeviceInfo> devices;
         int retryCount = 0;
         const int maxRetries = 3;
@@ -330,11 +351,6 @@ bool AestraAudioController::prepareDefaultStream(void* userData) {
                       " | defaultIn=" + std::string(device.isDefaultInput ? "yes" : "no") +
                       " defaultOut=" + std::string(device.isDefaultOutput ? "yes" : "no"));
         }
-
-        // One parser for audio_settings.conf (#649). The previous local reader
-        // understood only `device`/`input_device`, which is why the user's saved
-        // sample rate and buffer size reached nothing.
-        const Aestra::AudioSettings saved = Aestra::loadAudioSettings();
 
         // A saved selection means the device it was saved as, found by name: ids are list positions and shift when
         // devices come and go (see AudioDeviceChoice.h).

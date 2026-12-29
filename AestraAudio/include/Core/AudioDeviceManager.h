@@ -187,7 +187,9 @@ public:
      * (buffer size, sample rate, channel counts) against the real granted
      * values instead of the requested ones. The callback must not call back
      * into AudioDeviceManager — the reconfiguration lock is held while it runs.
-     * It is not invoked on failed reopens or rollbacks. When the callback
+     * It is not invoked on failed reopens, nor on a rollback to the same driver;
+     * it is when another driver had to open instead, or when the silent driver
+     * runs again after a restore that was accepted but did not start. When the callback
      * returns false or throws, the stream is rolled back to its previous
      * configuration instead of restarting with the new settings.
      */
@@ -208,6 +210,8 @@ public:
     AudioDriverType getActiveDriverType() const;
     /// What the active driver calls itself ("WASAPI Shared", "RtAudio (PulseAudio)"); empty when there is none.
     std::string getActiveDriverName() const;
+    /// The input the stream was last opened with, by name; empty when it opened without one. Asks no driver.
+    std::string getActiveInputName() const;
 
     /**
      * @brief Set preferred driver type
@@ -417,6 +421,8 @@ private:
     IAudioDriver* m_idDriver = nullptr;
     AudioDriverType m_preferredDriverType =
         AudioDriverType::WASAPI_EXCLUSIVE; // Prefer Exclusive, auto-fallback to Shared if blocked
+    bool m_driverChosen = false;           ///< setPreferredDriverType was called: that driver is tried first
+    uint32_t m_inputsWanted = 0;           ///< input channels first asked for; a driver without inputs opens with none
 
     // Preferences
     bool m_ditherEnabled = false;
@@ -447,6 +453,7 @@ private:
     std::chrono::steady_clock::time_point m_restoreNextProbe{};
     std::function<bool()> m_restoreGuard;
     std::string m_activeDeviceName; // last real device opened; kept across a safety fallback (#650)
+    std::string m_activeInputName;  // the input opened with it; empty when it opened without one
 
     // Auto-buffer scaling
     bool m_autoBufferScalingEnabled = false;
@@ -487,10 +494,27 @@ private:
     // Locked helpers: caller must hold m_mutex. These do NOT touch the health
     // monitor thread and do NOT fire callbacks (see synchronization policy).
     std::vector<AudioDeviceInfo> getDevicesLocked() const;
+    std::vector<IAudioDriver*> driversInOrderLocked() const; ///< the one the user picked first, then as registered
     bool onSafetyDriverLocked() const; // the silent driver is what is running
     // The user picked a device while on the silent driver: report the return of sound, as an automatic restore does.
     void captureSoundIsBackLocked(PendingModeChange& outPending);
     bool isStreamRunningLocked() const;
+    /// What plays before a change, to go back to when the change is refused.
+    struct Playing {
+        AudioStreamConfig config, granted; ///< asked for, and what the driver gave: the engine has the second
+        IAudioDriver* idDriver;
+        IAudioDriver* driver;
+        bool running;
+        AudioDriverType preferred;
+        bool chosen;
+        std::string fallbackReason, deviceName, inputName;
+        bool restorePending;
+    };
+    Playing playingLocked() const;
+    void goBackLocked(const Playing& before, PendingModeChange& outPending);
+    /// m_currentConfig as the open driver really runs it: its rate and buffer, and no input on the silent driver.
+    AudioStreamConfig grantedLocked() const;
+    IAudioDriver* m_goBackTo = nullptr; ///< tried first while going back
     bool openStreamLocked(const AudioStreamConfig& config, AudioCallback callback, void* userData);
     /// @p config's output by its number in the list as it is now (see AudioStreamConfig::outputName).
     uint32_t currentNumberLocked(const AudioStreamConfig& config) const;

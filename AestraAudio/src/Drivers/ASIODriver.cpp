@@ -219,6 +219,7 @@ bool ASIODriver::openStream(const AudioStreamConfig& config, AudioCallback callb
     ASIO::ASIOError errBuffer = (ASIO::ASIOError)m_asio->getBufferSize(&minSize, &maxSize, &prefSize, &gran);
     if (errBuffer != ASIO::ASE_OK) {
         m_lastError = "getBufferSize failed";
+        releaseDriver();
         return false;
     }
 
@@ -235,6 +236,7 @@ bool ASIODriver::openStream(const AudioStreamConfig& config, AudioCallback callb
 
     if (activeIn + activeOut == 0) {
         m_lastError = "No channels to open";
+        releaseDriver();
         return false;
     }
 
@@ -262,6 +264,7 @@ bool ASIODriver::openStream(const AudioStreamConfig& config, AudioCallback callb
                                                                  m_bufferSize, &s_asioCallbacks);
     if (err != ASIO::ASE_OK && err != ASIO::ASE_SUCCESS) {
         m_lastError = "CreateBuffers failed: " + std::to_string(err);
+        releaseDriver();
         return false;
     }
 
@@ -309,6 +312,16 @@ void ASIODriver::closeStream() {
     }
     m_bufferInfos.clear();
     s_instance = nullptr;
+    releaseDriver();
+}
+
+// Many ASIO drivers hold the sound card for as long as they are loaded, so WASAPI could not open it after a switch.
+// openStream() loads the driver again every time.
+void ASIODriver::releaseDriver() {
+    if (m_asio) {
+        m_asio->Release();
+        m_asio = nullptr;
+    }
 }
 
 bool ASIODriver::startStream() {

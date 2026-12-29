@@ -21,9 +21,18 @@
 #include "AudioDeviceChoice.h"
 #include "AudioSettingsStore.h"
 
+#include <chrono>
+#include <filesystem>
+#include <fstream>
 #include <iostream>
+#include <iterator>
 #include <sstream>
 #include <string>
+#include <thread>
+#ifdef __linux__
+#include <csignal>
+#include <sys/resource.h>
+#endif
 
 using Aestra::AudioSettings;
 using Aestra::isPlausibleBufferSize;
@@ -109,8 +118,56 @@ void deviceNameTests() {
 }
 } // namespace
 
+// The file is replaced whole or not at all (review, #1726).
+void wholeFileTests() {
+    namespace fs = std::filesystem;
+    const fs::path dir = fs::temp_directory_path() /
+                         ("aestra-settings-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+    fs::create_directories(dir);
+    const fs::path file = dir / "audio_settings.conf";
+    const auto text = [&file] {
+        std::ifstream in(file);
+        std::string line;
+        std::getline(in, line);
+        return line;
+    };
+    check(Aestra::replaceWholeFile(file, "driver=1\n") && text() == "driver=1", "a new file is written");
+    check(Aestra::replaceWholeFile(file, "driver=2\n") && text() == "driver=2", "and replaced");
+    const auto files = [&dir] { return std::distance(fs::directory_iterator(dir), fs::directory_iterator()); };
+    check(files() == 1, "nothing is left beside it");
+    fs::create_directories(dir / "folder" / "in the way"); // cannot be replaced by a file
+    check(!Aestra::replaceWholeFile(dir / "folder", "driver=3\n") && files() == 2, "a write that fails says so and leaves nothing");
+#ifdef __linux__
+    // As on a full disk: the file opens, and what is written does not fit.
+    rlimit before{};
+    getrlimit(RLIMIT_FSIZE, &before);
+    const auto handler = std::signal(SIGXFSZ, SIG_IGN);
+    rlimit small = before;
+    small.rlim_cur = 4;
+    setrlimit(RLIMIT_FSIZE, &small);
+    const bool written = Aestra::replaceWholeFile(file, "driver=4\n");
+    setrlimit(RLIMIT_FSIZE, &before);
+    std::signal(SIGXFSZ, handler);
+    check(!written && text() == "driver=2" && files() == 2, "no room: the old file is whole");
+#endif
+    // Two copies of Aestra save at once: one of the two is there, never a mix.
+    const std::string longer = "driver=5\n" + std::string(20000, 'a'), shorter = "driver=6\n";
+    int mixed = 0;
+    for (int round = 0; round < 200; ++round) {
+        std::thread other([&] { Aestra::replaceWholeFile(file, longer); });
+        Aestra::replaceWholeFile(file, shorter);
+        other.join();
+        std::ifstream in(file);
+        const std::string now{std::istreambuf_iterator<char>(in), {}};
+        mixed += now != longer && now != shorter;
+    }
+    check(mixed == 0 && files() == 2, "two saves at once: one whole file");
+    fs::remove_all(dir);
+}
+
 int main() {
     deviceNameTests();
+    wholeFileTests();
     // --- the real file parses completely -------------------------------------
     {
         const AudioSettings s = parseText(kRealConfig);

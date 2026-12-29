@@ -34,7 +34,11 @@ public:
     double getStreamLatency() const override { return m_latency; }
     uint32_t getStreamSampleRate() const override { return m_sampleRate; }
     uint32_t getStreamBufferSize() const override { return m_bufferSize; }
-    DriverStatistics getStatistics() const override { return m_stats; }
+    DriverStatistics getStatistics() const override {
+        DriverStatistics stats;
+        stats.callbackCount = m_callbackCount.load(std::memory_order_relaxed);
+        return stats;
+    }
     std::string getErrorMessage() const override { return ""; }
 
     void setDitheringEnabled(bool enabled) override { m_dither = enabled; }
@@ -56,7 +60,8 @@ private:
     double m_latency{0.01};
     bool m_dither{false};
 
-    DriverStatistics m_stats;
+    // Written by the stream thread, read by the device manager's health monitor.
+    std::atomic<uint64_t> m_callbackCount{0};
     std::vector<float> m_silentBuffer;
 };
 
