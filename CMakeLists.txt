@@ -206,6 +206,7 @@ add_subdirectory(AestraPlugins)
 # AestraAudio - Audio Engine
 # =============================================================================
 add_subdirectory(AestraAudio)
+add_subdirectory(tools/crash)   # AestraCrashHelper (Windows): writes down where Aestra crashed
 add_subdirectory(tools/updater) # AestraUpdater: swaps the installed copy for a verified new one
 
 # =============================================================================

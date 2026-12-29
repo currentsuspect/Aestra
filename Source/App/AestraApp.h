@@ -151,6 +151,7 @@ private:
     void buildMissingAssetsDialog(); // lightweight — needed before the first project load (T-7)
     void buildProjectBrowserDialog(); // File > Open Project: Aestra project browser (#19, slice 1)
     void buildFirstRunCard();   // Muse's greeting, once (FirstRunSetup.cpp, SPEC-021)
+    void offerCrashReport();    // after a crash: may Aestra send a report? (AestraAppCrashReport.cpp)
     void offerFirstRun();       // waits for recovery and any other question to be answered first
     void applyFirstRun(const Aestra::FirstRunAnswers& answers);
     std::shared_ptr<Aestra::FirstRunCard> m_firstRunCard;

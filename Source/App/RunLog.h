@@ -70,7 +70,12 @@ inline void pruneOldRuns(const std::filesystem::path& dir, size_t keep) {
     }
     if (runs.size() <= keep) return;
     std::sort(runs.begin(), runs.end());
-    for (size_t i = 0; i + keep < runs.size(); ++i) fs::remove(runs[i], ec);
+    for (size_t i = 0; i + keep < runs.size(); ++i) {
+        fs::remove(runs[i], ec);
+        // What a crash of that run left beside its log (CrashCatcher).
+        fs::remove(fs::path(runs[i]).replace_extension(".crash"), ec);
+        fs::remove(fs::path(runs[i]).replace_extension(".dmp"), ec);
+    }
 }
 
 /// The log file for this process: resolved once, so every Log::init in the run writes to the same file.

@@ -19,8 +19,8 @@ Linux:   download the AppImage (Aestra-<version>-linux-x64.AppImage), make it ex
          Prefer a folder? The .tar.gz holds the same app: extract it and run ./Aestra, or
          run ./install.sh to add Aestra to your app menu (./install.sh --uninstall removes it).
 
-Keep everything in the folder together: AestraPluginHost(.exe), AestraUpdater(.exe)
-and the AestraAssets folder must stay next to the app.
+Keep everything in the folder together: AestraPluginHost(.exe), AestraUpdater(.exe),
+AestraCrashHelper.exe (Windows) and the AestraAssets folder must stay next to the app.
 
 UPDATES
 -------
