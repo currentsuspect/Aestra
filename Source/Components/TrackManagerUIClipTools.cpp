@@ -160,7 +160,7 @@ bool TrackManagerUI::beginClipToolStroke(const AestraUI::NUIMouseEvent& event) {
 
         if (m_currentTool == PlaylistTool::Brush) {
             if (!clip && !canPaintClip()) return true; // nothing to paint with: the tooltip says how to use it
-            stroke.clip = clip ? *clip : m_clipboardClip;
+            stroke.clip = clip ? *clip : paintSource();
             stroke.from = clip ? clip->startBeat : snapPlacementToGrid(stroke.pressBeat);
         } else if (clip) {
             stroke.clip = *clip;
@@ -359,6 +359,19 @@ void TrackManagerUI::renderClipToolStroke(AestraUI::NUIRenderer& renderer) {
         renderer.drawTextCentered(label, card, size, text);
     }
     renderer.clearClipRect();
+}
+
+ClipInstance TrackManagerUI::paintSource() const {
+    if (m_clipboardClip.id.isValid() || !m_openPattern || !m_trackManager) return m_clipboardClip;
+    ClipInstance clip = m_clipboardClip; // nothing touched yet
+    const PatternID open = m_openPattern();
+    const auto* pattern = open.isValid() ? m_trackManager->getPatternManager().getPattern(open) : nullptr;
+    if (!pattern || pattern->lengthBeats <= 0.0) return clip;
+    clip.id = ClipInstanceID::generate();
+    clip.durationBeats = pattern->lengthBeats;
+    clip.patternId = open;
+    clip.sourceId = open.value;
+    return clip;
 }
 
 } // namespace Audio

@@ -1107,10 +1107,10 @@ void TrackManagerUI::duplicateSelectedClip() {
 }
 
 void TrackManagerUI::onPaintClip(TrackUIComponent* trackComp, double beat) {
-    if (!trackComp || !m_clipboardClip.id.isValid())
+    ClipInstance newClip = paintSource();
+    if (!trackComp || !newClip.id.isValid())
         return;
 
-    ClipInstance newClip = m_clipboardClip;
     newClip.id = ClipInstanceID::generate();
     newClip.startBeat = snapPlacementToGrid(beat); // the cell the pointer is in, not the nearest line
 

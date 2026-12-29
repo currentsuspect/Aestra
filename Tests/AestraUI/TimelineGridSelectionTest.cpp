@@ -130,6 +130,42 @@ void testSelectIsTheDefaultAndDrawFallsBackToTheBandWhenItHasNothingToStamp() {
     check(g.ui->beginGridMarquee(g.gridPress()), "so Draw does the same");
 }
 
+// Owner, 29 Dec 2026: the pencil "didn't at first register until i had to select a clip". Before any clip was touched it
+// draws the pattern open in the Arsenal; a copied clip still wins, and an open pattern that is gone is nothing to draw.
+void testThePencilDrawsTheOpenPatternFromItsFirstClick() {
+    Fixture f;
+    CreateTrackWithLaneCommand(*f.trackManager, "Drums").execute();
+    f.ui->refreshTracks();
+    auto& playlist = f.trackManager->getPlaylistModel();
+    auto& patterns = f.trackManager->getPatternManager();
+    const PatternID open = patterns.createMidiPattern("Open", 8.0, MidiPayload{});
+    const PatternID other = patterns.createMidiPattern("Other", 4.0, MidiPayload{});
+    PatternID shown = open;
+    f.ui->setOpenPatternReader([&shown] { return shown; });
+    f.ui->setCurrentTool(PlaylistTool::Paint);
+    check(f.ui->canPaintClip(), "the pencil is ready before any clip is touched");
+    check(!f.ui->beginGridMarquee(f.gridPress()), "so its first press is not a highlight");
+    TrackUIComponent* row = nullptr;
+    for (const auto& child : f.ui->getChildren())
+        if (auto* r = dynamic_cast<TrackUIComponent*>(child.get()); r && !row) row = r;
+    check(row != nullptr, "there is a track to draw on");
+    if (!row) return;
+    f.ui->onPaintClip(row, 0.0);
+    const auto clips = playlist.getLane(playlist.getLaneId(0))->clips;
+    check(clips.size() == 1, "one click makes one clip");
+    if (clips.empty()) return;
+    const auto* drawn = &clips.front();
+    check( drawn->patternId == open && drawn->durationBeats == 8.0, "of the open pattern, at its own length");
+    shown = other;
+    f.ui->selectClips({drawn->id}, TrackSelectionIntent::Replace);
+    f.ui->copySelectedClip();
+    check(f.ui->paintSource().patternId == open, "a clip that was copied wins over the open pattern");
+
+    Fixture g;
+    g.ui->setOpenPatternReader([] { return PatternID{987654}; });
+    check(!g.ui->canPaintClip(), "a pattern that is gone is nothing to draw");
+}
+
 // The loop has its own lane, with a grip at each end. A loop that is drawn can be grabbed, also after a click on the grid
 // has cleared the zone; and only in the lane, so the bar numbers beside a loop end still move the playhead.
 void testLoopEndsAreGrabbedInTheirLane() {
@@ -756,6 +792,7 @@ int main() {
     testModifiedPressKeepsTheZone();
     testOtherToolsDoNotStartTheGridMarquee();
     testSelectIsTheDefaultAndDrawFallsBackToTheBandWhenItHasNothingToStamp();
+    testThePencilDrawsTheOpenPatternFromItsFirstClick();
     testLoopEndsAreGrabbedInTheirLane();
     testEscClearsALoneRulerZone();
     testTheHighlightGivesWayToWhatIsSelectedNext();

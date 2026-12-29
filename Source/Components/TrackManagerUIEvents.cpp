@@ -370,7 +370,7 @@ void TrackManagerUI::updateToolbarHover(const AestraUI::NUIMouseEvent& event) {
             else if (m_multiSelectToolHovered && !oldMultiSelectHovered)
                 tooltipText = "Multi-select tool";
             else if (m_paintToolHovered && !oldPaintHovered)
-                tooltipText = "Draw (2)\nDrag moves a clip, Ctrl+drag selects several; click places the copied one; right-click erases";
+                tooltipText = "Draw (2)\nDrag moves a clip, Ctrl+drag selects several; click places the last one you touched, or the open pattern; right-click erases";
             else if (m_followPlayheadHovered && !oldFollowHovered)
                 tooltipText = "Follow playhead\nThe view moves with the song; right-click to choose how";
             else if (m_snapHovered && !oldSnapHovered)

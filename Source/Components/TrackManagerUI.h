@@ -152,9 +152,13 @@ public:
     bool isClipMuted(ClipInstanceID clipId) const;
     /// Mute or unmute one clip as one undo step. @p target absent = flip it. Returns the state it is in afterwards.
     bool toggleClipMute(ClipInstanceID clipId, std::optional<bool> target = std::nullopt);
-    /// Whether the Draw tool has a clip to stamp (copied or selected earlier).
     bool isRubberShown() const { return m_rubberHeld || m_rubberShown > 0.0; }
-    bool canPaintClip() const { return m_clipboardClip.id.isValid(); }
+    /// What Draw and Brush put down: the last clip touched or copied, and before that the pattern open in the Arsenal
+    /// (the one "Place in timeline" places), so the pencil draws from its first click. Its id is invalid with neither.
+    Audio::ClipInstance paintSource() const;
+    bool canPaintClip() const { return paintSource().id.isValid(); }
+    /// The pattern open in the Arsenal, asked for when nothing has been touched yet.
+    void setOpenPatternReader(std::function<PatternID()> reader) { m_openPattern = std::move(reader); }
 
     // === VIEW MODES ===
     /// Automation shows every lane's automation row; Clips hides them all (V82-T1: rows of their own now, so
@@ -681,6 +685,7 @@ private:
     std::shared_ptr<::AestraUI::NUIContextMenu> m_activeContextMenu; // Keep track for cleanup
 
     // Clipboard
+    std::function<PatternID()> m_openPattern;
     Audio::ClipInstance m_clipboardClip; // the anchor clip: the paint tool's stamp source and the single-clip paste
     struct ClipboardEntry {
         Audio::ClipInstance clip;
