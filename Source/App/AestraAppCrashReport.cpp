@@ -34,7 +34,7 @@ void AestraApp::offerCrashReport() {
     Log::info("[CrashReport] The last session crashed in " + (report.where.empty() ? std::string("an unknown place") : report.where) + ". Asking whether to send a report");
     auto card = std::make_shared<CrashReportCard>();
     m_windowManager->addSheet(card);
-    card->show(report.toText(), [this, report, logs](bool send) {
+    card->show(report.toText(), !report.dump.empty(), [this, report, logs](bool send) {
         if (!send) {
             Log::info("[CrashReport] Not sent, as chosen");
             return forgetCrashes(logs);

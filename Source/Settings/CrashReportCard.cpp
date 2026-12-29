@@ -16,7 +16,9 @@ const char* const kMessage = "Send a report, so it can be fixed? It says where A
                              "log. Your song and its sounds are not in it. The log can show the names of files.";
 } // namespace
 
-void CrashReportCard::show(std::string report, std::function<void(bool)> onAnswer) {
+void CrashReportCard::show(std::string report, bool hasDump, std::function<void(bool)> onAnswer) {
+    m_message = kMessage;
+    if (hasDump) m_message += " It also holds a small memory dump, which can contain pieces of what Aestra was working on.";
     m_report = std::move(report);
     m_onAnswer = std::move(onAnswer);
     m_reportWrappedAt = -1.0f;
@@ -39,7 +41,7 @@ void CrashReportCard::layout(AestraUI::NUIRenderer* renderer) {
     const float textW = width - kPadX * 2.0f;
     if (renderer) {
         m_titleLines = HS::wrap(*renderer, kTitle, textW - 32.0f, kTitleSize);
-        m_messageLines = HS::wrap(*renderer, kMessage, textW, kBodySize);
+        m_messageLines = HS::wrap(*renderer, m_message, textW, kBodySize);
         if (m_open && m_reportWrappedAt != textW) {
             m_reportLines = HS::wrap(*renderer, m_report, textW - kInset * 2.0f, kReportSize);
             m_reportWrappedAt = textW;

@@ -43,11 +43,11 @@ struct Rig {
     RecordingRenderer renderer;
     std::vector<bool> answers;
 
-    explicit Rig(NUIRect window = {0, 0, 1366, 768}) {
+    explicit Rig(NUIRect window = {0, 0, 1366, 768}, bool dump = true) {
         card.setBounds(window);
         std::string report = "first line of the report\n";
         for (int i = 0; i < 400; ++i) report += "line " + std::to_string(i) + " with some more words after it so that a narrow window has to wrap it\n";
-        card.show(report + "very last line", [this](bool send) { answers.push_back(send); });
+        card.show(report + "very last line", dump, [this](bool send) { answers.push_back(send); });
         draw();
     }
     void draw() { renderer.texts.clear(); card.onRender(renderer); }
@@ -93,6 +93,7 @@ int main() {
     { Rig r; const NUIPoint cross{r.renderer.card.right() - 24.0f, r.renderer.card.y + 24.0f}; r.mouse(cross, true); r.mouse(cross, false); check(r.answers == std::vector<bool>{false}, "the cross means no"); }
     { Rig r; for (const auto k : {NUIKeyCode::Enter, NUIKeyCode::Space}) r.key(k); check(r.answers.empty() && r.card.isDialogVisible(), "Enter and Space send nothing"); }
     { Rig r; r.mouse(r.on("Don't send"), true); r.mouse(r.on("Send report"), false); check(r.answers.empty(), "a press dragged onto Send sends nothing"); }
+    { Rig with, without({0, 0, 1366, 768}, false); check(with.sees("memory dump") && !without.sees("memory dump"), "a memory dump is named in the question, and only when there is one"); }
     {
         Rig r;
         check(!r.sees("first line of the report"), "the report is folded away at first");
