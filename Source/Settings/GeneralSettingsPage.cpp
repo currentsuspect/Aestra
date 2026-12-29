@@ -145,7 +145,7 @@ void GeneralSettingsPage::layoutComponents() {
     m_form.row("Aestra folder", m_projectsPathInput, "", kPathWidth);
     m_form.row("Auto-save", m_autoSaveToggle, m_autoSaveDetail->getText(), 40.0f);
     m_form.section("TIMELINE");
-    m_form.row("Start with", m_toolDropdown, "Right-click: Select opens a menu, Draw deletes the clip");
+    m_form.row("Start with", m_toolDropdown, "Right-click: Select opens a menu, Draw erases");
     m_form.section("ARSENAL");
     m_form.row("Paste over pads", m_askPasteToggle, "Ask before replacing what is there", 40.0f);
     m_form.layout(getBounds());
