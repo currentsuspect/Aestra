@@ -9,9 +9,11 @@
 // sample is its own position + 1, so each output sample says where it came from: 0 is silence, the
 // current input is dry, anything else is wet and its delay can be read off.
 
+#include "OfflineRenderMode.h"
 #include "OutOfProcessPluginInstance.h"
 
 #include <cassert>
+#include <chrono>
 #include <cstdio>
 #include <thread>
 #include <vector>
@@ -66,6 +68,7 @@ public:
             } else {
                 kind = static_cast<int64_t>(m_position + i) - (static_cast<int64_t>(v) - 1);
             }
+            m_wetFrames += kind >= 0 ? 1 : 0;
             // Silence may lead into wet audio (start-up, a chunk that grew); anything else must be uniform.
             if (first) {
                 heard = kind;
@@ -82,6 +85,8 @@ public:
     }
 
     int lost() const { return m_helper.lost; }
+    uint64_t wetFrames() const { return m_wetFrames; }
+    bool secondWasWhole() const { return m_secondWasWhole; }
 
     // A callback split at the loop point, with the worker paused by the system while it copies the first part out. It goes on
     // afterwards and returns both parts in time. True when the second part had somewhere to go.
@@ -91,7 +96,9 @@ public:
         callback(first);
         PluginHandOff::Slot* const held = m_plugin.holdChunkForTest();
         assert(held && "premise: the first part was sent");
+        const uint64_t wetBefore = m_wetFrames;
         callback(second);
+        m_secondWasWhole = m_wetFrames - wetBefore == second;
         m_paused = false;
         m_plugin.finishChunkForTest(*held, m_helper.held, m_helper.frames);
         post();
@@ -130,6 +137,8 @@ private:
     Helper m_helper;
     uint64_t m_position = 0;
     bool m_paused = false;
+    uint64_t m_wetFrames = 0;
+    bool m_secondWasWhole = false;
 };
 
 const char* describe(int64_t heard) {
@@ -205,10 +214,49 @@ void testSplitWhileTheWorkerIsPaused() {
     for (int i = 0; i < 20; ++i) {
         const bool sent = rig.splitWhileTheWorkerIsPaused(100, 156);
         assert(sent && "the second part had somewhere to go");
+        assert(rig.secondWasWhole() && "the chunk before it plays on to its end");
+        const uint64_t wetBefore = rig.wetFrames();
         assert(rig.callback(256) == 256 && "and both parts are heard, one chunk later");
+        assert(rig.wetFrames() - wetBefore == 256 && "every frame of them, with no silence in front");
         assert(rig.callback(256) == 256);
     }
     std::printf("[PASS] a worker paused between the two parts of a split callback: nothing is lost\n");
+}
+
+// A bounce starts while the helper still has a block of the song playing, and keeps it for longer than the bounce waits for
+// it. That block's answer then comes first, and must not pass for the answer to the bounce's own first block.
+void testRenderWaitsForItsOwnBlock() {
+    PluginInfo info;
+    info.type = PluginType::Instrument; // its render is heard in the same block, so the first one already tells
+    OutOfProcessPluginInstance plugin(info, "");
+    plugin.prepareHandOffForTest(48000.0, kCapacity);
+    const auto play = [&plugin](float value) {
+        std::vector<float> in(256, value), left(256, 0.0f), right(256, 0.0f);
+        const float* inPtr[kChannels] = {in.data(), in.data()};
+        float* outPtr[kChannels] = {left.data(), right.data()};
+        plugin.process(inPtr, outPtr, kChannels, kChannels, 256, nullptr, nullptr);
+        return left;
+    };
+    play(1.0f);
+    PluginHandOff::Slot* const live = plugin.holdChunkForTest();
+    assert(live && "premise: a live block is with the helper");
+    OfflineRenderMode::setActive(true);
+    std::thread helper([&] {
+        std::vector<float> audio;
+        uint32_t frames = 0;
+        std::this_thread::sleep_for(std::chrono::milliseconds(1300)); // the render waits one second for it
+        plugin.finishChunkForTest(*live, audio, frames);
+        plugin.postResultForTest(std::vector<float>(audio.size(), -9.0f), frames);
+        while (!plugin.takeChunkForTest(audio, frames)) std::this_thread::yield();
+        std::this_thread::sleep_for(std::chrono::milliseconds(100));
+        for (float& v : audio) v = -v;
+        plugin.postResultForTest(audio, frames);
+    });
+    const std::vector<float> rendered = play(5.0f);
+    helper.join();
+    OfflineRenderMode::setActive(false);
+    for (const float v : rendered) assert(v == -5.0f && "the bounce has the plugin's answer to its own block");
+    std::printf("[PASS] a bounce waits for its own first block, not for one from before it\n");
 }
 
 // The callback grows: the chunk (and the reported latency) grows with it, and the delay follows.
@@ -284,6 +332,7 @@ int main() {
     testRecoversAfterStall(3);
     testSplitCallbacksStayExact();
     testSplitWhileTheWorkerIsPaused();
+    testRenderWaitsForItsOwnBlock();
     testGrowingCallbackFollows();
     testEmptyFirstCallback();
     return 0;

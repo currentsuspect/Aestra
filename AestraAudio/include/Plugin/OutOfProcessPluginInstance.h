@@ -167,6 +167,7 @@ public:
         frames = held.frames;
         interleaved.assign(held.audio.begin(), held.audio.begin() + size_t(frames) * m_transportChannels);
         m_workerStart = held.start;
+        m_workerSerial = held.serial;
         held.release();
     }
     bool postResultForTest(const std::vector<float>& interleaved, uint32_t frames) {
@@ -277,6 +278,9 @@ private:
     std::vector<uint8_t> m_workerMidiData;
     HostTransport m_workerTransport;
     uint64_t m_workerStart{0};
+    uint64_t m_workerSerial{0};              ///< worker: the chunk it holds
+    std::atomic<uint64_t> m_finishedSerial{0}; ///< the last chunk whose result was published (or lost)
+    uint64_t m_sentSerial{0};                ///< audio thread: the last chunk sent
     bool publishResult(const std::vector<float>& interleaved, uint32_t frames); ///< worker: false when it is lost
 
     // Audio-thread side of the hand-over (process(), OutOfProcessPluginInstanceRt.cpp). The helper is fed chunks

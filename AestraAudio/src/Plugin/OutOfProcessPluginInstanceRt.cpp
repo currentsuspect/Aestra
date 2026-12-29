@@ -126,7 +126,6 @@ void OutOfProcessPluginInstance::process(const float* const* inputs, float** out
         }
     };
     takeFinishedChunk();
-    const uint64_t processedBeforeSend = m_processedBlocks.load(std::memory_order_acquire);
     bool sentChunk = false;
 
     // 2. This callback's input and MIDI join the input FIFO.
@@ -166,7 +165,7 @@ void OutOfProcessPluginInstance::process(const float* const* inputs, float** out
     //     Never on the live audio thread: only the exporter sets this, around a render on its own thread.
     if (sentChunk && OfflineRenderMode::active()) {
         const auto giveUpAt = std::chrono::steady_clock::now() + std::chrono::seconds(5);
-        while (m_processedBlocks.load(std::memory_order_acquire) == processedBeforeSend &&
+        while (m_finishedSerial.load(std::memory_order_acquire) < m_sentSerial && // this chunk, not one sent before the render
                !m_crashed.load(std::memory_order_acquire) && std::chrono::steady_clock::now() < giveUpAt) {
             std::this_thread::yield();
         }
@@ -262,6 +261,7 @@ bool OutOfProcessPluginInstance::sendWaitingFrames(uint32_t chunk) {
     }
     slot->frames = static_cast<uint32_t>(m_inFifo.frames());
     slot->start = m_inFifoEnd - slot->frames;
+    slot->serial = ++m_sentSerial;
     m_inFifo.popInterleaved(slot->audio.data(), slot->frames);
     slot->midiBytes = m_midiQueue.takeChunk(slot->start, slot->start + slot->frames, slot->midi.data(), slot->midi.size());
     slot->transport = HostTransportClock::current().advancedBy(m_sliceOffset);
@@ -272,24 +272,27 @@ bool OutOfProcessPluginInstance::sendWaitingFrames(uint32_t chunk) {
 
 bool OutOfProcessPluginInstance::publishResult(const std::vector<float>& interleaved, uint32_t frames) {
     const size_t samples = static_cast<size_t>(frames) * m_transportChannels;
+    bool published = false;
     if (PluginHandOff::Slot* const slot = m_ready.claimFree()) {
         std::copy_n(interleaved.data(), std::min(samples, interleaved.size()), slot->audio.data());
         slot->start = m_workerStart;
         slot->frames = frames;
+        slot->serial = m_workerSerial;
         slot->post();
-        return true;
+        published = true;
+    } else if (PluginHandOff::Slot* const newest = m_ready.reopenNewest()) {
+        // Two results wait to be played: this one joins the newer when it follows it on the timeline and fits. Otherwise it is lost.
+        const size_t at = static_cast<size_t>(newest->frames) * m_transportChannels;
+        published = m_workerStart == newest->start + newest->frames && at + samples <= newest->audio.size() && samples <= interleaved.size();
+        if (published) {
+            std::copy_n(interleaved.data(), samples, newest->audio.data() + at);
+            newest->frames += frames;
+            newest->serial = m_workerSerial;
+        }
+        newest->post();
     }
-    // Two results wait to be played: this one joins the newer when it follows it on the timeline and fits. Otherwise it is lost.
-    PluginHandOff::Slot* const newest = m_ready.reopenNewest();
-    if (!newest) return false;
-    const size_t at = static_cast<size_t>(newest->frames) * m_transportChannels;
-    const bool joins = m_workerStart == newest->start + newest->frames && at + samples <= newest->audio.size() && samples <= interleaved.size();
-    if (joins) {
-        std::copy_n(interleaved.data(), samples, newest->audio.data() + at);
-        newest->frames += frames;
-    }
-    newest->post();
-    return joins;
+    m_finishedSerial.store(m_workerSerial, std::memory_order_release); // last: a render that sees it finds the result readable
+    return published;
 }
 
 // The hand-off buffers and timeline, before the first block or when the plugin is prepared again (the worker is stopped).

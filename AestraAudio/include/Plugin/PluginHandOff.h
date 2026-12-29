@@ -31,6 +31,7 @@ public:
         /// Where it starts on the input timeline, carried to the helper and back so its result plays exactly one chunk later (#1229).
         uint64_t start = 0;
         uint32_t frames = 0;
+        uint64_t serial = 0; ///< which chunk this is, or whose result: counts up for as long as the plugin lives
         std::atomic<uint8_t> state{Free}; ///< everything above belongs to the thread that took it out of Free or Posted
 
         bool take(State from, State to) {

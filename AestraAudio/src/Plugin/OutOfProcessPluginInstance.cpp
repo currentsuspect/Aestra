@@ -1318,6 +1318,7 @@ void OutOfProcessPluginInstance::workerLoop() {
         }
         m_workerTransport = chunk->transport;
         m_workerStart = chunk->start;
+        m_workerSerial = chunk->serial;
         m_workerBusy.store(true, std::memory_order_release); // before the slot is freed: a render start waits for this call
         chunk->release();
 
