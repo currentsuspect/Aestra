@@ -826,6 +826,48 @@ void testTheRubberAndTheOtherButton() {
     check(h.clipsOn(h.lane) == 0, "and takes the clip it reaches");
 }
 
+void testEscEndsDrawsBox() {
+    using T = AestraUI::NUIMouseEventType;
+    const auto left = AestraUI::NUIMouseButton::Left, none = AestraUI::NUIMouseButton::None;
+    const auto ctrl = AestraUI::NUIModifiers::Ctrl;
+    ClipFixture f;
+    f.makeRulerZone();
+    f.key(AestraUI::NUIKeyCode::Escape);
+    check(f.ui->isLoopEnabled() && !f.ui->hasRulerSelection(), "only the loop is left (so the next check is not vacuous)");
+    f.ui->setCurrentTool(PlaylistTool::Paint);
+    const float endY = f.otherClip.bottom() - 4.0f;
+    f.ui->onMouseEvent(mouse(T::Down, left, f.xAt(4.0), f.body(), ctrl));
+    f.ui->onMouseEvent(mouse(T::Move, none, f.xAt(10.0), endY, ctrl));
+    f.key(AestraUI::NUIKeyCode::Escape);
+    check(f.ui->isLoopEnabled() && !f.ui->isMarqueeActive(), "Esc ends the box and leaves the loop");
+    f.ui->onMouseEvent(mouse(T::Move, none, f.xAt(12.0), endY, ctrl));
+    f.ui->onMouseEvent(mouse(T::Up, left, f.xAt(12.0), endY, ctrl));
+    check(f.ui->clipSelection().empty(), "and letting go selects nothing");
+}
+
+void testEraseChosenWhileTheRubberIsHeld() {
+    using T = AestraUI::NUIMouseEventType;
+    const auto right = AestraUI::NUIMouseButton::Right;
+    ClipFixture f;
+    f.ui->setCurrentTool(PlaylistTool::Paint);
+    f.ui->onMouseEvent(mouse(T::Down, right, f.xAt(6.0), f.body()));
+    f.ui->setCurrentTool(PlaylistTool::Erase);
+    f.ui->onMouseEvent(mouse(T::Up, right, f.xAt(6.0), f.body()));
+    check(f.ui->getCurrentTool() == PlaylistTool::Erase, "Erase picked during the rubber stays picked");
+}
+
+void testTimeEditsAreHeardWhilePlaying() {
+    ClipFixture f;
+    f.trackManager->play();
+    auto& engine = f.trackManager->getPatternPlaybackEngine();
+    check(engine.getActiveInstanceCount() == 2, "both clips are scheduled (so the next check is not vacuous)");
+    f.drag(0.5, 31.8, f.body()); // clear of the clip's edges, which would trim it
+    f.key(AestraUI::NUIKeyCode::Delete);
+    check(f.clipsOn(f.lane) == 0, "the whole clip is cleared (so the next check is not vacuous)");
+    check(engine.getActiveInstanceCount() == 1, "a clip cleared while playing is not scheduled any more");
+    f.trackManager->stop();
+}
+
 /// One frame, as the window runs it.
 void frame(Fixture& f) { static_cast<AestraUI::NUIComponent&>(*f.ui).onUpdate(0.016); }
 
@@ -876,6 +918,9 @@ void testAHighlightCutShortLeavesNothingBehind() {
 } // namespace
 
 int main() {
+    testEscEndsDrawsBox();
+    testEraseChosenWhileTheRubberIsHeld();
+    testTimeEditsAreHeardWhilePlaying();
     testACtrlClickInTheRulerKeepsTheTracks();
     testADragStraightDownHighlightsOneCell();
     testTheRubberAndTheOtherButton();

@@ -563,7 +563,7 @@ bool TrackManagerUI::openTimeMenu(const AestraUI::NUIPoint& windowPos) {
     const auto add = [&](const std::string& label, TimeEdit edit) {
         auto item = std::make_shared<AestraUI::NUIContextMenuItem>(label);
         item->setEnabled(idle);
-        item->setOnClick([this, edit]() { editSelectedTime(edit); });
+        item->setOnClick([this, edit]() { edit == TimeEdit::Delete ? deleteHighlightedTime() : editSelectedTime(edit); });
         menu->addItem(item);
         return item;
     };
@@ -598,6 +598,7 @@ void TrackManagerUI::editSelectedTime(TimeEdit edit) {
     if (!m_hasRulerSelection || !m_trackManager || m_trackManager->isRecording()) return;
     const auto [start, end] = getSelectionBeatRange();
     m_trackManager->getCommandHistory().pushAndExecute(std::make_shared<TimeRangeCommand>(*m_trackManager, edit, start, end, m_highlightLanes));
+    m_trackManager->refreshTimelinePatternInstances(); // while playing, what was taken out goes quiet at once
     refreshTracks();
     invalidateCache();
     scheduleTimelineMinimapRebuild();

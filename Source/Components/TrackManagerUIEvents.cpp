@@ -1362,8 +1362,9 @@ bool TrackManagerUI::onKeyEvent(const AestraUI::NUIKeyEvent& event) {
         }
 
         // Esc while highlighting: the drag is over and nothing stays selected.
-        if (event.keyCode == AestraUI::NUIKeyCode::Escape && m_bandHighlight) {
-            clearRulerSelection();
+        // Draw's Ctrl+drag box ends too, and leaves what was there: the highlight, the selection and the loop.
+        if (event.keyCode == AestraUI::NUIKeyCode::Escape && (m_bandHighlight || m_selectBoxPress)) {
+            if (m_bandHighlight) clearRulerSelection();
             m_bandHighlight.reset();
             m_selectBoxPress.reset();
             m_marquee.finalize();

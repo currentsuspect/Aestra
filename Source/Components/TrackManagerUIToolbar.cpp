@@ -111,7 +111,7 @@ void TrackManagerUI::createToolIcons() {
 }
 
 void TrackManagerUI::setCurrentTool(PlaylistTool tool) {
-    if (m_currentTool != tool) {
+    if (m_currentTool != tool || m_rubberHeld) { // held, Erase is only borrowed: choosing it is still a choice
         if (m_stroke.active) endClipToolStroke(false); // a tool key mid-drag: the drag was the old tool's
         m_rubberShown = 0.0;
         m_currentTool = tool;
