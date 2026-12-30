@@ -918,8 +918,7 @@ private:
                                    double streamTime);
     void applyPendingMetronomeCountInRt();
     void clearMetronomeCountInRt();
-    void processArsenalUnits(uint32_t numFrames, uint32_t bufferOffset, uint64_t startFrame,
-                             double* targetBuffer = nullptr, int64_t isolatedMixerChannelId = -1);
+    void prepareBounceNotes(uint32_t numFrames, uint64_t startFrame, bool fromSilence);
     // processBlock leaf phases (audio thread only). Each is a verbatim
     // extraction of a self-contained section of processBlock; state lives in
     // the members they always used.
@@ -1144,7 +1143,7 @@ private:
     std::vector<PreparedSendRoute> m_preparedRoutesScratch;
 
     // Tracks last sample rate synced to Arsenal units (avoids per-block scans).
-    // Replaces static local in processArsenalUnits for RT safety.
+    // Replaces a static local, for RT safety.
     uint32_t m_lastSyncedArsenalSampleRate{0}; uint64_t m_lastSyncedSamplerGeneration{0}; // rate and cache generation last synced
 
     // --- Antigravity Routing Engine (v3.1) ---

@@ -2148,8 +2148,8 @@ void AudioEngine::renderGraph(const AudioGraph& graph, uint32_t numFrames, uint3
     bool srcActiveThisBlock = false;
     constexpr uint32_t numChannels = kInternalRenderChannels;
 
-    // Every unit plays at the engine's rate, whichever path renders it. The sync ran only inside
-    // processArsenalUnits (pattern mode), so a sampler unit heard on the timeline, or in an export at another
+    // Every unit plays at the engine's rate, whichever path renders it. The sync ran only in the
+    // Arsenal's own render path (pattern mode), so a sampler unit heard on the timeline, or in an export at another
     // rate, kept the rate it was created with and played at the wrong pitch: 44.1 kHz against 48 kHz is a
     // semitone and a half (owner, 16 Nov 2026: "Export changes pitch", "the whole beat is pitched").
     syncCachedSamplerSampleRatesRt(m_sampleRate.load(std::memory_order_relaxed));
@@ -3379,159 +3379,40 @@ void AudioEngine::requestVoiceResetOnPatternChange() {
 }
 
 //==============================================================================
-// Arsenal Unit Processing (Pattern Playback)
+// Notes for a bounced track
 //==============================================================================
 
-void AudioEngine::processArsenalUnits(uint32_t numFrames, uint32_t bufferOffset, uint64_t startFrame,
-                                      double* targetBuffer, int64_t isolatedMixerChannelId) {
-    // [FIX] Only process Arsenal units in pattern/Arsenal mode
-    // In Timeline mode, skip entirely to prevent audio bleed with wrong sample rate
-    if (!m_patternPlaybackMode.load(std::memory_order_relaxed)) {
-        return;
+// Called before renderBlock, which runs each of the track's instruments once and reads its notes from here. Every
+// buffer starts empty, so no block hears the notes of the one before.
+void AudioEngine::prepareBounceNotes(uint32_t numFrames, uint64_t startFrame, bool fromSilence) {
+    for (auto& midi : m_unitMidiBuffers) {
+        midi.clear();
+        if (fromSilence) addMidiPanic(midi);
     }
+    std::fill(m_silentBufferF.begin(), m_silentBufferF.end(), 0.0f);
 
-    // Get dependencies (RT-safe)
+    // On the timeline the pattern on show is not what plays.
     auto* patternEngine = m_patternEngine.load(std::memory_order_acquire);
     auto* unitManager = m_unitManager.load(std::memory_order_acquire);
-
-    if (!patternEngine || !unitManager) {
-        // Keep the live-queue safety net effective: drop stale live events so
-        // they cannot pile up and land as a burst when units appear later.
-        // Only the realtime block (targetBuffer == nullptr) may touch the
-        // SPSC queue — the offline bounce path runs on another thread.
-        if (targetBuffer == nullptr)
-            drainLiveMidi(nullptr, 0);
-        return;
-    }
-
     const uint32_t sampleRate = m_sampleRate.load(std::memory_order_relaxed);
-    if (sampleRate == 0) {
-        if (targetBuffer == nullptr)
-            drainLiveMidi(nullptr, 0);
-        return;
-    }
-
-    // Sync logic moved after snapshot retrieval
-
-    // Continue rendering even when transport is stopped (one-shot/tails behavior).
-    // But do not schedule new MIDI when stopped.
-    const bool transportPlaying = m_transportPlaying.load(std::memory_order_relaxed);
-
-    const uint64_t currentFrame = startFrame;
-
-    // Get Arsenal snapshot for RT-safe unit iteration
-    auto snapshot = unitManager->readAudioSnapshotRt();
-    if (!snapshot || snapshot->units.empty()) {
-        // No routable units: drain-and-drop live events (see note above).
-        if (targetBuffer == nullptr)
-            drainLiveMidi(nullptr, 0);
-        return;
-    }
+    if (!m_patternPlaybackMode.load(std::memory_order_relaxed) || !patternEngine || !unitManager || sampleRate == 0) return;
+    const auto snapshot = unitManager->readAudioSnapshotRt();
+    if (!snapshot || snapshot->units.empty()) return;
     const bool anyUnitSolo = std::any_of(snapshot->units.begin(), snapshot->units.end(), [](const UnitState& unit) {
         return unit.enabled && unit.isSolo && !unit.isMuted;
     });
-
     syncCachedSamplerSampleRatesRt(sampleRate);
 
-    const size_t requiredStereoSamples = static_cast<size_t>(numFrames) * 2;
-    // Buffers must be pre-sized in setBufferConfig()
-    if (m_unitBufferD.size() < requiredStereoSamples || m_pluginBufferF.size() < requiredStereoSamples ||
-        m_silentBufferF.size() < numFrames) {
-        if (targetBuffer == nullptr)
-            drainLiveMidi(nullptr, 0);
-        return;
+    // One buffer per unit in the snapshot's order: the order renderArsenalUnitsForTrack reads them in.
+    std::array<PatternPlaybackEngine::UnitMidiRoute, 256> routes{};
+    const size_t count = std::min({snapshot->units.size(), m_unitMidiBuffers.size(), routes.size()});
+    for (size_t i = 0; i < count; ++i) {
+        const auto& unit = snapshot->units[i];
+        routes[i] = PatternPlaybackEngine::UnitMidiRoute{static_cast<UnitID>(unit.id), &m_unitMidiBuffers[i],
+                                                         unit.enabled && !unit.isMuted && (!anyUnitSolo || unit.isSolo)};
     }
-    // Always zero the silent buffer (just in case)
-    std::fill(m_silentBufferF.begin(), m_silentBufferF.begin() + numFrames, 0.0f);
-
-    // Build unit MIDI routes (allocation-free)
-    std::array<PatternPlaybackEngine::UnitMidiRoute, 256> unitMidiRoutes{};
-    size_t unitMidiRouteCount = 0;
-    size_t bufIdx = 0;
-    for (const auto& unit : snapshot->units) {
-        if (unitMidiRouteCount >= unitMidiRoutes.size())
-            break;
-        if (bufIdx >= m_unitMidiBuffers.size())
-            break;
-        m_unitMidiBuffers[bufIdx].clear();
-        unitMidiRoutes[unitMidiRouteCount++] =
-            PatternPlaybackEngine::UnitMidiRoute{static_cast<UnitID>(unit.id), &m_unitMidiBuffers[bufIdx], unit.enabled && !unit.isMuted && (!anyUnitSolo || unit.isSolo)};
-        ++bufIdx;
-    }
-
-    // Process pattern MIDI events while playing, or during offline bounce
-    if (transportPlaying || targetBuffer != nullptr) {
-        patternEngine->processAudio(currentFrame, static_cast<int>(numFrames), unitMidiRoutes.data(),
-                                    unitMidiRouteCount);
-    }
-
-    // Live note input in Arsenal mode (this function early-returns unless
-    // patternPlaybackMode, so this is the only drain per block here). Runs with
-    // or without the transport — playing an instrument must not require play.
-    // Offline isolated-track bounce (targetBuffer set) runs on a non-RT thread
-    // while the realtime callback may still be live: it must never touch the
-    // single-consumer queue, which also keeps live notes out of bounced files.
-    // The same goes for what is only being tried out: a row's click, an idea from Muse.
-    if (targetBuffer == nullptr) {
-        injectPendingUnitAudition(unitMidiRoutes.data(), unitMidiRouteCount, numFrames);
-        drainLiveMidi(unitMidiRoutes.data(), unitMidiRouteCount);
-    }
-
-    // Process each unit plugin
-    bufIdx = 0;
-
-    // Inputs (Stereo Silence)
-    const float* inputs[2] = {m_silentBufferF.data(), m_silentBufferF.data()};
-
-    for (const auto& unit : snapshot->units) {
-        if (!unit.enabled || !unit.plugin || unit.isMuted || (anyUnitSolo && !unit.isSolo)) {
-            bufIdx++;
-            continue;
-        }
-
-        // During bounce (targetBuffer set), skip PreviewToMaster units.
-        // renderBlock handles PreviewToMaster via AudioRenderer::processArsenalUnits.
-        // During live processBlock, all units process through m_masterBufferD.
-        if (targetBuffer != nullptr && unit.mixerChannelId == MASTER_MIXER_CHANNEL_ID) {
-            bufIdx++;
-            continue;
-        }
-
-        // During isolated-track bounce, include only the stable destination selected by the caller.
-        if (isolatedMixerChannelId >= 0 && unit.mixerChannelId != static_cast<uint32_t>(isolatedMixerChannelId)) {
-            bufIdx++;
-            continue;
-        }
-
-        // Clear plugin output buffer
-        std::fill(m_pluginBufferF.begin(), m_pluginBufferF.begin() + requiredStereoSamples, 0.0f);
-
-        // Output Pointers (Non-Interleaved)
-        float* outputs[2] = {m_pluginBufferF.data(), m_pluginBufferF.data() + numFrames};
-
-        // Process plugin with MIDI
-        MidiBuffer* midiIn = nullptr;
-        for (size_t r = 0; r < unitMidiRouteCount; ++r) {
-            if (unitMidiRoutes[r].unitId == static_cast<UnitID>(unit.id)) {
-                midiIn = unitMidiRoutes[r].midiBuffer;
-                break;
-            }
-        }
-        MidiBuffer midiOut; // Unused
-
-        unit.plugin->process(inputs, outputs, 2, 2, numFrames, midiIn, &midiOut);
-
-        // Mix plugin output into master buffer (mixing floats into double master)
-        double* masterD =
-            (targetBuffer ? targetBuffer : m_masterBufferD.data()) + static_cast<size_t>(bufferOffset) * 2;
-        const double unitGain = std::isfinite(unit.gain) ? static_cast<double>(unit.gain) : 1.0;
-        for (uint32_t i = 0; i < numFrames; ++i) {
-            masterD[i * 2 + 0] += sanitizeMix(static_cast<double>(outputs[0][i])) * unitGain; // Left
-            masterD[i * 2 + 1] += sanitizeMix(static_cast<double>(outputs[1][i])) * unitGain; // Right
-        }
-
-        bufIdx++;
-    }
+    // Only the pattern: live notes and what is being tried out (a row's click, an idea from Muse) stay out of the file.
+    patternEngine->processAudio(startFrame, static_cast<int>(numFrames), routes.data(), count);
 }
 
 // =================================================================================================
@@ -3587,14 +3468,9 @@ bool AudioEngine::bounceRangeToWav(double startBeat, double endBeat, const std::
     if (totalFrames == 0)
         return false;
 
-    int64_t isolatedMixerChannelId = -1;
     if (trackId >= 0) {
         auto trackManager = m_trackManager.lock();
-        const auto* channel = trackManager ? trackManager->getChannel(static_cast<size_t>(trackId)) : nullptr;
-        if (!channel) {
-            return false;
-        }
-        isolatedMixerChannelId = static_cast<int64_t>(channel->getChannelId());
+        if (!trackManager || !trackManager->getChannel(static_cast<size_t>(trackId))) return false;
     }
 
     // 2. Prepare Encoder (MiniAudio)
@@ -3656,6 +3532,9 @@ bool AudioEngine::bounceRangeToWav(double startBeat, double endBeat, const std::
 
     Aestra::Log::info("[AudioEngine] Starting isolated track bounce: " + std::to_string(totalFrames) + " frames.");
 
+    // What still rings from before (a held note, a row's click, an idea from Muse) is not part of the track.
+    resetCachedSamplerVoicesRt();
+    bool fromSilence = true; // the first block starts every instrument from silence
     while (framesRemaining > 0) {
         uint32_t framesThisBlock = (uint32_t)std::min((uint64_t)blockSize, framesRemaining);
 
@@ -3683,18 +3562,14 @@ bool AudioEngine::bounceRangeToWav(double startBeat, double endBeat, const std::
         }
 
         // Render
+        prepareBounceNotes(framesThisBlock, currentFrame, fromSilence);
+        fromSilence = false;
         m_rtRenderer.renderBlock(ctx, graphState, *this);
 
         // renderBlock routes tracks to m_masterBufferD via activeConnections.
-        // Copy the result to blockBuffer before processing Arsenal units.
         for (size_t i = 0; i < static_cast<size_t>(framesThisBlock) * 2; ++i) {
             blockBuffer[i] = m_masterBufferD[i];
         }
-
-        // Process Arsenal pattern playback (MIDI buffer pop + unit render).
-        // renderBlock handles PreviewToMaster; this call processes track-routed
-        // Arsenal units that need MIDI buffer population for pattern playback.
-        processArsenalUnits(framesThisBlock, 0, currentFrame, blockBuffer.data(), isolatedMixerChannelId);
 
         // Buffer Conversion (Double -> Float)
         for (size_t i = 0; i < framesThisBlock * 2; ++i) {
