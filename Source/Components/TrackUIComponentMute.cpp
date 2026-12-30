@@ -40,7 +40,7 @@ bool TrackUIComponent::handleMuteTool(const AestraUI::NUIMouseEvent& event) {
     }
 
     ClipInstanceID hit;
-    for (const auto& [clipId, clipBounds] : m_allClipBounds) {
+    for (const auto& [clipId, clipBounds] : clipsTopDown()) {
         if (clipBounds.contains(event.position)) {
             hit = clipId;
             break;

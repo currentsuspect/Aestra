@@ -2,6 +2,7 @@
 #pragma once
 
 #include <algorithm>
+#include "ClipStack.h"
 #include "ClipJobUi.h"
 
 #include "MixerChannel.h"
@@ -212,6 +213,10 @@ public:
     bool isClipHighlighted(const ClipInstanceID& clipId) const {
         return (m_selectedClips && m_selectedClips->contains(clipId)) || clipId == m_selectedClipId;
     }
+    /** @brief The parent's count of clips per pattern for this redraw. */
+    void setLinkedClips(const LinkedClips* linked) { m_linkedClips = linked; }
+    /** @brief Where each number on this row was last drawn, by the clip that carries it. */
+    const std::map<ClipInstanceID, AestraUI::NUIRect>& getStackNumberRects() const { return m_stackNumberRects; }
     /** @brief Supply the parent-computed Playlist solo aggregate for this render pass. */
     void setAnyPlaylistLaneSoloed(bool anySoloed) { m_anyPlaylistLaneSoloed = anySoloed; }
     
@@ -376,6 +381,10 @@ private:
     // The clip-menu (hamburger) glyph as painted, per clip. Press AND hover hit-test this one
     // rect, so the affordance answers where it is drawn (SPEC 3 §3.3).
     std::map<ClipInstanceID, AestraUI::NUIRect> m_clipMenuGlyphRects;
+    const LinkedClips* m_linkedClips{nullptr};
+    std::vector<ClipInstanceID> m_clipOrder;
+    std::map<ClipInstanceID, StackMark> m_stackMarks;
+    std::map<ClipInstanceID, AestraUI::NUIRect> m_stackNumberRects;
     ClipInstanceID m_hoveredClipMenuId;  // the clip whose menu glyph is under the pointer
     bool m_clipMenuCursorClaimed = false; // hand the pointing-hand cursor back once on leaving
     /** The clip-menu hit zone: the glyph's slot, reaching 2 px right and 3 px down into the clip (never outside it). */
@@ -582,7 +591,21 @@ private:
                                 bool seamLeft, bool seamRight);
     // Header scrim + label, drawn AFTER the waveform so it stays readable over it.
     /// Where a clip's name must end (window x): its own end, or where a clip that overlaps it begins.
-    float clipLabelRight(const ClipInstance& clip) const;
+    float clipLabelRight(const ClipInstance& clip, const AestraUI::NUIRect& visible) const;
+    // Shared patterns and clips on top of each other (TrackUIComponentStack.cpp, ClipStack.h).
+    /// Drawn bright: selected, or an edit to the selected clip changes this one too.
+    bool isClipLit(const ClipInstance& clip) const;
+    /// The lane's clips bottom to top; also works out this redraw's numbers.
+    std::vector<const ClipInstance*> orderClips(const std::vector<ClipInstance>& clips);
+    /// Every clip on screen, the one you see first: what a press or the pointer meets.
+    std::vector<std::pair<ClipInstanceID, AestraUI::NUIRect>> clipsTopDown() const;
+    AestraUI::NUIRect stackNumberRect(const AestraUI::NUIRect& visible, const ClipInstance& clip) const;
+    void drawClipMarks(AestraUI::NUIRenderer& renderer, const AestraUI::NUIRect& visible, const ClipInstance& clip);
+    ClipInstanceID stackNumberAt(const AestraUI::NUIPoint& point) const;
+    std::string clipDisplayName(const ClipInstance& clip) const;
+    std::vector<const ClipInstance*> stackedClips(const ClipInstanceID& marked) const;
+    std::string stackHint(const ClipInstanceID& marked, bool names) const;
+    bool pressStackNumber(const AestraUI::NUIPoint& point);
     void drawSampleClipHeader(AestraUI::NUIRenderer& renderer, const AestraUI::NUIRect& clipBounds,
                               const ClipInstance& clip, bool seamLeft, bool seamRight);
 

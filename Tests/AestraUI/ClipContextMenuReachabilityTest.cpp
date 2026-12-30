@@ -273,6 +273,75 @@ void testGestureIsClipTargeted() {
     check(findVisibleMenu(*fixture.root) == nullptr, "Shift+right-click on empty lane space opens no clip menu");
 }
 
+// Two clips on top of each other: the number is pressed on the real row, and its menu does what it says.
+void testStackNumberMenu() {
+    struct Stack : Fixture {
+        ClipInstanceID second;
+        PlaylistModel& playlist() { return trackManager->getPlaylistModel(); }
+        bool open(bool sameLength) {
+            if (!build()) return false;
+            const auto* first = playlist().getClip(clipId);
+            const PlaylistLaneID laneId = playlist().findClipLane(clipId);
+            if (!playlist().getLane(laneId)->trackId) trackManager->createTrack(laneId, "Bass");
+            second = playlist().addClipFromPattern(laneId, first->patternId, 0.0, sameLength ? 4.0 : 3.0);
+            manager->refreshTracks();
+            paint();
+            if (lane->getStackNumberRects().size() != 1) return false;
+            press();
+            return findVisibleMenu(*root) != nullptr;
+        }
+        void paint() {
+            lane = findLane(*manager);
+            Aestra::Testing::NullRenderer renderer;
+            lane->renderStatic(renderer);
+        }
+        void press() {
+            const auto r = lane->getStackNumberRects().begin()->second;
+            auto event = rightClickAt({r.x + r.width * 0.5f, r.y + r.height * 0.5f}, false);
+            event.button = AestraUI::NUIMouseButton::Left;
+            AestraUI::NUIComponent::dispatchMouseEvent(lane.get(), event);
+        }
+        void choose(const std::string& label) {
+            const auto menu = findVisibleMenu(*root);
+            for (const auto& item : menu->getItems())
+                if (item && item->getText() == label) return item->getOnClick()();
+            check(false, "the number's menu has no \"" + label + "\"");
+        }
+    };
+    {
+        Stack s;
+        const bool opened = s.open(true);
+        check(opened, "pressing the number opens its menu");
+        if (!opened) return;
+        const auto labels = itemLabels(*findVisibleMenu(*s.root));
+        check(hasLabel(labels, "2 clips here. Both play."), "it says what is there");
+        check(std::count(labels.begin(), labels.end(), "Clip Menu") == 2, "it lists both clips");
+        s.choose("Remove the copy");
+        check(!s.playlist().getClip(s.clipId) && s.playlist().getClip(s.second), "Remove the copy takes the one under, not the one on top");
+        s.trackManager->getCommandHistory().undo();
+        check(s.playlist().getClip(s.clipId) != nullptr, "one undo puts it back");
+    }
+    {
+        Stack s;
+        if (!s.open(true)) return check(false, "the second menu opens");
+        const PlaylistLaneID from = s.playlist().findClipLane(s.second);
+        s.choose("Move to a new lane");
+        const PlaylistLaneID to = s.playlist().findClipLane(s.second);
+        check(to != from && s.playlist().findClipLane(s.clipId) == from, "Move to a new lane moves the top clip only");
+        check(s.playlist().getLane(to)->trackId == s.playlist().getLane(from)->trackId, "the new lane is in the same track");
+        check(s.playlist().getClip(s.second)->startBeat == 0.0, "it keeps its time");
+        s.trackManager->getCommandHistory().undo();
+        check(s.playlist().findClipLane(s.second) == from && !s.playlist().getLane(to), "one undo puts it back and takes the lane away");
+        s.trackManager->getCommandHistory().redo();
+        check(s.playlist().findClipLane(s.second) != from, "redo moves it again");
+    }
+    {
+        Stack s;
+        if (!s.open(false)) return check(false, "the third menu opens");
+        check(!hasLabel(itemLabels(*findVisibleMenu(*s.root)), "Remove the copy"), "clips that differ offer no copy to remove");
+    }
+}
+
 // ---------------------------------------------------------------------------
 // Prompt 1: automation points. A right-click used to delete a point at once;
 // it must open a menu instead. Delete/Escape in the automation lane act on
@@ -476,6 +545,7 @@ void testAutomationGestureClearsTimelineClipSelection() {
 int main() {
     testPlainRightClickFollowsTheTool();
     testShiftRightClickOnClipOpensMenu();
+    testStackNumberMenu();
     testGestureIsClipTargeted();
     testAutomationPointRightClickOpensMenu();
     testAutomationEscapeClearsPointSelection();

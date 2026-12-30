@@ -1067,6 +1067,8 @@ private:
     void pressInTimeline(Aestra::SelectionSurface surface);
     void syncTrackSelectionView();
     void selectClip(ClipInstanceID clipId);
+    void countLinkedClips(); ///< who shares a pattern with whom, once per redraw
+    LinkedClips m_linkedClips;
     /** @brief Ctrl+A: select every clip in the playlist (falls back to tracks when empty). */
     void selectAllClips();
     /** @brief Drop the multi-clip set and its row highlight. */

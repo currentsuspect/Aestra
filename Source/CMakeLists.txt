@@ -212,6 +212,7 @@ set(Aestra_SOURCES
 	Components/TrackUIComponentHeader.cpp
 	Components/TrackUIComponentMute.cpp
 	Components/TrackUIComponentPieces.cpp
+	Components/TrackUIComponentStack.cpp
 	Components/TrackUIComponentComp.cpp
 	Components/TrackUIComponentAutomationRow.cpp
 	Components/TrackHeaderText.h
