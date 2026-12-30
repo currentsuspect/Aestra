@@ -476,10 +476,6 @@ bool NUIRendererGL::initialize(int width, int height) {
             fontPaths.push_back(base + "/Archivo/Archivo-Medium.ttf");
             fontPaths.push_back(base + "/Archivo/Archivo-Regular.ttf");
             fontPaths.push_back(base + "/Archivo/Archivo-Bold.ttf");
-            fontPaths.push_back(base + "/Geist/Geist-Medium.ttf");
-            fontPaths.push_back(base + "/Geist/Geist-Regular.ttf");
-            fontPaths.push_back(base + "/Geist/Geist-Bold.ttf");
-            fontPaths.push_back(base + "/Manrope/Manrope-Regular.ttf");
         }
         std::vector<std::string> fallbackFontPaths = {
             "AestraAssets/fonts/Archivo/Archivo-Medium.ttf",
@@ -499,30 +495,6 @@ bool NUIRendererGL::initialize(int width, int height) {
             "../../AestraAssets/fonts/Archivo/Archivo-Bold.ttf",
             "../../../AestraAssets/fonts/Archivo/Archivo-Bold.ttf",
             "../../../../AestraAssets/fonts/Archivo/Archivo-Bold.ttf",
-
-            "AestraAssets/fonts/Geist/Geist-Medium.ttf",
-            "../AestraAssets/fonts/Geist/Geist-Medium.ttf",
-            "../../AestraAssets/fonts/Geist/Geist-Medium.ttf",
-            "../../../AestraAssets/fonts/Geist/Geist-Medium.ttf",
-            "../../../../AestraAssets/fonts/Geist/Geist-Medium.ttf",
-
-            "AestraAssets/fonts/Geist/Geist-Regular.ttf",
-            "../AestraAssets/fonts/Geist/Geist-Regular.ttf",
-            "../../AestraAssets/fonts/Geist/Geist-Regular.ttf",
-            "../../../AestraAssets/fonts/Geist/Geist-Regular.ttf",
-            "../../../../AestraAssets/fonts/Geist/Geist-Regular.ttf",
-
-            "AestraAssets/fonts/Geist/Geist-Bold.ttf",
-            "../AestraAssets/fonts/Geist/Geist-Bold.ttf",
-            "../../AestraAssets/fonts/Geist/Geist-Bold.ttf",
-            "../../../AestraAssets/fonts/Geist/Geist-Bold.ttf",
-            "../../../../AestraAssets/fonts/Geist/Geist-Bold.ttf",
-
-            "AestraAssets/fonts/Manrope/Manrope-Regular.ttf",
-            "../AestraAssets/fonts/Manrope/Manrope-Regular.ttf",
-            "../../AestraAssets/fonts/Manrope/Manrope-Regular.ttf",
-            "../../../AestraAssets/fonts/Manrope/Manrope-Regular.ttf",
-            "../../../../AestraAssets/fonts/Manrope/Manrope-Regular.ttf",
 
             // Local-only Apple system fallbacks. Do not bundle these.
             "/usr/share/fonts/apple/SF-Pro-Text-Medium.otf",

@@ -449,17 +449,14 @@ set_target_properties(Aestra PROPERTIES
 
 # Deploy the tracked desktop font bundle beside the executable. Main.cpp
 # resolves AestraAssets/fonts relative to the executable, so this keeps the
-# intended Archivo rendering (Geist/Manrope as fallbacks) independent of the process working directory
+# intended Archivo rendering independent of the process working directory
 # and works for external build trees as well as packaged desktop layouts.
+# Only the family in use is shipped: the renderer loads the first font it finds, so another one is never seen.
 set(AESTRA_DESKTOP_FONT_SOURCE_DIR "${CMAKE_SOURCE_DIR}/AestraAssets/fonts")
 set(AESTRA_DESKTOP_FONT_FILES
 	Archivo/Archivo-Bold.ttf
 	Archivo/Archivo-Medium.ttf
 	Archivo/Archivo-Regular.ttf
-	Geist/Geist-Bold.ttf
-	Geist/Geist-Medium.ttf
-	Geist/Geist-Regular.ttf
-	Manrope/Manrope-Regular.ttf
 )
 
 foreach(font_relative_path IN LISTS AESTRA_DESKTOP_FONT_FILES)
