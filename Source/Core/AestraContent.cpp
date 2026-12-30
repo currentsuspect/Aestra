@@ -1415,6 +1415,7 @@ void AestraContent::setupArsenalPanels() {
         }
         m_musicalTyping.setTargetUnit(unitId);
     });
+    m_sequencerPanel->setPatternClock([this]() { return m_playbackContext && m_playbackContext->onPatternClock(); });
     m_sequencerPanel->setOnPositionScrubbed([this](double beat, bool active) {
         // Mirror the piano-roll scrub contract for the Arsenal progress header:
         // pattern mode maps beat→seconds directly via the transport tempo.
@@ -1423,6 +1424,8 @@ void AestraContent::setupArsenalPanels() {
         m_trackManager->setUserScrubbing(active);
         const double bpm = std::max(1.0, m_trackManager->getTimelineClock().getCurrentTempo());
         const double positionSeconds = std::max(0.0, beat * (60.0 / bpm));
+        const auto zone = m_trackManager->activeArsenalLoopZone(m_sequencerPanel->getActivePatternID());
+        if (m_playbackContext) m_playbackContext->setArsenalCue(beat + (zone ? zone->startBeat : 0.0)); // Stop comes back here
         m_trackManager->setPosition(positionSeconds);
         m_trackManager->setPlayStartPosition(positionSeconds);
         if (m_audioEngine && !m_trackManager->isPlaying()) { // playing, the app's ScrubSeek moves it
@@ -2587,8 +2590,9 @@ void AestraContent::setViewFocus(ViewFocus focus) {
             // Use actual pattern length from the active pattern
             double lengthBeats = getActivePatternLengthBeats();
 
-            // Save current timeline position before switching context
-            if (m_trackManager) {
+            // Save current timeline position before switching context. From Audition it is saved already, and the
+            // transport may still hold the Arsenal's.
+            if (m_trackManager && previousFocus != ViewFocus::Audition) {
                 m_savedTimelinePosition = m_trackManager->getPosition();
             }
 
@@ -3456,24 +3460,20 @@ void AestraContent::stopFromCurrentFocus(bool hardStop) {
     if (focus == ViewFocus::Arsenal) {
         if (m_trackManager) {
             AESTRA_LOG_DEBUG("[Arsenal] Focus-aware stop");
-            if (WorkspaceFocusModel::stopReturnsToTop(focus, hardStop)) { // every Arsenal stop: back to beat 1
-                // Zero the cue BEFORE the stop command goes out: stop() pushes the stored play-start into the
-                // command, and the audio thread's drain is authoritative — a UI-side rewind after it races it.
-                m_trackManager->setPlayStartPosition(0.0);
-            }
+            // Back to where the playhead was put by hand, else beat 1; Stop again goes to beat 1. The play start is set
+            // BEFORE the stop command goes out: stop() pushes it into the command, and the audio thread's drain is
+            // authoritative — a UI-side rewind after it races it.
+            if (hardStop) m_playbackContext->clearArsenalCue();
+            m_trackManager->setPlayStartPosition(m_playbackContext->arsenalCueSeconds());
             m_trackManager->stopArsenalPlayback(true);
         }
         if (m_playbackContext && m_playbackContext->arsenalArmDeferred()) m_playbackContext->onArsenalStop(getActivePatternLengthBeats());
         if (hardStop && m_audioEngine) {
             m_audioEngine->panic();
         }
-        if (WorkspaceFocusModel::stopReturnsToTop(focus, hardStop) && m_trackManager) {
-            m_trackManager->setPlayStartPosition(0.0);
-            m_trackManager->setPosition(0.0);
+        if (m_trackManager) {
+            m_playbackContext->parkAtArsenalCue();
             m_trackManager->clearDisplayPositionOverride();
-            if (m_audioEngine) {
-                m_audioEngine->setGlobalSamplePos(0);
-            }
         }
         return;
     }
@@ -4416,7 +4416,7 @@ void AestraContent::refreshPluginList() {
     }
 }
 
-void AestraContent::refreshProjectViews() {
+void AestraContent::refreshProjectViews() { adoptProjectPosition();
     if (m_trackManagerUI) {
         m_trackManagerUI->refreshTracks();
         m_trackManagerUI->invalidateCache();

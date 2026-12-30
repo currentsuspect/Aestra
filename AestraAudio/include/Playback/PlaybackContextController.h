@@ -82,6 +82,32 @@ public:
     /** Arsenal's pattern arm was skipped because timeline audio is already playing; it happens on Play or Stop. */
     bool arsenalArmDeferred() const { return m_arsenalDeferredArm; }
 
+    /// Positions are the pattern's own beats, not the song's: the Arsenal from the moment it opens, before its first
+    /// Play too (TrackManager joins only then), and a clip preview. Not while the song plays on under the Arsenal.
+    bool onPatternClock() const {
+        return m_trackManager.isPatternMode() || (m_context == PlaybackContext::Arsenal && !m_arsenalDeferredArm);
+    }
+
+    /// Where the producer put the playhead in the Arsenal, in pattern beats. Stop goes back there. Only a hand sets it:
+    /// a switch of patterns while playing also moves the play start, and Stop used to come back to that spot.
+    void setArsenalCue(double patternBeat) { m_arsenalCueBeat = std::max(0.0, patternBeat); }
+    void clearArsenalCue() { m_arsenalCueBeat = 0.0; }
+    /// The cue as a transport position: from the loop zone's start when there is one, the top when it is outside the loop.
+    double arsenalCueSeconds() const {
+        const auto zone = m_trackManager.activeArsenalLoopZone(m_arsenalPattern);
+        const double beat = m_arsenalCueBeat - (zone ? zone->startBeat : 0.0);
+        const double length = zone ? zone->endBeat - zone->startBeat : m_engineLength;
+        if (beat <= 0.0 || beat >= length) return 0.0;
+        return beat * 60.0 / std::max(1.0, m_trackManager.getTimelineClock().getCurrentTempo());
+    }
+    /// Stopped: the playhead waits at the cue, and the next Play starts there.
+    void parkAtArsenalCue() {
+        const double seconds = arsenalCueSeconds();
+        m_trackManager.setPlayStartPosition(seconds);
+        m_trackManager.setPosition(seconds);
+        if (m_engine) m_engine->setGlobalSamplePos(static_cast<uint64_t>(seconds * static_cast<double>(m_engine->getSampleRate())));
+    }
+
     /**
      * @brief True once the audio thread has applied the last context this controller requested.
      *
@@ -128,6 +154,7 @@ public:
         publishEngineContext(true, m_trackManager.arsenalLoopLengthBeats(m_arsenalPattern, patternLengthBeats), false);
         setUi(true);
         m_context = PlaybackContext::Arsenal;
+        if (!m_trackManager.isPlaying()) parkAtArsenalCue(); // not wherever the song was, wrapped into the pattern
     }
 
     /** Play pressed in Arsenal. Resumes from the cued position unless startSeconds >= 0. */
@@ -484,6 +511,7 @@ private:
     // else playing). Loop-zone lookups use it, so a zone drawn on one pattern never shapes another.
     PatternID m_arsenalPattern{};
     PlaybackContext m_context = PlaybackContext::Timeline;
+    double m_arsenalCueBeat = 0.0;
     // Entering Arsenal did not re-arm pattern playback because timeline audio is already playing.
     bool m_arsenalDeferredArm = false;
 };

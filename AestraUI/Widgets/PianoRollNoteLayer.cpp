@@ -1835,17 +1835,9 @@ void PianoRollNoteLayer::updateEdgeScrolling(float mouseX, float mouseY, const N
         isEdgeScrolling_ = true;
         edgeScrollDir_ = {speedX, speedY};
 
-        float totalH = 128.0f * keyHeight_;
-        float maxScrollY = std::max(0.0f, totalH - bounds.height);
-        float totalW = static_cast<float>(std::max(4.0, totalDurationBeats_)) * pixelsPerBeat_;
-        float maxScrollX = std::max(0.0f, totalW - bounds.width);
-
-        scrollX_ = safeClampScroll(scrollX_ + speedX, maxScrollX);
-        scrollY_ = safeClampScroll(scrollY_ + speedY, maxScrollY);
-
-        if (auto* view = dynamic_cast<PianoRollView*>(getParent())) {
-            view->applyEdgeAutoScroll(scrollX_, scrollY_);
-        }
+        // The view knows how far it scrolls and hands the result back. Held here to the pattern's own length, a
+        // pattern that fits on screen sent the view to bar 1 in the middle of a drag (owner, 30 Dec 2026).
+        if (auto* view = dynamic_cast<PianoRollView*>(getParent())) view->applyEdgeAutoScroll(scrollX_ + speedX, scrollY_ + speedY);
 
         repaint();
         

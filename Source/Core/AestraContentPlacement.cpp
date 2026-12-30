@@ -2,6 +2,7 @@
 // "Place in timeline" (the Arsenal's header button and the pattern list): put the active pattern into the arrangement as one clip,
 // where Models/PatternPlacement.h says. Kept out of AestraContent.cpp, which is at its size pin.
 #include "AestraContent.h"
+#include "Playback/PlaybackContextController.h"
 #include "Commands/AddClipCommand.h"
 #include "Commands/CommandTransaction.h"
 #include "Commands/CreateTrackWithLaneCommand.h"
@@ -122,4 +123,13 @@ void AestraContent::placePatternInTimeline(PatternID pid) {
     const int bar = static_cast<int>(std::floor(target.startBeat / std::max(beatsPerBar, 1.0))) + 1;
     showToast("Placed " + (pattern->name.empty() ? std::string("pattern") : pattern->name) + " at bar " +
               std::to_string(bar) + " on " + trackName);
+}
+
+// Another project is open, its own playhead already set. What was remembered belongs to the one before.
+void AestraContent::adoptProjectPosition() {
+    if (!m_trackManager) return;
+    m_savedTimelinePosition = m_trackManager->getPosition();
+    if (!m_playbackContext) return;
+    m_playbackContext->clearArsenalCue();
+    if (m_playbackContext->onPatternClock() && !m_trackManager->isPlaying()) m_playbackContext->parkAtArsenalCue();
 }

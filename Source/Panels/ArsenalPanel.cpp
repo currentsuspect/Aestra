@@ -903,7 +903,7 @@ std::pair<float, float> ArsenalPanel::gridSpan() const {
 
 double ArsenalPanel::calculatePlayheadBeat() {
     if (!m_trackManager) return -1.0;
-    const bool patternMode = m_trackManager->isPatternMode();
+    const bool patternMode = m_trackManager->isPatternMode() || (m_onPatternClock && m_onPatternClock());
     double patternModeBeat = -1.0;
     if (patternMode) {
         const double len = std::max(0.25, headerLengthBeats());
@@ -935,7 +935,7 @@ int ArsenalPanel::calculateCurrentStep() {
     // while paused too). Timeline mode stays Timeline — opening the Arsenal
     // never switches it — but while the timeline plays a clip of this pattern
     // the grid shows the pattern-local beat, like the Piano Roll playhead.
-    const bool patternMode = m_trackManager->isPatternMode();
+    const bool patternMode = m_trackManager->isPatternMode() || (m_onPatternClock && m_onPatternClock());
     double patternModeBeat = -1.0;
     if (patternMode) {
         TimelineClock& clock = m_trackManager->getTimelineClock();

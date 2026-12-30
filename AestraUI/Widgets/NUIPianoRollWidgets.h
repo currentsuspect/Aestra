@@ -1136,6 +1136,7 @@ public:
     void setTotalDurationBeats(double beats);
     void setLocalMinimapVisible(bool visible);
     void applyEdgeAutoScroll(float scrollX, float scrollY);
+    void forgetScrollRoom() { m_scrollDomainEndBeats = 0.0; } ///< another pattern: only its own length counts
     double getViewStartBeat() const;
     double getViewDurationBeats() const;
     void setViewWindow(double startBeat, double durationBeats);
