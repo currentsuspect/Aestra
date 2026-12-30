@@ -147,7 +147,10 @@ void AestraContent::newPatternInTimeline(PlaylistLaneID laneId, double startBeat
     if (!lane) return;
     UnitID sound = soundNear(lane->clips, tm.getPatternManager(), tm.getUnitManager(), startBeat);
     if (sound == 0 && m_sequencerPanel) sound = m_sequencerPanel->getSelectedUnitId();
-    if (!tm.getUnitManager().getUnit(sound)) sound = 0;
+    if (!tm.getUnitManager().getUnit(sound)) { // nothing picked, as in a new song: the first sound there is
+        const auto all = tm.getUnitManager().getAllUnitIDs();
+        sound = all.empty() ? 0 : all.front();
+    }
 
     auto make = std::make_shared<NewPatternClipCommand>(tm.getPatternManager(), playlist, laneId, startBeat, lengthBeats);
     tm.getCommandHistory().pushAndExecute(make);
