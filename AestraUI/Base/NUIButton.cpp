@@ -1,4 +1,5 @@
 #include "NUIButton.h"
+#include "../Widgets/DrawnMarks.h"
 #include "../Graphics/NUIDepth.h"
 #include "NUITheme.h"
 #include "NUIThemeSystem.h"
@@ -148,7 +149,7 @@ void NUIButton::renderSpecLook(NUIRenderer& renderer) {
 // The icon, the text and the chevron as one group centred in the pill: each glyph sits on the text's middle line.
 void NUIButton::drawLabel(NUIRenderer& renderer, const NUIRect& r, float fontSize, const NUIColor& text) {
     if (!icon_ && !trailingChevron_) {
-        renderer.drawTextCentered(text_, r, fontSize, text);
+        Marks::centredLabel(renderer, text_, r, fontSize, text);
         return;
     }
     constexpr float kIcon = 14.0f, kGap = 6.0f, kChevron = 8.0f;
@@ -211,7 +212,7 @@ void NUIButton::renderContents(NUIRenderer& renderer) {
         if (cap_ == Cap::Key && pressed_) Depth::bed(renderer, r, round);
         else if (cap_ != Cap::SegmentOff && isEnabled()) Depth::key(renderer, r, round, hot);
         const bool lit = cap_ != Cap::SegmentOff || hot;
-        renderer.drawTextCentered(text_, r, fontSize_ > 0.0f ? fontSize_ : t.fontSizeS, !isEnabled() ? t.textDisabled : lit ? t.textPrimary : t.textSecondary);
+        Marks::centredLabel(renderer, text_, r, fontSize_ > 0.0f ? fontSize_ : t.fontSizeS, !isEnabled() ? t.textDisabled : lit ? t.textPrimary : t.textSecondary);
         renderChildren(renderer);
         return;
     }
@@ -313,7 +314,7 @@ void NUIButton::renderContents(NUIRenderer& renderer) {
     float fontSize = fontSize_ > 0.0f ? fontSize_ : (theme ? theme->getFontSizeNormal() : themeProps.fontSizeS);
     NUIColor textColor = getCurrentTextColor();
     
-    renderer.drawTextCentered(text_, visualRect, fontSize, textColor);
+    Marks::centredLabel(renderer, text_, visualRect, fontSize, textColor);
     
     // Render children
     renderChildren(renderer); // Using NUIComponent helper

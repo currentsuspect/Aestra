@@ -5,6 +5,7 @@
  */
 
 #include "TransportBar.h"
+#include "../AestraUI/Widgets/DrawnMarks.h"
 #include "../../AestraUI/Core/NUIAppIcons.h"
 
 #include "../AestraCore/include/AestraLog.h"
@@ -677,6 +678,12 @@ void TransportBar::renderButtonIcons(AestraUI::NUIRenderer& renderer) {
         AestraUI::NUIColor glyph = isRecord ? (active || AestraUI::Skin::dark() ? recordRed : recordRed.withAlpha(hovered ? 0.8f : 0.55f)) : (active ? (AestraUI::Skin::dark() ? theme.getColor("success") : accentInk) : (hovered || AestraUI::Skin::dark() ? ink : inkQuiet));
         if (!btn->isEnabled()) glyph = glyph.withAlpha(0.3f);
         // A held key's glyph dips with it.
+        if (AestraUI::Skin::dark() && (icon == m_pauseIcon || icon == m_stopIcon)) { // straight edges: on whole pixels
+            const float cx = rect.x + rect.width * 0.5f, cy = rect.y + rect.height * 0.5f;
+            if (icon == m_pauseIcon) AestraUI::Marks::pause(renderer, cx, cy, glyph);
+            else AestraUI::Marks::stop(renderer, cx, cy, glyph);
+            return;
+        }
         const float pose = isRecord && active ? 1.3f : engaged && !active ? 0.92f : 1.0f;
         drawIcon(icon, rect, TRANSPORT_PRIMARY_ICON * (AestraUI::Skin::dark() ? 1.25f : 1.0f) * pose, glyph);
     };
@@ -753,7 +760,7 @@ void TransportBar::renderButtonIcons(AestraUI::NUIRenderer& renderer) {
     // 2026-12-01: outline vs filled). Both read tokens, so a theme swap changes them. The glyph is centred in its cell.
     if (m_mixerButton && m_mixerButton->isVisible() && m_pianoRollButton) {
         AestraUI::NUIRect bed = Aestra::TransportPill::groupBed(m_mixerButton->getBounds(), m_pianoRollButton->getBounds());
-        if (AestraUI::Skin::dark()) bed = {bed.x - 2.0f, bed.y, bed.width + 4.0f, bed.height}; // a rim of well around the wider keys
+        if (AestraUI::Skin::dark()) bed = {bed.x - 4.0f, bed.y - 1.0f, bed.width + 7.0f, bed.height + 2.0f}; // 3 px around the keys, as between them
         AestraUI::Depth::bed(renderer, bed, Aestra::TransportPill::radius(bed), AestraUI::Depth::Cut::Shallow);
     }
     const AestraUI::NUIColor selectedInk = theme.getColor("selectedText");
@@ -986,6 +993,10 @@ void TransportBar::onRender(AestraUI::NUIRenderer& renderer) {
             const float gw = renderer.measureText(glyph, KEY_VALUE_SIZE + 2.0f).width;
             // The drawn key is 23 wide in a 24 px cell: its middle, not the cell's.
             const float mid = AestraUI::Skin::dark() ? (rect.x == m_keyMinusRect.x ? r.x + 12.5f : r.right() - 12.5f) : r.x + r.width * 0.5f;
+            if (AestraUI::Skin::dark()) { // the drawn key: 21 tall, 26 below the bar's top
+                (rect.x == m_keyMinusRect.x ? AestraUI::Marks::minus : AestraUI::Marks::plus)(renderer, mid, bounds.y + 36.5f, stepInk, 9.0f, 1.0f);
+                continue;
+            }
             renderer.drawText(glyph, {mid - gw * 0.5f, renderer.calculateTextY(r, KEY_VALUE_SIZE + 2.0f)},
                               KEY_VALUE_SIZE + 2.0f, stepInk);
         }

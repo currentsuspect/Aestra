@@ -24,6 +24,7 @@ constexpr int kCountInStartupFrameLimit = 60;
 #include "../AestraUI/Widgets/PluginUIController.h"
 #include "../AestraUI/Widgets/UIMixerInspector.h"
 #include "../AestraUI/Widgets/UIMixerPanel.h"
+#include "../AestraUI/Widgets/DrawnMarks.h"
 #include "TakesPanel.h"
 #include "Models/EditingUnit.h"
 #include "ArsenalPanel.h"
@@ -1789,7 +1790,7 @@ void AestraContent::onRender(AestraUI::NUIRenderer& renderer) {
                       contentBorder);
 
     // Resize affordance rails for docked browser dividers.
-    const auto drawDividerRail = [&renderer, &themeManager](const auto& component) {
+    const auto drawDividerRail = [this, &renderer, &themeManager](const auto& component) {
         if (!component || !component->isVisible()) {
             return;
         }
@@ -1797,9 +1798,8 @@ void AestraContent::onRender(AestraUI::NUIRenderer& renderer) {
         const float x = std::round(edge.right()) + 0.5f;
         const float y0 = edge.y + 12.0f;
         const float y1 = edge.bottom() - 12.0f;
-        if (y1 <= y0) {
-            return;
-        }
+        if (y1 <= y0) return;
+        if (AestraUI::Skin::dark()) return AestraUI::Marks::grip(renderer, x, y0, y1, m_browserResizing);
 
         const auto base = themeManager.getColor("border").withAlpha(0.60f);
         const auto accent = themeManager.getColor("selectionEdge");

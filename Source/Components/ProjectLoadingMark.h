@@ -198,6 +198,16 @@ inline Frame frameAt(double seconds, bool reducedMotion = false) {
     return f;
 }
 
+/// About: the loop played @p times, then the finished mark, still. The last time round the fill stays instead of fading.
+inline Frame playThenRest(double seconds, int times) {
+    const double last = (times - 1) * static_cast<double>(kLoopSeconds);
+    const double hold = last + 0.9 * kLoopSeconds; // by here the outline has gone and the settle is done
+    Frame f = frameAt(std::min(seconds, hold));
+    if (seconds >= last + 0.76 * kLoopSeconds) f.fillOpacity = f.shardOpacity = 1.0f;
+    return f;
+}
+inline bool resting(double seconds, int times) { return seconds >= (times - 0.1) * static_cast<double>(kLoopSeconds); }
+
 /// How much of the overlay shows @p seconds after a load starts: nothing for a load that finishes almost at
 /// once (no flash on a small project), then a short fade in.
 inline float overlayVisibility(double seconds) {

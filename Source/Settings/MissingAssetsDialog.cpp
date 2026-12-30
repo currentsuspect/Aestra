@@ -11,16 +11,21 @@
 namespace Aestra {
 
 namespace {
+/// What separates folders in this path. A path from the root is Linux or macOS, where a backslash can be part of a name.
+const char* separatorsOf(const std::string& path) {
+    return !path.empty() && path.front() == '/' ? "/" : "/\\";
+}
+
 /// The end of a folder's path, whole folders only: ".../Loops/Drum_Loops" says where to look, "/home/name/Docu..." does not.
 std::string folderTail(AestraUI::NUIRenderer& renderer, const std::string& folder, float size, float room) {
     if (renderer.measureText(folder, size).width <= room) return folder;
     std::string best;
-    for (size_t at = folder.find_last_of("/\\"); at != std::string::npos && at > 0; at = folder.find_last_of("/\\", at - 1)) {
+    for (size_t at = folder.find_last_of(separatorsOf(folder)); at != std::string::npos && at > 0; at = folder.find_last_of(separatorsOf(folder), at - 1)) {
         const std::string tail = "..." + folder.substr(at);
         if (renderer.measureText(tail, size).width > room) break;
         best = tail;
     }
-    return best.empty() ? AestraUI::ellipsizeMiddle(renderer, folder.substr(folder.find_last_of("/\\") + 1), size, room) : best;
+    return best.empty() ? AestraUI::ellipsizeMiddle(renderer, folder.substr(folder.find_last_of(separatorsOf(folder)) + 1), size, room) : best;
 }
 
 constexpr float DIALOG_WIDTH = 520.0f;
@@ -156,7 +161,7 @@ void MissingAssetsDialog::onRender(AestraUI::NUIRenderer& renderer) {
         }
         // The file's name first, then as much of its folder as fits: a whole path ran under the button and out of the box.
         const std::string& path = m_entries[i].storedPath;
-        const size_t slash = path.find_last_of("/\\"); // a song from another system keeps its own separators
+        const size_t slash = path.find_last_of(separatorsOf(path)); // a song from another system keeps its own separators
         const float textX = row.pathRect.x + 4.0f, textY = row.pathRect.y + 3.0f, room = row.pathRect.width - 12.0f;
         const std::string name = AestraUI::ellipsizeMiddle(
             renderer, slash == std::string::npos ? path : path.substr(slash + 1), theme.fontSizeS, room);

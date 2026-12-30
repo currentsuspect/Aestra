@@ -191,6 +191,17 @@ int main() {
         }
     }
 
+    // The window closes the editor itself, so it never depends on which widget holds the keyboard.
+    editor->setText("90");
+    expect(bpm.endBPMEdit(false) && !bpm.isEditingBPM() && bpm.getBPM() == 120.0f, "Escape closes it and drops what was typed");
+    expect(!bpm.endBPMEdit(false), "closing twice does nothing, so Escape stays free for the rest of the app");
+    for (int i = 0; i < 2; ++i) {
+        bpm.onMouseEvent(mousePress(10.0f, 18.0f));
+        bpm.onMouseEvent(mouseRelease(10.0f, 18.0f));
+    }
+    if (NUITextInput* again = findEditor(bpm)) again->setText("90");
+    expect(bpm.endBPMEdit(true) && bpm.getBPM() == 90.0f, "a press elsewhere closes it and keeps what was typed");
+
     if (g_failures == 0) {
         std::cout << "All BPMEditorPaint tests passed.\n";
         return 0;

@@ -4,6 +4,7 @@
 // second line under the name saying what plays the track and where it goes. Kept out of TrackUIComponent.cpp,
 // which is at its size pin.
 #include "TrackUIComponent.h"
+#include "../AestraUI/Widgets/DrawnMarks.h"
 
 #include "../AestraUI/Graphics/NUIDepth.h"
 #include "../AestraUI/Platform/NUIPlatformBridge.h"
@@ -403,7 +404,7 @@ void TrackUIComponent::paintHeaderConsole(AestraUI::NUIRenderer& renderer, const
     }
     const NUIColor quiet = m_headerInsertHover && !channels.empty() ? t.textPrimary : t.controlGuide;
     if (name.empty()) {
-        renderer.drawTextCentered("+", insert, 13.0f, channels.empty() ? t.textDisabled : quiet);
+        AestraUI::Marks::centredLabel(renderer, "+", insert, 13.0f, channels.empty() ? t.textDisabled : quiet);
     } else {
         constexpr float kSize = 11.5f;
         const float y = std::round(renderer.calculateTextY(insert, kSize));

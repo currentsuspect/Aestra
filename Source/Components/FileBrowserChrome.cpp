@@ -5,6 +5,7 @@
 // Everything here is drawn into the static cache; the hit rects it records are
 // read by handleChromeHits() and washed on hover by renderHoverOverlays().
 #include "FileBrowserInternal.h"
+#include "../AestraUI/Widgets/DrawnMarks.h"
 #include "../AestraUI/Graphics/NUIDepth.h"
 #include "NUISegmentedControl.h"
 
@@ -354,10 +355,7 @@ void FileBrowser::renderListHeader(NUIRenderer& renderer, const BrowserLayout& l
     const float sortCx = layout.sortButton.right() - 11.0f;
     const float sortCy = layout.sortButton.y + layout.sortButton.height * 0.5f;
     if (Skin::dark()) { // "Name" and one arrow
-        const float tip = sortAscending_ ? sortCy - 4.0f : sortCy + 4.0f, back = sortAscending_ ? 3.0f : -3.0f;
-        renderer.drawLine({sortCx, sortCy - 4.0f}, {sortCx, sortCy + 4.0f}, 1.3f, muted);
-        renderer.drawLine({sortCx - 3.0f, tip + back}, {sortCx, tip}, 1.3f, muted);
-        renderer.drawLine({sortCx, tip}, {sortCx + 3.0f, tip + back}, 1.3f, muted);
+        Marks::arrow(renderer, sortCx, sortCy, sortAscending_, muted);
         return;
     }
     renderer.drawLine({sortCx - 5.0f, sortCy - 4.0f}, {sortCx + 2.0f, sortCy - 4.0f}, 1.2f, sortColor);

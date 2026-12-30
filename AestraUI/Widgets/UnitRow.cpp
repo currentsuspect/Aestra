@@ -786,9 +786,9 @@ bool UnitRow::onMouseEvent(const NUIMouseEvent& event) {
             // never hijack the selection. Paint is placement-only; velocity
             // drags on pre-existing notes select them like a click would.
             if (m_stepGestureMode == StepGestureMode::Pending && m_stepGestureWasActive) {
-                applyClickSelection(m_velEditStep, m_stepGestureShiftHeld);
+                applyClickSelection(m_velEditStep);
             } else if (m_stepGestureMode == StepGestureMode::Velocity && m_stepGestureWasActive) {
-                applyClickSelection(m_velEditStep, false);
+                applyClickSelection(m_velEditStep);
             } else if (m_stepGestureMode == StepGestureMode::Erase) {
                 // Right-drag erase: drop erased steps from the selection.
                 m_selectedSteps.erase(
@@ -838,7 +838,9 @@ bool UnitRow::onMouseEvent(const NUIMouseEvent& event) {
                 }
             }
 
-            if (m_stepGestureMode == StepGestureMode::Paint || m_stepGestureMode == StepGestureMode::Erase) {
+            if (m_stepGestureMode == StepGestureMode::Pick) {
+                dragPadPick(resolveGridStep(localPoint, localGridRect));
+            } else if (m_stepGestureMode == StepGestureMode::Paint || m_stepGestureMode == StepGestureMode::Erase) {
                 const int currentStep = resolveGridStep(localPoint, localGridRect);
                 if (currentStep >= 0 && currentStep < m_stepCount && currentStep != m_stepGestureLastStep) {
                     const int first = std::min(m_stepGestureLastStep, currentStep);
@@ -869,6 +871,10 @@ bool UnitRow::onMouseEvent(const NUIMouseEvent& event) {
         }
 
         if (event.button == NUIMouseButton::Left) {
+            // Shift or Ctrl on a pad picks pads: selecting the unit first would clear the ones already picked.
+            if (localContextRect.contains(localPoint) &&
+                beginPadPick(resolveGridStep(localPoint, localGridRect), event.modifiers))
+                return true;
             if (bounds.contains(event.position) && m_onSelectUnit) {
                 m_onSelectUnit(m_unitId, event.modifiers);
             }
@@ -925,7 +931,6 @@ bool UnitRow::onMouseEvent(const NUIMouseEvent& event) {
                             m_velEditStartY = event.position.y;
                             m_stepGestureMode = StepGestureMode::Pending;
                             m_stepGestureChanged = false;
-                            m_stepGestureShiftHeld = (event.modifiers & NUIModifiers::Shift) != 0;
                             m_stepGestureWasActive = active;
                             if (!active) {
                                 m_stepGestureChanged = placeStepNote(step);
@@ -1084,38 +1089,6 @@ void UnitRow::handleContextClick(const NUIMouseEvent& event, const NUIRect& boun
 
 bool UnitRow::isStepSelected(int step) const {
     return std::binary_search(m_selectedSteps.begin(), m_selectedSteps.end(), step);
-}
-
-void UnitRow::applyClickSelection(int step, bool additive) {
-    if (step < 0 || step >= m_stepCount) {
-        return;
-    }
-    if (additive) {
-        if (!isStepSelected(step)) {
-            m_selectedSteps.push_back(step);
-            std::sort(m_selectedSteps.begin(), m_selectedSteps.end());
-            notifyStepSelectionChanged();
-            invalidateVisuals();
-        }
-    } else if (m_selectedSteps.size() != 1 || m_selectedSteps[0] != step) {
-        m_selectedSteps = {step};
-        notifyStepSelectionChanged();
-        invalidateVisuals();
-    }
-}
-
-void UnitRow::applyRangeSelection(int firstStep, int lastStep) {
-    firstStep = std::max(0, firstStep);
-    lastStep = std::min(m_stepCount - 1, lastStep);
-    if (lastStep < firstStep) {
-        return;
-    }
-    m_selectedSteps.clear();
-    for (int s = firstStep; s <= lastStep; ++s) {
-        m_selectedSteps.push_back(s);
-    }
-    notifyStepSelectionChanged();
-    invalidateVisuals();
 }
 
 void UnitRow::notifyStepSelectionChanged() {

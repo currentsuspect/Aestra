@@ -1,11 +1,12 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #pragma once
 
+#include "AestraMarkPainter.h"
 #include "JustifiedText.h"
 #include "NUIComponent.h"
-#include "NUISVGParser.h"
 #include "NUITypes.h"
 
+#include <chrono>
 #include <functional>
 #include <memory>
 #include <string>
@@ -36,14 +37,31 @@ public:
 
     static const std::string& bodyText();
 
+    /// The three readings under the logo, filled in when it opens.
+    struct Facts {
+        std::string version, system, sound;
+    } facts;
+    std::function<void(const std::string&)> onOpen; ///< a web address, or the licences file
+    std::function<void()> onCopyDetails;
+
 private:
-    void drawJustified(AestraUI::NUIRenderer& renderer, const std::string& text, const AestraUI::NUIRect& area,
-                       float fontSize, float lineHeight, const AestraUI::NUIColor& color);
+    struct Button {
+        AestraUI::NUIRect rect;
+        std::string label;
+        std::function<void()> action;
+    };
+    void layout();
+    int buttonAt(const AestraUI::NUIPoint& p) const;
+    void renderLetter(AestraUI::NUIRenderer& renderer, const AestraUI::NUIRect& area);
+    void renderLicences(AestraUI::NUIRenderer& renderer, const AestraUI::NUIRect& area);
 
     bool m_isVisible = false;
-    bool m_closeHovered = false;
-    AestraUI::NUIRect m_dialogRect;
-    std::shared_ptr<AestraUI::NUISVGDocument> m_logo;
+    bool m_licences = false; ///< the right side lists what Aestra is built with instead of the letter
+    int m_hovered = -1, m_pressed = -1;
+    std::vector<Button> m_buttons; ///< the close cross first
+    AestraUI::NUIRect m_dialogRect, m_logoRect;
+    AestraMarkPainter m_mark;
+    std::chrono::steady_clock::time_point m_shownAt{};
 };
 
 } // namespace Aestra

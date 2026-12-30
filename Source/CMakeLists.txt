@@ -22,6 +22,7 @@ set(Aestra_SOURCES
 	App/AestraAppReportDetails.cpp
 	App/AudioDeviceNotice.h
 	App/UpdateNotifier.cpp
+	App/OpenInBrowser.cpp
 	App/UpdateNotifier.h
 	App/AestraAppRecovery.cpp
     App/MuseHostVerbs.cpp
@@ -152,6 +153,7 @@ set(Aestra_SOURCES
 	Components/ProjectLoadingMark.h
 	Components/ProjectLoadingOverlay.h
 	Components/ProjectLoadingOverlay.cpp
+	Components/AestraMarkPainter.cpp
 	Settings/RecoveryDialog.h
 	Settings/RecoveryDialog.cpp
 	Settings/MissingAssetsDialog.h
@@ -481,6 +483,13 @@ add_custom_command(TARGET Aestra POST_BUILD
 	COMMAND ${CMAKE_COMMAND} -E copy_if_different
 		"${CMAKE_SOURCE_DIR}/AestraAssets/brand/aestra-mark.svg"
 		"$<TARGET_FILE_DIR:Aestra>/AestraAssets/brand/aestra-mark.svg"
+)
+
+# The licence notices of what Aestra is built with: About opens Licences.txt, and the licences ask for them to travel along.
+add_custom_command(TARGET Aestra POST_BUILD
+	COMMAND ${CMAKE_COMMAND} -E copy_directory
+		"${CMAKE_SOURCE_DIR}/AestraAssets/third-party"
+		"$<TARGET_FILE_DIR:Aestra>/AestraAssets/third-party"
 )
 
 # Copy mock license file alongside binary for contributors

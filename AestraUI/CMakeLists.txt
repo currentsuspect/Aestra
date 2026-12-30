@@ -166,6 +166,7 @@ list(APPEND AESTRAUI_CORE_SOURCES
     Widgets/UnitRow.h
     Widgets/UnitRow.cpp
     Widgets/UnitRowRouting.cpp
+    Widgets/UnitRowPadPick.cpp
     Widgets/UnitNameLabel.h
     Widgets/UnitNameLabel.cpp
     Widgets/PluginBrowserPanel.h

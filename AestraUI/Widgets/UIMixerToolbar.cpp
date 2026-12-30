@@ -1,5 +1,6 @@
 // © 2026 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #include "../Core/NUISkin.h"
+#include "DrawnMarks.h"
 #include "UIMixerToolbar.h"
 #include "../Graphics/NUIDepth.h"
 
@@ -120,7 +121,7 @@ void UIMixerToolbar::onRender(NUIRenderer& renderer) {
         if (Skin::dark()) Depth::key(renderer, r, 6.0f, e > 0.5f);
         else renderer.fillRoundedRect(r, buttonRadius(r.height),
                                       NUIColor::lerp(theme.getColor("surfaceTertiary"), theme.getColor("surfaceRaised"), e));
-        renderer.drawTextCentered(label, r, kFont, Skin::dark() ? text : NUIColor::lerp(muted, text, e));
+        Marks::centredLabel(renderer, label, r, kFont, Skin::dark() ? text : NUIColor::lerp(muted, text, e));
         if (s != 1.0f) renderer.popTransform();
     };
     pill(resetRect(), m_resetMotion, compact() ? "Reset" : "Reset peaks");

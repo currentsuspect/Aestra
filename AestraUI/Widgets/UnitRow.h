@@ -320,7 +320,7 @@ private:
     // Step selection (selection-based editing): sorted step indices. The
     // panel mirrors this per active unit so it survives row rebuilds.
     std::vector<int> m_selectedSteps;
-    bool m_stepGestureShiftHeld = false; // Shift state captured at grid press
+    std::vector<int> m_pickBase;         // pads picked before a Shift/Ctrl drag began
     bool m_stepGestureWasActive = false; // pressed step already had a note at press
     
     // Minimap pitch scroll
@@ -337,7 +337,7 @@ private:
     // Step gesture session. A vertical drag edits velocity; a horizontal drag
     // paints from an empty starting pad or erases from an active one. Right
     // drag always erases. A click without movement keeps toggle semantics.
-    enum class StepGestureMode { None, Pending, Velocity, Paint, Erase };
+    enum class StepGestureMode { None, Pending, Velocity, Paint, Erase, Pick };
     static constexpr float kDefaultStepVelocity = 100.0f / 127.0f;
     static constexpr float kMinStepVelocity = 0.05f;
     static constexpr float kVelocityNudgeStep = 0.05f; // Up/Down arrow velocity nudge
@@ -385,8 +385,10 @@ private:
 
     // Selection-based editing helpers.
     bool isStepSelected(int step) const;
-    void applyClickSelection(int step, bool additive); // click / shift-click select
-    void applyRangeSelection(int firstStep, int lastStep); // select painted range
+    void applyClickSelection(int step);                    // a plain click picks this pad alone
+    void setPickedPads(std::vector<int> steps);            // stores, reports and repaints a changed pick
+    bool beginPadPick(int step, NUIModifiers modifiers);   // Shift adds a pad, Ctrl adds or removes it; false = not a pick
+    void dragPadPick(int step);                            // every note from the pressed pad to this one, plus the earlier pick
     void notifyStepSelectionChanged();
     void showControlHints(const NUIMouseEvent& event); // UnitRowRouting.cpp
     void duplicateSelection(); // Ctrl+D: copy selection just after its occupied span

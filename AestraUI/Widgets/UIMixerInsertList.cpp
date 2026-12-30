@@ -1,5 +1,6 @@
 // © 2026 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #include "UIMixerInsertList.h"
+#include "DrawnMarks.h"
 #include "../Graphics/NUIDepth.h"
 #include "SlotText.h"
 
@@ -105,7 +106,8 @@ void UIMixerInsertList::onRender(NUIRenderer& renderer) {
         if (Skin::dark()) Depth::bed(renderer, row, kRadius);
         if (m_hoverAdd)
             renderer.fillRoundedRect(addRect(), kRadius, theme.getColor("hover")); // only the part that answers
-        renderer.drawText(invite, {std::round(row.x + (row.width - w) * 0.5f), SlotText::slotTextY(renderer, row, kFont)},
+        if (Skin::dark()) Marks::centredLabel(renderer, invite, row, kFont, m_hoverAdd ? textPrimary : theme.getColor("textMuted"));
+        else renderer.drawText(invite, {std::round(row.x + (row.width - w) * 0.5f), SlotText::slotTextY(renderer, row, kFont)},
                           kFont, m_hoverAdd ? textPrimary : theme.getColor("textMuted"));
         return;
     }
@@ -182,7 +184,8 @@ void UIMixerInsertList::onRender(NUIRenderer& renderer) {
         if (Skin::dark()) Depth::bed(renderer, row, kRadius);
         if (m_hoverAdd)
             renderer.fillRoundedRect(addRect(), kRadius, theme.getColor("hover"));
-        renderer.drawText("+ insert", {std::round(row.x + (row.width - m_inviteW) * 0.5f), SlotText::slotTextY(renderer, row, kFont)},
+        if (Skin::dark()) Marks::centredLabel(renderer, "+ insert", row, kFont, m_hoverAdd ? textPrimary : theme.getColor("textMuted"));
+        else renderer.drawText("+ insert", {std::round(row.x + (row.width - m_inviteW) * 0.5f), SlotText::slotTextY(renderer, row, kFont)},
                           kFont, m_hoverAdd ? textPrimary : theme.getColor("textMuted"));
     }
 }

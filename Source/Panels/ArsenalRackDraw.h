@@ -2,6 +2,7 @@
 #pragma once
 
 #include "../AestraUI/Core/NUISkin.h"
+#include "../AestraUI/Widgets/DrawnMarks.h"
 #include "ArsenalRackLayout.h"
 #include "NUIRenderer.h"
 #include "NUIThemeSystem.h"
@@ -92,8 +93,8 @@ inline void drawArsenalStepper(AestraUI::NUIRenderer& renderer, const AestraUI::
         if (incEnabled) Depth::key(renderer, more, 6.0f);
         // The same minus and plus as the song key's in the top bar, in the middle of the drawn keys.
         const NUIColor ink = theme.getColor("textPrimary");
-        renderer.drawTextCentered("\xE2\x88\x92", less, 15.0f, decEnabled ? ink : off);
-        renderer.drawTextCentered("+", more, 15.0f, incEnabled ? ink : off);
+        Marks::minus(renderer, less.x + less.width * 0.5f, less.y + less.height * 0.5f, decEnabled ? ink : off);
+        Marks::plus(renderer, more.x + more.width * 0.5f, more.y + more.height * 0.5f, incEnabled ? ink : off);
         renderer.drawTextCentered(text, value, tp.fontSizeXS, ink);
         return;
     }

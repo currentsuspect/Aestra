@@ -1,5 +1,6 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #include "UIMixerInspector.h"
+#include "DrawnMarks.h"
 #include "MixerMinimal.h"
 #include "SlotText.h"
 #include "NUIWheel.h"
@@ -723,8 +724,12 @@ void UIMixerInspector::onRender(NUIRenderer& renderer)
         const NUIColor ink = hot ? th.textPrimary : muted;
         const float cy = r.y + r.height * 0.5f;
         const float px = r.x + 14.0f;
-        renderer.drawLine({px - 4.5f, cy}, {px + 4.5f, cy}, 1.5f, ink);
-        renderer.drawLine({px, cy - 4.5f}, {px, cy + 4.5f}, 1.5f, ink);
+        if (Skin::dark()) {
+            Marks::plus(renderer, px, cy, ink);
+        } else {
+            renderer.drawLine({px - 4.5f, cy}, {px + 4.5f, cy}, 1.5f, ink);
+            renderer.drawLine({px, cy - 4.5f}, {px, cy + 4.5f}, 1.5f, ink);
+        }
         renderer.drawText(label, {r.x + 26.0f, renderer.labelTop(cy, th.fontSizeS, cy - th.fontSizeS * 0.62f)}, th.fontSizeS, ink);
     };
 

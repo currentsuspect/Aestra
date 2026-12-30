@@ -30,6 +30,7 @@ namespace Aestra {
     class MissingAssetsDialog;
     class ProjectBrowserDialog;
     class ModalSheet;
+    class BPMDisplay;
     class ProjectLoadingOverlay;
 }
 class UnifiedHUD;
@@ -115,6 +116,7 @@ public:
     void addSheet(std::shared_ptr<Aestra::ModalSheet> sheet);
     /** @brief The sheet taking input now (the newest visible one), or nullptr. */
     Aestra::ModalSheet* visibleSheet() const;
+    Aestra::BPMDisplay* tempoDisplay() const;
     /** @brief Recovery, missing audio, confirm or About is up: they block the root and have no field to type in. */
     bool textlessModalVisible() const;
     /** @brief Any dialog, sheet or loading cover is up. */

@@ -2,6 +2,7 @@
 // TrackManagerUI — toolbar, tools, and tool cursors.
 // Split out of the former monolithic TrackManagerUI.cpp — bodies moved verbatim.
 #include "../AestraUI/Core/NUISkin.h"
+#include "../AestraUI/Widgets/DrawnMarks.h"
 #include "../AestraUI/Graphics/NUIDepth.h"
 #include "../../AestraUI/Core/NUIAppIcons.h"
 #include "TrackManagerUI.h"
@@ -618,7 +619,7 @@ void TrackManagerUI::renderToolbar(AestraUI::NUIRenderer& renderer) {
     if (m_addTrackBounds.width <= 0.0f) return;
     const bool addHovered = m_addTrackBtn && m_addTrackBtn->isHovered();
     outlined(m_addTrackBounds, addHovered);
-    renderer.drawTextCentered("+ Track", m_addTrackBounds, fontSize, text.withAlpha(addHovered || dark ? 1.0f : 0.85f));
+    AestraUI::Marks::centredLabel(renderer, "+ Track", m_addTrackBounds, fontSize, text.withAlpha(addHovered || dark ? 1.0f : 0.85f));
 }
 
 bool TrackManagerUI::handleToolbarClick(const AestraUI::NUIPoint& position) {

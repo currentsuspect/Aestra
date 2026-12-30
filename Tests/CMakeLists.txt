@@ -1921,6 +1921,10 @@ add_executable(AboutPanelLayoutTest App/AboutPanelLayoutTest.cpp)
 target_include_directories(AboutPanelLayoutTest PRIVATE ${CMAKE_SOURCE_DIR}/Source)
 add_test(NAME AboutPanelLayoutTest COMMAND AboutPanelLayoutTest)
 set_tests_properties(AboutPanelLayoutTest PROPERTIES LABELS "ui;layout;regression;contract:application" TIMEOUT 30)
+add_executable(AboutMarkRestTest App/AboutMarkRestTest.cpp)
+target_include_directories(AboutMarkRestTest PRIVATE ${CMAKE_SOURCE_DIR}/Source)
+add_test(NAME AboutMarkRestTest COMMAND AboutMarkRestTest)
+set_tests_properties(AboutMarkRestTest PROPERTIES LABELS "ui;regression;contract:application" TIMEOUT 30)
 
 # The project loading animation's timing and geometry (header-only model, no window): runs in the headless lane.
 add_executable(OldTextTest AestraAudio/OldTextTest.cpp)

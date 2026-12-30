@@ -2,6 +2,7 @@
 #pragma once
 
 #include "Models/PatternManager.h"
+#include "../AestraUI/Widgets/DrawnMarks.h"
 #include "NUIRenderer.h"
 #include "NUIThemeSystem.h"
 #include "NUIDoubleClick.h"
@@ -293,8 +294,12 @@ public:
         // A drawn plus, so both arms are the same length and weight and sit dead centre (a font "+" sat off-centre and thin).
         const AestraUI::NUIColor plus = theme.getColor(addHot ? "textPrimary" : "textSecondary").withAlpha(0.9f);
         const float cx = add.x + add.width * 0.5f, cy = add.y + add.height * 0.5f, arm = 5.0f;
-        renderer.drawLine({cx - arm, cy}, {cx + arm, cy}, 1.5f, plus);
-        renderer.drawLine({cx, cy - arm}, {cx, cy + arm}, 1.5f, plus);
+        if (AestraUI::Skin::dark()) {
+            AestraUI::Marks::plus(renderer, cx, cy, plus);
+        } else {
+            renderer.drawLine({cx - arm, cy}, {cx + arm, cy}, 1.5f, plus);
+            renderer.drawLine({cx, cy - arm}, {cx, cy + arm}, 1.5f, plus);
+        }
         const auto lay = headerLayout(m_rect);
         const auto& track = lay.track;
         const float font = tp.fontSizeXS + 1.0f;
