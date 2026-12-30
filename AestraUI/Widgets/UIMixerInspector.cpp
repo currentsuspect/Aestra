@@ -674,6 +674,7 @@ void UIMixerInspector::onRender(NUIRenderer& renderer)
             const uint32_t argb = trackPaintARGB(paletteIndexToARGB(channel->trackColorIndex));
             plate = NUIColor(((argb >> 16) & 0xFF) / 255.0f, ((argb >> 8) & 0xFF) / 255.0f, (argb & 0xFF) / 255.0f, 1.0f);
             if (!Skin::dark()) plate = MixerMinimal::desaturate(plate, MixerMinimal::kTintDesaturate); // the new look keeps track colours clean
+            else if (master) plate = NUIColor::lerp(th.backgroundPrimary, th.textPrimary, 0.8f); // bone, as its meter
         }
         // Ink by the plate's own lightness: white on a dark plate, the theme's text on a pale one (a light theme's
         // desaturated lilac master plate made white text vanish; polish pass).
