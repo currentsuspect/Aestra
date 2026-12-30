@@ -26,6 +26,10 @@ std::string nowUtc() {
 } // namespace
 
 void AestraApp::buildFirstRunCard() {
+    // What Muse has learned comes back with the other things it was told.
+    if (auto roll = m_content ? m_content->getPianoRollPanel() : nullptr)
+        roll->setMuseTaste(Audio::Muse::IdeaTaste::fromText(Preferences::instance().museTaste),
+                           [](const Audio::Muse::IdeaTaste& taste) { Preferences::instance().museTaste = taste.toText(); });
     const auto& answers = Preferences::instance().firstRun;
     if (answers.asked()) {
         if (auto roll = m_content ? m_content->getPianoRollPanel() : nullptr)

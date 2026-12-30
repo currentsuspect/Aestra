@@ -574,7 +574,8 @@ public:
         uint32_t noteId;
     };
 
-    void addEvent(uint32_t sampleOffset, const uint8_t* data, uint8_t size, uint32_t noteId = 0) {
+    /// False when the event was not taken: the buffer is full.
+    bool addEvent(uint32_t sampleOffset, const uint8_t* data, uint8_t size, uint32_t noteId = 0) {
         if (size <= 3 && data != nullptr) {
             uint32_t index = m_eventCount.load(std::memory_order_acquire);
             while (index < kMaxEvents) {
@@ -590,9 +591,10 @@ public:
                 e.noteId = noteId;
                 std::memset(e.data, 0, sizeof(e.data));
                 std::memcpy(e.data, data, size);
-                return;
+                return true;
             }
         }
+        return false;
     }
 
     void clear() { m_eventCount.store(0, std::memory_order_release); }
@@ -609,17 +611,17 @@ public:
     /**
      * @brief Helper to add a Note On event
      */
-    void addNoteOn(uint8_t channel, uint8_t pitch, uint8_t velocity, uint32_t sampleOffset) {
+    bool addNoteOn(uint8_t channel, uint8_t pitch, uint8_t velocity, uint32_t sampleOffset) {
         uint8_t data[3] = {static_cast<uint8_t>(0x90 | ((channel - 1) & 0x0F)), pitch, velocity};
-        addEvent(sampleOffset, data, 3);
+        return addEvent(sampleOffset, data, 3);
     }
 
     /**
      * @brief Helper to add a Note Off event
      */
-    void addNoteOff(uint8_t channel, uint8_t pitch, uint8_t velocity, uint32_t sampleOffset) {
+    bool addNoteOff(uint8_t channel, uint8_t pitch, uint8_t velocity, uint32_t sampleOffset) {
         uint8_t data[3] = {static_cast<uint8_t>(0x80 | ((channel - 1) & 0x0F)), pitch, velocity};
-        addEvent(sampleOffset, data, 3);
+        return addEvent(sampleOffset, data, 3);
     }
 
     // Iterator support

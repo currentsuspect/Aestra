@@ -21,7 +21,7 @@
 #include "Music/ScaleContext.h"
 #include "Harmony/HarmonyAnalysis.h"
 #include "Harmony/HarmonyGather.h"
-#include "Muse/MuseIdeas.h"
+#include "PianoRollHarmonyNotes.h"
 #include <cmath>
 #include <unordered_map>
 #include <random>
@@ -127,6 +127,7 @@ PianoRollPanel::PianoRollPanel(std::shared_ptr<TrackManager> trackManager)
     m_pianoRoll->setOnCenterOnPlayhead([this]() {
         m_pianoRoll->centerOnPlayhead();
     });
+    connectMuse();
     m_pianoRoll->setOnPreviewNote([this](int pitch, int velocity) {
         if (m_trackManager && m_trackManager->isPlaying()) return;
         if (m_audioEngine && m_editingUnitId != 0) {
@@ -825,6 +826,7 @@ void PianoRollPanel::onUpdate(double deltaTime) {
             refreshMuseIdeas();
         }
     }
+    followHeardIdea();
     if (isVisible() && !m_wasVisible) {
         rebuildPatternSwitcher();
         rebuildUnitSwitcher();
@@ -1051,7 +1053,7 @@ void PianoRollPanel::updateGhostChannels() {
     }
 }
 
-// V83-HS1 (FD-63): the harmony of the whole pattern, every unit, re-read after each load and committed edit. The
+// V83-HS1 (FD-63): the harmony of the whole pattern, every pitched unit, re-read after each load and committed edit. The
 // analysis is a few hundred notes of arithmetic, so it runs here on the UI thread; the audio thread never sees it.
 void PianoRollPanel::refreshHarmony() {
     if (!m_trackManager || !m_pianoRoll || !m_currentPatternId.isValid()) return;
@@ -1061,7 +1063,7 @@ void PianoRollPanel::refreshHarmony() {
         return;
     }
     namespace H = Aestra::Audio::Harmony;
-    m_harmony = H::analyzeHarmony(H::gatherPatternNotes(*pattern), m_pianoRoll->getBeatsPerBar());
+    m_harmony = H::analyzeHarmony(harmonyNotes(*pattern, m_trackManager->getUnitManager()), m_pianoRoll->getBeatsPerBar());
     const H::HarmonyTimeline& timeline = m_harmony;
     // The notes changed: ideas for the old notes are stale (typing over an idea ignores it, FD-63); new ones come
     // after a pause.
@@ -1087,36 +1089,6 @@ void PianoRollPanel::refreshHarmony() {
     key.tonic = std::max(0, timeline.key.tonic);
     key.minor = timeline.key.mode == H::KeyMode::Minor;
     m_pianoRoll->setHarmony(std::move(chords), key);
-}
-
-// V83-MU1 (FD-63 Quiet): ideas for the bar after the editing unit's last note, from the rules engine (local, no
-// network, no learning yet). Shown as a dot on the ruler; nothing lands until the producer keeps one.
-void PianoRollPanel::refreshMuseIdeas() {
-    if (!m_trackManager || !m_pianoRoll || !m_currentPatternId.isValid()) return;
-    const auto* pattern = m_trackManager->getPatternManager().getPattern(m_currentPatternId);
-    if (!pattern || !pattern->isMidi()) return;
-    std::vector<Aestra::Audio::Harmony::HarmonyNote> mine;
-    for (const auto& n : std::get<MidiPayload>(pattern->payload).notes) {
-        if (m_editingUnitId != 0 && n.unitId != 0 && n.unitId != m_editingUnitId) continue;
-        if (n.startBeat >= pattern->lengthBeats) continue; // kept past the end of a shortened pattern, and not heard
-        mine.push_back({n.startBeat, n.durationBeats, n.pitch, n.velocity});
-    }
-    namespace M = Aestra::Audio::Muse;
-    const double bpb = m_pianoRoll->getBeatsPerBar();
-    const double bar = M::nextBarStart(mine, bpb);
-    if (bar < 0.0) return;
-    std::vector<AestraUI::PianoRollIdea> ideas;
-    for (const auto& idea : M::nextBarIdeas(mine, m_harmony, bpb, bar)) {
-        AestraUI::PianoRollIdea out;
-        out.label = idea.label;
-        for (const auto& n : idea.notes) {
-            AestraUI::MidiNote ui{n.pitch, n.startBeat, n.durationBeats, n.velocity};
-            ui.unitId = m_editingUnitId;
-            out.notes.push_back(ui);
-        }
-        ideas.push_back(std::move(out));
-    }
-    m_pianoRoll->setMuseIdeas(bar, std::move(ideas));
 }
 
 // Selection System Spec slice 4 (decision 7): the selected notes are the one selection. The grid keeps its own

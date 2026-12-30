@@ -250,7 +250,7 @@ void PianoRollInspector::onRender(NUIRenderer& renderer) {
     const float titleY = cardTop + 11.0f;
     renderer.fillCircle({x + 4.0f, titleY + 8.0f}, 4.0f, museMode_ == MuseMode::Off ? muted : violet);
     renderer.drawText("Muse", NUIPoint(x + 15.0f, titleY), 14.0f, primary);
-    const std::string side = museMode_ == MuseMode::Off ? "Off" : ideaCount == 0 ? "Listening" : "For the next bar";
+    const std::string side = museMode_ == MuseMode::Off ? "Off" : ideaCount == 0 ? "Listening" : ideas_->front().notes.empty() || ideas_->front().notes.front().startBeat >= beatsPerBar_ ? "What comes next" : "To start with";
     renderer.drawText(side, NUIPoint(b.right() - kPad - renderer.measureText(side, 12.0f).width, titleY + 1.0f), 12.0f, muted);
     if (ideaCount == 0) {
         const char* say = museMode_ == MuseMode::Off ? "Turn Muse on in the toolbar to get ideas while you write."
@@ -275,8 +275,8 @@ void PianoRollInspector::onRender(NUIRenderer& renderer) {
         if (!idea.notes.empty()) {
             int low = 127, high = 0;
             for (const auto& n : idea.notes) low = std::min(low, n.pitch), high = std::max(high, n.pitch);
-            const double bar = beatsPerBar_;
-            const double start = std::floor(idea.notes.front().startBeat / bar + 1e-6) * bar;
+            const double start = std::floor(idea.notes.front().startBeat / beatsPerBar_ + 1e-6) * beatsPerBar_;
+            const double bar = idea.lengthBeats > 0.0 ? idea.lengthBeats : beatsPerBar_;
             const float rowH = std::min(5.0f, (well.height - 8.0f) / static_cast<float>(high - low + 1));
             const float midY = well.y + well.height * 0.5f, mid = static_cast<float>(low + high) * 0.5f;
             for (const auto& n : idea.notes) {
@@ -297,7 +297,7 @@ void PianoRollInspector::onRender(NUIRenderer& renderer) {
     float footY = ideaButton(ideaCount - 1).bottom() + 10.0f;
     const float keyW = renderer.measureText("Tab", 10.0f).width + 10.0f;
     PaletteDraw::keyCap(renderer, "Tab", x + keyW, footY + 8.0f, raised, primary);
-    renderer.drawText(previewed_ < 0 ? "shows the first one" : "keeps it, Esc closes", NUIPoint(x + keyW + 8.0f, footY), 12.0f, secondary);
+    renderer.drawText(previewed_ < 0 ? "plays the first one" : "keeps it, Esc closes", NUIPoint(x + keyW + 8.0f, footY), 12.0f, secondary);
     footY += 21.0f;
     for (const auto& line : listening) {
         if (footY + 16.0f > b.bottom() - 8.0f) break; // a low window has no room for it

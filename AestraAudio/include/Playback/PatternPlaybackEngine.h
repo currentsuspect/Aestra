@@ -132,6 +132,18 @@ private:
     std::atomic<uint32_t> m_tail;
 };
 
+/// What a written note sounds like on its unit: the key it plays and the beat it is let go, by the scheduler's own rules
+/// (a pitched sampler's root and gate, a slide into the next step). @p midi holds the notes around it; transpose not applied.
+struct HeardNote {
+    int pitch;
+    double endBeat;
+    bool slides; ///< it is held into the note that starts at endBeat: let go only once that one has begun
+};
+HeardNote heardNote(const MidiPayload& midi, const MidiNote& note, const UnitInfo* unit);
+/// The same for @p note of @p played (the notes after swing): a slide lasts until swing lets the next one start. Which one
+/// is next is read off @p written, as the scheduler does.
+HeardNote heardNote(const MidiPayload& written, const MidiPayload& played, float swing, const MidiNote& note, const UnitInfo* unit);
+
 /**
  * @brief Pattern playback engine with lookahead scheduling
  *
@@ -156,14 +168,17 @@ public:
         UnitID unitId{0};
         /** @brief Destination MIDI buffer for that unit. */
         MidiBuffer* midiBuffer{nullptr};
+        /** @brief False while the unit is muted or another is soloed: its plugin is not run, and reads no MIDI. */
+        bool heard{true};
 
         UnitMidiRoute() = default;
         /**
          * @brief Create a route entry.
          * @param id Destination unit identifier.
          * @param buf Destination MIDI buffer.
+         * @param audible Whether the unit's plugin runs this block.
          */
-        UnitMidiRoute(UnitID id, MidiBuffer* buf) : unitId(id), midiBuffer(buf) {}
+        UnitMidiRoute(UnitID id, MidiBuffer* buf, bool audible = true) : unitId(id), midiBuffer(buf), heard(audible) {}
     };
 
     /**

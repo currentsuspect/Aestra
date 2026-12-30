@@ -303,6 +303,7 @@ set(AESTRA_AUDIO_CORE_SOURCES
     src/Harmony/HarmonyGather.cpp
     src/Harmony/SongKey.cpp
     src/Muse/MuseIdeas.cpp
+    src/Muse/MuseStarts.cpp
     src/Presets/Preset.cpp
     src/Presets/PresetLibrary.cpp
     src/Presets/FactoryPresets.cpp

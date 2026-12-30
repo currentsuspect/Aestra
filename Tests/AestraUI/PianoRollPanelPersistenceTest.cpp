@@ -497,6 +497,29 @@ void testChordsReachTheRulerAndFollowEdits() {
     expect(nameAt(1.0) == "Em", "after transposing up two semitones bar 1 reads Em");
 }
 
+// Every pad hit is a C4: a busy hat used to pull the key and the chords on the ruler towards C.
+void testDrumsStayOutOfTheHarmony() {
+    auto trackManager = std::make_shared<TrackManager>();
+    auto& units = trackManager->getUnitManager();
+    const auto hat = units.createUnit("Hat", UnitType::Sampler);
+    const auto keys = units.createUnit("Keys", UnitType::Sampler);
+    MidiPayload payload;
+    const auto put = [&](double at, double length, int pitch, UnitID unit) {
+        Aestra::Audio::MidiNote n;
+        n.pitch = pitch; n.startBeat = at; n.durationBeats = length; n.velocity = 0.8f; n.unitId = unit;
+        payload.notes.push_back(n);
+    };
+    for (int i = 0; i < 32; ++i) put(i * 0.25, 0.25, 60, hat);
+    for (int bar = 0; bar < 2; ++bar)
+        for (int pitch : {52, 56, 59, 63}) put(bar * 4.0, 1.0, pitch, keys); // Emaj7
+    PianoRollPanel editor(trackManager);
+    editor.setVisible(true);
+    editor.loadPattern(trackManager->getPatternManager().createMidiPattern("Beat", 8.0, payload));
+    const auto& harmony = editor.getHarmony();
+    expect(!harmony.chords.empty() && harmony.chords.front().root == 4, "the chord is the one the keys play");
+    expect(std::none_of(harmony.chords.begin(), harmony.chords.end(), [](const auto& c) { return c.root == 0; }), "no C chord from the hat");
+}
+
 // V83-MU1 (FD-63 Quiet): ideas come after a pause, for the bar after the last note; an edit clears them; Off is off.
 void testMuseIdeasAfterAPause() {
     auto trackManager = std::make_shared<TrackManager>();
@@ -529,7 +552,7 @@ void testMuseIdeasAfterAPause() {
     for (const auto& idea : ideas)
         for (const auto& n : idea.notes) inBar2 = inBar2 && n.startBeat >= 4.0 && n.startBeat < 8.0;
     expect(inBar2, "every idea is for bar 2, the bar after the last note");
-    expect(!ideas.empty() && ideas[0].label == "Answer bar 1, a step up", "the first is the answer a step up");
+    expect(!ideas.empty() && ideas[0].label.rfind("Like bar 1, ", 0) == 0, "the first is made from bar 1");
 
     AestraUI::NUIKeyEvent ctrlA;
     ctrlA.keyCode = AestraUI::NUIKeyCode::A;
@@ -545,6 +568,46 @@ void testMuseIdeasAfterAPause() {
     editor.setMuseMode(AestraUI::MuseMode::Off);
     for (int i = 0; i < 5; ++i) editor.onUpdate(0.5);
     expect(editor.getMuseIdeas().empty(), "Off: no ideas, however long the pause");
+}
+
+// A sound with no notes yet gets a part that suits its name; one that is not music and does not say what it is, none.
+// Keeping one is remembered.
+void testMuseStartsAnEmptySound() {
+    auto trackManager = std::make_shared<TrackManager>();
+    auto& units = trackManager->getUnitManager();
+    const UnitID kick = units.createUnit("Kick 01", UnitGroup::Drums);
+    const UnitID bass = units.createUnit("Bass", UnitGroup::Synth);
+    const UnitID oneShot = units.createUnit("zz 17", UnitGroup::Drums);
+    MidiPayload payload;
+    for (double at : {0.0, 1.5, 4.0, 5.5}) {
+        Aestra::Audio::MidiNote n;
+        n.pitch = 60; n.startBeat = at; n.durationBeats = 0.25; n.velocity = 0.8f; n.unitId = kick;
+        payload.notes.push_back(n);
+    }
+    const PatternID pattern = trackManager->getPatternManager().createMidiPattern("Empty bass", 8.0, payload);
+    PianoRollPanel editor(trackManager);
+    editor.setVisible(true);
+    Aestra::Audio::Muse::IdeaTaste learned;
+    int lessons = 0;
+    editor.setMuseTaste({}, [&](const Aestra::Audio::Muse::IdeaTaste& taste) { learned = taste; ++lessons; });
+    editor.loadPattern(pattern);
+    editor.setEditingUnit(oneShot);
+    for (int i = 0; i < 4; ++i) editor.onUpdate(0.5);
+    expect(editor.getMuseIdeas().empty(), "a one-shot that does not say what it is gets no part");
+    editor.setEditingUnit(bass);
+    for (int i = 0; i < 4; ++i) editor.onUpdate(0.5);
+    const auto ideas = editor.getMuseIdeas();
+    expect(ideas.size() == 3, "an empty bass gets three parts");
+    std::vector<double> at;
+    if (!ideas.empty()) for (const auto& n : ideas[0].notes) at.push_back(n.startBeat);
+    expect((at == std::vector<double>{0.0, 1.5, 4.0, 5.5}), "the first plays with the kick");
+    expect(!ideas.empty() && ideas[0].lengthBeats == 8.0 && ideas[0].notes[0].unitId == bass, "over the whole pattern, for the bass");
+    editor.view().previewIdea(0);
+    editor.view().keepPreviewedIdea();
+    size_t kept = 0;
+    for (const auto& n : std::get<MidiPayload>(trackManager->getPatternManager().getPattern(pattern)->payload).notes) kept += n.unitId == bass;
+    expect(kept == 4, "kept, it is in the pattern beside the kick");
+    expect(lessons == 1 && learned.lean(Aestra::Audio::Muse::IdeaKind::Start) > 0.0, "and it is remembered");
 }
 
 // A loop zone was drawn on the ruler and played, then cleared. Stopped at the top, the playhead must be at beat 0
@@ -823,6 +886,8 @@ int main() {
     testDuplicateKeepsChanceAndRatchet();
     testChordsReachTheRulerAndFollowEdits();
     testMuseIdeasAfterAPause();
+    testMuseStartsAnEmptySound();
+    testDrumsStayOutOfTheHarmony();
     testTimelinePlaybackMovesThePanelPlayhead();
     testStoppedTimelinePlayheadShowsAndSeeks();
     testClearedLoopZoneDoesNotPinTheStoppedPlayhead();
