@@ -225,6 +225,8 @@ public:
     void setOnOpenPatternInPianoRoll(std::function<void(PatternID, double)> cb) {
         m_onOpenPatternInPianoRoll = std::move(cb);
     }
+    /// A double-click on empty grid with Select: make a pattern on this lane, at this beat, this many beats long.
+    void setOnNewPattern(std::function<void(PlaylistLaneID, double, double)> cb) { m_onNewPattern = std::move(cb); }
     void setOnOpenAudioClipEditor(std::function<void(ClipInstanceID)> cb) {
         m_onOpenAudioClipEditor = std::move(cb);
     }
@@ -903,6 +905,15 @@ private:
     // selection application on finalize.
     ::Aestra::Components::TimelineMarqueeDrag m_marquee;
     AestraUI::InlineRename m_trackRename; ///< the track-name field while a rename is open
+    AestraUI::DoubleClickTimer m_gridDoubleClick; ///< empty grid with Select: a new pattern
+    /// What was lit when the first of two clicks let go of it: the second one makes a pattern that size.
+    struct LitGrid {
+        double from, to;
+        std::vector<PlaylistLaneID> lanes;
+    };
+    std::optional<LitGrid> m_litBeforeClick;
+    std::function<void(PlaylistLaneID, double, double)> m_onNewPattern;
+    bool newPatternOnDoubleClick(const AestraUI::NUIMouseEvent& event);
     AestraUI::DoubleClickTimer m_headerDoubleClick; ///< a header name (rename) or a header's bottom edge (reset height)
     /// Set by the command history (rename, undo, redo); onUpdate then re-reads every row's name. Shared so the
     /// history's listener stays safe if this view goes first.

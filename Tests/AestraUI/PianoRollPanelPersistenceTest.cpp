@@ -168,6 +168,26 @@ void testNoteEditsSizeThePatternToItsNotes() {
     expect(stored && std::abs(stored->lengthBeats - 8.0) < 0.001,
            "a note edit past the end still grows the pattern to the next whole bar");
 
+    // Made on the timeline at a chosen size (30 Dec 2026): a note inside keeps it, one past the end grows it.
+    for (const double chosen : {2.5, 4.0, 12.0}) {
+        const PatternID made = oneNotePattern(pm, "Chosen", 0.0, chosen);
+        pm.applyPatch(made, [chosen](PatternSource& p) { p.explicitLengthBeats = chosen; });
+        editor.loadPattern(made);
+        editor.setSnap(AestraUI::SnapGrid::Beat);
+        nudgeAll(editor); // ends at beat 2
+        stored = pm.getPattern(made);
+        expect(stored && std::abs(std::get<MidiPayload>(stored->payload).notes[0].startBeat - 1.0) < 0.001 &&
+                   std::abs(stored->lengthBeats - chosen) < 0.001,
+               "a note inside a chosen length leaves the length alone");
+    }
+    const PatternID passed = oneNotePattern(pm, "Passed", 3.0, 4.0);
+    pm.applyPatch(passed, [](PatternSource& p) { p.explicitLengthBeats = 4.0; });
+    editor.loadPattern(passed);
+    editor.setSnap(AestraUI::SnapGrid::Beat);
+    nudgeAll(editor); // ends at beat 5
+    stored = pm.getPattern(passed);
+    expect(stored && std::abs(stored->lengthBeats - 8.0) < 0.001, "and one past its end still grows it");
+
     // Grown by notes, shrinks back when they go: a 2-bar pattern edited so a
     // note ends in bar 4 grows to 16 beats; deleting that note returns it to
     // the 2-bar floor (8 beats), not the grown 4 bars.

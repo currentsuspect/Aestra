@@ -5,7 +5,10 @@
 #include "Commands/AddClipCommand.h"
 #include "Commands/CommandTransaction.h"
 #include "Commands/CreateTrackWithLaneCommand.h"
+#include "Commands/NewPatternClip.h"
 #include "Models/PatternPlacement.h"
+#include "../Panels/ArsenalPanel.h"
+#include "../Panels/PianoRollPanel.h"
 #include "TrackManager.h"
 #include "TrackManagerUI.h"
 
@@ -122,4 +125,52 @@ void AestraContent::placePatternInTimeline(PatternID pid) {
     const int bar = static_cast<int>(std::floor(target.startBeat / std::max(beatsPerBar, 1.0))) + 1;
     showToast("Placed " + (pattern->name.empty() ? std::string("pattern") : pattern->name) + " at bar " +
               std::to_string(bar) + " on " + trackName);
+}
+
+// The Arsenal shows another pattern when the one on show is gone. The roll would follow it, and the next click would
+// write a note into a pattern nobody opened.
+void AestraContent::closeRollOfGonePattern() {
+    if (m_viewFocus != ViewFocus::Timeline || !m_pianoRollPanel || !m_pianoRollPanel->isVisible() || !m_trackManager) return;
+    const PatternID shown = m_pianoRollPanel->getCurrentPatternId();
+    if (shown.isValid() && !m_trackManager->getPatternManager().getPattern(shown)) setViewOpen(Audio::ViewType::PianoRoll, false);
+}
+
+void AestraContent::newPatternInTimeline(PlaylistLaneID laneId, double startBeat, double lengthBeats) {
+    if (!m_trackManager) return;
+    auto& tm = *m_trackManager;
+    auto& playlist = tm.getPlaylistModel();
+    if (const Track* track = tm.getTrackForLane(laneId); track && track->compLaneId.isValid()) {
+        showToast("This track plays the takes you picked. Use another track for a pattern"); // it would be silent here
+        return;
+    }
+    const auto* lane = playlist.getLane(laneId);
+    if (!lane) return;
+    UnitID sound = soundNear(lane->clips, tm.getPatternManager(), tm.getUnitManager(), startBeat);
+    if (sound == 0 && m_sequencerPanel) sound = m_sequencerPanel->getSelectedUnitId();
+    if (!tm.getUnitManager().getUnit(sound)) sound = 0;
+
+    auto make = std::make_shared<NewPatternClipCommand>(tm.getPatternManager(), playlist, laneId, startBeat, lengthBeats);
+    tm.getCommandHistory().pushAndExecute(make);
+    if (!make->wasApplied()) {
+        showToast("Could not make a pattern here");
+        return;
+    }
+    tm.refreshTimelinePatternInstances();
+    if (m_trackManagerUI) m_trackManagerUI->showPlacedClip(laneId, startBeat, lengthBeats);
+    setDirty(true);
+    openPatternInPianoRoll(make->patternId(), sound, startBeat);
+
+    // Notes nobody can hear would look like a fault: say so, with the way to a sound.
+    if (sound != 0 && !(m_sequencerPanel && m_sequencerPanel->isUnitEmpty(sound))) return;
+    const auto* unit = tm.getUnitManager().getUnit(sound);
+    AestraUI::ActionToastSpec spec;
+    spec.text = unit ? unit->name + " has no sound yet." : "This pattern has no sound yet.";
+    spec.dotRgb = unit ? unit->color & 0xFFFFFFu : 0xF5A524;
+    spec.primaryLabel = "Load sound";
+    spec.onPrimary = [this, any = unit != nullptr]() {
+        setViewFocus(ViewFocus::Arsenal);
+        setArsenalPanelVisible(true);
+        if (!any && m_sequencerPanel) m_sequencerPanel->openSoundTypePicker(); // an empty Arsenal: straight to the choice
+    };
+    showActionToast(std::move(spec));
 }

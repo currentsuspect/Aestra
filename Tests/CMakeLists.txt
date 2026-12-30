@@ -3521,6 +3521,13 @@ target_include_directories(TimelineClipGeometryTest PRIVATE
 add_test(NAME TimelineClipGeometryTest COMMAND TimelineClipGeometryTest)
 set_tests_properties(TimelineClipGeometryTest PROPERTIES LABELS "ui;timeline;geometry;regression;contract:application")
 
+# A double-click on empty grid: where the new pattern fits, its sound, undo.
+add_executable(NewPatternClipTest Commands/NewPatternClipTest.cpp)
+target_link_libraries(NewPatternClipTest PRIVATE AestraAudioCore AestraCore)
+target_include_directories(NewPatternClipTest PRIVATE ${CMAKE_SOURCE_DIR}/AestraAudio/include)
+add_test(NAME NewPatternClipTest COMMAND NewPatternClipTest)
+set_tests_properties(NewPatternClipTest PROPERTIES LABELS "unit;pattern;undo;contract:core")
+
 # The chain (shared pattern) and the number (clips on top of each other) on a clip's name strip.
 add_executable(ClipStackTest AestraUI/ClipStackTest.cpp)
 target_link_libraries(ClipStackTest PRIVATE AestraAudioCore AestraCore)

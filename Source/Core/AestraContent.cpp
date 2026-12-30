@@ -572,7 +572,7 @@ void AestraContent::setupTrackManagerUI() {
     m_trackManagerUI->setOnTogglePianoRoll([this]() { toggleView(Audio::ViewType::PianoRoll); });
     m_trackManagerUI->setOnOpenPatternInPianoRoll(
         [this](PatternID patternId, double openedFromBeat) { openPatternInPianoRoll(patternId, 0, openedFromBeat); });
-    m_trackManagerUI->setOnOpenAudioClipEditor([this](ClipInstanceID clipId) { openAudioClipEditor(clipId); });
+    m_trackManagerUI->setOnOpenAudioClipEditor([this](ClipInstanceID clipId) { openAudioClipEditor(clipId); }); m_trackManagerUI->setOnNewPattern([this](PlaylistLaneID lane, double start, double length) { newPatternInTimeline(lane, start, length); });
     m_trackManagerUI->setLetterKeysTaken([this]() { return m_musicalTyping.isEnabled() || (m_pianoRollPanel && m_pianoRollPanel->isVisible()); }); // S, O are notes then
     m_trackManagerUI->setOnBounceInPlace([this](const std::vector<ClipInstanceID>& ids) { bounceClipsInPlace(ids); });
     m_trackManagerUI->setOnToggleSequencer([this]() { toggleView(Audio::ViewType::Sequencer); });
@@ -1455,9 +1455,8 @@ void AestraContent::setupArsenalPanels() {
         updatePatternLoopLength(patternId);
     });
     m_sequencerPanel->setOnActivePatternChanged([this](PatternID patternId) {
-        if (!patternId.isValid()) {
-            return;
-        }
+        if (!patternId.isValid()) return;
+        closeRollOfGonePattern();
         const UnitID editingUnit = resolveEditingUnitForPattern(patternId);
         if (m_patternBrowser) {
             m_patternBrowser->refreshPatterns();
@@ -2334,8 +2333,8 @@ void AestraContent::setViewOpen(Audio::ViewType view, bool open) {
             m_viewState.pianoRollOpen = open;
             if (m_pianoRollPanel) {
                 m_pianoRollPanel->setVisible(open);
-                if (open)
-                    m_pianoRollPanel->bringToFrontPriority();
+                if (open) m_pianoRollPanel->bringToFrontPriority();
+                else if (m_platformBridge) m_platformBridge->setCursorStyle(AestraUI::NUICursorStyle::Arrow); // its pencil goes with it
             }
             changed = true;
         }
