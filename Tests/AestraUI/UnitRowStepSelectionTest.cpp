@@ -497,6 +497,13 @@ void testShiftAndCtrlPickSeveralPads() {
     check(loads == 0 && picked == std::vector<int>({1}), "a pick between two clicks on one pad is not a double-click");
     click(1, NUIModifiers::None);
     check(loads == 1, "two quick clicks on one pad still open the sample picker");
+    // The same with a gap between pads, which the row remembers as "no pad".
+    click(1, NUIModifiers::None);
+    click(3, NUIModifiers::Shift);
+    const float gap = (cellCenterX(1) + cellCenterX(2)) * 0.5f;
+    f.row->onMouseEvent(leftPress(gap, 28.0f));
+    f.row->onMouseEvent(leftRelease(gap, 28.0f));
+    check(loads == 1, "nor does a click in a gap after a pick");
 }
 
 int main() {
