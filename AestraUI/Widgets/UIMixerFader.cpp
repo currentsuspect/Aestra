@@ -141,7 +141,9 @@ float UIMixerFader::handleWidth() const
 NUIRect UIMixerFader::readoutRect() const
 {
     const auto bounds = getBounds();
-    return NUIRect{bounds.x, bounds.y + 2.0f, bounds.width, TOP_PAD - 4.0f};
+    // In the new look the reading stands over the slot it belongs to, not over the scale and the slot together.
+    const float x = Skin::dark() ? bounds.x + MixerLane::slotCentre() - bounds.width * 0.5f : bounds.x;
+    return NUIRect{x, bounds.y + 2.0f, bounds.width, TOP_PAD - 4.0f};
 }
 
 float UIMixerFader::normFromDb(float db) const

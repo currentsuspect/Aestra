@@ -757,11 +757,11 @@ void TakesPanel::renderContent(NUIRenderer& renderer) {
     int openRow = -1;
     for (int i = 0; i < static_cast<int>(m_takeRows.size()); ++i) if (m_takeRows[static_cast<size_t>(i)].take.active) openRow = i;
     const float barMid = layout.bar.y + 26.0f;
-    renderer.drawText("Versions", {layout.bar.x + kPad, barMid - 16.0f * 0.62f}, 16.0f, text);
+    renderer.drawText("Versions", {layout.bar.x + kPad, renderer.labelTop(barMid, 16.0f, barMid - 16.0f * 0.62f)}, 16.0f, text);
     float cx = layout.bar.x + kPad + renderer.measureText("Versions", 16.0f).width + 10.0f;
     const std::string project = m_projectNameProvider ? m_projectNameProvider() : std::string();
     if (!project.empty()) {
-        renderer.drawText(project, {cx, barMid - 12.0f * 0.62f}, 12.0f, quiet);
+        renderer.drawText(project, {cx, renderer.labelTop(barMid, 12.0f, barMid - 12.0f * 0.62f)}, 12.0f, quiet);
         cx += renderer.measureText(project, 12.0f).width + 12.0f;
     }
     if (openRow >= 0) {
@@ -773,7 +773,7 @@ void TakesPanel::renderContent(NUIRenderer& renderer) {
         Depth::bed(renderer, chip, Depth::Radius::button(chip.height));
         const int lane = static_cast<int>(std::find(layout.nodes.lanes.begin(), layout.nodes.lanes.end(), branch) - layout.nodes.lanes.begin());
         renderer.fillCircle({chip.x + 16.0f, barMid}, 4.0f, laneColor(lane));
-        renderer.drawText(laneLabel(branch), {chip.x + 26.0f, barMid - 12.0f * 0.62f}, 12.0f, text);
+        renderer.drawText(laneLabel(branch), {chip.x + 26.0f, renderer.labelTop(barMid, 12.0f, barMid - 12.0f * 0.62f)}, 12.0f, text);
     }
     const auto drawButton = [&](const NUIRect& r, const std::string& label, bool primary, bool danger, bool hot) {
         // Soft pills; Save version is the panel's one accent action.

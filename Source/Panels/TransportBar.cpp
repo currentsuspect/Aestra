@@ -984,7 +984,9 @@ void TransportBar::onRender(AestraUI::NUIRenderer& renderer) {
         for (const auto& [rect, glyph] : steps) {
             const AestraUI::NUIRect r = abs(rect);
             const float gw = renderer.measureText(glyph, KEY_VALUE_SIZE + 2.0f).width;
-            renderer.drawText(glyph, {r.x + (r.width - gw) * 0.5f, renderer.calculateTextY(r, KEY_VALUE_SIZE + 2.0f)},
+            // The drawn key is 23 wide in a 24 px cell: its middle, not the cell's.
+            const float mid = AestraUI::Skin::dark() ? (rect.x == m_keyMinusRect.x ? r.x + 12.5f : r.right() - 12.5f) : r.x + r.width * 0.5f;
+            renderer.drawText(glyph, {mid - gw * 0.5f, renderer.calculateTextY(r, KEY_VALUE_SIZE + 2.0f)},
                               KEY_VALUE_SIZE + 2.0f, stepInk);
         }
     }
@@ -1012,7 +1014,7 @@ void TransportBar::onRender(AestraUI::NUIRenderer& renderer) {
             const float w = readoutW;
             const AestraUI::NUIRect labelRect(bounds.right() - TM::kPadX - w, bounds.y + TM::kLabelTop, w,
                                               TM::kLabelHeight);
-            renderer.drawText(text, {labelRect.x, renderer.calculateTextY(labelRect, TM::kLabelFontSize)},
+            renderer.drawText(text, {labelRect.x, renderer.calculateTextY(labelRect, TM::kLabelFontSize) - (AestraUI::Skin::dark() ? 1.0f : 0.0f)},
                               TM::kLabelFontSize, color);
         }
     }

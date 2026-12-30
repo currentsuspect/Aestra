@@ -375,7 +375,9 @@ void WindowPanel::renderPanel(AestraUI::NUIRenderer& renderer) {
     if (AestraUI::Skin::on()) { fontSize = 12.5f; textColor = theme.getColor("textPrimary"); }
     auto titleSize = renderer.measureText(caps, fontSize);
     float textX = bounds.x + 12.0f;
-    float textY = bounds.y + (m_titleBarHeight - titleSize.height) * 0.5f;
+    // On one line with the controls that share the title bar.
+    const float titleMid = m_titleBarAccessory && m_titleBarAccessory->isVisible() ? m_titleBarAccessory->getBounds().center().y : bounds.y + m_titleBarHeight * 0.5f;
+    float textY = renderer.labelTop(titleMid, fontSize, bounds.y + (m_titleBarHeight - titleSize.height) * 0.5f);
     renderer.drawText(caps, AestraUI::NUIPoint(textX, textY), fontSize, textColor);
     drawKeyTick();
     

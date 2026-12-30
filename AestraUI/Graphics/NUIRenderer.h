@@ -2,6 +2,8 @@
 #pragma once
 
 #include "NUITypes.h"
+#include "../Core/NUISkin.h"
+#include <cmath>
 #include <string>
 #include <memory>
 
@@ -349,6 +351,7 @@ public:
      * @return Top-left Y coordinate for centered text
      */
     float calculateTextY(const NUIRect& rect, float fontSize) const {
+        if (Skin::dark()) return centredTop(rect.y + rect.height * 0.5f, fontSize);
         const FontMetrics metrics = getFontMetrics(fontSize);
         const float lineHeight = (metrics.lineHeight > 0.0f) ? metrics.lineHeight : fontSize;
         return rect.y + (rect.height - lineHeight) * 0.5f;
@@ -366,10 +369,27 @@ public:
      * @return The top-left Y to pass to drawText().
      */
     float calculateOpticalTextY(float centreY, float fontSize) const {
+        if (Skin::dark()) return centredTop(centreY, fontSize);
         const FontMetrics metrics = getFontMetrics(fontSize);
         const float ascent = (metrics.ascent > 0.0f) ? metrics.ascent : (fontSize * 0.8f);
         const float capHeight = (metrics.capHeight > 0.0f) ? metrics.capHeight : (fontSize * 0.7f);
         return centreY + capHeight * 0.5f - ascent;
+    }
+    /**
+     * drawText() Y for the new look: the capitals centred on @p centreY, the baseline on a whole pixel.
+     *
+     * Rounded once, and the result is a whole number that lands on that same baseline: callers that round it again,
+     * as many do, change nothing. Rounding the top and then the baseline put labels up to a pixel low.
+     */
+    float centredTop(float centreY, float fontSize) const {
+        const FontMetrics metrics = getFontMetrics(fontSize);
+        const float ascent = (metrics.ascent > 0.0f) ? metrics.ascent : (fontSize * 0.8f);
+        const float capHeight = (metrics.capHeight > 0.0f) ? metrics.capHeight : (fontSize * 0.7f);
+        return std::ceil(centreY + capHeight * 0.5f - 0.5f) - std::round(ascent);
+    }
+    /** For a label Classic places by hand: centred in the new look, @p classicY otherwise. */
+    float labelTop(float centreY, float fontSize, float classicY) const {
+        return Skin::dark() ? centredTop(centreY, fontSize) : classicY;
     }
     /** calculateOpticalTextY() on @p rect's vertical centre. */
     float calculateOpticalTextY(const NUIRect& rect, float fontSize) const {

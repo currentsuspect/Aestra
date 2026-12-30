@@ -501,7 +501,7 @@ void NUICheckbox::drawText(NUIRenderer& renderer)
 
     // Calculate text position: to the right of the checkbox square, vertically centered
     float textX = bounds.x + (style_ == Style::Toggle ? kToggleW : checkboxSize_) + textMargin_;
-    float textY = bounds.y + (bounds.height - textSize.height) * 0.5f;
+    float textY = renderer.labelTop(bounds.y + bounds.height * 0.5f, fontSize, bounds.y + (bounds.height - textSize.height) * 0.5f);
 
     const NUIColor color = isEnabled() ? textColor_ : NUIThemeManager::getInstance().getColor("textDisabled");
     renderer.drawText(text_, NUIPoint(textX, textY), fontSize, color);

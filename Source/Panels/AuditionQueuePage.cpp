@@ -117,8 +117,10 @@ void AuditionQueuePage::onRender(NUIRenderer& r) {
                 r.fillRect({row.x + 42.0f + static_cast<float>(k) * 5.0f, row.y + 26.0f - h * 0.5f, 3.0f, h}, NUIColor::white());
             }
         }
-        r.drawText(fitText(r, titleOf(item), 13.0f, row.width - 80.0f - 120.0f), {row.x + 80.0f, row.y + 11.0f}, 13.0f, playing ? theme.getColor("accentText") : text);
         const std::string sub = item.isReference ? "Reference" : item.isFromTimeline ? "From the timeline" : (item.artist.empty() || item.artist == "Unknown Artist" ? "" : item.artist);
+        // With nothing under it, the name stands in the middle of the row.
+        const float titleY = sub.empty() && Skin::dark() ? r.calculateTextY(row, 13.0f) : row.y + 11.0f;
+        r.drawText(fitText(r, titleOf(item), 13.0f, row.width - 80.0f - 120.0f), {row.x + 80.0f, titleY}, 13.0f, playing ? theme.getColor("accentText") : text);
         r.drawText(fitText(r, sub, 11.0f, row.width - 80.0f - 120.0f), {row.x + 80.0f, row.y + 29.0f}, 11.0f, muted);
         const std::string dur = mmss(item.durationSeconds);
         const float dw = r.measureText(dur, 11.0f).width;

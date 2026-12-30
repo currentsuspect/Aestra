@@ -86,9 +86,16 @@ inline void drawArsenalStepper(AestraUI::NUIRenderer& renderer, const AestraUI::
     // The same sunk bed as the Fit | Scroll track beside it: it carries its own edge, so it still reads on the near-black panel body.
     Depth::bed(renderer, NUIRect(dec.x, pillY, inc.right() - dec.x, pillH), buttonRadius(pillH), Depth::Cut::Shallow);
     if (Skin::dark()) { // two keys in the well; one you cannot use lies flat
-        const float k = pillH - 4.0f;
-        if (decEnabled) Depth::key(renderer, NUIRect(dec.x + 2.0f, pillY + 2.0f, std::min(k + 2.0f, dec.width - 2.0f), k), 6.0f);
-        if (incEnabled) Depth::key(renderer, NUIRect(inc.right() - 2.0f - std::min(k + 2.0f, inc.width - 2.0f), pillY + 2.0f, std::min(k + 2.0f, inc.width - 2.0f), k), 6.0f);
+        const float k = pillH - 4.0f, decW = std::min(k + 2.0f, dec.width - 2.0f), incW = std::min(k + 2.0f, inc.width - 2.0f);
+        const NUIRect less(dec.x + 2.0f, pillY + 2.0f, decW, k), more(inc.right() - 2.0f - incW, pillY + 2.0f, incW, k);
+        if (decEnabled) Depth::key(renderer, less, 6.0f);
+        if (incEnabled) Depth::key(renderer, more, 6.0f);
+        // The same minus and plus as the song key's in the top bar, in the middle of the drawn keys.
+        const NUIColor ink = theme.getColor("textPrimary");
+        renderer.drawTextCentered("\xE2\x88\x92", less, 15.0f, decEnabled ? ink : off);
+        renderer.drawTextCentered("+", more, 15.0f, incEnabled ? ink : off);
+        renderer.drawTextCentered(text, value, tp.fontSizeXS, ink);
+        return;
     }
     renderer.drawTextCentered("\xE2\x88\x92", dec, tp.fontSizeS, decEnabled ? glyph : off);
     renderer.drawTextCentered(text, value, tp.fontSizeXS, theme.getColor("textPrimary").withAlpha(0.92f));

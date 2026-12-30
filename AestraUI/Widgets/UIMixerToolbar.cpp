@@ -84,7 +84,7 @@ void UIMixerToolbar::onRender(NUIRenderer& renderer) {
     std::string summary = m_summary;
     if (sx + renderer.measureText(summary, kFont).width > room) summary = m_summary.substr(0, m_summary.find(" \xC2\xB7"));
     if (sx + renderer.measureText(summary, kFont).width <= room)
-        renderer.drawText(summary, {sx, b.y + (b.height - kFont) * 0.5f - 1.0f}, kFont, muted.withAlpha(0.8f));
+        renderer.drawText(summary, {sx, renderer.labelTop(b.y + b.height * 0.5f, kFont, b.y + (b.height - kFont) * 0.5f - 1.0f)}, kFont, muted.withAlpha(0.8f));
 
     static constexpr const char* names[3] = {"Wide", "Normal", "Narrow"};
     const auto seg = NUIRect{densityRect(MixerDensity::Wide).x, densityRect(MixerDensity::Wide).y, segW() * 3.0f, kH};
@@ -109,7 +109,7 @@ void UIMixerToolbar::onRender(NUIRenderer& renderer) {
     const NUIRect knob{m_group ? track.right() - 10.0f : track.x + 2.0f, track.y + 2.0f, 8.0f, 8.0f};
     if (m_group && Skin::dark()) Depth::lightKey(renderer, knob, 4.0f);
     else Depth::object(renderer, knob, 4.0f);
-    renderer.drawText(compact() ? "Group" : "Group by output", {track.right() + 6.0f, g.y + (g.height - 9.0f) * 0.5f - 1.0f}, 9.0f,
+    renderer.drawText(compact() ? "Group" : "Group by output", {track.right() + 6.0f, renderer.labelTop(g.y + g.height * 0.5f, 9.0f, g.y + (g.height - 9.0f) * 0.5f - 1.0f)}, 9.0f,
                       m_hover == 3 ? text : muted);
 
     // Two one-off action pills (Action group): colour pops on hover, a dip and one bounce on press.

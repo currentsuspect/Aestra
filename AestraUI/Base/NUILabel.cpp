@@ -85,7 +85,7 @@ void NUILabel::onRender(NUIRenderer& renderer)
         // Calculate text position based on alignment
         // Use actual measured text height for proper vertical centering
         float textX = bounds.x;
-        float textY = bounds.y + (bounds.height - displaySize.height) * 0.5f;
+        float textY = renderer.labelTop(bounds.y + bounds.height * 0.5f, fontSize, bounds.y + (bounds.height - displaySize.height) * 0.5f);
         
         switch (alignment_)
         {

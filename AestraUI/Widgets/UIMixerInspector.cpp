@@ -697,7 +697,7 @@ void UIMixerInspector::onRender(NUIRenderer& renderer)
         const NUIRect pr{m_headerRect.x, m_headerRect.y + (m_headerRect.height - kPlateH) * 0.5f, plateW, kPlateH};
         renderer.fillRoundedRect(pr, Depth::Radius::button(kPlateH), plate);
         renderer.drawTextCentered(name, pr, kFs, ink);
-        const float ty = pr.y + kPlateH * 0.5f - 11.0f * 0.62f;
+        const float ty = renderer.labelTop(pr.y + kPlateH * 0.5f, 11.0f, pr.y + kPlateH * 0.5f - 11.0f * 0.62f);
         const float tx = pr.right() + 8.0f;
         renderer.drawText("to", {tx, ty}, 11.0f, muted);
         renderer.drawText(fitText(renderer, dest, 11.0f, std::max(0.0f, m_headerRect.right() - tx - 14.0f)),
@@ -709,11 +709,11 @@ void UIMixerInspector::onRender(NUIRenderer& renderer)
 
     // Section names are labels; space separates sections, not boxes or rules.
     auto heading = [&](const NUIRect& r, const char* label, int count, bool showCount) {
-        const float fy = r.y + r.height * 0.5f - 10.5f * 0.62f;
+        const float mid = r.y + r.height * 0.5f, fy = renderer.labelTop(mid, 10.5f, mid - 10.5f * 0.62f);
         renderer.drawText(label, {r.x, fy}, 10.5f, m_textSecondary);
         if (showCount) {
             const float lw = renderer.measureText(label, 10.5f).width;
-            renderer.drawText(std::to_string(count), {r.x + lw + 6.0f, fy + 0.5f}, 10.0f, muted);
+            renderer.drawText(std::to_string(count), {r.x + lw + 6.0f, renderer.labelTop(mid, 10.0f, fy + 0.5f)}, 10.0f, muted);
         }
     };
     // A quiet row: muted "+ label", the row lights on hover.
@@ -725,7 +725,7 @@ void UIMixerInspector::onRender(NUIRenderer& renderer)
         const float px = r.x + 14.0f;
         renderer.drawLine({px - 4.5f, cy}, {px + 4.5f, cy}, 1.5f, ink);
         renderer.drawLine({px, cy - 4.5f}, {px, cy + 4.5f}, 1.5f, ink);
-        renderer.drawText(label, {r.x + 26.0f, cy - th.fontSizeS * 0.62f}, th.fontSizeS, ink);
+        renderer.drawText(label, {r.x + 26.0f, renderer.labelTop(cy, th.fontSizeS, cy - th.fontSizeS * 0.62f)}, th.fontSizeS, ink);
     };
 
     if (!master) heading(m_levelHeadRect, "Level", 0, false);
@@ -744,7 +744,7 @@ void UIMixerInspector::onRender(NUIRenderer& renderer)
         const float lw = renderer.measureText("Routing", 10.5f).width;
         const float lx = m_linkRect.right() - 10.0f - 12.0f - 4.0f - lw;
         const float cy = m_linkRect.y + m_linkRect.height * 0.5f;
-        renderer.drawText("Routing", {lx, cy - 10.5f * 0.62f}, 10.5f, ink);
+        renderer.drawText("Routing", {lx, renderer.labelTop(cy, 10.5f, cy - 10.5f * 0.62f)}, 10.5f, ink);
         const float ax = lx + lw + 4.0f;
         renderer.drawLine({ax, cy}, {ax + 10.0f, cy}, 1.4f, ink);
         renderer.drawLine({ax + 6.5f, cy - 3.5f}, {ax + 10.0f, cy}, 1.4f, ink);
@@ -823,7 +823,7 @@ void UIMixerInspector::onRender(NUIRenderer& renderer)
         {
             // Monitor: the segment switch (sunk pill track, the choice on a lit thumb, unchosen labels muted).
             const float cy = m_inputMetaRect.y + m_inputMetaRect.height * 0.5f;
-            renderer.drawText("Monitor", {m_inputMetaRect.x, cy - 10.5f * 0.62f}, 10.5f, m_textSecondary);
+            renderer.drawText("Monitor", {m_inputMetaRect.x, renderer.labelTop(cy, 10.5f, cy - 10.5f * 0.62f)}, 10.5f, m_textSecondary);
             const NUIRect track{m_monitorAutoRect.x - 2.0f, m_monitorAutoRect.y - 2.0f,
                                 m_monitorArmedRect.right() - m_monitorAutoRect.x + 4.0f, m_monitorAutoRect.height + 4.0f};
             Depth::bed(renderer, track, Depth::Radius::button(track.height), Depth::Cut::Shallow);

@@ -906,7 +906,7 @@ void EffectChainRack::renderSlot(NUIRenderer& renderer, int index, float yOffset
             const float px = slotRect.x + 14.0f;
             renderer.drawLine({px - 4.5f, slotMid}, {px + 4.5f, slotMid}, 1.5f, ink);
             renderer.drawLine({px, slotMid - 4.5f}, {px, slotMid + 4.5f}, 1.5f, ink);
-            renderer.drawText("Add an effect", {slotRect.x + 26.0f, slotMid - theme.fontSizeS * 0.62f}, theme.fontSizeS, ink);
+            renderer.drawText("Add an effect", {slotRect.x + 26.0f, renderer.labelTop(slotMid, theme.fontSizeS, slotMid - theme.fontSizeS * 0.62f)}, theme.fontSizeS, ink);
         }
         return;
     }
@@ -953,12 +953,12 @@ void EffectChainRack::renderSlot(NUIRenderer& renderer, int index, float yOffset
     const char* status = autoFaulted ? "Output fault" : (slot.bypassed ? "Bypassed" : nullptr);
     const float statusW = status ? renderer.measureText(status, theme.fontSizeMicro).width : 0.0f;
     if (status) {
-        renderer.drawText(status, {knobX - 6.0f - statusW, slotMid - theme.fontSizeMicro * 0.62f}, theme.fontSizeMicro,
+        renderer.drawText(status, {knobX - 6.0f - statusW, renderer.labelTop(slotMid, theme.fontSizeMicro, slotMid - theme.fontSizeMicro * 0.62f)}, theme.fontSizeMicro,
                           autoFaulted ? NUIThemeManager::getInstance().getColor("warning") : muted);
     }
     const float textX = key.right() + 8.0f;
     const float textW = std::max(0.0f, knobX - 6.0f - (status ? statusW + 8.0f : 0.0f) - textX);
-    renderer.drawText(fitText(renderer, slot.name, theme.fontSizeS, textW), {textX, slotMid - theme.fontSizeS * 0.62f},
+    renderer.drawText(fitText(renderer, slot.name, theme.fontSizeS, textW), {textX, renderer.labelTop(slotMid, theme.fontSizeS, slotMid - theme.fontSizeS * 0.62f)},
                       theme.fontSizeS, slot.bypassed ? muted : theme.textPrimary);
 
     // Dry/wet: a quiet arc at the row's end (drag it).

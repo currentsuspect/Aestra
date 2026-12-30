@@ -121,10 +121,12 @@ void SettingsForm::paint(AestraUI::NUIRenderer& renderer) const {
         if (item.kind == Kind::Block) {
             continue;
         }
-        renderer.drawText(item.text, {b.x, std::round(renderer.calculateTextY(b, labelFont))}, labelFont, label);
+        // Level with the control it names, which sits below the row's hairline.
+        const AestraUI::NUIRect& level = AestraUI::Skin::dark() && item.control ? item.controlBounds : b;
+        renderer.drawText(item.text, {b.x, std::round(renderer.calculateTextY(level, labelFont))}, labelFont, label);
         if (!item.hint.empty()) {
             const float hx = (item.control ? item.controlBounds.right() : b.x + kLabelWidth) + kHintGap;
-            renderer.drawText(item.hint, {hx, std::round(renderer.calculateTextY(b, hintFont))}, hintFont, hint);
+            renderer.drawText(item.hint, {hx, std::round(renderer.calculateTextY(level, hintFont))}, hintFont, hint);
         }
     }
     renderer.clearClipRect();

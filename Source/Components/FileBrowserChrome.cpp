@@ -121,7 +121,7 @@ void FileBrowser::renderSearchScope(NUIRenderer& renderer, const BrowserLayout& 
     else renderer.fillRoundedRect(chip, Depth::Radius::button(chip.height), theme.getColor("surfaceRaised")); // a quiet tile in the well
     renderer.drawText(label, {chip.x + kLead, std::round(renderer.calculateTextY(chip, props.fontSizeXS))}, props.fontSizeXS,
                       theme.getColor(Skin::dark() ? "textPrimary" : "textSecondary"));
-    drawDownChevron(renderer, chip.right() - kChevronEnd - kChevronW * 0.5f, chip.y + chip.height * 0.5f,
+    drawDownChevron(renderer, chip.right() - kChevronEnd - kChevronW * 0.5f - (Skin::dark() ? 1.5f : 0.0f), chip.y + chip.height * 0.5f,
                     theme.getColor("textSecondary"));
     ChromeHit hit;
     hit.bounds = chip;
@@ -166,7 +166,7 @@ void FileBrowser::renderLocationRow(NUIRenderer& renderer, const BrowserLayout& 
     renderer.fillCircle({chip.x + kDotX, chip.y + chip.height * 0.5f}, 3.0f,
                         favourite ? theme.getColor("warning") : theme.getColor("accentText"));
     renderer.drawText(chipText, {chip.x + kTextX, std::round(renderer.calculateTextY(chip, font))}, font, text);
-    drawDownChevron(renderer, chip.right() - kChevronEnd - kChevronW * 0.5f, chip.y + chip.height * 0.5f, muted);
+    drawDownChevron(renderer, chip.right() - kChevronEnd - kChevronW * 0.5f - (Skin::dark() ? 1.5f : 0.0f), chip.y + chip.height * 0.5f, muted);
     {
         ChromeHit hit;
         hit.bounds = chip;

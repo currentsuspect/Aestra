@@ -571,8 +571,9 @@ void AuditionHub::renderPlayer(NUIRenderer& r, const AuditionHubLayout::Frame& f
     if (hasLufs) {
         char buf[24];
         std::snprintf(buf, sizeof buf, "%.1f", lufs);
-        r.drawText(buf, {f.loudness.x, f.loudness.y + 2.0f}, 12.0f, text);
-        r.drawText("LUFS", {f.loudness.x + r.measureText(buf, 12.0f).width + 4.0f, f.loudness.y + 4.0f}, 10.0f, muted);
+        const float mid = f.listenOn.y + f.listenOn.height * 0.5f; // level with the listening preset beside it
+        r.drawText(buf, {f.loudness.x, r.labelTop(mid, 12.0f, f.loudness.y + 2.0f)}, 12.0f, text);
+        r.drawText("LUFS", {f.loudness.x + r.measureText(buf, 12.0f).width + 4.0f, r.labelTop(mid, 12.0f, 0.0f) + (Skin::dark() ? std::round(r.getFontMetrics(12.0f).ascent) - std::round(r.getFontMetrics(10.0f).ascent) : f.loudness.y + 4.0f)}, 10.0f, muted);
     }
 }
 

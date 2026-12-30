@@ -3164,7 +3164,8 @@ void AestraEQEditor::drawGraphNodes(NUIRenderer& renderer, const NUIRect& bounds
             renderer.strokeRect(sq, 1.0f, hovered ? c.inkSoft : c.inkMuted);
         }
         const std::string label = bd.legacySlot ? bd.name : std::to_string(bd.slotIndex + 1u);
-        const float labelY = node.y - 14.0f < inner.y + 4.0f ? node.y + 15.0f : node.y - 14.0f;
+        const float away = Skin::dark() ? (selected ? 18.0f : 15.0f) : 14.0f; // clear of the ring round the selected one
+        const float labelY = node.y - away < inner.y + 4.0f ? node.y + away + 1.0f : node.y - away;
         const float tw = renderer.measureText(label, 9.0f).width;
         EditorKit::drawCaps(renderer, label, std::round(node.x - tw * 0.5f), labelY, 9.0f,
                             selected ? c.ink : bd.enabled ? c.inkSoft : c.inkMuted);

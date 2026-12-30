@@ -235,6 +235,8 @@ void NUIButton::renderContents(NUIRenderer& renderer) {
     // Secondary is a tonal pill: its surface fill is drawn at rest too, easing one step lighter with the hover.
     const bool tonalPill = style_ == Style::Secondary && !hasCustomBg_ && !hasCustomHover_ && !active;
     const bool themeHover = !hasCustomBg_ && !active && !hasCustomHover_ && style_ != Style::Primary && !tonalPill;
+    // The new look: both are keys, like every other button; the one you cannot use lies flat.
+    const bool skinKey = Skin::dark() && isEnabled() && !pressed_ && !hasCustomBg_ && (tonalPill || style_ == Style::Primary);
     bool shouldDrawBackground = hovered || active || hasCustomBg_ || style_ == Style::Primary || tonalPill ||
                                 (themeHover && pop > 0.0f);
     
@@ -253,11 +255,13 @@ void NUIButton::renderContents(NUIRenderer& renderer) {
             drawColor = hover.withAlpha(std::max(0.18f, hover.a) * pop);
         }
         
-        renderer.fillRoundedRect(visualRect, radius, drawColor);
+        if (skinKey && style_ == Style::Primary) Depth::lightKey(renderer, visualRect, radius, hovered);
+        else if (skinKey) Depth::key(renderer, visualRect, radius, pop > 0.5f);
+        else renderer.fillRoundedRect(visualRect, radius, drawColor);
     }
     
     // Draw border
-    if (borderEnabled_) {
+    if (borderEnabled_ && !skinKey) {
         // Adjust border color
         if (hasCustomBorderColor_) {
              borderColor = borderColor_;

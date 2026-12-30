@@ -507,12 +507,14 @@ void PatternBrowserPanel::renderHeader(AestraUI::NUIRenderer& renderer) {
         (m_mode == BrowserMode::Clips) ? getFilteredClipIndices().size() : getFilteredPatternIndices().size();
     const size_t totalCount = (m_mode == BrowserMode::Clips) ? m_clips.size() : m_patterns.size();
     const std::string title = m_mode == BrowserMode::Clips ? "Clips" : "Patterns";
-    renderer.drawText(title, AestraUI::NUIPoint(bounds.x + 12.0f, bounds.y + 12.0f), themeProps.fontSizeXS,
+    // Level with the buttons beside it.
+    const float headMid = m_createButton && m_createButton->isVisible() ? m_createButton->getBounds().center().y : bounds.y + m_headerHeight * 0.5f;
+    renderer.drawText(title, AestraUI::NUIPoint(bounds.x + 12.0f, renderer.labelTop(headMid, themeProps.fontSizeXS, bounds.y + 12.0f)), themeProps.fontSizeXS,
                       theme.getColor("textPrimary").withAlpha(0.88f));
     const float titleWidth = renderer.measureText(title, themeProps.fontSizeXS).width;
     const std::string count = m_searchQuery.empty() ? std::to_string(totalCount)
                                                     : std::to_string(itemCount) + " / " + std::to_string(totalCount);
-    renderer.drawText(count, AestraUI::NUIPoint(bounds.x + 18.0f + titleWidth, bounds.y + 13.0f), 10.0f,
+    renderer.drawText(count, AestraUI::NUIPoint(bounds.x + 18.0f + titleWidth, renderer.labelTop(headMid, 10.0f, bounds.y + 13.0f)), 10.0f,
                       theme.getColor("textSecondary").withAlpha(0.48f));
 
     // Mode toggle is rendered by addChild mechanism automatically

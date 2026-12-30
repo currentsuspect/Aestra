@@ -659,7 +659,7 @@ void PianoRollToolbar::onRender(NUIRenderer& renderer) {
         // its own, so a long pattern name took it all and the unit chip pushed the tool switch into "Muse".
         const float unitChipW =
             std::min(renderer.measureText(unitLabel.empty() ? std::string("Unit") : unitLabel, fs).width, 180.0f) + 34.0f + 8.0f;
-        crumbChip(labelOf(m_appliedPatternChoices, m_appliedPatternSelection, m_patternName), 13.0f, 220.0f, m_patternCrumbBtn, text,
+        crumbChip(labelOf(m_appliedPatternChoices, m_appliedPatternSelection, m_patternName), Skin::dark() ? fs : 13.0f, 220.0f, m_patternCrumbBtn, text,
                   unitChipW);
         crumbChip(unitLabel.empty() ? std::string("Unit") : unitLabel, fs, 180.0f, m_unitCrumbBtn,
                   unitLabel.empty() ? muted : Skin::dark() ? text : secondary);
@@ -761,8 +761,9 @@ void PianoRollToolbar::onRender(NUIRenderer& renderer) {
                                              (m_detectedKey.minor ? " minor?" : " major?")
                                        : std::string("None");
     const std::string chord = chordText();
+    const float chordSize = Skin::dark() ? fs : 13.0f; // one size along the row in the new look
     const float chordLabelW = renderer.measureText("Chord", fs).width + 6.0f, keyLabelW = renderer.measureText("Key", fs).width + 6.0f;
-    const float chordW = std::max(kChordSlot, renderer.measureText(chord, 13.0f).width + 14.0f);
+    const float chordW = std::max(kChordSlot, renderer.measureText(chord, chordSize).width + 14.0f);
     {
         const float room = rightLimit - x;
         const float keyW = std::min(renderer.measureText(key, fs).width, valueCap) + 34.0f + 14.0f;
@@ -776,7 +777,7 @@ void PianoRollToolbar::onRender(NUIRenderer& renderer) {
         x += chordLabelW;
     }
     if (x + chordW <= rightLimit + 14.0f)
-        renderer.drawText(chord, NUIPoint(x, textY(NUIRect(x, y, 1.0f, hRow), 13.0f)), 13.0f,
+        renderer.drawText(chord, NUIPoint(x, textY(NUIRect(x, y, 1.0f, hRow), chordSize)), chordSize,
                           m_chord.empty() ? muted : m_chordSet ? text : guess);
     x += chordW;
     if (showKeyField) valueBox("Key", key, m_scaleBtn, keyed ? text : detected ? guess : muted);

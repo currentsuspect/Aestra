@@ -281,7 +281,7 @@ void NUIDropdown::onRender(NUIRenderer& renderer) {
         }
         
         NUISize finalTextSize = renderer.measureText(displayText, fontSize);
-        float textY = bounds.y + (bounds.height - finalTextSize.height) * 0.5f;
+        float textY = renderer.labelTop(bounds.y + bounds.height * 0.5f, fontSize, bounds.y + (bounds.height - finalTextSize.height) * 0.5f);
         renderer.drawText(displayText, NUIPoint(textBounds.x, textY), fontSize,
                           isEnabled() ? textColor_ : props.textDisabled);
     }
@@ -612,7 +612,7 @@ void NUIDropdown::renderItem(NUIRenderer& renderer, int index, const NUIRect& bo
         }
         
         NUISize finalTextSize = renderer.measureText(displayText, fontSize);
-        float textY = bounds.y + (bounds.height - finalTextSize.height) * 0.5f;
+        float textY = renderer.labelTop(bounds.y + bounds.height * 0.5f, fontSize, bounds.y + (bounds.height - finalTextSize.height) * 0.5f);
         renderer.drawText(displayText, NUIPoint(textBounds.x, textY), fontSize, curText);
     }
 }
