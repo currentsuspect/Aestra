@@ -15,6 +15,7 @@
 #include "NUILabel.h"
 #include "NUIIcon.h"
 #include "../AestraUI/Base/NUITextInput.h"
+#include "../AestraUI/Core/NUISkin.h"
 #include "../AestraUI/Core/NUIThemeSystem.h"
 #include "../AestraUI/Graphics/NUIRenderer.h"
 
@@ -74,7 +75,7 @@ private:
     float m_holdDelay;           // Initial delay before repeat
     
     // Cached bounds for dynamic centering
-    static constexpr float kArrowColumnWidth = 10.0f;
+    static float arrowColumnWidth() { return AestraUI::Skin::dark() ? 22.0f : 10.0f; } // in a well they keep off its edge
     
     AestraUI::NUIRect getUpArrowBounds() const;
     AestraUI::NUIRect getDownArrowBounds() const;

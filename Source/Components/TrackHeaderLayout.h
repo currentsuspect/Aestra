@@ -49,6 +49,14 @@ inline constexpr float kMinControlsWidth = 143.0f;
 inline constexpr float kSourceLineGap = 2.0f;
 inline constexpr float kSourceLineHeight = 12.0f;
 inline constexpr float kMinNameHeight = 14.0f;
+// The new look's header (NUISkin.h): the name sits in a well with the record light and the volume knob, then pan, the
+// inserts, the meter, M and S. Numbers from the owner's approved drawing, 29 Dec 2026.
+inline constexpr float kConsoleWidth = 340.0f; ///< narrower than this keeps the plain header
+inline constexpr float kConsoleWellX = 28.0f, kConsoleWellW = 148.0f, kConsoleNameX = 54.0f;
+inline constexpr float kConsoleVolumeX = 158.0f, kConsolePanX = 195.0f;
+inline constexpr float kConsoleInsertX = 214.0f, kConsoleInsertW = 64.0f;
+inline constexpr float kConsoleMeterX = 285.0f, kConsoleMeterW = 11.0f;
+inline constexpr float kConsoleButtonsX = 302.0f, kConsoleButton = 22.0f;
 } // namespace HeaderMetrics
 
 struct HeaderRowInput
@@ -61,6 +69,7 @@ struct HeaderRowInput
     bool hasSourceText = true; // something to write under the name; without it the name has the row to itself
     float nameLineHeight = 26.0f; // theme trackLabelHeight - 2
     float laneCountWidth = HeaderMetrics::kLaneCountWidth;
+    bool console = false; // the new look, when the column is wide enough
 };
 
 struct HeaderRowLayout
@@ -89,6 +98,11 @@ struct HeaderRowLayout
     bool hasSourceText = true; // what the row was laid out for
     float sourceLineY = 0.0f;
 
+    bool console = false; ///< laid out as the new look's header; the fields below are set
+    float centreY = 0.0f; ///< what its knobs, keys and light stand on
+    float recordX = 0.0f;
+    float button = HeaderMetrics::kButton;
+
     /// Optical centre of the name text: what the track-number marker aligns to (SPEC 3 §3.2).
     float nameCentreY = 0.0f;
 };
@@ -99,6 +113,33 @@ inline HeaderRowLayout computeRow(const HeaderRowInput& in) {
     HeaderRowLayout out;
     const float h = std::max(0.0f, in.rowHeight);
     const float controls = std::max(kMinControlsWidth, std::max(0.0f, in.controlsWidth));
+
+    if (in.console && controls >= kConsoleWidth) {
+        out.console = true;
+        out.hasSourceText = in.hasSourceText;
+        out.centreY = std::floor((h - 1.0f) * 0.5f);
+        out.button = kConsoleButton;
+        out.buttonsX = kConsoleButtonsX;
+        out.buttonsY = out.centreY - kConsoleButton * 0.5f;
+        out.recordX = kConsoleNameX - kConsoleButton; // its light is drawn at 44; the click area stops where the name starts
+        out.labelX = kConsoleNameX + (in.nested ? kNestedPrefixWidth : 0.0f);
+        float right = in.nested ? kConsoleButtonsX - kLabelGutter : kConsoleVolumeX - 16.0f;
+        if (in.showChevron) {
+            out.chevronDrawn = true;
+            out.chevronW = 16.0f;
+            out.chevronH = std::min(kChevronHeight, h);
+            out.chevronX = right - out.chevronW;
+            out.chevronY = std::round(out.centreY - out.chevronH * 0.5f);
+            right = out.chevronX;
+        }
+        out.labelW = std::max(0.0f, right - out.labelX);
+        out.sourceLineDrawn = in.hasSourceText && showsSourceLine(h);
+        out.labelH = 18.0f;
+        out.nameCentreY = out.centreY - (out.sourceLineDrawn ? 7.0f : 0.0f);
+        out.labelY = out.nameCentreY - out.labelH * 0.5f;
+        out.sourceLineY = out.centreY + 2.0f;
+        return out;
+    }
 
     // --- right-hand cluster: M/S/R (nested rows carry M/S only) ---------------------------------------------
     const int numButtons = in.nested ? 2 : 3;

@@ -114,10 +114,11 @@ void NUIThemeManager::setSkin(NUISkin skin) {
 void NUIThemeManager::refreshSkin() {
     // The greys were chosen for dark Monolith. Any other theme keeps its colours and takes only the shapes.
     const auto it = themes_.find(activeTheme_);
-    skinnedActive_ = Skin::on() && it != themes_.end() && activeTheme_ == "monolith-dark";
+    skinnedActive_ = Skin::on() && it != themes_.end() && it->second.mode == 0;
     if (!skinnedActive_) return;
     skinned_ = it->second;
-    Skin::apply(skinned_);
+    skinned_.layout.trackControlsWidth = 352.0f; // room for a track's volume, pan, insert and meter
+    if (activeTheme_ == "monolith-dark") Skin::apply(skinned_);
 }
 
 } // namespace AestraUI

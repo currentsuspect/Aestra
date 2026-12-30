@@ -49,13 +49,19 @@ inline float readingTop(const AestraUI::NUIRenderer& renderer, const AestraUI::N
     return readingBaseline(renderer, content) - renderer.getFontMetrics(fontSize).ascent;
 }
 
+/** @brief The top for a small value: centred in its own well in the new look, on the shared baseline otherwise. */
+inline float smallTop(const AestraUI::NUIRenderer& renderer, const AestraUI::NUIRect& content, float fontSize) {
+    return AestraUI::Skin::dark() ? std::round(renderer.calculateOpticalTextY(content.y + content.height * 0.5f + 0.5f, fontSize))
+                                  : readingTop(renderer, content, fontSize);
+}
+
 /** @brief Draw a module's caps label at the module's content x. */
 inline void drawLabel(AestraUI::NUIRenderer& renderer, const char* text, float x, float barTop) {
     auto& theme = AestraUI::NUIThemeManager::getInstance();
     const AestraUI::NUIRect labelRect(x, barTop + kLabelTop, 240.0f, kLabelHeight);
-    const float size = AestraUI::Skin::on() ? 11.0f : kLabelFontSize; // small letters are smaller than capitals
-    renderer.drawText(AestraUI::Skin::label(text), {x, renderer.calculateTextY(labelRect, size)}, size,
-                      theme.getColor("textMuted"));
+    const float size = AestraUI::Skin::on() ? 11.5f : kLabelFontSize; // small letters are smaller than capitals
+    renderer.drawText(AestraUI::Skin::label(text), {x, renderer.calculateTextY(labelRect, size) - (AestraUI::Skin::on() ? 1.0f : 0.0f)}, size,
+                      AestraUI::Skin::dark() ? AestraUI::NUIColor::fromHex(0xa4a19f) : theme.getColor("textMuted"));
 }
 
 /** @brief Hairline between two modules, inset from the row's top and bottom. */
@@ -74,7 +80,7 @@ inline AestraUI::NUIRect contentRect(float x, float width, float barTop) {
 
 /// The well a reading sits in (new look only).
 inline void drawReadingWell(AestraUI::NUIRenderer& renderer, float x, float width, float barTop) {
-    if (AestraUI::Skin::dark()) AestraUI::Depth::bed(renderer, {x, barTop + 25.0f, width, 26.0f}, 7.0f, AestraUI::Depth::Cut::Shallow);
+    if (AestraUI::Skin::dark()) AestraUI::Depth::bed(renderer, {x, barTop + 24.0f, width, 25.0f}, 6.0f, AestraUI::Depth::Cut::Shallow);
 }
 
 } // namespace Aestra::TransportModule

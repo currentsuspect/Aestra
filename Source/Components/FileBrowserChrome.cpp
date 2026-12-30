@@ -34,8 +34,8 @@ constexpr float kChevronGap = 6.0f, kChevronW = 6.0f, kChevronEnd = 9.0f;
 constexpr float kChevronTail = kChevronGap + kChevronW + kChevronEnd; // label end -> chip end
 
 void drawDownChevron(NUIRenderer& renderer, float cx, float cy, const NUIColor& color) {
-    renderer.drawLine({cx - 3.0f, cy - 1.5f}, {cx, cy + 1.5f}, 1.3f, color);
-    renderer.drawLine({cx, cy + 1.5f}, {cx + 3.0f, cy - 1.5f}, 1.3f, color);
+    renderer.drawLine({cx - 3.0f, cy - 1.5f}, {cx, cy + 1.5f}, Skin::dark() ? 1.2f : 1.3f, color);
+    renderer.drawLine({cx, cy + 1.5f}, {cx + 3.0f, cy - 1.5f}, Skin::dark() ? 1.2f : 1.3f, color);
 }
 
 } // namespace
@@ -117,9 +117,10 @@ void FileBrowser::renderSearchScope(NUIRenderer& renderer, const BrowserLayout& 
     constexpr float kLead = 10.0f;
     const float w = kLead + renderer.measureText(label, props.fontSizeXS).width + kChevronTail;
     const NUIRect chip(field.right() - w - 4.0f, field.y + (field.height - 20.0f) * 0.5f, w, 20.0f);
-    renderer.fillRoundedRect(chip, Depth::Radius::button(chip.height), theme.getColor("surfaceRaised")); // a quiet tile in the well
+    if (Skin::dark()) Depth::key(renderer, chip, 6.0f);
+    else renderer.fillRoundedRect(chip, Depth::Radius::button(chip.height), theme.getColor("surfaceRaised")); // a quiet tile in the well
     renderer.drawText(label, {chip.x + kLead, std::round(renderer.calculateTextY(chip, props.fontSizeXS))}, props.fontSizeXS,
-                      theme.getColor("textSecondary"));
+                      theme.getColor(Skin::dark() ? "textPrimary" : "textSecondary"));
     drawDownChevron(renderer, chip.right() - kChevronEnd - kChevronW * 0.5f, chip.y + chip.height * 0.5f,
                     theme.getColor("textSecondary"));
     ChromeHit hit;
@@ -157,7 +158,8 @@ void FileBrowser::renderLocationRow(NUIRenderer& renderer, const BrowserLayout& 
     const float chipW = kTextX + renderer.measureText(chipText, font).width + kChevronTail;
     const NUIRect chip(area.x, area.y, chipW, kChipH);
     // A tonal pill like the search scope chip, no hairline outline (Design Spec: outlines on chips read cheap).
-    renderer.fillRoundedRect(chip, Depth::Radius::button(chip.height),
+    if (Skin::dark() && !placesOpen_) Depth::key(renderer, chip, 6.0f);
+    else renderer.fillRoundedRect(chip, Depth::Radius::button(chip.height),
                              placesOpen_ ? theme.getColor("selectionFill") : theme.getColor("surfaceRaised"));
     const bool favourite = !placePath.empty() &&
                            std::find(favoritesPaths_.begin(), favoritesPaths_.end(), placePath) != favoritesPaths_.end();
@@ -234,16 +236,32 @@ void FileBrowser::renderTagChips(NUIRenderer& renderer, const BrowserLayout& lay
     const float font = props.fontSizeXS;
     float x = layout.chips.x + 10.0f;
     const float y = layout.chips.y + (layout.chips.height - 20.0f) * 0.5f;
+    const bool shared = Skin::dark(); // the new look: one well holds every tag, the chosen one is a key in it
+    const auto chipWidth = [&](const std::string& label, bool dot) { return renderer.measureText(label, font).width + (dot ? (shared ? 23.0f : 28.0f) : 18.0f); };
+    if (shared) {
+        const float room = layout.chips.right() - 10.0f;
+        float right = x + chipWidth("All", false);
+        for (const auto& name : collections_) {
+            const float w = chipWidth(name, true);
+            if (right + w > room) break;
+            right += w;
+        }
+        if (!collections_.empty()) right += 6.0f; // air after the last word, as before the first
+        Depth::bed(renderer, {x, y - 2.0f, std::min(right, room) - x + 4.0f, 24.0f}, 8.0f, Depth::Cut::Shallow);
+        x += 2.0f;
+    }
     const auto drawChip = [&](const std::string& label, const std::string& tag, bool dot) {
-        const float w = renderer.measureText(label, font).width + (dot ? 28.0f : 18.0f);
-        if (x + w > layout.chips.right() - 10.0f) return false;
+        const float w = chipWidth(label, dot);
+        if (x + w > layout.chips.right() - (shared ? 8.0f : 10.0f)) return false;
         const NUIRect r(x, y, w, 20.0f);
         const bool on = activeTagFilter_ == tag;
         const bool hot = !on && r.contains(lastMousePos_);
         // The segment switch's language (polish pass): a sunk pill at rest, the theme hover fill over it on hover
         // (drawn by the chrome hover pass), and the chosen chip as a raised thumb. No outlines.
-        Depth::bed(renderer, r, Depth::Radius::button(r.height), Depth::Cut::Shallow);
-        if (on) {
+        if (shared) {
+            if (on) Depth::key(renderer, r, 6.0f);
+        } else Depth::bed(renderer, r, Depth::Radius::button(r.height), Depth::Cut::Shallow);
+        if (on && !shared) {
             Depth::ObjectLook look;
             look.base = theme.getColor("surfaceRaised");
             look.lightTop = 0.12f;
@@ -264,7 +282,7 @@ void FileBrowser::renderTagChips(NUIRenderer& renderer, const BrowserLayout& lay
         hit.hasTag = true;
         hit.tag = tag;
         chromeHits_.push_back(hit);
-        x += w + 4.0f;
+        x += w + (shared ? 0.0f : 4.0f);
         return true;
     };
     drawChip("All", "", false);
@@ -303,7 +321,7 @@ void FileBrowser::renderListHeader(NUIRenderer& renderer, const BrowserLayout& l
     if (folders > 0) label(Skin::label("FOLDERS"), folders);
     label(Skin::label("SOUNDS"), sounds);
 
-    renderer.drawLine({layout.listHeader.x, layout.listHeader.bottom()},
+    if (!Skin::dark()) renderer.drawLine({layout.listHeader.x, layout.listHeader.bottom()},
                       {layout.listHeader.right(), layout.listHeader.bottom()},
                       1.0f, border);
 
@@ -335,6 +353,13 @@ void FileBrowser::renderListHeader(NUIRenderer& renderer, const BrowserLayout& l
     }
     const float sortCx = layout.sortButton.right() - 11.0f;
     const float sortCy = layout.sortButton.y + layout.sortButton.height * 0.5f;
+    if (Skin::dark()) { // "Name" and one arrow
+        const float tip = sortAscending_ ? sortCy - 4.0f : sortCy + 4.0f, back = sortAscending_ ? 3.0f : -3.0f;
+        renderer.drawLine({sortCx, sortCy - 4.0f}, {sortCx, sortCy + 4.0f}, 1.3f, muted);
+        renderer.drawLine({sortCx - 3.0f, tip + back}, {sortCx, tip}, 1.3f, muted);
+        renderer.drawLine({sortCx, tip}, {sortCx + 3.0f, tip + back}, 1.3f, muted);
+        return;
+    }
     renderer.drawLine({sortCx - 5.0f, sortCy - 4.0f}, {sortCx + 2.0f, sortCy - 4.0f}, 1.2f, sortColor);
     renderer.drawLine({sortCx - 5.0f, sortCy}, {sortCx, sortCy}, 1.2f, sortColor);
     renderer.drawLine({sortCx - 5.0f, sortCy + 4.0f}, {sortCx - 2.0f, sortCy + 4.0f}, 1.2f, sortColor);

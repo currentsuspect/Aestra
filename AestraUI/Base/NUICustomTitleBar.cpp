@@ -213,7 +213,7 @@ void NUICustomTitleBar::onRender(NUIRenderer& renderer) {
         renderer.drawText(status, {statusX, textY}, userFont, accountInk);
         // Centred in the gap by its measured width (a fixed 0.62 of the gap sat ~1.5 px right of centre).
         const float dotW = renderer.measureText("·", userFont).width;
-        renderer.drawText("·", {std::round(tierX - (kSeparatorW + dotW) * 0.5f), textY}, userFont,
+        if (!Skin::dark()) renderer.drawText("·", {std::round(tierX - (kSeparatorW + dotW) * 0.5f), textY}, userFont,
                           themeManager.getColor("textDisabled"));
     }
     if (showBadge) {
@@ -269,7 +269,7 @@ void NUICustomTitleBar::onRender(NUIRenderer& renderer) {
             }
             if (showBadge) {
                 const float divX = std::round(right + kGapToAccount * 0.5f) + 0.5f;
-                renderer.drawLine({divX, bounds.y + 10.0f}, {divX, bounds.bottom() - 10.0f}, 1.0f,
+                if (!Skin::dark()) renderer.drawLine({divX, bounds.y + 10.0f}, {divX, bounds.bottom() - 10.0f}, 1.0f,
                                   themeManager.getColor("divider"));
             }
         }

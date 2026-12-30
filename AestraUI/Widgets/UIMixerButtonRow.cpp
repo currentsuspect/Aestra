@@ -163,13 +163,13 @@ void UIMixerButtonRow::onRender(NUIRenderer& renderer)
         } else {
             if (Skin::dark()) {
                 Depth::key(renderer, visualRect, 5.0f, hovered);
-                textColor = theme.getColor(hovered ? "textPrimary" : "textSecondary");
+                textColor = theme.getColor("textPrimary");
             } else if (hovered) {
                 renderer.fillRoundedRect(visualRect, buttonRadius(visualRect.height), theme.getColor("hover"));
                 textColor = theme.getColor("textPrimary");
             }
         }
-        renderer.drawTextCentered(letters[i], rect, 9.5f, textColor);
+        renderer.drawTextCentered(letters[i], rect, Skin::dark() ? 10.5f : 9.5f, textColor);
     }
 }
 

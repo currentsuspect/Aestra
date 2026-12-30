@@ -461,6 +461,7 @@ void FileBrowser::renderStaticContent(NUIRenderer& renderer, const NUIRect& boun
         renderScrollbar(renderer);
     }
     renderNavigationPane(renderer, browserLayout);
+    if (Skin::dark()) Depth::panelEdge(renderer, {bounds.x + 1.0f, bounds.y + 1.0f, bounds.width - 1.0f, bounds.height - 1.0f}); // rows run the full width
     // No focus box around the list (owner, 13 Dec 2026: "it doesn't have a purpose now"). Which surface has the
     // keys is shown once, app-wide, by the key-owner cue, not by a ring on each panel.
 }

@@ -33,6 +33,9 @@ void bed(NUIRenderer& renderer, const NUIRect& rect, float radius, const NUIColo
 /// The new look's surfaces (NUISkin.h). Under the Classic skin each is a plain fill, so a caller may use them freely.
 /// A panel stands on the ground (the browser, a window, the top bar).
 void panel(NUIRenderer& renderer, const NUIRect& rect, float radius);
+/// A docked panel's own edge in the new look, drawn after its content: rounded, with the ground showing around it.
+void panelEdge(NUIRenderer& renderer, const NUIRect& bounds, float radius = 9.0f);
+NUIRect panelInside(const NUIRect& bounds); ///< what is left of @p bounds inside that edge
 /// A card stands on a panel (a track header, a strip, an inspector row); @p selected lightens it and draws the ring.
 void card(NUIRenderer& renderer, const NUIRect& rect, float radius, bool selected = false);
 /// A key you press: M, S, a step, a stop button.

@@ -70,7 +70,6 @@ constexpr float PANEL_ICON = 16.0f; // the size they are drawn for
 // Song key module (FD-98): [-] key name (+n) [+]
 constexpr float KEY_MODULE_W = 214.0f; // song key + the typing keyboard's root, one module
 constexpr float KEY_TYPING_W = 40.0f;
-constexpr float KEY_STEP_W = 22.0f;
 constexpr float KEY_VALUE_SIZE = 13.0f;
 
 // layoutComponents runs without a renderer, so chip label widths are
@@ -607,6 +606,7 @@ void TransportBar::onThemeChanged(const AestraUI::NUIThemeProperties& themeProps
     // The buttons' own hover and press fills stay transparent (createButtons): the faces are painted from the theme each frame,
     // so they follow a switch already, and a fill set here would show round their corners as a halo.
     if (m_musicalTypingLabel) m_musicalTypingLabel->setTextColor(theme.getColor("accentText"));
+    layoutComponents(); // the surfaces give the key's step buttons different widths
     AestraUI::NUIComponent::onThemeChanged(themeProps);
 }
 
@@ -674,11 +674,11 @@ void TransportBar::renderButtonIcons(AestraUI::NUIRenderer& renderer) {
         const bool engaged = active || btn->isPressed();
         keyFace(rect, 9.0f, engaged, hovered, true);
         // Red in every state, but dimmed until armed: sinking alone did not say whether Play would record.
-        AestraUI::NUIColor glyph = isRecord ? (active || AestraUI::Skin::dark() ? recordRed : recordRed.withAlpha(hovered ? 0.8f : 0.55f)) : (active ? (AestraUI::Skin::dark() ? theme.getColor("success") : accentInk) : (hovered ? ink : inkQuiet));
+        AestraUI::NUIColor glyph = isRecord ? (active || AestraUI::Skin::dark() ? recordRed : recordRed.withAlpha(hovered ? 0.8f : 0.55f)) : (active ? (AestraUI::Skin::dark() ? theme.getColor("success") : accentInk) : (hovered || AestraUI::Skin::dark() ? ink : inkQuiet));
         if (!btn->isEnabled()) glyph = glyph.withAlpha(0.3f);
         // A held key's glyph dips with it.
         const float pose = isRecord && active ? 1.3f : engaged && !active ? 0.92f : 1.0f;
-        drawIcon(icon, rect, TRANSPORT_PRIMARY_ICON * pose, glyph);
+        drawIcon(icon, rect, TRANSPORT_PRIMARY_ICON * (AestraUI::Skin::dark() ? 1.25f : 1.0f) * pose, glyph);
     };
 
     const bool isPlaying = (m_state == TransportState::Playing);
@@ -719,24 +719,25 @@ void TransportBar::renderButtonIcons(AestraUI::NUIRenderer& renderer) {
         const AestraUI::NUIRect rect = btn->getBounds();
         const bool hovered = btn->isHovered() && btn->isEnabled();
         if (AestraUI::Skin::dark()) { // a key at rest; on, it stays pushed in and its lamp is lit
-            keyFace(rect, 7.0f, on || btn->isPressed(), hovered, false);
+            keyFace({rect.x, rect.y + 1.0f, rect.width, rect.height - 2.0f}, 6.0f, on || btn->isPressed(), hovered, false);
         } else {
             AestraUI::Depth::bed(renderer, rect, Aestra::TransportPill::radius(rect), AestraUI::Depth::Cut::Shallow);
             pillFace(rect, rect, on || btn->isPressed(), hovered, false);
         }
 
-        const float wordW = label ? renderer.measureText(label, CHIP_FONT).width : CHIP_ICON;
+        const float chipFont = AestraUI::Skin::dark() ? 12.0f : CHIP_FONT;
+        const float wordW = label ? renderer.measureText(label, chipFont).width : CHIP_ICON;
         const float startX = Aestra::TransportPill::groupStartX(rect, CHIP_LAMP + CHIP_LAMP_GAP + wordW); // equal space either side
         const AestraUI::NUIPoint lampCenter(startX + CHIP_LAMP * 0.5f, rect.y + rect.height * 0.5f);
         if (on) renderer.fillCircle(lampCenter, CHIP_LAMP, lampOn.withAlpha(0.22f));
-        renderer.fillCircle(lampCenter, CHIP_LAMP * 0.5f, on ? lampOn : lampOff);
+        renderer.fillCircle(lampCenter, CHIP_LAMP * 0.5f, on ? lampOn : AestraUI::Skin::dark() ? AestraUI::NUIColor::fromHex(0x1a1918) : lampOff);
 
         const float contentX = startX + CHIP_LAMP + CHIP_LAMP_GAP;
-        const AestraUI::NUIColor text = (on || hovered) ? ink : inkQuiet;
+        const AestraUI::NUIColor text = (on || hovered || AestraUI::Skin::dark()) ? ink : inkQuiet;
         if (label) {
             // Caps: centred by cap height, level with the lamp (SPEC 3 §3.2).
             renderer.drawText(label,
-                              {contentX, std::round(renderer.calculateOpticalTextY(rect, CHIP_FONT))}, CHIP_FONT, text);
+                              {contentX, std::round(renderer.calculateOpticalTextY(rect, chipFont))}, chipFont, text);
         } else {
             drawIcon(icon, AestraUI::NUIRect(contentX, rect.y, CHIP_ICON, rect.height), CHIP_ICON, text);
         }
@@ -751,7 +752,8 @@ void TransportBar::renderButtonIcons(AestraUI::NUIRenderer& renderer) {
     // selection colour around the same thumb, so the key says "open, press to bring it forward" (owner ruling
     // 2026-12-01: outline vs filled). Both read tokens, so a theme swap changes them. The glyph is centred in its cell.
     if (m_mixerButton && m_mixerButton->isVisible() && m_pianoRollButton) {
-        const AestraUI::NUIRect bed = Aestra::TransportPill::groupBed(m_mixerButton->getBounds(), m_pianoRollButton->getBounds());
+        AestraUI::NUIRect bed = Aestra::TransportPill::groupBed(m_mixerButton->getBounds(), m_pianoRollButton->getBounds());
+        if (AestraUI::Skin::dark()) bed = {bed.x - 2.0f, bed.y, bed.width + 4.0f, bed.height}; // a rim of well around the wider keys
         AestraUI::Depth::bed(renderer, bed, Aestra::TransportPill::radius(bed), AestraUI::Depth::Cut::Shallow);
     }
     const AestraUI::NUIColor selectedInk = theme.getColor("selectedText");
@@ -764,7 +766,7 @@ void TransportBar::renderButtonIcons(AestraUI::NUIRenderer& renderer) {
         const bool front = presence == WorkspaceFocusModel::PanelPresence::Front;
         const bool covered = presence == WorkspaceFocusModel::PanelPresence::Covered;
         if (AestraUI::Skin::dark()) { // keys in a well: the open panel's key is down, its glyph lit
-            const AestraUI::NUIRect t = Aestra::TransportPill::thumb(rect);
+            const AestraUI::NUIRect t(rect.x - 1.0f, rect.y + 2.0f, rect.width + 1.0f, rect.height - 4.0f);
             if (!front && !btn->isPressed()) AestraUI::Depth::key(renderer, t, 5.0f, hovered);
             if (covered) renderer.strokeRoundedRect(t, 5.0f, 1.0f, selectedFill);
             drawIcon(icon, rect, PANEL_ICON, front || covered || hovered ? ink : inkQuiet);
@@ -869,6 +871,7 @@ void TransportBar::layoutComponents() {
         const float x = module.x + TM::kPadX;
         const float w = module.width - TM::kPadX * 2.0f;
         const float y = TM::kContentTop + std::round((TM::kContentHeight - 24.0f) * 0.5f);
+        const float KEY_STEP_W = AestraUI::Skin::dark() ? 24.0f : 22.0f; // room for the drawn key
         m_keyMinusRect = AestraUI::NUIRect(x, y, KEY_STEP_W, 24.0f);
         m_keyNameRect = AestraUI::NUIRect(x + KEY_STEP_W, y, w - KEY_STEP_W * 2.0f - KEY_TYPING_W, 24.0f);
         m_keyPlusRect = AestraUI::NUIRect(m_keyNameRect.right(), y, KEY_STEP_W, 24.0f);
@@ -959,11 +962,11 @@ void TransportBar::onRender(AestraUI::NUIRenderer& renderer) {
         if (AestraUI::Skin::dark()) {
             const AestraUI::NUIRect minus = abs(m_keyMinusRect), plus = abs(m_keyPlusRect), root = abs(m_keyTypingRect);
             TM::drawReadingWell(renderer, minus.x - 2.0f, plus.right() - minus.x + 4.0f, bounds.y);
-            TM::drawReadingWell(renderer, root.x + 4.0f, 34.0f, bounds.y);
-            for (const auto& step : {minus, plus})
-                AestraUI::Depth::key(renderer, {step.x + (step.width - 20.0f) * 0.5f, bounds.y + 28.0f, 20.0f, 20.0f}, 5.0f);
+            TM::drawReadingWell(renderer, root.x + 7.0f, 32.0f, bounds.y);
+            for (const float keyX : {minus.x + 1.0f, plus.right() - 24.0f})
+                AestraUI::Depth::key(renderer, {keyX, bounds.y + 26.0f, 23.0f, 21.0f}, 6.0f);
         }
-        const float valueTop = TM::readingTop(renderer, TM::contentRect(nameRect.x, nameRect.width, bounds.y), KEY_VALUE_SIZE);
+        const float valueTop = TM::smallTop(renderer, TM::contentRect(nameRect.x, nameRect.width, bounds.y), KEY_VALUE_SIZE);
         const float movedW = moved.empty() ? 0.0f : 6.0f + renderer.measureText(moved, KEY_VALUE_SIZE).width;
         const float nameX = std::round(nameRect.x + std::max(0.0f, (nameRect.width - nameW - movedW) * 0.5f));
         renderer.drawText(name, {nameX, valueTop}, KEY_VALUE_SIZE, ink);
@@ -972,10 +975,10 @@ void TransportBar::onRender(AestraUI::NUIRenderer& renderer) {
         // The typing keyboard's root (right-click this module to change it): C3, or Off.
         const AestraUI::NUIRect typing = abs(m_keyTypingRect);
         const std::string root = m_keysEnabled ? "C" + std::to_string(m_keysOctave) : "Off";
-        const float rootX = AestraUI::Skin::dark() ? typing.x + 21.0f - renderer.measureText(root, KEY_VALUE_SIZE).width * 0.5f : typing.x + 8.0f;
+        const float rootX = AestraUI::Skin::dark() ? typing.x + 23.0f - renderer.measureText(root, KEY_VALUE_SIZE).width * 0.5f : typing.x + 8.0f;
         renderer.drawText(root, {rootX, valueTop}, KEY_VALUE_SIZE,
                           theme.getColor(m_keysEnabled ? "textPrimary" : "textMuted")); // a reading, not a selection: never violet
-        const AestraUI::NUIColor stepInk = theme.getColor("textSecondary");
+        const AestraUI::NUIColor stepInk = theme.getColor(AestraUI::Skin::dark() ? "textPrimary" : "textSecondary");
         // A true minus (U+2212), the same width as "+", as the Arsenal steppers draw it; a hyphen sat narrow and low.
         const std::pair<AestraUI::NUIRect, const char*> steps[] = {{m_keyMinusRect, "\xE2\x88\x92"}, {m_keyPlusRect, "+"}};
         for (const auto& [rect, glyph] : steps) {
@@ -1004,6 +1007,7 @@ void TransportBar::onRender(AestraUI::NUIRenderer& renderer) {
             const auto level = DspLoadReadout::levelFor(static_cast<float>(m_dspLoadShown));
             const auto color = level == DspLoadReadout::Level::Overload ? theme.getColor("error")
                                : level == DspLoadReadout::Level::Busy   ? theme.getColor("warning")
+               : AestraUI::Skin::dark()                 ? AestraUI::NUIColor::fromHex(0xa4a19f)
                                                                         : theme.getColor("textMuted");
             const float w = readoutW;
             const AestraUI::NUIRect labelRect(bounds.right() - TM::kPadX - w, bounds.y + TM::kLabelTop, w,

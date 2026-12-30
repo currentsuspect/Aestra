@@ -1,5 +1,7 @@
 // © 2026 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #include "UIMixerNavigator.h"
+#include "../Core/NUISkin.h"
+#include "../Graphics/NUIDepth.h"
 
 #include "NUIRenderer.h"
 #include "NUIThemeSystem.h"
@@ -90,7 +92,11 @@ void UIMixerNavigator::onRender(NUIRenderer& renderer) {
     // The viewport bracket is an opaque tint drawn first, so the ticks and labels sit on it rather than under a wash.
     const auto br = bracketRect();
     // Neutral, as the minimap's frame: it says what is in view, and violet says what is selected (owner, 22 Dec 2026).
-    renderer.fillRoundedRect(br, 3.0f, theme.getColor("surfaceTertiary"));
+    const bool dark = Skin::dark();
+    if (dark) { // one well for every channel; the frame is the timeline minimap's
+        const auto first = tickRect(0), last = tickRect(m_ticks.size() - 1);
+        Depth::bed(renderer, {b.x + 2.0f, first.y, last.right() - b.x - 2.0f, first.height}, 5.0f, Depth::Cut::Shallow);
+    } else renderer.fillRoundedRect(br, 3.0f, theme.getColor("surfaceTertiary"));
 
     for (size_t i = 0; i < m_groups.size(); ++i) {
         const auto r = groupLabelRect(i);
@@ -103,18 +109,25 @@ void UIMixerNavigator::onRender(NUIRenderer& renderer) {
     for (size_t i = 0; i < m_ticks.size(); ++i) {
         const auto& t = m_ticks[i];
         const auto r = tickRect(i);
-        renderer.fillRect(r, theme.getColor("border").withAlpha(0.22f));
+        if (!dark) renderer.fillRect(r, theme.getColor("border").withAlpha(0.22f));
         const float lvl = std::clamp(t.level, 0.0f, 1.0f);
         const float bodyH = r.height - 4.0f;
         renderer.fillRect(NUIRect{r.x, r.bottom() - std::max(0.0f, bodyH * lvl), r.width, std::max(0.0f, bodyH * lvl)},
                           safe.withAlpha(0.55f));
-        renderer.fillRect(NUIRect{r.x, r.y, r.width, 3.0f}, t.color);
-        if (t.selected) renderer.strokeRect(r, 1.0f, text.withAlpha(0.7f));
+        if (dark) renderer.fillRect(NUIRect{r.x + 1.0f, r.y, std::max(1.0f, r.width - 2.0f), 2.0f}, t.color);
+        else renderer.fillRect(NUIRect{r.x, r.y, r.width, 3.0f}, t.color);
+        if (t.selected && dark) renderer.strokeRoundedRect(r, 5.0f, 1.2f, theme.getColor("selectionEdge"));
+        else if (t.selected) renderer.strokeRect(r, 1.0f, text.withAlpha(0.7f));
         // Flags stay visible however far the channel is from the bracket.
         if (t.clipped) renderer.fillRect(NUIRect{r.x, r.bottom() - 3.0f, r.width, 3.0f}, crit);
         else if (t.soloed) renderer.fillRect(NUIRect{r.x, r.bottom() - 3.0f, r.width, 3.0f}, solo);
     }
 
+    if (dark) {
+        renderer.fillRoundedRect(br, 5.0f, text.withAlpha(0.05f));
+        renderer.strokeRoundedRect(br, 5.0f, 1.2f, m_draggingBracket ? text : theme.getColor("selectionEdge"));
+        return;
+    }
     renderer.strokeRoundedRect(br, 3.0f, 1.25f, m_draggingBracket ? text : muted.withAlpha(0.7f));
 }
 

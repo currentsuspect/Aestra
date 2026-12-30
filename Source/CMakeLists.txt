@@ -180,6 +180,7 @@ set(Aestra_SOURCES
 	Settings/UpdatesSettingsPage.cpp
 	Settings/UpdatesSettingsPage.h
 	Settings/AppearanceSettingsPage.h
+	Settings/LookCards.h
 	Settings/AppearanceSettingsPage.cpp
 	Settings/ExportDialog.h
 	Settings/ExportDialog.cpp

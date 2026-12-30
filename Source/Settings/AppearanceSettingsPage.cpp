@@ -3,6 +3,7 @@
 #include "../AestraUI/Core/NUIThemeSystem.h"
 #include "../Core/Preferences.h"
 
+#include <algorithm>
 #include <string>
 #include <vector>
 
@@ -20,21 +21,36 @@ std::string canonicalTheme(const std::string& name) {
     return name;
 }
 
-struct Surface { AestraUI::NUISkin skin; const char* label; const char* key; };
-constexpr Surface kSurfaces[] = {{AestraUI::NUISkin::Classic, "Classic", "classic"},
-                                 {AestraUI::NUISkin::Tactile, "Neo-tactile", "tactile"},
-                                 {AestraUI::NUISkin::Flat, "Flat", "flat"}};
+struct Surface { AestraUI::NUISkin skin; const char* label; const char* key; const char* note; };
+constexpr Surface kSurfaces[] = {{AestraUI::NUISkin::Tactile, "Neo-tactile", "tactile", "Raised and sunken"},
+                                 {AestraUI::NUISkin::Flat, "Flat", "flat", "Lightest to draw"},
+                                 {AestraUI::NUISkin::Classic, "Classic", "classic", "As it was"}};
 int indexForSkin(AestraUI::NUISkin skin) {
     for (int i = 0; i < 3; ++i) if (kSurfaces[i].skin == skin) return i;
     return 0;
 }
 
-std::string themeLabel(const AestraUI::NUIThemePresets::KitTheme& kit) {
-    std::string mode = kit.modeName;
-    if (!mode.empty()) mode[0] = static_cast<char>(mode[0] - 'A' + 'a');
-    std::string label = std::string(kit.name) + " " + mode;
-    if (std::string(kit.key) == "monolith-dark") label += " (default)";
-    return label;
+const AestraUI::NUIThemePresets::KitTheme* kitFor(const std::string& themeName) {
+    const std::string key = canonicalTheme(themeName);
+    for (const auto& kit : themeList()) if (key == kit.key) return &kit;
+    return nullptr;
+}
+
+/// The palettes, each once, in the kit's order.
+const std::vector<std::string>& families() {
+    static const std::vector<std::string> names = [] {
+        std::vector<std::string> out;
+        for (const auto& kit : themeList())
+            if (std::find(out.begin(), out.end(), kit.name) == out.end()) out.emplace_back(kit.name);
+        return out;
+    }();
+    return names;
+}
+
+/// A palette in one of its shades (0 dark, 1 light, 2 high contrast); empty when it has none.
+std::string themeKey(const std::string& family, int mode) {
+    for (const auto& kit : themeList()) if (family == kit.name && kit.mode == mode) return kit.key;
+    return {};
 }
 }
 
@@ -43,29 +59,38 @@ AppearanceSettingsPage::AppearanceSettingsPage() {
 }
 
 void AppearanceSettingsPage::createUI() {
-    m_themeLabel = std::make_shared<AestraUI::NUILabel>();
-    m_themeLabel->setText("UI Theme:");
-    m_themeLabel->setFontSize(AestraUI::NUIThemeManager::getInstance().getFontSize("m"));
-    addChild(m_themeLabel);
-
     // Surface: how things are shaped. Apart from the colours (owner, 29 Dec 2026), and shown at once like them.
-    m_skinDropdown = std::make_shared<AestraUI::NUIDropdown>();
-    for (int i = 0; i < 3; ++i) m_skinDropdown->addItem(kSurfaces[i].label, i);
-    m_skinDropdown->setOnSelectionChanged([this](int index) {
-        if (!m_syncingSelection && index >= 0 && index < 3) selectSkin(kSurfaces[index].skin);
-    });
-    addChild(m_skinDropdown);
+    std::vector<LookCards::Card> surfaces;
+    for (const auto& surface : kSurfaces) surfaces.push_back({surface.label, surface.note, surface.skin, {}});
+    m_surfaceCards = std::make_shared<LookCards>(std::move(surfaces), 328.0f);
+    m_surfaceCards->onPicked = [this](int index) { selectSkin(kSurfaces[index].skin); };
+    addChild(m_surfaceCards);
 
-    m_themeDropdown = std::make_shared<AestraUI::NUIDropdown>();
-    const auto& themes = themeList();
-    for (size_t i = 0; i < themes.size(); ++i)
-        m_themeDropdown->addItem(themeLabel(themes[i]), static_cast<int>(i));
-    m_themeDropdown->setOnSelectionChanged([this](int index) {
-        const auto& list = themeList();
-        if (!m_syncingSelection && index >= 0 && index < static_cast<int>(list.size()))
-            selectTheme(list[static_cast<size_t>(index)].key);
+    std::vector<LookCards::Card> palettes;
+    for (const auto& family : families()) {
+        const auto look = AestraUI::NUIThemePresets::createKitTheme(themeKey(family, 0));
+        palettes.push_back({family, {}, AestraUI::NUISkin::Classic,
+                            {look.backgroundPrimary, look.surfaceTertiary, look.surfaceRaised, look.primary}});
+    }
+    m_paletteCards = std::make_shared<LookCards>(std::move(palettes), 112.0f);
+    m_paletteCards->onPicked = [this](int index) {
+        const auto* now = kitFor(m_pendingTheme);
+        const std::string& family = families()[static_cast<size_t>(index)];
+        const std::string same = themeKey(family, now ? now->mode : 0); // keep the shade when the palette has it
+        selectTheme(same.empty() ? themeKey(family, 0) : same);
+    };
+    addChild(m_paletteCards);
+
+    m_shadeDropdown = std::make_shared<AestraUI::NUIDropdown>();
+    for (const auto* label : {"Dark", "Light", "High contrast"}) m_shadeDropdown->addItem(label, static_cast<int>(m_shadeDropdown->getItemCount()));
+    m_shadeDropdown->setOnSelectionChanged([this](int index) {
+        const auto* now = kitFor(m_pendingTheme);
+        if (m_syncingSelection || !now) return;
+        const std::string key = themeKey(now->name, index);
+        if (key.empty()) showCurrent(); // this palette has no such shade
+        else selectTheme(key);
     });
-    addChild(m_themeDropdown);
+    addChild(m_shadeDropdown);
 
     onShow();
 }
@@ -76,10 +101,7 @@ void AppearanceSettingsPage::onShow() {
     m_originalSkin = AestraUI::Skin::current();
     m_pendingTheme = m_originalTheme;
     m_dirty = false;
-    m_syncingSelection = true;
-    m_skinDropdown->syncSelectedIndex(indexForSkin(m_originalSkin));
-    m_themeDropdown->syncSelectedIndex(indexForTheme(m_pendingTheme));
-    m_syncingSelection = false;
+    showCurrent();
 }
 
 void AppearanceSettingsPage::selectTheme(const std::string& themeName) {
@@ -87,11 +109,13 @@ void AppearanceSettingsPage::selectTheme(const std::string& themeName) {
     if (!manager.setActiveTheme(themeName))
         return;
     m_pendingTheme = themeName;
+    showCurrent();
     m_dirty = m_pendingTheme != m_originalTheme || AestraUI::Skin::current() != m_originalSkin;
 }
 
 void AppearanceSettingsPage::selectSkin(AestraUI::NUISkin skin) {
     AestraUI::NUIThemeManager::getInstance().setSkin(skin);
+    showCurrent();
     m_dirty = m_pendingTheme != m_originalTheme || skin != m_originalSkin;
 }
 
@@ -109,21 +133,19 @@ void AppearanceSettingsPage::cancelChanges() {
     AestraUI::NUIThemeManager::getInstance().setActiveTheme(m_originalTheme);
     AestraUI::NUIThemeManager::getInstance().setSkin(m_originalSkin);
     m_pendingTheme = m_originalTheme;
-    m_syncingSelection = true;
-    m_skinDropdown->syncSelectedIndex(indexForSkin(m_originalSkin));
-    m_themeDropdown->syncSelectedIndex(indexForTheme(m_pendingTheme));
-    m_syncingSelection = false;
+    showCurrent();
     m_dirty = false;
 }
 
-int AppearanceSettingsPage::indexForTheme(const std::string& themeName) const {
-    const std::string key = canonicalTheme(themeName);
-    const auto& list = themeList();
-    for (size_t i = 0; i < list.size(); ++i) {
-        if (key == list[i].key)
-            return static_cast<int>(i);
-    }
-    return 0;
+void AppearanceSettingsPage::showCurrent() {
+    m_surfaceCards->setChosen(indexForSkin(AestraUI::Skin::current()));
+    const auto* now = kitFor(m_pendingTheme);
+    const auto& names = families();
+    const auto it = std::find(names.begin(), names.end(), now ? now->name : "");
+    m_paletteCards->setChosen(it == names.end() ? -1 : static_cast<int>(it - names.begin()));
+    m_syncingSelection = true;
+    m_shadeDropdown->syncSelectedIndex(now ? now->mode : 0);
+    m_syncingSelection = false;
 }
 
 void AppearanceSettingsPage::onRender(AestraUI::NUIRenderer& renderer) {
@@ -139,11 +161,12 @@ void AppearanceSettingsPage::onResize(int width, int height) {
 }
 
 void AppearanceSettingsPage::layoutComponents() {
-    m_themeLabel->setVisible(false);
     m_form.clear();
-    m_form.section("THEME");
-    m_form.row("Surface", m_skinDropdown);
-    m_form.row("Colours", m_themeDropdown);
+    m_form.section("SURFACE");
+    m_form.block(m_surfaceCards, 162.0f);
+    m_form.section("COLOURS");
+    m_form.block(m_paletteCards, 108.0f);
+    m_form.row("Shade", m_shadeDropdown);
     m_form.layout(getBounds());
 }
 

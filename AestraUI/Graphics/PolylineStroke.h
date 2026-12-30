@@ -33,6 +33,9 @@ inline StrokeProfile strokeProfile(float thickness) {
     return {std::max(0.0f, half - (feather - natural) * 0.5f), feather};
 }
 
+/// The new look's: a line is as wide as it says, half a pixel of its edge outside and half inside.
+inline StrokeProfile exactStrokeProfile(float thickness) { return {std::max(0.0f, thickness * 0.5f - 0.5f), 1.0f}; }
+
 struct StrokeColumn {
     NUIPoint softLeft, coreLeft, coreRight, softRight;
 };

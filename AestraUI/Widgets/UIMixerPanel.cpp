@@ -134,19 +134,9 @@ UIMixerPanel::UIMixerPanel(std::shared_ptr<Aestra::MixerViewModel> viewModel,
             m_inspector->setActiveTab(UIMixerInspector::Tab::Inserts);
         }
         if (!onBrowseAllPlugins || !m_viewModel) return;
-        // The full list inserts on the channel the finder was opened for, named on its button; by id, so a
-        // channel removed meanwhile is a no-op rather than a dangling pointer.
-        Aestra::Components::PaletteInsertTarget target;
         // The channel the finder was opened for, not the selection now: the routing map can change the selection
         // while the finder stays open (CodeRabbit, #1512).
-        if (const auto* ch = m_viewModel->getChannelById(m_finderChannelId)) {
-            const uint32_t id = ch->id;
-            target.label = "Insert on " + channelDisplayName(id, ch->name);
-            target.insert = [this, id](const std::string& pluginId, const std::string&) {
-                loadPluginToChannel(m_viewModel ? m_viewModel->getChannelById(id) : nullptr, pluginId);
-            };
-        }
-        onBrowseAllPlugins(searchQuery, std::move(target));
+        onBrowseAllPlugins(searchQuery, insertTarget(m_finderChannelId));
     };
     m_pluginDropdown->onScanRequested = [this]() {
         if (onScanPlugins) onScanPlugins();
@@ -781,8 +771,8 @@ void UIMixerPanel::onRender(NUIRenderer& renderer)
     AESTRA_ZONE("Mixer_Render");
     auto bounds = getBounds();
 
-    // Background
-    renderer.fillRect(bounds, m_backgroundColor);
+    // Background: in the new look the strips are cards on the window's own surface
+    if (!Skin::dark()) renderer.fillRect(bounds, m_backgroundColor);
 
     if (m_toolbar) m_toolbar->onRender(renderer);
 
@@ -1006,6 +996,19 @@ float UIMixerPanel::getChannelViewportWidth() const
 float UIMixerPanel::getChannelContentWidth() const
 {
     return m_strips.empty() ? 0.0f : (m_strips.size() * (stripWidth() + CHANNEL_SPACING) - CHANNEL_SPACING) + groupGapsWidth();
+}
+
+// Named on the list's button, and found again by id, so a channel removed meanwhile is a no-op rather than a dangling pointer.
+Aestra::Components::PaletteInsertTarget UIMixerPanel::insertTarget(uint32_t channelId)
+{
+    Aestra::Components::PaletteInsertTarget target;
+    if (const auto* ch = m_viewModel ? m_viewModel->getChannelById(channelId) : nullptr) {
+        target.label = "Insert on " + channelDisplayName(channelId, ch->name);
+        target.insert = [this, channelId](const std::string& pluginId, const std::string&) {
+            loadPluginToChannel(m_viewModel ? m_viewModel->getChannelById(channelId) : nullptr, pluginId);
+        };
+    }
+    return target;
 }
 
 void UIMixerPanel::goToChannel(uint32_t channelId)

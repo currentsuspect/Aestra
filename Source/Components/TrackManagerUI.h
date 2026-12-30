@@ -217,6 +217,8 @@ public:
     void renderCursorOverlay(::AestraUI::NUIRenderer& renderer); // the window saw a left release, which may never have reached the timeline
 
     // View Toggle Callbacks (v3.1)
+    /// The insert button in a track's header: open @p slot, add one (-1), or show the channel in the mixer (-2).
+    std::function<void(uint32_t channelId, int slot)> onTrackInsertPressed;
     void setOnToggleMixer(std::function<void()> cb) { m_onToggleMixer = cb; }
     void setOnTogglePianoRoll(std::function<void()> cb) { m_onTogglePianoRoll = cb; }
     void setOnToggleSequencer(std::function<void()> cb) { m_onToggleSequencer = cb; }

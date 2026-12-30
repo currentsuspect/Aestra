@@ -39,11 +39,11 @@ void lip(NUIRenderer& r, const NUIRect& rect, float radius, float alpha) {
 void skinWell(NUIRenderer& r, const NUIRect& rect, float radius, const NUIColor& fill, Cut cut) {
     if (!Skin::tactile()) {
         r.fillRoundedRect(rect, radius, fill);
-        r.strokeRoundedRect({rect.x - 0.5f, rect.y - 0.5f, rect.width + 1.0f, rect.height + 1.0f}, radius, 1.0f,
+        r.strokeRoundedRect({rect.x - 1.0f, rect.y - 1.0f, rect.width + 2.0f, rect.height + 2.0f}, radius + 0.5f, 1.0f,
                             NUIColor::white().withAlpha(0.08f));
         return;
     }
-    r.strokeRoundedRect({rect.x - 0.5f, rect.y - 0.5f, rect.width + 1.0f, rect.height + 1.0f}, radius, 1.0f,
+    r.strokeRoundedRect({rect.x - 1.0f, rect.y - 1.0f, rect.width + 2.0f, rect.height + 2.0f}, radius + 0.5f, 1.0f,
                         NUIColor::white().withAlpha(cut == Cut::Slot ? 0.04f : 0.05f));
     lip(r, rect, radius, cut == Cut::Slot ? 0.12f : 0.19f);
     r.fillRoundedRect(rect, radius, fill);
@@ -73,12 +73,26 @@ void panel(NUIRenderer& renderer, const NUIRect& rect, float radius) {
     else renderer.fillRoundedRect(rect, radius, fill);
 }
 
+NUIRect panelInside(const NUIRect& b) { return {b.x + 2.0f, b.y + 2.0f, b.width - 5.0f, b.height - 5.0f}; }
+
+void panelEdge(NUIRenderer& r, const NUIRect& bounds, float radius) {
+    const NUIRect b(std::round(bounds.x), std::round(bounds.y), std::round(bounds.width), std::round(bounds.height)), in = panelInside(b);
+    const NUIColor ground = theme().backgroundPrimary;
+    // A square corner sits inside a 4px ring around the round one, so the ring and four strips cover whatever ran past it.
+    r.strokeRoundedRect({in.x - 2.0f, in.y - 2.0f, in.width + 4.0f, in.height + 4.0f}, radius + 2.0f, 4.0f, ground);
+    r.fillRect({b.x, b.y, b.width, in.y - b.y}, ground);
+    r.fillRect({b.x, in.bottom(), b.width, b.bottom() - in.bottom()}, ground);
+    r.fillRect({b.x, b.y, in.x - b.x, b.height}, ground);
+    r.fillRect({in.right(), b.y, b.right() - in.right(), b.height}, ground);
+    if (Skin::tactile()) r.drawInnerShadow(in, radius, 1.0f, 0.5f, NUIColor::white().withAlpha(0.08f), true);
+}
+
 void card(NUIRenderer& renderer, const NUIRect& rect, float radius, bool selected) {
     const auto& t = theme();
     const NUIColor& fill = selected ? t.controlSelected : t.surfaceTertiary;
     if (darkSkin()) skinRaised(renderer, rect, radius, fill, fill, 0.086f, 1.0f, 3.0f, 0.6f);
     else renderer.fillRoundedRect(rect, radius, fill);
-    if (selected) renderer.strokeRoundedRect({rect.x + 0.5f, rect.y + 0.5f, rect.width - 1.0f, rect.height - 1.0f}, radius, 1.4f, t.selectionEdge);
+    if (selected) renderer.strokeRoundedRect(rect, radius, 1.4f, t.selectionEdge);
 }
 
 void key(NUIRenderer& renderer, const NUIRect& rect, float radius, bool hovered) {

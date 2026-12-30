@@ -174,9 +174,44 @@ void testALoneNameIsLevelWithItsButtons() {
     }
 }
 
+/// The new look's header: name, chevron, knobs, inserts, meter and buttons in that order, none over another, and the
+/// plain header whenever the column is too narrow for them.
+void testTheConsoleHeader() {
+    namespace HM = Aestra::Audio::TrackHeader::HeaderMetrics;
+    for (float height = 24.0f; height <= 160.0f; height += 2.0f) {
+        for (int flags = 0; flags < 8; ++flags) {
+            HeaderRowInput in = row(height, 352.0f, (flags & 1) != 0, (flags & 2) != 0, false);
+            in.console = true;
+            in.hasSourceText = (flags & 4) != 0;
+            const HeaderRowLayout l = computeRow(in);
+            const std::string at = " at height " + std::to_string(height) + ", case " + std::to_string(flags);
+            expect(l.console, "the wide column gets the new header" + at);
+            expect(l.labelW >= kMinNameWidth, "the name keeps its room" + at);
+            const float end = in.nested ? l.buttonsX : HM::kConsoleVolumeX - 14.5f;
+            expect(l.labelX + l.labelW <= end, "the name stops before the next control" + at);
+            if (l.chevronDrawn) {
+                expect(!overlaps(l.labelX, l.labelW, l.chevronX, l.chevronW), "the chevron is clear of the name" + at);
+                expect(l.chevronX + l.chevronW <= end, "the chevron is clear of the next control" + at);
+            }
+            if (!in.nested) expect(l.recordX + l.button <= l.labelX, "the record light is clear of the name" + at);
+            expect(l.buttonsX + 2.0f * l.button <= 349.0f, "S stays on the card" + at);
+            expect(l.buttonsY >= 0.0f && l.buttonsY + l.button <= height, "the keys stay in the row" + at);
+        }
+    }
+    expect(HM::kConsoleVolumeX + 14.5f < HM::kConsolePanX - 12.0f, "volume and pan are apart");
+    expect(HM::kConsolePanX + 12.0f < HM::kConsoleInsertX, "pan and the inserts are apart");
+    expect(HM::kConsoleInsertX + HM::kConsoleInsertW < HM::kConsoleMeterX, "the inserts and the meter are apart");
+    expect(HM::kConsoleMeterX + HM::kConsoleMeterW < HM::kConsoleButtonsX, "the meter and M are apart");
+    HeaderRowInput narrow = row(46.0f, 204.0f, false, false, false);
+    narrow.console = true;
+    expect(!computeRow(narrow).console, "a narrow column keeps the plain header");
+}
+
 } // namespace
 
 int main() {
+    std::cout << "[0] the new look's header keeps its order\n";
+    testTheConsoleHeader();
     testALoneNameIsLevelWithItsButtons();
     std::cout << "[1] no region ever overlaps another\n";
     testRegionsNeverOverlap();

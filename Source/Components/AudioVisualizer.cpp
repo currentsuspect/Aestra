@@ -60,6 +60,11 @@ AudioVisualizer::AudioVisualizer()
 // SECTION: Component Lifecycle
 // =============================================================================
 
+/// The transport's readings: in the new look the well is as tall as the ones beside it.
+static NUIRect compactWell(const NUIRect& b) {
+    return Skin::dark() ? NUIRect(b.x, b.y + 2.0f, b.width, b.height - 4.0f) : b;
+}
+
 void AudioVisualizer::onRender(NUIRenderer& renderer) {
     NUIRect bounds = getBounds();
     if (bounds.isEmpty()) return;
@@ -68,7 +73,7 @@ void AudioVisualizer::onRender(NUIRenderer& renderer) {
     // component area; any glow should be kept inside bounds by callers.
     if (mode_ == AudioVisualizationMode::CompactMeter || mode_ == AudioVisualizationMode::CompactWaveform) {
         // The transport's pair: the mixer meter's sunk well, with no outline.
-        Depth::bed(renderer, bounds, 6.0f, NUIThemeManager::getInstance().getColor("meterBackground"), Depth::Cut::Slot);
+        Depth::bed(renderer, compactWell(bounds), 6.0f, NUIThemeManager::getInstance().getColor("meterBackground"), Depth::Cut::Slot);
     } else {
         renderer.fillRoundedRect(bounds, 8, backgroundColor_);
         renderer.strokeRoundedRect(bounds, 8, 1, gridColor_);
@@ -764,7 +769,7 @@ void AudioVisualizer::renderCompactMeter(NUIRenderer& renderer) {
     // The mixer's stepped LEDs laid on their side (owner, 22 Dec 2026): left over right, the same scale and
     // peak line, with its own orange zone (OutputMeter::zoneOf). The two fat blocks it replaces showed a level but no scale.
     const auto& theme = NUIThemeManager::getInstance().getCurrentTheme();
-    const auto rows = OutputMeter::layout(getBounds());
+    const auto rows = OutputMeter::layout(compactWell(getBounds()));
     const auto toDb = [](float linear) { return linear > 1e-6f ? 20.0f * std::log10(linear) : -120.0f; };
     const auto drawRow = [&](const NUIRect& lane, const NUIRect& lamp, float rms, float peak, float hold, float clip) {
         const int count = MeterLeds::ledCount(lane.width);
@@ -787,7 +792,7 @@ void AudioVisualizer::renderCompactMeter(NUIRenderer& renderer) {
 }
 
 void AudioVisualizer::renderCompactWaveform(NUIRenderer& renderer) {
-    NUIRect bounds = getBounds();
+    NUIRect bounds = compactWell(getBounds());
     if (bounds.isEmpty()) return;
 
     // FILLED ENVELOPE + RMS BODY — the same grammar the timeline clips use.

@@ -336,6 +336,7 @@ void TrackManagerUI::refreshTracks() {
             if (chosenLane == trackUI->getLaneId()) trackUI->setEditedAutomationTarget(target);
         }
 
+        trackUI->setOnInsertPressed([this](uint32_t channelId, int slot) { if (onTrackInsertPressed) onTrackInsertPressed(channelId, slot); });
         // Pass platform bridge for cursor capture (volume knob)
         trackUI->setPlatformBridge(m_window);
 

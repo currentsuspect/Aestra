@@ -260,6 +260,7 @@ TrackUIComponent::~TrackUIComponent() {
     if (m_platformBridge && m_platformBridge->isCursorCaptureOwner(this)) {
         m_platformBridge->cancelCursorCapture();
     }
+    commitHeaderKnob(); // rebuilt in the middle of a turn: what was heard is what stays
     detachContextMenu(m_recordModeMenu);
     detachContextMenu(m_clipRoutingMenu);
     Log::debug("TrackUIComponent destroyed for lane: " + m_laneId.toString());
@@ -1708,7 +1709,7 @@ void TrackUIComponent::renderControlOverlay(AestraUI::NUIRenderer& renderer) {
     // canvas is pure black, and a dark theme colour at low alpha on black is
     // arithmetically almost nothing — the rule was invisible exactly where the
     // blending complaint came from.
-    renderer.drawLine(
+    if (!cards) renderer.drawLine(
         AestraUI::NUIPoint(bounds.x, bounds.bottom() - 1),
         AestraUI::NUIPoint(bounds.right(), bounds.bottom() - 1),
         1.0f,
@@ -1742,22 +1743,22 @@ void TrackUIComponent::renderControlOverlay(AestraUI::NUIRenderer& renderer) {
                 return;
             }
             const auto hit = button->getBounds();
-            constexpr float kKeyW = 19.0f;
-            constexpr float kKeyH = 18.0f;
+            const float kKeyW = m_headerLayout.console ? 20.0f : 19.0f;
+            const float kKeyH = m_headerLayout.console ? 20.0f : 18.0f;
             const AestraUI::NUIRect key(std::round(hit.x + (hit.width - kKeyW) * 0.5f),
                                         std::round(hit.y + (hit.height - kKeyH) * 0.5f), kKeyW, kKeyH);
             const bool hovered = button->isHovered() && button->isEnabled();
-            if (cards && (!active || quiet)) AestraUI::Depth::key(renderer, key, 5.0f, hovered);
+            if (cards && (!active || quiet)) AestraUI::Depth::key(renderer, key, m_headerLayout.console ? 6.0f : 5.0f, hovered);
             else renderer.fillRoundedRect(key, AestraUI::buttonRadius(kKeyH), active && !quiet ? activeColor : (hovered ? keyHover : keyRest));
-            constexpr float kLetterSize = 9.5f;
-            renderer.drawTextCentered(letter, key, kLetterSize, active ? (quiet ? activeColor : onActive) : (hovered ? keyInkHover : keyInk));
+            const float kLetterSize = m_headerLayout.console ? 11.0f : 9.5f;
+            renderer.drawTextCentered(letter, key, kLetterSize, active ? (quiet ? activeColor : onActive) : (hovered || cards ? keyInkHover : keyInk));
         };
 
         // The comp silences its takes; nobody pressed those mutes, so they do not shout.
         drawKey(m_muteButton, "M", lane->muted, themeManager.getColor("muted"), silencedByComp());
         drawKey(m_soloButton, "S", lane->solo, themeManager.getColor("soloed"));
         // Record arm is track-exclusive (FD-14): nested lane rows carry M/S only.
-        if (!m_isNestedLane) {
+        if (!m_isNestedLane && !m_headerLayout.console) { // the new look draws it as a light, in paintHeaderConsole
             auto* armTrack = m_trackManager ? m_trackManager->getTrackForLane(m_laneId) : nullptr;
             const bool isArmed = armTrack && armTrack->armed;
             drawKey(m_recordButton, "R", isArmed, themeManager.getColor("armed"));
@@ -1800,10 +1801,13 @@ void TrackUIComponent::renderControlOverlay(AestraUI::NUIRenderer& renderer) {
         // Centred on the name's row by cap height (SPEC 3 §3.2), not `nameBounds.y + 2` (1.5 px low).
         const float numberFontSize = themeManager.getFontSize("xs");
         renderer.drawText(numberText,
-                          AestraUI::NUIPoint(controlAreaBounds.x + stripWidth + 8.0f,
+                          m_headerLayout.console
+                              ? AestraUI::NUIPoint(std::round(controlAreaBounds.x + 16.0f - renderer.measureText(numberText, numberFontSize).width * 0.5f),
+                                                   std::round(renderer.calculateOpticalTextY({bounds.x, bounds.y + m_headerLayout.centreY - 9.0f, 1.0f, 18.0f}, numberFontSize)))
+                              : AestraUI::NUIPoint(controlAreaBounds.x + stripWidth + 8.0f,
                                              std::round(renderer.calculateOpticalTextY(nameBounds, numberFontSize))),
                           numberFontSize,
-                          m_selected ? headerInk(0.8f) : themeManager.getColor("textSecondary").withAlpha(0.36f));
+                          m_selected ? headerInk(0.8f) : cards ? themeManager.getColor("controlGuide") : themeManager.getColor("textSecondary").withAlpha(0.36f));
     }
 }
 
@@ -1891,66 +1895,12 @@ void TrackUIComponent::onResize(int width, int height) {
 // TrackHeaderLayout.h owns the arithmetic: the name keeps its floor, the chevron is a slot of its own at the row's
 // centre, and the lane counter is what gives way when the header is narrow. This used to be a literal chain whose
 // "name at least 40 px" step drew the name across the chevron at the shipped controls width.
-void TrackUIComponent::layoutHeaderControls() {
-    AestraUI::NUIRect bounds = getBounds();
-
-    auto& themeManager = AestraUI::NUIThemeManager::getInstance();
-    const auto& layout = themeManager.getLayoutDimensions();
-    const float controlAreaWidth = std::min(layout.trackControlsWidth, bounds.width);
-
-    Aestra::Audio::TrackHeader::HeaderRowInput input;
-    input.rowHeight = bounds.height;
-    input.controlsWidth = controlAreaWidth;
-    input.nested = m_isNestedLane; input.hasSourceText = !m_headerSourceLine.empty();
-    input.showChevron = m_expandButton && m_expandButton->isVisible();
-    input.showLaneCount = m_laneCountLabel && m_laneCountLabel->isVisible();
-    input.nameLineHeight = std::max(14.0f, layout.trackLabelHeight - 2.0f);
-    const Aestra::Audio::TrackHeader::HeaderRowLayout placed = Aestra::Audio::TrackHeader::computeRow(input);
-    m_headerLayout = placed;
-
-    if (m_expandButton) {
-        // A slot that the name could not spare is not a control: keep the hit box at zero size rather than let
-        // an invisible target sit over the label.
-        m_expandButton->setBounds(placed.chevronDrawn
-                                      ? AestraUI::NUIRect(bounds.x + placed.chevronX, bounds.y + placed.chevronY,
-                                                          placed.chevronW, placed.chevronH)
-                                      : AestraUI::NUIRect());
-    }
-
-    // Name label: our bounds are window-absolute, so offset by bounds.x/y
-    if (m_nameLabel) {
-        m_nameLabel->setBounds(AestraUI::NUIRect(bounds.x + placed.labelX, bounds.y + placed.labelY, placed.labelW,
-                                                 placed.labelH));
-    }
-    if (m_laneCountLabel && m_laneCountIcon) {
-        const float laneIconY = placed.buttonsY + std::max(0.0f, (24.0f - 13.0f) * 0.5f);
-        m_laneCountIcon->setBounds(
-            AestraUI::NUIRect(bounds.x + placed.laneCountX, bounds.y + laneIconY, 13.0f, 13.0f));
-        m_laneCountLabel->setBounds(AestraUI::NUIRect(bounds.x + placed.laneCountX, bounds.y + placed.laneCountY,
-                                                      placed.laneCountW, placed.laneCountH));
-    }
-
-    const float buttonW = Aestra::Audio::TrackHeader::HeaderMetrics::kButton;
-    const float spacing = Aestra::Audio::TrackHeader::HeaderMetrics::kButtonGap;
-    float xCursor = placed.buttonsX;
-    if (m_muteButton) {
-        m_muteButton->setBounds(AestraUI::NUIRect(bounds.x + xCursor, bounds.y + placed.buttonsY, buttonW, buttonW));
-        xCursor += buttonW + spacing;
-    }
-    if (m_soloButton) {
-        m_soloButton->setBounds(AestraUI::NUIRect(bounds.x + xCursor, bounds.y + placed.buttonsY, buttonW, buttonW));
-        xCursor += buttonW + spacing;
-    }
-    if (m_recordButton) {
-        m_recordButton->setBounds(AestraUI::NUIRect(bounds.x + xCursor, bounds.y + placed.buttonsY, buttonW, buttonW));
-    }
-}
-
 // =============================================================================
 // SECTION: Event Handling
 // =============================================================================
 
 bool TrackUIComponent::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
+    if (handleHeaderConsole(event)) return true;
     if (handleFadeDrag(event) || handleMuteTool(event) || handleCompSwipe(event) || handleAutomationRowHeaderMouse(event)) return true; // …Mute.cpp, …Comp.cpp, …AutomationRow.cpp
     // 1. Invalidate cache on mouse movement in the control area (button hover feedback).
     if (m_onCacheInvalidationCallback) {

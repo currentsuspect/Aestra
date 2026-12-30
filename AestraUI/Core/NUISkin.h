@@ -20,6 +20,9 @@ namespace Detail { inline NUISkin g_current = NUISkin::Classic; } // UI thread o
 inline NUISkin current() { return Detail::g_current; }
 /// True for Flat and Tactile: the panels, wells and keys of the new look.
 inline bool on() { return current() != NUISkin::Classic; }
+/// What the renderer sends as a shape's blur: negative asks the shader for one-pixel edges. The lit lines of the new look are
+/// a pixel wide, and Classic's softer edge smeared them over three.
+inline float edgeBlur(float blur) { return on() ? -(blur > 0.01f ? blur : 0.01f) : blur; }
 inline bool tactile() { return current() == NUISkin::Tactile; }
 /// True when the new look also owns the greys: a dark theme. Light and high contrast keep the shapes they have.
 bool dark();

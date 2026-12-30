@@ -4,6 +4,7 @@
 // well (Design Spec, FD-79). Split from NUIRendererGL.cpp, which is pinned by the file-size ratchet; the shader
 // branches they rely on (primitive types 1, 9 and 10) stay with the shader source there.
 #include "NUIRendererGL.h"
+#include "../../Core/NUISkin.h"
 
 #include <algorithm>
 #include <cmath>
@@ -29,12 +30,11 @@ void NUIRendererGL::fillRoundedRectVertical(const NUIRect& rect, float radius, c
     const float t1 = 1.0f + kAASafePad / snapped.height;
     const NUIColor qTop = NUIColor::lerp(top, bottom, t0);
     const NUIColor qBottom = NUIColor::lerp(top, bottom, t1);
-    const float w = snapped.width, h = snapped.height;
-    addVertex(quad.x, quad.y, 0.0f, 0.0f, qTop, w, h, quad.width, quad.height, safeRadius, 1.0f, 0.0f, 1.0f);
-    addVertex(quad.right(), quad.y, 1.0f, 0.0f, qTop, w, h, quad.width, quad.height, safeRadius, 1.0f, 0.0f, 1.0f);
-    addVertex(quad.right(), quad.bottom(), 1.0f, 1.0f, qBottom, w, h, quad.width, quad.height, safeRadius, 1.0f, 0.0f,
-              1.0f);
-    addVertex(quad.x, quad.bottom(), 0.0f, 1.0f, qBottom, w, h, quad.width, quad.height, safeRadius, 1.0f, 0.0f, 1.0f);
+    const float w = snapped.width, h = snapped.height, edge = Skin::edgeBlur(1.0f);
+    addVertex(quad.x, quad.y, 0.0f, 0.0f, qTop, w, h, quad.width, quad.height, safeRadius, edge, 0.0f, 1.0f);
+    addVertex(quad.right(), quad.y, 1.0f, 0.0f, qTop, w, h, quad.width, quad.height, safeRadius, edge, 0.0f, 1.0f);
+    addVertex(quad.right(), quad.bottom(), 1.0f, 1.0f, qBottom, w, h, quad.width, quad.height, safeRadius, edge, 0.0f, 1.0f);
+    addVertex(quad.x, quad.bottom(), 0.0f, 1.0f, qBottom, w, h, quad.width, quad.height, safeRadius, edge, 0.0f, 1.0f);
     pushQuadIndices(static_cast<uint32_t>(vertices_.size()) - 4);
 }
 
@@ -46,7 +46,7 @@ void NUIRendererGL::drawInnerShadow(const NUIRect& rect, float radius, float off
     const AestraUI::NUIRect quad{rect.x - kAASafePad, rect.y - kAASafePad, rect.width + kAASafePad * 2.0f,
                                  rect.height + kAASafePad * 2.0f};
     const float safeRadius = std::min(radius, std::min(rect.width * 0.5f, rect.height * 0.5f));
-    addQuad(quad, color, rect.width, rect.height, quad.width, quad.height, safeRadius, blur, offset,
+    addQuad(quad, color, rect.width, rect.height, quad.width, quad.height, safeRadius, Skin::edgeBlur(blur), offset,
             verticalOnly ? 10.0f : 9.0f);
 }
 

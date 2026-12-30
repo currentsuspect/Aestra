@@ -205,6 +205,8 @@ private:
     void createBuffers();
     void initializeTextRendering();
     bool loadFont(const std::string& fontPath);
+    void matchFontToSkin();
+    bool fontWeightFixed_ = false;
     void renderTextWithFont(const std::string& text, const NUIPoint& position, float fontSize, const NUIColor& color);
     void drawCharacterPixels(char c, float x, float y, float width, float height, const NUIColor& color, float scale);
     void drawCleanCharacter(char c, float x, float y, float width, float height, const NUIColor& color);

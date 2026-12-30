@@ -1,5 +1,6 @@
 // © 2025 Aestra Studios – All Rights Reserved. Licensed for personal & educational use only.
 #include "WindowPanel.h"
+#include "../../AestraUI/Graphics/NUIDepth.h"
 #include "PanelFrame.h"
 #include "../AestraUI/Core/NUIThemeSystem.h"
 #include "../AestraUI/Graphics/NUIRenderer.h"
@@ -361,7 +362,7 @@ void WindowPanel::renderPanel(AestraUI::NUIRenderer& renderer) {
         renderer.fillRect(bounds, bodyColor);
         renderer.fillRect(titleBarRect, titleBarColor);
         // The divider runs the full width inside the frame, so it meets the sides in a T (PanelFrame.h).
-        renderer.fillRect(Aestra::PanelFrame::divider(bounds, m_titleBarHeight), borderColor.withAlpha(0.72f));
+        if (!AestraUI::Skin::dark()) renderer.fillRect(Aestra::PanelFrame::divider(bounds, m_titleBarHeight), borderColor.withAlpha(0.72f));
     } else {
         // Minimized: titlebar only
         renderer.fillRect(titleBarRect, titleBarColor);
@@ -401,7 +402,8 @@ void WindowPanel::renderPanel(AestraUI::NUIRenderer& renderer) {
 
     // The frame last, as one closed rectangle of whole-pixel lines: the content fills the panel's whole width below the title
     // bar, so a frame drawn before it was painted over on the left, right and bottom (QA 6 Dec; WindowPanelFrameOnTopTest).
-    Aestra::PanelFrame::draw(renderer, m_minimized ? titleBarRect : bounds, borderColor);
+    if (AestraUI::Skin::dark()) AestraUI::Depth::panelEdge(renderer, m_minimized ? titleBarRect : bounds);
+    else Aestra::PanelFrame::draw(renderer, m_minimized ? titleBarRect : bounds, borderColor);
 }
 
 void WindowPanel::onResize(int width, int height) {
