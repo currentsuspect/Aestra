@@ -497,13 +497,25 @@ void testShiftAndCtrlPickSeveralPads() {
     check(loads == 0 && picked == std::vector<int>({1}), "a pick between two clicks on one pad is not a double-click");
     click(1, NUIModifiers::None);
     check(loads == 1, "two quick clicks on one pad still open the sample picker");
-    // The same with a gap between pads, which the row remembers as "no pad". A pad not clicked yet, or it is a double-click itself.
-    click(0, NUIModifiers::None);
-    click(3, NUIModifiers::Shift);
+    // The same in a gap between pads, which the row remembers as "no pad".
     const float gap = (cellCenterX(1) + cellCenterX(2)) * 0.5f;
-    f.row->onMouseEvent(leftPress(gap, 28.0f));
-    f.row->onMouseEvent(leftRelease(gap, 28.0f));
-    check(loads == 1, "nor does a click in a gap after a pick");
+    const auto clickGap = [&] {
+        f.row->onMouseEvent(leftPress(gap, 28.0f));
+        f.row->onMouseEvent(leftRelease(gap, 28.0f));
+    };
+    clickGap();
+    click(3, NUIModifiers::Shift);
+    clickGap();
+    check(loads == 1, "a pick between two clicks in a gap is not a double-click");
+    clickGap();
+    check(loads == 2, "two quick clicks in a gap still open the sample picker");
+    // The window pairs presses by place and time alone: a pick and a plain click on one pad reach the row as a double-click.
+    click(3, NUIModifiers::Shift);
+    auto paired = leftPress(cellCenterX(3), 28.0f);
+    paired.doubleClick = true;
+    f.row->onMouseEvent(paired);
+    f.row->onMouseEvent(leftRelease(cellCenterX(3), 28.0f));
+    check(loads == 2 && picked == std::vector<int>({3}), "a pick and then a plain click on that pad picks it alone");
 }
 
 int main() {

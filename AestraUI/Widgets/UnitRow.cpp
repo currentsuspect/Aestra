@@ -895,7 +895,7 @@ bool UnitRow::onMouseEvent(const NUIMouseEvent& event) {
                                                       .count();
                                 const bool isDoubleClick =
                                     ((nowMs - m_lastClipClickTimeMs < 400) && m_lastClipClickStep == step) ||
-                                    event.doubleClick;
+                                    (event.doubleClick && m_lastClipClickTimeMs != 0); // 0: the press before was a pick
                                 m_lastClipClickTimeMs = nowMs;
                                 m_lastClipClickStep = step;
                                 if (isDoubleClick) {
@@ -1058,7 +1058,7 @@ void UnitRow::handleContextClick(const NUIMouseEvent& event, const NUIRect& boun
         auto now = std::chrono::steady_clock::now();
         long long nowMs = std::chrono::duration_cast<std::chrono::milliseconds>(now.time_since_epoch()).count();
         const bool isDoubleClick =
-            ((nowMs - m_lastClipClickTimeMs < 400) && m_lastClipClickStep == -1) || event.doubleClick;
+            ((nowMs - m_lastClipClickTimeMs < 400) && m_lastClipClickStep == -1) || (event.doubleClick && m_lastClipClickTimeMs != 0);
         m_lastClipClickTimeMs = nowMs;
         m_lastClipClickStep = -1;
         if (isDoubleClick && m_audioClip.empty() && m_pluginId.empty()) {
