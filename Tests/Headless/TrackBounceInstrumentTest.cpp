@@ -24,6 +24,8 @@
 using namespace Aestra::Audio;
 
 namespace {
+constexpr uint32_t kRate = 48000;
+constexpr double kBeats = 2.0; // one second at 120 BPM: twelve blocks of the bounce
 int failures = 0;
 void require(bool cond, const char* msg) {
     std::printf("[%s] %s\n", cond ? "PASS" : "FAIL", msg);
@@ -86,9 +88,6 @@ private:
 } // namespace
 
 int main() {
-    constexpr uint32_t kRate = 48000;
-    constexpr double kBeats = 2.0; // one second at 120 BPM: twelve blocks of the bounce
-
     auto tracks = std::make_shared<TrackManager>();
     tracks->setOutputSampleRate(kRate);
     tracks->getPlaylistModel().setBPM(120.0);
