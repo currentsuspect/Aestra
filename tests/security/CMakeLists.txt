@@ -120,6 +120,11 @@ else()
 endif()
 add_test(NAME SecProjectLoadHardening COMMAND SecProjectLoadHardening)
 add_test(NAME SecEffectChainStateBounds COMMAND SecEffectChainStateBounds)
+
+# Blue team fixes — proof of fix tests (S005)
+add_executable(SecWavSampleRateBounds wav_sample_rate_bounds.cpp)
+add_test(NAME SecWavSampleRateBounds COMMAND SecWavSampleRateBounds)
+
 set_tests_properties(SecPluginScanIsolation PROPERTIES SKIP_RETURN_CODE 77)
 # Both of these spawn AestraPluginHost out of process; if that binary is absent
 # the run says nothing about the code under test, so they exit 77 and ctest
@@ -253,6 +258,15 @@ if(TARGET AestraAudio AND TARGET AestraCore AND TARGET AestraPlat)
         ${REPO_ROOT}/AestraCore/include
     )
     target_link_libraries(SecEffectChainStateBounds PRIVATE AestraAudio)
+
+    target_include_directories(SecWavSampleRateBounds PRIVATE
+        ${REPO_ROOT}/AestraAudio/include
+        ${REPO_ROOT}/AestraAudio/include/IO
+        ${REPO_ROOT}/AestraAudio/include/Core
+        ${REPO_ROOT}/AestraAudio/include/Models
+        ${REPO_ROOT}/AestraCore/include
+    )
+    target_link_libraries(SecWavSampleRateBounds PRIVATE AestraAudio)
 endif()
 
 if(TARGET AestraLicense)
