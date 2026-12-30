@@ -5,6 +5,8 @@
 #include "Widgets/FlatSlider.h"
 #include "NUIRenderer.h"
 #include "NUIThemeSystem.h"
+#include "NUIDepth.h"
+#include "NUISkin.h"
 #include "NUILabel.h"
 #include "NUITextInput.h"
 #include "../AestraUI/Platform/NUIPlatformBridge.h"
@@ -134,6 +136,7 @@ public:
 
         // One panel colour, then rules: a line above the three columns, one between each, and one under each title.
         // No cards inside the panel; the waveform and the envelope sit on the darker bed they draw themselves.
+        if (Skin::dark()) return renderSkin(renderer, b);
         renderer.fillRect(b, theme.getColor("backgroundPrimary"));
         const NUIColor rule = theme.getColor("borderSubtle");
         const float top = b.bottom() - kSampleEditorColumnsH;
@@ -147,6 +150,22 @@ public:
         renderer.fillRect({c1 + pad, titleRule, c2 - c1 - pad * 2.0f, 1.0f}, rule);
         renderer.fillRect({c2 + pad, titleRule, b.right() - c2 - pad * 2.0f, 1.0f}, rule);
 
+        renderChildren(renderer);
+        setDirty(false);
+    }
+
+private:
+    // The new look: Play, Pitch and Envelope are three cards on the panel, and each row of choices lies in one well.
+    void renderSkin(NUIRenderer& renderer, const NUIRect& b) {
+        renderer.fillRect(b, NUIThemeManager::getInstance().getColor("backgroundSecondary"));
+        const float top = b.bottom() - kSampleEditorColumnsH + 2.0f, h = kSampleEditorColumnsH - 10.0f;
+        const float c1 = b.x + b.width * 0.297f, c2 = b.x + b.width * 0.648f;
+        Depth::card(renderer, {b.x + 6.0f, top, c1 - b.x - 9.0f, h}, 8.0f);
+        Depth::card(renderer, {c1 + 3.0f, top, c2 - c1 - 6.0f, h}, 8.0f);
+        Depth::card(renderer, {c2 + 3.0f, top, b.right() - c2 - 9.0f, h}, 8.0f);
+        const float x = b.x + 16.0f, w = c1 - b.x - 32.0f, rows = b.bottom() - kSampleEditorColumnsH + 42.0f; // where onResize puts them
+        for (float y : {rows, rows + 36.0f}) Depth::bed(renderer, {x - 2.0f, y - 2.0f, w + 4.0f, 28.0f}, 8.0f);
+        Depth::bed(renderer, {c2 - 100.0f, rows - 37.0f, 84.0f, 20.0f}, 7.0f); // Keep length: raised in its well when on
         renderChildren(renderer);
         setDirty(false);
     }
@@ -174,7 +193,8 @@ void ADSRDisplayComponent::onRender(NUIRenderer& renderer) {
 
     // Background
     const float radius = std::min(theme.getRadius("s"), 2.0f);
-    renderer.fillRoundedRect(NUIRect(b.x, b.y, b.width, b.height), radius, theme.getColor("recessedPanel"));
+    if (Skin::dark()) Depth::bed(renderer, b, 7.0f);
+    else renderer.fillRoundedRect(NUIRect(b.x, b.y, b.width, b.height), radius, theme.getColor("recessedPanel"));
 
     const auto g = calculateADSRGeometry(b, m_attack, m_decay, m_sustain, m_release);
     const std::vector<NUIPoint> pts{g.start, g.attack, g.decay, g.releaseStart, g.end};
@@ -421,7 +441,9 @@ void WaveformDisplayComponent::onRender(NUIRenderer& renderer) {
     renderer.setClipRect(b);
 
     // Background
-    renderer.fillRect(b, theme.getColor("backgroundPrimary")); // the dark bed, sharp: no radius, no outline
+    const bool skin = Skin::dark();
+    if (skin) Depth::bed(renderer, b, 8.0f);
+    else renderer.fillRect(b, theme.getColor("backgroundPrimary")); // the dark bed, sharp: no radius, no outline
 
     // Time ruler along the top, when the length is known: five labels over the visible range.
     const float rulerH = m_durationSeconds > 0.0 ? 16.0f : 0.0f;
@@ -496,6 +518,15 @@ void WaveformDisplayComponent::onRender(NUIRenderer& renderer) {
         const NUIColor dim = theme.getColor("backgroundPrimary").withAlpha(0.62f);
         if (loopX0 > b.x) renderer.fillRect(NUIRect(b.x, areaTop, std::min(loopX0, b.right()) - b.x, areaH), dim);
         if (loopX1 < b.right()) renderer.fillRect(NUIRect(std::max(loopX1, b.x), areaTop, b.right() - std::max(loopX1, b.x), areaH), dim);
+
+        if (skin) { // round tabs: a handle you take hold of
+            const NUIColor grip = theme.getColor("textPrimary");
+            for (const float x : {loopX0, loopX1 - 2.0f}) renderer.fillRect(NUIRect(x, b.y, 2.0f, b.height), grip);
+            renderer.fillRoundedRect(NUIRect(loopX0, b.y, 10.0f, 16.0f), 4.0f, grip);
+            renderer.fillRoundedRect(NUIRect(loopX1 - 10.0f, b.y, 10.0f, 16.0f), 4.0f, grip);
+            renderer.clearClipRect();
+            return;
+        }
 
         // Loop start handle
         renderer.fillRect(NUIRect(loopX0, b.y, 2.0f, b.height), theme.getColor("accentText"));
@@ -681,6 +712,7 @@ void SampleEditorPanel::buildUI() {
         button->setBorderEnabled(true);
         button->setBorderWidth(1.0f);
         button->setBorderColor(theme.getColor("borderSubtle").withAlpha(0.72f));
+        button->setCap(NUIButton::Cap::Key);
     };
 
     // Pitch/Tune controls
@@ -728,11 +760,11 @@ void SampleEditorPanel::buildUI() {
     m_waveformHintLabel = makeLabel("Wheel zooms \xC2\xB7 Drag the tabs to trim");
     m_waveformHintLabel->setTextColor(theme.getColor("textSecondary").withAlpha(0.56f));
     m_waveformHintLabel->setAlignment(NUILabel::Alignment::Left);
-    m_modeLabel = makeLabel("PLAY");
+    m_modeLabel = makeLabel(Skin::label("PLAY"));
     m_voiceCountLabel = makeLabel("Voices");
     m_voiceCountValueLabel = makeLabel("4");
     m_voiceCountValueLabel->setAlignment(NUILabel::Alignment::Right);
-    m_pitchLabel = makeLabel("PITCH");
+    m_pitchLabel = makeLabel(Skin::label("PITCH"));
     m_pitchRootLabel = makeLabel("Root");
     m_pitchRootValueLabel = makeLabel(midiNoteName(60));
     m_pitchRootValueLabel->setAlignment(NUILabel::Alignment::Right);
@@ -742,7 +774,7 @@ void SampleEditorPanel::buildUI() {
     m_pitchFineValueLabel = makeLabel("+0 ct");
     m_pitchCoarseValueLabel->setAlignment(NUILabel::Alignment::Right);
     m_pitchFineValueLabel->setAlignment(NUILabel::Alignment::Right);
-    m_adsrLabel = makeLabel("ENVELOPE");
+    m_adsrLabel = makeLabel(Skin::label("ENVELOPE"));
     for (int i = 0; i < 4; ++i) {
         static const char* captions[4] = {"A", "D", "S", "R"};
         m_adsrFieldCaptions[static_cast<size_t>(i)] = makeLabel(captions[i]);
@@ -1085,7 +1117,8 @@ void SampleEditorPanel::onResize(int width, int height) {
     const float contentW = layoutW - pad * 2.0f;
 
     // The sound first: the waveform takes everything the three columns do not need.
-    const float hintH = 28.0f;
+    const bool roomy = Skin::on(); // wells need air between them; Classic keeps its spacing
+    const float hintH = roomy ? 34.0f : 28.0f;
     const float waveformH = std::max(kSampleEditorWaveformMinH, layoutH - kSampleEditorColumnsH - hintH - 12.0f);
     m_waveformDisplay->setBounds(NUIRect(cb.x + pad, cb.y + 12.0f, contentW, waveformH));
     const float hintY = cb.y + 12.0f + waveformH + 6.0f;
@@ -1112,9 +1145,9 @@ void SampleEditorPanel::onResize(int width, int height) {
     const std::array<std::shared_ptr<NUIButton>, 3> modeRow2{m_oneShotModeBtn, m_loopModeBtn, m_pingPongModeBtn};
     for (size_t i = 0; i < 3; ++i) {
         modeRow1[i]->setBounds(NUIRect(playX + static_cast<float>(i) * (segW + 1.0f), rowTop, segW, rowH));
-        modeRow2[i]->setBounds(NUIRect(playX + static_cast<float>(i) * (segW + 1.0f), rowTop + 30.0f, segW, rowH));
+        modeRow2[i]->setBounds(NUIRect(playX + static_cast<float>(i) * (segW + 1.0f), rowTop + (roomy ? 36.0f : 30.0f), segW, rowH));
     }
-    const float voiceY = rowTop + 68.0f;
+    const float voiceY = rowTop + (roomy ? 74.0f : 68.0f);
     const float voiceValueW = 24.0f, voiceLabelW = 46.0f;
     m_voiceCountLabel->setBounds(NUIRect(playX, voiceY + 4.0f, voiceLabelW, labelH));
     m_voiceCountSlider->setBounds(NUIRect(playX + voiceLabelW, voiceY, playW - voiceLabelW - voiceValueW - 8.0f, rowH));
@@ -1140,9 +1173,10 @@ void SampleEditorPanel::onResize(int width, int height) {
     const float fieldsH = 24.0f, captionH = 12.0f;
     const float fieldsY = top + kSampleEditorColumnsH - 14.0f - fieldsH;
     m_adsrDisplay->setBounds(NUIRect(envX, top + 40.0f, envW, fieldsY - captionH - 4.0f - (top + 40.0f)));
-    const float fieldW = (envW - 3.0f) / 4.0f;
+    const float fieldGap = roomy ? 5.0f : 1.0f;
+    const float fieldW = (envW - fieldGap * 3.0f) / 4.0f;
     for (size_t i = 0; i < 4; ++i) {
-        const float fx = envX + static_cast<float>(i) * (fieldW + 1.0f);
+        const float fx = envX + static_cast<float>(i) * (fieldW + fieldGap);
         m_adsrFieldCaptions[i]->setBounds(NUIRect(fx + 2.0f, fieldsY - captionH, fieldW, captionH));
         m_adsrFields[i]->setBounds(NUIRect(fx, fieldsY, fieldW, fieldsH));
     }
@@ -1246,6 +1280,7 @@ void SampleEditorPanel::updateModeButtons() {
         button->setTextColor(active ? activeText : inactiveText);
         button->setBorderEnabled(false);
         button->setBorderColor(active ? theme.getColor("selectionEdge") : borderCol);
+        button->setCap(active ? NUIButton::Cap::SegmentOn : NUIButton::Cap::SegmentOff);
     };
 
     styleButton(m_oneShotModeBtn, LoopMode::OneShot);
@@ -1319,6 +1354,7 @@ void SampleEditorPanel::updateMonoPolyControls() {
         button->setTextColor(active ? activeText : inactiveText);
         button->setBorderEnabled(false);
         button->setBorderColor(active ? theme.getColor("selectionEdge") : inactiveBorder);
+        button->setCap(active ? NUIButton::Cap::SegmentOn : NUIButton::Cap::SegmentOff);
     };
 
     styleButton(m_monoModeBtn, m_monoMode);

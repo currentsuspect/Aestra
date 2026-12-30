@@ -239,7 +239,7 @@ bool TrackManagerUI::isCustomCursorActive() const {
     }
 
     // Track resize: a header's bottom edge, or a resize in progress.
-    if (m_resizingRow >= 0 || (hoverCurrent && trackResizeEdgeAt(m_lastMousePos) >= 0)) {
+    if (m_resizingRow >= 0 || m_headerDragX >= 0.0f || (hoverCurrent && (onHeaderEdge(m_lastMousePos) || trackResizeEdgeAt(m_lastMousePos) >= 0))) {
         return true;
     }
 
@@ -547,7 +547,7 @@ void TrackManagerUI::renderToolbar(AestraUI::NUIRenderer& renderer) {
         const float ty = renderer.calculateTextY(r, smallSize);
         const bool labelled = r.width >= 40.0f + m_snapValueMaxW; // squeezed: the value alone, not the value over its neighbour
         const float valueX = r.x + (labelled ? 40.0f : 6.0f);
-        if (labelled) renderer.drawText("SNAP", {r.x + 6.0f, ty}, smallSize, text.withAlpha(dark ? 0.68f : 0.45f));
+        if (labelled) renderer.drawText(AestraUI::Skin::label("SNAP"), {r.x + 6.0f, ty}, smallSize, text.withAlpha(dark ? 0.68f : 0.45f));
         const std::string value = (m_snapEnabled && m_snapSetting != AestraUI::SnapGrid::None)
                                       ? AestraUI::MusicTheory::getSnapName(m_snapSetting)
                                       : std::string("Off");
@@ -1027,6 +1027,10 @@ void TrackManagerUI::renderCursorOverlay(AestraUI::NUIRenderer& renderer) {
     // Drawn where the pointer really is. m_lastMousePos is only what the timeline last heard (the title bar takes
     // moves over it, so the hand froze at its edge) and a clip drag clamps it to the grid.
     const AestraUI::NUIPoint at = m_hasWindowPointerPos ? m_windowPointerPos : m_lastMousePos;
+    if (onHeaderEdge(at)) {
+        AestraUI::drawNuiCursor(renderer, AestraUI::NUICursorStyle::ResizeEW, at);
+        return;
+    }
     if (m_resizingRow >= 0 || trackResizeEdgeAt(at) >= 0) {
         AestraUI::drawNuiCursor(renderer, AestraUI::NUICursorStyle::ResizeNS, at);
         return;

@@ -2,7 +2,9 @@
 #pragma once
 
 #include "NUIComponent.h"
+#include "NUIDepth.h"
 #include "NUIRenderer.h"
+#include "NUISkin.h"
 #include "NUIThemeSystem.h"
 #include "TextFit.h"
 #include "../../AestraUI/Graphics/ButtonShape.h"
@@ -57,11 +59,15 @@ public:
             return;
         auto& theme = AestraUI::NUIThemeManager::getInstance();
         const auto b = getBounds();
-        renderer.fillRoundedRect(b, AestraUI::buttonRadius(b.height), theme.getColor("surfaceTertiary"));
+        const bool skin = AestraUI::Skin::dark();
+        if (skin) AestraUI::Depth::bed(renderer, b, AestraUI::buttonRadius(b.height) + kPad * 0.5f);
+        else renderer.fillRoundedRect(b, AestraUI::buttonRadius(b.height), theme.getColor("surfaceTertiary"));
         for (size_t i = 0; i < m_options.size(); ++i) {
             const auto cell = cellRect(i);
             const bool on = i == m_selected;
-            if (on)
+            if (on && skin)
+                AestraUI::Depth::key(renderer, cell, AestraUI::buttonRadius(cell.height));
+            else if (on)
                 renderer.fillRoundedRect(cell, AestraUI::buttonRadius(cell.height), theme.getColor("surfaceRaised"));
             const std::string text = AestraUI::ellipsizeEnd(renderer, m_options[i], 12.0f, std::max(0.0f, cell.width - 8.0f));
             renderer.drawTextCentered(text, cell, 12.0f, theme.getColor(on ? "textPrimary" : "textSecondary"));

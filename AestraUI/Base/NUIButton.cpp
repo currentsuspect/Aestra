@@ -96,6 +96,7 @@ void NUIButton::renderSpecLook(NUIRenderer& renderer) {
     const bool latched = (toggleable_ && toggled_) || heldOpen_;
 
     NUIColor text = look_ == Look::Solid ? ton : tt;
+    const bool accentKey = look_ == Look::Solid && tone_ == Tone::Accent && Skin::dark(); // the one light key of its group
 
     if (!full && latched) {
         // In a dense row an engaged button is pushed into the surface (Design Spec rule 1).
@@ -105,7 +106,8 @@ void NUIButton::renderSpecLook(NUIRenderer& renderer) {
         const NUIColor fill = look_ == Look::Solid ? NUIColor::lerp(tc, ton, 0.18f) : tc;
         switch (look_) {
         case Look::Solid:
-            renderer.fillRoundedRect(r, radius, tc);
+            if (accentKey) Depth::lightKey(renderer, r, radius, e > 0.5f);
+            else renderer.fillRoundedRect(r, radius, tc);
             break;
         case Look::Soft:
             if (Skin::on() && t.mode == 0) Depth::key(renderer, r, radius, e > 0.5f);
@@ -118,7 +120,7 @@ void NUIButton::renderSpecLook(NUIRenderer& renderer) {
         default:
             break;
         }
-        if (full && e > 0.0f) {
+        if (full && e > 0.0f && !accentKey) {
             // Hover fills the pill in its tone: a plain, quick colour change (owner 13 Nov: no glow, no grow).
             renderer.fillRoundedRect(r, radius, fill.withAlpha(fill.a * e));
             text = NUIColor::lerp(text, ton, e);
@@ -198,6 +200,19 @@ void NUIButton::onRender(NUIRenderer& renderer) {
 void NUIButton::renderContents(NUIRenderer& renderer) {
     if (look_ != Look::Legacy) {
         renderSpecLook(renderer);
+        return;
+    }
+    if (cap_ != Cap::None && Skin::dark()) {
+        const auto& t = NUIThemeManager::getInstance().getCurrentTheme();
+        const auto b = getBounds();
+        const NUIRect r{std::floor(b.x), std::floor(b.y), std::floor(b.width), std::floor(b.height)};
+        const float round = Depth::Radius::button(r.height);
+        const bool hot = isEnabled() && isHovered();
+        if (cap_ == Cap::Key && pressed_) Depth::bed(renderer, r, round);
+        else if (cap_ != Cap::SegmentOff && isEnabled()) Depth::key(renderer, r, round, hot);
+        const bool lit = cap_ != Cap::SegmentOff || hot;
+        renderer.drawTextCentered(text_, r, fontSize_ > 0.0f ? fontSize_ : t.fontSizeS, !isEnabled() ? t.textDisabled : lit ? t.textPrimary : t.textSecondary);
+        renderChildren(renderer);
         return;
     }
 

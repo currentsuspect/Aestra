@@ -388,8 +388,7 @@ void ProjectBrowserDialog::onRender(AestraUI::NUIRenderer& renderer) {
         const auto& r = m_placeRects[i];
         const auto& place = m_places[i];
         const bool current = static_cast<int>(i) == m_placeIndex && m_query.empty();
-        if (current) renderer.fillRoundedRect(r, 3.0f, theme.selected);
-        else if (static_cast<int>(i) == m_hoveredPlace) renderer.fillRoundedRect(r, 3.0f, theme.hover);
+        AestraUI::Depth::listRow(renderer, r, current, static_cast<int>(i) == m_hoveredPlace);
         const std::string count = std::to_string(place.count);
         const float cw = renderer.measureText(count, 11.0f).width;
         renderer.drawText(count, {r.right() - 10.0f - cw, std::round(renderer.calculateTextY(r, 11.0f))}, 11.0f, theme.textMuted);
@@ -429,10 +428,9 @@ void ProjectBrowserDialog::onRender(AestraUI::NUIRenderer& renderer) {
         const auto& r = m_rowRects[j];
         const bool chosen = rowIndex == m_selected;
         // On the selected fill, quiet text uses the on-accent colour so it stays readable.
-        const AestraUI::NUIColor quietInk = chosen ? theme.textOnPrimary.withAlpha(0.78f) : theme.textMuted;
-        const AestraUI::NUIColor sideInk = chosen ? theme.textOnPrimary.withAlpha(0.9f) : theme.textSecondary;
-        if (chosen) renderer.fillRoundedRect(r, 3.0f, theme.selected);
-        else if (rowIndex == m_hovered) renderer.fillRoundedRect(r, 3.0f, theme.hover);
+        const AestraUI::NUIColor quietInk = AestraUI::Depth::rowInk(chosen, theme.textMuted, theme.textOnPrimary.withAlpha(0.78f));
+        const AestraUI::NUIColor sideInk = AestraUI::Depth::rowInk(chosen, theme.textSecondary, theme.textOnPrimary.withAlpha(0.9f));
+        AestraUI::Depth::listRow(renderer, r, chosen, rowIndex == m_hovered);
 
         float right = r.right() - 12.0f;
         if (!row.isFolder) {
@@ -443,7 +441,7 @@ void ProjectBrowserDialog::onRender(AestraUI::NUIRenderer& renderer) {
             // The project's history at a glance: a rule and a filled dot per saved version (up to six).
             if (r.width > 420.0f) {
                 const float x0 = right - DOTS_W + 4.0f, x1 = right - 4.0f, cy = r.y + r.height * 0.5f;
-                renderer.fillRect({x0, cy - 1.0f, x1 - x0, 2.0f}, chosen ? theme.textOnPrimary.withAlpha(0.35f) : theme.borderStrong);
+                renderer.fillRect({x0, cy - 1.0f, x1 - x0, 2.0f}, AestraUI::Depth::rowInk(chosen, theme.borderStrong, theme.textOnPrimary.withAlpha(0.35f)));
                 const int n = std::min(row.versions, 6);
                 for (int k = 0; k < n; ++k) {
                     const float t = n == 1 ? 0.5f : static_cast<float>(k) / static_cast<float>(n - 1);

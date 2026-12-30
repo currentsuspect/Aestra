@@ -224,7 +224,7 @@ void UIMixerFader::renderScale(NUIRenderer& renderer, float trackX, float trackW
     }
     const auto metrics = renderer.getFontMetrics(kLabelSize);
     const float capH = metrics.capHeight > 0.0f ? metrics.capHeight : kLabelSize * 0.7f;
-    constexpr float kAir = 1.0f;
+    const float air = Skin::on() ? 3.0f : 1.0f; // the short Master's -12, -24 and -48 stood on each other
     constexpr float kPriority[] = {0.0f, 6.0f, -48.0f, -12.0f, -24.0f, -6.0f};
     float takenTop[6], takenBottom[6];
     int taken = 0;
@@ -236,7 +236,7 @@ void UIMixerFader::renderScale(NUIRenderer& renderer, float trackX, float trackW
         const float top = y + 0.5f - capH * 0.5f, bottom = y + 0.5f + capH * 0.5f;
         bool clear = true;
         for (int i = 0; i < taken; ++i)
-            if (top < takenBottom[i] + kAir && bottom > takenTop[i] - kAir) { clear = false; break; }
+            if (top < takenBottom[i] + air && bottom > takenTop[i] - air) { clear = false; break; }
         if (!clear) continue;
         takenTop[taken] = top;
         takenBottom[taken] = bottom;

@@ -1987,6 +1987,7 @@ void AestraApp::shutdown() {
     // where no recovery is pending and the on-disk project is the keeper.
 
     // Save preferences and UI state (Issue #120)
+    Preferences::instance().trackHeaderWidth = AestraUI::Skin::headerWidth();
     Preferences::instance().save();
 
     // Capture current window/panel states and save UI state

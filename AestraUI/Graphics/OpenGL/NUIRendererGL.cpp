@@ -5,6 +5,7 @@
 #include "../../Core/NUISkin.h"
 #include "SquircleGlsl.h"
 #include <cassert>
+#include <utility>
 #include <cstring>
 #include <cmath>
 #include <iostream>
@@ -261,6 +262,8 @@ uniform bool uUseTexture;
 uniform vec2 uTextTexelSize;
 uniform float uTextSharpen;
 uniform float uTextGamma;
+uniform vec4 uRoundClip;
+uniform float uRoundClipRadius;
 
 )" AESTRA_SQUIRCLE_GLSL R"(
 float sdCircle(vec2 p, float r) {
@@ -410,6 +413,10 @@ void main() {
     
     // Type 5: Solid colored geometry (lines, triangles) - already handled by default color
     
+    if (uRoundClipRadius > 0.0) { // a window's round corners: see setRoundClip
+        vec2 q = abs(gl_FragCoord.xy - (uRoundClip.xy + uRoundClip.zw) * 0.5) - (uRoundClip.zw - uRoundClip.xy) * 0.5 + uRoundClipRadius;
+        color.a *= clamp(0.5 - (length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - uRoundClipRadius), 0.0, 1.0);
+    }
     FragColor = color;
 }
 
@@ -2850,6 +2857,7 @@ void NUIRendererGL::drawTexture(const NUIRect& bounds, const unsigned char* rgba
 
     glUseProgram(primitiveShader_.id);
     glUniformMatrix4fv(primitiveShader_.projectionLoc, 1, GL_FALSE, projectionMatrix_);
+    sendRoundClip();
     glUniform1i(primitiveShader_.primitiveTypeLoc, 0);
     glUniform2f(primitiveShader_.textTexelSizeLoc, 0.0f, 0.0f);
     glUniform1f(primitiveShader_.textSharpenLoc, 0.0f);
@@ -2918,6 +2926,7 @@ void NUIRendererGL::drawTextureFlippedV(uint32_t textureId, const NUIRect& destR
 
     glUseProgram(primitiveShader_.id);
     glUniformMatrix4fv(primitiveShader_.projectionLoc, 1, GL_FALSE, projectionMatrix_);
+    sendRoundClip();
     glUniform1i(primitiveShader_.primitiveTypeLoc, 0);
 
     glActiveTexture(GL_TEXTURE0);
@@ -3095,6 +3104,7 @@ void NUIRendererGL::beginOffscreen(int width, int height) {
     widthBackup_ = width_;
     heightBackup_ = height_;
     std::memcpy(projectionBackup_, projectionMatrix_, sizeof(projectionMatrix_));
+    roundClipBackup_ = std::exchange(roundClipRadius_, 0.0f); // the cache is cut when it is drawn, not while it is made
 
     // Switch to offscreen size and update projection
     width_ = width;
@@ -3108,6 +3118,7 @@ void NUIRendererGL::endOffscreen() {
     // Flush offscreen geometry before restoring the screen projection.
     flush();
 
+    roundClipRadius_ = std::exchange(roundClipBackup_, 0.0f);
     // Restore original projection and size
     width_ = widthBackup_;
     height_ = heightBackup_;
@@ -3147,6 +3158,7 @@ void NUIRendererGL::flush() {
     // Use shader
     glUseProgram(primitiveShader_.id);
     glUniformMatrix4fv(primitiveShader_.projectionLoc, 1, GL_FALSE, projectionMatrix_);
+    sendRoundClip();
     glUniform2f(primitiveShader_.textTexelSizeLoc, 0.0f, 0.0f);
     glUniform1f(primitiveShader_.textSharpenLoc, 0.0f);
     glUniform1f(primitiveShader_.textGammaLoc, 1.0f);
@@ -3282,6 +3294,8 @@ bool NUIRendererGL::loadShaders() {
     primitiveShader_.textTexelSizeLoc = glGetUniformLocation(primitiveShader_.id, "uTextTexelSize");
     primitiveShader_.textSharpenLoc = glGetUniformLocation(primitiveShader_.id, "uTextSharpen");
     primitiveShader_.textGammaLoc = glGetUniformLocation(primitiveShader_.id, "uTextGamma");
+    primitiveShader_.roundClipLoc = glGetUniformLocation(primitiveShader_.id, "uRoundClip");
+    primitiveShader_.roundClipRadiusLoc = glGetUniformLocation(primitiveShader_.id, "uRoundClipRadius");
 
     
     return true;

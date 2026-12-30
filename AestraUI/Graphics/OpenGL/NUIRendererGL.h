@@ -62,6 +62,8 @@ public:
     void popTransform() override;
     void setClipRect(const NUIRect& rect) override;
     void clearClipRect() override;
+    void setRoundClip(const NUIRect& rect, float radius) override;
+    void clearRoundClip() override;
     void setOpacity(float opacity) override;
 
     // Debug
@@ -195,6 +197,7 @@ private:
         int32_t textTexelSizeLoc = -1;
         int32_t textSharpenLoc = -1;
         int32_t textGammaLoc = -1;
+        int32_t roundClipLoc = -1, roundClipRadiusLoc = -1;
     };
     
     // Transform stack
@@ -298,6 +301,10 @@ private:
     bool batching_ = false;
     uint32_t drawCallCount_ = 0;  // Draw call tracking
     bool scissorEnabled_ = false;
+    float roundClip_[4] = {}; ///< left, bottom, right, top in GL pixels
+    float roundClipRadius_ = 0.0f; ///< 0: no round clip
+    float roundClipBackup_ = 0.0f;
+    void sendRoundClip(); ///< to the bound shader, before a draw
     bool debugTextBounds_ = false;
     bool framebufferSRGBEnabled_ = false;
     float textContrast_ = 1.0f;

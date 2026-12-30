@@ -461,7 +461,7 @@ void UIRoutingMap::drawExpanded(NUIRenderer& r, const Card& open) {
     r.drawLine({card.x, card.y + kHead}, {card.right(), card.y + kHead}, 1.0f, m_border);
 
     float y = card.y + kHead + 8.0f;
-    r.drawText("INSERT CHAIN", {card.x + 16.0f, y}, 9.5f, m_textMuted);
+    r.drawText(Skin::label("INSERT CHAIN"), {card.x + 16.0f, y}, 9.5f, m_textMuted);
     y = card.y + kHead + kLabel;
     if (inserts.empty()) {
         r.drawText("No inserts", {card.x + 16.0f, y + 9.0f}, 12.0f, m_textMuted);
@@ -475,7 +475,7 @@ void UIRoutingMap::drawExpanded(NUIRenderer& r, const Card& open) {
                    {card.x + 38.0f, y + 8.0f}, 12.5f, tc);
     }
     r.drawLine({card.x, y + 4.0f}, {card.right(), y + 4.0f}, 1.0f, m_border);
-    r.drawText("OUTPUT", {card.x + 16.0f, y + 14.0f}, 9.5f, m_textMuted);
+    r.drawText(Skin::label("OUTPUT"), {card.x + 16.0f, y + 14.0f}, 9.5f, m_textMuted);
     std::string out = "Master";
     if (ch->mainOutputId != 0 && ch->mainOutputId != kNoOutput)
         if (const auto* t = m_viewModel->getChannelById(ch->mainOutputId)) out = channelDisplayName(t->id, t->name);

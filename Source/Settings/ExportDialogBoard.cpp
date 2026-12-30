@@ -4,6 +4,7 @@
 // WHAT: the song, the loop or the selection, and one file or stems plus the master. WHERE: a name and a folder, with
 // the full path underneath. FORMAT: compact chips (format, depth, rate, tail). Then one line worked out before you
 // press Export: how long the file will be, roughly how big, and how many files.
+#include "../../AestraUI/Core/NUISkin.h"
 #include "../AestraUI/Graphics/NUIDepth.h"
 #include "../AestraUI/Graphics/NUIRenderer.h"
 #include "AudioEngine.h"
@@ -251,12 +252,12 @@ void ExportDialog::paintSettingsBoard(AestraUI::NUIRenderer& renderer) {
     const float capFont = theme.getCurrentTheme().fontSizeXS;
     const auto muted = theme.getColor("textMuted");
     const auto border = theme.getColor("border");
-    const auto caption = [&](const AestraUI::NUIRect& r, const char* text) {
+    const auto caption = [&](const AestraUI::NUIRect& r, const std::string& text) {
         renderer.drawText(text, {r.x, renderer.calculateTextY(r, capFont)}, capFont, muted);
     };
-    caption(m_whatCaption, "WHAT");
-    caption(m_whereCaption, "WHERE");
-    caption(m_formatCaption, "FORMAT");
+    caption(m_whatCaption, AestraUI::Skin::label("WHAT"));
+    caption(m_whereCaption, AestraUI::Skin::label("WHERE"));
+    caption(m_formatCaption, AestraUI::Skin::label("FORMAT"));
 
     // Design Spec, Segment switch: a sunk pill track, the choice on a lit thumb, flat text, no outline.
     const auto segmented = [&](const auto& segments, const char* const* labels, int chosen) {

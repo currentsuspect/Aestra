@@ -351,7 +351,9 @@ void RecoveryDialog::onRender(AestraUI::NUIRenderer& renderer) {
             anyPlaying = anyPlaying || playing;
             // Play / stop: a filled circle, the accent while it plays.
             const AestraUI::NUIPoint c{row.playRect.x + 14.0f, row.playRect.y + 14.0f};
-            renderer.fillCircle(c, 14.0f, playing ? theme.primary : (row.playHovered ? theme.surfaceRaised : theme.surfaceTertiary));
+            if (AestraUI::Skin::dark() && playing) AestraUI::Depth::lightKey(renderer, {c.x - 14.0f, c.y - 14.0f, 28.0f, 28.0f}, 14.0f);
+            else if (AestraUI::Skin::dark()) AestraUI::Depth::key(renderer, {c.x - 14.0f, c.y - 14.0f, 28.0f, 28.0f}, 14.0f, row.playHovered);
+            else renderer.fillCircle(c, 14.0f, playing ? theme.primary : (row.playHovered ? theme.surfaceRaised : theme.surfaceTertiary));
             const AestraUI::NUIColor ink = playing ? theme.textOnPrimary : theme.textPrimary;
             if (playing) {
                 renderer.fillRect({c.x - 4.5f, c.y - 4.5f, 9.0f, 9.0f}, ink);
@@ -381,7 +383,8 @@ void RecoveryDialog::onRender(AestraUI::NUIRenderer& renderer) {
             // The shape: bars from the peaks, the played part in the accent, a playhead while it plays.
             if (row.waveRect.width > 0.0f) {
                 const auto& w = row.waveRect;
-                renderer.fillRect(w, theme.timelineBed);
+                if (AestraUI::Skin::dark()) AestraUI::Depth::bed(renderer, w, 6.0f);
+                else renderer.fillRect(w, theme.timelineBed);
                 const double at = playing && m_preview.position && row.seconds > 0.0 ? m_preview.position() / row.seconds : 0.0;
                 const float headX = w.x + w.width * static_cast<float>(std::clamp(at, 0.0, 1.0));
                 if (!row.peaks.empty()) {

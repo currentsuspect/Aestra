@@ -255,6 +255,7 @@ JSON Preferences::toJson() const {
     JSON ui = JSON::object();
     ui.set("theme", JSON(theme));
     ui.set("skin", JSON(skin));
+    ui.set("trackHeaderWidth", JSON(static_cast<double>(trackHeaderWidth)));
     ui.set("timelineTool", JSON(timelineTool));
     ui.set("showGrid", JSON(showGrid));
     ui.set("snapToGrid", JSON(snapToGrid));
@@ -309,6 +310,9 @@ void Preferences::fromJson(const JSON& json) {
         const JSON& ui = json["ui"];
         if (ui.has("skin") && ui["skin"].isString()) {
             skin = ui["skin"].asString();
+        }
+        if (ui.has("trackHeaderWidth") && ui["trackHeaderWidth"].isNumber()) {
+            trackHeaderWidth = static_cast<float>(ui["trackHeaderWidth"].asNumber());
         }
         if (ui.has("theme") && ui["theme"].isString()) {
             theme = ui["theme"].asString();

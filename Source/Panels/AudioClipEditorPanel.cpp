@@ -23,6 +23,8 @@
 #include "NUIIcon.h"
 #include "ClipKnob.h"
 #include "NUIThemeSystem.h"
+#include "NUIDepth.h"
+#include "NUISkin.h"
 #include "SampleEditorPanel.h"
 #include "TextFit.h"
 #include "TrackColorPalette.h"
@@ -51,7 +53,7 @@ constexpr float kMaxGainDb = 6.0206f;     // the clip's gain tops out at 2x
 constexpr float kMinGainDb = -36.0f;
 
 NUIColor canvasColor() {
-    return NUIThemeManager::getInstance().getColor("backgroundPrimary");
+    return NUIThemeManager::getInstance().getColor(Skin::dark() ? "backgroundSecondary" : "backgroundPrimary");
 }
 
 NUIColor themeColor(const char* name) {
@@ -68,7 +70,9 @@ public:
             return;
         const auto bounds = getBounds();
         renderer.fillRect(bounds, canvasColor());
-        if (settingsY && *settingsY > bounds.y)
+        if (settingsY && *settingsY > bounds.y && Skin::dark()) // the settings stand on one card, as an inspector does
+            Depth::card(renderer, {bounds.x + 8.0f, *settingsY, bounds.width - 16.0f, bounds.bottom() - *settingsY - 8.0f}, 8.0f);
+        else if (settingsY && *settingsY > bounds.y)
             renderer.fillRect({bounds.x + kPad, *settingsY, bounds.width - kPad * 2.0f, 1.0f}, themeColor("borderSubtle"));
         if (toolDivider && !toolDivider->isEmpty())
             renderer.fillRect(*toolDivider, themeColor("borderSubtle"));
@@ -189,11 +193,11 @@ void AudioClipEditorPanel::buildUI() {
     };
     const char* groupNames[4] = {"LEVEL", "TUNE", "EDGES", "TRIM"};
     for (size_t g = 0; g < m_groupLabels.size(); ++g) {
-        m_groupLabels[g] = std::make_shared<NUILabel>(groupNames[g]);
+        m_groupLabels[g] = std::make_shared<NUILabel>(Skin::label(groupNames[g]));
         m_groupLabels[g]->setFontSize(10.0f);
         m_groupLabels[g]->setTextColor(themeColor("textMuted"));
     }
-    m_helpLabel = std::make_shared<NUILabel>("Drag the violet handles to trim \xC2\xB7 Ctrl+Wheel zooms \xC2\xB7 Drag the box above to move");
+    m_helpLabel = std::make_shared<NUILabel>("Drag the handles to trim \xC2\xB7 Ctrl+Wheel zooms \xC2\xB7 Drag the box above to move");
     m_helpLabel->setFontSize(11.0f);
     m_helpLabel->setTextColor(themeColor("textMuted"));
     m_helpLabel->setEllipsize(true);

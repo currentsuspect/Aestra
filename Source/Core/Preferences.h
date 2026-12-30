@@ -53,6 +53,7 @@ public:
     // startup by AestraWindowManager. The live authority is NUIThemeManager, so
     // anything changing the theme must write both.
     std::string skin = "classic"; ///< how things are shaped: "classic", "tactile" or "flat" (NUISkin.h); apart from the colours
+    float trackHeaderWidth = 0.0f; ///< the new look's track headers, as last dragged; 0 is the narrow one (AestraApp, AestraWindowManager)
     std::string theme = "monolith-dark"; ///< a new copy starts in Monolith (owner, 29 Dec 2026); a saved "Aestra-dark" stays Ink
 
     // timelineTool: LIVE. The tool the timeline starts with: "select" or "draw" (Settings > General).

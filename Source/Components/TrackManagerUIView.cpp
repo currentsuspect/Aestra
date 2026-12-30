@@ -972,6 +972,35 @@ int TrackManagerUI::trackResizeEdgeAt(const AestraUI::NUIPoint& p) const {
     return -1;
 }
 
+bool TrackManagerUI::onHeaderEdge(const AestraUI::NUIPoint& p) const {
+    if (m_headerDragX >= 0.0f) return true;
+    if (!m_playlistVisible || m_resizingRow >= 0 || !AestraUI::Skin::dark()) return false;
+    const auto b = getBounds();
+    const float edge = b.x + AestraUI::NUIThemeManager::getInstance().getLayoutDimensions().trackControlsWidth;
+    return p.x >= edge - 3.0f && p.x <= edge + 4.0f && p.y > b.y + kTimelineTimeBandHeight && p.y < b.bottom();
+}
+
+bool TrackManagerUI::handleHeaderEdgeMouse(const AestraUI::NUIMouseEvent& event, bool doubleClick) {
+    auto& theme = AestraUI::NUIThemeManager::getInstance();
+    const auto resize = [&](float width) {
+        const float before = theme.getLayoutDimensions().trackControlsWidth;
+        theme.setTrackHeaderWidth(width);
+        if (theme.getLayoutDimensions().trackControlsWidth == before) return;
+        layoutTracks();
+        updateScrollbar();
+        invalidateCache();
+    };
+    if (m_headerDragX >= 0.0f) {
+        if (event.released && event.button == AestraUI::NUIMouseButton::Left) m_headerDragX = -1.0f;
+        else resize(event.position.x - m_headerDragX);
+        return true;
+    }
+    if (!event.pressed || event.button != AestraUI::NUIMouseButton::Left || !onHeaderEdge(event.position)) return false;
+    if (doubleClick) resize(AestraUI::Skin::kHeaderMinWidth);
+    else m_headerDragX = std::max(0.0f, event.position.x - theme.getLayoutDimensions().trackControlsWidth);
+    return true;
+}
+
 bool TrackManagerUI::handleTrackResizeMouse(const AestraUI::NUIMouseEvent& event, bool doubleClick) {
     if (m_resizingRow >= 0) {
         if (m_resizingRow >= static_cast<int>(m_trackUIComponents.size()) || !m_trackUIComponents[m_resizingRow]) {

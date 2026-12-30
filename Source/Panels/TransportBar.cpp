@@ -765,9 +765,9 @@ void TransportBar::renderButtonIcons(AestraUI::NUIRenderer& renderer) {
         const bool hovered = btn->isHovered() && btn->isEnabled();
         const bool front = presence == WorkspaceFocusModel::PanelPresence::Front;
         const bool covered = presence == WorkspaceFocusModel::PanelPresence::Covered;
-        if (AestraUI::Skin::dark()) { // keys in a well: the open panel's key is down, its glyph lit
+        if (AestraUI::Skin::dark()) { // like Arsenal / Timeline / Audition: an open panel stands out of the well, a closed one lies in it
             const AestraUI::NUIRect t(rect.x - 1.0f, rect.y + 2.0f, rect.width + 1.0f, rect.height - 4.0f);
-            if (!front && !btn->isPressed()) AestraUI::Depth::key(renderer, t, 5.0f, hovered);
+            if ((front || covered) && !btn->isPressed()) AestraUI::Depth::key(renderer, t, 5.0f, hovered);
             if (covered) renderer.strokeRoundedRect(t, 5.0f, 1.0f, selectedFill);
             drawIcon(icon, rect, PANEL_ICON, front || covered || hovered ? ink : inkQuiet);
             return;

@@ -1050,6 +1050,7 @@ void TrackManagerUI::openTrackContextMenu(const ::AestraUI::NUIPoint& position,
         menu->addItem(deleteLaneItem);
         if (deleteTrackItem) menu->addItem(deleteTrackItem);
     }
+    if (lane) addTrackColors(*menu, lane->id);
 
     attachAndShowContextMenu(this, menu, position);
 }

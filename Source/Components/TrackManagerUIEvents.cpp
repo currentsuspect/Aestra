@@ -68,10 +68,10 @@ bool TrackManagerUI::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
     }
     // One double-click detector for the header: the platform's flag is not always set.
     const bool headerDoubleClick = event.pressed && event.button == AestraUI::NUIMouseButton::Left &&
-                                   event.position.x <= getBounds().x + AestraUI::NUIThemeManager::getInstance().getLayoutDimensions().trackControlsWidth &&
+                                   (onHeaderEdge(event.position) || event.position.x <= getBounds().x + AestraUI::NUIThemeManager::getInstance().getLayoutDimensions().trackControlsWidth) &&
                                    m_headerDoubleClick.press(event.position, event.doubleClick);
     // Drag a header's bottom edge to resize that track (double-click the edge: back to the shared height).
-    if (handleTrackResizeMouse(event, headerDoubleClick)) {
+    if (handleHeaderEdgeMouse(event, headerDoubleClick) || handleTrackResizeMouse(event, headerDoubleClick)) {
         repaint();
         return true;
     }

@@ -1,5 +1,6 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #include "../Core/NUISkin.h"
+#include "ColorRow.h"
 #include "UIMixerHeader.h"
 
 #include "NUIThemeSystem.h"
@@ -233,27 +234,21 @@ void UIMixerHeader::showMenu(const NUIPoint& at)
     m_colorMenu->clear();
     if (!m_isMaster && onRenameRequested) {
         m_colorMenu->addItem("Rename", [this]() { if (onRenameRequested) onRenameRequested(); });
-        m_colorMenu->addSeparator();
-    }
-
-    for (int k = 0; k < ASSIGNABLE_COUNT; ++k) {
-        const int i = ASSIGNABLE_ORDER[k]; // the legacy violet slots are not offered
-        const bool selected = (i == m_colorIndex);
-        m_colorMenu->addRadioItem(PALETTE_NAMES[i], "color", selected, [this, i]() {
-            m_colorIndex = i;
-            m_trackColorArgb = paletteIndexToARGB(i);
-            repaint();
-            if (onColorChanged) onColorChanged(i);
-        });
     }
 
     if (!m_isMaster && onDeleteRequested) {
-        m_colorMenu->addSeparator();
+        if (m_colorMenu->getItemCount() > 0) m_colorMenu->addSeparator();
         auto remove = std::make_shared<NUIContextMenuItem>("Delete channel");
         remove->setDestructive(true);
         remove->setOnClick([this]() { if (onDeleteRequested) onDeleteRequested(); });
         m_colorMenu->addItem(remove);
     }
+    addColorRow(*m_colorMenu, m_colorIndex, [this](int i) {
+        m_colorIndex = i;
+        m_trackColorArgb = paletteIndexToARGB(i);
+        repaint();
+        if (onColorChanged) onColorChanged(i);
+    });
 
     NUIComponent* root = this;
     while (root->getParent()) root = root->getParent();

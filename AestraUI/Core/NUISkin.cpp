@@ -2,6 +2,7 @@
 #include "NUISkin.h"
 
 #include "NUIThemeSystem.h"
+#include <cmath>
 #include <algorithm>
 #include <cctype>
 #include <iterator>
@@ -111,13 +112,18 @@ void NUIThemeManager::setSkin(NUISkin skin) {
     notifyThemeChanged();
 }
 
+void NUIThemeManager::setTrackHeaderWidth(float width) {
+    Skin::Detail::g_headerWidth = std::isfinite(width) ? std::clamp(std::round(width), Skin::kHeaderMinWidth, Skin::kHeaderMaxWidth) : Skin::kHeaderMinWidth;
+    skinned_.layout.trackControlsWidth = Skin::headerWidth(); // read every frame; no theme change, nothing else moves
+}
+
 void NUIThemeManager::refreshSkin() {
     // The greys were chosen for dark Monolith. Any other theme keeps its colours and takes only the shapes.
     const auto it = themes_.find(activeTheme_);
     skinnedActive_ = Skin::on() && it != themes_.end() && it->second.mode == 0;
     if (!skinnedActive_) return;
     skinned_ = it->second;
-    skinned_.layout.trackControlsWidth = 352.0f; // room for a track's volume, pan, insert and meter
+    skinned_.layout.trackControlsWidth = Skin::headerWidth();
     if (activeTheme_ == "monolith-dark") Skin::apply(skinned_);
 }
 

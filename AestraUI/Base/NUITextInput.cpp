@@ -656,6 +656,7 @@ void NUITextInput::drawBackground(NUIRenderer& renderer)
     NUIRect bounds = getBounds();
     
     // Draw background
+    if (Skin::dark()) return backgroundColor_.a > 0.01f ? Depth::bed(renderer, bounds, std::min(7.0f, bounds.height * 0.5f)) : void(); // else its panel drew the well
     renderer.fillRoundedRect(bounds, borderRadius_, backgroundColor_);
     
     // Draw border

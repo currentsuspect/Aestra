@@ -35,11 +35,22 @@ void bed(NUIRenderer& renderer, const NUIRect& rect, float radius, const NUIColo
 void panel(NUIRenderer& renderer, const NUIRect& rect, float radius);
 /// A docked panel's own edge in the new look, drawn after its content: rounded, with the ground showing around it.
 void panelEdge(NUIRenderer& renderer, const NUIRect& bounds, float radius = 9.0f);
+/// A window that floats over others: its round shape, cut clean so what is behind shows at the corners. Everything drawn
+/// between the two calls is kept inside it. Classic draws nothing here.
+void beginWindow(NUIRenderer& renderer, const NUIRect& bounds, float radius = 9.0f);
+void endWindow(NUIRenderer& renderer, const NUIRect& bounds, float radius = 9.0f);
 NUIRect panelInside(const NUIRect& bounds); ///< what is left of @p bounds inside that edge
 /// A card stands on a panel (a track header, a strip, an inspector row); @p selected lightens it and draws the ring.
 void card(NUIRenderer& renderer, const NUIRect& rect, float radius, bool selected = false);
 /// A key you press: M, S, a step, a stop button.
 void key(NUIRenderer& renderer, const NUIRect& rect, float radius, bool hovered = false);
+
+/// A row of a list (a project, a file, a place, a step): the chosen one is a key, the one under the pointer is tinted.
+/// Classic lays `selected` or `hover`, @p classicRadius round.
+void listRow(NUIRenderer& renderer, const NUIRect& rect, bool chosen, bool hovered, float classicRadius = 3.0f);
+/// Words on a listRow: @p rest, or @p onSelected when Classic's bone fill is under them. The new look's key is dark, so
+/// its words stay as they were.
+const NUIColor& rowInk(bool chosen, const NUIColor& rest, const NUIColor& onSelected);
 
 /// A step pad at rest, @p fill its colour: a small key, close to the well it sits in.
 /// The one light key of a group (Save, Play, the chosen side): bone, dark ink. New look only.

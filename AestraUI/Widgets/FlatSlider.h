@@ -1,6 +1,9 @@
 // © 2026 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #pragma once
 
+#include "NUISkin.h"
+#include "NUIDepth.h"
+#include "NUIThemeSystem.h"
 #include "NUISlider.h"
 #include "NUIRenderer.h"
 
@@ -38,6 +41,13 @@ protected:
 
     void drawSliderTrack(NUIRenderer& renderer) override {
         const NUIRect track = trackRect();
+        if (Skin::dark()) {
+            const float t = static_cast<float>(valueToProportionOfLength(getValue()));
+            const float origin = m_bipolar ? static_cast<float>(valueToProportionOfLength(0.0)) : 0.0f;
+            const NUIColor& travel = NUIThemeManager::getInstance().getCurrentTheme().textSecondary;
+            Depth::sliderSlot(renderer, track, t, origin, isEnabled(), &travel);
+            return;
+        }
         renderer.fillRect(track, getTrackColor());
         const float valueX = track.x + track.width * static_cast<float>(valueToProportionOfLength(getValue()));
         if (m_bipolar) {
@@ -55,6 +65,13 @@ protected:
         const float x = track.x + track.width * static_cast<float>(valueToProportionOfLength(getValue()));
         const auto bounds = getBounds();
         const float h = std::min(bounds.height, 16.0f);
+        if (Skin::dark()) { // a small cap: these rows are close together
+            const NUIRect cap{std::round(x) - 6.0f, std::round(bounds.y + (bounds.height - h) * 0.5f), 12.0f, h};
+            Depth::object(renderer, cap, 4.0f, isHovered() && isEnabled());
+            const auto& theme = NUIThemeManager::getInstance().getCurrentTheme();
+            renderer.fillRoundedRect({cap.x + 5.0f, cap.y + 4.0f, 2.0f, cap.height - 8.0f}, 1.0f, isEnabled() ? theme.textPrimary : theme.textDisabled);
+            return;
+        }
         renderer.fillRect({std::round(x) - 3.0f, bounds.y + (bounds.height - h) * 0.5f, 6.0f, h},
                           isHovered() ? getThumbHoverColor() : getThumbColor());
     }

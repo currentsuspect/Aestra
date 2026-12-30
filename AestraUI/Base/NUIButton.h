@@ -101,6 +101,11 @@ public:
     void setHoverColor(const NUIColor& color) { hoverColor_ = color; hasCustomHover_ = true; setDirty(); }
     void setPressedColor(const NUIColor& color) { pressedColor_ = color; hasCustomPressed_ = true; setDirty(); }
     
+    /// What a button with its own colours is in the new look: a key, or one side of a switch lying in a well its panel draws
+    /// (only the chosen side is raised). Classic keeps the colours it was given.
+    enum class Cap { None, Key, SegmentOff, SegmentOn };
+    void setCap(Cap cap) { if (cap_ != cap) { cap_ = cap; setDirty(); } }
+
     /**
      * Reset to theme colors.
      */
@@ -196,6 +201,7 @@ private:
     NUIColor hoverColor_;
     NUIColor pressedColor_;
     NUIColor borderColor_;
+    Cap cap_ = Cap::None;
     
     bool hasCustomBorderColor_ = false;
     bool hasCustomBorderWidth_ = false;

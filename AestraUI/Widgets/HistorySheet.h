@@ -11,7 +11,9 @@
 // the line (now, a crash) sits centred in a gap; copy wraps inside its box (no bleed); every sheet has a close
 // cross at the top right, like every panel; buttons have no outlines.
 
+#include "../Core/NUISkin.h"
 #include "../Core/NUIThemeSystem.h"
+#include "../Graphics/NUIDepth.h"
 #include "../Graphics/NUIRenderer.h"
 
 #include <algorithm>
@@ -105,10 +107,11 @@ inline std::vector<std::string> wrap(NUIRenderer& r, const std::string& text, fl
 
 inline float lineHeight(float size) { return std::round(size * 1.45f); }
 
-/// The sheet: the dimmed app behind, a flat surface with a floating shadow. Sharp corners (the house shape).
+/// The sheet: the dimmed app behind, a flat surface with a floating shadow. Sharp corners in Classic, round in the new look.
 inline void drawSheet(NUIRenderer& r, const NUIRect& window, const NUIRect& sheet) {
     const auto& t = NUIThemeManager::getInstance().getCurrentTheme();
     r.fillRect(window, t.overlay);
+    if (Skin::dark()) return Depth::floatingCard(r, sheet, 11.0f, t.backgroundSecondary, 2.0f);
     r.drawShadow(sheet, 0.0f, 16.0f, 32.0f, NUIColor::black().withAlpha(0.3f));
     r.fillRect(sheet, t.backgroundSecondary);
 }
@@ -156,11 +159,17 @@ inline void drawButton(NUIRenderer& r, const NUIRect& rect, const std::string& l
             ink = t.error;
             break;
     }
-    if (fill.a > 0.0f) r.fillRoundedRect(rect, 5.0f, fill);
+    const bool keyed = Skin::dark() && (kind == ButtonKind::Primary || kind == ButtonKind::Secondary);
+    const float radius = Skin::dark() ? Depth::Radius::button(rect.height) : 5.0f;
+    if (keyed && pressed) Depth::bed(r, rect, radius);
+    else if (keyed && kind == ButtonKind::Primary) Depth::lightKey(r, rect, radius, hovered);
+    else if (keyed) Depth::key(r, rect, radius, hovered);
+    else if (fill.a > 0.0f) r.fillRoundedRect(rect, radius, fill);
+    if (keyed && pressed) ink = t.textPrimary;
     // Keyboard focus only (Left/Right moved it): a 2 px ring 2 px outside, never a resting outline.
     if (focused) {
         const NUIRect ring{rect.x - 2.0f, rect.y - 2.0f, rect.width + 4.0f, rect.height + 4.0f};
-        r.strokeRoundedRect(ring, 7.0f, 2.0f, t.focusRing);
+        r.strokeRoundedRect(ring, radius + 2.0f, 2.0f, t.focusRing);
     }
     r.drawTextCentered(label, rect, 12.0f, ink);
 }
@@ -239,7 +248,8 @@ inline float lineY(const NUIRect& band) { return std::round(band.y + 24.0f); }
 
 inline void drawLine(NUIRenderer& r, const NUIRect& band, const Line& line) {
     const auto& t = NUIThemeManager::getInstance().getCurrentTheme();
-    r.fillRect(band, t.timelineBed);
+    if (Skin::dark()) Depth::bed(r, band, 7.0f);
+    else r.fillRect(band, t.timelineBed);
     const float y = lineY(band), x0 = lineX(band, 0.0f), x1 = lineX(band, 1.0f);
     dash(r, {x0 + 6.0f, y}, {x1, y}, t.warning.withAlpha(0.85f));
     for (float tk : line.ticks) r.fillRect({lineX(band, tk) - 1.0f, y - 5.0f, 2.0f, 10.0f}, t.warning);

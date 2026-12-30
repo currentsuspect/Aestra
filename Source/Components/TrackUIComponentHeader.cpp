@@ -123,7 +123,8 @@ void TrackUIComponent::paintHeaderIdentity(AestraUI::NUIRenderer& renderer,
 
     // Also refreshes the channels. A first clip (or the last one gone) moves the name: two lines, or one.
     if (headerSourceLine().empty() == m_headerLayout.hasSourceText ||
-        m_headerLayout.console != (AestraUI::Skin::dark() && controlAreaBounds.width >= TrackHeader::HeaderMetrics::kConsoleWidth))
+        m_headerLayout.console != (AestraUI::Skin::dark() && controlAreaBounds.width >= TrackHeader::HeaderMetrics::kConsoleWidth) ||
+        (m_headerLayout.console && m_headerLayout.controls != controlAreaBounds.width))
         layoutHeaderControls();
 
     // Colour bar: the track's colour at full strength, 3 px, full row height.
@@ -318,16 +319,18 @@ AestraUI::NUIRect TrackUIComponent::headerKnobRect(HeaderKnob knob) const {
     if (!m_headerLayout.console || m_isNestedLane || knob == HeaderKnob::None) return {};
     const auto b = getBounds();
     const float most = std::max(6.0f, (b.height - 11.0f) * 0.5f); // a short row gets smaller knobs, never clipped ones
-    const float r = std::min(knob == HeaderKnob::Volume ? 14.5f : 12.0f, most);
-    const float x = knob == HeaderKnob::Volume ? HM::kConsoleVolumeX : HM::kConsolePanX;
-    return {b.x + x - r, b.y + m_headerLayout.centreY + 0.5f - r, r * 2.0f, r * 2.0f};
+    const bool volume = knob == HeaderKnob::Volume;
+    if (!volume && m_headerLayout.panX <= 0.0f) return {};
+    const float r = std::min(volume ? HM::kConsoleVolumeR : HM::kConsolePanR, most);
+    const float x = volume ? m_headerLayout.volumeX : m_headerLayout.panX, y = volume ? m_headerLayout.centreY : m_headerLayout.panY;
+    return {b.x + x - r, b.y + y + 0.5f - r, r * 2.0f, r * 2.0f};
 }
 
 AestraUI::NUIRect TrackUIComponent::headerInsertRect() const {
-    if (!m_headerLayout.console || m_isNestedLane) return {};
+    if (!m_headerLayout.console || m_isNestedLane || m_headerLayout.insertW <= 0.0f) return {};
     const auto b = getBounds();
     const float h = std::min(23.0f, std::max(12.0f, b.height - 10.0f));
-    return {b.x + HM::kConsoleInsertX, std::round(b.y + m_headerLayout.centreY + 0.5f - h * 0.5f), HM::kConsoleInsertW, h};
+    return {b.x + m_headerLayout.insertX, std::round(b.y + m_headerLayout.insertY + 0.5f - h * 0.5f), m_headerLayout.insertW, h};
 }
 
 std::vector<MixerChannel*> TrackUIComponent::headerChannels() const {
@@ -345,11 +348,10 @@ void TrackUIComponent::paintHeaderConsole(AestraUI::NUIRenderer& renderer, const
     const auto& t = AestraUI::NUIThemeManager::getInstance().getCurrentTheme();
     const float cy = controls.y + m_headerLayout.centreY;
     const auto channels = headerChannels();
-    const auto* lane = m_trackManager ? m_trackManager->getPlaylistModel().getLane(m_laneId) : nullptr;
 
     // The name's well, with the record light in front.
     const float wellH = std::min(39.0f, std::max(14.0f, controls.height - 7.0f));
-    Depth::bed(renderer, {controls.x + HM::kConsoleWellX, std::round(cy - wellH * 0.5f + 0.5f), HM::kConsoleWellW, wellH}, wellH * 0.5f, Depth::Cut::Deep);
+    Depth::bed(renderer, {controls.x + HM::kConsoleWellX, std::round(cy - wellH * 0.5f + 0.5f), m_headerLayout.wellW, wellH}, wellH * 0.5f, Depth::Cut::Deep);
     const Track* track = m_trackManager ? m_trackManager->getTrackForLane(m_laneId) : nullptr;
     const AestraUI::NUIPoint lamp(controls.x + 44.0f, cy + 0.5f);
     if (track && track->armed) {
@@ -367,14 +369,23 @@ void TrackUIComponent::paintHeaderConsole(AestraUI::NUIRenderer& renderer, const
     }
     const auto knob = [&](HeaderKnob which, float turn, const NUIColor& lit) {
         const auto r = headerKnobRect(which);
+        if (r.isEmpty()) return;
         paintKnob(renderer, r.center(), r.width * 0.5f, turn, which == HeaderKnob::Pan, lit, !channels.empty(),
                   m_headerKnob == which || (m_headerKnob == HeaderKnob::None && m_headerKnobHover == which));
     };
     knob(HeaderKnob::Volume, turnOfVolume(volume), colour);
     knob(HeaderKnob::Pan, (pan + 1.0f) * 0.5f, t.primary);
 
+    if (m_headerLayout.valuesY > 0.0f && !channels.empty()) {
+        std::string values = headerValueText(HeaderKnob::Volume) + "  \xC2\xB7  " + headerValueText(HeaderKnob::Pan);
+        renderer.drawText(values, {controls.x + HM::kConsoleWellX + 4.0f, renderer.labelTop(controls.y + m_headerLayout.valuesY, 11.0f, controls.y + m_headerLayout.valuesY - 6.0f)},
+                          11.0f, t.textMuted);
+    }
+    paintHeaderMeter(renderer, controls, colour, channels);
+
     // The inserts: the first one's name and how many follow, or a plus.
     const auto insert = headerInsertRect();
+    if (insert.isEmpty()) return;
     Depth::bed(renderer, insert, std::min(8.0f, insert.height * 0.4f), Depth::Cut::Shallow);
     std::string name, more;
     if (channels.size() > 1) {
@@ -409,10 +420,17 @@ void TrackUIComponent::paintHeaderConsole(AestraUI::NUIRenderer& renderer, const
         }
         renderer.drawText(name, {left, y}, kSize, t.textPrimary);
     }
+}
 
-    // The meter: two columns of small blocks in the track's colour, lit from the bottom.
-    const float meterH = std::min(35.0f, std::max(10.0f, controls.height - 11.0f));
-    const AestraUI::NUIRect meter(controls.x + HM::kConsoleMeterX, std::round(cy - meterH * 0.5f + 0.5f), HM::kConsoleMeterW, meterH);
+// Small blocks in the track's colour, lit from the bottom: left and right, or the louder of the two in a narrow header.
+void TrackUIComponent::paintHeaderMeter(AestraUI::NUIRenderer& renderer, const AestraUI::NUIRect& controls,
+                                        const AestraUI::NUIColor& colour, const std::vector<MixerChannel*>& channels) {
+    namespace Depth = AestraUI::Depth;
+    const auto& t = AestraUI::NUIThemeManager::getInstance().getCurrentTheme();
+    const auto& at = m_headerLayout;
+    const auto* lane = m_trackManager ? m_trackManager->getPlaylistModel().getLane(m_laneId) : nullptr;
+    const float meterH = at.meterH;
+    const AestraUI::NUIRect meter(controls.x + at.meterX, std::round(controls.y + at.meterY - meterH * 0.5f + 0.5f), at.meterW, meterH);
     Depth::bed(renderer, meter, 3.0f, Depth::Cut::Slot);
     const auto snapshots = m_trackManager ? m_trackManager->getMeterSnapshots() : nullptr;
     const auto slots = m_trackManager ? m_trackManager->getChannelSlotMapShared() : nullptr;
@@ -426,7 +444,9 @@ void TrackUIComponent::paintHeaderConsole(AestraUI::NUIRenderer& renderer, const
             level[1] = std::max(level[1], readout.peakR);
         }
     const int blocks = std::max(1, static_cast<int>((meterH - 3.0f) / 5.0f));
-    for (int side = 0; side < 2; ++side) {
+    const int sides = at.meterW >= 11.0f ? 2 : 1;
+    if (sides == 1) level[0] = std::max(level[0], level[1]);
+    for (int side = 0; side < sides; ++side) {
         if (level[side] <= 0.001f) continue;
         const int lit = std::clamp(static_cast<int>(std::ceil(std::sqrt(std::min(level[side], 1.0f)) * static_cast<float>(blocks))), 1, blocks);
         for (int i = 0; i < lit; ++i)
@@ -435,15 +455,15 @@ void TrackUIComponent::paintHeaderConsole(AestraUI::NUIRenderer& renderer, const
     }
 }
 
-std::string TrackUIComponent::headerKnobText(HeaderKnob knob) const {
+std::string TrackUIComponent::headerValueText(HeaderKnob knob) const {
     const auto channels = headerChannels();
-    if (channels.empty()) return "This track plays into the master: set its level in the mixer";
-    char value[32];
+    char value[32] = "";
     if (knob == HeaderKnob::Volume) {
         float volume = 0.0f;
         for (const auto& c : channels) volume = std::max(volume, c->getVolume());
-        if (volume <= 0.0f) std::snprintf(value, sizeof(value), "Volume -inf");
-        else std::snprintf(value, sizeof(value), "Volume %+.1f dB", 20.0f * std::log10(volume));
+        const float db = volume > 0.0f ? std::round(200.0f * std::log10(volume)) / 10.0f + 0.0f : 0.0f; // + 0: never "-0.0"
+        if (volume <= 0.0f) std::snprintf(value, sizeof(value), "-inf dB");
+        else std::snprintf(value, sizeof(value), db == 0.0f ? "%.1f dB" : "%+.1f dB", db);
     } else {
         float pan = 0.0f;
         for (const auto& c : channels) pan += c->getPan() / static_cast<float>(channels.size());
@@ -451,7 +471,13 @@ std::string TrackUIComponent::headerKnobText(HeaderKnob knob) const {
         if (percent == 0) std::snprintf(value, sizeof(value), "Pan C");
         else std::snprintf(value, sizeof(value), "Pan %c%d", percent < 0 ? 'L' : 'R', std::abs(percent));
     }
-    std::string text = value;
+    return value;
+}
+
+std::string TrackUIComponent::headerKnobText(HeaderKnob knob) const {
+    const auto channels = headerChannels();
+    if (channels.empty()) return "This track plays into the master: set its level in the mixer";
+    std::string text = (knob == HeaderKnob::Volume ? "Volume " : "") + headerValueText(knob);
     if (channels.size() > 1) text += "\n" + std::to_string(channels.size()) + " channels together";
     return text;
 }

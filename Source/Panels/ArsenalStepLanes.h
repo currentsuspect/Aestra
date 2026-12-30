@@ -1,6 +1,8 @@
 // © 2026 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #pragma once
 
+#include "../../AestraUI/Core/NUISkin.h"
+#include "../../AestraUI/Graphics/NUIDepth.h"
 #include "ArsenalClip.h"
 #include "Commands/EditPatternNotesCommand.h"
 #include "Models/TrackManager.h"
@@ -142,10 +144,12 @@ public:
         auto& theme = AestraUI::NUIThemeManager::getInstance();
         const auto& tp = theme.getCurrentTheme();
         const auto notes = notesOf(c);
-        renderer.fillRoundedRect(c.area, tp.radiusS, theme.getColor("backgroundPrimary").withAlpha(0.9f));
+        const bool skin = AestraUI::Skin::dark();
+        if (skin) AestraUI::Depth::bed(renderer, c.area, 7.0f);
+        else renderer.fillRoundedRect(c.area, tp.radiusS, theme.getColor("backgroundPrimary").withAlpha(0.9f));
         for (size_t i = 0; i < lanes.size(); ++i) {
             const auto r = laneRect(c, i);
-            renderer.drawText(label(lanes[i]), {c.area.x + 12.0f, r.y + r.height * 0.5f - 5.0f}, tp.fontSizeMicro, theme.getColor("textSecondary").withAlpha(0.8f));
+            renderer.drawText(AestraUI::Skin::label(label(lanes[i])), {c.area.x + 12.0f, r.y + r.height * 0.5f - 5.0f}, tp.fontSizeMicro, theme.getColor("textSecondary").withAlpha(0.8f));
             ArsenalClip::within(renderer, {c.strip.x, r.y, c.strip.width, r.height}, c.clip);
             renderer.fillRect({c.strip.x, r.y + r.height * 0.5f, c.strip.width, 1.0f}, theme.getColor("border").withAlpha(lanes[i] == Lane::Pitch ? 0.5f : 0.0f));
             for (int s = 0; s < c.steps; ++s) {
@@ -153,14 +157,16 @@ public:
                 const float cx = stepCentreX(s, c.strip.x, c.stepW, c.groupGap, c.scrollX);
                 const float bw = std::max(2.0f, c.stepW - 3.0f);
                 const AestraUI::NUIRect cell{cx - bw * 0.5f, r.y, bw, r.height};
-                renderer.fillRect(cell, theme.getColor("surfaceTertiary").withAlpha(0.35f));
+                if (skin) renderer.fillRoundedRect(cell, 3.0f, theme.getColor("surfaceTertiary").withAlpha(0.6f));
+                else renderer.fillRect(cell, theme.getColor("surfaceTertiary").withAlpha(0.35f));
                 if (!n) continue;
                 const float f = toFraction(lanes[i], readValue(*n, lanes[i], c.root));
                 const bool centred = lanes[i] == Lane::Pitch;
                 const float top = r.y + r.height * (1.0f - f);
                 const float base = centred ? r.y + r.height * 0.5f : r.bottom();
                 const AestraUI::NUIRect bar{cell.x, std::min(top, base), bw, std::max(2.0f, std::abs(base - top))};
-                renderer.fillRect(bar, c.accent);
+                if (skin) renderer.fillRoundedRect(bar, std::min(3.0f, bar.height * 0.5f), c.accent);
+                else renderer.fillRect(bar, c.accent);
                 // The value, when it is not the default and the column is wide enough to read it (the mock's +3, 50%, x3).
                 const float v = readValue(*n, lanes[i], c.root);
                 const bool shown = lanes[i] == Lane::Pitch ? v != 0.0f : lanes[i] == Lane::Length ? std::abs(v - 1.0f) > 0.01f : lanes[i] == Lane::Chance ? v < 0.995f : v > 1.0f;

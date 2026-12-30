@@ -12,6 +12,7 @@
 #include "NUIThemeSystem.h"
 #include "MixerViewModel.h"
 #include "MeterSnapshot.h"
+#include "Commands/SetColorCommand.h"
 #include "Commands/SetVolumeCommand.h"
 #include "../../AestraCore/include/AestraUnifiedProfiler.h"
 #include "Commands/SetMuteCommand.h"
@@ -266,6 +267,12 @@ void UIMixerPanel::refreshChannels()
         };
 
         strip->onRenameRequested = [this](uint32_t channelId, const NUIRect& plate) { beginChannelRename(channelId, plate); };
+        strip->onColorPicked = [this](uint32_t channelId, int index) {
+            if (!m_trackManager) return;
+            auto color = std::make_shared<Aestra::Audio::SetColorCommand>(*m_trackManager, index, paletteIndexToARGB(index));
+            color->channel(channelId);
+            m_trackManager->getCommandHistory().pushAndExecute(color);
+        };
         strip->onGoToSounds = [this](uint32_t channelId) { goToChannel(channelId); };
         strip->onDeleteRequested = [this](uint32_t channelId) { if (onDeleteChannelRequested) onDeleteChannelRequested(channelId); };
 

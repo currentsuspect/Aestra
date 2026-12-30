@@ -1918,6 +1918,7 @@ void UnitRow::showRowContextMenu(const NUIPoint& pos) {
             return;
         showDeleteConfirmation(pos);
     });
+    addSoundColors(*m_rowContextMenu, m_trackManager, m_getSelectedUnitIds ? m_getSelectedUnitIds() : std::vector<Aestra::Audio::UnitID>{}, m_unitId);
 
     attachAndShowContextMenu(this, m_rowContextMenu, pos);
 }

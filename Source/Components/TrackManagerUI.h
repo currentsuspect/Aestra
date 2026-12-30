@@ -326,6 +326,8 @@ public:
     /// Delete every selected track the same way, as one undo step with one question. False when none is selected.
     bool deleteSelectedTracks();
     /// One lane for each selected track, top to bottom (a track with several lanes counts once).
+    /// The palette at the foot of a track's menu; on one of several selected tracks it colours them all.
+    void addTrackColors(AestraUI::NUIContextMenu& menu, PlaylistLaneID laneId);
     std::vector<PlaylistLaneID> selectedTrackRows() const;
     /// Rename the track on @p row in place (header double-click, or "Rename Track" in its menu); one undo step.
     void beginTrackRename(TrackUIComponent* row);
@@ -640,6 +642,7 @@ private:
     int m_resizingRow = -1;      ///< the row whose bottom edge is being dragged
     float m_resizeStartY = 0.0f; ///< pointer y and row height when the drag began
     float m_resizeStartH = 0.0f;
+    float m_headerDragX = -1.0f; ///< while the header column's edge is dragged: pointer x minus the width
     float m_scrollOffset{0.0f};
     float m_targetScrollOffset{0.0f};
     std::unordered_set<uint64_t> m_collapsedTrackIds;
@@ -1187,6 +1190,10 @@ private:
     // row and select it, so clicks between rows are not silently swallowed.
     bool handleTrackSeamSelect(const ::AestraUI::NUIMouseEvent& event, const ::AestraUI::NUIPoint& localPos);
     void renderMinimapResizeCursor(::AestraUI::NUIRenderer& renderer, const ::AestraUI::NUIPoint& position);
+    /// The new look: the edge between the headers and the grid is under @p windowPos, or is being dragged.
+    bool onHeaderEdge(const ::AestraUI::NUIPoint& windowPos) const;
+    /// Drags that edge; a double-click goes back to the narrow header.
+    bool handleHeaderEdgeMouse(const ::AestraUI::NUIMouseEvent& event, bool doubleClick);
     /// The row whose header bottom edge is under @p windowPos (within a few px), or -1.
     int trackResizeEdgeAt(const ::AestraUI::NUIPoint& windowPos) const;
     /// A press on a header's bottom edge starts a resize (double-click resets it); the drag and release follow.

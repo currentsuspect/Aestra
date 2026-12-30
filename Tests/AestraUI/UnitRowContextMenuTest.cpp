@@ -120,6 +120,26 @@ void testAHalfScrolledRowStaysInTheList() {
 
 int main() {
     testAHalfScrolledRowStaysInTheList();
+    { // the palette at the foot of a sound's menu: its own colour and its channel's, one undo step
+        Rig r(Aestra::Audio::UnitType::Sampler);
+        auto& units = r.tm->getUnitManager();
+        auto* bus = r.tm->addChannel("Bus");
+        const uint32_t busId = bus->getChannelId();
+        bus->setTrackColorIndex(3);
+        units.setUnitMixerChannel(r.row->getUnitId(), busId);
+        r.row->updateState();
+        const uint32_t before = units.getUnit(r.row->getUnitId())->color;
+        r.row->onMouseEvent(rightPress(kNameX, kRowY));
+        auto menu = r.visibleMenu();
+        const auto last = menu ? menu->getItem(menu->getItemCount() - 1) : nullptr;
+        check(last && last->getColors().size() == 8 && last->getChosen() == 2, "the menu ends in eight colours, the one it wears ringed");
+        if (last) last->choose(3); // the fourth square: Sky Blue, palette 4
+        check(r.tm->getChannelById(busId)->getTrackColorIndex() == 4 && units.getUnit(r.row->getUnitId())->color == 0xFF10B6F3u,
+              "picking one colours the sound and the channel it wears the colour of");
+        r.tm->getCommandHistory().undo();
+        check(r.tm->getChannelById(busId)->getTrackColorIndex() == 3 && units.getUnit(r.row->getUnitId())->color == before,
+              "and one undo takes both back");
+    }
     {
         Rig r(Aestra::Audio::UnitType::Sampler);
         r.row->onMouseEvent(rightPress(kNameX, kRowY));

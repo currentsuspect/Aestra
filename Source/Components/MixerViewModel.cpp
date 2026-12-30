@@ -313,6 +313,7 @@ void MixerViewModel::syncFromEngine(const Audio::TrackManager& trackManager,
             if (auto* mc = info.channel) {
                 existing->inputChannelIndex = mc->getInputChannelIndex();
                 existing->width = mc->getWidth();
+                if (const int worn = mc->getTrackColorIndex(); worn >= 0) existing->trackColorIndex = worn; // changed from a track, or by undo
                 const uint32_t engineMainOutputId = mc->getMainOutputId();
                 existing->mainOutputId = (engineMainOutputId == 0xFFFFFFFFu) ? 0u : engineMainOutputId;
                 existing->masterSendEnabled = (engineMainOutputId == 0xFFFFFFFFu);

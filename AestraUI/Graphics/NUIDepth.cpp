@@ -87,6 +87,20 @@ void panelEdge(NUIRenderer& r, const NUIRect& bounds, float radius) {
     if (Skin::tactile()) r.drawInnerShadow(in, radius, 1.0f, 0.5f, NUIColor::white().withAlpha(0.08f), true);
 }
 
+void beginWindow(NUIRenderer& r, const NUIRect& bounds, float radius) {
+    if (!darkSkin()) return;
+    const NUIRect b(std::round(bounds.x), std::round(bounds.y), std::round(bounds.width), std::round(bounds.height));
+    r.fillRoundedRect(b, radius + 2.0f, theme().backgroundPrimary); // the thin dark line that keeps it apart from what it covers
+    r.setRoundClip(panelInside(b), radius);
+}
+
+void endWindow(NUIRenderer& r, const NUIRect& bounds, float radius) {
+    if (!darkSkin()) return;
+    r.clearRoundClip();
+    const NUIRect b(std::round(bounds.x), std::round(bounds.y), std::round(bounds.width), std::round(bounds.height));
+    if (Skin::tactile()) r.drawInnerShadow(panelInside(b), radius, 1.0f, 0.5f, NUIColor::white().withAlpha(0.08f), true);
+}
+
 void card(NUIRenderer& renderer, const NUIRect& rect, float radius, bool selected) {
     const auto& t = theme();
     const NUIColor& fill = selected ? t.controlSelected : t.surfaceTertiary;
@@ -103,6 +117,17 @@ void key(NUIRenderer& renderer, const NUIRect& rect, float radius, bool hovered)
                    Skin::tactile() ? NUIColor(k.r - down, k.g - down, k.b - down, 1.0f) : NUIColor(k.r - up + (hovered ? 0.04f : 0.0f), k.g - up + (hovered ? 0.04f : 0.0f), k.b - up + (hovered ? 0.04f : 0.0f), 1.0f),
                    0.15f, 1.5f, 2.5f, 0.67f);
     else renderer.fillRoundedRect(rect, radius, k);
+}
+
+void listRow(NUIRenderer& renderer, const NUIRect& rect, bool chosen, bool hovered, float classicRadius) {
+    if (!chosen && !hovered) return;
+    if (darkSkin() && chosen) key(renderer, {rect.x, rect.y + 1.0f, rect.width, rect.height - 2.0f}, 7.0f);
+    else if (darkSkin()) renderer.fillRoundedRect({rect.x, rect.y + 1.0f, rect.width, rect.height - 2.0f}, 7.0f, theme().hover);
+    else renderer.fillRoundedRect(rect, classicRadius, chosen ? theme().selected : theme().hover);
+}
+
+const NUIColor& rowInk(bool chosen, const NUIColor& rest, const NUIColor& onSelected) {
+    return chosen && !darkSkin() ? onSelected : rest;
 }
 
 void lightKey(NUIRenderer& renderer, const NUIRect& rect, float radius, bool hovered) {

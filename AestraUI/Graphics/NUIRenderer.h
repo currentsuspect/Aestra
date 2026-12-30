@@ -159,6 +159,11 @@ public:
      * Clear the clip rectangle.
      */
     virtual void clearClipRect() = 0;
+
+    /// Cuts everything drawn until clearRoundClip() to a round-cornered shape, on top of any clip rectangle, so whatever is
+    /// behind shows through the corners. One at a time, not while drawing into a texture. A renderer without it draws square.
+    virtual void setRoundClip(const NUIRect& rect, float radius) { (void)rect; (void)radius; }
+    virtual void clearRoundClip() {}
     
     /**
      * Set global opacity for subsequent draw calls.

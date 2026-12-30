@@ -539,7 +539,7 @@ void PluginPresetBar::renderOverlay(NUIRenderer& r, const NUIRect& window) {
     const NUIRect p = saveRect(window);
     m_popoverRect = p;
     Depth::floatingCard(r, p, kCardRadius, NUIThemeManager::getInstance().getColor("surfaceTertiary"));
-    r.drawText("NAME", {p.x + kPad, p.y + kPad + 4.0f}, 10.0f, c.text2);
+    r.drawText(Skin::label("NAME"), {p.x + kPad, p.y + kPad + 4.0f}, 10.0f, c.text2);
     const NUIRect field{p.x + kPad, p.y + kPad + 20.0f, p.width - 2.0f * kPad, 30.0f};
     Depth::bed(r, field, Depth::Radius::button(field.height), Depth::Cut::Shallow); // a Field: sunk, no outline
     const float fy = r.calculateTextY(field, 13.0f);
@@ -556,7 +556,7 @@ void PluginPresetBar::renderOverlay(NUIRenderer& r, const NUIRect& window) {
                {p.x + kPad, field.bottom() + 16.0f}, 10.5f, m_saveError.empty() ? c.text2 : c.amber);
 
     if (m_session->canSaveToProject()) {
-    r.drawText("KEEP IT IN", {p.x + kPad, p.y + 98.0f}, 10.0f, c.text2);
+    r.drawText(Skin::label("KEEP IT IN"), {p.x + kPad, p.y + 98.0f}, 10.0f, c.text2);
     for (int i = 0; i < 2; ++i) {
         const NUIRect seg = savePlaceRect(p, i);
         const bool on = m_savePlace == i;

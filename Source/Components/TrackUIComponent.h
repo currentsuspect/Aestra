@@ -694,6 +694,9 @@ private:
     void turnHeaderKnob(float travel);   ///< from where the drag began, in turns of the whole knob
     void commitHeaderKnob();             ///< one undo step, whatever the number of channels
     std::string headerKnobText(HeaderKnob knob) const;
+    std::string headerValueText(HeaderKnob knob) const; ///< "-3.2 dB", "Pan L20"
+    void paintHeaderMeter(AestraUI::NUIRenderer& renderer, const AestraUI::NUIRect& controls, const AestraUI::NUIColor& colour,
+                          const std::vector<MixerChannel*>& channels);
     std::vector<uint32_t> m_headerChannelIds; ///< refreshed with the source line
     std::vector<HeaderKnobStart> m_headerKnobStart;
     HeaderKnob m_headerKnob = HeaderKnob::None;

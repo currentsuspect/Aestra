@@ -81,7 +81,8 @@ void CrashReportCard::onRender(AestraUI::NUIRenderer& renderer) {
     for (const auto& line : m_messageLines) { renderer.drawText(line, {x, std::round(y)}, kBodySize, theme.textSecondary); y += HS::lineHeight(kBodySize); }
 
     if (m_open && m_reportRect.height > 0.0f) {
-        renderer.fillRoundedRect(m_reportRect, 5.0f, theme.backgroundPrimary);
+        if (AestraUI::Skin::dark()) AestraUI::Depth::bed(renderer, m_reportRect, 7.0f);
+        else renderer.fillRoundedRect(m_reportRect, 5.0f, theme.backgroundPrimary);
         renderer.setClipRect(m_reportRect);
         const float step = HS::lineHeight(kReportSize);
         const float top = m_reportRect.y + kInset - m_scroll;

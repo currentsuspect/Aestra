@@ -260,8 +260,12 @@ void WindowPanel::renderWithMotion(AestraUI::NUIRenderer& renderer) {
 void WindowPanel::renderShown(AestraUI::NUIRenderer& renderer) {
     // Rolled up it is a title bar and nothing else: what a panel draws for itself (the Arsenal's header, ruler and rows)
     // stayed on screen (owner, 27 Dec 2026).
+    auto shape = getBounds();
+    if (m_minimized) shape.height = m_titleBarHeight;
+    if (!m_fullWindow) AestraUI::Depth::beginWindow(renderer, shape);
     if (m_minimized) renderPanel(renderer);
     else renderContent(renderer);
+    if (!m_fullWindow) AestraUI::Depth::endWindow(renderer, shape);
 }
 
 void WindowPanel::onRender(AestraUI::NUIRenderer& renderer) {
@@ -404,8 +408,7 @@ void WindowPanel::renderPanel(AestraUI::NUIRenderer& renderer) {
 
     // The frame last, as one closed rectangle of whole-pixel lines: the content fills the panel's whole width below the title
     // bar, so a frame drawn before it was painted over on the left, right and bottom (QA 6 Dec; WindowPanelFrameOnTopTest).
-    if (AestraUI::Skin::dark()) AestraUI::Depth::panelEdge(renderer, m_minimized ? titleBarRect : bounds);
-    else Aestra::PanelFrame::draw(renderer, m_minimized ? titleBarRect : bounds, borderColor);
+    if (!AestraUI::Skin::dark()) Aestra::PanelFrame::draw(renderer, m_minimized ? titleBarRect : bounds, borderColor);
 }
 
 void WindowPanel::onResize(int width, int height) {

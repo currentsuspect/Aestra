@@ -4,12 +4,39 @@
 // well (Design Spec, FD-79). Split from NUIRendererGL.cpp, which is pinned by the file-size ratchet; the shader
 // branches they rely on (primitive types 1, 9 and 10) stay with the shader source there.
 #include "NUIRendererGL.h"
+
+#include <glad/glad.h>
 #include "../../Core/NUISkin.h"
 
 #include <algorithm>
 #include <cmath>
 
 namespace AestraUI {
+
+void NUIRendererGL::setRoundClip(const NUIRect& rect, float radius) {
+    flush();
+    float x1 = rect.x, y1 = rect.y, x2 = rect.right(), y2 = rect.bottom();
+    if (!transformStack_.empty()) composedTransform_.applyToRect(x1, y1, x2, y2);
+    const float scale = rect.width > 0.0f ? (x2 - x1) / rect.width : 1.0f;
+    const float h = static_cast<float>(height_);
+    roundClip_[0] = x1;
+    roundClip_[1] = h - y2;
+    roundClip_[2] = x2;
+    roundClip_[3] = h - y1;
+    roundClipRadius_ = std::max(0.0f, radius * scale);
+}
+
+void NUIRendererGL::clearRoundClip() {
+    flush();
+    roundClipRadius_ = 0.0f;
+}
+
+void NUIRendererGL::sendRoundClip() {
+    // A texture being filled has its own pixels: it is cut when it is drawn, not while it is made.
+    const float radius = renderingToTexture_ ? 0.0f : roundClipRadius_;
+    glUniform1f(primitiveShader_.roundClipRadiusLoc, radius);
+    if (radius > 0.0f) glUniform4fv(primitiveShader_.roundClipLoc, 1, roundClip_);
+}
 
 void NUIRendererGL::fillRoundedRectVertical(const NUIRect& rect, float radius, const NUIColor& top,
                                             const NUIColor& bottom) {

@@ -176,9 +176,8 @@ UIMixerStrip::UIMixerStrip(uint32_t channelId,
         auto* channel = m_viewModel->getChannelById(m_channelId);
         if (!channel) return;
         channel->trackColorIndex = index;
-        if (channel->channel) {
-            channel->channel->setTrackColorIndex(index);
-        }
+        if (onColorPicked && m_channelId != 0) onColorPicked(m_channelId, index);
+        else if (channel->channel) channel->channel->setTrackColorIndex(index);
         invalidateStaticCache();
     };
     addChild(m_header);

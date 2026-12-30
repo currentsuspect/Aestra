@@ -10,6 +10,9 @@
 
 #include "TrackManagerUI.h"
 #include "AutomationLaneEditing.h"
+#include "ColorRow.h"
+#include "TimelineClipPaint.h"
+#include "Commands/SetColorCommand.h"
 #include "Commands/MacroCommand.h"
 #include "Commands/RemoveTrackCommand.h"
 
@@ -222,6 +225,39 @@ void TrackManagerUI::syncAutomationSelection() {
         m_selectionModel->clear(Reason::Click);
     m_pushingSelection = false;
     onSelectionModelChanged();  // the tracks and clips give way to the points
+}
+
+// A track wears its own colour or, when it has none, its channel's (laneIdentityARGB): what is picked goes to whichever is
+// showing. A channel that wore the track's own colour changes with it, so the two still match.
+void TrackManagerUI::addTrackColors(AestraUI::NUIContextMenu& menu, PlaylistLaneID laneId) {
+    const auto wears = [this](PlaylistLaneID id) {
+        const auto* l = m_trackManager ? m_trackManager->getPlaylistModel().getLane(id) : nullptr;
+        if (!l) return -1;
+        const auto c = ClipPaint::laneIdentity(m_trackManager.get(), *l);
+        const auto byte = [](float v) { return static_cast<uint32_t>(std::lround(std::clamp(v, 0.0f, 1.0f) * 255.0f)); };
+        return AestraUI::nearestPaletteIndex(0xFF000000u | byte(c.r) << 16 | byte(c.g) << 8 | byte(c.b));
+    };
+    AestraUI::addColorRow(menu, wears(laneId), [this, laneId](int index) {
+        if (!m_trackManager) return;
+        auto color = std::make_shared<SetColorCommand>(*m_trackManager, index, AestraUI::paletteIndexToARGB(index));
+        std::vector<PlaylistLaneID> rows{laneId};
+        if (m_trackSelection.contains(laneId)) rows = selectedTrackRows();
+        auto& model = m_trackManager->getPlaylistModel();
+        for (const auto& row : rows) {
+            const auto* head = model.getLane(row);
+            if (!head) continue;
+            const auto* track = head->trackId != 0 ? m_trackManager->getTrack(head->trackId) : nullptr;
+            const uint32_t channelId = m_trackManager->resolveLaneChannelId(row);
+            const auto* channel = m_trackManager->getChannelById(channelId);
+            const bool own = !AestraUI::isUnsetTrackColor(head->colorRGBA) || !channel;
+            if (channel && (!own || AestraUI::paletteIndexToARGB(channel->getTrackColorIndex()) == head->colorRGBA)) color->channel(channelId);
+            for (const auto& id : track ? track->laneIds : std::vector<PlaylistLaneID>{row})
+                if (const auto* l = model.getLane(id); l && (own || !AestraUI::isUnsetTrackColor(l->colorRGBA))) color->lane(id);
+        }
+        m_trackManager->getCommandHistory().pushAndExecute(color);
+        invalidateCache();
+        scheduleTimelineMinimapRebuild();
+    });
 }
 
 std::vector<PlaylistLaneID> TrackManagerUI::selectedTrackRows() const {

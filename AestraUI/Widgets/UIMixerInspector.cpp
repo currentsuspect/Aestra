@@ -645,7 +645,7 @@ void UIMixerInspector::onRender(NUIRenderer& renderer)
     const auto& th = themeManager.getCurrentTheme();
     // Design Spec, "Panels: inspector": a panel resting on the mixer bed, like a strip: flat, rounded, a soft
     // shadow, no outline.
-    renderer.fillRect(b, m_bg);
+    if (!Skin::dark()) renderer.fillRect(b, m_bg); // in the new look the card stands on the window itself
     const NUIRect panel{b.x + 4.0f, b.y + 4.0f, std::max(0.0f, b.width - 8.0f), std::max(0.0f, b.height - 8.0f)};
     Depth::restingPanel(renderer, panel, Depth::Radius::medium, th.mixerStripBg);
 

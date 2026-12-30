@@ -3,6 +3,7 @@
 // the fixed label line, group names, choice rows and shortcut keycaps. NUIContextMenu.cpp keeps the menu itself; this
 // file keeps what a row looks like, so neither grows past the file-size cap.
 #include "../Core/NUISkin.h"
+#include "../Graphics/NUIDepth.h"
 #include "NUIContextMenu.h"
 #include "NUIRenderer.h"
 #include "NUISegmentedControl.h"
@@ -22,6 +23,8 @@ constexpr float kHeaderHeight = 24.0f;      // a group's name, with air above it
 constexpr float kFirstHeaderHeight = 18.0f; // the first group's name sits closer to the card's edge
 constexpr float kChoiceHeight = 34.0f;      // a row of chips (rule 2)
 constexpr float kChoiceTrackHeight = 24.0f;
+constexpr float kColorsHeight = 34.0f;      // a row of colour squares
+constexpr float kColorSquare = 20.0f, kColorGap = 4.0f;
 
 std::vector<std::string> shortcutKeys(const std::string& shortcut) {
     std::vector<std::string> keys;
@@ -48,6 +51,8 @@ float NUIContextMenu::rowHeight(int index) const
         return kRuleHeight;
     case NUIContextMenuItem::Type::Choice:
         return kChoiceHeight;
+    case NUIContextMenuItem::Type::Colors:
+        return kColorsHeight;
     case NUIContextMenuItem::Type::Header:
         for (int i = 0; i < index; ++i)
             if (const auto before = getItem(i); before && before->isVisible()) return kHeaderHeight;
@@ -90,6 +95,75 @@ int NUIContextMenu::choiceAt(int index, float x) const
     if (x < track.x + 3.0f || x >= track.right() - 3.0f) return -1;
     const float chip = (track.width - 6.0f) / static_cast<float>(item->getChoices().size());
     return std::clamp(static_cast<int>((x - track.x - 3.0f) / chip), 0, static_cast<int>(item->getChoices().size()) - 1);
+}
+
+std::shared_ptr<NUIContextMenuItem> NUIContextMenu::addColors(std::vector<NUIColor> colors, int chosen, std::function<void(int)> onChoose)
+{
+    auto item = std::make_shared<NUIContextMenuItem>("", NUIContextMenuItem::Type::Colors);
+    item->setColors(std::move(colors), chosen, std::move(onChoose));
+    addItem(item);
+    return item;
+}
+
+float NUIContextMenu::colorsWidth(const std::shared_ptr<NUIContextMenuItem>& item) const
+{
+    const float squares = static_cast<float>(item->getColors().size()) * (kColorSquare + kColorGap) - kColorGap + 16.0f;
+    return std::max(0.0f, squares - decorationWidthFor(item) - itemPadding_ * 2.0f - 8.0f); // both callers add these back
+}
+
+// The squares share the menu's whole width, so the row ends where the rows above it do.
+NUIRect NUIContextMenu::colorCell(int index, int square) const
+{
+    const auto item = getItem(index);
+    const NUIRect row = getItemRect(index);
+    const float n = static_cast<float>(std::max<size_t>(1, item ? item->getColors().size() : 0));
+    const float step = (row.width - 16.0f + kColorGap) / n;
+    const float x0 = std::round(row.x + 8.0f + step * static_cast<float>(square)), x1 = std::round(row.x + 8.0f + step * static_cast<float>(square + 1));
+    return {x0, std::round(row.y + (row.height - kColorSquare) * 0.5f), x1 - x0 - kColorGap, kColorSquare};
+}
+
+int NUIContextMenu::colorAt(int index, float x) const
+{
+    const auto item = getItem(index);
+    if (!item) return -1;
+    for (int i = 0; i < static_cast<int>(item->getColors().size()); ++i) // the gaps belong to the squares beside them
+        if (const NUIRect c = colorCell(index, i); x >= c.x - kColorGap * 0.5f && x < c.right() + kColorGap * 0.5f) return i;
+    return -1;
+}
+
+void NUIContextMenu::keyTo(int index)
+{
+    hoveredItemIndex_ = index;
+    hoveredChoice_ = -1; // the square last pointed at belongs to the mouse, not to this visit
+    const auto item = getItem(index);
+    if (item && item->getType() == NUIContextMenuItem::Type::Colors) lastPointerX_ = -1.0f; // Enter picks nothing until a square is reached
+}
+
+bool NUIContextMenu::stepColor(int by)
+{
+    const auto item = getItem(hoveredItemIndex_);
+    if (!item || item->getType() != NUIContextMenuItem::Type::Colors || item->getColors().empty()) return false;
+    const int n = static_cast<int>(item->getColors().size());
+    hoveredChoice_ = hoveredChoice_ < 0 ? (by > 0 ? 0 : n - 1) : (hoveredChoice_ + by + n) % n;
+    const NUIRect cell = colorCell(hoveredItemIndex_, hoveredChoice_);
+    lastPointerX_ = cell.x + cell.width * 0.5f; // Enter picks what is under this
+    setDirty(true);
+    return true;
+}
+
+void NUIContextMenu::drawColors(NUIRenderer& renderer, const std::shared_ptr<NUIContextMenuItem>& item, int index)
+{
+    const auto& t = NUIThemeManager::getInstance().getCurrentTheme();
+    const auto& colors = item->getColors();
+    for (int i = 0; i < static_cast<int>(colors.size()); ++i) {
+        const NUIRect c = colorCell(index, i);
+        const bool hot = index == hoveredItemIndex_ && i == hoveredChoice_;
+        Depth::pad(renderer, c, 5.0f, colors[static_cast<size_t>(i)]);
+        // Worn now: a ring in the words' colour with a gap, so it reads on every hue. Under the pointer: the same, quieter.
+        if (i == item->getChosen() || hot)
+            renderer.strokeRoundedRect({c.x - 2.0f, c.y - 2.0f, c.width + 4.0f, c.height + 4.0f}, 7.0f, 1.5f,
+                                       i == item->getChosen() ? t.textPrimary : t.textPrimary.withAlpha(0.55f));
+    }
 }
 
 float NUIContextMenu::shortcutWidth(NUIRenderer& renderer, const std::string& shortcut) const

@@ -389,6 +389,8 @@ public:
 
     /// The shape of things (NUISkin.h). Repaints like a theme change; the colours follow for a dark Monolith theme.
     void setSkin(NUISkin skin);
+    /// How wide the new look's track headers are; the caller lays the timeline out again.
+    void setTrackHeaderWidth(float width);
     
     // Theme access
     const NUIThemeProperties& getCurrentTheme() const;

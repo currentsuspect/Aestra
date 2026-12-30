@@ -1,6 +1,8 @@
 // © 2026 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #pragma once
 
+#include "../../AestraUI/Core/NUISkin.h"
+#include "../../AestraUI/Graphics/NUIDepth.h"
 #include "ArsenalClip.h"
 #include "AudioFileTypes.h"
 #include "NUIRenderer.h"
@@ -101,14 +103,20 @@ public:
     void draw(AestraUI::NUIRenderer& renderer, const AestraUI::NUIRect& r, const AestraUI::NUIRect& outer = {}) const {
         auto& theme = AestraUI::NUIThemeManager::getInstance();
         const auto& tp = theme.getCurrentTheme();
-        renderer.fillRoundedRect(r, tp.radiusS, theme.getColor("backgroundPrimary").withAlpha(0.9f));
-        renderer.drawText(m_custom ? (m_kit ? "KIT" : "SET") : "SOUND", {r.x + 12.0f, r.y + r.height * 0.5f - 5.0f}, tp.fontSizeMicro, theme.getColor("textSecondary").withAlpha(0.8f));
+        const bool skin = AestraUI::Skin::dark();
+        if (skin) AestraUI::Depth::bed(renderer, r, 7.0f);
+        else renderer.fillRoundedRect(r, tp.radiusS, theme.getColor("backgroundPrimary").withAlpha(0.9f));
+        renderer.drawText(AestraUI::Skin::label(m_custom ? (m_kit ? "KIT" : "SET") : "SOUND"), {r.x + 12.0f, r.y + r.height * 0.5f - 5.0f}, tp.fontSizeMicro, theme.getColor("textSecondary").withAlpha(0.8f));
         const bool canStep = m_list.size() > 1 || (m_custom && !m_list.empty() && m_index < 0);
         const auto btnFill = theme.getColor("surfaceTertiary").withAlpha(canStep ? 0.9f : 0.4f);
         const auto txt = theme.getColor("textPrimary").withAlpha(canStep ? 0.95f : 0.35f);
         for (const auto& [rect, glyph] : {std::pair{prevRect(r), "<"}, std::pair{nextRect(r), ">"}}) {
-            renderer.fillRoundedRect(rect, tp.radiusXS, btnFill);
-            renderer.strokeRoundedRect(rect, tp.radiusXS, 1.0f, theme.getColor("borderSubtle").withAlpha(0.5f));
+            if (skin) {
+                if (canStep) AestraUI::Depth::key(renderer, rect, 5.0f);
+            } else {
+                renderer.fillRoundedRect(rect, tp.radiusXS, btnFill);
+                renderer.strokeRoundedRect(rect, tp.radiusXS, 1.0f, theme.getColor("borderSubtle").withAlpha(0.5f));
+            }
             renderer.drawTextCentered(glyph, rect, tp.fontSizeS, txt);
         }
         const AestraUI::NUIRect nameRect{prevRect(r).right() + 8.0f, r.y, nextRect(r).x - prevRect(r).right() - 16.0f, r.height};

@@ -17,7 +17,6 @@
 #include "TrackManager.h"
 #include <chrono>
 #include "../AestraUI/Widgets/UnitRow.h"
-#include "../AestraUI/Widgets/UnitColorPicker.h"
 #include "NUIComponent.h"
 #include "../AestraUI/Core/NUIDragDrop.h"
 #include <optional>
@@ -199,8 +198,6 @@ private:
     std::shared_ptr<AestraUI::NUIButton> m_addUnitBtn;
     
     // Color picker popup
-    std::shared_ptr<AestraUI::UnitColorPicker> m_colorPicker;
-    UnitID m_colorPickerTargetUnit = 0;
     
     // Drag-drop state
     bool m_isDragging = false;
@@ -314,7 +311,6 @@ private:
     // Drag-drop callbacks
     void onUnitDragStart(UnitID unitId);
     void onUnitDrop(UnitID unitId, int dropIndex);
-    void showColorPicker(UnitID unitId, AestraUI::NUIPoint position);
     
     
     std::function<void(UnitID)> m_onRequestEditor;

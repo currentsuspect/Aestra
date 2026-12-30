@@ -749,9 +749,15 @@ void TakesPanel::renderContent(NUIRenderer& renderer) {
     // One world with the close prompt and the recovery card (canvas 9DiuPEuniZKskvFKSMqJQJ, 13 Dec 2026): the bar and
     // the dock sit on the panel colour, the map on one flat bed that runs edge to edge (no sunk inner box), hairlines between.
     renderer.fillRect(NUIRect(bounds.x, layout.bar.y, bounds.width, bounds.bottom() - layout.bar.y), theme.getColor(AestraUI::Skin::dark() ? "backgroundSecondary" : "backgroundPrimary"));
-    renderer.fillRect(NUIRect(layout.timeline.x, layout.timeline.y, layout.timeline.width, layout.legend.bottom() - layout.timeline.y), theme.getColor("timelineBed"));
-    renderer.fillRect(NUIRect(bounds.x, layout.timeline.y - 1.0f, bounds.width, 1.0f), theme.getColor("divider"));
-    renderer.fillRect(NUIRect(layout.dock.x - 1.0f, layout.dock.y, 1.0f, layout.dock.height), theme.getColor("divider"));
+    const bool skin = AestraUI::Skin::dark();
+    const NUIRect map{layout.timeline.x, layout.timeline.y, layout.timeline.width, layout.legend.bottom() - layout.timeline.y};
+    if (skin) { // the map is a well with the panel round it
+        Depth::bed(renderer, {map.x + 8.0f, map.y, map.width - 8.0f, map.height - 8.0f}, 8.0f);
+    } else {
+        renderer.fillRect(map, theme.getColor("timelineBed"));
+        renderer.fillRect(NUIRect(bounds.x, layout.timeline.y - 1.0f, bounds.width, 1.0f), theme.getColor("divider"));
+        renderer.fillRect(NUIRect(layout.dock.x - 1.0f, layout.dock.y, 1.0f, layout.dock.height), theme.getColor("divider"));
+    }
 
     // --- Top bar: what this is, the project, the open branch; the two verbs you reach for most.
     int openRow = -1;
@@ -779,7 +785,9 @@ void TakesPanel::renderContent(NUIRenderer& renderer) {
         // Soft pills; Save version is the panel's one accent action.
         const NUIColor fill = primary ? theme.getColor(hot ? "hoverSelected" : "selected")
                                       : theme.getColor(hot ? "surfaceRaised" : "surfaceTertiary");
-        renderer.fillRoundedRect(r, Depth::Radius::button(r.height), fill);
+        if (skin && primary) Depth::lightKey(renderer, r, Depth::Radius::button(r.height), hot);
+        else if (skin) Depth::key(renderer, r, Depth::Radius::button(r.height), hot);
+        else renderer.fillRoundedRect(r, Depth::Radius::button(r.height), fill);
         const float tw = renderer.measureText(label, 12.0f).width;
         renderer.drawText(label, {r.x + (r.width - tw) * 0.5f, std::round(renderer.calculateTextY(r, 12.0f))}, 12.0f,
                           primary ? theme.getColor("textOnPrimary") : danger ? theme.getColor("error") : text);
@@ -840,7 +848,8 @@ void TakesPanel::renderContent(NUIRenderer& renderer) {
                 historyDash(renderer, {n.x + 14.0f, n.y}, tailEnd, theme.getColor("warning"));
                 renderer.fillCircle(tailEnd, 6.0f, theme.getColor("primary")); // you are here
                 const NUIRect chip{std::round(place.chipX), place.chipY, chipW, 28.0f};
-                renderer.fillRoundedRect(chip, Depth::Radius::button(chip.height), theme.getColor("surfaceTertiary"));
+                if (skin) Depth::card(renderer, chip, Depth::Radius::button(chip.height));
+                else renderer.fillRoundedRect(chip, Depth::Radius::button(chip.height), theme.getColor("surfaceTertiary"));
                 renderer.fillCircle({chip.x + 14.0f, chip.y + 14.0f}, 3.5f, theme.getColor("warning"));
                 renderer.drawText(label, {chip.x + 24.0f, chip.y + 8.0f}, 11.0f, text);
             } else {
@@ -889,7 +898,8 @@ void TakesPanel::renderContent(NUIRenderer& renderer) {
     }
     renderer.clearClipRect();
     // The branch names stay put while the versions pan under them.
-    renderer.fillRect({layout.timeline.x, layout.timeline.y, kLaneColumn, layout.timeline.height}, theme.getColor("timelineBed"));
+    const float inset = skin ? 10.0f : 0.0f; // clear of the well's round corner
+    renderer.fillRect({layout.timeline.x + inset, layout.timeline.y + inset, kLaneColumn - inset, layout.timeline.height - inset * 2.0f}, theme.getColor("timelineBed"));
     for (size_t i = 0; i < layout.nodes.lanes.size(); ++i) {
         const float y = layout.nodes.laneY[i];
         renderer.fillCircle({layout.timeline.x + 18.0f, y}, 3.5f, laneColor(static_cast<int>(i)));
@@ -904,7 +914,7 @@ void TakesPanel::renderContent(NUIRenderer& renderer) {
 
     // --- Legend.
     float lx = layout.legend.x + kPad;
-    const float ly = layout.legend.y + 12.0f;
+    const float ly = layout.legend.y + (Skin::dark() ? 6.0f : 12.0f);
     renderer.fillCircle({lx + 5.0f, ly + 6.0f}, 5.0f, text);
     renderer.drawText("Saved version", {lx + 16.0f, ly}, 10.5f, quiet);
     lx += 16.0f + renderer.measureText("Saved version", 10.5f).width + 22.0f;
@@ -935,8 +945,7 @@ void TakesPanel::renderContent(NUIRenderer& renderer) {
             const NUIRect row{layout.stepsList.x, ry + 1.0f, layout.stepsList.width, STEP_ROW_HEIGHT - 2.0f};
             const bool undone = m_steps[static_cast<size_t>(i)].undone;
             const bool current = !undone && (i == 0 || m_steps[static_cast<size_t>(i - 1)].undone);
-            if (current) renderer.fillRoundedRect(row, 3.0f, theme.getColor("selected"));
-            else if (i == m_hoveredStep) renderer.fillRoundedRect(row, 3.0f, theme.getColor("hover"));
+            Depth::listRow(renderer, row, current, i == m_hoveredStep);
             renderer.fillCircle({row.x + 12.0f, row.y + row.height * 0.5f}, 3.0f,
                                 undone ? theme.getColor("textDisabled") : theme.getColor("warning"));
             float right = row.right() - 8.0f;
@@ -991,7 +1000,8 @@ void TakesPanel::renderContent(NUIRenderer& renderer) {
             Depth::bed(renderer, c, Depth::Radius::medium);
             const bool playing = m_bouncePlaying && m_bouncePlaying(bounce->path);
             const NUIRect& pb = layout.bouncePlay;
-            renderer.fillCircle({pb.x + pb.width * 0.5f, pb.y + pb.height * 0.5f}, pb.width * 0.5f, theme.getColor(m_hoveredButton == "bounce-play" ? "hoverSelected" : "selected"));
+            if (skin) Depth::key(renderer, pb, pb.width * 0.5f, m_hoveredButton == "bounce-play");
+            else renderer.fillCircle({pb.x + pb.width * 0.5f, pb.y + pb.height * 0.5f}, pb.width * 0.5f, theme.getColor(m_hoveredButton == "bounce-play" ? "hoverSelected" : "selected"));
             const NUIPoint pc{pb.x + pb.width * 0.5f, pb.y + pb.height * 0.5f};
             if (playing) {
                 renderer.fillRect({pc.x - 6.0f, pc.y - 6.0f, 4.0f, 12.0f}, NUIColor::white());
@@ -1048,8 +1058,7 @@ void TakesPanel::renderContent(NUIRenderer& renderer) {
         for (int i = 0; i < static_cast<int>(m_snapshotRows.size()); ++i) {
             const NUIRect row{dx - 8.0f, layout.snapshotList.y + static_cast<float>(i) * SNAPSHOT_ROW_HEIGHT + 1.0f, dw + 16.0f, SNAPSHOT_ROW_HEIGHT - 2.0f};
             if (!visible(row.y, row.height)) continue;
-            if (i == m_selectedSnapshot) renderer.fillRoundedRect(row, 6.0f, theme.getColor("selected"));
-            else if (i == m_hoveredSnapshot) renderer.fillRoundedRect(row, 6.0f, theme.getColor("hover"));
+            Depth::listRow(renderer, row, i == m_selectedSnapshot, i == m_hoveredSnapshot, 6.0f);
             const bool chosen = i == m_selectedSnapshot;
             renderer.fillCircle({dx + 4.0f, row.y + row.height * 0.5f}, 3.5f, chosen ? labelOnSelected(theme.getColor("warning")) : theme.getColor("warning"));
             renderer.drawText(fitText(renderer, m_snapshotRows[static_cast<size_t>(i)].label, dw - 18.0f, 11.0f),

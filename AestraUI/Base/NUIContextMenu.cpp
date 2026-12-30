@@ -304,7 +304,8 @@ bool NUIContextMenu::onMouseEvent(const NUIMouseEvent& event)
     lastPointerX_ = event.position.x;
     {
         const auto row = getItem(itemIndex);
-        const int chip = row && row->getType() == NUIContextMenuItem::Type::Choice ? choiceAt(itemIndex, lastPointerX_) : -1;
+        const int chip = row && row->getType() == NUIContextMenuItem::Type::Choice ? choiceAt(itemIndex, lastPointerX_)
+                         : row && row->getType() == NUIContextMenuItem::Type::Colors ? colorAt(itemIndex, lastPointerX_) : -1;
         if (chip != hoveredChoice_) {
             hoveredChoice_ = chip;
             setDirty(true);
@@ -362,12 +363,12 @@ bool NUIContextMenu::onKeyEvent(const NUIKeyEvent& event)
                 navigateDown();
                 return true;
             case NUIKeyCode::Home:
-                hoveredItemIndex_ = findSelectableItem(0, 1);
+                keyTo(findSelectableItem(0, 1));
                 ensureItemVisible(hoveredItemIndex_);
                 setDirty(true);
                 return true;
             case NUIKeyCode::End:
-                hoveredItemIndex_ = findSelectableItem(getItemCount() - 1, -1);
+                keyTo(findSelectableItem(getItemCount() - 1, -1));
                 ensureItemVisible(hoveredItemIndex_);
                 setDirty(true);
                 return true;
@@ -376,6 +377,7 @@ bool NUIContextMenu::onKeyEvent(const NUIKeyEvent& event)
                 else navigateDown();
                 return true;
             case NUIKeyCode::Right:
+                if (stepColor(1)) return true;
                 if (isSelectableItem(hoveredItemIndex_)) {
                     auto item = getItem(hoveredItemIndex_);
                     if (item && item->getType() == NUIContextMenuItem::Type::Submenu && item->getSubmenu()) {
@@ -384,6 +386,7 @@ bool NUIContextMenu::onKeyEvent(const NUIKeyEvent& event)
                 }
                 return true;
             case NUIKeyCode::Left:
+                if (stepColor(-1)) return true;
                 if (auto previous = previousFocus_.lock()) {
                     if (dynamic_cast<NUIContextMenu*>(previous.get())) {
                         hide();
@@ -545,7 +548,7 @@ void NUIContextMenu::showAt(int x, int y)
     isVisible_ = true;
     NUIComponent::setPopupOpen(this, true);
     setDropPassThrough(false);
-    hoveredItemIndex_ = findSelectableItem(0, 1);
+    keyTo(findSelectableItem(0, 1));
     ensureItemVisible(hoveredItemIndex_);
     pressedItemIndex_ = -1;
     setFocused(true);
@@ -740,7 +743,7 @@ void NUIContextMenu::navigateUp()
     const int start = hoveredItemIndex_ < 0 ? getItemCount() - 1 : hoveredItemIndex_ - 1;
     const int next = findSelectableItem(start, -1);
     if (next >= 0) {
-        hoveredItemIndex_ = next;
+        keyTo(next);
         ensureItemVisible(next);
         setDirty(true);
     }
@@ -751,7 +754,7 @@ void NUIContextMenu::navigateDown()
     const int start = hoveredItemIndex_ < 0 ? 0 : hoveredItemIndex_ + 1;
     const int next = findSelectableItem(start, 1);
     if (next >= 0) {
-        hoveredItemIndex_ = next;
+        keyTo(next);
         ensureItemVisible(next);
         setDirty(true);
     }
@@ -867,6 +870,7 @@ void NUIContextMenu::drawItem(NUIRenderer& renderer, std::shared_ptr<NUIContextM
         drawChoice(renderer, item, index);
         return;
     }
+    if (item->getType() == NUIContextMenuItem::Type::Colors) return drawColors(renderer, item, index);
 
     NUIRect itemRect = getItemRect(index);
 
@@ -1066,8 +1070,8 @@ void NUIContextMenu::handleItemClick(int index)
     if (!item || !item->isEnabled()) return;
     if (busyItemIndex_ >= 0) return; // a job is running on this menu: its row is the progress bar, the rest wait
     if (item->getType() == NUIContextMenuItem::Type::Header) return;
-    if (item->getType() == NUIContextMenuItem::Type::Choice) {
-        const int chip = choiceAt(index, lastPointerX_);
+    if (item->getType() == NUIContextMenuItem::Type::Choice || item->getType() == NUIContextMenuItem::Type::Colors) {
+        const int chip = item->getType() == NUIContextMenuItem::Type::Colors ? colorAt(index, lastPointerX_) : choiceAt(index, lastPointerX_);
         if (chip < 0) return; // the row's name, not one of its steps
         item->choose(chip);
         if (closeOnSelection_) hide();
@@ -1142,6 +1146,7 @@ float NUIContextMenu::estimateItemWidth(const std::shared_ptr<NUIContextMenuItem
     float w = item->getText().size() * em * 0.55f;
     if (!item->getShortcut().empty()) w += item->getShortcut().size() * em * 0.62f + kMenuShortcutGap;
     if (item->getType() == NUIContextMenuItem::Type::Choice) w += 24.0f + choiceWidth(nullptr, item);
+    if (item->getType() == NUIContextMenuItem::Type::Colors) w = colorsWidth(item);
     return w;
 }
 
@@ -1194,6 +1199,7 @@ void NUIContextMenu::measureAndFit(NUIRenderer& renderer)
             row += kMenuShortcutGap + (item->hasNote() ? noteWidth(renderer, item->getShortcut()) : shortcutWidth(renderer, item->getShortcut()));
         }
         if (item->getType() == NUIContextMenuItem::Type::Choice) row += 24.0f + choiceWidth(&renderer, item);
+        if (item->getType() == NUIContextMenuItem::Type::Colors) row = colorsWidth(item);
         widest = std::max(widest, row + decorationWidthFor(item));
     }
 

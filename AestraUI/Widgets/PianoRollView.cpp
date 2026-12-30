@@ -342,8 +342,8 @@ void PianoRollView::renderShortcutHelp(NUIRenderer& renderer) {
     const float leftX = panel.x + padX;
     const float rightX = leftX + colW + colGap;
 
-    renderer.drawText("MOUSE", NUIPoint(leftX, y), 9.0f, actionColor.withAlpha(0.6f));
-    renderer.drawText("KEYS", NUIPoint(rightX, y), 9.0f, actionColor.withAlpha(0.6f));
+    renderer.drawText(Skin::label("MOUSE"), NUIPoint(leftX, y), 9.0f, actionColor.withAlpha(0.6f));
+    renderer.drawText(Skin::label("KEYS"), NUIPoint(rightX, y), 9.0f, actionColor.withAlpha(0.6f));
     y += sectionH;
 
     for (size_t i = 0; i < kRows; ++i) {

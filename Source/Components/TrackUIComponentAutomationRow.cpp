@@ -19,7 +19,9 @@
 #include "TrackManagerUI.h"
 #include "TrackManagerUIMath.h"
 #include "../AestraUI/Platform/NUIPlatformBridge.h"
+#include "../AestraUI/Core/NUISkin.h"
 #include "../AestraUI/Core/NUIThemeSystem.h"
+#include "../AestraUI/Graphics/NUIDepth.h"
 #include "../AestraUI/Graphics/NUIRenderer.h"
 
 #include <algorithm>
@@ -69,11 +71,18 @@ void TrackUIComponent::renderAutomationRowHeader(AestraUI::NUIRenderer& renderer
     const AestraUI::NUIColor ink = ClipPaint::laneIdentity(m_trackManager, *lane);
 
     // One step lighter than the track's chrome, with the track's colour bar, so it reads as part of the track.
-    renderer.fillRect(controlArea, theme.getColor("trackChrome"));
-    renderer.fillRect(controlArea, AestraUI::NUIColor::white().withAlpha(0.03f));
-    renderer.fillRect({controlArea.x, controlArea.y, 3.0f, controlArea.height}, ink);
-    renderer.drawLine({controlArea.right(), controlArea.y}, {controlArea.right(), controlArea.bottom()}, 1.0f,
-                      theme.getColor("borderSubtle").withAlpha(0.24f));
+    if (AestraUI::Skin::on()) { // a card like the track's own, hung under it by the same colour strip
+        const auto card = headerCard(controlArea);
+        renderer.fillRect(controlArea, theme.getColor("backgroundPrimary"));
+        AestraUI::Depth::card(renderer, card, 8.0f);
+        renderer.fillRoundedRect({card.x + 5.0f, card.y + 6.0f, 3.0f, std::max(4.0f, card.height - 12.0f)}, 1.5f, ink);
+    } else {
+        renderer.fillRect(controlArea, theme.getColor("trackChrome"));
+        renderer.fillRect(controlArea, AestraUI::NUIColor::white().withAlpha(0.03f));
+        renderer.fillRect({controlArea.x, controlArea.y, 3.0f, controlArea.height}, ink);
+        renderer.drawLine({controlArea.right(), controlArea.y}, {controlArea.right(), controlArea.bottom()}, 1.0f,
+                          theme.getColor("borderSubtle").withAlpha(0.24f));
+    }
 
     // "↳ Volume ▾" — the parameter, and the switch. Arrow and caret are drawn: the UI font has neither glyph.
     const float labelSize = theme.getFontSize("s");

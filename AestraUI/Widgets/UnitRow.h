@@ -83,7 +83,6 @@ public:
     /** @brief Callback fired when the row is dropped at a new index. */
     std::function<void(Aestra::Audio::UnitID, int)> m_onDrop;
     /** @brief Callback that requests a color picker for the unit. */
-    std::function<void()> m_onRequestColorPicker;
     /** @brief Callback used to open the unit editor. */
     std::function<void(Aestra::Audio::UnitID)> m_onEditUnit;
     std::function<void(Aestra::Audio::UnitID)> m_onRequestSampleEditor;
@@ -120,7 +119,6 @@ public:
 
     void setOnDragStart(std::function<void(Aestra::Audio::UnitID)> cb) { m_onDragStart = cb; }
     void setOnDrop(std::function<void(Aestra::Audio::UnitID, int)> cb) { m_onDrop = cb; }
-    void setOnRequestColorPicker(std::function<void()> cb) { m_onRequestColorPicker = cb; }
     void setOnEditUnit(std::function<void(Aestra::Audio::UnitID)> cb) { m_onEditUnit = cb; }
     void setOnRequestSampleEditor(std::function<void(Aestra::Audio::UnitID)> cb) { m_onRequestSampleEditor = cb; }
     void setOnLoadUnitSample(std::function<void(Aestra::Audio::UnitID)> cb) { m_onLoadUnitSample = cb; }

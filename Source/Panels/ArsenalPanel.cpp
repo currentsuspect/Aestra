@@ -183,20 +183,9 @@ ArsenalPanel::ArsenalPanel(std::shared_ptr<TrackManager> trackManager)
     // Set as the content of the WindowPanel
     setContent(m_listContainer);
 
-    // Create color picker (initially hidden)
     m_ruler = std::make_shared<AestraUI::PianoRollRuler>();
     m_ruler->setLoopZoneEnabled(false); m_ruler->setShowBeatNumbers(true); // bars and every beat numbered; loop zones live in the piano roll
     m_ruler->onPlayheadScrubbed = [this](double beat, bool active) { if (m_onPositionScrubbed) m_onPositionScrubbed(std::min(beat, headerLengthBeats()), active); };
-    m_colorPicker = std::make_shared<UnitColorPicker>();
-    // A tree child, so hiding this panel hides the picker with it (it was a
-    // hand-painted orphan that ghosted over a hidden panel).
-    addChild(m_colorPicker);
-    m_colorPicker->setOnColorSelected([this](uint32_t color) {
-        if (m_colorPickerTargetUnit > 0) {
-            m_trackManager->getUnitManager().setUnitColor(m_colorPickerTargetUnit, color);
-            refreshUnits();
-        }
-    });
     m_selectionSub = m_selectionModel->subscribe([this](const SelectionChange& change) { onSelectionChanged(change); });
 }
 
@@ -356,15 +345,6 @@ void ArsenalPanel::refreshUnits() {
         });
         row->setOnDragStart([this](UnitID id) {
             onUnitDragStart(id);
-        });
-        
-        row->setOnRequestColorPicker([this, i, unitIDs]() {
-            // Get the row bounds for positioning
-            if (i < m_unitRows.size()) {
-                auto bounds = m_unitRows[i]->getBounds();
-                showColorPicker(unitIDs[i], NUIPoint(bounds.x + 30, bounds.y + bounds.height));
-            }
-
         });
         
         row->setOnEditUnit([this](UnitID id) {
@@ -1317,14 +1297,6 @@ void ArsenalPanel::onUnitDrop(UnitID unitId, int dropIndex) {
     Log::info("[Arsenal] Dropped Unit " + std::to_string(unitId) + " at index " + std::to_string(dropIndex));
 }
 
-void ArsenalPanel::showColorPicker(UnitID unitId, NUIPoint position) {
-    m_colorPickerTargetUnit = unitId;
-    if (m_colorPicker) {
-        m_colorPicker->showAt(position);
-        repaint();
-    }
-}
-
 // === Event Handlers ===
 
 bool ArsenalPanel::onMouseEvent(const NUIMouseEvent& event) {
@@ -1334,18 +1306,6 @@ bool ArsenalPanel::onMouseEvent(const NUIMouseEvent& event) {
         if (fitHover != m_fitHover) { m_fitHover = fitHover; repaint(); }
     }
     showControlHints(event);
-    if (m_colorPicker && m_colorPicker->isShowing()) {
-        if (m_colorPicker->onMouseEvent(event)) {
-            repaint();
-            return true;
-        }
-        // Click outside closes picker
-        if (event.pressed && !m_colorPicker->getBounds().contains(event.position)) {
-            m_colorPicker->hide();
-            repaint();
-        }
-    }
-
     if (m_sceneMenu.mouse(event) || (m_ruler && m_ruler->onMouseEvent(event))) { repaint(); return true; } // rename box first; then a click or drag on the bar ruler cues the playhead // click or drag on the bar ruler cues the playhead
     using SceneKind = Aestra::ArsenalSceneStrip::Action::Kind;
     Aestra::ArsenalSceneStrip::Action scene;

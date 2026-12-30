@@ -1,6 +1,8 @@
 // © 2026 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 // The Audition item page's tabs other than Overview (FD-26, V81-A): Tonal, Dynamics, Stereo and Sections. Each shows
 // the open mix alone, or the mix beside the chosen reference (the reference as it is heard: level-matched).
+#include "../../AestraUI/Core/NUISkin.h"
+#include "../../AestraUI/Graphics/NUIDepth.h"
 #include "AuditionHub.h"
 
 #include "../AestraUI/Core/NUIThemeSystem.h"
@@ -48,8 +50,18 @@ Ink ink() {
             theme.getColor("backgroundSecondary"), theme.getColor("accentCyan")};
 }
 
+/// A graph is a screen: a well in the new look, the panel colour in Classic. A number stands on a card.
+void graphWell(NUIRenderer& r, const NUIRect& g, const Ink& c) {
+    if (AestraUI::Skin::dark()) AestraUI::Depth::bed(r, g, 8.0f);
+    else r.fillRect(g, c.panel);
+}
+void graphCard(NUIRenderer& r, const NUIRect& g, const Ink& c) {
+    if (AestraUI::Skin::dark()) AestraUI::Depth::card(r, g, 8.0f);
+    else r.fillRect(g, c.panel);
+}
+
 void heading(NUIRenderer& r, const std::string& title, float x, float y, const Ink& c) {
-    r.drawText(title, {x, y}, 9.5f, c.muted.withAlpha(0.8f));
+    r.drawText(AestraUI::Skin::label(title), {x, y}, 9.5f, c.muted.withAlpha(0.8f));
 }
 
 /// A legend entry: a swatch and a label; returns the x after it.
@@ -133,11 +145,11 @@ void AuditionHub::renderItemTab(NUIRenderer& r, const AuditionHubLayout::ItemFra
     case ItemTab::Tonal: {
         // The curve: each track's third-octave balance, as a shape (the level difference is taken out).
         heading(r, "TONAL BALANCE", panel.x, panel.y, c);
-        float lx = panel.x + r.measureText("TONAL BALANCE", 9.5f).width + 24.0f;
+        float lx = panel.x + r.measureText(AestraUI::Skin::label("TONAL BALANCE"), 9.5f).width + 24.0f;
         lx = legend(r, lx, panel.y - 2.0f, c.mix, mixName, true);
         if (ref) legend(r, lx, panel.y - 2.0f, kRef, refName, true);
         const NUIRect g{panel.x, panel.y + 26.0f, panel.width, 220.0f};
-        r.fillRect(g, c.panel);
+        graphWell(r, g, c);
         std::vector<bool> mixValid, refValid;
         const auto mixShape = spectrumShape(mix->spectrum, mixValid);
         const auto refShape = ref ? spectrumShape(ref->spectrum, refValid) : std::vector<double>{};
@@ -212,7 +224,7 @@ void AuditionHub::renderItemTab(NUIRenderer& r, const AuditionHubLayout::ItemFra
         lx = legend(r, lx, panel.y - 2.0f, c.mix, mixName, true);
         if (ref) legend(r, lx, panel.y - 2.0f, kRef, refName + fmt(", level-matched %+.1f dB", refGain), true);
         const NUIRect g{panel.x, panel.y + 26.0f, panel.width, 200.0f};
-        r.fillRect(g, c.panel);
+        graphWell(r, g, c);
         const auto& a = mix->analysis.shortTermLufs;
         const std::vector<float> none;
         const auto& b = ref ? ref->analysis.shortTermLufs : none;
@@ -254,7 +266,7 @@ void AuditionHub::renderItemTab(NUIRenderer& r, const AuditionHubLayout::ItemFra
             {"True peak", A.truePeakDbtp, ref ? ref->analysis.truePeakDbtp : 0.0, "dBTP"}};
         for (int i = 0; i < 4; ++i) {
             const NUIRect card{panel.x + static_cast<float>(i) * (cw + 12.0f), cy, cw, 70.0f};
-            r.fillRect(card, c.panel);
+            graphCard(r, card, c);
             r.drawText(cards[i].name, {card.x + 12.0f, card.y + 10.0f}, 10.0f, c.muted);
             const std::string av = cards[i].a > -150.0 ? fmt("%.1f", cards[i].a) : std::string("-");
             r.drawText(av, {card.x + 12.0f, card.y + 30.0f}, 22.0f, c.mix);
@@ -305,7 +317,7 @@ void AuditionHub::renderItemTab(NUIRenderer& r, const AuditionHubLayout::ItemFra
         }
         // Width per band: side energy as a share of the whole, drawn out from the centre.
         heading(r, "WIDTH BY BAND", panel.x, panel.y, c);
-        float lx = panel.x + r.measureText("WIDTH BY BAND", 9.5f).width + 24.0f;
+        float lx = panel.x + r.measureText(AestraUI::Skin::label("WIDTH BY BAND"), 9.5f).width + 24.0f;
         lx = legend(r, lx, panel.y - 2.0f, c.mix, mixName, false);
         if (ref) legend(r, lx, panel.y - 2.0f, kRef, refName, false);
         const float labelW = 110.0f, valueW = 96.0f;
@@ -332,7 +344,7 @@ void AuditionHub::renderItemTab(NUIRenderer& r, const AuditionHubLayout::ItemFra
         const float gy = track.bottom() + 44.0f;
         heading(r, "CORRELATION OVER TIME", panel.x, gy, c);
         const NUIRect g{panel.x, gy + 22.0f, panel.width, 120.0f};
-        r.fillRect(g, c.panel);
+        graphWell(r, g, c);
         const double span = std::max(mix->seconds, ref ? ref->seconds : 0.0);
         const auto xAt = [&](double sec) { return g.x + g.width * static_cast<float>(std::clamp(sec / std::max(0.001, span), 0.0, 1.0)); };
         const auto yAt = [&](double v) { return g.y + g.height * 0.5f - static_cast<float>(std::clamp(v, -1.0, 1.0)) * (g.height * 0.5f - 6.0f); };
@@ -379,7 +391,7 @@ void AuditionHub::renderItemTab(NUIRenderer& r, const AuditionHubLayout::ItemFra
         // The sections each track falls into. Click one to hear it: A and B run together, so the other track is at
         // the same moment, and a switch lands there.
         heading(r, "SECTION MAP", panel.x, panel.y, c);
-        r.drawText("Found where the level and colour change. Click a section to play from it.", {panel.x + r.measureText("SECTION MAP", 9.5f).width + 24.0f, panel.y - 1.0f}, 10.5f, c.muted.withAlpha(0.8f));
+        r.drawText("Found where the level and colour change. Click a section to play from it.", {panel.x + r.measureText(AestraUI::Skin::label("SECTION MAP"), 9.5f).width + 24.0f, panel.y - 1.0f}, 10.5f, c.muted.withAlpha(0.8f));
         const auto lanes = sectionLanes(panel);
         const auto drawLane = [&](const NUIRect& lane, const AuditionCompare::Side& side, const NUIColor& color, const std::string& name, bool listening) {
             r.drawText(name, {lane.x, lane.y - 18.0f}, 10.5f, color);
@@ -387,8 +399,13 @@ void AuditionHub::renderItemTab(NUIRenderer& r, const AuditionHubLayout::ItemFra
             for (size_t i = 0; i < blocks.size(); ++i) {
                 const auto& s = side.sections[i];
                 const bool here = listening && position >= s.startSec && position < s.endSec;
-                r.fillRect(blocks[i], here ? color : color.withAlpha(0.12f));
-                r.strokeRect(blocks[i], 1.0f, color.withAlpha(0.8f));
+                if (AestraUI::Skin::dark()) {
+                    r.fillRoundedRect(blocks[i], 5.0f, here ? color : color.withAlpha(0.12f));
+                    r.strokeRoundedRect(blocks[i], 5.0f, 1.0f, color.withAlpha(0.8f));
+                } else {
+                    r.fillRect(blocks[i], here ? color : color.withAlpha(0.12f));
+                    r.strokeRect(blocks[i], 1.0f, color.withAlpha(0.8f));
+                }
                 const std::string label = std::to_string(i + 1) + "  " + mmss(s.startSec);
                 if (r.measureText(label, 11.0f).width + 12.0f < blocks[i].width)
                     r.drawText(label, {blocks[i].x + 8.0f, std::round(r.calculateTextY(blocks[i], 11.0f))}, 11.0f, here ? NUIColor::black() : c.text);

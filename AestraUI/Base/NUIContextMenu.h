@@ -31,7 +31,8 @@ public:
         Checkbox,   // Checkable item
         Radio,      // Radio button item (exclusive selection)
         Header,     // A group's quiet name (menu rule 1); not a choice
-        Choice      // One row of steps of one thing, the current one lit (menu rule 2)
+        Choice,     // One row of steps of one thing, the current one lit (menu rule 2)
+        Colors      // One row of colour squares, the current one ringed
     };
 
     NUIContextMenuItem(const std::string& text = "", Type type = Type::Normal);
@@ -114,6 +115,14 @@ public:
         if (onChoose_) onChoose_(index);
     }
 
+    /// A Colors row's squares, the one worn now (-1: none) and what picking one does (choose()).
+    void setColors(std::vector<NUIColor> colors, int chosen, std::function<void(int)> onChoose) {
+        colors_ = std::move(colors);
+        chosen_ = chosen;
+        onChoose_ = std::move(onChoose);
+    }
+    const std::vector<NUIColor>& getColors() const { return colors_; }
+
     // Radio group
     void setRadioGroup(const std::string& group);
     const std::string& getRadioGroup() const { return radioGroup_; }
@@ -136,6 +145,7 @@ private:
     ProgressProvider progressProvider_;
     std::string radioGroup_;
     std::vector<std::string> choices_;
+    std::vector<NUIColor> colors_;
     int chosen_ = -1;
     std::function<void(int)> onChoose_;
 };
@@ -180,6 +190,8 @@ public:
     /// Menu rule 2: steps of one thing in one row, @p chosen lit (-1 for none); picking one calls @p onChoose and closes.
     std::shared_ptr<NUIContextMenuItem> addChoiceRow(const std::string& label, std::vector<std::string> choices,
                                                      int chosen, std::function<void(int)> onChoose);
+    /// Colour squares in one row across the menu; picking one calls @p onChoose with its place and closes.
+    std::shared_ptr<NUIContextMenuItem> addColors(std::vector<NUIColor> colors, int chosen, std::function<void(int)> onChoose);
     void clear();
 
     // Menu display
@@ -332,6 +344,12 @@ private:
     int choiceAt(int index, float x) const;          ///< which chip of a Choice row is under @p x, or -1
     static std::string headerCaps(std::string text); ///< a header as it is drawn: in capitals
     void drawHeader(NUIRenderer& renderer, const std::shared_ptr<NUIContextMenuItem>& item, int index);
+    NUIRect colorCell(int index, int square) const;  ///< where one square of a Colors row sits
+    float colorsWidth(const std::shared_ptr<NUIContextMenuItem>& item) const; ///< room beside the row's own padding
+    void keyTo(int index); ///< the keyboard lands on a row, with no square lit yet
+    bool stepColor(int by);                          ///< Left and Right along a Colors row; false when not on one
+    int colorAt(int index, float x) const;           ///< which square is under @p x, or -1
+    void drawColors(NUIRenderer& renderer, const std::shared_ptr<NUIContextMenuItem>& item, int index);
     void drawChoice(NUIRenderer& renderer, const std::shared_ptr<NUIContextMenuItem>& item, int index);
     float labelX(const NUIRect& row) const;          ///< where every label starts: past the fixed state gutter
     float shortcutWidth(NUIRenderer& renderer, const std::string& shortcut) const;

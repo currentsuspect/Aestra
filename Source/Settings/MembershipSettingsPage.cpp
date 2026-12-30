@@ -3,6 +3,7 @@
 
 #include "NUIIcon.h"
 #include "NUIThemeSystem.h"
+#include "../../AestraUI/Widgets/HistorySheet.h"
 
 #if defined(AESTRA_HAS_LICENSE_GATE) && AESTRA_HAS_LICENSE_GATE
 #include "AccountSession.h"
@@ -558,12 +559,15 @@ void MembershipSettingsPage::onRender(AestraUI::NUIRenderer& renderer) {
     // --- 6. SIGN-OUT CONFIRMATION OVERLAY ---
     if (m_showingSignOutConfirm) {
         // Dim overlay
-        renderer.fillRect(b, theme.getColor("overlay"));
+        namespace HS = AestraUI::HistorySheet;
+        const bool skin = AestraUI::Skin::dark();
+        if (skin) HS::drawSheet(renderer, b, m_confirmDialogBounds);
+        else renderer.fillRect(b, theme.getColor("overlay"));
 
         // Dialog
         auto& db = m_confirmDialogBounds;
-        renderer.fillRoundedRect(db, props.radiusL, theme.getColor("elevatedPanel"));
-        renderer.strokeRoundedRect(db, props.radiusL, props.layout.dividerWidth, theme.getColor("borderStrong"));
+        if (!skin) renderer.fillRoundedRect(db, props.radiusL, theme.getColor("elevatedPanel"));
+        if (!skin) renderer.strokeRoundedRect(db, props.radiusL, props.layout.dividerWidth, theme.getColor("borderStrong"));
 
         float dx = db.x + 24.0f;
         float dy = db.y + 28.0f;
@@ -573,6 +577,12 @@ void MembershipSettingsPage::onRender(AestraUI::NUIRenderer& renderer) {
                           {dx, dy}, props.fontSizeM, textSecondary);
         renderer.drawText("again to access your membership features.",
                           {dx, dy + 16.0f}, props.fontSizeM, textSecondary);
+
+        if (skin) {
+            HS::drawButton(renderer, m_confirmCancelBtnBounds, "Cancel", HS::ButtonKind::Secondary, m_confirmCancelHovered, m_confirmPressedButton == 0);
+            HS::drawButton(renderer, m_confirmSignOutBtnBounds, "Sign out", HS::ButtonKind::Danger, m_confirmSignOutHovered, m_confirmPressedButton == 1);
+            return;
+        }
 
         // Cancel button
         {

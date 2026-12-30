@@ -95,6 +95,7 @@ public:
     /// The header asked to rename this channel; @p nameplate is where its name is drawn.
     std::function<void(uint32_t channelId, const NUIRect& nameplate)> onRenameRequested;
     std::function<void(uint32_t channelId)> onDeleteRequested;
+    std::function<void(uint32_t channelId, int paletteIndex)> onColorPicked; ///< one undo step, made by the panel
     /// "No sound here" was clicked: go to the channel the track's first sound plays through.
     std::function<void(uint32_t channelId)> onGoToSounds;
     const std::string& tag() const { return m_cachedTag; }

@@ -168,8 +168,6 @@ list(APPEND AESTRAUI_CORE_SOURCES
     Widgets/UnitRowRouting.cpp
     Widgets/UnitNameLabel.h
     Widgets/UnitNameLabel.cpp
-    Widgets/UnitColorPicker.h
-    Widgets/UnitColorPicker.cpp
     Widgets/PluginBrowserPanel.h
     Widgets/PluginBrowserPanel.cpp
     Widgets/PluginBrowserFavorites.cpp

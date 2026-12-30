@@ -1,6 +1,7 @@
 // © 2026 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #include "MissingAssetsDialog.h"
 #include "../AestraUI/Core/NUIThemeSystem.h"
+#include "../AestraUI/Widgets/HistorySheet.h"
 #include "../AestraUI/Graphics/NUIRenderer.h"
 #include "../AestraCore/include/AestraLog.h"
 
@@ -106,10 +107,15 @@ void MissingAssetsDialog::onRender(AestraUI::NUIRenderer& renderer) {
     auto bounds = getBounds();
     const auto& theme = AestraUI::NUIThemeManager::getInstance().getCurrentTheme();
 
+    namespace HS = AestraUI::HistorySheet;
+    const bool skin = AestraUI::Skin::dark();
+    if (skin) {
+        HS::drawSheet(renderer, bounds, m_dialogRect);
+    } else {
     renderer.fillRect(AestraUI::NUIRect(0, 0, bounds.width, bounds.height), theme.overlay);
-
     renderer.fillRoundedRect(m_dialogRect, theme.radiusL, theme.backgroundSecondary); // a dialog is a card (Design Spec, Dialog)
     renderer.strokeRoundedRect(m_dialogRect, theme.radiusL, theme.layout.dividerWidth, theme.borderStrong);
+    }
 
     const float contentX = m_dialogRect.x + theme.spacingM;
     const float contentW = DIALOG_WIDTH - theme.spacingM * 2.0f;
@@ -137,6 +143,10 @@ void MissingAssetsDialog::onRender(AestraUI::NUIRenderer& renderer) {
                           failed ? theme.error : theme.textPrimary);
 
         const bool pressed = (static_cast<int>(i) == m_pressedRow);
+        if (skin) {
+            HS::drawButton(renderer, row.buttonRect, failed ? "Retry..." : "Relink...", HS::ButtonKind::Secondary, hovered, pressed);
+            continue;
+        }
         const auto buttonBg = pressed ? theme.primaryPressed : (hovered ? theme.primaryHover : theme.primary);
         renderer.fillRoundedRect(row.buttonRect, theme.radiusS, buttonBg);
         renderer.drawTextCentered(failed ? "Retry..." : "Relink...", row.buttonRect, theme.fontSizeS,
@@ -150,6 +160,7 @@ void MissingAssetsDialog::onRender(AestraUI::NUIRenderer& renderer) {
                           theme.fontSizeS, theme.textMuted);
     }
 
+    if (skin) return HS::drawButton(renderer, m_dismissButtonRect, "Keep placeholders", HS::ButtonKind::Secondary, m_dismissHovered, m_dismissPressed);
     const auto dismissBg = m_dismissPressed ? theme.pressed : (m_dismissHovered ? theme.hover : theme.buttonBgDefault);
     renderer.fillRoundedRect(m_dismissButtonRect, theme.radiusM, dismissBg);
     renderer.strokeRoundedRect(m_dismissButtonRect, theme.radiusM, theme.layout.dividerWidth, theme.borderStrong);
