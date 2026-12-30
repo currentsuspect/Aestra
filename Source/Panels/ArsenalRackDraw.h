@@ -1,6 +1,7 @@
 // © 2026 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #pragma once
 
+#include "../AestraUI/Core/NUISkin.h"
 #include "ArsenalRackLayout.h"
 #include "NUIRenderer.h"
 #include "NUIThemeSystem.h"
@@ -14,8 +15,7 @@ namespace Aestra {
 inline void drawArsenalGroupHeader(AestraUI::NUIRenderer& renderer, const AestraUI::NUIRect& rect, const char* label, int count) {
     auto& theme = AestraUI::NUIThemeManager::getInstance();
     const auto muted = theme.getColor("textSecondary");
-    std::string text = label;
-    for (auto& c : text) c = static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
+    const std::string text = AestraUI::Skin::label(label);
     const float y = rect.y + rect.height - 20.0f;
     constexpr float kInset = 16.0f; // the Arsenal's one content edge: pattern cards, length stepper, "+ Add a sound"
     renderer.drawText(text, {rect.x + kInset, y}, 10.0f, muted.withAlpha(0.8f));
@@ -85,6 +85,11 @@ inline void drawArsenalStepper(AestraUI::NUIRenderer& renderer, const AestraUI::
     const float pillH = std::min(24.0f, dec.height), pillY = dec.y + (dec.height - pillH) * 0.5f;
     // The same sunk bed as the Fit | Scroll track beside it: it carries its own edge, so it still reads on the near-black panel body.
     Depth::bed(renderer, NUIRect(dec.x, pillY, inc.right() - dec.x, pillH), buttonRadius(pillH), Depth::Cut::Shallow);
+    if (Skin::dark()) { // two keys in the well; one you cannot use lies flat
+        const float k = pillH - 4.0f;
+        if (decEnabled) Depth::key(renderer, NUIRect(dec.x + 2.0f, pillY + 2.0f, std::min(k + 2.0f, dec.width - 2.0f), k), 6.0f);
+        if (incEnabled) Depth::key(renderer, NUIRect(inc.right() - 2.0f - std::min(k + 2.0f, inc.width - 2.0f), pillY + 2.0f, std::min(k + 2.0f, inc.width - 2.0f), k), 6.0f);
+    }
     renderer.drawTextCentered("\xE2\x88\x92", dec, tp.fontSizeS, decEnabled ? glyph : off);
     renderer.drawTextCentered(text, value, tp.fontSizeXS, theme.getColor("textPrimary").withAlpha(0.92f));
     renderer.drawTextCentered("+", inc, tp.fontSizeS, incEnabled ? glyph : off);

@@ -711,7 +711,7 @@ void ArsenalPanel::drawCommandHeader(NUIRenderer& renderer) {
     if (!m_listContainer || m_commandHeaderRect.width <= 0.0f) return;
     auto& theme = NUIThemeManager::getInstance();
     // One flat band: the scenes on the left, the view toggle on the right (the Arsenal mock).
-    renderer.fillRect(m_commandHeaderRect, theme.getColor("backgroundPrimary"));
+    renderer.fillRect(m_commandHeaderRect, theme.getColor(AestraUI::Skin::dark() ? "backgroundSecondary" : "backgroundPrimary"));
     renderer.fillRect({m_commandHeaderRect.x, m_commandHeaderRect.bottom() - 1.0f, m_commandHeaderRect.width, 1.0f}, theme.getColor("border").withAlpha(0.6f));
     Aestra::drawArsenalFitToggle(renderer, m_fitToggleRect, m_fitModeRect, m_scrollModeRect, m_fitToWidth, m_fitHover, m_fitIndicator.position());
 }

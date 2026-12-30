@@ -201,8 +201,9 @@ void drawDropdownField(NUIRenderer& renderer, const NUIRect& rect, const std::st
     const auto c = emberColors();
     // Closed, a dropdown is a Field (sunk pill, no outline), sinking deeper while its list is open (as NUIDropdown).
     const float rad = Depth::Radius::button(rect.height);
-    Depth::bed(renderer, rect, rad, open ? Depth::Cut::Deep : Depth::Cut::Shallow);
-    if (hovered && enabled && !open) renderer.fillRoundedRect(rect, rad, NUIThemeManager::getInstance().getColor("hover"));
+    if (Skin::dark() && enabled && !open) Depth::key(renderer, rect, 6.0f, hovered); // you press it, so it stands up
+    else Depth::bed(renderer, rect, rad, open ? Depth::Cut::Deep : Depth::Cut::Shallow);
+    if (hovered && enabled && !open && !Skin::dark()) renderer.fillRoundedRect(rect, rad, NUIThemeManager::getInstance().getColor("hover"));
     drawTextLeft(renderer, text, rect.x + 8.0f, rect.y + rect.height * 0.5f, 12.0f, enabled ? c.ink : c.inkMuted);
     const float vx = rect.right() - 12.0f, vy = rect.y + rect.height * 0.5f;
     const NUIColor ink = enabled ? c.inkSoft : c.inkOff;

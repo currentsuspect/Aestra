@@ -128,6 +128,7 @@ private:
     NUIColor m_hairline;
     NUIColor m_mutedOverlay;
     NUIColor m_stripBg;
+    NUIColor m_backgroundUnder; ///< what shows at a card strip's round corners
     NUIColor m_masterBorder;
 
     // Static-layer cache (header + fader). The meter stays live.

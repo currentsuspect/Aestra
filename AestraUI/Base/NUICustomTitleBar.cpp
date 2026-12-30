@@ -1,4 +1,6 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
+#include "../Graphics/NUIDepth.h"
+#include "../Core/NUISkin.h"
 #include "NUICustomTitleBar.h"
 #include "../Graphics/ButtonShape.h"
 #include "NUIMenuBar.h"
@@ -157,7 +159,7 @@ void NUICustomTitleBar::onRender(NUIRenderer& renderer) {
 
     // Draw title bar background - flat and minimal, slightly raised over canvas.
     // The title bar is the outer bed (darkest), not a card: the panels sit on it (owner pick S, 21 Nov).
-    const NUIColor bgColor = themeManager.getColor("timelineBed");
+    const NUIColor bgColor = themeManager.getColor(Skin::dark() ? "backgroundSecondary" : "timelineBed");
     renderer.fillRect(bounds, bgColor);
     renderer.drawLine({bounds.x, bounds.bottom() - 1.0f},
                       {bounds.right(), bounds.bottom() - 1.0f},
@@ -256,8 +258,8 @@ void NUICustomTitleBar::onRender(NUIRenderer& renderer) {
                 if (chipX > toggleRightEdge + kClusterGuard) {
                     const float chipH = 24.0f;
                     versionChipRect_ = NUIRect(chipX, bounds.y + std::round((height_ - chipH) * 0.5f), chipW, chipH);
-                    renderer.fillRect(versionChipRect_, chipHovered_ ? themeManager.getColor("surfaceRaised") : themeManager.getColor("surfaceTertiary"));
-                    renderer.strokeRect(versionChipRect_, 1.0f, themeManager.getColor(chipHovered_ ? "hoverSelected" : "selectionEdge"));
+                    Depth::button(renderer, versionChipRect_, chipHovered_, themeManager.getColor(chipHovered_ ? "surfaceRaised" : "surfaceTertiary"));
+                    if (!Skin::dark()) renderer.strokeRect(versionChipRect_, 1.0f, themeManager.getColor(chipHovered_ ? "hoverSelected" : "selectionEdge"));
                     renderer.fillCircle({versionChipRect_.x + 13.0f, versionChipRect_.y + chipH * 0.5f}, 3.5f, chipColor_);
                     renderer.drawText(label, {versionChipRect_.x + 22.0f, textY}, userFont, text);
                     const float cx = versionChipRect_.right() - 14.0f, cy = versionChipRect_.y + chipH * 0.5f;
@@ -288,7 +290,7 @@ void NUICustomTitleBar::onRender(NUIRenderer& renderer) {
         // No plate behind the switch: it is its own sunk pill track (NUISegmentedControl::paintPill), flush with the
         // bar like every other well. A 6 px-radius filled + outlined rectangle here showed as a ring around the round
         // track in every theme (owner, 19 Dec 2026). The hairline to its right still sets it apart.
-        renderer.drawLine({toggleBg.right() + 16.0f, toggleBg.y}, {toggleBg.right() + 16.0f, toggleBg.bottom()},
+        if (!Skin::dark()) renderer.drawLine({toggleBg.right() + 16.0f, toggleBg.y}, {toggleBg.right() + 16.0f, toggleBg.bottom()},
                           1.0f, themeManager.getColor("border").withAlpha(0.24f));
     }
 

@@ -51,7 +51,7 @@ NUIMouseEvent release(const NUIPoint& at, NUIMouseButton button) {
 
 // The rack's first row: y = bounds.y + 6 (the well inset), and the dry/wet knob sits at the row's right edge.
 constexpr float kRackTop = 6.0f;
-constexpr float kRowMid = kRackTop + EffectChainRack::rowHeight() * 0.5f;
+const float kRowMid = kRackTop + EffectChainRack::rowHeight() * 0.5f;
 constexpr float kKnobX = 300.0f - 6.0f - 22.0f + 9.0f; // slotRect.right() - knobSize - 4 + half the knob
 
 std::shared_ptr<EffectChainRack> populatedRack() {

@@ -12,7 +12,9 @@
 
 #pragma once
 
+#include "../AestraUI/Core/NUISkin.h"
 #include "../AestraUI/Core/NUIThemeSystem.h"
+#include "../AestraUI/Graphics/NUIDepth.h"
 #include "../AestraUI/Graphics/NUIRenderer.h"
 
 #include <cmath>
@@ -51,12 +53,14 @@ inline float readingTop(const AestraUI::NUIRenderer& renderer, const AestraUI::N
 inline void drawLabel(AestraUI::NUIRenderer& renderer, const char* text, float x, float barTop) {
     auto& theme = AestraUI::NUIThemeManager::getInstance();
     const AestraUI::NUIRect labelRect(x, barTop + kLabelTop, 240.0f, kLabelHeight);
-    renderer.drawText(text, {x, renderer.calculateTextY(labelRect, kLabelFontSize)}, kLabelFontSize,
+    const float size = AestraUI::Skin::on() ? 11.0f : kLabelFontSize; // small letters are smaller than capitals
+    renderer.drawText(AestraUI::Skin::label(text), {x, renderer.calculateTextY(labelRect, size)}, size,
                       theme.getColor("textMuted"));
 }
 
 /** @brief Hairline between two modules, inset from the row's top and bottom. */
 inline void drawDivider(AestraUI::NUIRenderer& renderer, float x, float barTop, float barHeight) {
+    if (AestraUI::Skin::dark()) return; // the wells set the modules apart
     auto& theme = AestraUI::NUIThemeManager::getInstance();
     const float px = std::round(x) + 0.5f;
     renderer.drawLine({px, barTop + kDividerInset}, {px, barTop + barHeight - kDividerInset}, 1.0f,
@@ -66,6 +70,11 @@ inline void drawDivider(AestraUI::NUIRenderer& renderer, float x, float barTop, 
 /** @brief The shared content line of a module that starts at x. */
 inline AestraUI::NUIRect contentRect(float x, float width, float barTop) {
     return AestraUI::NUIRect(x, barTop + kContentTop, width, kContentHeight);
+}
+
+/// The well a reading sits in (new look only).
+inline void drawReadingWell(AestraUI::NUIRenderer& renderer, float x, float width, float barTop) {
+    if (AestraUI::Skin::dark()) AestraUI::Depth::bed(renderer, {x, barTop + 25.0f, width, 26.0f}, 7.0f, AestraUI::Depth::Cut::Shallow);
 }
 
 } // namespace Aestra::TransportModule

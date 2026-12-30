@@ -186,7 +186,7 @@ void FirstRunCard::onRender(NUIRenderer& renderer) {
 
     if (m_step == Step::Setup) {
         y = m_rowsY;
-        renderer.drawText("YOUR SETUP", {left, y}, 10.0f, theme.textMuted);
+        renderer.drawText(AestraUI::Skin::label("YOUR SETUP"), {left, y}, 10.0f, theme.textMuted);
         y += 20.0f;
         const std::string starting = m_answers.makeFirst == "beat"     ? "A new beat at 140 BPM"
                                      : m_answers.makeFirst == "record" ? "One audio track, armed"

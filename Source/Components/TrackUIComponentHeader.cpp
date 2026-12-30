@@ -30,7 +30,12 @@ constexpr double kSourceLineRefreshSeconds = 0.5;
 } // namespace
 
 AestraUI::NUIColor TrackUIComponent::headerInk(float alpha) const {
-    return AestraUI::NUIThemeManager::getInstance().getCurrentTheme().textOnPrimary.withAlpha(alpha);
+    const auto& t = AestraUI::NUIThemeManager::getInstance().getCurrentTheme();
+    return (AestraUI::Skin::on() && t.mode == 0 ? t.textPrimary : t.textOnPrimary).withAlpha(alpha); // a selected card stays dark
+}
+
+AestraUI::NUIRect TrackUIComponent::headerCard(const AestraUI::NUIRect& r) {
+    return {r.x + 3.0f, r.y + 2.0f, std::max(0.0f, r.width - 6.0f), std::max(0.0f, r.height - 4.0f)};
 }
 
 const std::string& TrackUIComponent::headerSourceLine() {
@@ -98,7 +103,10 @@ void TrackUIComponent::paintHeaderIdentity(AestraUI::NUIRenderer& renderer,
     const PlaylistLane* lane = m_trackManager ? m_trackManager->getPlaylistModel().getLane(m_laneId) : nullptr;
 
     // Colour bar: the track's colour at full strength, 3 px, full row height.
-    if (lane) {
+    if (lane && AestraUI::Skin::on() && theme.getCurrentTheme().mode == 0) {
+        const auto card = headerCard(controlAreaBounds); // inside the card, clear of its round corners
+        renderer.fillRoundedRect({card.x + 3.0f, card.y + 9.0f, 3.0f, card.height - 18.0f}, 1.5f, ClipPaint::laneIdentity(m_trackManager, *lane));
+    } else if (lane) {
         renderer.fillRect({controlAreaBounds.x, controlAreaBounds.y, 3.0f, controlAreaBounds.height},
                           ClipPaint::laneIdentity(m_trackManager, *lane));
     }
@@ -155,7 +163,8 @@ void TrackUIComponent::paintHeaderIdentity(AestraUI::NUIRenderer& renderer,
             }
             renderer.drawText(shown,
                               AestraUI::NUIPoint(name.x + AestraUI::NUILabel::kTextInset, controlAreaBounds.y + m_headerLayout.sourceLineY), fontSize,
-                              m_selected ? headerInk(0.85f) : theme.getColor("textSecondary").withAlpha(0.52f));
+                              AestraUI::Skin::on() ? theme.getColor("textMuted")
+                              : m_selected         ? headerInk(0.85f) : theme.getColor("textSecondary").withAlpha(0.52f));
         }
     }
 

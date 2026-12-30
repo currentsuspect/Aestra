@@ -3,6 +3,7 @@
 
 #include "NUIRenderer.h"
 #include "NUIThemeSystem.h"
+#include "../Graphics/NUIDepth.h"
 #include <algorithm>
 #include <cmath>
 
@@ -30,6 +31,11 @@ void NUIToggle::onRender(NUIRenderer& renderer)
     float radius = height / 2.0f;
 
     bool on = (state_ == State::On);
+    if (Skin::dark() && isEnabled() && state_ != State::Disabled) {
+        Depth::toggle(renderer, toggleRect, on);
+        if (isFocused()) renderer.strokeRoundedRect(toggleRect, radius, 1.5f, theme.focusRing);
+        return;
+    }
     
     // Colors
     auto trackColor = on ? theme.toggleActive : theme.toggleDefault;

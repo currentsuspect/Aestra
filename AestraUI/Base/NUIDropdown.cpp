@@ -242,7 +242,8 @@ void NUIDropdown::onRender(NUIRenderer& renderer) {
     // list is open, as the preset picker does with its fold; hover lightens it one step.
     const float cornerRadius = buttonRadius(bounds.height);
     const bool hovered = isEnabled() && isHovered();
-    Depth::bed(renderer, bounds, cornerRadius, isOpen_ ? Depth::Cut::Deep : Depth::Cut::Shallow);
+    if (Skin::dark() && !isOpen_) Depth::key(renderer, bounds, std::min(cornerRadius, 7.0f)); // something you press; its open list sinks it
+    else Depth::bed(renderer, bounds, cornerRadius, isOpen_ ? Depth::Cut::Deep : Depth::Cut::Shallow);
     if (!isOpen_ && headerMotion_.hover() > 0.0f) {
         const NUIColor hover = themeManager.getColor("hover");
         renderer.fillRoundedRect(bounds, cornerRadius, hover.withAlpha(hover.a * headerMotion_.hover()));

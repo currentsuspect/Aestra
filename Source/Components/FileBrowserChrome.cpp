@@ -281,7 +281,7 @@ void FileBrowser::renderListHeader(NUIRenderer& renderer, const BrowserLayout& l
     const auto& themeProps = themeManager.getCurrentTheme();
 
     // Opaque: the rows are drawn first and scroll under this band.
-    renderer.fillRect(layout.listHeader, themeManager.getColor("backgroundPrimary"));
+    renderer.fillRect(layout.listHeader, themeManager.getColor(Skin::on() ? "backgroundSecondary" : "backgroundPrimary"));
 
     // FD-47: spaced caps with a count, as the mixer and Arsenal label their lists.
     int sounds = 0, folders = 0;
@@ -300,8 +300,8 @@ void FileBrowser::renderListHeader(NUIRenderer& renderer, const BrowserLayout& l
                           muted.withAlpha(0.45f));
         x += renderer.measureText(n, font).width + 14.0f;
     };
-    if (folders > 0) label("FOLDERS", folders);
-    label("SOUNDS", sounds);
+    if (folders > 0) label(Skin::label("FOLDERS"), folders);
+    label(Skin::label("SOUNDS"), sounds);
 
     renderer.drawLine({layout.listHeader.x, layout.listHeader.bottom()},
                       {layout.listHeader.right(), layout.listHeader.bottom()},

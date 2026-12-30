@@ -161,7 +161,10 @@ void UIMixerButtonRow::onRender(NUIRenderer& renderer)
             Depth::bed(renderer, visualRect, buttonRadius(visualRect.height), Depth::Cut::Shallow);
             textColor = theme.getColor("textPrimary");
         } else {
-            if (hovered) {
+            if (Skin::dark()) {
+                Depth::key(renderer, visualRect, 5.0f, hovered);
+                textColor = theme.getColor(hovered ? "textPrimary" : "textSecondary");
+            } else if (hovered) {
                 renderer.fillRoundedRect(visualRect, buttonRadius(visualRect.height), theme.getColor("hover"));
                 textColor = theme.getColor("textPrimary");
             }

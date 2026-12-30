@@ -1,6 +1,8 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #pragma once
 
+#include "NUISkin.h"
+
 #include "NUITypes.h"
 #include "NUIAnimation.h"
 #include <unordered_map>
@@ -384,6 +386,9 @@ public:
     bool setActiveTheme(const std::string& name);
     bool hasTheme(const std::string& name) const;
     std::string getActiveTheme() const { return activeTheme_; }
+
+    /// The shape of things (NUISkin.h). Repaints like a theme change; the colours follow for a dark Monolith theme.
+    void setSkin(NUISkin skin);
     
     // Theme access
     const NUIThemeProperties& getCurrentTheme() const;
@@ -437,6 +442,10 @@ private:
     
     NUIThemeVariant currentVariant_;
     std::string activeTheme_;
+    /// The active theme with the skin's greys laid over it; used only while a skin is on and the theme takes them.
+    NUIThemeProperties skinned_;
+    bool skinnedActive_ = false;
+    void refreshSkin();
     std::unordered_map<std::string, NUIThemeProperties> themes_;
     std::function<void(const NUIThemeProperties&)> onThemeChanged_;
     std::map<ThemeSubscriptionId, std::function<void(const NUIThemeProperties&)>> themeSubscribers_;

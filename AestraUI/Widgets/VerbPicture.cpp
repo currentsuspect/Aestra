@@ -3,6 +3,7 @@
 
 #include "NUIRenderer.h"
 #include "PluginEditorKit.h"
+#include "../Core/NUISkin.h"
 
 #include <algorithm>
 #include <cmath>
@@ -95,6 +96,8 @@ void VerbPicture::pushRow() {
 void VerbPicture::draw(NUIRenderer& renderer, const NUIRect& well) {
     constexpr int kN = Spectrum::kPoints;
     const auto c = EditorKit::emberColors();
+    // The new look: your sound in the track's colour, the room answering in grey (owner's drawing, 29 Dec 2026).
+    const NUIColor yours = Skin::dark() ? c.meter : c.inkSoft, room = Skin::dark() ? c.inkSoft : c.meter;
     const float reach = reachSeconds();
     const float floorY = well.bottom() - 36.0f;
     const float depth = well.height * 0.66f;
@@ -162,13 +165,13 @@ void VerbPicture::draw(NUIRenderer& renderer, const NUIRect& well) {
             renderer.fillWaveform(top.data(), base.data(), kN, c.well.withAlpha(0.82f)); // hides the lines behind
             const float near = std::exp(-inRoom / 0.09f);
             renderer.drawPolyline(top.data(), kN, 1.0f + 0.8f * near,
-                                  c.meter.withAlpha((0.2f + 0.8f * std::pow(1.0f - z, 1.3f)) * (0.75f + 0.25f * near)));
+                                  room.withAlpha((0.2f + 0.8f * std::pow(1.0f - z, 1.3f)) * (0.75f + 0.25f * near)));
         }
     }
 
     line(front, [&](int p) { return heightOf(m_now[static_cast<size_t>(p)], Spectrum::frequencyAt(p)); });
-    renderer.fillWaveform(top.data(), base.data(), kN, c.inkSoft.withAlpha(0.16f));
-    renderer.drawPolyline(top.data(), kN, 1.8f, m_room.bypassed ? c.inkOff : c.inkSoft);
+    renderer.fillWaveform(top.data(), base.data(), kN, yours.withAlpha(0.16f));
+    renderer.drawPolyline(top.data(), kN, 1.8f, m_room.bypassed ? c.inkOff : yours);
 
     if (m_room.predelaySeconds >= 0.001f && !m_room.bypassed) {
         const Place answer = place(std::min(1.0f, m_room.predelaySeconds / reach));

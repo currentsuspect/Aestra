@@ -245,12 +245,12 @@ void BPMDisplay::onRender(AestraUI::NUIRenderer& renderer) {
         AestraUI::NUIColor bpmColor =
             m_isHovered ? themeManager.getColor("accentText") : themeManager.getColor("textPrimary");
         const float valueY = Aestra::TransportModule::readingTop(renderer, bounds, kValueSize);
-        renderer.drawText(value, {bounds.x, valueY}, kValueSize, bpmColor);
+        renderer.drawText(value, {bounds.x + (AestraUI::Skin::dark() ? 6.0f : 0.0f), valueY}, kValueSize, bpmColor);
         const float valueW = renderer.measureText(value, kValueSize).width;
         const AestraUI::NUIRect unitRect(bounds.x + valueW + 4.0f, bounds.y + 3.0f, 30.0f, bounds.height);
         // The suffix is dropped rather than drawn into the arrow column.
         const float arrowLeft = bounds.right() - kArrowColumnWidth;
-        if (unitRect.x + renderer.measureText("BPM", kUnitSize).width <= arrowLeft - 2.0f) {
+        if (!AestraUI::Skin::dark() && unitRect.x + renderer.measureText("BPM", kUnitSize).width <= arrowLeft - 2.0f) {
             renderer.drawText("BPM", {unitRect.x, renderer.calculateTextY(unitRect, kUnitSize)}, kUnitSize,
                               themeManager.getColor("textMuted"));
         }
@@ -446,7 +446,8 @@ void TimerDisplay::onRender(AestraUI::NUIRenderer& renderer) {
     const AestraUI::NUIColor ink = themeManager.getColor("textPrimary");
     const AestraUI::NUIColor separatorInk = themeManager.getColor("textDisabled");
     const float y = renderer.calculateTextY(bounds, kPrimarySize);
-    float x = bounds.x;
+    const bool well = AestraUI::Skin::dark(); // in a well the reading keeps off its edge
+    float x = bounds.x + (well ? 8.0f : 0.0f);
     // Separators are drawn a step dimmer so the numbers read as numbers.
     std::string run;
     const auto flush = [&]() {
@@ -469,7 +470,8 @@ void TimerDisplay::onRender(AestraUI::NUIRenderer& renderer) {
 
     const AestraUI::NUIRect secondaryRect(x + 9.0f, bounds.y + 3.0f, bounds.right() - x - 9.0f, bounds.height);
     if (renderer.measureText(secondary, kSecondarySize).width <= secondaryRect.width) {
-        renderer.drawText(secondary, {secondaryRect.x, renderer.calculateTextY(secondaryRect, kSecondarySize)},
+        const float sx = well ? bounds.right() - 6.0f - renderer.measureText(secondary, kSecondarySize).width : secondaryRect.x;
+        renderer.drawText(secondary, {sx, renderer.calculateTextY(secondaryRect, kSecondarySize)},
                           kSecondarySize, themeManager.getColor("textSecondary"));
     }
 }
@@ -542,7 +544,8 @@ void TimeSignatureDisplay::onRender(AestraUI::NUIRenderer& renderer) {
     AestraUI::NUIColor textColor = m_isHovered ? themeManager.getColor("accentText") : themeManager.getColor("textSecondary");
     std::string text = getDisplayText();
     constexpr float kMeterSize = 13.0f;
-    renderer.drawText(text, {bounds.x, Aestra::TransportModule::readingTop(renderer, bounds, kMeterSize)}, kMeterSize,
+    const float inset = AestraUI::Skin::dark() ? (bounds.width - 2.0f - renderer.measureText(text, kMeterSize).width) * 0.5f : 0.0f;
+    renderer.drawText(text, {bounds.x + inset, Aestra::TransportModule::readingTop(renderer, bounds, kMeterSize)}, kMeterSize,
                       textColor);
 }
 
@@ -623,6 +626,9 @@ void TransportInfoContainer::onRender(AestraUI::NUIRenderer& renderer) {
     TM::drawLabel(renderer, "POSITION", bounds.x + TM::kPadX, bounds.y);
     TM::drawDivider(renderer, bounds.x + kPositionModuleWidth, bounds.y, bounds.height);
     TM::drawLabel(renderer, "TEMPO", bounds.x + kPositionModuleWidth + TM::kPadX, bounds.y);
+    if (m_timerDisplay) TM::drawReadingWell(renderer, m_timerDisplay->getBounds().x - 2.0f, m_timerDisplay->getBounds().width + 6.0f, bounds.y);
+    if (m_bpmDisplay) TM::drawReadingWell(renderer, m_bpmDisplay->getBounds().x - 2.0f, m_bpmDisplay->getBounds().width + 2.0f, bounds.y);
+    if (m_timeSignatureDisplay) TM::drawReadingWell(renderer, m_timeSignatureDisplay->getBounds().x - 2.0f, m_timeSignatureDisplay->getBounds().width + 2.0f, bounds.y);
     renderChildren(renderer);
 }
 

@@ -16,7 +16,7 @@ std::shared_ptr<NUIContextMenu> RoutingDestinationMenu::build(const Aestra::Mixe
         auto item = std::make_shared<NUIContextMenuItem>(name, current ? NUIContextMenuItem::Type::Radio
                                                                        : NUIContextMenuItem::Type::Normal);
         if (colorIndex >= 0) {
-            const uint32_t c = paletteIndexToARGB(colorIndex);
+            const uint32_t c = trackPaintARGB(paletteIndexToARGB(colorIndex));
             item->setSwatch(NUIColor(((c >> 16) & 0xFF) / 255.0f, ((c >> 8) & 0xFF) / 255.0f, (c & 0xFF) / 255.0f, 1.0f));
         }
         if (current) {

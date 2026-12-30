@@ -1,0 +1,36 @@
+// © 2026 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
+#pragma once
+
+#include <string>
+
+namespace AestraUI {
+
+struct NUIThemeProperties;
+
+/**
+ * @brief How things are shaped, apart from which colours they have (owner, 29 Dec 2026: skin and colours are separate choices).
+ *
+ * Classic is the look Aestra ships with. Tactile gives surfaces a lit edge and a soft shadow, cuts wells into them and makes
+ * keys you want to press. Flat is Tactile without the depth: the same colours, the same shapes, no light and no shade.
+ */
+enum class NUISkin { Classic, Flat, Tactile };
+
+namespace Skin {
+namespace Detail { inline NUISkin g_current = NUISkin::Classic; } // UI thread only, like the theme
+inline NUISkin current() { return Detail::g_current; }
+/// True for Flat and Tactile: the panels, wells and keys of the new look.
+inline bool on() { return current() != NUISkin::Classic; }
+inline bool tactile() { return current() == NUISkin::Tactile; }
+/// True when the new look also owns the greys: a dark theme. Light and high contrast keep the shapes they have.
+bool dark();
+/// Goes through NUIThemeManager::setSkin, which repaints; this only stores it.
+void store(NUISkin skin);
+NUISkin fromName(const std::string& name); ///< "flat", "tactile", anything else is Classic
+
+/// Lays the new look's greys over a dark Monolith theme. Other colour themes keep theirs; Classic changes nothing.
+void apply(NUIThemeProperties& theme);
+/// A label as the skin writes it: capitals in Classic, "Sentence case" in the new look. @p text may be either.
+std::string label(const std::string& text);
+} // namespace Skin
+
+} // namespace AestraUI

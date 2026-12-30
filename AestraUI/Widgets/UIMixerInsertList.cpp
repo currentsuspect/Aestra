@@ -1,5 +1,6 @@
 // © 2026 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #include "UIMixerInsertList.h"
+#include "../Graphics/NUIDepth.h"
 #include "SlotText.h"
 
 #include "NUIRenderer.h"
@@ -90,7 +91,7 @@ void UIMixerInsertList::onRender(NUIRenderer& renderer) {
                     std::max(1.0f, std::floor(b.height) - 1.0f)};
     const NUIColor textPrimary = theme.getColor("textPrimary");
     const NUIColor textSecondary = theme.getColor("textSecondary");
-    const NUIColor accent = theme.getColor("selected");
+    const NUIColor accent = theme.getColor(Skin::dark() ? "success" : "selected"); // in the new look "selected" is a grey, and a working insert read as off
     const NUIColor accentText = theme.getColor("accentText");
 
     // Design Spec, Mixer (board p-mixer2, locked): an insert is a flat 20px chip, surfaceTertiary, radius 5, with a 6px
@@ -101,6 +102,7 @@ void UIMixerInsertList::onRender(NUIRenderer& renderer) {
         // Centred in its 20px row by the renderer's own metrics, on the baseline a filled chip's name uses.
         const float w = renderer.measureText(invite, kFont).width;
         m_inviteW = w;
+        if (Skin::dark()) Depth::bed(renderer, row, kRadius);
         if (m_hoverAdd)
             renderer.fillRoundedRect(addRect(), kRadius, theme.getColor("hover")); // only the part that answers
         renderer.drawText(invite, {std::round(row.x + (row.width - w) * 0.5f), SlotText::slotTextY(renderer, row, kFont)},
@@ -118,7 +120,8 @@ void UIMixerInsertList::onRender(NUIRenderer& renderer) {
         const Row& row = m_rows[static_cast<size_t>(i)];
         const float alpha = row.bypassed ? 0.38f : 1.0f;
         const NUIRect chip{r.x, y, r.width, kChipH};
-        renderer.fillRoundedRect(chip, kRadius, theme.getColor(m_hovered ? "surfaceRaised" : "surfaceTertiary"));
+        if (Skin::dark()) Depth::key(renderer, chip, kRadius, m_hovered);
+        else renderer.fillRoundedRect(chip, kRadius, theme.getColor(m_hovered ? "surfaceRaised" : "surfaceTertiary"));
         // A dot per insert: lit when it is processing, dim when bypassed.
         const NUIRect dot{chip.x + 5.0f, chip.y + (kChipH - kDotSize) * 0.5f, kDotSize, kDotSize};
         const NUIColor amber = theme.getColor("warning");
@@ -176,6 +179,7 @@ void UIMixerInsertList::onRender(NUIRenderer& renderer) {
     if (shown < capacity) {
         const NUIRect row{r.x, y, r.width, kChipH};
         m_inviteW = renderer.measureText("+ insert", kFont).width;
+        if (Skin::dark()) Depth::bed(renderer, row, kRadius);
         if (m_hoverAdd)
             renderer.fillRoundedRect(addRect(), kRadius, theme.getColor("hover"));
         renderer.drawText("+ insert", {std::round(row.x + (row.width - m_inviteW) * 0.5f), SlotText::slotTextY(renderer, row, kFont)},

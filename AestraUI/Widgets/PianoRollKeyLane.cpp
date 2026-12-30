@@ -1,5 +1,6 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 
+#include "../Core/NUISkin.h"
 #include "NUIPianoRollWidgets.h"
 #include "NUIRenderer.h"
 #include "NUIThemeSystem.h"
@@ -65,7 +66,21 @@ void PianoRollKeyLane::onRender(NUIRenderer& renderer) {
         NUIColor rest = nameEveryNote_ ? (accidental ? bed : tertiary) : (accidental ? sharp : natural);
         if (hovered) rest = light && !accidental ? tertiary : rest.lightened(light ? 0.15f : 0.06f);
         const NUIColor sunk = accidental ? (light ? ink : themeManager.getColor("meterBackground")) : tertiary;
+        const bool keyed3d = Skin::dark() && !nameEveryNote_ && press <= 0.0f; // the new look: bone keys, dark keys standing on them
+        if (keyed3d && accidental) {
+            const NUIRect face(keyRect.x, keyRect.y, keyRect.width, keyRect.height);
+            if (Skin::tactile()) renderer.drawShadow(face, 0.0f, 1.5f, 2.0f, NUIColor::black().withAlpha(0.55f));
+            renderer.fillRoundedRect(face, 3.0f, NUIColor::fromHex(hovered ? 0x33312f : 0x201f1d));
+        } else if (keyed3d) {
+            // A natural is as tall as the rows it covers to the next natural; each row paints its own part of the fade.
+            const NUIColor bone = hovered ? NUIColor::fromHex(0xc4c1bd) : natural;
+            renderer.fillRect(keyRect, bone);
+        } else
         renderer.fillRect(keyRect, press > 0.0f ? NUIColor::lerp(rest, sunk, press) : rest);
+        if (accidental && Skin::dark() && !nameEveryNote_) { // two naturals meet behind each dark key
+            const float my = std::round(y + keyHeight_ * 0.5f) + 0.5f;
+            renderer.drawLine({b.x + accidentalW, my}, {b.right(), my}, 1.0f, NUIColor::fromHex(0x5a5754));
+        }
         if (nameEveryNote_ && p % 12 == 0 && press <= 0.0f) { // the lit cap on each C
             const NUIRect cap(keyRect.x + 2.0f, keyRect.y + 2.0f, keyRect.width - 4.0f, keyRect.height - 4.0f);
             renderer.fillRoundedRect(cap, 3.0f, raised);
@@ -80,14 +95,15 @@ void PianoRollKeyLane::onRender(NUIRenderer& renderer) {
         // The edge between keys: under every row in E; in D only where two naturals meet (E-F, B-C).
         if (nameEveryNote_ || (!accidental && p > 0 && !isBlackKey(p - 1)))
             renderer.drawLine(NUIPoint(b.x, keyRect.bottom() - 0.5f), NUIPoint(b.right(), keyRect.bottom() - 0.5f), 1.0f,
-                              nameEveryNote_ || !light ? bed : NUIColor::lerp(natural, ink, 0.22f));
+                              Skin::dark() && !nameEveryNote_ ? NUIColor::fromHex(0x5a5754) : nameEveryNote_ || !light ? bed : NUIColor::lerp(natural, ink, 0.22f));
 
         if (keyHeight_ < 12.0f) continue;
         if (const std::string degree = PianoRollLook::scaleDegreeLabel(p, rootKey_, scaleType_); !degree.empty()) {
             const auto textSize = renderer.measureText(degree, fontSize);
             renderer.drawText(degree, NUIPoint(keyRect.x + 5.0f, keyRect.y + (keyRect.height - textSize.height) * 0.5f),
-                              fontSize, degree == "1" && !(light && accidental) ? rootEdge
+                              fontSize, degree == "1" && !(light && accidental) && !(Skin::dark() && !nameEveryNote_ && !accidental) ? rootEdge
                               : accidental                            ? (light && !nameEveryNote_ ? natural : inkSoft)
+                              : Skin::dark() && !nameEveryNote_       ? NUIColor::fromHex(0x3c3a38)
                               : light                                 ? inkMuted
                                                                       : inkSoft);
         }
@@ -97,7 +113,7 @@ void PianoRollKeyLane::onRender(NUIRenderer& renderer) {
             const auto textSize = renderer.measureText(label, fontSize);
             renderer.drawText(label, NUIPoint(keyRect.right() - 5.0f - textSize.width - (!nameEveryNote_ && isRoot ? 3.0f : 0.0f),
                                               keyRect.y + (keyRect.height - textSize.height) * 0.5f),
-                              fontSize, c ? ink : inkMuted);
+                              fontSize, Skin::dark() && !nameEveryNote_ ? NUIColor::fromHex(0x201f1d) : c ? ink : inkMuted);
         }
     }
 

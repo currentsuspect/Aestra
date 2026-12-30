@@ -68,7 +68,10 @@ namespace {
 /// The Restart button of a crashed plugin's row, at the row's end.
 NUIRect restartRect(const NUIRect& slot) { return {slot.right() - 60.0f, slot.y + slot.height * 0.5f - 10.0f, 56.0f, 20.0f}; }
 /// The power key on an insert row, after the chain number (Design Spec, "Panels: inspector").
-NUIRect powerKeyRect(const NUIRect& slot) { return {slot.x + 20.0f, slot.y + slot.height * 0.5f - 9.0f, 18.0f, 18.0f}; }
+NUIRect powerKeyRect(const NUIRect& slot) {
+    if (Skin::dark()) return {slot.x + 10.0f, slot.y + slot.height * 0.5f - 6.0f, 22.0f, 12.0f}; // the new look: a switch
+    return {slot.x + 20.0f, slot.y + slot.height * 0.5f - 9.0f, 18.0f, 18.0f};
+}
 
 std::string fitText(NUIRenderer& renderer, const std::string& text, float fontSize, float maxWidth) {
     if (text.empty() || renderer.measureText(text, fontSize).width <= maxWidth) {
@@ -283,6 +286,7 @@ void PluginBrowserPanel::renderPluginRow(NUIRenderer& renderer,
     else if (plugin.typeName == "Instrument") dotColor = Colors::typeInstrument;
     else if (plugin.typeName == "Analyzer") dotColor = Colors::typeAnalyzer;
     else if (plugin.typeName == "MIDI") dotColor = Colors::typeMidi;
+    if (Skin::dark()) dotColor = NUIThemeManager::getInstance().getColor("textMuted"); // colour is for the music: the tag says the type
     renderer.fillRect({dotX, rowRect.y + (rowRect.height - 24.0f) * 0.5f, 4.0f, 24.0f}, dotColor);
 
     // Type tag at the right edge (INST, FX, ...), flat; the format badge sits to its left.
@@ -293,7 +297,8 @@ void PluginBrowserPanel::renderPluginRow(NUIRenderer& renderer,
         if (*tag) {
             const float tw = renderer.measureText(tag, 9.0f).width;
             const NUIRect tagRect = {rowRect.right() - tw - 14.0f - 6.0f, rowRect.y + (rowRect.height - 16.0f) * 0.5f, tw + 14.0f, 16.0f};
-            renderer.fillRect(tagRect, NUIThemeManager::getInstance().getColor("surfaceTertiary"));
+            if (Skin::dark()) renderer.fillRoundedRect(tagRect, 4.0f, NUIThemeManager::getInstance().getColor("surfaceTertiary"));
+            else renderer.fillRect(tagRect, NUIThemeManager::getInstance().getColor("surfaceTertiary"));
             renderer.drawText(tag, {tagRect.x + 7.0f, tagRect.y + 2.5f}, 9.0f, dotColor);
             contentRightEdge = tagRect.x - 8.0f;
         }
@@ -316,7 +321,10 @@ void PluginBrowserPanel::renderPluginRow(NUIRenderer& renderer,
         NUIRect badgeRect = {contentRightEdge - (badgeLabelW + 12.0f),
                              rowRect.y + (rowRect.height - 16.0f) * 0.5f,
                              badgeLabelW + 12.0f, 16.0f};
-        renderer.fillRect(badgeRect, badgeBg);
+        if (Skin::dark()) {
+            badgeText = NUIThemeManager::getInstance().getColor("textSecondary");
+            renderer.fillRoundedRect(badgeRect, 4.0f, NUIThemeManager::getInstance().getColor("timelineBed"));
+        } else renderer.fillRect(badgeRect, badgeBg);
         renderer.drawText(badgeLabel, {badgeRect.x + (badgeRect.width - badgeLabelW) * 0.5f, badgeRect.y + 2.5f}, 9.0f, badgeText);
         contentRightEdge = badgeRect.x - 8.0f;
     }
@@ -852,7 +860,7 @@ void EffectChainRack::onRender(NUIRenderer& renderer) {
     const auto& theme = NUIThemeManager::getInstance().getCurrentTheme();
 
     // Design Spec, "Panels: inspector": the chain sits in a sunk well.
-    Depth::bed(renderer, bounds, 8.0f);
+    if (!Skin::dark()) Depth::bed(renderer, bounds, 8.0f);
 
     // Clip to the rack, inside whatever clip it is drawn in: the renderer holds one clip, not a stack, so setting
     // our own and clearing it afterwards let the rack paint above a scrolled inspector (owner, 13 Dec 2026).
@@ -860,7 +868,7 @@ void EffectChainRack::onRender(NUIRenderer& renderer) {
 
     const int visible = visibleSlotCount();
     for (int i = 0; i < visible; ++i) {
-        renderSlot(renderer, i, bounds.y + kWellInset + i * SLOT_HEIGHT - m_scrollOffset);
+        renderSlot(renderer, i, bounds.y + wellInset() + i * rowHeight() - m_scrollOffset);
     }
 
     if (m_outerClip) renderer.setClipRect(*m_outerClip);
@@ -868,7 +876,7 @@ void EffectChainRack::onRender(NUIRenderer& renderer) {
 
     // Render Drag Ghost
     if (m_isDraggingReorder && m_draggingSlotIndex >= 0) {
-        float ghostY = m_currentMousePos.y - (SLOT_HEIGHT * 0.5f);
+        float ghostY = m_currentMousePos.y - (rowHeight() * 0.5f);
         renderSlot(renderer, m_draggingSlotIndex, ghostY);
     }
 
@@ -891,7 +899,8 @@ void EffectChainRack::renderSlot(NUIRenderer& renderer, int index, float yOffset
         // lifts it the way it lifts a filled insert. The single trailing empty row is the rack's call to action,
         // so it is always labelled. Spare slots exposed during a reorder drag only name themselves on hover.
         const bool isAddRow = (index == lastPopulatedSlot() + 1);
-        renderer.fillRoundedRect(slotRect, 6.0f, isHovered ? theme.surfaceRaised : theme.surfaceTertiary);
+        if (Skin::dark()) Depth::bed(renderer, slotRect, 8.0f);
+        else renderer.fillRoundedRect(slotRect, 6.0f, isHovered ? theme.surfaceRaised : theme.surfaceTertiary);
         if (isAddRow || isHovered) {
             const NUIColor ink = isHovered ? theme.textPrimary : muted;
             const float px = slotRect.x + 14.0f;
@@ -902,7 +911,11 @@ void EffectChainRack::renderSlot(NUIRenderer& renderer, int index, float yOffset
         return;
     }
 
-    renderer.fillRoundedRect(slotRect, 6.0f, (isHovered || isBeingDragged) ? theme.surfaceRaised : theme.surfaceTertiary);
+    if (Skin::dark()) {
+        if (isHovered || isBeingDragged) Depth::key(renderer, slotRect, 8.0f);
+        else Depth::card(renderer, slotRect, 8.0f, false);
+    }
+    else renderer.fillRoundedRect(slotRect, 6.0f, (isHovered || isBeingDragged) ? theme.surfaceRaised : theme.surfaceTertiary);
     if (slot.pendingRemoval) {
         renderer.strokeRoundedRect(slotRect, 6.0f, 2.0f, NUIThemeManager::getInstance().getColor("error").withAlpha(0.8f));
     }
@@ -910,7 +923,7 @@ void EffectChainRack::renderSlot(NUIRenderer& renderer, int index, float yOffset
     // Chain order, then the power key (the plugin header's key), then the name.
     char numBuf[8];
     std::snprintf(numBuf, sizeof(numBuf), "%d", index + 1);
-    renderer.drawTextCentered(numBuf, {slotRect.x + 2.0f, slotRect.y, 16.0f, slotRect.height}, theme.fontSizeMicro, muted);
+    if (!Skin::dark()) renderer.drawTextCentered(numBuf, {slotRect.x + 2.0f, slotRect.y, 16.0f, slotRect.height}, theme.fontSizeMicro, muted);
 
     if (slot.stopped) {
         drawStoppedSlot(renderer, slotRect, slot);
@@ -919,8 +932,9 @@ void EffectChainRack::renderSlot(NUIRenderer& renderer, int index, float yOffset
 
     const bool on = !slot.bypassed;
     const NUIRect key = powerKeyRect(slotRect);
-    renderer.fillRoundedRect(key, buttonRadius(key.height), on ? theme.primary : theme.surfaceRaised);
-    {
+    if (Skin::dark()) Depth::toggle(renderer, key, on);
+    else {
+        renderer.fillRoundedRect(key, buttonRadius(key.height), on ? theme.primary : theme.surfaceRaised);
         const NUIColor glyph = on ? theme.textOnPrimary : muted;
         const NUIPoint c = key.center();
         constexpr int kSeg = 12;
@@ -988,12 +1002,12 @@ void EffectChainRack::drawStoppedSlot(NUIRenderer& renderer, const NUIRect& slot
 
 NUIRect EffectChainRack::slotRectForTop(float slotY) const {
     auto bounds = getBounds();
-    return {bounds.x + kWellInset, slotY, bounds.width - 2.0f * kWellInset, SLOT_HEIGHT - kRowGap};
+    return {bounds.x + wellInset(), slotY, bounds.width - 2.0f * wellInset(), rowHeight() - rowGap()};
 }
 
 NUIRect EffectChainRack::getSlotBounds(int index) const {
     auto bounds = getBounds();
-    return slotRectForTop(bounds.y + kWellInset + index * SLOT_HEIGHT - m_scrollOffset);
+    return slotRectForTop(bounds.y + wellInset() + index * rowHeight() - m_scrollOffset);
 }
 
 bool EffectChainRack::onMouseEvent(const NUIMouseEvent& event) {
@@ -1040,7 +1054,7 @@ bool EffectChainRack::onMouseEvent(const NUIMouseEvent& event) {
         if (index < 0) return false;
         NUIRect slotRect = getSlotBounds(index);
         float knobX = slotRect.x + slotRect.width - 22.0f;
-        return (mx >= knobX - 2 && mx <= knobX + 22) && (my >= slotRect.y + 2 && my <= slotRect.y + 26);
+        return (mx >= knobX - 2 && mx <= knobX + 22) && std::fabs(my - (slotRect.y + slotRect.height * 0.5f)) <= 12.0f;
     };
 
     auto isOverBypass = [&](int index) {
@@ -1058,7 +1072,7 @@ bool EffectChainRack::onMouseEvent(const NUIMouseEvent& event) {
                 NUIRect slotRect = getSlotBounds(m_activeKnobSlot);
                 m_platformBridge->endCursorCapture(
                     static_cast<int>(slotRect.x + slotRect.width - 22.0f + 9.0f),
-                    static_cast<int>(slotRect.y + 14.0f));
+                    static_cast<int>(slotRect.y + slotRect.height * 0.5f));
             }
             m_activeKnobSlot = -1;
             if (m_onSlotMixFinished) m_onSlotMixFinished();
@@ -1068,8 +1082,8 @@ bool EffectChainRack::onMouseEvent(const NUIMouseEvent& event) {
         // Handle Reorder Drop or Click
         if (m_isDraggingReorder && m_draggingSlotIndex != -1) {
              // Fix: Must account for scroll offset to map visual position back to slot index
-             float contentY = event.position.y - (bounds.y + kWellInset) + m_scrollOffset;
-             int currentTarget = static_cast<int>(contentY / SLOT_HEIGHT);
+             float contentY = event.position.y - (bounds.y + wellInset()) + m_scrollOffset;
+             int currentTarget = static_cast<int>(contentY / rowHeight());
 
              if (currentTarget >= 0 && currentTarget < MAX_SLOTS && currentTarget != m_draggingSlotIndex) {
                  if (m_onSlotMoveRequested) {
@@ -1385,12 +1399,12 @@ int EffectChainRack::visibleSlotCount() const {
 
 int EffectChainRack::hitTestSlot(float y) const {
     auto bounds = getBounds();
-    float relativeY = y - bounds.y - kWellInset + m_scrollOffset;
+    float relativeY = y - bounds.y - wellInset() + m_scrollOffset;
     if (relativeY < 0.0f) {
         return -1;
     }
 
-    int index = static_cast<int>(std::floor(relativeY / SLOT_HEIGHT));
+    int index = static_cast<int>(std::floor(relativeY / rowHeight()));
     // Only rows that are actually drawn are hittable — otherwise clicking the
     // blank area below the rack silently targeted an invisible slot.
     if (index >= 0 && index < visibleSlotCount()) {

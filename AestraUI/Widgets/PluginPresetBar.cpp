@@ -1,4 +1,5 @@
 // © 2026 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
+#include "../Core/NUISkin.h"
 #include "PluginPresetBar.h"
 #include "NUISegmentedControl.h"
 #include "../Graphics/NUIDepth.h"
@@ -82,6 +83,12 @@ void chevron(NUIRenderer& r, const NUIRect& box, bool left, const NUIColor& c) {
 void pickerPill(NUIRenderer& r, const NUIRect& prev, const NUIRect& name, const NUIRect& next, bool open, int hover) {
     const NUIRect pill{prev.x, prev.y, next.right() - prev.x, prev.height};
     const float rad = Depth::Radius::button(pill.height);
+    if (Skin::dark()) { // the name in a well, a key at each end
+        Depth::bed(r, pill, 7.0f, open ? Depth::Cut::Deep : Depth::Cut::Shallow);
+        for (const NUIRect* k : {&prev, &next})
+            Depth::key(r, {k->x + 2.0f, k->y + 2.0f, k->width - 4.0f, k->height - 4.0f}, 5.0f, hover == (k == &prev ? 0 : 2));
+        return;
+    }
     if (open)
         Depth::bed(r, pill, rad, Depth::Cut::Deep);
     else
@@ -400,7 +407,7 @@ void PluginPresetBar::renderTwoRow(NUIRenderer& r, const NUIRect&) {
     r.drawLine({vx, cy + 2.0f}, {vx + 4.0f, cy - 2.0f}, 1.5f, k.inkSoft);
 
     button(l.save, m_hoverControl == 3, m_popover == Popover::Save);
-    r.drawTextCentered("Save", l.save, 12.0f, m_hoverControl == 3 ? k.ink : k.inkSoft);
+    r.drawTextCentered("Save", l.save, 12.0f, m_hoverControl == 3 || Skin::dark() ? k.ink : k.inkSoft);
 
     // A | B: the 24px Segment switch with letters (Design Spec, Plugin header). A is the sound now until a
     // comparison starts, so it reads as the chosen side.
@@ -416,17 +423,22 @@ void PluginPresetBar::renderTwoRow(NUIRenderer& r, const NUIRect&) {
 
     // Power = bypass. Lit while the plugin is active.
     if (m_actions.setBypassed) {
-        button(l.power, false, false);
-        r.fillRect({l.power.x + 1.0f, l.power.y + 1.0f, l.power.width - 2.0f, l.power.height - 2.0f},
-                   (bypassed || m_hoverControl == 7) ? k.raised : k.control);
+        if (Skin::dark()) { // on: pressed in and lit; off: a key standing up
+            if (bypassed) Depth::key(r, l.power, 6.0f, m_hoverControl == 7);
+            else Depth::bed(r, l.power, 6.0f, Depth::Cut::Shallow);
+        } else {
+            button(l.power, false, false);
+            r.fillRect({l.power.x + 1.0f, l.power.y + 1.0f, l.power.width - 2.0f, l.power.height - 2.0f},
+                       (bypassed || m_hoverControl == 7) ? k.raised : k.control);
+        }
         const NUIPoint c{l.power.x + l.power.width * 0.5f, l.power.y + l.power.height * 0.5f + 1.0f};
-        const NUIColor glyph = bypassed ? k.inkMuted : k.secondary;
+        const NUIColor glyph = bypassed ? k.inkMuted : Skin::dark() ? k.meter : k.secondary;
         EditorKit::drawArc(r, c, 5.5f, -EditorKit::kPi * 0.5f + 0.7f, EditorKit::kPi * 1.5f - 0.7f, 1.6f, glyph);
         r.drawLine({c.x, c.y - 8.5f}, {c.x, c.y - 2.5f}, 1.6f, glyph);
         if (bypassed) {
             const float w = r.measureText("BYPASSED", 10.0f).width + 28.0f;
             const NUIRect pill{l.power.x - 8.0f - w, l.power.y, w, kBarH};
-            r.fillRect(pill, k.raised);
+            r.fillRoundedRect(pill, Skin::dark() ? 6.0f : 0.0f, k.raised);
             EditorKit::drawCaps(r, "Bypassed", pill.x + 8.0f, pill.y + kBarH * 0.5f, 10.0f, k.inkSoft);
         }
     }

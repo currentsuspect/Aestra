@@ -149,6 +149,7 @@ public:
         std::string trackName;
         /// Where it sits, for the header's context text: "Channel 1 · Insert 2". Empty shows nothing.
         std::string where;
+        int colorIndex = -1; ///< the colour of the track it is on; -1 for none (Master)
         std::function<void(std::shared_ptr<Aestra::Audio::ICommand>)> record;
         std::function<uint64_t()> historyVersion; ///< CommandHistory::mutationCount
         std::function<std::vector<uint32_t>()> automated; ///< parameters of this plugin that automation drives

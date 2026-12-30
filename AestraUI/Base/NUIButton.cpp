@@ -108,7 +108,8 @@ void NUIButton::renderSpecLook(NUIRenderer& renderer) {
             renderer.fillRoundedRect(r, radius, tc);
             break;
         case Look::Soft:
-            renderer.fillRoundedRect(r, radius, (!full && e > 0.0f) ? NUIColor::lerp(t.surfaceTertiary, t.surfaceRaised, e)
+            if (Skin::on() && t.mode == 0) Depth::key(renderer, r, radius, e > 0.5f);
+            else renderer.fillRoundedRect(r, radius, (!full && e > 0.0f) ? NUIColor::lerp(t.surfaceTertiary, t.surfaceRaised, e)
                                                                     : t.surfaceTertiary);
             break;
         case Look::Outline:

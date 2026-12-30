@@ -20,6 +20,15 @@ std::string canonicalTheme(const std::string& name) {
     return name;
 }
 
+struct Surface { AestraUI::NUISkin skin; const char* label; const char* key; };
+constexpr Surface kSurfaces[] = {{AestraUI::NUISkin::Classic, "Classic", "classic"},
+                                 {AestraUI::NUISkin::Tactile, "Neo-tactile", "tactile"},
+                                 {AestraUI::NUISkin::Flat, "Flat", "flat"}};
+int indexForSkin(AestraUI::NUISkin skin) {
+    for (int i = 0; i < 3; ++i) if (kSurfaces[i].skin == skin) return i;
+    return 0;
+}
+
 std::string themeLabel(const AestraUI::NUIThemePresets::KitTheme& kit) {
     std::string mode = kit.modeName;
     if (!mode.empty()) mode[0] = static_cast<char>(mode[0] - 'A' + 'a');
@@ -39,6 +48,14 @@ void AppearanceSettingsPage::createUI() {
     m_themeLabel->setFontSize(AestraUI::NUIThemeManager::getInstance().getFontSize("m"));
     addChild(m_themeLabel);
 
+    // Surface: how things are shaped. Apart from the colours (owner, 29 Dec 2026), and shown at once like them.
+    m_skinDropdown = std::make_shared<AestraUI::NUIDropdown>();
+    for (int i = 0; i < 3; ++i) m_skinDropdown->addItem(kSurfaces[i].label, i);
+    m_skinDropdown->setOnSelectionChanged([this](int index) {
+        if (!m_syncingSelection && index >= 0 && index < 3) selectSkin(kSurfaces[index].skin);
+    });
+    addChild(m_skinDropdown);
+
     m_themeDropdown = std::make_shared<AestraUI::NUIDropdown>();
     const auto& themes = themeList();
     for (size_t i = 0; i < themes.size(); ++i)
@@ -56,9 +73,11 @@ void AppearanceSettingsPage::createUI() {
 void AppearanceSettingsPage::onShow() {
     auto& manager = AestraUI::NUIThemeManager::getInstance();
     m_originalTheme = manager.getActiveTheme();
+    m_originalSkin = AestraUI::Skin::current();
     m_pendingTheme = m_originalTheme;
     m_dirty = false;
     m_syncingSelection = true;
+    m_skinDropdown->syncSelectedIndex(indexForSkin(m_originalSkin));
     m_themeDropdown->syncSelectedIndex(indexForTheme(m_pendingTheme));
     m_syncingSelection = false;
 }
@@ -68,12 +87,19 @@ void AppearanceSettingsPage::selectTheme(const std::string& themeName) {
     if (!manager.setActiveTheme(themeName))
         return;
     m_pendingTheme = themeName;
-    m_dirty = m_pendingTheme != m_originalTheme;
+    m_dirty = m_pendingTheme != m_originalTheme || AestraUI::Skin::current() != m_originalSkin;
+}
+
+void AppearanceSettingsPage::selectSkin(AestraUI::NUISkin skin) {
+    AestraUI::NUIThemeManager::getInstance().setSkin(skin);
+    m_dirty = m_pendingTheme != m_originalTheme || skin != m_originalSkin;
 }
 
 void AppearanceSettingsPage::applyChanges() {
     auto& preferences = Preferences::instance();
     preferences.theme = m_pendingTheme;
+    preferences.skin = kSurfaces[indexForSkin(AestraUI::Skin::current())].key;
+    m_originalSkin = AestraUI::Skin::current();
     preferences.save();
     m_originalTheme = m_pendingTheme;
     m_dirty = false;
@@ -81,8 +107,10 @@ void AppearanceSettingsPage::applyChanges() {
 
 void AppearanceSettingsPage::cancelChanges() {
     AestraUI::NUIThemeManager::getInstance().setActiveTheme(m_originalTheme);
+    AestraUI::NUIThemeManager::getInstance().setSkin(m_originalSkin);
     m_pendingTheme = m_originalTheme;
     m_syncingSelection = true;
+    m_skinDropdown->syncSelectedIndex(indexForSkin(m_originalSkin));
     m_themeDropdown->syncSelectedIndex(indexForTheme(m_pendingTheme));
     m_syncingSelection = false;
     m_dirty = false;
@@ -114,6 +142,7 @@ void AppearanceSettingsPage::layoutComponents() {
     m_themeLabel->setVisible(false);
     m_form.clear();
     m_form.section("THEME");
+    m_form.row("Surface", m_skinDropdown);
     m_form.row("Colours", m_themeDropdown);
     m_form.layout(getBounds());
 }

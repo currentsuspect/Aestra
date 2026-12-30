@@ -383,7 +383,7 @@ void ProjectBrowserDialog::onRender(AestraUI::NUIRenderer& renderer) {
     renderer.fillRect({m_dialogRect.x + railW, bodyY, 1.0f, bodyBottom - bodyY}, theme.divider);
 
     // --- Where they are.
-    renderer.drawText("WHERE THEY ARE", {m_dialogRect.x + 18.0f, bodyY + 16.0f}, 10.0f, theme.textMuted);
+    renderer.drawText(AestraUI::Skin::label("WHERE THEY ARE"), {m_dialogRect.x + 18.0f, bodyY + 16.0f}, 10.0f, theme.textMuted);
     for (size_t i = 0; i < m_placeRects.size(); ++i) {
         const auto& r = m_placeRects[i];
         const auto& place = m_places[i];

@@ -42,6 +42,10 @@ namespace {
         const NUIColor line{SlotGroove::liftChannel(base.r), SlotGroove::liftChannel(base.g),
                             SlotGroove::liftChannel(base.b), base.a};
         renderer.fillRoundedRect(slot, SlotGroove::kSlotRadius, base);
+        if (Skin::dark()) { // the new look's slot is a smooth cut with a thin bright edge
+            renderer.strokeRoundedRect(slot, SlotGroove::kSlotRadius, 1.0f, NUIColor::white().withAlpha(0.08f));
+            return;
+        }
         const int lines = SlotGroove::lineCount(slot.height);
         for (int i = 0; i < lines; ++i)
             renderer.fillRect({slot.x, slot.y + SlotGroove::lineTop(i), slot.width, 1.0f}, line);

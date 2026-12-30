@@ -27,6 +27,8 @@ set(AESTRAUI_CORE_SOURCES
     Core/NUITheme.cpp
     Core/NUIAnimation.h
     Core/NUIAnimation.cpp
+    Core/NUISkin.h
+    Core/NUISkin.cpp
     Core/NUIThemeSystem.h
     Core/NUIThemeSystem.cpp
     Core/NUIAdaptiveFPS.h

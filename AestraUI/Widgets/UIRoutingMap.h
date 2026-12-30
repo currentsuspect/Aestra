@@ -269,6 +269,7 @@ private:
     float m_masterPeakL{-144.0f}, m_masterPeakR{-144.0f};
 
     // Cached colors
+    NUIColor m_well; ///< the new look's screen, darker than the ground
     NUIColor m_bg, m_panel, m_node, m_raised, m_border, m_text, m_textSecondary, m_textMuted;
     NUIColor m_accent, m_live, m_sidechain, m_refuse;
 

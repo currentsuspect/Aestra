@@ -908,7 +908,7 @@ void TrackManagerUI::renderTimeRuler(AestraUI::NUIRenderer& renderer, const Aest
         const AestraUI::NUIRect under(gridStartX, loopLane.bottom() - 2.0f, gridWidth, rulerBounds.bottom() - loopLane.bottom() + 2.0f);
         AestraUI::SpanTool::drawSpan(renderer, under, spanX(m_loopStartBeat), spanX(m_loopEndBeat), false);
         AestraUI::SpanTool::drawBar(renderer, loopLane, spanX(m_loopStartBeat), spanX(m_loopEndBeat),
-                                    themeManager.getColor("primary"), lit, true);
+                                    AestraUI::Skin::on() ? AestraUI::NUIColor::fromHex(0x8f8d8a) : themeManager.getColor("primary"), lit, true);
     }
 
     // Grid spacing - DYNAMIC based on zoom level

@@ -1,5 +1,6 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 
+#include "../Core/NUISkin.h"
 #include "NUIPianoRollWidgets.h"
 #include "NUIWheel.h"
 #include "PianoRollInspector.h"
@@ -1161,7 +1162,7 @@ void PianoRollView::renderStatusLine(NUIRenderer& renderer) {
     auto& theme = NUIThemeManager::getInstance();
     const auto b = getBounds();
     const NUIRect strip(b.x, b.bottom() - kStatusHeight, b.width, kStatusHeight);
-    renderer.fillRect(strip, theme.getColor("backgroundPrimary"));
+    renderer.fillRect(strip, theme.getColor(Skin::dark() ? "backgroundSecondary" : "backgroundPrimary"));
     renderer.drawLine(NUIPoint(strip.x, strip.y + 0.5f), NUIPoint(strip.right(), strip.y + 0.5f), 1.0f, theme.getColor("border"));
     const float fs = 11.0f;
     const auto ink = theme.getColor("textMuted");

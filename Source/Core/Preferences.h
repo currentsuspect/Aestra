@@ -52,6 +52,7 @@ public:
     // theme: LIVE. Written by AppearanceSettingsPage::applyChanges, read at
     // startup by AestraWindowManager. The live authority is NUIThemeManager, so
     // anything changing the theme must write both.
+    std::string skin = "classic"; ///< how things are shaped: "classic", "tactile" or "flat" (NUISkin.h); apart from the colours
     std::string theme = "monolith-dark"; ///< a new copy starts in Monolith (owner, 29 Dec 2026); a saved "Aestra-dark" stays Ink
 
     // timelineTool: LIVE. The tool the timeline starts with: "select" or "draw" (Settings > General).

@@ -1,6 +1,7 @@
 // © 2025 Aestra Studios All Rights Reserved. Licensed for personal & educational use only.
 // TrackManagerUI — toolbar, tools, and tool cursors.
 // Split out of the former monolithic TrackManagerUI.cpp — bodies moved verbatim.
+#include "../AestraUI/Core/NUISkin.h"
 #include "../AestraUI/Graphics/NUIDepth.h"
 #include "../../AestraUI/Core/NUIAppIcons.h"
 #include "TrackManagerUI.h"
@@ -474,8 +475,13 @@ void TrackManagerUI::renderToolbar(AestraUI::NUIRenderer& renderer) {
     // The row: the bed with a hairline under it, so the band reads as toolbar, minimap, ruler. (It was a raised-surface
     // wash, which came out as a grey that is neither the bed nor a card: the slab the 21 Nov sweep removed.)
     const AestraUI::NUIRect row(bounds.x, bounds.y, bounds.width, kTimelineToolbarHeight);
-    renderer.fillRect(row, theme.getColor("backgroundPrimary"));
-    renderer.fillRect({row.x, row.bottom() - 1.0f, row.width, 1.0f}, border.withAlpha(0.35f));
+    if (AestraUI::Skin::dark()) {
+        renderer.fillRect(row, theme.getColor("backgroundPrimary"));
+        AestraUI::Depth::panel(renderer, {row.x + 2.0f, row.y + 2.0f, row.width - 6.0f, row.height - 3.0f}, 6.0f);
+    } else {
+        renderer.fillRect(row, theme.getColor("backgroundPrimary"));
+        renderer.fillRect({row.x, row.bottom() - 1.0f, row.width, 1.0f}, border.withAlpha(0.35f));
+    }
 
     // Design Spec: buttons in a toolbar are soft squircles with the quiet hover (one step lighter, no outline).
     const auto outlined = [&](const AestraUI::NUIRect& r, bool hovered) {
@@ -566,10 +572,11 @@ void TrackManagerUI::renderToolbar(AestraUI::NUIRenderer& renderer) {
             else ++tracks;
         }
         const AestraUI::NUIRect corner(bounds.x + 10.0f, bounds.y + kTimelineRulerTop, 160.0f, kTimelineRulerHeight);
-        std::string count = std::to_string(tracks) + (tracks == 1 ? " TRACK" : " TRACKS");
-        if (lanes > 0) count += ", " + std::to_string(lanes) + (lanes == 1 ? " LANE" : " LANES");
+        std::string count = std::to_string(tracks) + (tracks == 1 ? " track" : " tracks");
+        if (lanes > 0) count += ", " + std::to_string(lanes) + (lanes == 1 ? " lane" : " lanes");
         if (m_foldedEmptyTracks > 0)
-            count += " \xc2\xb7 " + std::to_string(m_foldedEmptyTracks) + " EMPTY";
+            count += " \xc2\xb7 " + std::to_string(m_foldedEmptyTracks) + " empty";
+        count = AestraUI::Skin::label(count);
         renderer.drawText(count, {corner.x, renderer.calculateTextY(corner, smallSize)}, smallSize,
                           AestraUI::NUIThemeManager::getInstance().getColor("textMuted")); // 6:1; the ink at 40% was 3.5:1
     }

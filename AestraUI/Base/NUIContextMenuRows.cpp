@@ -2,6 +2,7 @@
 // The menu system's rows (owner-approved 12 Dec 2026, canvas CE4TaD83 #artboard-Menus): each kind of row's height,
 // the fixed label line, group names, choice rows and shortcut keycaps. NUIContextMenu.cpp keeps the menu itself; this
 // file keeps what a row looks like, so neither grows past the file-size cap.
+#include "../Core/NUISkin.h"
 #include "NUIContextMenu.h"
 #include "NUIRenderer.h"
 #include "NUISegmentedControl.h"
@@ -130,8 +131,7 @@ void NUIContextMenu::drawShortcut(NUIRenderer& renderer, const std::string& shor
 
 std::string NUIContextMenu::headerCaps(std::string text)
 {
-    for (auto& c : text) c = static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
-    return text;
+    return Skin::label(text);
 }
 
 void NUIContextMenu::drawHeader(NUIRenderer& renderer, const std::shared_ptr<NUIContextMenuItem>& item, int index)

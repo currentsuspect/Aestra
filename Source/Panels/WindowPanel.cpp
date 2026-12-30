@@ -315,10 +315,11 @@ void WindowPanel::renderPanel(AestraUI::NUIRenderer& renderer) {
     // border at the corner, a line that curves in and is not complete. Square corners make every edge a whole line.
     // The body is the bed (backgroundPrimary, the page's #0a0a0a in Ink): rows, cards and keys rise from it as lighter
     // surfaces instead of sitting inside a flat mid-grey slab. The border keeps the frame.
-    auto bodyColor = theme.getColor("backgroundPrimary");
+    const char* surface = AestraUI::Skin::on() ? "backgroundSecondary" : "backgroundPrimary";
+    auto bodyColor = theme.getColor(surface);
     // Title bar shares the transport bar's charcoal (backgroundSecondary) so all
     // docked-panel chrome reads as one consistent surface.
-    auto titleBarColor = theme.getColor("backgroundPrimary"); // the panel surface: the header is part of it, separated by the border line
+    auto titleBarColor = theme.getColor(surface); // the panel surface: the header is part of it, separated by the border line
     auto borderColor = theme.getColor("border");
     // The title-bar glyphs follow the theme drawn now, not the one the panel was built under: panels are built before
     // a saved light theme applies, which left near-white glyphs on a light bar (polish pass).
@@ -369,8 +370,8 @@ void WindowPanel::renderPanel(AestraUI::NUIRenderer& renderer) {
     // Draw title text
     auto textColor = theme.getColor("textSecondary"); // Use secondary text color
     float fontSize = 11.0f; // the 11 px capitals the Arsenal header already uses, on every panel
-    std::string caps = m_title;
-    std::transform(caps.begin(), caps.end(), caps.begin(), [](unsigned char c) { return static_cast<char>(std::toupper(c)); });
+    const std::string caps = AestraUI::Skin::label(m_title);
+    if (AestraUI::Skin::on()) { fontSize = 12.5f; textColor = theme.getColor("textPrimary"); }
     auto titleSize = renderer.measureText(caps, fontSize);
     float textX = bounds.x + 12.0f;
     float textY = bounds.y + (m_titleBarHeight - titleSize.height) * 0.5f;

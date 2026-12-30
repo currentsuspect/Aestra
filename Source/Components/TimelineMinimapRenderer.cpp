@@ -235,7 +235,7 @@ void TimelineMinimapRenderer::render(NUIRenderer& renderer, const TimelineMinima
                  // fallback when the timeline supplied none (a lane with no clips yet).
                  const bool known = model.laneColors && i < model.laneColorCount && model.laneColors[i].a > 0.0f;
                  const NUIColor laneColour = known ? model.laneColors[i]
-                                                   : NUIColor::fromARGB(paletteIndexToARGB(assignablePaletteIndex(i)));
+                                                   : NUIColor::fromARGB(trackPaintARGB(paletteIndexToARGB(assignablePaletteIndex(i))));
                  // A lane with no row on the timeline (a collapsed track's takes) still sounds, so it
                  // stays on the map — but as ghost ink. At 2-3 px the alpha alone would not carry the
                  // difference, so the dash pattern and the half-height tick do the work: a visible

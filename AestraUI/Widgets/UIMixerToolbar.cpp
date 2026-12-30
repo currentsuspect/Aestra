@@ -1,4 +1,5 @@
 // © 2026 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
+#include "../Core/NUISkin.h"
 #include "UIMixerToolbar.h"
 #include "../Graphics/NUIDepth.h"
 
@@ -75,9 +76,11 @@ void UIMixerToolbar::onRender(NUIRenderer& renderer) {
     // The title and summary take only the room the controls leave: the summary shortens, then goes, then the title.
     const float room = addRect().x - 8.0f;
     const float titleW = renderer.measureText("Mixer", 11.0f).width;
-    if (b.x + 8.0f + titleW <= room)
+    // The new look says "Mixer" once, in the window's own title.
+    const bool titled = !Skin::on();
+    if (titled && b.x + 8.0f + titleW <= room)
         renderer.drawText("Mixer", {b.x + 8.0f, b.y + (b.height - 11.0f) * 0.5f - 1.0f}, 11.0f, text.withAlpha(0.95f));
-    const float sx = b.x + 8.0f + titleW + 10.0f;
+    const float sx = b.x + 8.0f + (titled ? titleW + 10.0f : 4.0f);
     std::string summary = m_summary;
     if (sx + renderer.measureText(summary, kFont).width > room) summary = m_summary.substr(0, m_summary.find(" \xC2\xB7"));
     if (sx + renderer.measureText(summary, kFont).width <= room)
@@ -101,9 +104,11 @@ void UIMixerToolbar::onRender(NUIRenderer& renderer) {
     const auto g = groupRect();
     // Design Spec, Toggle (locked): a sunk pill track that fills with the accent when on, a lit thumb that slides.
     const NUIRect track{g.x + 6.0f, g.y + (g.height - 12.0f) * 0.5f, 22.0f, 12.0f};
-    if (m_group) renderer.fillRoundedRect(track, 6.0f, theme.getColor("primary"));
+    if (m_group) renderer.fillRoundedRect(track, 6.0f, Skin::dark() ? NUIColor(0.56f, 0.55f, 0.54f, 1.0f) : theme.getColor("primary"));
     else Depth::bed(renderer, track, 6.0f, Depth::Cut::Slot);
-    Depth::object(renderer, NUIRect{m_group ? track.right() - 10.0f : track.x + 2.0f, track.y + 2.0f, 8.0f, 8.0f}, 4.0f);
+    const NUIRect knob{m_group ? track.right() - 10.0f : track.x + 2.0f, track.y + 2.0f, 8.0f, 8.0f};
+    if (m_group && Skin::dark()) Depth::lightKey(renderer, knob, 4.0f);
+    else Depth::object(renderer, knob, 4.0f);
     renderer.drawText(compact() ? "Group" : "Group by output", {track.right() + 6.0f, g.y + (g.height - 9.0f) * 0.5f - 1.0f}, 9.0f,
                       m_hover == 3 ? text : muted);
 
@@ -112,9 +117,10 @@ void UIMixerToolbar::onRender(NUIRenderer& renderer) {
         const float s = motion.scale();
         if (s != 1.0f) renderer.pushTransform((r.x + r.width * 0.5f) * (1.0f - s), (r.y + r.height * 0.5f) * (1.0f - s), s);
         const float e = motion.hover();
-        renderer.fillRoundedRect(r, buttonRadius(r.height),
-                                 NUIColor::lerp(theme.getColor("surfaceTertiary"), theme.getColor("surfaceRaised"), e));
-        renderer.drawTextCentered(label, r, kFont, NUIColor::lerp(muted, text, e));
+        if (Skin::dark()) Depth::key(renderer, r, 6.0f, e > 0.5f);
+        else renderer.fillRoundedRect(r, buttonRadius(r.height),
+                                      NUIColor::lerp(theme.getColor("surfaceTertiary"), theme.getColor("surfaceRaised"), e));
+        renderer.drawTextCentered(label, r, kFont, Skin::dark() ? text : NUIColor::lerp(muted, text, e));
         if (s != 1.0f) renderer.popTransform();
     };
     pill(resetRect(), m_resetMotion, compact() ? "Reset" : "Reset peaks");

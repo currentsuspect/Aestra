@@ -341,15 +341,12 @@ bool NUIThemeManager::hasTheme(const std::string& name) const {
 }
 
 const NUIThemeProperties& NUIThemeManager::getCurrentTheme() const {
+    if (skinnedActive_) return skinned_;
     auto it = themes_.find(activeTheme_);
     if (it != themes_.end()) {
         return it->second;
     }
     return themes_.at("Aestra-dark");
-}
-
-NUIThemeProperties& NUIThemeManager::getCurrentThemeMutable() {
-    return themes_[activeTheme_];
 }
 
 void NUIThemeManager::switchTheme(const std::string& name, float durationMs) {
@@ -397,6 +394,7 @@ void NUIThemeManager::unsubscribeFromThemeChanges(ThemeSubscriptionId subscripti
 }
 
 void NUIThemeManager::notifyThemeChanged() {
+    refreshSkin();
     ++themeGeneration_; // before any subscriber runs, so they see the new generation
     const auto& theme = getCurrentTheme();
     if (onThemeChanged_)

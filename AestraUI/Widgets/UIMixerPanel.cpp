@@ -402,7 +402,7 @@ void UIMixerPanel::updateNavigator()
         tick.x = left;
         tick.w = stripWidth();
         if (ch) {
-            const uint32_t argb = ch->trackColorIndex >= 0 ? paletteIndexToARGB(ch->trackColorIndex) : 0xFF808080u;
+            const uint32_t argb = ch->trackColorIndex >= 0 ? trackPaintARGB(paletteIndexToARGB(ch->trackColorIndex)) : 0xFF808080u;
             tick.color = NUIColor(((argb >> 16) & 0xFF) / 255.0f, ((argb >> 8) & 0xFF) / 255.0f, (argb & 0xFF) / 255.0f, 1.0f);
             tick.level = MixerScale::norm(std::max(ch->smoothedPeakL, ch->smoothedPeakR));
             tick.clipped = ch->clipLatchL || ch->clipLatchR;
@@ -605,7 +605,7 @@ void UIMixerPanel::renderGroupBands(NUIRenderer& renderer)
     for (const auto& band : m_groupBands) {
         NUIColor color = theme.getColor("textSecondary"); // a group without a colour is a neutral band
         if (!band.master && band.colorIndex >= 0) {
-            const uint32_t argb = paletteIndexToARGB(band.colorIndex);
+            const uint32_t argb = trackPaintARGB(paletteIndexToARGB(band.colorIndex));
             color = NUIColor(((argb >> 16) & 0xFF) / 255.0f, ((argb >> 8) & 0xFF) / 255.0f, (argb & 0xFF) / 255.0f, 1.0f);
         } else if (band.master) {
             color = theme.getColor("textSecondary");
@@ -771,6 +771,7 @@ void UIMixerPanel::renderBed(NUIRenderer& renderer)
     const auto bounds = getBounds();
     const float y = getMinimapRect().bottom() + MINIMAP_GAP * 0.5f;
     const NUIRect bed{bounds.x, y, bounds.width, std::max(0.0f, bounds.bottom() - y)};
+    if (Skin::dark()) return; // the strips are cards on the panel itself
     if (!bed.isEmpty())
         Depth::bed(renderer, bed, 0.0f, m_backgroundColor, Depth::Cut::Deep);
 }

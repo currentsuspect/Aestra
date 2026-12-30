@@ -4,6 +4,7 @@
 #include "ISettingsPage.h"
 #include "NUIDropdown.h"
 #include "NUILabel.h"
+#include "../AestraUI/Core/NUISkin.h"
 #include "SettingsForm.h"
 
 namespace Aestra {
@@ -29,12 +30,15 @@ private:
     void createUI();
     void layoutComponents();
     void selectTheme(const std::string& themeName);
+    void selectSkin(AestraUI::NUISkin skin);
     int indexForTheme(const std::string& themeName) const;
 
     bool m_dirty = false;
     bool m_syncingSelection = false;
     std::string m_originalTheme;
     std::string m_pendingTheme;
+    AestraUI::NUISkin m_originalSkin = AestraUI::NUISkin::Classic;
+    std::shared_ptr<AestraUI::NUIDropdown> m_skinDropdown;
     
     std::shared_ptr<AestraUI::NUILabel> m_themeLabel;
     std::shared_ptr<AestraUI::NUIDropdown> m_themeDropdown;

@@ -78,7 +78,6 @@ const std::map<std::string, std::string>& allowlist() {
     static const std::map<std::string, std::string> list = {
         {"AestraUI/Widgets/FlatSlider.h", "the flat slider thumb is a sharp 6 px bar"},
         {"AestraUI/Widgets/AestraEQEditor.cpp", "EQ band nodes are sharp squares and band tabs are sharp rectangles"},
-        {"AestraUI/Base/NUICustomTitleBar.cpp", "the version chip is a sharp filled and stroked rectangle"},
         {"AestraUI/Widgets/NUIStepSequencer.cpp", "step cells are sharp rectangles with a 1 px stroke"},
         {"AestraUI/Widgets/PluginPresetBar.cpp", "2 px dots of the more-menu glyph"},
         {"AestraUI/Widgets/SpanTool.h", "the marker's bar in the ruler is flat and sharp (FD-115, the owner's pick)"},

@@ -1,4 +1,6 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
+#include "../Graphics/NUIDepth.h"
+#include "../Core/NUISkin.h"
 #include "AestraPanelWindow.h"
 #include "PluginEditRecorder.h"
 #include "../Graphics/ButtonShape.h"
@@ -127,7 +129,7 @@ bool AestraPanelWindow::handleKnobDrag(const NUIMouseEvent& event, const KnobTar
 void AestraPanelWindow::cacheThemeColors()
 {
     auto& theme = NUIThemeManager::getInstance();
-    m_bg = theme.getColor("backgroundPrimary");
+    m_bg = theme.getColor(Skin::dark() ? "backgroundSecondary" : "backgroundPrimary");
     m_border = theme.getColor("borderSubtle");
     m_textSecondary = theme.getColor("textSecondary");
     m_textTertiary = theme.getColor("textDisabled");
@@ -268,18 +270,22 @@ void AestraPanelWindow::drawTwoRowHeader(NUIRenderer& renderer)
     const auto b = getBounds();
     const auto c = EditorKit::emberColors();
     const NUIRect row1{b.x, b.y, b.width, TITLE_BAR_H};
-    renderer.fillRect(row1, c.panel);
-    renderer.fillRect({b.x, b.y + TITLE_BAR_H - 1.0f, b.width, 1.0f}, c.border);
-    renderer.fillRect({b.x, b.y + 2.0f * TITLE_BAR_H - 1.0f, b.width, 1.0f}, c.border);
+    if (Skin::dark()) {
+        renderer.fillRect({b.x + 8.0f, b.y + 2.0f * TITLE_BAR_H - 1.0f, b.width - 16.0f, 1.0f}, c.border);
+    } else {
+        renderer.fillRect(row1, c.panel);
+        renderer.fillRect({b.x, b.y + TITLE_BAR_H - 1.0f, b.width, 1.0f}, c.border);
+        renderer.fillRect({b.x, b.y + 2.0f * TITLE_BAR_H - 1.0f, b.width, 1.0f}, c.border);
+    }
 
     const float cy = b.y + TITLE_BAR_H * 0.5f;
     float x = b.x + 12.0f;
-    if (!m_title.empty()) x += EditorKit::drawCaps(renderer, m_title, x, cy, 12.0f, c.inkSoft) + 10.0f;
+    if (!m_title.empty()) x += EditorKit::drawCaps(renderer, m_title, x, cy, 12.0f, Skin::dark() ? c.ink : c.inkSoft) + 10.0f;
     if (!m_contextText.empty()) EditorKit::drawTextLeft(renderer, m_contextText, x, cy, 12.0f, c.inkMuted);
 
     const NUIRect closeBtn{b.right() - 30.0f, b.y + 4.0f, 24.0f, 24.0f};
     const bool lit = m_closeHovered || m_closePressed;
-    if (lit) renderer.fillRect(closeBtn, c.raised);
+    if (lit) renderer.fillRoundedRect(closeBtn, Skin::dark() ? 6.0f : 0.0f, c.raised);
     const NUIPoint ctr = closeBtn.center();
     const NUIColor ink = lit ? c.ink : c.inkSoft;
     renderer.drawLine({ctr.x - 4.0f, ctr.y - 4.0f}, {ctr.x + 4.0f, ctr.y + 4.0f}, 1.5f, ink);
@@ -296,11 +302,13 @@ void AestraPanelWindow::onRender(NUIRenderer& renderer)
 
     // Design Spec, Plugin header (locked): the window is square with no outline; it floats on its shadow.
     renderer.drawShadow(b, 0.0f, 10.0f, 24.0f, NUIThemeManager::getInstance().getColor("shadow"));
-    renderer.fillRoundedRect(b, kRadius, m_bg);
+    if (Skin::dark()) Depth::panel(renderer, b, 10.0f);
+    else renderer.fillRoundedRect(b, kRadius, m_bg);
 
     // Content area (clipped, global coordinates); graphs drawn in it get the display glass on top.
     NUIRect content = getContentRect();
     EditorKit::discardPendingGlass();
+    const EditorKit::PanelAccent accent(m_accent);
     if (!content.isEmpty()) {
         renderer.setClipRect(content);
         drawContent(renderer, content);

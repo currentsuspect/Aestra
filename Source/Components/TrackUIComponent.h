@@ -679,6 +679,7 @@ private:
     bool handleFadeDrag(const AestraUI::NUIMouseEvent& event);
     /// A press on a fade handle: takes the drag, or on a double-click clears a set fade. False when no handle is there.
     bool pressFadeHandle(const ClipInstanceID& clipId, const AestraUI::NUIRect& clipBounds, const AestraUI::NUIMouseEvent& event);
+    static AestraUI::NUIRect headerCard(const AestraUI::NUIRect& controls); ///< the new look: the header's card inside its column
     AestraUI::NUIColor headerInk(float alpha) const; ///< text on a selected header (its fill is the primary)
     double beatAtX(float x) const;
     bool compSpanForClick(double beat, bool wholeTake, double& start, double& end) const;

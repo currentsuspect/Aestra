@@ -644,7 +644,8 @@ void PianoRollToolbar::onRender(NUIRenderer& renderer) {
             const float w = tw + 34.0f;
             const NUIRect r(x, std::round(y + (hRow - 26.0f) * 0.5f), w, 26.0f);
             button->setBounds(r);
-            Depth::bed(renderer, r, Depth::Radius::button(r.height), Depth::Cut::Shallow);
+            if (Skin::dark()) Depth::key(renderer, r, 6.0f);
+            else Depth::bed(renderer, r, Depth::Radius::button(r.height), Depth::Cut::Shallow);
             if (button->isHovered()) renderer.fillRoundedRect(r, Depth::Radius::button(r.height), themeManager.getColor("hover"));
             renderer.drawText(shown, NUIPoint(r.x + 11.0f, textY(r, labelSize)), labelSize, ink);
             const float cx = r.right() - 13.0f, cy = r.y + r.height * 0.5f;
@@ -661,12 +662,13 @@ void PianoRollToolbar::onRender(NUIRenderer& renderer) {
         crumbChip(labelOf(m_appliedPatternChoices, m_appliedPatternSelection, m_patternName), 13.0f, 220.0f, m_patternCrumbBtn, text,
                   unitChipW);
         crumbChip(unitLabel.empty() ? std::string("Unit") : unitLabel, fs, 180.0f, m_unitCrumbBtn,
-                  unitLabel.empty() ? muted : secondary);
+                  unitLabel.empty() ? muted : Skin::dark() ? text : secondary);
         if (showSolo) { // the Arsenal's S key: the same letter and the same colour when on
             const NUIRect r(x, std::round(y + (hRow - kSoloKey) * 0.5f), kSoloKey, kSoloKey);
             const auto look = UnitRowLook::row(themeManager.getCurrentTheme(), {}, m_unitColor);
             m_soloBtn->setBounds(r);
-            renderer.fillRoundedRect(r, Depth::Radius::button(r.height), m_soloed ? look.soloFill : look.keyFill);
+            if (Skin::dark() && !m_soloed) Depth::key(renderer, r, 5.0f);
+            else renderer.fillRoundedRect(r, Depth::Radius::button(r.height), m_soloed ? look.soloFill : look.keyFill);
             if (m_soloBtn->isHovered() && !m_soloed) renderer.fillRoundedRect(r, Depth::Radius::button(r.height), themeManager.getColor("hover"));
             renderer.drawTextCentered("S", r, fs, m_soloed ? look.soloLabel : look.keyLabel);
             x += kSoloKey + 8.0f;
@@ -807,9 +809,9 @@ void PianoRollToolbar::onRender(NUIRenderer& renderer) {
             buttons[i]->setBounds(r);
             buttons[i]->setText("");
             const bool active = m_museMode == modes[i];
-            if (active) segThumb(r, true);
+            if (active) segThumb(r, !Skin::dark());
             renderer.drawText(names[i], NUIPoint(r.x + kSegmentPad * 0.5f, textY(r, fs)), fs,
-                              active ? themeManager.getColor("textOnPrimary") : (buttons[i]->isHovered() ? text : muted));
+                              active ? (Skin::dark() ? text : themeManager.getColor("textOnPrimary")) : (buttons[i]->isHovered() ? text : muted));
             mx += widths[i];
         }
     }

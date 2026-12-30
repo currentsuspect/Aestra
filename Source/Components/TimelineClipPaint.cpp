@@ -22,6 +22,7 @@ AestraUI::NUIColor timelineBed() { return AestraUI::NUIThemeManager::getInstance
 } // namespace
 
 AestraUI::NUIColor identityFromARGB(uint32_t argb) {
+    argb = AestraUI::trackPaintARGB(argb);
     const float a = ((argb >> 24) & 0xFF) / 255.0f;
     const AestraUI::NUIColor color(((argb >> 16) & 0xFF) / 255.0f, ((argb >> 8) & 0xFF) / 255.0f,
                                    (argb & 0xFF) / 255.0f, a > 0.0f ? a : 1.0f);
@@ -66,6 +67,15 @@ AestraUI::NUIRect paintedRect(const AestraUI::NUIRect& visible) {
 
 void paintBody(AestraUI::NUIRenderer& renderer, const AestraUI::NUIRect& visible, const AestraUI::NUIColor& identity,
                bool selected) {
+    if (AestraUI::Skin::on() && AestraUI::NUIThemeManager::getInstance().getCurrentTheme().mode == 0) {
+        // The new look: a solid deep shade of the track's own colour, never a wash over the bed.
+        const AestraUI::NUIColor bed = timelineBed();
+        const float k = selected ? 0.34f : 0.26f;
+        renderer.fillRect(paintedRect(visible), AestraUI::NUIColor(bed.r + (identity.r - bed.r) * k, bed.g + (identity.g - bed.g) * k,
+                                                                   bed.b + (identity.b - bed.b) * k, 1.0f));
+        renderer.fillRect({visible.x, visible.y, 1.0f, visible.height}, bed);
+        return;
+    }
     renderer.fillRect(paintedRect(visible), AestraUI::clipBodyTone(identity, selected,
                                                AestraUI::NUIThemeManager::getInstance().getCurrentTheme().mode == 1));
     // Split clips meet at a 1px seam of the bed, so butted clips never merge into one slab.

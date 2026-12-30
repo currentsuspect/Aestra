@@ -5,6 +5,7 @@
 #include "EmberControls.h"
 #include "NUIIcon.h"
 #include "PluginEditorKit.h"
+#include "../Graphics/NUIDepth.h"
 #include "NUIRenderer.h"
 #include "NUIThemeSystem.h"
 #include "Plugin/AestraEQ.h"
@@ -3149,7 +3150,12 @@ void AestraEQEditor::drawGraphNodes(NUIRenderer& renderer, const NUIRect& bounds
                               bypassed ? c.inkOff : c.secondary);
         }
         if (eq && eq->isBandSoloed(bd.slotIndex)) renderer.strokeRect({sq.x - 4.0f, sq.y - 4.0f, sq.width + 8.0f, sq.height + 8.0f}, 1.0f, c.warn);
-        if (selected) {
+        if (Skin::dark()) { // a small round key with the track's colour in it
+            const NUIPoint at = sq.center();
+            if (selected) renderer.strokeCircle(at, 10.5f, 1.4f, c.ink);
+            renderer.fillCircle(at, bd.enabled ? 9.0f : 7.0f, bd.enabled ? (hovered ? c.raised.lightened(0.08f) : c.raised) : c.control);
+            renderer.fillCircle(at, 3.0f, !bd.enabled ? c.inkMuted : bypassed ? c.inkOff : c.travel);
+        } else if (selected) {
             renderer.fillRect(sq, bypassed ? c.inkOff : c.primary);
         } else if (bd.enabled) {
             renderer.fillRect(sq, hovered ? c.raised : c.control);
@@ -3168,19 +3174,27 @@ void AestraEQEditor::drawGraphNodes(NUIRenderer& renderer, const NUIRect& bounds
 void AestraEQEditor::drawBandTabs(NUIRenderer& renderer, bool bypassed) {
     const auto c = EditorKit::emberColors();
     const NUIPoint* mouse = hoverPoint();
+    const size_t tabs = std::min(m_bands.size(), m_tabRects.size());
+    if (Skin::dark() && tabs > 0) { // the bands sit in one well, the chosen one on a key
+        const NUIRect& a = m_tabRects[0];
+        Depth::bed(renderer, {a.x - 2.0f, a.y - 1.0f, m_tabRects[tabs - 1].right() - a.x + 4.0f, a.height + 2.0f}, 7.0f, Depth::Cut::Shallow);
+    }
     for (size_t i = 0; i < m_bands.size() && i < m_tabRects.size(); ++i) {
         const auto& bd = m_bands[i];
         const NUIRect& r = m_tabRects[i];
         const bool selected = static_cast<int>(i) == m_selectedBand;
         const bool hot = mouse && r.contains(*mouse);
-        renderer.fillRect(r, selected ? c.selected : hot ? c.raised : c.body);
-        if (selected) renderer.fillRect({r.x, r.bottom() - 2.0f, r.width, 2.0f}, bypassed ? c.inkOff : c.primary);
+        if (Skin::dark()) {
+            if (selected) Depth::key(renderer, {r.x + 1.0f, r.y + 2.0f, r.width - 2.0f, r.height - 4.0f}, 6.0f);
+        } else renderer.fillRect(r, selected ? c.selected : hot ? c.raised : c.body);
+        if (selected && !Skin::dark()) renderer.fillRect({r.x, r.bottom() - 2.0f, r.width, 2.0f}, bypassed ? c.inkOff : c.primary);
         // Narrow tabs (many slots) drop the dot and centre a short label, so it stays inside its own tab; the on/off
         // state then reads from the label's ink.
         const bool compact = r.width < 40.0f;
         if (!compact) {
             const NUIRect dot{r.x + 8.0f, r.y + 9.0f, 6.0f, 6.0f};
-            if (bd.enabled) renderer.fillRect(dot, bypassed ? c.inkOff : c.secondary);
+            if (Skin::dark()) renderer.fillCircle(dot.center(), 3.0f, !bd.enabled ? c.raised : bypassed ? c.inkOff : c.travel);
+            else if (bd.enabled) renderer.fillRect(dot, bypassed ? c.inkOff : c.secondary);
             else renderer.strokeRect(dot, 1.0f, c.inkMuted);
         }
         std::string label = bd.legacySlot ? bd.name : (r.width >= 52.0f ? "Slot " : "") + std::to_string(bd.slotIndex + 1u);

@@ -1,4 +1,5 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
+#include "../Core/NUISkin.h"
 #include "NUICheckbox.h"
 #include "../Graphics/NUIDepth.h"
 #include "NUIRenderer.h"
@@ -627,7 +628,7 @@ void NUICheckbox::drawEnhancedToggle(NUIRenderer& renderer, const NUIRect& bound
     const NUIRect track(bounds.x, std::round(bounds.y + (bounds.height - kToggleH) * 0.5f), kToggleW, kToggleH);
     const bool on = state_ == State::Checked;
     if (on) {
-        renderer.fillRoundedRect(track, kToggleH * 0.5f, isEnabled() ? theme.primary : theme.selectionFill);
+        renderer.fillRoundedRect(track, kToggleH * 0.5f, !isEnabled() ? theme.selectionFill : Skin::dark() ? NUIColor(0.56f, 0.55f, 0.54f, 1.0f) : theme.primary);
         renderer.drawInnerShadow(track, kToggleH * 0.5f, 1.0f, 1.5f, NUIColor::black().withAlpha(0.4f));
     } else {
         Depth::bed(renderer, track, kToggleH * 0.5f, Depth::Cut::Shallow);
@@ -637,7 +638,7 @@ void NUICheckbox::drawEnhancedToggle(NUIRenderer& renderer, const NUIRect& bound
     Depth::ObjectLook look;
     look.base = isHovered_ || isPressed_ ? theme.textPrimary : theme.surfaceRaised;
     if (!on && !(isHovered_ || isPressed_)) look.base = NUIColor::lerp(theme.surfaceRaised, theme.textSecondary, 0.25f);
-    if (on) look.base = theme.textOnPrimary;
+    if (on) look.base = Skin::dark() ? NUIColor(0.87f, 0.86f, 0.84f, 1.0f) : theme.textOnPrimary; // new look: a bone knob on grey
     if (!isEnabled()) look.base = look.base.withAlpha(0.5f);
     Depth::object(renderer, knob, thumb * 0.5f, look);
 }

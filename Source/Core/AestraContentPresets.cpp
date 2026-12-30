@@ -35,6 +35,23 @@ std::string trackNameFor(const Audio::TrackManager& tm, const Audio::IPluginInst
     return {};
 }
 
+/// The colour of the mixer channel @p plugin is inserted on, or the one its sound plays into; -1 on Master or nowhere.
+int colorIndexFor(const Audio::TrackManager& tm, const Audio::IPluginInstance* plugin) {
+    const auto holds = [plugin](const Audio::MixerChannel& ch) {
+        const auto& chain = ch.getEffectChain();
+        for (size_t i = 0; i < chain.slotCount(); ++i)
+            if (chain.getPlugin(i).get() == plugin) return true;
+        return false;
+    };
+    for (size_t i = 0; i < tm.getChannelCount(); ++i)
+        if (const auto* ch = tm.getChannel(i); ch && holds(*ch)) return ch->getTrackColorIndex();
+    const auto& units = tm.getUnitManager();
+    for (const auto id : units.getAllUnitIDs())
+        if (const auto* unit = units.getUnitPlugin(id).get() == plugin ? units.getUnit(id) : nullptr)
+            if (const auto ch = tm.getChannelById(unit->targetMixerChannelId)) return ch->getTrackColorIndex();
+    return -1;
+}
+
 /// "Channel 1 · Insert 2" for a plugin in a mixer chain; the unit's name for an instrument; nothing otherwise.
 std::string whereFor(const Audio::TrackManager& tm, const Audio::IPluginInstance* plugin, const std::string& name) {
     if (name.empty()) return {};
@@ -83,6 +100,7 @@ void AestraContent::wirePluginPresets() {
             AestraUI::PluginUIController::PresetContext context;
             context.trackName = trackNameFor(*m_trackManager, plugin.get());
             context.where = whereFor(*m_trackManager, plugin.get(), context.trackName);
+            context.colorIndex = colorIndexFor(*m_trackManager, plugin.get());
             std::weak_ptr<Audio::TrackManager> weakTm = m_trackManager;
             // Set here because the project does not exist yet when this wiring runs.
             m_trackManager->getCommandHistory().setOnBeforeChange(

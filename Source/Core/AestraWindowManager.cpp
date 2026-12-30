@@ -223,6 +223,9 @@ bool AestraWindowManager::initialize(const WindowConfig& config) {
         else
             Log::warning(std::string("AESTRA_THEME_OVERRIDES: could not load ") + overrides);
     }
+    // Settings > Look > Surface; AESTRA_SKIN=tactile, flat or classic wins over it for one run (photographs, comparisons).
+    const char* skin = std::getenv("AESTRA_SKIN");
+    themeManager.setSkin(AestraUI::Skin::fromName(skin && *skin ? std::string(skin) : preferences.skin));
     Log::info("Theme system initialized");
 
     // Create root component

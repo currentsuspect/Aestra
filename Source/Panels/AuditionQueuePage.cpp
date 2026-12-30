@@ -1,4 +1,6 @@
 // © 2026 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
+#include "../AestraUI/Graphics/NUIDepth.h"
+#include "../AestraUI/Core/NUISkin.h"
 #include "AuditionQueuePage.h"
 #include "../AestraUI/Core/NUIWheel.h"
 #include "AuditionFit.h"
@@ -81,13 +83,14 @@ void AuditionQueuePage::onRender(NUIRenderer& r) {
     const NUIRect b = getBounds();
     const Layout l = layout();
     r.fillRect(b, theme.getColor("backgroundPrimary"));
+    if (Skin::dark()) Depth::panel(r, {b.x + 2.0f, b.y + 4.0f, b.width - 5.0f, b.height - 8.0f}, 8.0f);
     const auto& queue = m_engine->getQueue();
     const auto current = m_engine->getCurrentItem();
 
     r.drawText("Queue", {l.header.x, l.header.y}, 20.0f, text);
     if (!queue.empty()) {
         r.drawText(std::to_string(queue.size()) + (queue.size() == 1 ? " track" : " tracks"), {l.header.x + 70.0f, l.header.y + 6.0f}, 11.5f, muted);
-        r.fillRect(l.clear, m_hoverClear ? theme.getColor("surfaceRaised") : theme.getColor("surfaceTertiary"));
+        Depth::button(r, l.clear, m_hoverClear, theme.getColor(m_hoverClear ? "surfaceRaised" : "surfaceTertiary"));
         const float cw = r.measureText("Clear", 11.0f).width;
         r.drawText("Clear", {l.clear.x + (l.clear.width - cw) * 0.5f, std::round(r.calculateTextY(l.clear, 11.0f))}, 11.0f, text);
     }

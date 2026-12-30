@@ -425,6 +425,10 @@ void FileBrowser::renderStaticContent(NUIRenderer& renderer, const NUIRect& boun
 
     NUIRect fileBrowserBounds(bounds.x, bounds.y, bounds.width, bounds.height);
 
+    if (Skin::on()) {
+        renderer.fillRect(fileBrowserBounds, themeManager.getColor("backgroundPrimary"));
+        Depth::panel(renderer, {bounds.x + 3.0f, bounds.y + 3.0f, bounds.width - 6.0f, bounds.height - 6.0f}, 9.0f);
+    } else {
     renderer.fillRect(fileBrowserBounds, themeManager.getColor("backgroundPrimary"));
     // Search row sits ON the surface (DESIGN.md rule 4: no recessed dark
     // well); the single quiet divider below it explains the boundary.
@@ -433,6 +437,7 @@ void FileBrowser::renderStaticContent(NUIRenderer& renderer, const NUIRect& boun
     renderer.drawLine({browserLayout.searchBar.x, browserLayout.searchBar.bottom() - 1.0f},
                       {browserLayout.searchBar.right(), browserLayout.searchBar.bottom() - 1.0f},
                       1.0f, themeManager.getColor("border").withAlpha(0.30f));
+    }
 
     // FD-47: tabs, search, location, chips, header, rows; Places drops over them last.
     chromeHits_.clear();
@@ -1489,7 +1494,7 @@ void FileBrowser::renderFileList(NUIRenderer& renderer) {
     listClip.width = std::max(0.0f, listClip.width - scrollbarGutter);
 
     const auto& view = getActiveView();
-    renderer.fillRect(browserLayout.list, themeManager.getColor("backgroundPrimary"));
+    if (!Skin::on()) renderer.fillRect(browserLayout.list, themeManager.getColor("backgroundPrimary"));
 
     if (scanningRoot_ && view.empty()) {
         drawListEmptyState(renderer, listClip, folderIcon_, "Scanning library",
@@ -1550,7 +1555,7 @@ void FileBrowser::renderFileList(NUIRenderer& renderer) {
     pixelClip.height = std::ceil(listClip.bottom()) - pixelClip.y;
     renderer.setClipRect(pixelClip);
 
-    const NUIColor evenRow = themeManager.getColor("backgroundPrimary"); // flat rows: no zebra
+    const NUIColor evenRow = themeManager.getColor(Skin::dark() ? "backgroundSecondary" : "backgroundPrimary"); // flat rows: no zebra
     const NUIColor selectedRow = themeManager.getColor("selected"); // selection is the wash, never an edge
     const NUIColor secondarySelectedRow = themeManager.getColor("selectionFill"); // opaque: the other selected rows
     const NUIColor text = themeManager.getColor("textSecondary"); // files secondary, folders primary
