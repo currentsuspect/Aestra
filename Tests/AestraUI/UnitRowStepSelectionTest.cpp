@@ -488,6 +488,15 @@ void testShiftAndCtrlPickSeveralPads() {
     check(f.stepsForUnit() == std::vector<int>({0, 1, 3, 6}), "picking never places a note");
     click(1, NUIModifiers::None);
     check(picked == std::vector<int>({1}), "a plain click picks one pad alone");
+
+    // Click, pick another pad, click the first again, all within the double-click time.
+    int loads = 0;
+    f.row->setOnLoadUnitSample([&](Aestra::Audio::UnitID) { ++loads; });
+    click(3, NUIModifiers::Shift);
+    click(1, NUIModifiers::None);
+    check(loads == 0 && picked == std::vector<int>({1}), "a pick between two clicks on one pad is not a double-click");
+    click(1, NUIModifiers::None);
+    check(loads == 1, "two quick clicks on one pad still open the sample picker");
 }
 
 int main() {
