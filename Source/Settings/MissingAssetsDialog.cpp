@@ -1,5 +1,6 @@
 // © 2026 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #include "MissingAssetsDialog.h"
+#include "../Components/TextFit.h"
 #include "../AestraUI/Core/NUIThemeSystem.h"
 #include "../AestraUI/Graphics/NUIRenderer.h"
 #include "../AestraCore/include/AestraLog.h"
@@ -9,6 +10,18 @@
 namespace Aestra {
 
 namespace {
+/// The end of a folder's path, whole folders only: ".../Loops/Drum_Loops" says where to look, "/home/name/Docu..." does not.
+std::string folderTail(AestraUI::NUIRenderer& renderer, const std::string& folder, float size, float room) {
+    if (renderer.measureText(folder, size).width <= room) return folder;
+    std::string best;
+    for (size_t at = folder.find_last_of("/\\"); at != std::string::npos && at > 0; at = folder.find_last_of("/\\", at - 1)) {
+        const std::string tail = "..." + folder.substr(at);
+        if (renderer.measureText(tail, size).width > room) break;
+        best = tail;
+    }
+    return best.empty() ? AestraUI::ellipsizeMiddle(renderer, folder.substr(folder.find_last_of("/\\") + 1), size, room) : best;
+}
+
 constexpr float DIALOG_WIDTH = 520.0f;
 constexpr float TITLE_H = 34.0f;
 constexpr float SUMMARY_H = 22.0f;
@@ -133,8 +146,17 @@ void MissingAssetsDialog::onRender(AestraUI::NUIRenderer& renderer) {
         if (hovered) {
             renderer.fillRoundedRect(row.pathRect, theme.radiusS, theme.hover.withAlpha(0.35f));
         }
-        renderer.drawText(m_entries[i].storedPath, {row.pathRect.x + 4.0f, row.pathRect.y + 3.0f}, theme.fontSizeS,
-                          failed ? theme.error : theme.textPrimary);
+        // The file's name first, then as much of its folder as fits: a whole path ran under the button and out of the box.
+        const std::string& path = m_entries[i].storedPath;
+        const size_t slash = path.find_last_of("/\\"); // a song from another system keeps its own separators
+        const float textX = row.pathRect.x + 4.0f, textY = row.pathRect.y + 3.0f, room = row.pathRect.width - 12.0f;
+        const std::string name = AestraUI::ellipsizeMiddle(
+            renderer, slash == std::string::npos ? path : path.substr(slash + 1), theme.fontSizeS, room);
+        renderer.drawText(name, {textX, textY}, theme.fontSizeS, failed ? theme.error : theme.textPrimary);
+        const float used = renderer.measureText(name, theme.fontSizeS).width + 12.0f;
+        if (slash != std::string::npos && slash > 0 && room - used > 60.0f)
+            renderer.drawText(folderTail(renderer, path.substr(0, slash), theme.fontSizeS, room - used), {textX + used, textY},
+                              theme.fontSizeS, theme.textMuted);
 
         const bool pressed = (static_cast<int>(i) == m_pressedRow);
         const auto buttonBg = pressed ? theme.primaryPressed : (hovered ? theme.primaryHover : theme.primary);
