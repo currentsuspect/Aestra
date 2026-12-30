@@ -401,6 +401,7 @@ void runIsolatedBounceScenario(const std::filesystem::path& tempRoot) {
     engine.setSampleRate(kSampleRate);
     engine.setBufferConfig(kBlockSize, kChannels);
     engine.setTrackManager(tm);
+    engine.setChannelSlotMap(tm->getChannelSlotMapShared()); // as the app does: without it no track is rendered
     engine.setBPM(static_cast<float>(kBpm));
     engine.setGraph(AudioGraphBuilder::buildFromTrackManager(*tm));
     engine.setUnitManager(&tm->getUnitManager());
@@ -458,6 +459,8 @@ void runIsolatedBounceScenario(const std::filesystem::path& tempRoot) {
             "Full bounce should be audible (Arsenal on track 0)");
     require(iso0Peak > 1.0e-4f,
             "Isolated bounce track 0 should be audible (Arsenal on target track)");
+    require(std::abs(iso0Peak - fullPeak) < 0.01f * fullPeak,
+            "The only track that plays is as loud on its own as in the full bounce");
     require(iso1Peak <= 1.0e-5f,
             "Isolated bounce track 1 must be silent (no Arsenal unit assigned)");
 
