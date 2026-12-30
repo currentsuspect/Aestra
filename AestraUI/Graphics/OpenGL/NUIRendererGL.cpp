@@ -3425,6 +3425,7 @@ void NUIRendererGL::addQuad(const NUIRect& rect, const NUIColor& color,
         currentTextureId_ = 0;
     }
 
+    if (addHollowQuad(rect, color, rw, rh, radius, blur, strokeWidth, type)) return;
     addVertex(rect.x, rect.y, 0.0f, 0.0f, color, rw, rh, qw, qh, radius, blur, strokeWidth, type);
     addVertex(rect.right(), rect.y, 1.0f, 0.0f, color, rw, rh, qw, qh, radius, blur, strokeWidth, type);
     addVertex(rect.right(), rect.bottom(), 1.0f, 1.0f, color, rw, rh, qw, qh, radius, blur, strokeWidth, type);

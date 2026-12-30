@@ -164,6 +164,11 @@ public:
     /// behind shows through the corners. One at a time, not while drawing into a texture. A renderer without it draws square.
     virtual void setRoundClip(const NUIRect& rect, float radius) { (void)rect; (void)radius; }
     virtual void clearRoundClip() {}
+
+    /// Says an opaque rounded shape will be drawn here next, so fills and shadows drawn until clearCovered() may leave out
+    /// what it hides. Only a saving: a renderer may ignore it.
+    virtual void setCovered(const NUIRect& rect, float radius) { (void)rect; (void)radius; }
+    virtual void clearCovered() {}
     
     /**
      * Set global opacity for subsequent draw calls.

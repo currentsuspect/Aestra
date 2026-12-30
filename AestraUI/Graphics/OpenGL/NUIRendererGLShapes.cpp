@@ -31,6 +31,54 @@ void NUIRendererGL::clearRoundClip() {
     roundClipRadius_ = 0.0f;
 }
 
+namespace {
+/// How far in from its sides a rounded shape is surely solid: the corner's deepest cut, and a margin for soft edges.
+float solidInset(float radius) { return std::max(0.0f, radius) * 0.3f + 3.0f; }
+constexpr float kWorthSkipping = 20000.0f; // square pixels: a mixer strip gains, a track header does not (measured 30 Dec 2026)
+} // namespace
+
+void NUIRendererGL::setCovered(const NUIRect& rect, float radius) {
+    if (globalOpacity_ < 1.0f) return; // a see-through cover hides nothing
+    const float in = solidInset(radius);
+    covered_ = {rect.x + in, rect.y + in, rect.width - in * 2.0f, rect.height - in * 2.0f};
+}
+
+void NUIRendererGL::clearCovered() { covered_ = {0.0f, 0.0f, 0.0f, 0.0f}; }
+
+bool NUIRendererGL::addHollowQuad(const NUIRect& quad, const NUIColor& color, float w, float h, float radius, float blur,
+                                  float strokeWidth, float type) {
+    if (!transformStack_.empty() && composedTransform_.scale < 1.0f) return false; // the margins are in screen pixels
+    NUIRect hole = covered_;
+    if (type == 3.0f || type == 9.0f || type == 10.0f) { // an outline or an inner shadow never reaches the middle
+        const float reach = type == 3.0f ? strokeWidth : std::abs(blur) + std::abs(strokeWidth);
+        const float in = solidInset(radius) + reach;
+        hole = {quad.x + (quad.width - w) * 0.5f + in, quad.y + (quad.height - h) * 0.5f + in, w - in * 2.0f, h - in * 2.0f};
+    } else if (type != 1.0f && type != 8.0f) {
+        return false;
+    }
+    const float x1 = std::max(quad.x, std::ceil(hole.x)), y1 = std::max(quad.y, std::ceil(hole.y));
+    const float x2 = std::min(quad.right(), std::floor(hole.right())), y2 = std::min(quad.bottom(), std::floor(hole.bottom()));
+    if (x2 <= x1 || y2 <= y1 || (x2 - x1) * (y2 - y1) < kWorthSkipping) return false;
+
+    const auto band = [&](float left, float top, float right, float bottom) {
+        const auto corner = [&](float x, float y) {
+            addVertex(x, y, (x - quad.x) / quad.width, (y - quad.y) / quad.height, color, w, h, quad.width, quad.height, radius, blur,
+                      strokeWidth, type);
+        };
+        if (right <= left || bottom <= top) return;
+        corner(left, top);
+        corner(right, top);
+        corner(right, bottom);
+        corner(left, bottom);
+        pushQuadIndices(static_cast<uint32_t>(vertices_.size()) - 4);
+    };
+    band(quad.x, quad.y, quad.right(), y1);
+    band(quad.x, y1, x1, y2);
+    band(x2, y1, quad.right(), y2);
+    band(quad.x, y2, quad.right(), quad.bottom());
+    return true;
+}
+
 void NUIRendererGL::sendRoundClip() {
     // A texture being filled has its own pixels: it is cut when it is drawn, not while it is made.
     const float radius = renderingToTexture_ ? 0.0f : roundClipRadius_;

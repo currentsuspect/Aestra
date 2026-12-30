@@ -45,7 +45,9 @@ void skinWell(NUIRenderer& r, const NUIRect& rect, float radius, const NUIColor&
     }
     r.strokeRoundedRect({rect.x - 1.0f, rect.y - 1.0f, rect.width + 2.0f, rect.height + 2.0f}, radius + 0.5f, 1.0f,
                         NUIColor::white().withAlpha(cut == Cut::Slot ? 0.04f : 0.05f));
+    if (fill.a >= 1.0f) r.setCovered(rect, radius);
     lip(r, rect, radius, cut == Cut::Slot ? 0.12f : 0.19f);
+    r.clearCovered();
     r.fillRoundedRect(rect, radius, fill);
     r.drawInnerShadow(rect, radius, 1.5f, 3.0f, NUIColor::black(), true);
 }
@@ -57,7 +59,9 @@ void skinRaised(NUIRenderer& r, const NUIRect& rect, float radius, const NUIColo
         r.fillRoundedRect(rect, radius, NUIColor::lerp(top, bottom, 0.5f));
         return;
     }
+    if (top.a >= 1.0f && bottom.a >= 1.0f) r.setCovered(rect, radius);
     r.drawShadow(rect, 0.0f, drop, blur, NUIColor::black().withAlpha(shade));
+    r.clearCovered();
     if (top.r == bottom.r && top.g == bottom.g && top.b == bottom.b) r.fillRoundedRect(rect, radius, top);
     else r.fillRoundedRectVertical(rect, radius, top, bottom);
     r.drawInnerShadow(rect, radius, 1.0f, 0.5f, NUIColor::white().withAlpha(light), true);
