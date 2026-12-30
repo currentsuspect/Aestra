@@ -288,19 +288,11 @@ void testClickOnEmptyPlacesWithoutSelecting() {
     check(f.stepsForUnit() == std::vector<int>({1, 4}), "click on empty pad places a note");
     check(capturedSelection == std::vector<int>{1}, "placing a note does not select it");
 
-    // Shift+click on an empty pad: same — placement is not selection.
-    // Within the 400ms double-click window on purpose: rapid taps on
-    // DIFFERENT pads must not pair into "open the file picker" — the
-    // double-click identity is per-step, so this still places.
+    // Rapid taps on different pads must not pair into "open the file picker": the double-click identity is per pad.
     const float x2 = cellCenterX(6);
-    NUIMouseEvent shiftPress = leftPress(x2, 28.0f);
-    shiftPress.modifiers = NUIModifiers::Shift;
-    NUIMouseEvent shiftRelease = leftRelease(x2, 28.0f);
-    shiftRelease.modifiers = NUIModifiers::Shift;
-    f.row->onMouseEvent(shiftPress);
-    f.row->onMouseEvent(shiftRelease);
-    check(f.stepsForUnit() == std::vector<int>({1, 4, 6}), "shift+click on empty pad places a note");
-    check(capturedSelection == std::vector<int>{1}, "shift-placement does not select either");
+    f.row->onMouseEvent(leftPress(x2, 28.0f));
+    f.row->onMouseEvent(leftRelease(x2, 28.0f));
+    check(f.stepsForUnit() == std::vector<int>({1, 4, 6}), "a quick click on another empty pad places too");
 }
 
 void testEscClearsSelection() {
@@ -463,7 +455,43 @@ void testCtrlAWithNoNotesClearsSelection() {
 
 } // namespace
 
+// Owner, 30 Dec 2026: "pad multiselect doesn't work". The press told the Arsenal to select the unit, which clears the
+// picked pads, so every pick ended with one. The unit callback here does what the Arsenal does.
+void testShiftAndCtrlPickSeveralPads() {
+    Fixture f;
+    for (int step : {0, 1, 3, 6}) f.addNote(step);
+    setupMouseRow(f.row);
+    std::vector<int> picked;
+    f.row->setOnStepSelectionChanged([&](Aestra::Audio::UnitID, const std::vector<int>& steps) { picked = steps; });
+    f.row->setOnSelectUnit([&](Aestra::Audio::UnitID, NUIModifiers) {
+        picked.clear();
+        f.row->setStepSelection({});
+    });
+    const auto click = [&](int step, NUIModifiers modifiers, int dragStep = -1) {
+        NUIMouseEvent press = leftPress(cellCenterX(step), 28.0f);
+        press.modifiers = modifiers;
+        f.row->onMouseEvent(press);
+        if (dragStep >= 0) f.row->onMouseEvent(dragTo(cellCenterX(dragStep), 28.0f));
+        f.row->onMouseEvent(leftRelease(cellCenterX(dragStep >= 0 ? dragStep : step), 28.0f));
+    };
+    click(0, NUIModifiers::None);
+    click(3, NUIModifiers::Shift);
+    check(picked == std::vector<int>({0, 3}), "shift+click adds a pad");
+    click(1, NUIModifiers::Ctrl);
+    check(picked == std::vector<int>({0, 1, 3}), "ctrl+click adds a pad");
+    click(3, NUIModifiers::Ctrl);
+    check(picked == std::vector<int>({0, 1}), "ctrl+click on a picked pad takes it out");
+    click(4, NUIModifiers::Shift);
+    check(picked == std::vector<int>({0, 1}), "shift+click on an empty pad keeps the pick");
+    click(2, NUIModifiers::Shift, 7);
+    check(picked == std::vector<int>({0, 1, 3, 6}), "shift+drag picks the notes it crosses, and keeps the earlier pick");
+    check(f.stepsForUnit() == std::vector<int>({0, 1, 3, 6}), "picking never places a note");
+    click(1, NUIModifiers::None);
+    check(picked == std::vector<int>({1}), "a plain click picks one pad alone");
+}
+
 int main() {
+    testShiftAndCtrlPickSeveralPads();
     testDuplicateUsesOccupiedSpan();
     testRepeatedDuplicateBuildsPhrases();
     testDuplicateSkipsOccupiedDestination();
