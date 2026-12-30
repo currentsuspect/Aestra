@@ -3538,6 +3538,16 @@ target_include_directories(ClipStackTest PRIVATE
 add_test(NAME ClipStackTest COMMAND ClipStackTest)
 set_tests_properties(ClipStackTest PROPERTIES LABELS "ui;timeline;regression;contract:application")
 
+# The Patterns list: ideas, versions, copies and the pieces cutting leaves (PatternIdeas.h).
+add_executable(PatternIdeasTest AestraUI/PatternIdeasTest.cpp)
+target_link_libraries(PatternIdeasTest PRIVATE AestraAudioCore AestraCore)
+target_include_directories(PatternIdeasTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/Source/Panels
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include
+)
+add_test(NAME PatternIdeasTest COMMAND PatternIdeasTest)
+set_tests_properties(PatternIdeasTest PROPERTIES LABELS "ui;patterns;regression;contract:application")
+
 # FD-50 board 8: the track header's second line (what plays the track, where it goes).
 add_executable(TrackHeaderTextTest AestraUI/TrackHeaderTextTest.cpp)
 target_include_directories(TrackHeaderTextTest PRIVATE

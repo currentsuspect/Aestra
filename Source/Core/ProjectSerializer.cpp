@@ -951,7 +951,7 @@ ProjectSerializer::SerializeResult ProjectSerializer::serialize(const std::share
         pjs.set("length", JSON(p->lengthBeats));
         pjs.set("explicitLength", JSON(p->explicitLengthBeats));
         pjs.set("mixerChannelId", JSON(static_cast<double>(p->getMixerChannelId())));
-        
+        if (p->isMidi() && p->copiedFrom.isValid()) pjs.set("copiedFrom", JSON(static_cast<double>(p->copiedFrom.value)));
         if (p->isAudio()) {
             pjs.set("type", JSON("audio"));
             const auto& payload = std::get<AudioSlicePayload>(p->payload);
@@ -2047,11 +2047,11 @@ ProjectSerializer::LoadResult ProjectSerializer::load(const std::string& path,
                             payload.notes.push_back(note);
                         }
                     }
-                    // Restore serialized pattern identity (#446), as above.
-                    PatternID newId = patternManager.createMidiPatternWithId(PatternID{oldId}, name, length, payload);
+                    PatternID newId = patternManager.createMidiPatternWithId(PatternID{oldId}, name, length, payload); // keeps its id (#446)
                     patternMap[oldId] = newId;
                     if (PatternSource* sp = patternManager.getPattern(newId)) {
                         sp->explicitLengthBeats = explicitLength;
+                        sp->copiedFrom = PatternID{static_cast<uint64_t>(finiteNumberOr(pj[i], "copiedFrom", 0.0, 0.0, 9007199254740991.0))};
                         sp->swing = static_cast<float>(finiteNumberOr(pj[i], "swing", 0.0, 0.0, 1.0));
                         if (pj[i].has("unitSwing") && pj[i]["unitSwing"].isArray()) {
                             const JSON& unitSwing = pj[i]["unitSwing"];
