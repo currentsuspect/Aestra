@@ -337,6 +337,48 @@ void testStackNumberMenu() {
     }
     {
         Stack s;
+        if (!s.open(true)) return check(false, "the menu of a muted lane opens");
+        const PlaylistLaneID from = s.playlist().findClipLane(s.clipId);
+        // The top clip is first in the lane's list here, so putting it back last would change what is on top.
+        s.manager->pickClip(s.clipId);
+        s.paint();
+        s.press();
+        s.playlist().getLane(from)->muted = true;
+        s.playlist().getLane(from)->solo = true;
+        s.choose("Move to a new lane");
+        const PlaylistLaneID to = s.playlist().findClipLane(s.clipId);
+        check(to != from && s.playlist().getLane(to)->muted && s.playlist().getLane(to)->solo, "the new lane keeps the old one's mute and solo");
+        s.trackManager->getCommandHistory().undo();
+        check(s.playlist().getLane(from)->clips.front().id == s.clipId, "undo puts the clip back in its place in the stack");
+        s.trackManager->getCommandHistory().redo();
+        check(s.playlist().getLane(s.playlist().findClipLane(s.clipId))->muted, "redo mutes the new lane again");
+    }
+    {
+        Stack s;
+        if (!s.open(true)) return check(false, "the menu opens with both clips selected");
+        s.manager->selectClips({s.clipId, s.second}, TrackSelectionIntent::Replace);
+        const auto menu = findVisibleMenu(*s.root);
+        std::vector<std::shared_ptr<AestraUI::NUIContextMenuItem>> clips;
+        for (const auto& item : menu->getItems())
+            if (item && item->getText() == "Clip Menu") clips.push_back(item);
+        if (clips.size() == 2) clips[1]->getOnClick()();
+        check(clips.size() == 2 && s.lane->isClipHighlighted(s.clipId) && !s.lane->isClipHighlighted(s.second), "choosing a clip selects it alone, at once");
+    }
+    {
+        // Split and the menu button take the clip that shows, not one it covers.
+        Stack s;
+        if (!s.open(false)) return check(false, "the split stack opens");
+        const auto bounds = s.lane->getAllClipBounds().at(s.second);
+        s.manager->setCurrentTool(PlaylistTool::Split);
+        s.manager->setSnapEnabled(false); // a whole bar is longer than the clip
+        auto event = rightClickAt({bounds.x + bounds.width * 0.5f, bounds.y + bounds.height * 0.7f}, false);
+        event.button = AestraUI::NUIMouseButton::Left;
+        AestraUI::NUIComponent::dispatchMouseEvent(s.lane.get(), event);
+        const auto* cut = s.playlist().getClip(s.second);
+        check(cut && cut->durationBeats < 3.0 && s.playlist().getClip(s.clipId)->durationBeats == 4.0, "Split cuts the clip on top, not the one under it");
+    }
+    {
+        Stack s;
         if (!s.open(false)) return check(false, "the third menu opens");
         check(!hasLabel(itemLabels(*findVisibleMenu(*s.root)), "Remove the copy"), "clips that differ offer no copy to remove");
     }

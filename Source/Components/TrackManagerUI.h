@@ -125,7 +125,7 @@ public:
     void onClipDeleted(TrackUIComponent* trackComp, ClipInstanceID clipId, const ::AestraUI::NUIPoint& rippleCenter);
 
     // Clip splitting (split tool)
-    void onSplitRequested(TrackUIComponent* trackComp, double splitBeat);
+    void onSplitRequested(TrackUIComponent* trackComp, ClipInstanceID clipId, double splitBeat);
 
     // Clipboard & Paint Tool
     void copySelectedClip();
@@ -411,6 +411,7 @@ public:
     bool isInstantClipDragActive() const { return m_isDraggingClipInstant; }
     /** @brief Apply an intent to a batch of clips and push the set to rows (#848). */
     void selectClips(const std::vector<ClipInstanceID>& clipIds, TrackSelectionIntent intent);
+    void pickClip(ClipInstanceID clipId); ///< the only selected clip, at once, and the one the pencil places
     const TimelineClipSelection& clipSelection() const { return m_clipSelection; }
     /** @brief A press on a clip that belongs to a multi-selection keeps the selection, so it can be dragged as a
      *  group; a click that did not drag collapses the selection to that clip. Called on release. */

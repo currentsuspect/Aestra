@@ -54,6 +54,8 @@ public:
 
         m_originalStartBeat = clip->startBeat;
         m_originalLaneId = m_model.findClipLane(m_clipId);
+        if (const auto* lane = m_model.getLane(m_originalLaneId))
+            m_originalIndex = static_cast<size_t>(clip - lane->clips.data());
 
         // Perform the move
         m_model.moveClip(m_clipId, m_newStartBeat, m_newLaneId);
@@ -66,7 +68,7 @@ public:
             return;
 
         // Move back to original position and lane
-        m_model.moveClip(m_clipId, m_originalStartBeat, m_originalLaneId);
+        m_model.moveClip(m_clipId, m_originalStartBeat, m_originalLaneId, m_originalIndex);
 
         m_executed = false;
     }
@@ -93,6 +95,7 @@ private:
     // Original state for undo
     double m_originalStartBeat = 0.0;
     PlaylistLaneID m_originalLaneId;
+    size_t m_originalIndex = static_cast<size_t>(-1); ///< its place among the lane's clips; last when not known
     bool m_executed = false;
 };
 

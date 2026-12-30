@@ -457,7 +457,7 @@ TrackUIComponent::FadeHandle TrackUIComponent::fadeHandleAt(const AestraUI::NUIR
 
 TrackUIComponent::TrimEdge TrackUIComponent::trimEdgeAt(const AestraUI::NUIRect& clipBounds,
                                                        const AestraUI::NUIPoint& position) const {
-    if (!clipBounds.contains(position) || stackNumberAt(position).isValid()) { // the number is pressed, not dragged
+    if (!clipBounds.contains(position) || stackNumberAt(position)) { // the number is pressed, not dragged
         return TrimEdge::None;
     }
     // Full height: fades and Split do not get to take the strip (owner 2026-11-07).
@@ -2019,11 +2019,9 @@ bool TrackUIComponent::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
             if (m_trackManager) {
                 if (const auto* clip = m_trackManager->getPlaylistModel().getClip(clipId)) {
                     newHoverFade = fadeHandleAt(clipBounds, *clip, event.position);
-                    if (newHoverFade != FadeHandle::None) {
-                        break;
-                    }
                 }
             }
+            break; // only the clip that shows there: a press takes that one, never a handle of one it covers
         }
         
         // A fade hit keeps the clip hovered: drawClipFades lights an unset
@@ -2035,7 +2033,7 @@ bool TrackUIComponent::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
 
         // Pointing hand over the menu glyph: set while over it, handed back once on leaving.
         if (m_platformBridge) {
-            if (m_hoveredClipMenuId.isValid() || stackNumberAt(event.position).isValid()) {
+            if (m_hoveredClipMenuId.isValid() || stackNumberAt(event.position)) {
                 m_platformBridge->setCursorStyle(AestraUI::NUICursorStyle::Hand);
                 m_clipMenuCursorClaimed = true;
             } else if (m_clipMenuCursorClaimed) {
@@ -2054,7 +2052,7 @@ bool TrackUIComponent::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
         // highlights time, with Split it cuts. Trim, fade corners and the menu glyph keep their own.
         bool newMoveZone = false;
         if (overClip && newHoverEdge == TrimEdge::None && newHoverFade == FadeHandle::None &&
-            !m_hoveredClipMenuId.isValid() && !stackNumberAt(event.position).isValid() && m_playlistMode != PlaylistMode::Automation) {
+            !m_hoveredClipMenuId.isValid() && !stackNumberAt(event.position) && m_playlistMode != PlaylistMode::Automation) {
             if (auto parentMgr = dynamic_cast<TrackManagerUI*>(getParent())) {
                 const PlaylistTool tool = parentMgr->getCurrentTool();
                 newMoveZone = (tool == PlaylistTool::Select && !dragHighlightsAt(event.position)) ||
@@ -2124,8 +2122,8 @@ bool TrackUIComponent::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
             } else if (m_expandButton && m_expandButton->getBounds().contains(event.position)) {
                 AestraUI::NUIComponent::showRemoteTooltip(m_trackCollapsed ? "Expand lanes" : "Collapse lanes",
                                                           event.position, this);
-            } else if (const ClipInstanceID marked = stackNumberAt(event.position); marked.isValid()) {
-                AestraUI::NUIComponent::showRemoteTooltip(stackHint(marked, true), event.position, this);
+            } else if (const StackMark* mark = stackNumberAt(event.position)) {
+                AestraUI::NUIComponent::showRemoteTooltip(stackHint(*mark, true), event.position, this);
             } else {
                 AestraUI::NUIComponent::hideRemoteTooltip(this);
             }
@@ -2633,7 +2631,7 @@ bool TrackUIComponent::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
             // Handle SPLIT TOOL - click on a clip's waveform to split at that position.
             // Owner 2026-11-07: "When you select the cut tool, you cannot move the clips." The header and
             // the trim edges fall through to the Select handling below, so they still move and resize.
-            if (isSplitToolActive && splitTargetAt(event.position).isValid()) {
+            if (const ClipInstanceID target = isSplitToolActive ? splitTargetAt(event.position) : ClipInstanceID{}; target.isValid()) {
                 // Calculate beat position using same math as the visual cursor in TrackManagerUI
                 // This ensures the split occurs exactly where the preview line shows
                 double mouseBeat =
@@ -2643,7 +2641,7 @@ bool TrackUIComponent::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
                 
                 if (m_onSplitRequestedCallback) {
                     // Pass the beat position - TrackManagerUI will snap it
-                    m_onSplitRequestedCallback(this, mouseBeat);
+                    m_onSplitRequestedCallback(this, target, mouseBeat);
                 }
                 return true;
             }
@@ -3002,15 +3000,6 @@ void TrackUIComponent::drawLiveWaveform(AestraUI::NUIRenderer& renderer, const A
             centerLine
         );
     }
-}
-
-ClipInstanceID TrackUIComponent::clipMenuAt(const AestraUI::NUIPoint& point) const {
-    for (const auto& [clipId, glyph] : m_clipMenuGlyphRects) {
-        if (clipMenuHitRect(glyph).contains(point)) {
-            return clipId;
-        }
-    }
-    return ClipInstanceID{};
 }
 
 void TrackUIComponent::releaseClipMenuHover() {

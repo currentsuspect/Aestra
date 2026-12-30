@@ -5,10 +5,12 @@
 #include "Commands/CommandTransaction.h"
 #include "Commands/CreateLaneCommand.h"
 #include "Commands/MoveClipCommand.h"
+#include "Commands/SetLaneMuteSoloCommand.h"
 #include "Models/TrackManager.h"
 
 #include <memory>
 #include <string>
+#include <vector>
 
 namespace Aestra {
 namespace Audio {
@@ -24,6 +26,7 @@ inline PlaylistLaneID moveClipToNewLane(TrackManager& manager, const ClipInstanc
     if (!track || track->compLaneId.isValid()) return {};
     const uint64_t trackId = from->trackId;
     const double startBeat = clip->startBeat;
+    const bool muted = from->muted, solo = from->solo; // the clip must sound, or stay silent, as it did
 
     auto create = std::make_shared<CreateLaneCommand>(playlist, name);
     create->execute();
@@ -33,15 +36,21 @@ inline PlaylistLaneID moveClipToNewLane(TrackManager& manager, const ClipInstanc
     attach->execute();
     auto move = std::make_shared<MoveClipCommand>(playlist, clipId, startBeat, laneId);
     move->execute();
+    std::vector<std::shared_ptr<ICommand>> flags;
+    if (muted) flags.push_back(std::make_shared<SetLaneMuteSoloCommand>(manager, laneId, LaneFlag::Mute, true));
+    if (solo) flags.push_back(std::make_shared<SetLaneMuteSoloCommand>(manager, laneId, LaneFlag::Solo, true));
+    for (const auto& flag : flags) flag->execute();
 
     auto step = std::make_shared<CommandTransaction>("Move to a new lane");
     step->add(create);
     step->add(attach);
     step->add(move);
+    for (const auto& flag : flags) step->add(flag);
     step->markExecuted();
     const auto* lane = playlist.getLane(laneId);
     if (!lane || lane->trackId != trackId || playlist.findClipLane(clipId) != laneId ||
         !manager.getCommandHistory().pushExecuted(step)) {
+        for (const auto& flag : flags) flag->undo();
         move->undo();
         attach->undo();
         create->undo();
