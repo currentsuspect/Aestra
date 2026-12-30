@@ -12,17 +12,20 @@ the freedoms typically associated with open source licenses (e.g., MIT, GPL, Apa
 **IMPORTANT: You own 100% of the music you create with Aestra DAW - ALWAYS!**
 
 Third-Party Components:
-- FreeType (SIL Open Font License, Version 2.13.1)
+- FreeType (The FreeType License). Portions of this software are copyright The FreeType Project (www.freetype.org). All rights reserved.
 - Archivo typeface v2.001 by Omnibus-Type (SIL Open Font License 1.1; AestraAssets/fonts/Archivo/OFL.txt)
 - GLAD (MIT License) 
 - ThorVG (MIT License)
-- MiniAudio (MIT License)
-- stb_vorbis by Sean Barrett (public domain)
+- miniaudio by David Reid (public domain or MIT No Attribution)
+- stb_vorbis and stb_image by Sean Barrett and contributors (public domain or MIT)
 - libopus, opusfile and libogg by Xiph.Org and others (BSD; AestraAssets/third-party/Opus-LICENSE-BSD.txt)
-- RtAudio (MIT License)
+- RtAudio and RtMidi by Gary P. Scavone (MIT License)
 - Signalsmith Stretch and Signalsmith Linear (MIT License; AestraAudio/External/signalsmith)
-- VST3 SDK (Proprietary License from Steinberg)
-- DeepFilterNet by Hendrik Schröder (MIT OR Apache-2.0; AestraAssets/third-party/DeepFilterNet-LICENSE-MIT.txt). NOT bundled: Aestra downloads the
+- VST 3 SDK 3.8 by Steinberg Media Technologies GmbH (MIT License)
+- CLAP by Alexandre Bique (MIT License; AestraAudio/External/clap/LICENSE)
+- SDL by Sam Lantinga and contributors (zlib License; Linux)
+- libsodium by Frank Denis (ISC License)
+- DeepFilterNet by Hendrik Schröter (MIT OR Apache-2.0; AestraAssets/third-party/DeepFilterNet-LICENSE-MIT.txt). NOT bundled: Aestra downloads the
   `deep-filter` 0.5.6 program the first time you press Denoise, checks it against a pinned SHA-256, and runs it as a separate process.
 - Various SIMD optimizations and mathematical libraries
 
