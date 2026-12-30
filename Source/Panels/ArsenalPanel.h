@@ -1,6 +1,7 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #pragma once
 
+#include "ArsenalGridScroll.h"
 #include "ArsenalRackLayout.h"
 #include "ArsenalKit.h"
 #include "ArsenalArrivals.h"
@@ -215,18 +216,31 @@ private:
     float m_gridScrollX = 0.0f; // Shared horizontal step-grid scroll (header + all rows)
     float m_gridScrollTarget = 0.0f; ///< where the offset is gliding to
     float m_gridBarGrab = -1.0f;     ///< the scroll bar is held this far into its thumb; under 0, not held
+    int m_gridBarEnd = 0;            ///< which part is held: -1 its left end, 1 its right end (both zoom), 0 its middle
+    float m_gridBarFromX = 0.0f, m_gridBarFromWidth = 1.0f, m_gridBarFromBars = 1.0f; ///< where an end was picked up
     bool m_gridBarHover = false;
     bool m_gridFollowSuspended = false; // User scrolled away while playing; stop chasing them
     // A sample held over open Arsenal floor: the row it would make
     bool m_dragPreviewActive = false;
     std::string m_dragPreviewName;
-    bool m_fitToWidth = true; // Fit whole loop to width vs readable-min + scroll
+    static constexpr float kZoomOpening = 0.0f, kZoomFit = -1.0f;
+    float m_zoomBars = kZoomOpening; ///< the bars the user asked for; opening = a size you can press, fit = all of them
+    float m_shownBars = 0.0f;        ///< on screen now, on its way there; 0 before the first layout
+    float m_zoomAnchorX = 0.0f, m_zoomAnchorBeat = 0.0f; ///< the place in the pattern that stays put while the zoom moves
     int m_stepCount = 16; // Default step count
     void layoutUnits();
     void revealRowsFrom(size_t firstNewRow); // Scroll just far enough that the added row is in the viewport
     void scrollGridBy(float deltaPx); ///< from the wheel: moves the target, the grid glides after it
     float computeGridMaxScrollX() const;
-    float gridStepWidth() const; // One step's width in the grid: fit-to-width, or the readable 20 px minimum
+    ArsenalGridScroll::Loop gridLoop() const;
+    float gridStepWidth() const; // One step's width in the grid at the bars on screen now
+    float zoomTarget() const;
+    void zoomGrid(float bars, float anchorX, bool atOnce = false); ///< @p anchorX: px into the pads that stays put
+    void rememberZoom();
+    bool handleZoom(const AestraUI::NUIMouseEvent& event); ///< its buttons, and Ctrl with the wheel over the pads
+    void layoutZoom(float panelWidth);
+    float gridBarRoom() const; ///< what the bar's lane adds between the ruler and the rows
+    float rackTopY() const { return m_progressHeaderRect.bottom() + 8.0f + gridBarRoom(); } ///< where the first group starts, unscrolled
     void placeGrid(float offset); ///< now, ruler and rows together
     void glideGrid(double dt);
     AestraUI::NUIRect gridBarRect() const;
@@ -350,11 +364,8 @@ private:
     std::function<void(PatternID)> m_onPlaceInTimeline;
     bool m_dropTargetRegistered = false;
     AestraUI::NUIRect m_addUnitButtonRect{};
-    AestraUI::NUIRect m_fitToggleRect{};
-    AestraUI::NUIRect m_fitModeRect{};
-    int m_fitHover = -1; // 0 = Fit, 1 = Scroll under the pointer: its label lights up, like the title-bar switcher
-    AestraUI::NUISlidingIndicator m_fitIndicator;
-    AestraUI::NUIRect m_scrollModeRect{};
+    AestraUI::NUIRect m_zoomRect{}, m_zoomOutRect{}, m_zoomTextRect{}, m_zoomInRect{}, m_zoomFitRect{};
+    int m_zoomHover = -1; ///< 0 minus, 1 plus, 2 Fit
     AestraUI::NUIRect m_commandHeaderRect{};
     AestraUI::NUIRect m_progressHeaderRect{};
     AestraUI::NUIRect m_listViewportRect{}; // Visible area for unit rows (scroll clip + hit-test)

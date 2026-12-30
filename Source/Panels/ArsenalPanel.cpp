@@ -169,10 +169,9 @@ ArsenalPanel::ArsenalPanel(std::shared_ptr<TrackManager> trackManager)
         m_trackManager->getUnitManager().setDefaultColorProvider([](size_t n) { return AestraUI::paletteIndexToARGB(AestraUI::assignablePaletteIndex(n)); }); // new units rotate the Ember hues
     }
     ensureDefaultUnit(); // Sampler 1, so a fresh project plays straight away
-    // Fit or Scroll is how this user works the grid, so it is remembered like the mixer's density and the
-    // timeline's follow switch (it opened on Fit every launch).
+    // Whoever chose Fit gets Fit again next time; everyone else opens at a size they can press.
     if (const auto* store = Aestra::ServiceLocator::get<Aestra::UISurfaceStoreFile>()) {
-        if (const auto fit = store->boolPreference(Aestra::UISurfaceKeys::kArsenalFitToWidth)) m_fitToWidth = *fit;
+        if (const auto fit = store->boolPreference(Aestra::UISurfaceKeys::kArsenalFitToWidth); fit && *fit) m_zoomBars = kZoomFit;
     }
 
     // Modern list container
@@ -242,7 +241,7 @@ void ArsenalPanel::refreshUnits() {
         
         // Set step count
         row->setStepCount(m_stepCount);
-        row->setFitToWidth(m_fitToWidth);
+        row->setStepWidth(gridStepWidth(), computeGridMaxScrollX() > 0.0f);
 
         // Shared horizontal grid scroll: the panel owns the offset so the
         // progress header and every row stay in lockstep.
@@ -377,10 +376,10 @@ void ArsenalPanel::refreshUnits() {
     
     layoutUnits();
     if (rowsAdded) revealRowsFrom(rowsBeforeThisRefresh);
-    scrollGridBy(0.0f); // Re-clamp the shared scroll for the (possibly new) loop length
+    m_shownBars = zoomTarget(); placeGrid(m_gridScrollX); scrollGridBy(0.0f); // the shared zoom and scroll, for the (possibly new) loop length
     syncRowSelection();
     if (m_onPreferredHeightChanged) {
-        const float preferredHeight = getTitleBarHeight() + 112.0f +
+        const float preferredHeight = getTitleBarHeight() + 112.0f + gridBarRoom() +
                                       m_rack.contentHeight + kArsenalListBottomPadding;
         m_onPreferredHeightChanged(preferredHeight);
     }
@@ -433,7 +432,7 @@ void ArsenalPanel::createUnitOfType(UnitType type, const std::string& nameOverri
 }
 
 void ArsenalPanel::scrollUnitIntoView(UnitID id) {
-    const float contentTop = m_progressHeaderRect.bottom() + 8.0f;
+    const float contentTop = rackTopY();
     const float viewH = std::max(0.0f, m_listViewportRect.bottom() - contentTop);
     for (size_t i = 0; i < m_rack.items.size(); ++i) {
         const auto& item = m_rack.items[i];
@@ -589,7 +588,7 @@ void ArsenalPanel::renderContent(NUIRenderer& renderer) {
         m_scenes.draw(renderer); m_sceneMenu.draw(renderer);
     }
     if (m_listContainer && isOnScreen()) { drawProgressHeader(renderer, m_progressHeaderRect); drawGridBar(renderer); }
-    if (m_listContainer && isOnScreen()) Aestra::drawArsenalRackHeaders(renderer, m_rack, m_listViewportRect, m_progressHeaderRect.bottom() + 8.0f - m_scrollY);
+    if (m_listContainer && isOnScreen()) Aestra::drawArsenalRackHeaders(renderer, m_rack, m_listViewportRect, rackTopY() - m_scrollY);
     if (m_listContainer && isOnScreen()) { if (m_trackManager) m_kitCard.refreshOffer(m_trackManager->getUnitManager(), m_unitRows); m_kitCard.draw(renderer); }
     if (m_listContainer && isOnScreen()) m_lanes.draw(renderer, m_rack, m_unitRows, m_trackManager.get(), m_activePatternID, m_listViewportRect);
 
@@ -606,7 +605,11 @@ void ArsenalPanel::drawCommandHeader(NUIRenderer& renderer) {
     // One flat band: the scenes on the left, the view toggle on the right (the Arsenal mock).
     renderer.fillRect(m_commandHeaderRect, theme.getColor(AestraUI::Skin::dark() ? "backgroundSecondary" : "backgroundPrimary"));
     renderer.fillRect({m_commandHeaderRect.x, m_commandHeaderRect.bottom() - 1.0f, m_commandHeaderRect.width, 1.0f}, theme.getColor("border").withAlpha(0.6f));
-    Aestra::drawArsenalFitToggle(renderer, m_fitToggleRect, m_fitModeRect, m_scrollModeRect, m_fitToWidth, m_fitHover, m_fitIndicator.position());
+    const auto loop = gridLoop();
+    const float bars = zoomTarget();
+    const bool whole = bars >= loop.bars() - 0.01f;
+    Aestra::drawArsenalZoom(renderer, {m_zoomRect, m_zoomOutRect, m_zoomTextRect, m_zoomInRect, m_zoomFitRect, ArsenalGridScroll::zoomText(loop, bars),
+                                       !whole, bars > ArsenalGridScroll::kFewestBars + 0.01f, whole, m_zoomHover});
 }
 
 void ArsenalPanel::layoutUnits() {
@@ -621,18 +624,14 @@ void ArsenalPanel::layoutUnits() {
     const float width = std::max(0.0f, bounds.width - horizontalPadding * 2.0f);
     const float startX = bounds.x + horizontalPadding;
     m_commandHeaderRect = {startX, bounds.y, width, COMMAND_HEADER_HEIGHT};
-    const auto fit = Aestra::ArsenalResponsive::fitFor(bounds.width); // 108 wide, or the two minimum hit areas when the panel is narrow
-    constexpr float buttonH = Aestra::ArsenalSceneStrip::kHeight; const float fitW = fit.width, fitHalfW = fit.fitHalf;
-    const float buttonY = m_commandHeaderRect.y + (m_commandHeaderRect.height - buttonH) * 0.5f;
-    m_fitToggleRect = {m_commandHeaderRect.right() - 16.0f - fitW, buttonY, fitW, buttonH};
-    m_fitModeRect = {m_fitToggleRect.x, m_fitToggleRect.y, fitHalfW, m_fitToggleRect.height}; m_scrollModeRect = {m_fitModeRect.right(), m_fitToggleRect.y, fitW - fitHalfW, m_fitToggleRect.height};
+    layoutZoom(bounds.width);
     m_sceneRect = {startX + 16.0f, m_commandHeaderRect.y + 10.0f, Aestra::ArsenalResponsive::sceneStripWidth(width, bounds.width), Aestra::ArsenalSceneStrip::kHeight};
     m_progressHeaderRect = {startX, m_commandHeaderRect.bottom() + 6.0f, width, PROGRESS_HEADER_HEIGHT};
-    const float rackTop = m_progressHeaderRect.bottom() + 8.0f - m_scrollY;
+    const float rackTop = rackTopY() - m_scrollY;
 
     // Rows may only draw / take clicks between the progress header and the
     // panel bottom; anything scrolled past that is clipped by the row itself.
-    const float viewportTop = m_progressHeaderRect.bottom() + (m_fitToWidth ? 4.0f : 8.0f); // Scroll mode's bar lives in this gap
+    const float viewportTop = m_progressHeaderRect.bottom() + (gridBarRoom() > 0.0f ? 8.0f + gridBarRoom() : 4.0f); // the scroll bar lives in this gap
     const float viewportBottom = bounds.bottom() - 6.0f - m_bottomInset; // a toast may hold the bottom of the list clear
     m_listViewportRect = {startX, viewportTop, width, std::max(0.0f, viewportBottom - viewportTop)};
 
@@ -676,7 +675,7 @@ void ArsenalPanel::revealRowsFrom(size_t firstNewRow) {
         found = true;
     }
     if (!found) return;
-    const float roomBelowHeader = m_listViewportRect.bottom() - (m_progressHeaderRect.bottom() + 8.0f);
+    const float roomBelowHeader = m_listViewportRect.bottom() - rackTopY();
     m_targetScrollY = std::max(m_targetScrollY, lowestNewRowBottom - roomBelowHeader);
 }
 
@@ -686,7 +685,7 @@ void ArsenalPanel::onResize(int width, int height) {
 }
 
 float ArsenalPanel::maxScrollY() const {
-    const float reservedHeight = COMMAND_HEADER_HEIGHT + PROGRESS_HEADER_HEIGHT + 24.0f;
+    const float reservedHeight = COMMAND_HEADER_HEIGHT + PROGRESS_HEADER_HEIGHT + 24.0f + gridBarRoom();
     const float viewportHeight = std::max(0.0f,
         (m_listContainer ? m_listContainer->getBounds().height : 0.0f) - reservedHeight - m_bottomInset);
     return std::max(0.0f, m_rack.contentHeight + kArsenalListBottomPadding - viewportHeight);
@@ -694,7 +693,6 @@ float ArsenalPanel::maxScrollY() const {
 
 void ArsenalPanel::onUpdate(double dt) {
     WindowPanel::onUpdate(dt);
-    if (m_fitIndicator.sync(m_fitToWidth ? 0.0f : 1.0f, dt, AestraUI::NUISegmentedControl::kIndicatorSpeed)) repaint();
     if (auto picked = m_kitPicker.takeResult()) loadKitFromFolder(*picked); // the kit picker closed: a folder or one sound
     const float maxScroll = maxScrollY();
     m_targetScrollY = safeClampPanelScroll(m_targetScrollY, maxScroll);
@@ -998,16 +996,7 @@ void ArsenalPanel::drawProgressHeader(NUIRenderer& renderer, const NUIRect& boun
     }
     const NUIRect gridCard(gridStartX - 2.0f, bounds.y + 1.0f, std::max(0.0f, availWidth + 4.0f), bounds.height - 2.0f);
 
-    // Same step width formula as the rows + the shared scroll offset, so the
-    // header ruler and every row grid stay in lockstep. Fit mode shrinks pads
-    // to show the whole loop; scroll mode keeps a readable 20px minimum.
-    const float groupTotal = static_cast<float>((m_stepCount + 3) / 4) * kGroupGap;
-    const float fitStepWidth =
-        std::max(0.0f, availWidth - groupTotal) / static_cast<float>(std::max(1, m_stepCount));
-    float stepWidth = m_fitToWidth ? std::max(fitStepWidth, 4.0f) : std::max(fitStepWidth, 20.0f);
-    const float totalWidth = stepWidth * static_cast<float>(m_stepCount) + groupTotal;
-    const float maxScrollX = std::max(0.0f, totalWidth - availWidth);
-    m_gridScrollX = std::clamp(m_gridScrollX, 0.0f, maxScrollX);
+    const float stepWidth = gridStepWidth(); // the rows' own, so the ruler and the pads stay together
 
     // Clip to the grid card so scrolled steps never paint over the bars pills.
     renderer.setClipRect(gridCard);
@@ -1056,7 +1045,7 @@ void ArsenalPanel::renderDragPreview(AestraUI::NUIRenderer& renderer) {
         for (const auto& row : m_unitRows) // the row in hand steps back, so the line is what the eye follows
             if (row && row->getUnitId() == m_draggedUnitId)
                 renderer.fillRoundedRect(row->getBounds(), 6.0f, NUIThemeManager::getInstance().getColor("backgroundPrimary").withAlpha(0.55f));
-        Aestra::drawArsenalInsertLine(renderer, m_listViewportRect, m_progressHeaderRect.bottom() + 8.0f - m_scrollY + m_dropLineY);
+        Aestra::drawArsenalInsertLine(renderer, m_listViewportRect, rackTopY() - m_scrollY + m_dropLineY);
     }
     if (m_dragPreviewActive)
         Aestra::drawArsenalLandingSlot(renderer, Aestra::arsenalLandingSlot(m_listViewportRect, m_addUnitButtonRect.bottom()),
@@ -1186,10 +1175,6 @@ void ArsenalPanel::onUnitDrop(UnitID unitId, int dropIndex) {
 
 bool ArsenalPanel::onMouseEvent(const NUIMouseEvent& event) {
     if (isMinimized()) return WindowPanel::onMouseEvent(event); // only the title bar is there
-    {
-        const int fitHover = !m_fitToggleRect.contains(event.position) ? -1 : (m_fitModeRect.contains(event.position) ? 0 : 1);
-        if (fitHover != m_fitHover) { m_fitHover = fitHover; repaint(); }
-    }
     showControlHints(event);
     if (m_sceneMenu.mouse(event) || (m_ruler && m_ruler->onMouseEvent(event))) { repaint(); return true; } // rename box first; then a click or drag on the bar ruler cues the playhead // click or drag on the bar ruler cues the playhead
     using SceneKind = Aestra::ArsenalSceneStrip::Action::Kind;
@@ -1228,19 +1213,7 @@ bool ArsenalPanel::onMouseEvent(const NUIMouseEvent& event) {
         repaint();
         return true;
     }
-    if (handleGridBar(event)) return true;
-    if (event.pressed && event.button == NUIMouseButton::Left && m_fitToggleRect.contains(event.position)) {
-        const bool wantFit = m_fitModeRect.contains(event.position);
-        m_fitToWidth = wantFit; m_gridScrollX = m_gridScrollTarget = 0.0f;
-        if (auto* store = Aestra::ServiceLocator::get<Aestra::UISurfaceStoreFile>())
-            store->setBoolPreference(Aestra::UISurfaceKeys::kArsenalFitToWidth, m_fitToWidth);
-        for (auto& row : m_unitRows) {
-            if (row) row->setFitToWidth(m_fitToWidth);
-        }
-        layoutUnits(); placeGrid(0.0f); // the bar takes its lane, or gives it back
-        repaint();
-        return true;
-    }
+    if (handleGridBar(event) || handleZoom(event)) return true;
 
     if (event.pressed && event.button == NUIMouseButton::Left) {
         int bars = 4;
@@ -1294,7 +1267,7 @@ bool ArsenalPanel::onMouseEvent(const NUIMouseEvent& event) {
     // Handle drag-drop logic for reordering units
     if (m_isDragging) {
         // The drop lands before the row under the pointer, in the grouped display order.
-        const float rackTop = m_progressHeaderRect.bottom() + 8.0f - m_scrollY;
+        const float rackTop = rackTopY() - m_scrollY;
         const int dropIndex = static_cast<int>(m_rack.insertIndexForSlot(m_rack.dropSlotForY(event.position.y - rackTop), m_unitRows.size()));
         m_dropGroup = m_rack.groupAtY(event.position.y - rackTop); // under another group's header: it joins that group
 

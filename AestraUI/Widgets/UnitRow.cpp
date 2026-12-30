@@ -155,12 +155,11 @@ void UnitRow::setStepCount(int count) {
     invalidateVisuals();
 }
 
-void UnitRow::setFitToWidth(bool fit) {
-    if (fit == m_fitToWidth)
+void UnitRow::setStepWidth(float width, bool scrolls) {
+    if (width == m_stepWidth && scrolls == m_gridScrolls)
         return;
-    m_fitToWidth = fit;
-    if (fit)
-        m_scrollX = 0.0f; // Nothing to page when the whole loop is shown
+    m_stepWidth = width;
+    m_gridScrolls = scrolls;
     invalidateVisuals();
 }
 
@@ -747,7 +746,7 @@ bool UnitRow::onMouseEvent(const NUIMouseEvent& event) {
                 invalidateVisuals();
                 return true;
             }
-            if (m_fitToWidth) {
+            if (!m_gridScrolls) {
                 // Whole loop is on screen — nothing to scroll horizontally, so
                 // let the wheel bubble up to the panel's vertical list scroll.
                 return false;

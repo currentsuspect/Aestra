@@ -11,7 +11,7 @@
 3505 AestraUI/Graphics/OpenGL/NUIRendererGL.cpp
 3363 AestraUI/Widgets/AestraEQEditor.cpp
 1864 AestraUI/Widgets/PianoRollNoteLayer.cpp
-1914 AestraUI/Widgets/UnitRow.cpp
+1913 AestraUI/Widgets/UnitRow.cpp
 2908 Source/App/AestraApp.cpp
 3095 Source/Components/FileBrowser.cpp
 3000 Source/Components/TrackUIComponent.cpp

@@ -1,11 +1,10 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #pragma once
 
+#include "AestraMarkPainter.h"
 #include "ISettingsPage.h"
 #include "NUIButton.h"
-#include "NUILabel.h"
 #include "NUITextInput.h"
-#include "SettingsForm.h"
 
 #if defined(AESTRA_HAS_LICENSE_GATE) && AESTRA_HAS_LICENSE_GATE
 #include "AccountApiClient.h"
@@ -19,10 +18,11 @@
 #include <functional>
 #include <memory>
 #include <string>
-#include <vector>
 
 namespace Aestra {
 
+/// Settings > Account: one narrow column in the middle of the page. Signed out it asks for an email, then for the six digits
+/// sent there; signed in it says who, which plan, and when that was last checked.
 class MembershipSettingsPage : public ISettingsPage {
 public:
     MembershipSettingsPage();
@@ -38,11 +38,13 @@ public:
     void onRender(AestraUI::NUIRenderer& renderer) override;
     void onResize(int width, int height) override;
     bool onMouseEvent(const AestraUI::NUIMouseEvent& event) override;
-    void onUpdate(double deltaTime) override;
 
     void setOnSignOutConfirmed(std::function<void()> callback) { m_onSignOutConfirmed = callback; }
 
 private:
+    enum class Step { Email, Code, SignedIn };
+    enum class Tone { Quiet, Good, Bad };
+
     void createUI();
     void layoutComponents();
     void refreshDisplay();
@@ -50,52 +52,33 @@ private:
     void signOut();
     void startLogin();
     void verifyLogin();
+    void useAnotherEmail();
     void confirmSignOut();
+    void say(std::string message, Tone tone);
+    void renderSignOutBox(AestraUI::NUIRenderer& renderer);
 
-    std::shared_ptr<AestraUI::NUILabel> m_titleLabel;
-    std::shared_ptr<AestraUI::NUILabel> m_accountLabel;
-    std::shared_ptr<AestraUI::NUILabel> m_tierLabel;
-    std::shared_ptr<AestraUI::NUILabel> m_statusLabel;
-    std::shared_ptr<AestraUI::NUILabel> m_verificationLabel;
-    std::shared_ptr<AestraUI::NUILabel> m_syncLabel;
-    std::shared_ptr<AestraUI::NUILabel> m_lastRefreshLabel;
-    std::shared_ptr<AestraUI::NUILabel> m_detailLabel;
-    std::shared_ptr<AestraUI::NUILabel> m_featuresTitleLabel;
-    std::vector<std::shared_ptr<AestraUI::NUILabel>> m_featureLabels;
-    std::shared_ptr<AestraUI::NUILabel> m_signInTitleLabel;
+    Step m_step = Step::Email;
+    bool m_open = false;         ///< accounts can be used: see kAccountsOpen
+    bool m_askedClosed = false;  ///< pressed Send while accounts are closed: the note under it lights up
+
     std::shared_ptr<AestraUI::NUITextInput> m_emailInput;
-    std::shared_ptr<AestraUI::NUITextInput> m_codeInput;
-    std::shared_ptr<AestraUI::NUIButton> m_startLoginButton;
-    std::shared_ptr<AestraUI::NUIButton> m_verifyLoginButton;
-    std::shared_ptr<AestraUI::NUIButton> m_refreshButton;
+    std::shared_ptr<AestraUI::NUITextInput> m_codeInput; ///< six boxes, one text field
+    std::shared_ptr<AestraUI::NUIButton> m_sendButton;
+    std::shared_ptr<AestraUI::NUIButton> m_signInButton;
+    std::shared_ptr<AestraUI::NUIButton> m_againButton;
+    std::shared_ptr<AestraUI::NUIButton> m_otherEmailButton;
+    std::shared_ptr<AestraUI::NUIButton> m_checkButton;
     std::shared_ptr<AestraUI::NUIButton> m_signOutButton;
-    std::string m_lastRefreshValue = "Not refreshed";
-    bool m_lastRefreshFailed = false;
+
+    std::string m_account, m_plan;
+    std::string m_lastChecked = "Not yet";
+    std::string m_message; ///< one line about the last thing asked, under the buttons
+    Tone m_messageTone = Tone::Quiet;
     std::string m_pendingLoginEmail;
     std::string m_pendingChallengeId;
-    // Feedback for the sign-in flow (Send Code / Verify). Kept separate from
-    // m_lastRefreshValue so a long status sentence isn't dumped into the SYNC card's
-    // right-aligned "Last refresh" value, where it overflowed across the card.
-    std::string m_signInMessage;
-    float m_signInFormBottomY = 0.0f;
 
-    SettingsForm m_form;
-    size_t m_messageItem = SIZE_MAX; ///< the sign-in / refresh feedback line
-    size_t m_aboutItem = SIZE_MAX;   ///< what is free and what Supporter pays for (FD-57)
-
-    // Refresh loading state
-    bool m_isRefreshing = false;
-
-    // Inline error note below actions row
-    std::string m_actionErrorMessage;
-    float m_actionErrorTimer = 0.0f;
-
-    // Persisted account state (mirrored from updateFromState) so the render/hit
-    // paths can show account actions only when they actually apply. Without this
-    // the Actions row (Refresh / Manage / Sign out) drew in every state, so the
-    // signed-out view showed a nonsensical "Sign out" next to the sign-in form.
-    bool m_signedIn = false;
-    bool m_canSignOut = false;
+    AestraMarkPainter m_mark;
+    AestraUI::NUIRect m_logoRect, m_headingRect, m_leadRect, m_cardRect, m_messageRect, m_footRect;
 
     // Sign-out confirmation overlay
     bool m_showingSignOutConfirm = false;

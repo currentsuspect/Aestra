@@ -1,8 +1,8 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #include "MembershipSettingsPage.h"
 
-#include "NUIIcon.h"
 #include "NUIThemeSystem.h"
+#include "../../AestraUI/Graphics/NUIDepth.h"
 #include "../../AestraUI/Widgets/HistorySheet.h"
 
 #if defined(AESTRA_HAS_LICENSE_GATE) && AESTRA_HAS_LICENSE_GATE
@@ -11,144 +11,83 @@
 #endif
 
 #include <algorithm>
+#include <cctype>
+#include <cmath>
+#include <cstdlib>
 #include <ctime>
-#include <cstring>
 #include <functional>
-#include <iomanip>
-#include <sstream>
-#include <unordered_map>
 #include <vector>
 
 namespace Aestra {
 
 namespace {
-std::shared_ptr<AestraUI::NUILabel> makeMembershipLabel(float fontSize, float alpha = 1.0f) {
-    auto label = std::make_shared<AestraUI::NUILabel>();
-    label->setFontSize(fontSize);
-    label->setEllipsize(true);
-    label->setTextColor(AestraUI::NUIThemeManager::getInstance().getColor("textPrimary").withAlpha(alpha));
-    return label;
+// Turn this on with the release that opens accounts. Until then the page says so and asks no server anything; a staging
+// address in AESTRA_ACCOUNT_API_BASE_URL opens it for testing.
+constexpr bool kAccountsOpen = false;
+constexpr float kColumn = 340.0f;
+constexpr float kMark = 52.0f;
+constexpr float kFieldHeight = 38.0f;
+constexpr float kCodeHeight = 54.0f;
+constexpr float kFooterHeight = 36.0f;
+constexpr size_t kCodeDigits = 6; // what the account server sends
+
+std::string planName(const std::string& tierLabel) {
+    if (tierLabel == "Aestra Founder") return "Founder";
+    if (tierLabel == "Aestra Supporter") return "Supporter";
+    return "Core, free";
 }
 
-std::string compactTierLabel(const std::string& tierLabel) {
-    if (tierLabel == "Aestra Founder") {
-        return "Founder";
+std::string todayAt() {
+    const std::time_t now = std::time(nullptr);
+    char text[32] = {};
+    std::strftime(text, sizeof text, "Today, %H:%M", std::localtime(&now));
+    return text;
+}
+
+std::string onlyDigits(const std::string& text) {
+    std::string out;
+    for (const char c : text)
+        if (std::isdigit(static_cast<unsigned char>(c)) && out.size() < kCodeDigits) out += c;
+    return out;
+}
+
+/// The six boxes of the code: one ordinary text field, so typing, Backspace and paste work, drawn as six wells.
+class CodeInput : public AestraUI::NUITextInput {
+public:
+    void onRender(AestraUI::NUIRenderer& renderer) override {
+        using namespace AestraUI;
+        const auto& t = NUIThemeManager::getInstance().getCurrentTheme();
+        const NUIRect b = getBounds();
+        const float width = 48.0f, gap = (b.width - width * static_cast<float>(kCodeDigits)) / static_cast<float>(kCodeDigits - 1);
+        const std::string& text = getText();
+        for (size_t i = 0; i < kCodeDigits; ++i) {
+            const NUIRect box{std::round(b.x + static_cast<float>(i) * (width + gap)), b.y, width, b.height};
+            Depth::bed(renderer, box, 9.0f);
+            if (isFocused() && i == std::min(text.size(), kCodeDigits - 1)) renderer.strokeRoundedRect(box, 9.0f, 1.4f, t.textSecondary);
+            if (i < text.size()) renderer.drawTextCentered(text.substr(i, 1), box, 23.0f, t.textPrimary);
+        }
     }
-    if (tierLabel == "Aestra Supporter") {
-        return "Supporter";
+    bool onMouseEvent(const AestraUI::NUIMouseEvent& event) override {
+        if (!isVisible() || !getBounds().contains(event.position)) return false;
+        if (event.pressed && event.button == AestraUI::NUIMouseButton::Left) {
+            setFocused(true);
+            setCaretPosition(static_cast<int>(getText().size())); // there is only one place to type: the next box
+        }
+        return true;
     }
-    return "Core";
-}
-
-std::string getCurrentTimeString() {
-    auto now = std::time(nullptr);
-    auto tm = *std::localtime(&now);
-    std::stringstream ss;
-    ss << std::put_time(&tm, "Synced · %H:%M");
-    return ss.str();
-}
-
-// --- Membership icon cache (NUIICON) ---
-inline std::shared_ptr<AestraUI::NUIIcon> NUIICON(const char* name) {
-    static std::unordered_map<std::string, std::shared_ptr<AestraUI::NUIIcon>> cache;
-    auto it = cache.find(name);
-    if (it != cache.end()) return it->second;
-
-    const char* svg = "";
-    if (std::strcmp(name, "shield-check") == 0) {
-        svg = R"(<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 12 15 16 10"/></svg>)";
-    } else if (std::strcmp(name, "mail") == 0) {
-        svg = R"(<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>)";
-    } else if (std::strcmp(name, "clock") == 0) {
-        svg = R"(<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>)";
-    } else if (std::strcmp(name, "check") == 0) {
-        svg = R"(<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>)";
-    } else if (std::strcmp(name, "lock") == 0) {
-        svg = R"(<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>)";
-    } else if (std::strcmp(name, "info") == 0) {
-        svg = R"(<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>)";
-    } else if (std::strcmp(name, "refresh") == 0) {
-        svg = R"(<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>)";
-    } else if (std::strcmp(name, "database") == 0) {
-        svg = R"(<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>)";
-    } else if (std::strcmp(name, "key") == 0) {
-        // Solid key. The stroked Feather key loses its teeth entirely at the
-        // 14-15px this page draws at — what survived was a ring with a diagonal
-        // stub, which reads as the Mars symbol, not a key.
-        svg = R"(<svg viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" d="M8.2 4.2a5.8 5.8 0 1 0 0 11.6 5.8 5.8 0 0 0 0-11.6zm0 3.5a2.3 2.3 0 1 1 0 4.6 2.3 2.3 0 0 1 0-4.6z"/><path fill="currentColor" d="M13.4 8.2H22V15.2H20V11.8H17.6V14.4H15.6V11.8H13.4Z"/></svg>)";
-    } else if (std::strcmp(name, "laptop") == 0) {
-        svg = R"(<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="2" y1="20" x2="22" y2="20"/></svg>)";
-    } else if (std::strcmp(name, "external-link") == 0) {
-        svg = R"(<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>)";
-    } else if (std::strcmp(name, "log-out") == 0) {
-        svg = R"(<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>)";
-    } else if (std::strcmp(name, "monitor") == 0) {
-        svg = R"(<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>)";
-    } else if (std::strcmp(name, "activity") == 0) {
-        svg = R"(<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>)";
-    } else if (std::strcmp(name, "headphones") == 0) {
-        svg = R"(<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>)";
-    } else if (std::strcmp(name, "layers") == 0) {
-        svg = R"(<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>)";
-    } else if (std::strcmp(name, "award") == 0) {
-        svg = R"(<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="7"/><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"/></svg>)";
-    } else if (std::strcmp(name, "crown") == 0) {
-        svg = R"(<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4l3 12h14l3-12-6 7-4-7-4 7-6-7zm3 16h14"/></svg>)";
-    } else if (std::strcmp(name, "cloud") == 0) {
-        svg = R"(<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg>)";
-    } else if (std::strcmp(name, "zap") == 0) {
-        svg = R"(<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>)";
-    } else if (std::strcmp(name, "file-badge") == 0) {
-        svg = R"(<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><circle cx="12" cy="15" r="2"/><path d="M12 13v-2"/><path d="M12 17v2"/></svg>)";
-    }
-
-    auto icon = std::make_shared<AestraUI::NUIIcon>(svg);
-    icon->setColorFromTheme("textPrimary");
-    cache[name] = icon;
-    return icon;
-}
-
-inline void drawMembershipIcon(AestraUI::NUIRenderer& renderer, const char* name, float cx, float cy, float size, const AestraUI::NUIColor& color) {
-    auto icon = NUIICON(name);
-    icon->setIconSize(size, size);
-    icon->setColor(color);
-    icon->setBounds(AestraUI::NUIRect(cx - size * 0.5f, cy - size * 0.5f, size, size));
-    icon->onRender(renderer);
-}
-
-// Draw a leading icon + label as one row, both vertically centred on centreY.
-// calculateTextY() centres the full line box against a zero-height rect at
-// centreY, exactly how the SYNC-card rows position their icon (at the row centre)
-// and label — those sit level to sub-pixel. Prefer this over hand-tuned Y offsets
-// like `cy + 2`, which measured ~5px low against the geometrically centred icon.
-inline void drawIconLabel(AestraUI::NUIRenderer& renderer, const char* iconName,
-                          const std::string& label, float iconCx, float textX,
-                          float centreY, float iconSize, float fontSize,
-                          const AestraUI::NUIColor& iconColor,
-                          const AestraUI::NUIColor& textColor) {
-    drawMembershipIcon(renderer, iconName, iconCx, centreY, iconSize, iconColor);
-    const AestraUI::NUIRect rowRect(textX, centreY, 0.0f, 0.0f);
-    renderer.drawText(label, {textX, renderer.calculateTextY(rowRect, fontSize)}, fontSize, textColor);
-}
+};
 
 #if defined(AESTRA_HAS_LICENSE_GATE) && AESTRA_HAS_LICENSE_GATE
-std::string serviceStatusMessage(Aestra::License::AccountServiceStatus status) {
+// What went wrong, in words that say what to do next.
+std::string problemWith(Aestra::License::AccountServiceStatus status) {
     switch (status) {
-    case Aestra::License::AccountServiceStatus::Success:
-        return "Synced now.";
-    case Aestra::License::AccountServiceStatus::Unauthorized:
-        return "Session invalid or expired. Sign in again.";
     case Aestra::License::AccountServiceStatus::SyncUnavailable:
-        return "Sync unavailable. Last valid local membership was preserved.";
-    case Aestra::License::AccountServiceStatus::RejectedSignature:
-        return "Server response was rejected because the signed lease was invalid.";
-    case Aestra::License::AccountServiceStatus::InvalidResponse:
-        return "Server response was malformed. Last valid local membership was preserved.";
-    case Aestra::License::AccountServiceStatus::CacheWriteFailed:
-        return "Unable to update local account cache.";
     case Aestra::License::AccountServiceStatus::NotConfigured:
+        return "I couldn't reach the account server. Try again in a moment.";
+    case Aestra::License::AccountServiceStatus::CacheWriteFailed:
+        return "I couldn't save the sign-in on this computer.";
     default:
-        return "Account API is not configured.";
+        return "The account server gave an answer I couldn't use.";
     }
 }
 #endif
@@ -162,6 +101,7 @@ MembershipSettingsPage::MembershipSettingsPage()
     createUI();
 #if defined(AESTRA_HAS_LICENSE_GATE) && AESTRA_HAS_LICENSE_GATE
     Aestra::License::AccountApiConfig config = Aestra::License::accountApiConfigFromEnvironment();
+    m_open = kAccountsOpen || std::getenv("AESTRA_ACCOUNT_API_BASE_URL") != nullptr;
     m_apiClient = std::make_unique<Aestra::License::AccountApiClient>(config, *m_transport);
     m_leaseInstaller = std::make_unique<Aestra::License::LicenseGateLeaseInstaller>();
     m_accountService =
@@ -171,309 +111,152 @@ MembershipSettingsPage::MembershipSettingsPage()
 }
 
 void MembershipSettingsPage::createUI() {
-    auto& theme = AestraUI::NUIThemeManager::getInstance();
-    m_titleLabel = std::make_shared<AestraUI::NUILabel>();
-    m_titleLabel->setText("Account");
-    m_titleLabel->setFontSize(theme.getFontSize("xl"));
-    addChild(m_titleLabel);
-
-    m_accountLabel = makeMembershipLabel(theme.getFontSize("m"), 0.78f);
-    m_tierLabel = makeMembershipLabel(theme.getFontSize("display-s"));
-    m_statusLabel = makeMembershipLabel(theme.getFontSize("m"));
-    m_statusLabel->setBackgroundVisible(true);
-    m_statusLabel->setBackgroundColor(AestraUI::NUIThemeManager::getInstance().getColor("accent").withAlpha(0.16f));
-    m_statusLabel->setBorderVisible(true);
-    m_statusLabel->setBorderColor(AestraUI::NUIThemeManager::getInstance().getColor("accent").withAlpha(0.34f));
-    m_statusLabel->setBorderWidth(1.0f);
-    m_verificationLabel = makeMembershipLabel(theme.getFontSize("m"), 0.72f);
-    m_syncLabel = makeMembershipLabel(theme.getFontSize("m"), 0.72f);
-    m_lastRefreshLabel = makeMembershipLabel(theme.getFontSize("m"), 0.72f);
-    m_detailLabel = makeMembershipLabel(theme.getFontSize("m"), 0.80f);
-    m_featuresTitleLabel = makeMembershipLabel(theme.getFontSize("l"));
-    m_featuresTitleLabel->setText("Features");
-
-    addChild(m_accountLabel);
-    addChild(m_tierLabel);
-    addChild(m_statusLabel);
-    addChild(m_verificationLabel);
-    addChild(m_syncLabel);
-    addChild(m_lastRefreshLabel);
-    addChild(m_detailLabel);
-    addChild(m_featuresTitleLabel);
-
-    m_featureLabels.reserve(12);
-    for (int i = 0; i < 12; ++i) {
-        auto row = makeMembershipLabel(theme.getFontSize("m"), 0.78f);
-        m_featureLabels.push_back(row);
-        addChild(row);
-    }
-
-    m_signInTitleLabel = makeMembershipLabel(theme.getFontSize("l"));
-    m_signInTitleLabel->setText("Sign in");
-    addChild(m_signInTitleLabel);
-
     m_emailInput = std::make_shared<AestraUI::NUITextInput>();
     m_emailInput->setInputType(AestraUI::NUITextInput::InputType::Email);
-    m_emailInput->setPlaceholderText("Email");
+    m_emailInput->setPlaceholderText("Your email");
     m_emailInput->setMaxLength(254);
+    m_emailInput->setPadding(13.0f);
     m_emailInput->setOnReturnKey([this]() { startLogin(); });
     addChild(m_emailInput);
 
-    m_codeInput = std::make_shared<AestraUI::NUITextInput>();
-    m_codeInput->setPlaceholderText("Login code");
-    m_codeInput->setMaxLength(32);
+    m_codeInput = std::make_shared<CodeInput>();
+    m_codeInput->setMaxLength(16); // a pasted "417 203" loses its space here, not its last digit
+    m_codeInput->setOnTextChange([this](const std::string& text) {
+        const std::string digits = onlyDigits(text);
+        if (!digits.empty() && !m_message.empty()) { say("", Tone::Quiet); repaint(); } // typing again answers it
+        if (digits == text) return;
+        m_codeInput->setText(digits);
+        m_codeInput->setCaretPosition(static_cast<int>(digits.size()));
+    });
     m_codeInput->setOnReturnKey([this]() { verifyLogin(); });
     addChild(m_codeInput);
 
-    m_startLoginButton = std::make_shared<AestraUI::NUIButton>();
-    m_startLoginButton->setText("Send code");
-    m_startLoginButton->setStyle(AestraUI::NUIButton::Style::Secondary);
-    m_startLoginButton->setOnClick([this]() { startLogin(); });
-    addChild(m_startLoginButton);
-
-    m_verifyLoginButton = std::make_shared<AestraUI::NUIButton>();
-    m_verifyLoginButton->setText("Verify");
-    m_verifyLoginButton->setStyle(AestraUI::NUIButton::Style::Secondary);
-    m_verifyLoginButton->setOnClick([this]() { verifyLogin(); });
-    addChild(m_verifyLoginButton);
-
-    m_refreshButton = std::make_shared<AestraUI::NUIButton>();
-    m_refreshButton->setText("Refresh");
-    m_refreshButton->setStyle(AestraUI::NUIButton::Style::Secondary);
-    m_refreshButton->setOnClick([this]() { refreshAccount(); });
-    addChild(m_refreshButton);
-
-    m_signOutButton = std::make_shared<AestraUI::NUIButton>();
-    m_signOutButton->setText("Sign out");
-    m_signOutButton->setStyle(AestraUI::NUIButton::Style::Secondary);
-    m_signOutButton->setOnClick([this]() { confirmSignOut(); });
-    addChild(m_signOutButton);
+    const auto button = [this](const char* text, bool main, void (MembershipSettingsPage::*action)()) {
+        auto b = std::make_shared<AestraUI::NUIButton>();
+        b->setText(text);
+        b->setStyle(main ? AestraUI::NUIButton::Style::Primary : AestraUI::NUIButton::Style::Secondary);
+        b->setFontSize(main ? 14.0f : 12.5f);
+        b->setOnClick([this, action]() { (this->*action)(); });
+        addChild(b);
+        return b;
+    };
+    m_sendButton = button("Send me a code", true, &MembershipSettingsPage::startLogin);
+    m_signInButton = button("Sign in", true, &MembershipSettingsPage::verifyLogin);
+    m_againButton = button("Send it again", false, &MembershipSettingsPage::startLogin);
+    m_otherEmailButton = button("Use another email", false, &MembershipSettingsPage::useAnotherEmail);
+    m_checkButton = button("Check again", false, &MembershipSettingsPage::refreshAccount);
+    m_signOutButton = button("Sign out", false, &MembershipSettingsPage::confirmSignOut);
 }
 
 void MembershipSettingsPage::onShow() {
+    m_askedClosed = false;
+    m_message.clear();
     refreshDisplay();
-    layoutComponents();
+}
+
+void MembershipSettingsPage::say(std::string message, Tone tone) {
+    m_message = std::move(message);
+    m_messageTone = tone;
 }
 
 void MembershipSettingsPage::refreshDisplay() {
+    bool signedIn = false;
 #if defined(AESTRA_HAS_LICENSE_GATE) && AESTRA_HAS_LICENSE_GATE
     Aestra::License::EntitlementStore entitlements;
     Aestra::License::AccountSession accountSession(m_accountCache, entitlements);
-    Aestra::License::MembershipViewModel viewModel(accountSession, entitlements);
-    const Aestra::License::MembershipViewState state = viewModel.current();
-
-    m_accountLabel->setText(state.accountLabel);
-    m_tierLabel->setText(compactTierLabel(state.tierLabel));
-    m_statusLabel->setText(state.statusLabel);
-    m_verificationLabel->setText(std::string("Verification: ") +
-                                 (state.verified ? "Verified signed lease" : "Core or unverified local state"));
-    m_syncLabel->setText(std::string("Sync: ") + (state.offline ? "Local/offline cache" : "Online"));
-    m_lastRefreshLabel->setText("Last refresh: " + m_lastRefreshValue);
-    m_detailLabel->setText(state.detailMessage);
-    m_featuresTitleLabel->setText("Features");
-
-    std::vector<std::string> rows;
-    rows.reserve(m_featureLabels.size());
-    rows.push_back("Available");
-    for (const Aestra::License::MembershipFeatureRow& feature : state.features) {
-        if (feature.enabled) {
-            rows.push_back("+ " + feature.label);
-        }
-    }
-
-    bool hasLocked = false;
-    for (const Aestra::License::MembershipFeatureRow& feature : state.features) {
-        if (!feature.enabled) {
-            if (!hasLocked) {
-                if (rows.size() < m_featureLabels.size()) {
-                    rows.push_back("Locked");
-                }
-                hasLocked = true;
-            }
-            if (rows.size() < m_featureLabels.size()) {
-                rows.push_back("- " + feature.label);
-            }
-        }
-    }
-
-    if (hasLocked && rows.size() < m_featureLabels.size()) {
-        rows.push_back("Requires verified membership.");
-    }
-
-    for (std::size_t i = 0; i < m_featureLabels.size(); ++i) {
-        if (i >= rows.size()) {
-            m_featureLabels[i]->setText("");
-            m_featureLabels[i]->setVisible(false);
-            continue;
-        }
-        m_featureLabels[i]->setText(rows[i]);
-        const bool heading = rows[i] == "Available" || rows[i] == "Locked";
-        const bool note = rows[i] == "Requires verified membership.";
-        m_featureLabels[i]->setFontSize(AestraUI::NUIThemeManager::getInstance().getFontSize(heading ? "m" : "s"));
-        m_featureLabels[i]->setTextColor(
-            AestraUI::NUIThemeManager::getInstance()
-                .getColor("textPrimary")
-                .withAlpha(heading ? 0.92f : (note ? 0.66f : 0.76f)));
-        m_featureLabels[i]->setVisible(true);
-    }
-
-    m_signedIn = state.signedIn;
-    m_canSignOut = state.canSignOut;
-    m_refreshButton->setEnabled(state.canRefresh);
+    const Aestra::License::MembershipViewState state = Aestra::License::MembershipViewModel(accountSession, entitlements).current();
+    signedIn = state.signedIn;
+    m_account = state.accountLabel;
+    m_plan = planName(state.tierLabel);
+    m_checkButton->setEnabled(state.canRefresh);
     m_signOutButton->setEnabled(state.canSignOut);
-    const bool showSignIn = !state.signedIn;
-    m_signInTitleLabel->setVisible(showSignIn);
-    m_emailInput->setVisible(showSignIn);
-    m_codeInput->setVisible(showSignIn);
-    m_startLoginButton->setVisible(showSignIn);
-    m_verifyLoginButton->setVisible(showSignIn);
-    m_startLoginButton->setEnabled(showSignIn);
-    m_verifyLoginButton->setEnabled(showSignIn && !m_pendingChallengeId.empty());
-#else
-    m_accountLabel->setText("Signed out");
-    m_tierLabel->setText("Core");
-    m_statusLabel->setText("License services unavailable");
-    m_verificationLabel->setText("Verification: Core or unverified local state");
-    m_syncLabel->setText("Sync: Local/offline cache");
-    m_lastRefreshLabel->setText("Last refresh: Not refreshed this session.");
-    m_detailLabel->setText("Core access remains available.");
-    m_featuresTitleLabel->setText("Features");
-    for (std::size_t i = 0; i < m_featureLabels.size(); ++i) {
-        m_featureLabels[i]->setText(i == 0 ? "+ Core DAW" : "");
-        m_featureLabels[i]->setFontSize(AestraUI::NUIThemeManager::getInstance().getFontSize("s"));
-        m_featureLabels[i]->setTextColor(
-            AestraUI::NUIThemeManager::getInstance().getColor("textPrimary").withAlpha(0.76f));
-        m_featureLabels[i]->setVisible(i == 0);
-    }
-    m_signedIn = false;
-    m_canSignOut = false;
-    m_refreshButton->setEnabled(false);
-    m_signOutButton->setEnabled(false);
-    m_signInTitleLabel->setVisible(false);
-    m_emailInput->setVisible(false);
-    m_codeInput->setVisible(false);
-    m_startLoginButton->setVisible(false);
-    m_verifyLoginButton->setVisible(false);
 #endif
+    m_step = signedIn ? Step::SignedIn : m_pendingChallengeId.empty() ? Step::Email : Step::Code;
     layoutComponents();
     setDirty(true);
 }
 
 void MembershipSettingsPage::refreshAccount() {
-    if (m_isRefreshing) return;
-    m_isRefreshing = true;
-    m_lastRefreshFailed = false;
-    m_actionErrorMessage.clear();
-    repaint();
-
 #if defined(AESTRA_HAS_LICENSE_GATE) && AESTRA_HAS_LICENSE_GATE
-    if (!m_accountService) {
-        m_lastRefreshValue = "Could not sync";
-        m_lastRefreshFailed = true;
-        m_actionErrorMessage = "Could not reach license server. Try again later.";
-        m_actionErrorTimer = 6.0f;
+    using Status = Aestra::License::AccountServiceStatus;
+    const Status status = m_accountService->refreshEntitlements().status;
+    if (status == Status::Success) {
+        m_lastChecked = todayAt();
+        say("", Tone::Quiet);
+    } else if (status == Status::Unauthorized || status == Status::RejectedSignature) {
+        signOut(); // the sign-in is over, or its answer can't be trusted
+        say("Your sign-in has ended. Please sign in again.", Tone::Bad);
     } else {
-        m_lastRefreshValue = "Syncing...";
-        repaint();
-        const Aestra::License::AccountServiceResult result = m_accountService->refreshEntitlements();
-        if (result.status == Aestra::License::AccountServiceStatus::Success) {
-            m_lastRefreshValue = getCurrentTimeString();
-            m_lastRefreshFailed = false;
-        } else if (result.status == Aestra::License::AccountServiceStatus::RejectedSignature ||
-                   result.status == Aestra::License::AccountServiceStatus::Unauthorized) {
-            // Lease invalid/revoked: treat as sign-out
-            m_lastRefreshValue = "Could not sync";
-            m_lastRefreshFailed = true;
-            m_actionErrorMessage = "Your license could not be verified. Please sign in again.";
-            m_actionErrorTimer = 6.0f;
-            signOut();
-            if (m_onSignOutConfirmed) m_onSignOutConfirmed();
-            m_isRefreshing = false;
-            refreshDisplay();
-            return;
-        } else {
-            m_lastRefreshValue = "Could not sync";
-            m_lastRefreshFailed = true;
-            m_actionErrorMessage = "Could not reach license server. Try again later.";
-            m_actionErrorTimer = 6.0f;
-        }
+        say(problemWith(status), Tone::Bad);
     }
-#else
-    m_lastRefreshValue = "Could not sync";
-    m_lastRefreshFailed = true;
-    m_actionErrorMessage = "Could not reach license server. Try again later.";
-    m_actionErrorTimer = 6.0f;
 #endif
-    m_isRefreshing = false;
     refreshDisplay();
 }
 
 void MembershipSettingsPage::startLogin() {
+    m_askedClosed = !m_open;
+    if (m_open) {
 #if defined(AESTRA_HAS_LICENSE_GATE) && AESTRA_HAS_LICENSE_GATE
-    const std::string email = m_emailInput ? m_emailInput->getText() : "";
-    if (!m_accountService) {
-        m_signInMessage = "Account service is unavailable.";
-    } else if (email.empty()) {
-        m_signInMessage = "Email is required.";
-    } else {
-        const Aestra::License::AccountLoginStartServiceResult result = m_accountService->loginStart(email);
-        if (result.status == Aestra::License::AccountServiceStatus::Success && !result.challengeId.empty()) {
+        using Status = Aestra::License::AccountServiceStatus;
+        const bool again = m_step == Step::Code;
+        const std::string email = again ? m_pendingLoginEmail : m_emailInput->getText();
+        if (email.find('@') == std::string::npos) {
+            say("Type your email first.", Tone::Bad);
+            m_emailInput->setFocused(true);
+        } else if (const auto result = m_accountService->loginStart(email);
+                   result.status == Status::Success && !result.challengeId.empty()) {
             m_pendingLoginEmail = email;
             m_pendingChallengeId = result.challengeId;
-            m_signInMessage = "Login code sent. Enter it below.";
+            m_codeInput->setText("");
+            m_codeInput->setFocused(true);
+            say(again ? "I sent a new code." : "", Tone::Good);
         } else {
-            m_pendingChallengeId.clear();
-            m_signInMessage = serviceStatusMessage(result.status);
+            say(problemWith(result.status), Tone::Bad);
         }
-    }
-#else
-    m_signInMessage = "Account sign-in isn't available in this build.";
 #endif
+    }
     refreshDisplay();
 }
 
 void MembershipSettingsPage::verifyLogin() {
 #if defined(AESTRA_HAS_LICENSE_GATE) && AESTRA_HAS_LICENSE_GATE
-    const std::string email =
-        !m_pendingLoginEmail.empty() ? m_pendingLoginEmail : (m_emailInput ? m_emailInput->getText() : "");
-    const std::string code = m_codeInput ? m_codeInput->getText() : "";
-    if (!m_accountService) {
-        m_signInMessage = "Account service is unavailable.";
-    } else if (email.empty() || m_pendingChallengeId.empty() || code.empty()) {
-        m_signInMessage = "Email, challenge, and code are required.";
+    using Status = Aestra::License::AccountServiceStatus;
+    const std::string code = m_codeInput->getText();
+    if (code.size() < kCodeDigits) {
+        say("The code has six digits.", Tone::Bad);
+    } else if (const Status status = m_accountService->loginVerify(m_pendingLoginEmail, m_pendingChallengeId, code).status;
+               status == Status::Success) {
+        m_pendingChallengeId.clear();
+        m_codeInput->setFocused(false);
+        say("", Tone::Quiet);
+        refreshAccount(); // the plan comes with the first check
+        return;
+    } else if (status == Status::SyncUnavailable || status == Status::CacheWriteFailed) {
+        say(problemWith(status), Tone::Bad);
     } else {
-        const Aestra::License::AccountServiceResult login =
-            m_accountService->loginVerify(email, m_pendingChallengeId, code);
-        if (login.status != Aestra::License::AccountServiceStatus::Success) {
-            m_signInMessage = serviceStatusMessage(login.status);
-        } else {
-            m_pendingChallengeId.clear();
-            const Aestra::License::AccountServiceResult refresh = m_accountService->refreshEntitlements();
-            m_signInMessage = refresh.status == Aestra::License::AccountServiceStatus::Success
-                                       ? "Signed in and synced now."
-                                       : "Signed in. " + serviceStatusMessage(refresh.status);
-        }
+        say("That code didn't work. Check it, or send it again.", Tone::Bad);
+        m_codeInput->setText("");
     }
-#else
-    m_signInMessage = "Account sign-in isn't available in this build.";
 #endif
+    refreshDisplay();
+}
+
+void MembershipSettingsPage::useAnotherEmail() {
+    m_pendingChallengeId.clear();
+    m_codeInput->setFocused(false);
+    say("", Tone::Quiet);
     refreshDisplay();
 }
 
 void MembershipSettingsPage::signOut() {
 #if defined(AESTRA_HAS_LICENSE_GATE) && AESTRA_HAS_LICENSE_GATE
-    if (m_accountService) {
-        const Aestra::License::AccountServiceResult result = m_accountService->revokeSession(true);
-        m_lastRefreshValue = result.status == Aestra::License::AccountServiceStatus::Success
-                                   ? "Signed out locally."
-                                   : serviceStatusMessage(result.status);
-    }
+    if (m_accountService) m_accountService->revokeSession(true);
+#endif
     m_pendingChallengeId.clear();
     m_pendingLoginEmail.clear();
-#else
-    m_lastRefreshValue = "Signed out.";
-#endif
+    m_lastChecked = "Not yet";
     m_showingSignOutConfirm = false;
+    say("", Tone::Quiet);
     refreshDisplay();
 }
 
@@ -503,111 +286,121 @@ void MembershipSettingsPage::confirmSignOut() {
     repaint();
 }
 
-void MembershipSettingsPage::onUpdate(double deltaTime) {
-    if (m_actionErrorTimer > 0.0f) {
-        m_actionErrorTimer -= static_cast<float>(deltaTime);
-        if (m_actionErrorTimer <= 0.0f) {
-            m_actionErrorMessage.clear();
-            repaint();
-        }
+// From the top: the mark (or the account's letter), who or what, one line under it, then the step's own controls.
+void MembershipSettingsPage::layoutComponents() {
+    const AestraUI::NUIRect b = getBounds();
+    const float x = std::round(b.x + (b.width - kColumn) * 0.5f);
+    float y = std::round(b.y + std::clamp(b.height - 454.0f, 14.0f, 78.0f)); // a short window gives up the air first
+    const auto take = [&](float height, float after) {
+        const AestraUI::NUIRect r{x, y, kColumn, height};
+        y += height + after;
+        return r;
+    };
+    const bool email = m_step == Step::Email, code = m_step == Step::Code, in = m_step == Step::SignedIn;
+    const auto show = [](AestraUI::NUIComponent& c, bool on, const AestraUI::NUIRect& r) {
+        c.setVisible(on);
+        if (on) c.setBounds(r);
+    };
+    const auto pair = [](const AestraUI::NUIRect& r) {
+        const float half = std::floor((r.width - 10.0f) * 0.5f);
+        return std::pair{AestraUI::NUIRect{r.x, r.y, half, r.height}, AestraUI::NUIRect{r.right() - half, r.y, half, r.height}};
+    };
+
+    m_logoRect = take(in ? 64.0f : kMark, 16.0f);
+    m_headingRect = take(30.0f, 5.0f);
+    m_leadRect = take(20.0f, 26.0f);
+    m_cardRect = {};
+    AestraUI::NUIRect field{}, main{}, small{};
+    if (in) {
+        m_cardRect = take(74.0f, 14.0f);
+        small = take(34.0f, 16.0f);
+    } else {
+        field = take(code ? kCodeHeight : kFieldHeight, code ? 14.0f : 10.0f);
+        main = take(kFieldHeight, 14.0f);
+        if (code) small = take(28.0f, 14.0f);
     }
+    m_messageRect = take(38.0f, 0.0f);
+    m_footRect = {x, std::max(y + 4.0f, b.bottom() - 26.0f - kFooterHeight), kColumn, kFooterHeight};
+
+    const auto [left, right] = pair(small);
+    show(*m_emailInput, email, field);
+    show(*m_sendButton, email, main);
+    show(*m_codeInput, code, field);
+    show(*m_signInButton, code, main);
+    show(*m_againButton, code, left);
+    show(*m_otherEmailButton, code, right);
+    show(*m_checkButton, in, left);
+    show(*m_signOutButton, in, right);
 }
 
-// Board 2's form. FD-57: Aestra and its plugins are free, so this page is about the account, not a tier card.
 void MembershipSettingsPage::onRender(AestraUI::NUIRenderer& renderer) {
-    auto& theme = AestraUI::NUIThemeManager::getInstance();
-    const auto& props = theme.getCurrentTheme();
-    const AestraUI::NUIRect b = getBounds();
-    if (b.isEmpty())
-        return;
-    const auto textPrimary = theme.getColor("textPrimary");
-    const auto textSecondary = theme.getColor("textSecondary");
-    const auto textMuted = theme.getColor("textMuted");
-    const auto textSuccess = theme.getColor("success");
-    const auto textDanger = theme.getColor("error");
+    if (getBounds().isEmpty()) return;
+    const auto& t = AestraUI::NUIThemeManager::getInstance().getCurrentTheme();
+    renderer.setClipRect(getBounds());
 
-    m_form.paint(renderer);
-    renderer.setClipRect(m_form.area());
+    const float middle = m_logoRect.x + m_logoRect.width * 0.5f;
+    if (m_step == Step::SignedIn) {
+        const AestraUI::NUIRect face{std::round(middle - 32.0f), m_logoRect.y, 64.0f, 64.0f};
+        renderer.fillRoundedRect(face, 32.0f, t.surfaceTertiary); // no shadow: at this radius it showed square corners
+        renderer.strokeRoundedRect(face, 32.0f, 1.0f, t.textPrimary.withAlpha(0.1f));
+        const char letter = m_account.empty() ? 'A' : static_cast<char>(std::toupper(static_cast<unsigned char>(m_account.front())));
+        renderer.drawTextCentered(std::string(1, letter), face, 26.0f, t.textPrimary);
+    } else {
+        // At rest: it moves while a song loads and in About, not beside something you are typing.
+        m_mark.draw(renderer, {std::round(middle - kMark * 0.5f), m_logoRect.y, kMark, kMark}, ProjectLoadingMark::playThenRest(1000.0, 1), 1.0f);
+    }
+
+    const bool code = m_step == Step::Code, in = m_step == Step::SignedIn;
+    renderer.drawTextCentered(in ? m_account : code ? "Check your email" : "Sign in to Aestra", m_headingRect, in ? 20.0f : 24.0f, t.textPrimary);
+    if (code) { // the address stands out from the sentence around it
+        const std::string lead = "I sent a code to ";
+        const float leadW = renderer.measureText(lead, 14.0f).width, emailW = renderer.measureText(m_pendingLoginEmail, 14.0f).width;
+        const float x = std::round(middle - (leadW + emailW) * 0.5f), y = renderer.calculateTextY(m_leadRect, 14.0f);
+        renderer.drawText(lead, {x, y}, 14.0f, t.textSecondary);
+        renderer.drawText(m_pendingLoginEmail, {x + leadW, y}, 14.0f, t.textPrimary);
+    } else {
+        renderer.drawTextCentered(in ? "Signed in on this computer" : "I'll email you a code. No password to remember.", m_leadRect, 14.0f, t.textSecondary);
+    }
+
+    if (in) {
+        AestraUI::Depth::bed(renderer, m_cardRect, 9.0f);
+        float y = m_cardRect.y + 7.0f;
+        for (const auto& [name, value] : {std::pair<std::string, std::string>{"Plan", m_plan}, {"Last checked", m_lastChecked}}) {
+            const AestraUI::NUIRect row{m_cardRect.x + 14.0f, y, m_cardRect.width - 28.0f, 30.0f};
+            const float textY = renderer.calculateTextY(row, 13.0f);
+            renderer.drawText(name, {row.x, textY}, 13.0f, t.textSecondary);
+            renderer.drawText(value, {std::round(row.right() - renderer.measureText(value, 13.0f).width), textY}, 13.0f, t.textPrimary);
+            y += 30.0f;
+        }
+    }
+
+    const auto twoLines = [&](const AestraUI::NUIRect& r, const char* first, const char* second, float size, const AestraUI::NUIColor& ink) {
+        renderer.drawTextCentered(first, {r.x, r.y, r.width, r.height * 0.5f}, size, ink);
+        renderer.drawTextCentered(second, {r.x, r.y + r.height * 0.5f, r.width, r.height * 0.5f}, size, ink);
+    };
+    if (!m_message.empty()) {
+        renderer.drawTextCentered(m_message, {m_messageRect.x - 40.0f, m_messageRect.y, m_messageRect.width + 80.0f, 19.0f}, 12.5f,
+                                  m_messageTone == Tone::Bad ? t.error : m_messageTone == Tone::Good ? t.success : t.textSecondary);
+    } else if (m_step == Step::Email && !m_open) {
+        twoLines(m_messageRect, "Accounts aren't open yet.", "Everything in Aestra works without one.", 12.5f, m_askedClosed ? t.textPrimary : t.textSecondary);
+    }
+    if (!code) twoLines(m_footRect, "Aestra, every plugin it makes, and Muse on your own", "computer are free for everyone.", 12.0f, t.textMuted);
+
     renderChildren(renderer);
-
-    // What membership means today, in plain words.
-    if (m_aboutItem != SIZE_MAX) {
-        const auto about = m_form.boundsOf(m_aboutItem);
-        const char* lines[] = {
-            "Aestra, every plugin it makes, and Muse on your own computer are free for everyone.",
-            "Supporter, when it opens, pays for what costs us money to run: shared projects,",
-            "online storage and the parts of Muse that run on our servers.",
-        };
-        float y = about.y + 12.0f;
-        for (const char* line : lines) {
-            renderer.drawText(line, {about.x, y}, 12.5f, textSecondary);
-            y += 18.0f;
-        }
-    }
-    // Feedback from Send code / Verify / Refresh, under the rows it came from.
-    const std::string& message = !m_signInMessage.empty() ? m_signInMessage : m_actionErrorMessage;
-    if (!message.empty() && m_messageItem != SIZE_MAX) {
-        const auto row = m_form.boundsOf(m_messageItem);
-        const bool positive =
-            message.find("sent") != std::string::npos || message.find("Signed in") != std::string::npos;
-        renderer.drawText(message, {row.x, renderer.calculateTextY(row, 12.0f)}, 12.0f,
-                          positive ? textSuccess : (m_actionErrorMessage == message ? textDanger : textMuted));
-    }
     renderer.clearClipRect();
-    (void)textPrimary;
+    if (m_showingSignOutConfirm) renderSignOutBox(renderer);
+}
 
-    // --- 6. SIGN-OUT CONFIRMATION OVERLAY ---
-    if (m_showingSignOutConfirm) {
-        // Dim overlay
-        namespace HS = AestraUI::HistorySheet;
-        const bool skin = AestraUI::Skin::dark();
-        if (skin) HS::drawSheet(renderer, b, m_confirmDialogBounds);
-        else renderer.fillRect(b, theme.getColor("overlay"));
-
-        // Dialog
-        auto& db = m_confirmDialogBounds;
-        if (!skin) renderer.fillRoundedRect(db, props.radiusL, theme.getColor("elevatedPanel"));
-        if (!skin) renderer.strokeRoundedRect(db, props.radiusL, props.layout.dividerWidth, theme.getColor("borderStrong"));
-
-        float dx = db.x + 24.0f;
-        float dy = db.y + 28.0f;
-        renderer.drawText("Sign out of Aestra?", {dx, dy}, props.fontSizeXL, textPrimary);
-        dy += 26.0f;
-        renderer.drawText("Your local license cache will be cleared. You'll need to sign in",
-                          {dx, dy}, props.fontSizeM, textSecondary);
-        renderer.drawText("again to access your membership features.",
-                          {dx, dy + 16.0f}, props.fontSizeM, textSecondary);
-
-        if (skin) {
-            HS::drawButton(renderer, m_confirmCancelBtnBounds, "Cancel", HS::ButtonKind::Secondary, m_confirmCancelHovered, m_confirmPressedButton == 0);
-            HS::drawButton(renderer, m_confirmSignOutBtnBounds, "Sign out", HS::ButtonKind::Danger, m_confirmSignOutHovered, m_confirmPressedButton == 1);
-            return;
-        }
-
-        // Cancel button
-        {
-            const auto& btn = m_confirmCancelBtnBounds;
-            auto btnBg = m_confirmPressedButton == 0 ? theme.getColor("controlPressed")
-                                                     : m_confirmCancelHovered ? theme.getColor("controlHover")
-                                                                               : theme.getColor("controlBackground");
-            renderer.fillRoundedRect(btn, props.radiusM, btnBg);
-            renderer.strokeRoundedRect(btn, props.radiusM, props.layout.dividerWidth,
-                                       theme.getColor("borderStrong"));
-            renderer.drawTextCentered("Cancel", btn, props.fontSizeM, textSecondary);
-        }
-
-        // Sign out button (danger)
-        {
-            const auto& btn = m_confirmSignOutBtnBounds;
-            auto btnBg = m_confirmPressedButton == 1 ? textDanger.withAlpha(0.26f)
-                                                     : m_confirmSignOutHovered ? textDanger.withAlpha(0.18f)
-                                                                                 : textDanger.withAlpha(0.08f);
-            auto btnBorder = textDanger.withAlpha(0.45f);
-            renderer.fillRoundedRect(btn, props.radiusM, btnBg);
-            renderer.strokeRoundedRect(btn, props.radiusM, props.layout.dividerWidth, btnBorder);
-            renderer.drawTextCentered("Sign out", btn, props.fontSizeM, textDanger);
-        }
-    }
+void MembershipSettingsPage::renderSignOutBox(AestraUI::NUIRenderer& renderer) {
+    namespace HS = AestraUI::HistorySheet;
+    const auto& t = AestraUI::NUIThemeManager::getInstance().getCurrentTheme();
+    const auto& box = m_confirmDialogBounds;
+    HS::drawSheet(renderer, getBounds(), box);
+    renderer.drawText("Sign out of Aestra?", {box.x + 24.0f, box.y + 24.0f}, 16.0f, t.textPrimary);
+    renderer.drawText("Your songs and sounds stay where they are.", {box.x + 24.0f, box.y + 54.0f}, 13.0f, t.textSecondary);
+    renderer.drawText("You can sign in again any time.", {box.x + 24.0f, box.y + 72.0f}, 13.0f, t.textSecondary);
+    HS::drawButton(renderer, m_confirmCancelBtnBounds, "Cancel", HS::ButtonKind::Secondary, m_confirmCancelHovered, m_confirmPressedButton == 0);
+    HS::drawButton(renderer, m_confirmSignOutBtnBounds, "Sign out", HS::ButtonKind::Danger, m_confirmSignOutHovered, m_confirmPressedButton == 1);
 }
 
 void MembershipSettingsPage::onResize(int width, int height) {
@@ -659,65 +452,7 @@ bool MembershipSettingsPage::onMouseEvent(const AestraUI::NUIMouseEvent& event) 
         return true; // Consume all mouse events while modal is open
     }
 
-    if (AestraUI::NUIComponent::onMouseEvent(event))
-        return true;
-    if (m_form.onMouseWheel(event)) {
-        repaint();
-        return true;
-    }
-    return false;
-}
-
-void MembershipSettingsPage::layoutComponents() {
-    // The form draws every label; these components only carry state now.
-    for (auto* label : {&m_titleLabel, &m_verificationLabel, &m_syncLabel, &m_lastRefreshLabel, &m_detailLabel,
-                        &m_featuresTitleLabel, &m_signInTitleLabel}) {
-        if (*label)
-            (*label)->setVisible(false);
-    }
-    for (auto& f : m_featureLabels) {
-        if (f)
-            f->setVisible(false);
-    }
-    const bool signedIn = m_signedIn;
-    for (auto& c : std::initializer_list<std::shared_ptr<AestraUI::NUIComponent>>{
-             m_emailInput, m_codeInput, m_startLoginButton, m_verifyLoginButton}) {
-        c->setVisible(!signedIn);
-    }
-    for (auto& c : std::initializer_list<std::shared_ptr<AestraUI::NUIComponent>>{
-             m_accountLabel, m_tierLabel, m_statusLabel, m_refreshButton, m_signOutButton}) {
-        c->setVisible(signedIn);
-    }
-
-    m_form.clear();
-    m_form.section("ACCOUNT");
-    if (signedIn) {
-        m_form.row("Signed in as", m_accountLabel, "", 320.0f);
-        m_form.row("Membership", m_tierLabel, "", 220.0f);
-        m_form.row("Status", m_statusLabel, "last refresh: " + m_lastRefreshValue, 220.0f);
-        m_form.row("", m_refreshButton, "", 96.0f);
-    } else {
-        m_form.row("Email", m_emailInput, "", 260.0f);
-        m_form.row("Code", m_codeInput, "", 260.0f);
-    }
-    m_messageItem = m_form.block(nullptr, 30.0f);
-    m_form.section("WHAT IS FREE");
-    m_aboutItem = m_form.block(nullptr, 70.0f);
-    m_form.layout(getBounds());
-
-    // Second buttons beside their row's control.
-    const auto place = [](const std::shared_ptr<AestraUI::NUIComponent>& beside,
-                          const std::shared_ptr<AestraUI::NUIComponent>& button, float width) {
-        const auto& r = beside->getBounds();
-        button->setBounds(AestraUI::NUIRect(r.right() + 8.0f, r.y, width, r.height));
-        button->setVisible(beside->isVisible());
-    };
-    if (signedIn) {
-        place(m_refreshButton, m_signOutButton, 96.0f);
-    } else {
-        place(m_emailInput, m_startLoginButton, 104.0f);
-        place(m_codeInput, m_verifyLoginButton, 104.0f);
-    }
+    return AestraUI::NUIComponent::onMouseEvent(event);
 }
 
 } // namespace Aestra

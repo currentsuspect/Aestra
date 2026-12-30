@@ -41,37 +41,41 @@ inline void drawArsenalRackHeaders(AestraUI::NUIRenderer& renderer, const Arsena
     renderer.clearClipRect();
 }
 
-/// The Fit | Scroll segment switch as the board draws it: a sunk pill track, the chosen side a raised pill thumb.
-inline void drawArsenalFitToggle(AestraUI::NUIRenderer& renderer, const AestraUI::NUIRect& toggle, const AestraUI::NUIRect& fitRect,
-                                 const AestraUI::NUIRect& scrollRect, bool fitToWidth, int hover = -1, float position = -1.0f) {
+/// The Arsenal's zoom: a sunk well holding minus, how many bars are on screen, plus, and Fit. Fit stands up while all of the
+/// pattern shows; a minus or plus with nowhere to go is dim.
+struct ArsenalZoomLook {
+    AestraUI::NUIRect well, less, text, more, fit;
+    std::string words;
+    bool canLess = false, canMore = false, whole = true;
+    int hover = -1; ///< 0 minus, 1 plus, 2 Fit
+};
+inline void drawArsenalZoom(AestraUI::NUIRenderer& renderer, const ArsenalZoomLook& z) {
     using namespace AestraUI;
-    if (toggle.width <= 0.0f) return;
+    if (z.well.width <= 0.0f) return;
     auto& theme = NUIThemeManager::getInstance();
-    const float h = toggle.height, y = toggle.y + (toggle.height - h) * 0.5f;
-    // The same sunk bed and lit thumb as the Arsenal | Timeline | Audition switcher, so the two read as one control.
-    Depth::bed(renderer, {toggle.x, y, toggle.width, h}, buttonRadius(h), Depth::Cut::Shallow);
-    const auto side = [&](const NUIRect& r, const char* text, bool on, bool hot) {
-        if (r.width <= 0.0f) return;
-        renderer.drawTextCentered(text, {r.x, y + 3.0f, r.width, h - 6.0f}, 11.0f,
-                                  theme.getColor(on || hot ? "textPrimary" : "textMuted")); // hover lights the label, as in the title-bar switcher
+    const NUIColor ink = theme.getColor("textPrimary"), quiet = theme.getColor("textMuted");
+    Depth::bed(renderer, z.well, buttonRadius(z.well.height), Depth::Cut::Shallow);
+    const auto raised = [&](const NUIRect& r, bool hot) {
+        const float radius = buttonRadius(r.height);
+        if (Skin::dark()) return Depth::key(renderer, r, radius, hot);
+        Depth::ObjectLook look;
+        look.base = theme.getCurrentTheme().surfaceRaised;
+        look.lightTop = hot ? 0.18f : 0.12f;
+        look.shadeBottom = 0.14f;
+        Depth::object(renderer, r, radius, look);
     };
-    const NUIRect fitCell{fitRect.x + 3.0f, y + 3.0f, fitRect.width - 6.0f, h - 6.0f};
-    const NUIRect scrollCell{scrollRect.x + 3.0f, y + 3.0f, scrollRect.width - 6.0f, h - 6.0f};
-    const NUIRect snapped = fitToWidth ? fitCell : scrollCell;
-    // The thumb slides between the two cells (same speed as the title-bar switcher); position<0 means snap.
-    NUIRect thumb = snapped;
-    if (position >= 0.0f) {
-        const float t = std::clamp(position, 0.0f, 1.0f);
-        thumb.x = fitCell.x + (scrollCell.x - fitCell.x) * t;
-        thumb.width = fitCell.width + (scrollCell.width - fitCell.width) * t;
+    const auto middle = [](const NUIRect& r) { return NUIPoint{r.x + r.width * 0.5f, r.y + r.height * 0.5f}; };
+    if (z.canLess) raised(z.less, z.hover == 0);
+    if (z.canMore) raised(z.more, z.hover == 1);
+    if (z.whole) raised(z.fit, false);
+    Marks::minus(renderer, middle(z.less).x, middle(z.less).y, z.canLess ? ink : quiet.withAlpha(0.45f));
+    Marks::plus(renderer, middle(z.more).x, middle(z.more).y, z.canMore ? ink : quiet.withAlpha(0.45f));
+    if (z.text.width > 0.0f) {
+        std::string words = z.words;
+        if (renderer.measureText(words, 11.5f).width > z.text.width && words.size() > 5) words.resize(words.size() - 5); // no room for " bars"
+        renderer.drawTextCentered(words, z.text, 11.5f, theme.getColor("textSecondary"));
     }
-    Depth::ObjectLook look;
-    look.base = theme.getCurrentTheme().surfaceRaised;
-    look.lightTop = 0.12f;
-    look.shadeBottom = 0.14f;
-    Depth::object(renderer, thumb, buttonRadius(thumb.height), look);
-    side(fitRect, "Fit", fitToWidth, hover == 0);
-    side(scrollRect, "Scroll", !fitToWidth, hover == 1);
+    renderer.drawTextCentered("Fit", z.fit, 11.5f, z.whole || z.hover == 2 ? ink : quiet);
 }
 
 /// A length control as the locked board draws it: one sunk well (no outline) with the value in the

@@ -184,8 +184,9 @@ int main() {
                       stripW < R::kMinScenes + ArsenalSceneStrip::kAddW + 34.0f,
                   at + "the + chip ends before the right end begins");
             check(l.place.right() <= rect.right() + 1e-3f && l.place.x >= rect.x, at + "the right end stays inside the strip");
-            const auto fit = R::fitFor(panelW);
-            check(fit.fitHalf >= R::kMinHit && fit.width - fit.fitHalf >= R::kMinHit, at + "Fit and Scroll each keep 24 px");
+            const auto zoom = R::zoomFor(panelW);
+            check(zoom.button >= R::kMinHit && zoom.fit >= R::kMinHit, at + "minus, plus and Fit each keep 24 px");
+            check(std::abs(zoom.inset * 2.0f + zoom.button * 2.0f + zoom.text + zoom.fit + zoom.gap * (zoom.text > 0.0f ? 3.0f : 2.0f) - zoom.width) < 0.01f, at + "the zoom's parts fill its well");
             const auto r = R::rightFor(stripW, ArsenalSceneStrip::kAddW + ArsenalSceneStrip::kGap);
             ++tiers[(r.label ? 0 : r.divider ? 1 : r.swing ? (r.place == R::PlaceLabel::Full ? 2 : 3) : r.place == R::PlaceLabel::Short ? 4 : 5)];
         }
