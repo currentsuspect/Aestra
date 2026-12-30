@@ -195,7 +195,7 @@ public:
      * Get default system font.
      * On Windows: Segoe UI
      * On macOS: San Francisco
-     * On Linux: Geist (AestraAssets) with DejaVu Sans fallback
+     * On Linux: Archivo (AestraAssets) with DejaVu Sans fallback
      */
     std::shared_ptr<NUIFont> getDefaultFont(int fontSize = 14);
     
