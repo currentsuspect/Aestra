@@ -84,8 +84,7 @@ std::filesystem::path findAestraFontDirectory() {
         fs::path probe = root;
         while (!probe.empty()) {
             const fs::path candidate = probe / "AestraAssets" / "fonts";
-            const fs::path geistMedium = candidate / "Geist" / "Geist-Medium.ttf";
-            if (fs::exists(geistMedium, ec) && !ec) {
+            if (fs::exists(candidate / "Archivo" / "Archivo-Medium.ttf", ec) && !ec) {
                 return candidate;
             }
 
@@ -108,7 +107,7 @@ void configureFontDirectoryEnv() {
 
     const auto fontDir = findAestraFontDirectory();
     if (fontDir.empty()) {
-        Log::warning("Could not auto-detect AestraAssets/fonts; Geist may fall back to system font");
+        Log::warning("Could not auto-detect AestraAssets/fonts; the text may fall back to a system font");
         return;
     }
 
