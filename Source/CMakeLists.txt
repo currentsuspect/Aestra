@@ -118,6 +118,7 @@ set(Aestra_SOURCES
 	Panels/ArsenalPanelScenes.cpp
 	Panels/ArsenalPanelSelection.cpp
 	Panels/ArsenalPanelKit.cpp
+	Panels/ArsenalPanelScroll.cpp
 	Panels/ArsenalSceneMenu.cpp
 	# Panels/StepSequencerPanel removed
 	Panels/PatternBrowserPanel.h

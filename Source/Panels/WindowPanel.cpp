@@ -305,10 +305,13 @@ void WindowPanel::renderPanel(AestraUI::NUIRenderer& renderer) {
     // It is there or it is not, so it reads by shape as well as colour; nothing moves when it appears.
     const bool ownsKeys = m_keyOwnerRole != WorkspaceFocusModel::KeyOwner::None &&
                           WorkspaceFocusModel::currentKeyOwner() == m_keyOwnerRole;
+    // On the title's own middle line (or that of the controls sharing the bar), and in the new look bright enough to see.
+    const float titleMid = m_titleBarAccessory && m_titleBarAccessory->isVisible() ? m_titleBarAccessory->getBounds().center().y : bounds.y + m_titleBarHeight * 0.5f;
     const auto drawKeyTick = [&]() {
         if (!ownsKeys) return;
-        const float x = bounds.x + 5.0f, y = bounds.y + (m_titleBarHeight - 10.0f) * 0.5f;
-        renderer.fillRoundedRect({x, y, 3.0f, 10.0f}, 1.5f, theme.getColor("selected"));
+        const bool skin = AestraUI::Skin::dark();
+        const float x = std::round(bounds.x) + (skin ? 4.0f : 5.0f), y = std::round(titleMid - (skin ? 4.0f : 5.0f));
+        renderer.fillRoundedRect({x, y, 3.0f, skin ? 9.0f : 10.0f}, 1.5f, theme.getColor(skin ? "textPrimary" : "selected"));
     };
     
     // Draw title bar
@@ -380,7 +383,6 @@ void WindowPanel::renderPanel(AestraUI::NUIRenderer& renderer) {
     auto titleSize = renderer.measureText(caps, fontSize);
     float textX = bounds.x + 12.0f;
     // On one line with the controls that share the title bar.
-    const float titleMid = m_titleBarAccessory && m_titleBarAccessory->isVisible() ? m_titleBarAccessory->getBounds().center().y : bounds.y + m_titleBarHeight * 0.5f;
     float textY = renderer.labelTop(titleMid, fontSize, bounds.y + (m_titleBarHeight - titleSize.height) * 0.5f);
     renderer.drawText(caps, AestraUI::NUIPoint(textX, textY), fontSize, textColor);
     drawKeyTick();

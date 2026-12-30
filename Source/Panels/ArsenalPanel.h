@@ -213,6 +213,9 @@ private:
     float m_scrollY = 0.0f;
     float m_targetScrollY = 0.0f;
     float m_gridScrollX = 0.0f; // Shared horizontal step-grid scroll (header + all rows)
+    float m_gridScrollTarget = 0.0f; ///< where the offset is gliding to
+    float m_gridBarGrab = -1.0f;     ///< the scroll bar is held this far into its thumb; under 0, not held
+    bool m_gridBarHover = false;
     bool m_gridFollowSuspended = false; // User scrolled away while playing; stop chasing them
     // A sample held over open Arsenal floor: the row it would make
     bool m_dragPreviewActive = false;
@@ -221,12 +224,14 @@ private:
     int m_stepCount = 16; // Default step count
     void layoutUnits();
     void revealRowsFrom(size_t firstNewRow); // Scroll just far enough that the added row is in the viewport
-    void scrollGridBy(float deltaPx, bool userScroll = true); // Clamp + broadcast the shared grid scroll
+    void scrollGridBy(float deltaPx); ///< from the wheel: moves the target, the grid glides after it
     float computeGridMaxScrollX() const;
     float gridStepWidth() const; // One step's width in the grid: fit-to-width, or the readable 20 px minimum
-    void snapGridScrollBy(float deltaPx); // Wheel in scroll mode: one bar per notch, landing on bar lines
-    float m_gridWheelAccum = 0.0f;
-    std::chrono::steady_clock::time_point m_lastGridWheel{};
+    void placeGrid(float offset); ///< now, ruler and rows together
+    void glideGrid(double dt);
+    AestraUI::NUIRect gridBarRect() const;
+    void drawGridBar(AestraUI::NUIRenderer& renderer);
+    bool handleGridBar(const AestraUI::NUIMouseEvent& event);
     void followGridPlayhead(); // Keep the playing bar in view unless the user scrolled away
     
     // Pattern Progress Visualization
@@ -350,8 +355,6 @@ private:
     int m_fitHover = -1; // 0 = Fit, 1 = Scroll under the pointer: its label lights up, like the title-bar switcher
     AestraUI::NUISlidingIndicator m_fitIndicator;
     AestraUI::NUIRect m_scrollModeRect{};
-    float m_scrollIndicatorAlpha = 0.0f;
-    std::chrono::steady_clock::time_point m_lastUserGridScroll{};
     AestraUI::NUIRect m_commandHeaderRect{};
     AestraUI::NUIRect m_progressHeaderRect{};
     AestraUI::NUIRect m_listViewportRect{}; // Visible area for unit rows (scroll clip + hit-test)

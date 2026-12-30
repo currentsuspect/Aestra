@@ -329,7 +329,7 @@ UIMixerPanel::TrailingLayout UIMixerPanel::trailingLayout(Layout::NUILayoutRecor
     const float stripY = bounds.y + 2.0f + TOOLBAR_H + std::max(navigatorBlock(), MINIMAP_GAP);
     const float stripHeight = std::max(MIXER_MIN_CHANNEL_HEIGHT, bounds.bottom() - stripY - PADDING);
 
-    // Master flush against the trailing edge (edgeMargin 0); inspector one
+    // Master against the trailing edge (trailingMargin()); inspector one
     // spacing gap further in. Nearest-to-edge first, matching
     // arrangeTrailingRow's own convention.
     const Layout::NUILocalRect container(bounds.x, stripY, bounds.width, stripHeight);
@@ -337,7 +337,7 @@ UIMixerPanel::TrailingLayout UIMixerPanel::trailingLayout(Layout::NUILayoutRecor
     if (recorder) {
         recorder->scope("trailing");
     }
-    const auto rects = Layout::arrangeTrailingRow(container, widths, stripHeight, STRIP_SPACING, 0.0f, recorder);
+    const auto rects = Layout::arrangeTrailingRow(container, widths, stripHeight, STRIP_SPACING, trailingMargin(), recorder);
 
     // The row is already computed in this panel's own coordinate space
     // (bounds.x/bounds.y are folded into `container` above), so there is no
@@ -975,7 +975,7 @@ bool UIMixerPanel::navigatorShown() const
 {
     // Derived from the layout constants rather than trailingLayout(), which itself needs the navigator's height.
     const auto bounds = getBounds();
-    const float viewport = bounds.right() - stripsLeft() - MASTER_STRIP_WIDTH - inspectorWidth() - STRIP_SPACING * 2.0f;
+    const float viewport = bounds.right() - trailingMargin() - stripsLeft() - MASTER_STRIP_WIDTH - inspectorWidth() - STRIP_SPACING * 2.0f;
     return getChannelContentWidth() > viewport + 0.5f;
 }
 
@@ -988,7 +988,7 @@ NUIRect UIMixerPanel::getMinimapRect() const
 {
     // The navigator's rect (zero height when channels fit): kept under its old name for the callers below.
     const auto bounds = getBounds();
-    const float width = std::max(0.0f, bounds.right() - stripsLeft() - MASTER_STRIP_WIDTH - inspectorWidth() - STRIP_SPACING * 2.0f);
+    const float width = std::max(0.0f, bounds.right() - trailingMargin() - stripsLeft() - MASTER_STRIP_WIDTH - inspectorWidth() - STRIP_SPACING * 2.0f);
     const float h = navigatorShown() ? UIMixerNavigator::heightFor(m_grouping.grouped()) : 0.0f;
     return NUIRect(stripsLeft(), bounds.y + 2.0f + TOOLBAR_H, width, h);
 }
@@ -996,6 +996,11 @@ NUIRect UIMixerPanel::getMinimapRect() const
 float UIMixerPanel::stripsLeft() const
 {
     return getBounds().x + (Skin::dark() ? STRIP_SPACING : 0.0f); // the new look's selection ring needs room beside the first strip
+}
+
+float UIMixerPanel::trailingMargin() const
+{
+    return Skin::dark() ? STRIP_SPACING : 0.0f; // and the same room beside the master
 }
 
 float UIMixerPanel::getChannelViewportWidth() const

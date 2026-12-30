@@ -6,6 +6,7 @@
 #include "../Graphics/NUIDepth.h"
 #include "../Graphics/NUIRenderer.h"
 
+#include <algorithm>
 #include <cmath>
 #include <string>
 
@@ -58,10 +59,24 @@ inline void stop(NUIRenderer& r, float cx, float cy, const NUIColor& ink) { r.fi
 /// A panel's edge you can drag: a hairline with a slim raised piece in its middle, lit while it is held.
 inline void grip(NUIRenderer& r, float x, float top, float bottom, bool held) {
     const float left = std::floor(x);
-    r.fillRect({left, top, 1.0f, bottom - top}, NUIThemeManager::getInstance().getColor("border").withAlpha(0.6f));
     const NUIRect piece{left - 2.0f, std::round((top + bottom) * 0.5f - 20.0f), 5.0f, 40.0f};
     if (held) Depth::lightKey(r, piece, 2.5f);
     else Depth::key(r, piece, 2.5f);
+}
+
+/// A lane that holds more than it shows: its pads sink into the well at the end that has more, instead of being cut there.
+inline void fadeCutEnds(NUIRenderer& r, const NUIRect& lane, float offset, float maxOffset) {
+    const auto& t = NUIThemeManager::getInstance().getCurrentTheme();
+    const NUIColor well = Skin::dark() ? t.timelineBed : t.backgroundPrimary;
+    const float w = std::min(18.0f, lane.width * 0.25f);
+    const auto end = [&](float x, float more, bool left) { // deeper the more there is that way, so it arrives with the scroll
+        const NUIColor full = well.withAlpha(std::clamp(more / w, 0.0f, 1.0f)), none = well.withAlpha(0.0f);
+        if (more <= 0.5f) return;
+        r.fillRectGradient({x, lane.y, w, lane.height}, left ? full : none, left ? none : full, false);
+        r.fillRect({left ? x - 4.0f : x + w, lane.y, 4.0f, lane.height}, full); // the clip rounds outward: nothing shows past the fade
+    };
+    end(lane.x, offset, true);
+    end(lane.right() - w, maxOffset - offset, false);
 }
 
 /// "+ Track" and its like, centred in @p area: in the new look the plus is drawn, in Classic the words are the font's own.

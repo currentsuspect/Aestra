@@ -5,7 +5,6 @@
 #include "ArsenalEmptyNotice.h"
 #include "ArsenalResponsive.h"
 #include "UnitGroupMenu.h"
-#include "ArsenalGridScroll.h"
 #include "ArsenalScrollIntoView.h"
 #include "Models/ArsenalUnitNaming.h"
 #include "ArsenalPlayhead.h"
@@ -212,92 +211,6 @@ int ArsenalPanel::computeLoopStepCount() const {
     return std::clamp(steps, beatsPerBar() * 4, 256);
 }
 
-float ArsenalPanel::gridStepWidth() const {
-    // Mirrors the UnitRow grid geometry (control block + 8px context inset + 6px lane padding + min 20px
-    // pads) so the shared scroll clamps against the real content.
-    const float availWidth = std::max(1.0f, gridSpan().second);
-    const float groupTotal = static_cast<float>((m_stepCount + 3) / 4) * kGroupGap;
-    return std::max(std::max(0.0f, availWidth - groupTotal) / static_cast<float>(std::max(1, m_stepCount)), 20.0f);
-}
-
-float ArsenalPanel::computeGridMaxScrollX() const {
-    if (m_fitToWidth) return 0.0f; // Whole loop shown → nothing to scroll
-    if (m_progressHeaderRect.width <= 0.0f) return 0.0f;
-    const float availWidth = std::max(1.0f, gridSpan().second);
-    const float groupTotal = static_cast<float>((m_stepCount + 3) / 4) * kGroupGap;
-    return std::max(0.0f, gridStepWidth() * static_cast<float>(m_stepCount) + groupTotal - availWidth);
-}
-
-// Scroll mode moves a bar at a time: the wheel (or a trackpad swipe) lands on a bar line, the same place the
-// playhead follow pages to, so a pattern is never left cut mid-bar by a wheel notch.
-void ArsenalPanel::snapGridScrollBy(float deltaPx) {
-    const auto now = std::chrono::steady_clock::now();
-    if (now - m_lastGridWheel > std::chrono::milliseconds(250)) m_gridWheelAccum = 0.0f;
-    m_lastGridWheel = now;
-    // A wheel notch is 40 px and moves one bar; a trackpad's smaller deltas add up to one. The
-    // accumulator keeps what is left over a whole bar, so equal distance moves equal bars however
-    // the events are split.
-    constexpr float kNotchPx = 40.0f;
-    const int bars = ArsenalGridScroll::wheelBars(m_gridWheelAccum, deltaPx, kNotchPx);
-    if (bars == 0) return;
-    const int direction = bars > 0 ? 1 : -1;
-    int barsLeft = std::abs(bars);
-
-    const int stepsPerBar = beatsPerBar() * 4;
-    const float barWidth = static_cast<float>(stepsPerBar) * gridStepWidth() +
-                           static_cast<float>((stepsPerBar + 3) / 4) * kGroupGap;
-    const float maxScroll = computeGridMaxScrollX();
-    // The offset can sit between two bar lines (the clamp stops short of one), so the step comes from
-    // ArsenalGridScroll: it leaves the line the offset is on, in the direction of travel, never skipping
-    // the bar behind a clamped endpoint.
-    float target = m_gridScrollX;
-    while (barsLeft-- > 0) target = ArsenalGridScroll::nextBarOffset(target, barWidth, maxScroll, direction);
-    scrollGridBy(target - m_gridScrollX);
-}
-
-void ArsenalPanel::scrollGridBy(float deltaPx, bool userScroll) {
-    const float clamped = std::clamp(m_gridScrollX + deltaPx, 0.0f, computeGridMaxScrollX());
-    m_gridScrollX = clamped;
-    for (auto& row : m_unitRows) {
-        if (row) row->setScrollX(clamped);
-    }
-    if (userScroll) {
-        // Interaction-only scroll affordance: a quiet thumb fades out ~1.2s
-        // after the last user scroll. Playhead follow never flashes it.
-        m_lastUserGridScroll = std::chrono::steady_clock::now();
-        m_scrollIndicatorAlpha = 1.0f;
-    }
-    repaint();
-}
-
-void ArsenalPanel::followGridPlayhead() {
-    const int playStep = calculateCurrentStep();
-    if (playStep < 0) {
-        m_gridFollowSuspended = false; // Transport stopped: resume following next play
-        return;
-    }
-    if (m_progressHeaderRect.width <= 0.0f) return;
-    const float availWidth = std::max(1.0f, gridSpan().second);
-    const float stepWidth = gridStepWidth();
-    const float maxScroll = computeGridMaxScrollX();
-    // The same x the rows draw a step at: its width plus the gap after every earlier group of four.
-    const auto stepX = [&](int step) { return static_cast<float>(step) * stepWidth + static_cast<float>(step / 4) * kGroupGap; };
-    if (maxScroll <= 0.0f) return; // Whole loop fits: nothing to follow
-
-    const float stepLeft = stepX(playStep);
-    const bool visible = stepLeft >= m_gridScrollX &&
-                         stepLeft + stepWidth <= m_gridScrollX + availWidth;
-    if (visible) {
-        m_gridFollowSuspended = false; // Playhead in view again: re-arm following
-        return;
-    }
-    if (m_gridFollowSuspended) return; // Don't fight a deliberate manual scroll
-    // Page to the playing bar's start so a full musical bar reads at once.
-    const int stepsPerBar = beatsPerBar() * 4;
-    const float barLeft = stepX((playStep / stepsPerBar) * stepsPerBar);
-    scrollGridBy(std::clamp(barLeft, 0.0f, maxScroll) - m_gridScrollX, false);
-}
-
 void ArsenalPanel::refreshUnits() {
     if (!m_listContainer || !m_trackManager) return;
     auto& theme = NUIThemeManager::getInstance();
@@ -336,7 +249,7 @@ void ArsenalPanel::refreshUnits() {
         row->setScrollX(m_gridScrollX);
         row->setOnGridScroll([this](float deltaPx) {
             m_gridFollowSuspended = true; // Manual scroll wins over playhead follow
-            snapGridScrollBy(deltaPx);
+            scrollGridBy(deltaPx * 2.0f); // a notch is about one beat, and it glides
         });
 
         // Set up callbacks for drag-drop and color picker
@@ -675,7 +588,7 @@ void ArsenalPanel::renderContent(NUIRenderer& renderer) {
         m_scenes.refresh(m_trackManager->getPatternManager(), m_activePatternID.value, m_sceneRect, ArsenalSceneStrip::quietDefaults(*m_trackManager));
         m_scenes.draw(renderer); m_sceneMenu.draw(renderer);
     }
-    if (m_listContainer && isOnScreen()) drawProgressHeader(renderer, m_progressHeaderRect);
+    if (m_listContainer && isOnScreen()) { drawProgressHeader(renderer, m_progressHeaderRect); drawGridBar(renderer); }
     if (m_listContainer && isOnScreen()) Aestra::drawArsenalRackHeaders(renderer, m_rack, m_listViewportRect, m_progressHeaderRect.bottom() + 8.0f - m_scrollY);
     if (m_listContainer && isOnScreen()) { if (m_trackManager) m_kitCard.refreshOffer(m_trackManager->getUnitManager(), m_unitRows); m_kitCard.draw(renderer); }
     if (m_listContainer && isOnScreen()) m_lanes.draw(renderer, m_rack, m_unitRows, m_trackManager.get(), m_activePatternID, m_listViewportRect);
@@ -719,7 +632,7 @@ void ArsenalPanel::layoutUnits() {
 
     // Rows may only draw / take clicks between the progress header and the
     // panel bottom; anything scrolled past that is clipped by the row itself.
-    const float viewportTop = m_progressHeaderRect.bottom() + 4.0f;
+    const float viewportTop = m_progressHeaderRect.bottom() + (m_fitToWidth ? 4.0f : 8.0f); // Scroll mode's bar lives in this gap
     const float viewportBottom = bounds.bottom() - 6.0f - m_bottomInset; // a toast may hold the bottom of the list clear
     m_listViewportRect = {startX, viewportTop, width, std::max(0.0f, viewportBottom - viewportTop)};
 
@@ -746,6 +659,7 @@ void ArsenalPanel::layoutUnits() {
     for (const auto& item : m_rack.items) {
         if (item.kind != Aestra::ArsenalRackItem::Kind::Row || !m_unitRows[item.rowIndex]) continue;
         m_unitRows[item.rowIndex]->setBounds(NUIRect(startX, rackTop + item.y, width, item.h));
+        m_unitRows[item.rowIndex]->layoutHead();
         m_unitRows[item.rowIndex]->setViewport(m_listViewportRect);
     }
 }
@@ -797,23 +711,7 @@ void ArsenalPanel::onUpdate(double dt) {
         layoutUnits();
     }
 
-    // Interaction-only scroll affordance: fade the quiet thumb out ~1.2s
-    // after the last user scroll (drawProgressHeader renders it).
-    if (m_scrollIndicatorAlpha > 0.01f) {
-        const double ageSec =
-            std::chrono::duration<double>(std::chrono::steady_clock::now() - m_lastUserGridScroll).count();
-        const float next = std::max(0.0f, 1.0f - static_cast<float>(ageSec / 1.2));
-        if (next != m_scrollIndicatorAlpha) {
-            m_scrollIndicatorAlpha = next;
-            if (auto parent = getParent()) {
-                parent->repaint();
-            } else {
-                repaint();
-            }
-        }
-    } else {
-        m_scrollIndicatorAlpha = 0.0f;
-    }
+    glideGrid(dt);
 
     followGridPlayhead();
 }
@@ -1125,19 +1023,6 @@ void ArsenalPanel::drawProgressHeader(NUIRenderer& renderer, const NUIRect& boun
         m_ruler->onRender(renderer);
     }
 
-    // Interaction-only scroll position affordance. No rail, no scroll-specific
-    // decoration: a low-contrast thumb appears while the user is scrolling and
-    // fades out shortly after, keeping the ruler and rows one surface.
-    if (maxScrollX > 0.0f && m_scrollIndicatorAlpha > 0.01f) {
-        const float trackX = gridCard.x + 3.0f;
-        const float trackWidth = std::max(0.0f, gridCard.width - 6.0f);
-        const float thumbY = gridCard.bottom() - 3.5f;
-        const float thumbWidth = std::max(16.0f, trackWidth * (availWidth / totalWidth));
-        const float thumbX = trackX + (trackWidth - thumbWidth) * (m_gridScrollX / maxScrollX);
-        renderer.fillRoundedRect({thumbX, thumbY, thumbWidth, 2.0f}, 1.0f,
-                                 theme.getColor("textSecondary").withAlpha(0.30f * m_scrollIndicatorAlpha));
-    }
-
     renderer.clearClipRect();
 }
 
@@ -1343,15 +1228,16 @@ bool ArsenalPanel::onMouseEvent(const NUIMouseEvent& event) {
         repaint();
         return true;
     }
+    if (handleGridBar(event)) return true;
     if (event.pressed && event.button == NUIMouseButton::Left && m_fitToggleRect.contains(event.position)) {
         const bool wantFit = m_fitModeRect.contains(event.position);
-        m_fitToWidth = wantFit;        m_gridScrollX = 0.0f;
+        m_fitToWidth = wantFit; m_gridScrollX = m_gridScrollTarget = 0.0f;
         if (auto* store = Aestra::ServiceLocator::get<Aestra::UISurfaceStoreFile>())
             store->setBoolPreference(Aestra::UISurfaceKeys::kArsenalFitToWidth, m_fitToWidth);
         for (auto& row : m_unitRows) {
             if (row) row->setFitToWidth(m_fitToWidth);
         }
-        scrollGridBy(0.0f); // Re-clamp shared scroll for the new mode
+        layoutUnits(); placeGrid(0.0f); // the bar takes its lane, or gives it back
         repaint();
         return true;
     }

@@ -182,6 +182,8 @@ public:
     /// The output chip's column at the row's right end (the chip, its 16 px margin, a gap): the grid stops before it.
     /// Where the head (stripe, name, M S and the open-lanes key) ends, from the row's left edge.
     float headRight() const { return m_controlWidth; }
+    /// After setBounds: the ruler lines up with the first row, which may be scrolled away and never drawn at this width.
+    void layoutHead() { m_controlWidth = controlFloorForDensity(getBounds().width); }
     float routeColumn() const { return UnitRowLook::routeColumnWidth(m_density == Density::Minimal ? 24.0f : m_density == Density::Compact ? 64.0f : 96.0f); }
     NUIRect stepStrip() const {
         const auto b = getBounds();
@@ -360,7 +362,7 @@ private:
     void drawContent(NUIRenderer& renderer); // Main drawing logic (cached)
     void drawDragHandle(NUIRenderer& renderer, const NUIRect& bounds);
     void drawControlBlock(NUIRenderer& renderer, const NUIRect& bounds);
-    void drawContextBlock(NUIRenderer& renderer, const NUIRect& bounds);
+    void drawContextBlock(NUIRenderer& renderer, const NUIRect& bounds, const NUIRect& clip);
     bool shouldUseNoteRoll() const;
     // Current playhead position within the active pattern (looped), in beats.
     // Returns -1 when the transport is not driving the Arsenal (not pattern

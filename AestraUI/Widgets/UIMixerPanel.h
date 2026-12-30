@@ -218,6 +218,7 @@ private:
     NUIRect getMinimapRect() const;
     float getChannelViewportWidth() const;
     float stripsLeft() const;
+    float trailingMargin() const;
     float getChannelContentWidth() const;
     float getChannelMaxScroll() const;
     void updateNavigator();

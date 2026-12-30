@@ -1,5 +1,6 @@
 // © 2025 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #include "UnitRow.h"
+#include "DrawnMarks.h"
 #include "../Graphics/NUIDepth.h"
 
 #include "../../AestraCore/include/AestraLog.h"
@@ -260,8 +261,9 @@ void UnitRow::drawContent(NUIRenderer& renderer) {
 
     NUIRect contextRect(separatorX + 8.0f, cardBounds.y + 6.0f, cardBounds.right() - separatorX - 2.0f - routeColumn(),
                         cardBounds.height - 12.0f);
-    renderer.setClipRect(intersectRects(paintClip, contextRect)); // scrolled pads and notes stop at the lane, not on the output pill
-    drawContextBlock(renderer, contextRect);
+    const NUIRect laneClip = intersectRects(paintClip, contextRect); // scrolled pads and notes stop at the lane, not on the output pill
+    renderer.setClipRect(laneClip);
+    drawContextBlock(renderer, contextRect, laneClip);
     renderer.clearClipRect();
 }
 
@@ -348,7 +350,7 @@ void UnitRow::drawControlBlock(NUIRenderer& renderer, const NUIRect& bounds) {
     drawSoloIcon(renderer, soloRect, m_isSolo, engaged);
 }
 
-void UnitRow::drawContextBlock(NUIRenderer& renderer, const NUIRect& bounds) {
+void UnitRow::drawContextBlock(NUIRenderer& renderer, const NUIRect& bounds, const NUIRect& clip) {
     auto& theme = NUIThemeManager::getInstance();
     struct NoteSpan {
         int startStep{0};
@@ -377,6 +379,8 @@ void UnitRow::drawContextBlock(NUIRenderer& renderer, const NUIRect& bounds) {
     // Clamp scroll
     float maxScroll = std::max(0.0f, totalWidth - availWidth);
     m_scrollX = std::max(0.0f, std::min(m_scrollX, maxScroll));
+    const bool longer = maxScroll > 0.5f; // there is more loop than lane: it stops at the lane's padding, as Fit's pads do
+    if (longer) renderer.setClipRect(intersectRects(clip, {timelineStrip.x, contentCard.y, timelineStrip.width, contentCard.height}));
 
     // === Fetch Active Steps ===
     std::vector<int> activeSteps;
@@ -596,6 +600,8 @@ void UnitRow::drawContextBlock(NUIRenderer& renderer, const NUIRect& bounds) {
         }
     }
 
+    if (longer && m_type != Aestra::Audio::UnitType::Audio) Marks::fadeCutEnds(renderer, timelineStrip, m_scrollX, maxScroll);
+
     if (!unitHasContent && m_isHovered) {
         std::string emptyLabel = "Drop a sample or open Step Editor";
         if (m_type == Aestra::Audio::UnitType::PitchedSampler) {
@@ -746,14 +752,8 @@ bool UnitRow::onMouseEvent(const NUIMouseEvent& event) {
                 // let the wheel bubble up to the panel's vertical list scroll.
                 return false;
             }
-            if (m_onGridScroll) {
-                // Panel owns the shared offset: it clamps against the loop
-                // width and pushes the result to every row + the header.
-                m_onGridScroll(-delta * 40.0f);
-            } else {
-                // Horizontal scroll for step grid (clamped against content in draw)
-                m_scrollX = std::max(0.0f, m_scrollX - delta * 40.0f);
-            }
+            if (m_onGridScroll) m_onGridScroll(-delta * 40.0f); // the panel owns the offset and pushes it to every row
+            else m_scrollX = std::max(0.0f, m_scrollX - delta * 40.0f); // clamped against the content in draw
             invalidateVisuals();
             return true;
         }

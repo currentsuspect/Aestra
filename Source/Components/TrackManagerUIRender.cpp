@@ -269,7 +269,7 @@ void TrackManagerUI::renderTrackManagerStatic(AestraUI::NUIRenderer& renderer) {
 
         // Draw border
         AestraUI::NUIColor borderColor = themeManager.getColor("border");
-        renderer.strokeRect(bounds, 1, borderColor.withAlpha(0.24f));
+        if (!AestraUI::Skin::dark()) renderer.strokeRect(bounds, 1, borderColor.withAlpha(0.24f)); // the new look parts panels by gaps; only a stub of this showed
     }
 
     // Render Static Track Content (with Viewport Culling AND Clipping)
@@ -381,7 +381,8 @@ void TrackManagerUI::renderTrackManagerStatic(AestraUI::NUIRenderer& renderer) {
         renderSongMarkers(renderer, rulerRect);
 
         const auto borderColor = themeManager.getColor("border");
-        renderer.drawLine({bounds.x, bounds.y + kTimelineTimeBandHeight},
+        // In the new look the line belongs to the grid: over the track list it ran into the first track's card.
+        renderer.drawLine({AestraUI::Skin::dark() ? bounds.x + gridStartX : bounds.x, bounds.y + kTimelineTimeBandHeight},
                           {bounds.right(), bounds.y + kTimelineTimeBandHeight}, // through the overlay gutter
                           1.0f, borderColor.withAlpha(0.24f));
     }
@@ -872,7 +873,7 @@ void TrackManagerUI::renderTimeRuler(AestraUI::NUIRenderer& renderer, const Aest
     // the grid. Only the left corner cell (the toolbar dock) gets material.
     renderer.fillRect(AestraUI::NUIRect(rulerBounds.x, rulerBounds.y, gridStartX - rulerBounds.x, rulerBounds.height),
                       themeManager.getColor("backgroundPrimary"));
-    renderer.drawLine({rulerBounds.x, rulerBounds.bottom()}, {gridStartX, rulerBounds.bottom()}, 1.0f,
+    if (!AestraUI::Skin::dark()) renderer.drawLine({rulerBounds.x, rulerBounds.bottom()}, {gridStartX, rulerBounds.bottom()}, 1.0f,
                       borderColor.withAlpha(0.24f));
 
     // === SET CLIP RECT for timeline grid area (prevents text/ticks bleeding outside) ===

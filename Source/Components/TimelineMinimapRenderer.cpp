@@ -81,7 +81,7 @@ void TimelineMinimapRenderer::render(NUIRenderer& renderer, const TimelineMinima
     renderer.fillRect(b, colors.glassFill);
 
     // Corner separator (matches the ruler corner boundary).
-    if (!layout.cornerRect.isEmpty() && colors.cornerSeparator.a > 0.0f) {
+    if (!Skin::dark() && !layout.cornerRect.isEmpty() && colors.cornerSeparator.a > 0.0f) {
         renderer.drawLine(NUIPoint(layout.cornerRect.right(), b.y), NUIPoint(layout.cornerRect.right(), b.bottom()),
                           1.0f, colors.cornerSeparator);
     }
