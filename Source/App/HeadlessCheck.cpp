@@ -7,6 +7,7 @@
 #include "Headless/OfflineProjectRender.h"
 #include "Headless/RenderSummary.h"
 #include "MiniAudioDecoder.h"
+#include "Plugin/PluginManager.h"
 #include "TrackManager.h"
 
 #include "../AestraCore/include/AestraJSON.h"
@@ -196,6 +197,13 @@ int runHeadlessCheck(const HeadlessCheckOptions& options) {
     report.set("project", JSON(projectPath));
 
     // --- Load, the way the app does ------------------------------------------
+    // The app initialises the plugin manager before it opens anything: that is what makes the built-in sampler and
+    // effects resolvable. Without it every built-in insert was reported missing and every sampler unit came back with
+    // no instrument, so the check rendered a near-silent song (#1332). No scan: a check renders what the project names.
+    if (!PluginManager::getInstance().initialize(PluginManager::InitialScan::Defer)) {
+        failures.push_back("the plugin manager could not start");
+        return finish(report, failures, options, kCouldNotCheck);
+    }
     auto trackManager = std::make_shared<TrackManager>();
     trackManager->setOutputSampleRate(static_cast<double>(options.sampleRate));
     trackManager->setInputSampleRate(static_cast<double>(options.sampleRate));
