@@ -583,7 +583,7 @@ Before submitting documentation, verify:
 - [ ] All links work (internal and external)
 - [ ] Headings use consistent emoji style
 - [ ] Code blocks have language specified
-- [ ] Year references are current (2026)
+- [ ] Year references are current (2027)
 - [ ] No outdated information
 - [ ] Clear and concise language
 - [ ] Examples included where helpful

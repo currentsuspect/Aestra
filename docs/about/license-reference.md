@@ -56,7 +56,7 @@ badge; that tier is retired and no longer offered.
 
 ### Aestra Core License (Free Forever)
 
-**Copyright © 2026 Dylan Makori. All rights reserved.**
+**Copyright © 2027 Dylan Makori. All rights reserved.**
 
 Aestra Core is source-available software developed by Dylan Makori in Kenya, licensed under ASSAL v1.2.
 
@@ -100,7 +100,7 @@ Unauthorized use, copying, or distribution of Aestra will be prosecuted to the f
 **License Name:** Aestra Studios Source-Available License (ASSAL)  
 **Version:** 1.2  
 **Date:** March 2026  
-**Copyright:** © 2026 Dylan Makori
+**Copyright:** © 2027 Dylan Makori
 
 ### Key Terms
 
@@ -255,7 +255,7 @@ This document provides a summary and reference for Aestra licensing. The complet
 
 **Aestra** - Built by musicians, for musicians. Crafted with intention.
 
-**Copyright © 2026 Dylan Makori. All rights reserved.**
+**Copyright © 2027 Dylan Makori. All rights reserved.**
 
 ---
 

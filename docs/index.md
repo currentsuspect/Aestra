@@ -338,6 +338,6 @@ The source code is publicly visible for transparency and education, but is **NOT
 
 **Built by musicians, for musicians. Crafted with intention.** 🎵
 
-*Copyright © 2026 Dylan Makori / Aestra Studios. All rights reserved.*
+*Copyright © 2027 Dylan Makori / Aestra Studios. All rights reserved.*
 
 </div>
