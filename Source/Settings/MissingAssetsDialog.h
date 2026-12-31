@@ -66,6 +66,9 @@ public:
 
     void show(std::vector<MissingEntry> entries, DismissedCallback onDismissed);
     void hide();
+    /// Ends this list for good when another project opens: its rows, picks and any relink still running are dropped,
+    /// so nothing from the last project can change the new one (#264).
+    void endSession();
     bool isDialogVisible() const { return m_isVisible; }
 
     /// Session generation: bumped on every show() and every dismiss, so

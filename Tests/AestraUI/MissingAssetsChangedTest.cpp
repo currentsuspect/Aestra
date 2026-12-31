@@ -204,6 +204,23 @@ int main() {
         const NUIPoint hat{moved.back().box.x + 4.0f, moved.back().box.y + 4.0f};
         list.onMouseEvent(mouse(hat, false, true)); // released on the hat's Use anyway, the row the press's slot holds
         check(taken.empty(), "a press held while the list changed accepts nothing, and never another row's file");
+
+        // A Use anyway held while a new pick for the same row comes back must not take the new pick.
+        const auto held = draw(list).all("Use anyway").front();
+        const NUIPoint on{held.box.x + 4.0f, held.box.y + 4.0f};
+        list.onMouseEvent(mouse(on, false, false));
+        list.onMouseEvent(mouse(on, true, false));
+        list.markMismatch(changed.storedPath, "/elsewhere/snare-again.wav");
+        draw(list);
+        list.onMouseEvent(mouse(on, false, true));
+        check(taken.empty() && list.isMismatched(changed.storedPath),
+              "a new pick drops a held Use anyway, and the row still offers it for the new pick");
+
+        // Another project opens: this list ends, and nothing from it can act on the new project.
+        const uint64_t before = list.generation();
+        list.endSession();
+        check(list.generation() != before && !list.isMismatched(changed.storedPath) && draw(list).all("Use anyway").empty(),
+              "opening another project ends the old list, its picks and any relink still running for it");
     }
 
     if (g_failures == 0) {

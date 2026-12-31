@@ -96,6 +96,20 @@ void MissingAssetsDialog::hide() {
     setVisible(false);
 }
 
+void MissingAssetsDialog::endSession() {
+    ++m_generation; // a relink still running for the old list drops its answer on arrival
+    m_entries.clear();
+    m_rowRects.clear();
+    m_mismatchPicks.clear();
+    m_failedPaths.clear();
+    m_lastRequested.clear();
+    m_pressedRow = -1;
+    m_pressedUseAnyway = false;
+    m_dismissPressed = false;
+    m_hoveredRow = -1;
+    hide();
+}
+
 void MissingAssetsDialog::markRelinked(const std::string& storedPath) {
     auto it = std::remove_if(m_entries.begin(), m_entries.end(),
                              [&storedPath](const MissingEntry& e) { return e.storedPath == storedPath; });
@@ -127,6 +141,9 @@ void MissingAssetsDialog::markRelinkFailed(const std::string& storedPath) {
 }
 
 void MissingAssetsDialog::markMismatch(const std::string& storedPath, const std::string& pickedPath) {
+    // A Use anyway held for the earlier pick must not take this new one on release (#264).
+    m_pressedRow = -1;
+    m_pressedUseAnyway = false;
     m_lastRequested = storedPath;
     m_failedPaths.erase(storedPath);
     m_mismatchPicks[storedPath] = pickedPath;
