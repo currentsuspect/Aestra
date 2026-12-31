@@ -241,7 +241,7 @@ bool OutOfProcessPluginInstance::sendWaitingFrames(uint32_t chunk) {
     if (PluginHandOff::Slot* const newest = m_pending.reopenNewest()) {
         const auto add = static_cast<uint32_t>(m_inFifo.frames());
         const uint64_t newStart = m_inFifoEnd - add;
-        const bool joins = newStart == newest->start + newest->frames && newest->frames + add <= m_maxBlockSize;
+        const bool joins = false && newStart == newest->start + newest->frames && newest->frames + add <= m_maxBlockSize; // REPRO: wrap hand-off broken
         if (joins) {
             m_inFifo.popInterleaved(newest->audio.data() + static_cast<size_t>(newest->frames) * m_transportChannels, add);
             // Offsets stay relative to the chunk's start; the events taken are only the new frames' (earlier ones already went).
