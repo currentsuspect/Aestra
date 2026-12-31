@@ -198,6 +198,19 @@ inline Check restore(const JSON& sourceJson, Audio::ClipSource& source, const st
     return result;
 }
 
+/// Whether a relink to the file read as @p picked may go ahead without asking: it is the file the project was saved
+/// with, or there is nothing this build can compare it to. Any other file waits for the user's "Use anyway" (#264).
+inline bool relinkMatches(const Audio::ClipContentFingerprint& recorded, const Read& picked) {
+    if (recorded.version != kVersion)
+        return true; // nothing recorded, or a newer kind of fingerprint this build cannot compute
+    return picked.ok && picked.fingerprint.sizeBytes == recorded.sizeBytes && picked.fingerprint.sha256 == recorded.sha256;
+}
+
+/// What a source records once relinked: the file it now plays, which either matched or the user took knowingly.
+inline Audio::ClipContentFingerprint afterRelink(const Audio::ClipContentFingerprint& recorded, const Read& picked) {
+    return picked.ok ? picked.fingerprint : recorded;
+}
+
 /// One entry per changed file, sorted, and none for a file that is missing (or failed to decode): missing says more.
 inline void settle(std::vector<std::string>& changed, const std::vector<std::string>& missing) {
     std::sort(changed.begin(), changed.end());

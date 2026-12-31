@@ -8,11 +8,15 @@
 #include "Core/AestraWindowManager.h"
 #include "Settings/FilePickerDialog.h"
 #include "Settings/MissingAssetsDialog.h"
+#include "AudioFileTypes.h"
+#include "Core/SampleFingerprint.h"
+#include "../../AestraAudio/include/IO/MiniAudioDecoder.h"
 #include "FileBrowser.h"
 
 #include <cstdlib>
 #include <filesystem>
 #include <memory>
+#include <thread>
 
 namespace {
 
@@ -91,6 +95,10 @@ void AestraApp::buildFilePicker() {
 
 void AestraApp::relinkMissingAsset(const Aestra::MissingAssetsDialog::MissingEntry& entry) {
     if (m_mainThreadQueue && m_mainThreadQueue->relinkInFlight.load()) return; // one relink at a time, as before
+    if (!entry.acceptPath.empty()) { // "Use anyway": the file was already picked, and the user took it knowing (#264)
+        relinkMissingAssetFrom(entry, entry.acceptPath);
+        return;
+    }
     auto dialog = m_windowManager ? m_windowManager->getMissingAssetsDialog() : nullptr;
     Aestra::FilePickerRequest request;
     request.title = "Find the missing sound";
@@ -186,4 +194,154 @@ void AestraApp::saveProjectCopy() {
             Aestra::Log::warning("Cannot save a copy: a file picker is already open or the platform layer is unavailable");
     };
     Aestra::InAppFilePicker::openOrBrowse(std::move(request));
+}
+
+// @p chosenPath: the file Aestra's picker chose; empty = ask the system picker on the worker (Browse…).
+void AestraApp::relinkMissingAssetFrom(const Aestra::MissingAssetsDialog::MissingEntry& entry, const std::string& chosenPath) {
+    using namespace Aestra;
+    using namespace Aestra::Audio;
+    auto dialog = m_windowManager ? m_windowManager->getMissingAssetsDialog() : nullptr;
+    auto trackManager = (m_content && m_content->getTrackManager()) ? m_content->getTrackManager() : nullptr;
+    auto queue = m_mainThreadQueue;
+    // Resolved here on the main thread and shared into the worker: the raw
+    // getUtils() pointer is freed by Platform::shutdown(), which can run
+    // while this worker is still blocked inside the native picker.
+    auto utils = Aestra::Platform::getUtilsShared();
+    if (!dialog || !trackManager || !queue) {
+        return;
+    }
+    // What the project was saved with, read here on the main thread: the worker compares the picked file to it (#264).
+    Aestra::Audio::ClipContentFingerprint recorded;
+    {
+        auto& sources = trackManager->getSourceManager();
+        const auto id = entry.sourceId.isValid() ? entry.sourceId : sources.findSourceByPath(entry.storedPath);
+        if (const auto* source = sources.getSource(id)) recorded = source->getRecordedFingerprint();
+    }
+    // Session token: if the user dismisses (or a new missing-assets session
+    // starts) while the picker/decoder is still running, the queued
+    // completion must drop instead of rebinding — Escape promised placeholders.
+    const uint64_t dialogGeneration = dialog->generation();
+    // One picker at a time: a second Relink click while the native dialog is
+    // up would stack pickers (and both decode) for the same entry.
+    if (queue->relinkInFlight.exchange(true)) {
+        Log::info("[MissingAssets] Relink already in progress; ignoring extra request");
+        return;
+    }
+
+    // The native file dialog (zenity/qarma/kdialog subprocess) and the decode
+    // both BLOCK. Running either on the UI thread freezes the event loop for
+    // the whole pick — the compositor flags the app unresponsive and the modal
+    // overlay can't repaint. Picker + decode on a worker; only the engine
+    // rebind hops back to the main thread.
+    //
+    // Lifetime: this thread is detached, so it captures NO `this` and no
+    // plain members — only the heap-shared queue, the track manager, and the
+    // dialog (all shared_ptr). Quitting mid-picker/mid-decode is safe: the
+    // queued UI work is dropped by the shutdown gate and the worker's own
+    // state frees itself.
+    std::thread([queue, dialog, tm = trackManager, entry, utils, dialogGeneration, chosenPath, recorded]() {
+        const std::string storedPath = entry.storedPath;
+
+        const auto finish = [queue, dialog, dialogGeneration, storedPath](std::function<void()> uiWork) {
+            {
+                std::lock_guard<std::mutex> lock(queue->mutex);
+                if (!queue->shuttingDown && uiWork) {
+                    // Session gate for every completion kind (success, fail,
+                    // cancel): a dismissed or superseded session must not be
+                    // touched — Escape promised placeholders, and a later
+                    // session's same-path rows belong to that session.
+                    uiWork = [dialog, dialogGeneration, storedPath, uiWork = std::move(uiWork)]() {
+                        if (dialog && dialog->generation() == dialogGeneration) {
+                            uiWork();
+                        } else {
+                            Log::info("[MissingAssets] Dropping stale relink completion for '" + storedPath +
+                                      "'");
+                        }
+                    };
+                    queue->tasks.push_back(std::move(uiWork));
+                }
+            }
+            queue->relinkInFlight.store(false);
+        };
+
+        try {
+            std::string pickedPath = chosenPath;
+            if (pickedPath.empty() && utils) {
+                pickedPath = utils->openFileDialog("Relink missing audio file", Aestra::AudioFileTypes::dialogFilter());
+            }
+            if (pickedPath.empty() || !std::filesystem::exists(pickedPath)) {
+                Log::info("[MissingAssets] Relink cancelled for '" + storedPath + "'");
+                finish([dialog, storedPath]() { dialog->markRelinkFailed(storedPath); });
+                return;
+            }
+
+            // A file that is not the one the project was saved with is not taken quietly: the row says so and waits for
+            // "Use anyway" (which comes back with acceptPath set to this very file) or another Relink (#264).
+            const auto picked = Aestra::SampleFingerprint::ofFile(pickedPath);
+            if (entry.acceptPath != pickedPath && !Aestra::SampleFingerprint::relinkMatches(recorded, picked)) {
+                Log::info("[MissingAssets] Picked file is not the one the project was saved with: " + pickedPath);
+                finish([dialog, storedPath, pickedPath]() { dialog->markMismatch(storedPath, pickedPath); });
+                return;
+            }
+
+            std::vector<float> decodedData;
+            uint32_t sampleRate = 0;
+            uint32_t numChannels = 0;
+            if (!decodeAudioFile(pickedPath, decodedData, sampleRate, numChannels, nullptr)) {
+                Log::warning("[MissingAssets] Relink decode failed: " + pickedPath);
+                finish([dialog, storedPath]() { dialog->markRelinkFailed(storedPath); });
+                return;
+            }
+            if (numChannels == 0) numChannels = 1;
+
+            auto buffer = std::make_shared<AudioBufferData>();
+            buffer->interleavedData = std::move(decodedData);
+            buffer->sampleRate = sampleRate;
+            buffer->numChannels = numChannels;
+            buffer->numFrames = buffer->interleavedData.size() / buffer->numChannels;
+            const uint64_t numFrames = buffer->numFrames;
+
+            finish([tm, dialog, entry, storedPath, pickedPath, buffer = std::move(buffer), numFrames, recorded, picked]() {
+                // Validate before rebinding: a decode that "succeeds" with no
+                // audio must not move the path and close the row, stranding a
+                // rebound-but-silent source with no retry affordance.
+                // (Staleness itself is gated in finish(): dismissed or
+                // superseded sessions never reach this closure.)
+                if (!buffer || !buffer->isValid()) {
+                    Log::warning("[MissingAssets] Relink decoded no audio: " + pickedPath);
+                    dialog->markRelinkFailed(storedPath);
+                    return;
+                }
+                auto& sourceManager = tm->getSourceManager();
+                const auto sourceId =
+                    entry.sourceId.isValid() ? entry.sourceId : sourceManager.findSourceByPath(storedPath);
+                if (!sourceManager.getSource(sourceId)) {
+                    Log::warning("[MissingAssets] No source to relink for: " + storedPath);
+                    dialog->markRelinkFailed(storedPath);
+                    return;
+                }
+                if (!sourceManager.relinkSource(sourceId, pickedPath)) {
+                    Log::warning("[MissingAssets] Path already used by another source: " + pickedPath);
+                    dialog->markRelinkFailed(storedPath);
+                    return;
+                }
+                sourceManager.attachBuffer(sourceManager.getSource(sourceId), buffer);
+                // From now on the project remembers this file: the one it was saved with, or the one the user took.
+                sourceManager.getSource(sourceId)->setRecordedFingerprint(
+                    Aestra::SampleFingerprint::afterRelink(recorded, picked));
+
+                // The new path must survive save/autosave, not just this session.
+                tm->markModified();
+                Log::info("[MissingAssets] Relinked '" + storedPath + "' -> " + pickedPath + " (" +
+                          std::to_string(numFrames) + " frames)");
+                dialog->markRelinked(storedPath);
+            });
+        } catch (const std::exception& e) {
+            Log::warning("[MissingAssets] Relink worker threw for '" + storedPath + "': " + e.what());
+            finish([dialog, storedPath]() { dialog->markRelinkFailed(storedPath); });
+        } catch (...) {
+            Log::warning("[MissingAssets] Relink worker threw for '" + storedPath + "'");
+            finish([dialog, storedPath]() { dialog->markRelinkFailed(storedPath); });
+        }
+    }).detach();
 }
