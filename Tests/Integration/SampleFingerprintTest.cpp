@@ -89,12 +89,13 @@ bool writeToneWav(const fs::path& path, double hz) {
     return static_cast<bool>(out);
 }
 
-bool writeProject(const fs::path& wav, const fs::path& project) {
+/// A song with one clip of @p wav, as a session that has just added the sample: nothing loaded, nothing recorded.
+std::shared_ptr<TrackManager> buildProject(const fs::path& wav) {
     auto tm = std::make_shared<TrackManager>();
     tm->getPlaylistModel().setPatternManager(&tm->getPatternManager());
     const ClipSourceID src = tm->getSourceManager().getOrCreateSource(wav.string());
     if (src.value == 0)
-        return false;
+        return nullptr;
     AudioSlicePayload payload;
     payload.audioSourceId = src;
     payload.slices.push_back({0.0, 48000.0});
@@ -103,10 +104,15 @@ bool writeProject(const fs::path& wav, const fs::path& project) {
     playlist.setBPM(120.0);
     const PlaylistLaneID lane = playlist.createLane("Tone");
     if (pat.value == 0 || !lane.isValid() || tm->addChannel("Tone") == nullptr)
-        return false;
+        return nullptr;
     if (!playlist.addClipFromPattern(lane, pat, 0.0, 2.0).isValid())
-        return false;
-    return ProjectSerializer::save(project.string(), tm, 120.0, 0.0);
+        return nullptr;
+    return tm;
+}
+
+bool writeProject(const fs::path& wav, const fs::path& project) {
+    const auto tm = buildProject(wav);
+    return tm && ProjectSerializer::save(project.string(), tm, 120.0, 0.0);
 }
 
 JSON readJson(const fs::path& p) {
@@ -270,6 +276,37 @@ int main() {
         check(ProjectSerializer::save(resaved.string(), tm, 120.0, 0.0) &&
                   firstSourceFingerprint(resaved).toString() == v2.toString(),
               "and a save writes it back as it was");
+    }
+
+    {
+        // A sample added in this session, saved twice with no reload between: the second save keeps what the first
+        // one wrote, so a file replaced while the song is open is not quietly accepted either.
+        const fs::path snare = dir.path() / "snare.wav";
+        check(writeToneWav(snare, 220.0), "write a sample for a new song");
+        const auto live = buildProject(snare);
+        const fs::path first = dir.path() / "live-first.aes";
+        const fs::path second = dir.path() / "live-second.aes";
+        check(live && ProjectSerializer::save(first.string(), live, 120.0, 0.0), "save a song that was never loaded");
+        const JSON firstFp = firstSourceFingerprint(first);
+        check(firstFp.isObject() && firstFp["sha256"].asString() == fp(snare), "its first save records the sample");
+        check(writeToneWav(snare, 330.0), "replace that sample while the song is still open");
+        check(live && ProjectSerializer::save(second.string(), live, 120.0, 0.0) &&
+                  firstSourceFingerprint(second).toString() == firstFp.toString(),
+              "the next save keeps the first save's fingerprint, not the replacement's");
+        const auto reopened = loadInto(second, tm);
+        check(reopened.changedAssets.size() == 1, "so the replacement is reported when the song is opened");
+
+        // Relinking is the user choosing a file: the next save records that file, not the one the old path had.
+        const fs::path hat = dir.path() / "hat.wav";
+        check(writeToneWav(hat, 880.0), "write the file a relink picks");
+        auto& sources = live->getSourceManager();
+        const ClipSourceID id = sources.findSourceByPath(snare.string());
+        check(id.isValid() && sources.relinkSource(id, hat.string()), "relink the sample to another file");
+        const fs::path third = dir.path() / "live-relinked.aes";
+        check(ProjectSerializer::save(third.string(), live, 120.0, 0.0) &&
+                  firstSourceFingerprint(third)["sha256"].asString() == fp(hat),
+              "the save after a relink records the file that was picked");
+        check(loadInto(third, tm).changedAssets.empty(), "so the relinked song opens clean");
     }
 
 #ifndef _WIN32

@@ -148,14 +148,18 @@ inline Audio::ClipContentFingerprint fromJson(const JSON& o) {
 }
 
 /// What a save writes for @p source: the recorded fingerprint, or, for a source with none (a sample added since the
-/// project was opened), one read now from its file. Empty when there is neither, and the save then writes none.
-inline Audio::ClipContentFingerprint forSave(const Audio::ClipSource& source) {
+/// project was opened, or just relinked), one read now from its file. That one is recorded on @p source too, so a later
+/// save writes the same and a file replaced while the song is open is not quietly accepted. Empty when there is
+/// neither, and the save then writes none.
+inline Audio::ClipContentFingerprint forSave(Audio::ClipSource& source) {
     if (!source.getRecordedFingerprint().empty())
         return source.getRecordedFingerprint();
     const std::filesystem::path path(source.getFilePath());
     if (path.is_absolute()) // a relative path is the project's to resolve; a load records those
-        if (const Read now = ofFile(path); now.ok)
+        if (const Read now = ofFile(path); now.ok) {
+            source.setRecordedFingerprint(now.fingerprint);
             return now.fingerprint;
+        }
     return {};
 }
 

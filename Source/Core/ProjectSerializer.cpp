@@ -926,7 +926,7 @@ ProjectSerializer::SerializeResult ProjectSerializer::serialize(const std::share
     std::sort(sourceIds.begin(), sourceIds.end(),
               [](const ClipSourceID& a, const ClipSourceID& b) { return a.value < b.value; });
     for (const auto& id : sourceIds) {
-        if (const auto* source = sourceManager.getSource(id)) {
+        if (auto* source = sourceManager.getSource(id)) {
             JSON s = JSON::object();
             s.set("id", JSON(static_cast<double>(id.value)));
             // Ensure JSON-safe paths on Windows (avoid unescaped backslashes).
