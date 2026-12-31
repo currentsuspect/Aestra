@@ -203,6 +203,11 @@ Render readWav(const fs::path& wav) {
     return r;
 }
 
+// A NaN compares false with everything, so a level of a corrupted render can read as silence: check it first.
+bool allFinite(const Render& r) {
+    return std::all_of(r.samples.begin(), r.samples.end(), [](float s) { return std::isfinite(s); });
+}
+
 double rmsDb(const Render& r, double fromSec, double toSec) {
     if (r.channels == 0)
         return -200.0;
@@ -229,6 +234,7 @@ double peakDb(const Render& r) {
 void expectSameRender(const Render& expected, const Render& actual, const std::string& what) {
     check(actual.ok && actual.channels == expected.channels && actual.rate == expected.rate,
           what + ": renders, in the same format");
+    check(allFinite(expected) && allFinite(actual), what + ": no NaN or Inf in either render");
     check(actual.samples.size() == expected.samples.size(),
           what + ": same length (" + std::to_string(actual.samples.size()) + " vs " +
               std::to_string(expected.samples.size()) + " samples)");
@@ -291,7 +297,7 @@ int main() {
         return 1;
 
     const Render live = render(*song, kBpm, dir.path() / "live.wav");
-    check(live.ok && peakDb(live) > -30.0, "the song itself renders, and is audible");
+    check(live.ok && allFinite(live) && peakDb(live) > -30.0, "the song itself renders, finite and audible");
 
     // The last hit is at beat 5 (the second clip's beat 1), 2.5 s, and rings out by 2.5 + 0.4 s. After that, silence.
     const double silentFrom = (kSongBeats - 1.0) * 60.0 / kBpm + kSampleSeconds + 0.05;
