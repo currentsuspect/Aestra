@@ -689,7 +689,7 @@ void AestraApp::buildRecoveryDialog() {
 void AestraApp::buildMissingAssetsDialog() {
     auto dialog = std::make_shared<MissingAssetsDialog>();
     dialog->setRelinkRequestedCallback([this](const Aestra::MissingAssetsDialog::MissingEntry& entry) {
-        relinkMissingAsset(entry);
+        return relinkMissingAsset(entry);
     });
     m_windowManager->setMissingAssetsDialog(std::move(dialog));
 }

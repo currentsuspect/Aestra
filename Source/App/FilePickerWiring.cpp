@@ -93,11 +93,11 @@ void AestraApp::buildFilePicker() {
     m_windowManager->addSheet(std::move(picker));
 }
 
-void AestraApp::relinkMissingAsset(const Aestra::MissingAssetsDialog::MissingEntry& entry) {
-    if (m_mainThreadQueue && m_mainThreadQueue->relinkInFlight.load()) return; // one relink at a time, as before
+bool AestraApp::relinkMissingAsset(const Aestra::MissingAssetsDialog::MissingEntry& entry) {
+    if (m_mainThreadQueue && m_mainThreadQueue->relinkInFlight.load()) return false; // one relink at a time, as before
     if (!entry.acceptPath.empty()) { // "Use anyway": the file was already picked, and the user took it knowing (#264)
         relinkMissingAssetFrom(entry, entry.acceptPath);
-        return;
+        return true;
     }
     auto dialog = m_windowManager ? m_windowManager->getMissingAssetsDialog() : nullptr;
     Aestra::FilePickerRequest request;
@@ -130,6 +130,7 @@ void AestraApp::relinkMissingAsset(const Aestra::MissingAssetsDialog::MissingEnt
         if (stillCurrent()) relinkMissingAssetFrom(entry, {});
     };
     Aestra::InAppFilePicker::openOrBrowse(std::move(request));
+    return true;
 }
 
 bool AestraApp::systemPickerOpen() const {
@@ -293,6 +294,15 @@ void AestraApp::relinkMissingAssetFrom(const Aestra::MissingAssetsDialog::Missin
                 return;
             }
             if (numChannels == 0) numChannels = 1;
+            // The audio just decoded must be the file that was checked: a file replaced between the two reads would
+            // play one sound and be remembered as another (#264).
+            if (const auto now = Aestra::SampleFingerprint::ofFile(pickedPath);
+                picked.ok && (!now.ok || now.fingerprint.sizeBytes != picked.fingerprint.sizeBytes ||
+                              now.fingerprint.sha256 != picked.fingerprint.sha256)) {
+                Log::warning("[MissingAssets] Picked file changed while it was read: " + pickedPath);
+                finish([dialog, storedPath]() { dialog->markRelinkFailed(storedPath); });
+                return;
+            }
 
             auto buffer = std::make_shared<AudioBufferData>();
             buffer->interleavedData = std::move(decodedData);
@@ -329,6 +339,8 @@ void AestraApp::relinkMissingAssetFrom(const Aestra::MissingAssetsDialog::Missin
                 // From now on the project remembers this file: the one it was saved with, or the one the user took.
                 sourceManager.getSource(sourceId)->setRecordedFingerprint(
                     Aestra::SampleFingerprint::afterRelink(picked));
+                // Playback holds the buffers it was built with, so it is rebuilt to play the relinked file.
+                tm->requestAudioGraphRebuild(Aestra::Audio::GraphDirtyReason::TimelineChanged);
 
                 // The new path must survive save/autosave, not just this session.
                 tm->markModified();

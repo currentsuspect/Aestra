@@ -157,7 +157,7 @@ private:
     std::shared_ptr<Aestra::FirstRunCard> m_firstRunCard;
     void buildFilePicker(); // Aestra's own file picker, for every open/import that used the system picker (FilePickerWiring.cpp)
     /// Relink in Aestra's picker (Browse… = the system picker); falls back to the system picker without one.
-    void relinkMissingAsset(const Aestra::MissingAssetsDialog::MissingEntry& entry);
+    bool relinkMissingAsset(const Aestra::MissingAssetsDialog::MissingEntry& entry);
     void relinkMissingAssetFrom(const Aestra::MissingAssetsDialog::MissingEntry& entry, const std::string& chosenPath);
     // Main-thread hop for workers (the dialog's picker+decode run off-thread so
     // the event loop never blocks behind a native dialog).

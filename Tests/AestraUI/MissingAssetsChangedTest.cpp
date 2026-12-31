@@ -106,7 +106,11 @@ int main() {
     MissingAssetsDialog dialog;
     dialog.setBounds(NUIRect(0.0f, 0.0f, 1000.0f, 700.0f));
     std::vector<Entry> asked;
-    dialog.setRelinkRequestedCallback([&asked](const Entry& e) { asked.push_back(e); });
+    bool accepting = true; // false: the app is busy with another relink and does not take the request
+    dialog.setRelinkRequestedCallback([&asked, &accepting](const Entry& e) {
+        asked.push_back(e);
+        return accepting;
+    });
     dialog.show({missing, changed}, [](std::size_t) {});
     {
         const auto r = draw(dialog);
@@ -140,15 +144,31 @@ int main() {
               "Use anyway hands back that very file, taken knowingly");
     }
     {
+        // While another relink runs the app turns requests away: the row must keep its pick and its Use anyway.
+        accepting = false;
+        const auto r = draw(dialog);
+        click(dialog, r.all("Use anyway").front().box);
+        click(dialog, r.all("Relink...").back().box);
+        check(asked.size() == 3 && dialog.isMismatched(changed.storedPath),
+              "a request the busy app turned away leaves the mismatch and Use anyway in place");
+        accepting = true;
+    }
+    {
         const auto r = draw(dialog);
         click(dialog, r.all("Relink...").back().box);
-        check(asked.size() == 2 && asked.back().acceptPath.empty() && !dialog.isMismatched(changed.storedPath),
-              "Relink asks again with no file attached, and the mismatch is cleared");
+        check(asked.size() == 4 && asked.back().acceptPath.empty() && dialog.isMismatched(changed.storedPath),
+              "Relink asks again with no file attached, and keeps the mismatch until the new pick comes back");
+        dialog.markRelinkFailed(changed.storedPath); // the picker was cancelled
+        check(dialog.isMismatched(changed.storedPath), "a cancelled pick keeps Use anyway for the earlier file");
+        dialog.markMismatch(changed.storedPath, "/elsewhere/snare-2.wav");
+        click(dialog, draw(dialog).all("Use anyway").front().box);
+        check(asked.size() == 5 && asked.back().acceptPath == "/elsewhere/snare-2.wav",
+              "a new pick that does not match replaces the earlier one");
     }
     {
         const auto r = draw(dialog);
         click(dialog, r.all("Relink...").front().box);
-        check(asked.size() == 3 && asked.back().storedPath == missing.storedPath && asked.back().acceptPath.empty(),
+        check(asked.size() == 6 && asked.back().storedPath == missing.storedPath && asked.back().acceptPath.empty(),
               "Relink on the missing row asks for that file");
     }
 
@@ -157,6 +177,33 @@ int main() {
         const auto r = draw(dialog);
         check(r.all("Missing audio files").size() == 1 && r.all("Keep placeholders").size() == 1,
               "once the changed file is relinked, the window is back to missing files only");
+    }
+
+    // --- 4. A press held while another row is relinked ---
+    {
+        MissingAssetsDialog list;
+        list.setBounds(NUIRect(0.0f, 0.0f, 1000.0f, 700.0f));
+        std::vector<Entry> taken;
+        list.setRelinkRequestedCallback([&taken](const Entry& e) {
+            taken.push_back(e);
+            return true;
+        });
+        Entry second = changed;
+        second.storedPath = "/Samples/Drums/hat.wav";
+        list.show({missing, changed, second}, [](std::size_t) {});
+        list.markMismatch(changed.storedPath, "/elsewhere/snare.wav");
+        list.markMismatch(second.storedPath, "/elsewhere/hat.wav");
+        const auto uses = draw(list).all("Use anyway");
+        check(uses.size() == 2, "both changed rows offer Use anyway");
+        const NUIPoint at{uses.front().box.x + 4.0f, uses.front().box.y + 4.0f};
+        list.onMouseEvent(mouse(at, false, false));
+        list.onMouseEvent(mouse(at, true, false)); // pressed on the snare's Use anyway...
+        list.markRelinked(missing.storedPath);     // ...when the missing row above it finishes relinking
+        const auto moved = draw(list).all("Use anyway"); // the rows moved up, and the hat is now second
+        check(moved.size() == 2, "the changed rows still offer Use anyway");
+        const NUIPoint hat{moved.back().box.x + 4.0f, moved.back().box.y + 4.0f};
+        list.onMouseEvent(mouse(hat, false, true)); // released on the hat's Use anyway, the row the press's slot holds
+        check(taken.empty(), "a press held while the list changed accepts nothing, and never another row's file");
     }
 
     if (g_failures == 0) {

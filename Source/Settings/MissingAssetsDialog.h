@@ -48,7 +48,9 @@ public:
     /// does not match what the project was saved with, "Doesn't match what you saved".
     static std::string rowStatus(const MissingEntry& entry, bool mismatched);
 
-    using RelinkRequestedCallback = std::function<void(const MissingEntry&)>;
+    /// Asks the app to relink an entry. Answers false when the app did not take the request, for example while
+    /// another relink is still running, so the row keeps what it showed.
+    using RelinkRequestedCallback = std::function<bool(const MissingEntry&)>;
     using DismissedCallback = std::function<void(std::size_t stillMissing)>;
 
     MissingAssetsDialog() {

@@ -103,6 +103,10 @@ void MissingAssetsDialog::markRelinked(const std::string& storedPath) {
         return;
     }
     m_entries.erase(it, m_entries.end());
+    // A press still held refers to a row by its place in the list, and the list just changed: drop it rather than
+    // let its release act on whichever row now sits there (#264).
+    m_pressedRow = -1;
+    m_pressedUseAnyway = false;
     m_lastRequested.clear();
     m_failedPaths.erase(storedPath);
     m_mismatchPicks.erase(storedPath);
@@ -292,17 +296,17 @@ bool MissingAssetsDialog::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
                 const auto pick = m_mismatchPicks.find(entry.storedPath);
                 if (pick != m_mismatchPicks.end() && m_relinkRequested) {
                     entry.acceptPath = pick->second;
-                    m_lastRequested = entry.storedPath;
-                    m_relinkRequested(entry);
+                    if (m_relinkRequested(entry))
+                        m_lastRequested = entry.storedPath;
                 }
             } else if (onArmedRow && !armedUseAnyway &&
                        m_rowRects[static_cast<std::size_t>(armedRow)].buttonRect.contains(mx, my)) {
-                m_lastRequested = m_entries[static_cast<std::size_t>(armedRow)].storedPath;
-                // A new attempt clears the failed tag and an unanswered mismatch; the outcome tags it again.
-                m_failedPaths.erase(m_lastRequested);
-                m_mismatchPicks.erase(m_lastRequested);
-                if (m_relinkRequested) {
-                    m_relinkRequested(m_entries[static_cast<std::size_t>(armedRow)]);
+                // A new attempt clears the failed tag once the app takes it; the outcome tags it again. An unanswered
+                // mismatch stays until the new pick comes back, so a cancel or a busy app keeps "Use anyway" (#264).
+                const std::string stored = m_entries[static_cast<std::size_t>(armedRow)].storedPath;
+                if (m_relinkRequested && m_relinkRequested(m_entries[static_cast<std::size_t>(armedRow)])) {
+                    m_lastRequested = stored;
+                    m_failedPaths.erase(stored);
                 }
             } else if (armedDismiss && dismissHovered) {
                 handleDismiss();
