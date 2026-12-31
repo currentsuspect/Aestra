@@ -13,6 +13,7 @@
 //      not quietly accepted); a missing file keeps its fingerprint too; a project saved before fingerprints reports
 //      nothing and its next save carries one; a fingerprint from a newer Aestra is kept as it was and not judged.
 
+#include "../../Source/Core/VersionBringOver.h"
 #include "../../Source/Core/ProjectSerializer.h"
 #include "../../Source/Core/SampleFingerprint.h"
 #include "../AestraCore/include/AestraJSON.h"
@@ -311,6 +312,27 @@ int main() {
         check(ProjectSerializer::save(reresaved.string(), tm, 120.0, 0.0) &&
                   firstSourceFingerprint(reresaved).toString() == saved.toString(),
               "and a save keeps the saved fingerprint, not one taken from the file during the load");
+    }
+
+    {
+        // Bringing a pattern over from a saved version: a sample new to the open project keeps the fingerprint that
+        // version was saved with, so a file replaced since then is still reported once the project is saved and opened.
+        std::shared_ptr<TrackManager> version;
+        check(loadInto(project, version).changedAssets.size() == 1, "load the saved version, whose sample has changed");
+        auto current = std::make_shared<TrackManager>();
+        current->getPlaylistModel().setPatternManager(&current->getPatternManager());
+        const auto plan = BringOver::plan(*version, *current, "Saved");
+        std::vector<uint64_t> patternIds;
+        for (const auto& item : plan.patterns)
+            patternIds.push_back(item.id);
+        check(!patternIds.empty(), "the version offers its audio pattern");
+        BringOver::Command bring(*current, *version, {}, patternIds);
+        bring.execute();
+        const fs::path broughtOver = dir.path() / "brought-over.aes";
+        check(ProjectSerializer::save(broughtOver.string(), current, 120.0, 0.0) &&
+                  firstSourceFingerprint(broughtOver).toString() == saved.toString(),
+              "a sample brought over from a version keeps that version's fingerprint");
+        check(loadInto(broughtOver, tm).changedAssets.size() == 1, "so its replacement is reported when the song opens");
     }
 
     {
