@@ -105,7 +105,9 @@ jobs:
       contents: read
     env:
       BUILD_TYPE: Release
-    timeout-minutes: 75
+    # 90, not 75: even with every compile a cache hit, linking ~600 test programs takes ~33 minutes here (Dec 31: build 36 min at
+    # 96% hits, tests 8), and it grows with each test. A cold cache adds the compiles back. The schedule waits on nobody.
+    timeout-minutes: 90
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
