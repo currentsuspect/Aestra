@@ -26,7 +26,7 @@ struct HeadlessCheckOptions {
     std::string writeExpectPath;  ///< write a golden from this render
     uint32_t sampleRate = 48000;
     bool allowSilence = false;    ///< a silent render is a failure unless allowed
-    bool allowMissing = false;    ///< missing assets/plugins are a failure unless allowed
+    bool allowMissing = false;    ///< missing or changed assets, and missing plugins, are a failure unless allowed
 };
 
 int runHeadlessCheck(const HeadlessCheckOptions& options);

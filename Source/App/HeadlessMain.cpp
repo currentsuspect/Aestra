@@ -591,7 +591,7 @@ static void printHelp() {
         << "  --report <path>            Also write the JSON report to a file\n"
         << "  --sr <hz>                  Render sample rate (default 48000)\n"
         << "  --allow-silence            A silent render is not a failure\n"
-        << "  --allow-missing            Missing assets/plugins are not a failure\n"
+        << "  --allow-missing            Missing or changed assets, missing plugins, are not a failure\n"
         << "\n"
         << "Legacy single-run (project render):\n"
         << "  --project <path>           Load .aes/.Aestraproj and render\n"

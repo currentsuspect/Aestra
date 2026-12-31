@@ -104,7 +104,7 @@ bool isDegraded(const ProjectSerializer::LoadResult& result, MuseProjectLoadOrig
            result.migrationOutcome != MigrationOutcome::None ||
            origin == MuseProjectLoadOrigin::Recovery ||
            result.integrity == ProjectSerializer::LoadIntegrity::Mismatch ||
-           !result.missingAssets.empty() || !result.missingPlugins.empty() ||
+           !result.missingAssets.empty() || !result.changedAssets.empty() || !result.missingPlugins.empty() ||
            // A slot left empty by a plugin that rejected its state is a degraded
            // load even though the blob parsed cleanly: those settings are not
            // being applied right now (#1014).
@@ -121,6 +121,7 @@ JSON makeMuseProjectLoadReport(const ProjectSerializer::LoadResult& result,
     JSON missingPlugins = JSON::array();
     JSON unreadablePluginState = JSON::array();
     JSON missingAssets = JSON::array();
+    JSON changedAssets = JSON::array();
     JSON unrestoredState = JSON::array();
 
     if (!result.ok) {
@@ -230,6 +231,18 @@ JSON makeMuseProjectLoadReport(const ProjectSerializer::LoadResult& result,
         unrestoredState.push(unrestored);
     }
 
+    // A file that is there but is not the one the project was saved with (#264): its clips play what it holds now.
+    for (const auto& path : result.changedAssets) {
+        const JSON evidence = assetEvidence(path);
+        JSON changed = JSON::object();
+        changed.set("path", JSON(path));
+        changed.set("issueCode", JSON("changed_since_saved_asset"));
+        changed.set("evidence", evidence);
+        changedAssets.push(changed);
+        warnings.push(makeIssueEntry("changed_since_saved_asset",
+                                     "Audio asset differs from the file the project was saved with", evidence));
+    }
+
     JSON format = JSON::object();
     format.set("encounteredVersion", JSON(static_cast<double>(result.sourceSchemaVersion)));
     format.set("resultingVersion", JSON(static_cast<double>(result.resultingSchemaVersion)));
@@ -253,6 +266,7 @@ JSON makeMuseProjectLoadReport(const ProjectSerializer::LoadResult& result,
     report.set("missingPlugins", missingPlugins);
     report.set("unreadablePluginState", unreadablePluginState);
     report.set("missingAssets", missingAssets);
+    report.set("changedAssets", changedAssets);
     report.set("unrestoredState", unrestoredState);
     report.set("warnings", warnings);
     report.set("errors", errors);
