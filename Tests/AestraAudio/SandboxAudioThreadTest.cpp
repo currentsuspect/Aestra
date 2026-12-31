@@ -113,6 +113,56 @@ int main(int argc, char** argv) {
     check(instance.sendRawCommandForTest("PING").rfind("OK", 0) == 0, "an ordinary command works after the busy period");
     check(timedMs(instance, block, reply) < 200.0 && reply.rfind("OK", 0) == 0, "and so does the next block");
 
+    // PROBE (not for merge): how fast is each path on this machine?
+    {
+        const auto stats = [](const char* what, std::vector<double> v) {
+            std::sort(v.begin(), v.end());
+            std::cout << "PROBE " << what << ": n=" << v.size() << " median " << v[v.size() / 2] << " ms, p90 "
+                      << v[v.size() * 9 / 10] << " ms, max " << v.back() << " ms" << std::endl;
+        };
+        std::vector<double> ping, blocks, beside;
+        std::string r;
+        for (int i = 0; i < 200; ++i) ping.push_back(timedMs(instance, "PING", r));
+        for (int i = 0; i < 200; ++i) blocks.push_back(timedMs(instance, block, r));
+        for (int i = 0; i < 50; ++i) {
+            const auto s0 = std::chrono::steady_clock::now();
+            (void)instance.sendBesideAudioForTest("PING");
+            beside.push_back(std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - s0).count());
+        }
+        stats("PING (main thread)", ping);
+        stats("PROCESS 64 raw (pipe thread)", blocks);
+        stats("PING beside audio (LATER+RESULT)", beside);
+        const auto play = [&](const char* what, bool knobs, const auto& open) {
+            std::atomic<bool> done{false};
+            const uint64_t before = instance.helperBlockCount(), dry0 = instance.dryBlockCount(), unsent0 = instance.unsentBlockCount();
+            std::thread ui([&] { open(); done = true; });
+            float buffer[4][256] = {};
+            const float* in[2] = {buffer[0], buffer[1]};
+            float* out[2] = {buffer[2], buffer[3]};
+            auto next = std::chrono::steady_clock::now();
+            uint64_t sent = 0;
+            double worstLate = 0.0;
+            for (; !done; ++sent) {
+                if (knobs) instance.setParameter(1, static_cast<float>(sent % 100) / 100.0f);
+                instance.process(in, out, 2, 2, 256);
+                next += std::chrono::microseconds(5333);
+                std::this_thread::sleep_until(next);
+                worstLate = std::max(worstLate, std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - next).count());
+            }
+            ui.join();
+            std::cout << "PROBE " << what << ": came back " << instance.helperBlockCount() - before << " of " << sent << ", dry "
+                      << instance.dryBlockCount() - dry0 << ", unsent " << instance.unsentBlockCount() - unsent0
+                      << ", worst wake late " << worstLate << " ms" << std::endl;
+        };
+        for (int i = 0; i < 2; ++i) {
+            play("idle, knobs", true, [] { std::this_thread::sleep_for(std::chrono::milliseconds(600)); });
+            play("idle, no knobs", false, [] { std::this_thread::sleep_for(std::chrono::milliseconds(600)); });
+            play("beside TESTBUSY, knobs", true, [&] { (void)instance.sendBesideAudioForTest("TESTBUSY 600"); });
+            play("beside TESTBUSY, no knobs", false, [&] { (void)instance.sendBesideAudioForTest("TESTBUSY 600"); });
+        }
+        check(false, "PROBE: always fails so ctest prints the output");
+    }
+
     // Opening the plugin's window keeps the main thread busy too, and there the app itself waits for the answer. It used to
     // hold the pipe while it waited, so a playing plugin went silent for as long as its window took to open (half a second to
     // almost two, on real plugins). Real-time blocks go on arriving here, with a knob moving, as automation would.
