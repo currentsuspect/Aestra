@@ -206,9 +206,10 @@ inline bool relinkMatches(const Audio::ClipContentFingerprint& recorded, const R
     return picked.ok && picked.fingerprint.sizeBytes == recorded.sizeBytes && picked.fingerprint.sha256 == recorded.sha256;
 }
 
-/// What a source records once relinked: the file it now plays, which either matched or the user took knowingly.
-inline Audio::ClipContentFingerprint afterRelink(const Audio::ClipContentFingerprint& recorded, const Read& picked) {
-    return picked.ok ? picked.fingerprint : recorded;
+/// What a source records once relinked: the file it now plays, which either matched or the user took knowingly. If
+/// that file could not be read, nothing: the old record was for another file, and the next save records this one.
+inline Audio::ClipContentFingerprint afterRelink(const Read& picked) {
+    return picked.ok ? picked.fingerprint : Audio::ClipContentFingerprint{};
 }
 
 /// One entry per changed file, sorted, and none for a file that is missing (or failed to decode): missing says more.

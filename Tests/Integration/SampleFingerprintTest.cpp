@@ -216,12 +216,11 @@ int main() {
         newer.unknownJson = "{\"version\":2}";
         check(SampleFingerprint::relinkMatches(newer, SampleFingerprint::ofFile(big)),
               "a newer kind of fingerprint cannot be compared here, so it does not block");
-        const auto taken = SampleFingerprint::afterRelink(recorded, SampleFingerprint::ofFile(big));
+        const auto taken = SampleFingerprint::afterRelink(SampleFingerprint::ofFile(big));
         check(taken.sha256 == fp(big) && taken.sizeBytes == 300000,
               "after a relink the project remembers the file it now plays");
-        check(SampleFingerprint::afterRelink(recorded, SampleFingerprint::ofFile(dir.path() / "nope.bin")).sha256 ==
-                  recorded.sha256,
-              "and keeps what it had when the new file could not be read");
+        check(SampleFingerprint::afterRelink(SampleFingerprint::ofFile(dir.path() / "nope.bin")).empty(),
+              "and drops the old file's record when the new file could not be read, for the next save to fill");
     }
 
     // --- 4. Through a real save and load ---

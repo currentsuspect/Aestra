@@ -301,7 +301,7 @@ void AestraApp::relinkMissingAssetFrom(const Aestra::MissingAssetsDialog::Missin
             buffer->numFrames = buffer->interleavedData.size() / buffer->numChannels;
             const uint64_t numFrames = buffer->numFrames;
 
-            finish([tm, dialog, entry, storedPath, pickedPath, buffer = std::move(buffer), numFrames, recorded, picked]() {
+            finish([tm, dialog, entry, storedPath, pickedPath, buffer = std::move(buffer), numFrames, picked]() {
                 // Validate before rebinding: a decode that "succeeds" with no
                 // audio must not move the path and close the row, stranding a
                 // rebound-but-silent source with no retry affordance.
@@ -328,7 +328,7 @@ void AestraApp::relinkMissingAssetFrom(const Aestra::MissingAssetsDialog::Missin
                 sourceManager.attachBuffer(sourceManager.getSource(sourceId), buffer);
                 // From now on the project remembers this file: the one it was saved with, or the one the user took.
                 sourceManager.getSource(sourceId)->setRecordedFingerprint(
-                    Aestra::SampleFingerprint::afterRelink(recorded, picked));
+                    Aestra::SampleFingerprint::afterRelink(picked));
 
                 // The new path must survive save/autosave, not just this session.
                 tm->markModified();
