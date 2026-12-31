@@ -1961,16 +1961,9 @@ ProjectSerializer::LoadResult ProjectSerializer::load(const std::string& path,
         if (root.has("presets")) trackManager->projectPresets() = projectPresetsFromJson(root["presets"]); // FD-72
         trackManager->projectId() = ProjectIdentity::fromJson(root); // "" when the file has none or a malformed one
         if (root.has("arsenal")) {
-            auto& units = trackManager->getUnitManager();
-            units.loadFromJSON(root["arsenal"]);
-            // A unit whose instrument did not come back plays nothing. Say so, the way a missing insert is said:
-            // only logged, it let a headless check render a silent song and call the project complete (#1332).
-            for (const auto unitId : units.getAllUnitIDs()) {
-                const auto* unit = units.getUnit(unitId);
-                if (unit && !unit->pluginId.empty() && !unit->plugin) {
-                    result.missingPlugins.push_back({unit->pluginId, unit->name});
-                }
-            }
+            trackManager->getUnitManager().loadFromJSON(root["arsenal"]);
+            for (const auto& [pluginId, unit] : trackManager->getUnitManager().instrumentsNotRestored())
+                result.missingPlugins.push_back({pluginId, unit}); // plays nothing: said, as a missing insert is (#1332)
         }
     
         // 3. Load Patterns

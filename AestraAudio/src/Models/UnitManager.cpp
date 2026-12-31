@@ -1196,5 +1196,14 @@ void UnitManager::loadFromJSON(const JSON& json) {
     publishSnapshot();
 }
 
+std::vector<std::pair<std::string, std::string>> UnitManager::instrumentsNotRestored() const {
+    std::vector<std::pair<std::string, std::string>> out;
+    for (const UnitID id : m_unitOrder) {
+        const auto* unit = getUnit(id);
+        if (unit && !unit->pluginId.empty() && !unit->plugin) out.emplace_back(unit->pluginId, unit->name);
+    }
+    return out;
+}
+
 } // namespace Audio
 } // namespace Aestra
