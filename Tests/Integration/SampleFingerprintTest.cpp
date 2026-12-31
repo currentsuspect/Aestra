@@ -279,6 +279,25 @@ int main() {
     }
 
     {
+        // A project file listing the same sample twice, the second time without a fingerprint, as a hand edit or a
+        // merge can: the second entry must not replace what the first recorded, or the change would vanish on a save.
+        const fs::path twice = dir.path() / "twice.aes";
+        JSON root = readJson(project);
+        JSON second = JSON::object();
+        second.set("id", JSON(root["sources"][0]["id"].asNumber() + 1000.0));
+        second.set("path", root["sources"][0]["path"]);
+        second.set("name", root["sources"][0]["name"]);
+        root["sources"].push(second);
+        writeJson(twice, root);
+        const auto load = loadInto(twice, tm);
+        check(load.ok && load.changedAssets.size() == 1, "a sample listed twice is still reported as changed once");
+        const fs::path resaved = dir.path() / "twice-resaved.aes";
+        check(ProjectSerializer::save(resaved.string(), tm, 120.0, 0.0) &&
+                  firstSourceFingerprint(resaved).toString() == saved.toString(),
+              "and a save keeps the first entry's fingerprint, not the file as it is now");
+    }
+
+    {
         // A sample added in this session, saved twice with no reload between: the second save keeps what the first
         // one wrote, so a file replaced while the song is open is not quietly accepted either.
         const fs::path snare = dir.path() / "snare.wav";

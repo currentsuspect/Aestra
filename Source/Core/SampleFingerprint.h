@@ -164,8 +164,11 @@ inline Audio::ClipContentFingerprint forSave(Audio::ClipSource& source) {
 }
 
 /// On load: records what the file says on @p source and answers whether the file still matches it. A source saved
-/// without a fingerprint (an older project) records the file as it is now, so its next save carries one.
+/// without a fingerprint (an older project) records the file as it is now, so its next save carries one. A second
+/// entry for a source already restored in this load (a hand-edited or merged file) changes nothing: the first wins.
 inline Check restore(const JSON& sourceJson, Audio::ClipSource& source, const std::filesystem::path& file) {
+    if (!source.getRecordedFingerprint().empty())
+        return Check::Unchecked; // the earlier entry already recorded and judged this file
     Audio::ClipContentFingerprint recorded = sourceJson.has("fingerprint") ? fromJson(sourceJson["fingerprint"])
                                                                          : Audio::ClipContentFingerprint{};
     std::error_code ec;
