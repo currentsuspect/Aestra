@@ -40,6 +40,10 @@
 #endif
 #ifdef __APPLE__
 #include <dispatch/dispatch.h>
+#include <mach/mach.h>
+#include <mach/mach_time.h>
+#include <mach/thread_policy.h>
+#include <pthread/qos.h>
 #elif !defined(_WIN32)
 #include <cerrno>
 #include <ctime>
@@ -1374,6 +1378,18 @@ void OutOfProcessPluginInstance::raiseWorkerPriority() {
     sched_param param{};
     param.sched_priority = (sched_get_priority_max(SCHED_FIFO) + sched_get_priority_min(SCHED_FIFO)) / 2 - 1;
     pthread_setschedparam(pthread_self(), SCHED_FIFO, &param);
+#elif defined(__APPLE__)
+    if (const char* probe = std::getenv("AESTRA_PROBE_WORKER_RT")) {
+        if (std::strcmp(probe, "qos") == 0) pthread_set_qos_class_self_np(QOS_CLASS_USER_INTERACTIVE, 0);
+        if (std::strcmp(probe, "tc") == 0) {
+            mach_timebase_info_data_t tb{};
+            mach_timebase_info(&tb);
+            const auto ticks = [&](double ms) { return static_cast<uint32_t>(ms * 1e6 * tb.denom / tb.numer); };
+            thread_time_constraint_policy_data_t policy{ticks(5.333), ticks(1.0), ticks(5.333), 1};
+            thread_policy_set(pthread_mach_thread_np(pthread_self()), THREAD_TIME_CONSTRAINT_POLICY,
+                              reinterpret_cast<thread_policy_t>(&policy), THREAD_TIME_CONSTRAINT_POLICY_COUNT);
+        }
+    }
 #endif
 }
 

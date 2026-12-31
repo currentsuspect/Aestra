@@ -137,8 +137,8 @@ jobs:
         run: |
           sysctl -n hw.ncpu hw.memsize machdep.cpu.brand_string || true
           HOST="$(find . -name AestraPluginHost -type f -perm -u+x | head -1)"; echo "host: $HOST"
-          for i in 1 2 3; do ctest --test-dir . -R "^SandboxAudioThreadTest$" -V | grep -E "PROBE|FAIL|came back" || true; done
-          for i in $(seq 1 15); do ctest --test-dir . -R '^TimeStretchTest$' -V | grep -E 'told to stop|FAIL' || true; done
+          for w in none qos tc; do echo "=== worker: $w"; AESTRA_PROBE_WORKER_RT=$w ctest --test-dir . -R "^SandboxAudioThreadTest$" -V | grep -E "PROBE|FAIL|came back" || true; done
+          for i in $(seq 1 15); do ctest --test-dir . -R '^TimeStretchTest$' -V | grep -E 'told to stop|FAIL|came in time' || true; done
 
       - name: Upload test report
         if: always()

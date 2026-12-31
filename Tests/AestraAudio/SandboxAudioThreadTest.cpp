@@ -23,6 +23,12 @@
 #include <thread>
 #include <utility>
 #include <vector>
+#ifdef __APPLE__
+#include <mach/mach.h>
+#include <mach/mach_time.h>
+#include <mach/thread_policy.h>
+#include <pthread.h>
+#endif
 
 using namespace Aestra::Audio;
 
@@ -132,33 +138,49 @@ int main(int argc, char** argv) {
         stats("PING (main thread)", ping);
         stats("PROCESS 64 raw (pipe thread)", blocks);
         stats("PING beside audio (LATER+RESULT)", beside);
-        const auto play = [&](const char* what, bool knobs, const auto& open) {
+        const auto play = [&](const char* what, bool knobs, bool rt, const auto& open) {
             std::atomic<bool> done{false};
             const uint64_t before = instance.helperBlockCount(), dry0 = instance.dryBlockCount(), unsent0 = instance.unsentBlockCount();
             std::thread ui([&] { open(); done = true; });
-            float buffer[4][256] = {};
-            const float* in[2] = {buffer[0], buffer[1]};
-            float* out[2] = {buffer[2], buffer[3]};
-            auto next = std::chrono::steady_clock::now();
             uint64_t sent = 0;
-            double worstLate = 0.0;
-            for (; !done; ++sent) {
-                if (knobs) instance.setParameter(1, static_cast<float>(sent % 100) / 100.0f);
-                instance.process(in, out, 2, 2, 256);
-                next += std::chrono::microseconds(5333);
-                std::this_thread::sleep_until(next);
-                worstLate = std::max(worstLate, std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - next).count());
-            }
+            std::vector<double> late;
+            std::thread audio([&] {
+#ifdef __APPLE__
+                if (rt) {
+                    mach_timebase_info_data_t tb{};
+                    mach_timebase_info(&tb);
+                    const auto ticks = [&](double ms) { return static_cast<uint32_t>(ms * 1e6 * tb.denom / tb.numer); };
+                    thread_time_constraint_policy_data_t policy{ticks(5.333), ticks(1.0), ticks(5.333), 1};
+                    const kern_return_t kr = thread_policy_set(pthread_mach_thread_np(pthread_self()), THREAD_TIME_CONSTRAINT_POLICY,
+                                      reinterpret_cast<thread_policy_t>(&policy), THREAD_TIME_CONSTRAINT_POLICY_COUNT);
+                    if (kr != KERN_SUCCESS) std::cout << "PROBE time constraint refused " << kr << std::endl;
+                }
+#endif
+                float buffer[4][256] = {};
+                const float* in[2] = {buffer[0], buffer[1]};
+                float* out[2] = {buffer[2], buffer[3]};
+                auto next = std::chrono::steady_clock::now();
+                for (; !done; ++sent) {
+                    if (knobs) instance.setParameter(1, static_cast<float>(sent % 100) / 100.0f);
+                    instance.process(in, out, 2, 2, 256);
+                    next += std::chrono::microseconds(5333);
+                    std::this_thread::sleep_until(next);
+                    late.push_back(std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - next).count());
+                }
+            });
             ui.join();
-            std::cout << "PROBE " << what << ": came back " << instance.helperBlockCount() - before << " of " << sent << ", dry "
-                      << instance.dryBlockCount() - dry0 << ", unsent " << instance.unsentBlockCount() - unsent0
-                      << ", worst wake late " << worstLate << " ms" << std::endl;
+            audio.join();
+            std::sort(late.begin(), late.end());
+            std::cout << "PROBE " << what << (rt ? " [test thread RT]" : "") << ": came back " << instance.helperBlockCount() - before
+                      << " of " << sent << ", dry " << instance.dryBlockCount() - dry0 << ", unsent "
+                      << instance.unsentBlockCount() - unsent0 << ", wake late p50 " << late[late.size() / 2] << " p90 "
+                      << late[late.size() * 9 / 10] << " max " << late.back() << " ms" << std::endl;
         };
-        for (int i = 0; i < 2; ++i) {
-            play("idle, knobs", true, [] { std::this_thread::sleep_for(std::chrono::milliseconds(600)); });
-            play("idle, no knobs", false, [] { std::this_thread::sleep_for(std::chrono::milliseconds(600)); });
-            play("beside TESTBUSY, knobs", true, [&] { (void)instance.sendBesideAudioForTest("TESTBUSY 600"); });
-            play("beside TESTBUSY, no knobs", false, [&] { (void)instance.sendBesideAudioForTest("TESTBUSY 600"); });
+        for (const bool rt : {false, true}) {
+            play("idle, knobs", true, rt, [] { std::this_thread::sleep_for(std::chrono::milliseconds(600)); });
+            play("idle, knobs", true, rt, [] { std::this_thread::sleep_for(std::chrono::milliseconds(600)); });
+            play("beside TESTBUSY, knobs", true, rt, [&] { (void)instance.sendBesideAudioForTest("TESTBUSY 600"); });
+            play("old way TESTBUSY, knobs", true, rt, [&] { (void)instance.sendRawCommandForTest("TESTBUSY 600"); });
         }
         check(false, "PROBE: always fails so ctest prints the output");
     }
