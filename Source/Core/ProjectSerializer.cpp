@@ -18,6 +18,7 @@
 #include "ProjectPresetsJson.h"
 #include "ProjectUpgradeCopy.h"
 #include "RoutingPositionJson.h"
+#include "SampleFingerprint.h"
 #include "TrackHeightsJson.h"
 #include "WorkspaceFocus.h"
 
@@ -925,12 +926,14 @@ ProjectSerializer::SerializeResult ProjectSerializer::serialize(const std::share
     std::sort(sourceIds.begin(), sourceIds.end(),
               [](const ClipSourceID& a, const ClipSourceID& b) { return a.value < b.value; });
     for (const auto& id : sourceIds) {
-        if (const auto* source = sourceManager.getSource(id)) {
+        if (auto* source = sourceManager.getSource(id)) {
             JSON s = JSON::object();
             s.set("id", JSON(static_cast<double>(id.value)));
             // Ensure JSON-safe paths on Windows (avoid unescaped backslashes).
             s.set("path", JSON(std::filesystem::path(source->getFilePath()).generic_string()));
             s.set("name", JSON(ProjectAssets::storedName(source->getName())));
+            if (const auto fp = SampleFingerprint::forSave(*source); !fp.empty())
+                s.set("fingerprint", SampleFingerprint::toJson(fp)); // what the file was when saved (#264)
             sourcesJson.push(s);
         }
     }
@@ -1891,6 +1894,7 @@ ProjectSerializer::LoadResult ProjectSerializer::load(const std::string& path,
             using CachedAsset = const Aestra::Audio::DecodedProjectAsset*;
             struct DecodeJob { ClipSource* source; std::string storedPath; std::string filePath; CachedAsset cached; };
             std::vector<DecodeJob> jobs;
+            SampleFingerprint::LoadBaselines baselines; // fingerprints taken from the files in this load (#264)
             std::vector<std::string> toDecode;
             for (size_t i = 0; i < sj.size(); ++i) {
                 uint64_t oldId = static_cast<uint64_t>(finiteNumberOr(sj[i], "id", 0.0, 0.0, MAX_EXACT_JSON_ID));
@@ -1915,6 +1919,8 @@ ProjectSerializer::LoadResult ProjectSerializer::load(const std::string& path,
                         "[ProjectLoad] Additional missing or unreadable audio asset warnings suppressed.");
                 }
                 ClipSource* source = sourceManager.getSource(newId);
+                if (source && SampleFingerprint::isDifferent(SampleFingerprint::restore(sj[i], *source, resolvedPath, baselines)))
+                    result.changedAssets.push_back(storedPath); // replaced since the project was saved (#264)
                 const bool queued = std::any_of(jobs.begin(), jobs.end(), [&](const DecodeJob& j) { return j.source == source; });
                 if (source && !source->isReady() && !queued && assetReadable && isRegularDecodableAsset(resolvedPath)) {
                     jobs.push_back({source, storedPath, filePath, predecoded ? predecoded->findFresh(filePath) : nullptr});
@@ -1955,7 +1961,7 @@ ProjectSerializer::LoadResult ProjectSerializer::load(const std::string& path,
             Log::warning("[ProjectLoad] " + std::to_string(result.missingAssets.size()) +
                          " audio file(s) not found: clips will appear without waveforms");
         }
-    
+        SampleFingerprint::settle(result.changedAssets, result.missingAssets);
         loadMarkers(root, trackManager->markers()); // a file with no markers loads with none (MarkerJson.h)
         // 5. Load Arsenal Units (must load before patterns - patterns reference unitId in MIDI note data)
         if (root.has("presets")) trackManager->projectPresets() = projectPresetsFromJson(root["presets"]); // FD-72

@@ -93,6 +93,7 @@ set(Aestra_SOURCES
 	Core/ProjectIdentity.h
 	Core/ProjectVersion.h
 	Core/Sha256.h
+	Core/SampleFingerprint.h
 	Core/Preferences.h
 	Core/AudioSettingsStore.cpp
 	Core/Preferences.cpp

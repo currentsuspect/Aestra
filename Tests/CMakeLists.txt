@@ -553,6 +553,31 @@ if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/Integration/ProjectRoundTripIntegrityTest
     set_tests_properties(ProjectRoundTripIntegrityTest PROPERTIES LABELS "integration;serialization;contract:durability")
 endif()
 
+# Sample fingerprint (#264): a sample replaced since the save is reported, not loaded silently as the song's audio.
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/Integration/SampleFingerprintTest.cpp")
+    add_executable(SampleFingerprintTest
+        Integration/SampleFingerprintTest.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Core/ProjectSerializer.cpp
+    )
+    target_link_libraries(SampleFingerprintTest PRIVATE AestraAudio)
+    target_include_directories(SampleFingerprintTest PRIVATE
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Core
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/DSP
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Models
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Playback
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/IO
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Drivers
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Plugin
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Commands
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Headless
+        ${CMAKE_SOURCE_DIR}/AestraCore/include
+        ${CMAKE_SOURCE_DIR}/Source
+    )
+    add_test(NAME SampleFingerprintTest COMMAND SampleFingerprintTest)
+    set_tests_properties(SampleFingerprintTest PROPERTIES LABELS "integration;serialization;contract:durability")
+endif()
+
 # Project Integrity Check Test — corrupt files must not load silently (#263)
 if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/Integration/ProjectIntegrityCheckTest.cpp")
     add_executable(ProjectIntegrityCheckTest

@@ -214,6 +214,7 @@ int runHeadlessCheck(const HeadlessCheckOptions& options) {
     loadJson.set("ok", JSON(load.ok));
     loadJson.set("tempo", JSON(load.tempo));
     loadJson.set("missingAssets", stringArray(load.missingAssets));
+    loadJson.set("changedAssets", stringArray(load.changedAssets));
     loadJson.set("missingPlugins", pluginArray(load.missingPlugins));
     loadJson.set("unreadablePluginState", pluginArray(load.unreadablePluginState));
     if (!load.errorMessage.empty()) {
@@ -229,6 +230,10 @@ int runHeadlessCheck(const HeadlessCheckOptions& options) {
     if (!options.allowMissing) {
         if (!load.missingAssets.empty()) {
             failures.push_back(std::to_string(load.missingAssets.size()) + " missing asset(s)");
+        }
+        // A sample replaced since the save renders other music than the project was made with (#264).
+        if (!load.changedAssets.empty()) {
+            failures.push_back(std::to_string(load.changedAssets.size()) + " asset(s) changed since the save");
         }
         if (!load.missingPlugins.empty()) {
             failures.push_back(std::to_string(load.missingPlugins.size()) + " missing plugin(s)");
