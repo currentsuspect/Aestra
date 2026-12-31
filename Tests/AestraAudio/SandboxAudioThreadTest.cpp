@@ -10,6 +10,7 @@
 #include "Plugin/OutOfProcessPluginInstance.h"
 #include "Plugin/PluginFactory.h"
 #include "Plugin/PluginHostTestHooks.h"
+#include "../Support/AudioCallbackThread.h"
 
 #include <algorithm>
 #include <atomic>
@@ -124,22 +125,27 @@ int main(int argc, char** argv) {
                 open();
                 done = true;
             });
-            float buffer[4][256] = {};
-            const float* in[2] = {buffer[0], buffer[1]};
-            float* out[2] = {buffer[2], buffer[3]};
-            auto next = std::chrono::steady_clock::now();
             uint64_t sent = 0;
-            for (; !done; ++sent) {
-                instance.setParameter(1, static_cast<float>(sent % 100) / 100.0f);
-                instance.process(in, out, 2, 2, 256);
-                next += std::chrono::microseconds(5333);
+            // The blocks come from a thread of their own, scheduled as a sound card's callback is (AudioCallbackThread.h).
+            std::thread audio([&] {
+                AestraTest::runLikeAnAudioCallback(5.333);
+                float buffer[4][256] = {};
+                const float* in[2] = {buffer[0], buffer[1]};
+                float* out[2] = {buffer[2], buffer[3]};
+                auto next = std::chrono::steady_clock::now();
+                for (; !done; ++sent) {
+                    instance.setParameter(1, static_cast<float>(sent % 100) / 100.0f);
+                    instance.process(in, out, 2, 2, 256);
+                    next += std::chrono::microseconds(5333);
 #ifdef _WIN32
-                // A sleep there lasts up to 15.6 ms, so blocks came three at a time; a sound card asks for them evenly.
-                while (std::chrono::steady_clock::now() < next) std::this_thread::yield();
+                    // A sleep there lasts up to 15.6 ms, so blocks came three at a time; a sound card asks for them evenly.
+                    while (std::chrono::steady_clock::now() < next) std::this_thread::yield();
 #else
-                std::this_thread::sleep_until(next);
+                    std::this_thread::sleep_until(next);
 #endif
-            }
+                }
+            });
+            audio.join();
             ui.join();
             return std::pair<uint64_t, uint64_t>{instance.helperBlockCount() - before, sent};
         };
