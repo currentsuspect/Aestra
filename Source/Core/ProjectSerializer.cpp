@@ -1894,6 +1894,7 @@ ProjectSerializer::LoadResult ProjectSerializer::load(const std::string& path,
             using CachedAsset = const Aestra::Audio::DecodedProjectAsset*;
             struct DecodeJob { ClipSource* source; std::string storedPath; std::string filePath; CachedAsset cached; };
             std::vector<DecodeJob> jobs;
+            SampleFingerprint::LoadBaselines baselines; // fingerprints taken from the files in this load (#264)
             std::vector<std::string> toDecode;
             for (size_t i = 0; i < sj.size(); ++i) {
                 uint64_t oldId = static_cast<uint64_t>(finiteNumberOr(sj[i], "id", 0.0, 0.0, MAX_EXACT_JSON_ID));
@@ -1918,7 +1919,7 @@ ProjectSerializer::LoadResult ProjectSerializer::load(const std::string& path,
                         "[ProjectLoad] Additional missing or unreadable audio asset warnings suppressed.");
                 }
                 ClipSource* source = sourceManager.getSource(newId);
-                if (source && SampleFingerprint::isDifferent(SampleFingerprint::restore(sj[i], *source, resolvedPath)))
+                if (source && SampleFingerprint::isDifferent(SampleFingerprint::restore(sj[i], *source, resolvedPath, baselines)))
                     result.changedAssets.push_back(storedPath); // replaced since the project was saved (#264)
                 const bool queued = std::any_of(jobs.begin(), jobs.end(), [&](const DecodeJob& j) { return j.source == source; });
                 if (source && !source->isReady() && !queued && assetReadable && isRegularDecodableAsset(resolvedPath)) {

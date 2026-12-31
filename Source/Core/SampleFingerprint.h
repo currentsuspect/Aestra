@@ -26,6 +26,7 @@
 #include <filesystem>
 #include <fstream>
 #include <string>
+#include <unordered_set>
 #include <vector>
 
 namespace Aestra {
@@ -163,22 +164,33 @@ inline Audio::ClipContentFingerprint forSave(Audio::ClipSource& source) {
     return {};
 }
 
+/// The sources whose fingerprint one load took from the file itself, because their entry carried none.
+using LoadBaselines = std::unordered_set<const Audio::ClipSource*>;
+
 /// On load: records what the file says on @p source and answers whether the file still matches it. A source saved
-/// without a fingerprint (an older project) records the file as it is now, so its next save carries one. A second
-/// entry for a source already restored in this load (a hand-edited or merged file) changes nothing: the first wins.
-inline Check restore(const JSON& sourceJson, Audio::ClipSource& source, const std::filesystem::path& file) {
-    if (!source.getRecordedFingerprint().empty())
-        return Check::Unchecked; // the earlier entry already recorded and judged this file
+/// without a fingerprint (an older project) records the file as it is now, so its next save carries one.
+///
+/// A project file can list one source twice (a hand edit or a merge). A saved fingerprint from any of its entries is
+/// what the file is judged against, whatever their order: it replaces one that an earlier entry took from the file in
+/// this load (@p baselines), and otherwise the first saved one wins. Each source is judged once.
+inline Check restore(const JSON& sourceJson, Audio::ClipSource& source, const std::filesystem::path& file,
+                     LoadBaselines& baselines) {
     Audio::ClipContentFingerprint recorded = sourceJson.has("fingerprint") ? fromJson(sourceJson["fingerprint"])
                                                                          : Audio::ClipContentFingerprint{};
+    if (!source.getRecordedFingerprint().empty()) {
+        if (recorded.empty() || baselines.erase(&source) == 0)
+            return Check::Unchecked; // an earlier entry already recorded what was saved and judged the file
+    }
     std::error_code ec;
     if (!std::filesystem::is_regular_file(file, ec)) { // missing: the loader says so; keep the record for its return
         source.setRecordedFingerprint(std::move(recorded));
         return Check::Unchecked;
     }
     if (recorded.empty()) {
-        if (const Read now = ofFile(file); now.ok)
+        if (const Read now = ofFile(file); now.ok) {
             source.setRecordedFingerprint(now.fingerprint);
+            baselines.insert(&source);
+        }
         return Check::Unchecked;
     }
     const Check result = check(recorded, file);

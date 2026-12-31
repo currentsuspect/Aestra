@@ -295,6 +295,22 @@ int main() {
         check(ProjectSerializer::save(resaved.string(), tm, 120.0, 0.0) &&
                   firstSourceFingerprint(resaved).toString() == saved.toString(),
               "and a save keeps the first entry's fingerprint, not the file as it is now");
+
+        // The other order: the entry without a fingerprint first. The saved one still judges the file.
+        const fs::path reversed = dir.path() / "twice-reversed.aes";
+        JSON flipped = readJson(twice);
+        JSON sources = JSON::array();
+        sources.push(flipped["sources"][1]);
+        sources.push(flipped["sources"][0]);
+        flipped.set("sources", sources);
+        writeJson(reversed, flipped);
+        const auto reload = loadInto(reversed, tm);
+        check(reload.ok && reload.changedAssets.size() == 1,
+              "listed twice with the saved fingerprint second, the sample is still reported as changed once");
+        const fs::path reresaved = dir.path() / "twice-reversed-resaved.aes";
+        check(ProjectSerializer::save(reresaved.string(), tm, 120.0, 0.0) &&
+                  firstSourceFingerprint(reresaved).toString() == saved.toString(),
+              "and a save keeps the saved fingerprint, not one taken from the file during the load");
     }
 
     {
