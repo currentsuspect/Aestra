@@ -1962,6 +1962,8 @@ ProjectSerializer::LoadResult ProjectSerializer::load(const std::string& path,
         trackManager->projectId() = ProjectIdentity::fromJson(root); // "" when the file has none or a malformed one
         if (root.has("arsenal")) {
             trackManager->getUnitManager().loadFromJSON(root["arsenal"]);
+            for (const auto& [pluginId, unit] : trackManager->getUnitManager().instrumentsNotRestored())
+                result.missingPlugins.push_back({pluginId, unit}); // plays nothing: said, as a missing insert is (#1332)
         }
     
         // 3. Load Patterns
