@@ -130,7 +130,9 @@ jobs:
         run: cmake -B build -S . -DCMAKE_BUILD_TYPE=${{env.BUILD_TYPE}} -DAestra_CORE_MODE=ON -DAESTRA_CI=ON -DCMAKE_PREFIX_PATH="/opt/homebrew;/usr/local" -DCMAKE_C_COMPILER_LAUNCHER=sccache -DCMAKE_CXX_COMPILER_LAUNCHER=sccache
 
       - name: Build
-        run: cmake --build build --config ${{env.BUILD_TYPE}}
+        # One file at a time without --parallel (Unix Makefiles): 25 minutes with a warm compile cache, 41-71 cold, and the cache
+        # was cold on 7 of the 9 nights Dec 22-30 (8% hits). Over the 75-minute limit, the job was cancelled on Dec 28 and Dec 30.
+        run: cmake --build build --config ${{env.BUILD_TYPE}} --parallel "$(sysctl -n hw.ncpu)"
 
       - name: Test
         working-directory: build
