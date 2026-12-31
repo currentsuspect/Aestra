@@ -26,7 +26,9 @@ jobs:
     runs-on: ubuntu-latest
     # 100, not 45: this job builds with no compile cache (sanitizer flags) and the build alone takes ~42 minutes, so a
     # 45 minute limit cancelled the test step on most nights (cancelled 10, 12, 13, 14 Nov; green only 9 and 11 Nov).
-    timeout-minutes: 100
+    # 130, not 100: by late December the build took 60-88 minutes (Dec 30: 88, then 9 of tests, 97 of 100). The compile cache
+    # would put its entries in the repository's shared 10 GB cap, already evicting the macOS lane's, so the limit grows instead.
+    timeout-minutes: 130
     permissions:
       contents: read
     outputs:
