@@ -28,22 +28,15 @@ exclude_docs: |
 not_in_nav: |
   /CONTRIBUTING_CORE.md
   /audits/
-  /developer/PROFILER_MIGRATION_GUIDE.md
   /security/
   /technical/LOADER_TODOS.md
   /technical/THREADING_MODEL.md
-  /technical/TODO-E003-MacroCommand.md
-  /technical/ai-guide.md
   /technical/command_model.md
   /technical/engineering-health.md
   /technical/muse_state_ownership.md
   /technical/settings_view_state_map.md
   /technical/ui/ADAPTIVE_FPS_QUICKREF.md
   /technical/ui/COMPONENT_CHECKLIST.md
-  /technical/ui/PLATFORM_MIGRATION.md
-  /technical/ui/TESTING_NOTES.md
-  /technical/ui/THEME_DEMO_GUIDE.md
-  /technical/ui/THORVG_INTEGRATION.md
 
 copyright: >
   Copyright © 2027 <strong>Aestra Studios</strong>.
@@ -222,21 +215,17 @@ nav:
       - Quickstart: getting-started/quickstart.md
       - MIDI Files: getting-started/midi-files.md
       - Check Your Build: getting-started/validate-core-build.md
-  - 🧩 Architecture:
-      - System Overview: architecture/overview.md
-      - Module Hierarchy: architecture/modules.md
+  - 🧩 Architecture: architecture/overview.md
   - 👨‍💻 Developer Guide:
       - Contributing: developer/contributing.md
       - Coding Style: developer/coding-style.md
       - Style Guide: developer/style-guide.md
       - Bug Reports: developer/bug-reports.md
       - Debugging: developer/debugging.md
-      - Performance Tuning: developer/performance-tuning.md
       - Theme Previews: developer/ui-theme-preview.md
   - ⚙️ Technical Reference:
       - FAQ: technical/faq.md
       - Glossary: technical/glossary.md
-      # AI Guide: technical/ai-guide.md  # Deferred - post-Beta
       - Roadmap: technical/roadmap.md
       - Testing & CI: technical/testing_ci.md
       - CI Workflows: technical/ci_workflows.md
@@ -250,8 +239,6 @@ nav:
           - Sinc64 Turbo Paper: technical/audio/SINC64_TURBO_PAPER.md
       - UI Internals:
           - Overview: technical/ui/README.md
-          - Architecture: technical/ui/ARCHITECTURE.md
-          - Progress: technical/ui/PROGRESS.md
           - Color System: technical/ui/AESTRA_COLOR_SYSTEM.md
           - Icon System: technical/ui/ICON_SYSTEM_GUIDE.md
           - Coordinate System: technical/ui/COORDINATE_SYSTEM_QUICK_REF.md

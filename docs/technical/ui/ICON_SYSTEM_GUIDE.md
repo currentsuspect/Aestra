@@ -265,5 +265,4 @@ Planned features:
 ## See Also
 
 - [AESTRA_COLOR_SYSTEM.md](AESTRA_COLOR_SYSTEM.md) - Theme colors
-- [THEME_DEMO_GUIDE.md](THEME_DEMO_GUIDE.md) - Theme integration
 - IconDemo.cpp - Complete example
