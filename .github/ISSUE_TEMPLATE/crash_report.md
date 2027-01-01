@@ -73,7 +73,7 @@ it is just as good. -->
 ## Build
 
 <!-- Copy the two lines from the top of the log (before v0.8.2: runtime_log.txt). They look like:
-     Aestra Starting - Aestra-2025-Core
+     Aestra Starting - Aestra 0.9.0 (Core)
      Working Directory: /home/you
      If you built it yourself, the git commit is more useful than a version. -->
 

@@ -285,7 +285,7 @@ bool AestraWindowManager::initialize(const WindowConfig& config) {
     m_window->setMouseMoveCallback([this](int x, int y) {
         // Feed the FPS governor: without these signals it never leaves the
         // 30 FPS idle target (the signalActivity wiring only existed in the
-        // unused NUIApp shell, so interaction never boosted to 60).
+        // unused app shell, since removed, so interaction never boosted to 60).
         if (m_adaptiveFPS)
             m_adaptiveFPS->signalActivity(AestraUI::NUIAdaptiveFPS::ActivityType::MouseMove);
 

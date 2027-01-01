@@ -33,18 +33,11 @@ set(AESTRAUI_CORE_SOURCES
     Core/NUIAdaptiveFPS.cpp
     Core/NUIPerfProbe.h
     Core/NUIPerfProbe.cpp
-    Core/NUIFrameProfiler.h
-    Core/NUIFrameProfiler.cpp
     Core/NUIDragDrop.h
     Core/NUIDragDrop.cpp
     Core/NUIConfigLoader.h
     Core/NUIConfigLoader.cpp
-    Core/NUITitleBarConfig.h
-    Core/NUITitleBarConfig.cpp
-    Core/NUIApp.h
-    Core/NUIApp.cpp
     Core/stb_image_impl.cpp
-    Core/NUISliderConfig.cpp
     Common/MusicHelpers.h
     Common/MusicHelpers.cpp
     Helpers/PianoRollInteraction.h
@@ -86,10 +79,6 @@ set(AESTRAUI_CORE_SOURCES
 list(APPEND AESTRAUI_CORE_SOURCES
     Widgets/NUICoreWidgets.h
     Widgets/NUICoreWidgets.cpp
-    Widgets/NUITransportWidgets.h
-    Widgets/NUITransportWidgets.cpp
-    Widgets/NUIMixerWidgets.h
-    Widgets/NUIMixerWidgets.cpp
     Widgets/NUIPianoRollWidgets.h
     Widgets/PianoRollGhostCompare.h
     Widgets/PianoRollPressedKeys.h
@@ -106,16 +95,8 @@ list(APPEND AESTRAUI_CORE_SOURCES
     Widgets/PianoRollControlPanel.cpp
     Widgets/PianoRollInspector.cpp
     Widgets/PianoRollView.cpp
-    Widgets/NUIVisualWidgets.h
-    Widgets/NUIVisualWidgets.cpp
-    Widgets/NUIUtilityWidgets.h
-    Widgets/NUIUtilityWidgets.cpp
     Widgets/NotificationToast.h
     Widgets/NotificationToast.cpp
-    Widgets/NUIThematicWidgets.h
-    Widgets/NUIThematicWidgets.cpp
-    Widgets/NUIStepSequencer.h
-    Widgets/NUIStepSequencer.cpp
     Widgets/UIMixerMeter.h
     Widgets/UIMixerMeter.cpp
     Widgets/UIMixerPanel.h
@@ -128,8 +109,6 @@ list(APPEND AESTRAUI_CORE_SOURCES
     Widgets/UIMixerHeader.cpp
     Widgets/UIMixerKnob.h
     Widgets/UIMixerKnob.cpp
-    Widgets/UIMixerFXSummary.h
-    Widgets/UIMixerFXSummary.cpp
     Widgets/UIMixerInsertList.h
     Widgets/UIMixerInsertList.cpp
     Widgets/UIOutputChip.h
