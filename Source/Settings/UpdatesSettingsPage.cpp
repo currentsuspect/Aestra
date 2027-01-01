@@ -98,6 +98,17 @@ void UpdatesSettingsPage::createUI() {
         m_notifier->setSettings(s);
     });
     addChild(m_autoToggle);
+
+    m_countToggle = std::make_shared<AestraUI::NUIToggle>();
+    m_countToggle->setAnimated(false);
+    m_countToggle->setOnToggle([this](bool on) {
+        if (!m_notifier) return;
+        UpdateSettings s = m_notifier->settings();
+        s.countUse = on;
+        s.countNoticeShown = true; // they have read the row, so the message about it has nothing left to say
+        m_notifier->setSettings(s);
+    });
+    addChild(m_countToggle);
 }
 
 void UpdatesSettingsPage::syncFromSettings() {
@@ -109,6 +120,7 @@ void UpdatesSettingsPage::syncFromSettings() {
     m_keyInput->setVisible(m_early);
     if (m_keyInput->getText() != s.founderKey && !m_keyInput->isFocused()) m_keyInput->setText(s.founderKey);
     m_autoToggle->setOn(s.autoCheck);
+    m_countToggle->setOn(s.countUse);
     layoutComponents();
 }
 
@@ -216,6 +228,7 @@ void UpdatesSettingsPage::layoutComponents() {
     m_keyInput->setVisible(m_early);
     m_form.section("AUTOMATIC");
     m_form.row("Check for updates", m_autoToggle, "after Aestra starts, then daily; nothing installs by itself", 40.0f);
+    m_form.row("Count this copy", m_countToggle, "once a week, with its version and system; no name, no ID", 40.0f);
     m_notesItem = notes ? m_form.block(nullptr, 150.0f) : SIZE_MAX;
     m_form.layout(getBounds());
 

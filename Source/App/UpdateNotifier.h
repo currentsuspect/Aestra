@@ -62,6 +62,7 @@ public:
 private:
     License::UpdateConfig makeConfig() const;
     void onResult(const License::UpdateCheckResult& result);
+    void afterCheck(const License::UpdateCheckResult& result); ///< main thread: what to save and what to say
     void save() const;
 
     Hooks m_hooks;

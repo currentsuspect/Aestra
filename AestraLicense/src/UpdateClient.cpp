@@ -45,7 +45,13 @@ UpdateCheckResult checkForUpdate(IHttpTransport& transport, const UpdateConfig& 
     request.headers["Accept"] = "application/json";
     if (config.channel == "early") request.headers["Authorization"] = "Bearer " + config.founderKey;
 
+    if (config.countThisWeek) { // the only thing Aestra ever adds, once a week: no name, no id (counts.mjs)
+        request.headers["X-Aestra-Week"] = "first";
+        request.headers["X-Aestra-Version"] = config.currentVersion;
+    }
+
     const HttpResponse response = transport.send(request);
+    result.counted = config.countThisWeek && (response.status == 200 || response.status == 404);
     if (response.status == 401 || response.status == 403) return done(UpdateCheckStatus::Unauthorized, "the update host refused the key");
     if (response.status == 404) return done(UpdateCheckStatus::UpToDate, "nothing published for this channel yet");
     if (response.status != 200) {

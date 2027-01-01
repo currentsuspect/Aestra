@@ -7,6 +7,7 @@
 
 #include <cstdlib>
 #include <cstring>
+#include <ctime>
 #include <filesystem>
 #include <fstream>
 #include <sstream>
@@ -276,6 +277,7 @@ UpdateConfig UpdateNotifier::makeConfig() const {
     config.currentVersion = currentVersion();
     config.platform = currentUpdatePlatform();
     std::memcpy(config.publicKey, bundledUpdatePublicKey(), 32);
+    config.countThisWeek = mayCountUse(s, useWeekOf(std::time(nullptr)));
     return config;
 }
 
@@ -287,23 +289,30 @@ void UpdateNotifier::save() const {
 void UpdateNotifier::onResult(const UpdateCheckResult& result) {
     // Never the key, never the feed body: the status and one line.
     Log::info("[Update] " + std::string(result.status == UpdateCheckStatus::Available ? "available" : "no update") + ": " + result.detail);
-    if (!shouldAnnounceUpdate(result.status, result.manifest.version, settings()) || !m_hooks.postToMain) return;
-
-    const std::string version = result.manifest.version;
+    if (!m_hooks.postToMain) return;
     const std::weak_ptr<bool> alive = m_alive;
-    m_hooks.postToMain([this, version, alive]() {
-        if (alive.expired()) return;
-        UpdateSettings s = settings();
-        if (!shouldAnnounceUpdate(UpdateCheckStatus::Available, version, s)) return; // announced meanwhile
-        s.lastNotified = version;
-        setSettings(s);
-        if (m_hooks.showMessage) {
-            if (installMode() == UpdateInstallMode::ManualDownload)
-                m_hooks.showMessage("Aestra " + version + " is available. Settings > Updates has the download.");
-            else
-                m_hooks.showMessage("Aestra " + version + " is available. Settings > Updates has the details.");
-        }
+    m_hooks.postToMain([this, result, alive]() {
+        if (!alive.expired()) afterCheck(result);
     });
+}
+
+void UpdateNotifier::afterCheck(const UpdateCheckResult& result) {
+    UpdateSettings s = settings();
+    const bool announce = shouldAnnounceUpdate(result.status, result.manifest.version, s);
+    // One message at a time: the note about counting waits for a check that has nothing else to say.
+    const bool tellAboutCount = !announce && s.countUse && !s.countNoticeShown && result.status != UpdateCheckStatus::NetworkError && m_hooks.showMessage;
+    if (!announce && !tellAboutCount && !result.counted) return;
+    if (announce) s.lastNotified = result.manifest.version;
+    if (tellAboutCount) s.countNoticeShown = true;
+    if (result.counted) s.countedWeek = useWeekOf(std::time(nullptr));
+    setSettings(s);
+    if (!m_hooks.showMessage) return;
+    if (tellAboutCount) m_hooks.showMessage(countNoticeText());
+    if (!announce) return;
+    if (installMode() == UpdateInstallMode::ManualDownload)
+        m_hooks.showMessage("Aestra " + result.manifest.version + " is available. Settings > Updates has the download.");
+    else
+        m_hooks.showMessage("Aestra " + result.manifest.version + " is available. Settings > Updates has the details.");
 }
 
 } // namespace Aestra

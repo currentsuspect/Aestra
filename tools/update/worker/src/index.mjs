@@ -12,6 +12,7 @@
 //   GET|HEAD /packs/<pack>/<version>/<file>           PUBLIC. Sounds and projects fetched on request (the demo song);
 //   PUT      /packs/<pack>/<version>/<file>           published once with the UPLOAD_KEY (tools/update/publish_pack.sh)
 //   /reports                                          crash reports people chose to send (reports.mjs)
+//   GET      /counts                                  totals of downloads and weekly use, for the owner (counts.mjs)
 //   GET|HEAD /download/<windows|linux>                PUBLIC. Redirects to the newest installer on `stable` (the website's
 //                                                     download buttons point here, so a new build needs no site change)
 //   PUT      /stable/<platform>/installer.json        CI names the newest installer (tools/update/publish_installer.sh),
@@ -30,6 +31,7 @@
 // that key fetched, under `seen:<key hash>` in the same namespace. That is the only usage record: no IP address, no
 // machine id, nothing the app did not already send. `founders.py list` reads it back.
 
+import { count, countOf, handleCounts, sourceOf } from './counts.mjs';
 import { handleReports } from './reports.mjs';
 
 const CHANNELS = new Set(['stable', 'early']);
@@ -309,7 +311,7 @@ async function fromBucket(req, env, route) {
  * by anything else (an older Worker, a hand edit) never reaches the website's buttons. The redirect is cached for five
  * minutes, so a newly published build reaches the buttons within that time; the file itself never changes.
  */
-async function redirectToInstaller(env, platform) {
+async function redirectToInstaller(env, platform, source) {
   const signed = await readSignedPointer(env, platform);
   if (!signed) return json({ error: 'no public build yet' }, 404);
   // The file must still be the one that was signed: same size and SHA-256. If it was replaced some other way (an
@@ -321,7 +323,7 @@ async function redirectToInstaller(env, platform) {
   return new Response(null, {
     status: 302,
     headers: {
-      location: `/stable/${platform}/${signed.file}`,
+      location: `/stable/${platform}/${signed.file}${source ? `?from=${source}` : ''}`,
       'cache-control': 'public, max-age=300',
     },
   });
@@ -440,8 +442,11 @@ async function putInstallerPointer(req, env, route) {
 export default {
   async fetch(req, env, ctx) {
     const pathname = new URL(req.url).pathname;
-    const reports = await handleReports(req, env, ctx, Boolean(env.REPORTS_KEY) && sameBytes(bearer(req), env.REPORTS_KEY));
+    const isOwner = Boolean(env.REPORTS_KEY) && sameBytes(bearer(req), env.REPORTS_KEY);
+    const reports = await handleReports(req, env, ctx, isOwner);
     if (reports) return reports;
+    const counts = await handleCounts(req, env, isOwner);
+    if (counts) return counts;
     const tool = parseToolRoute(pathname);
     if (tool) {
       if (req.method === 'GET' || req.method === 'HEAD') return serve(req, env, tool, ctx);
@@ -468,7 +473,7 @@ export default {
     const download = parseDownloadRoute(pathname);
     if (download) {
       if (req.method !== 'GET' && req.method !== 'HEAD') return json({ error: 'method' }, 405);
-      return redirectToInstaller(env, download);
+      return redirectToInstaller(env, download, sourceOf(new URL(req.url)));
     }
     const route = parseRoute(pathname);
     if (!route) return json({ error: 'none' }, 404);
@@ -481,7 +486,9 @@ export default {
         if (ctx?.waitUntil) ctx.waitUntil(noted);
         else await noted;
       }
-      return serve(req, env, route, ctx);
+      const response = await serve(req, env, route, ctx);
+      if (response.ok || route.file === 'latest.json') count(env, ctx, countOf(req, route));
+      return response;
     }
 
     if (req.method === 'PUT') {

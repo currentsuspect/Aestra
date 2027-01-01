@@ -6,7 +6,7 @@ workers_dev = false
 # update.aestra.studio. A custom domain makes Cloudflare create the DNS record itself.
 routes = [{ pattern = "update.aestra.studio", custom_domain = true }]
 
-# Nothing about who updates leaves this Worker: no request logs, no analytics.
+# Nothing about who updates leaves this Worker: no request logs, no analytics service. src/counts.mjs keeps totals.
 [observability]
 enabled = false
 
@@ -35,6 +35,12 @@ simple = { limit = 10, period = 60 }
 binding = "FOUNDERS"
 id = "9bb181babcf04721aff480469be036d4"
 
+# How many downloads and weekly users, never who (src/counts.mjs). Off until this is filled in: README.md, "Counts".
+# [[d1_databases]]
+# binding = "COUNTS"
+# database_name = "aestra-counts"
+# database_id = ""
+
 # The update signing key's PUBLIC half (AestraLicense/update_public_key.hex, built into the app too). The Worker checks
 # with it that installer.json was signed in the release workflow, so the upload key alone cannot change what the
 # website's download buttons give people.
@@ -43,5 +49,5 @@ UPDATE_PUBLIC_KEY = "8607d73af647b6d289c56d567fe40787ebfde329aeaaf8e96fe1f1e9e6f
 
 # Secrets (never in the repo), set with `wrangler secret put <name>`:
 #   UPLOAD_KEY       CI uploads builds
-#   REPORTS_KEY      the owner reads crash reports
+#   REPORTS_KEY      the owner reads crash reports and counts
 #   REPORTS_WEBHOOK  the private Discord channel that gets one line for each report
