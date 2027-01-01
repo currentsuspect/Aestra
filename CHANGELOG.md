@@ -769,7 +769,8 @@ The first public beta. Over 90 merges since v0.8.3-alpha: less that is new, more
 ### Files and saving
 
 - **Drag files in from the file manager,** several at once. File > Import takes audio too. (#1699, #1702)
-- **Collect and save** puts a song and a copy of every sound it uses in one folder. (#1692)
+- **Collect and save** puts a song and a copy of every sound file it uses in one folder. A plugin's own samples aren't
+  included. (#1692)
 - A plugin that stops answering no longer ends autosave, and Save says when it couldn't read a plugin's latest settings.
   (#1685, #1686)
 - Settings of CLAP plugins are saved while the song plays. (#1682)
