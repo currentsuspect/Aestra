@@ -294,22 +294,32 @@ void testOldVerbPresets() {
     std::error_code ec;
     fs::remove_all(home, ec);
     setHome(home.string());
-    const fs::path old = Presets::legacyVerbPresetDir();
-    fs::create_directories(old);
-    std::ofstream(old / "Big Wash.aeverb") << R"({"name":"Big Wash","mode":2,"size":0.7,"decay":0.8})";
+    // Started the way Windows starts it, from Aestra's own folder; before v0.8.3 the Verb saved there without a $HOME.
+    const fs::path app = home / "Aestra";
+    fs::create_directories(app);
+    const fs::path wasIn = fs::current_path();
+    fs::current_path(app);
+    const fs::path inside = fs::path("Documents") / "Aestra" / "presets" / "AestraVerb";
+    fs::create_directories(home / inside);
+    fs::create_directories(app / inside);
+    std::ofstream(home / inside / "Big Wash.aeverb") << R"({"name":"Big Wash","mode":2,"size":0.7,"decay":0.8})";
+    std::ofstream(app / inside / "Zip Hall.aeverb") << R"({"name":"Zip Hall","mode":1,"size":0.6})";
 
-    const auto listed = [] {
+    const auto listed = [](const std::string& name) {
         Rig rig(Presets::kVerbPluginId);
         auto* bar = rig.window ? dynamic_cast<PluginPresetBar*>(rig.window->titleAccessory()) : nullptr;
         if (!bar) return -1;
         bar->session().refresh();
         const auto& all = bar->session().presets();
-        return static_cast<int>(std::count_if(all.begin(), all.end(), [](const auto& p) { return p.name == "Big Wash"; }));
+        return static_cast<int>(std::count_if(all.begin(), all.end(), [&](const auto& p) { return p.name == name; }));
     };
-    check(listed() == 1, "a preset from the old file is in the Verb's list");
-    check(listed() == 1, "opening the Verb again does not add it twice");
-    check(fs::exists(old / "Big Wash.aeverb"), "the old file is still there");
+    check(listed("Big Wash") == 1, "a preset from the old file is in the Verb's list");
+    check(listed("Zip Hall") == 1, "and so is one saved in the folder Aestra was started from");
+    check(listed("Big Wash") == 1, "opening the Verb again does not add it twice");
+    check(fs::exists(home / inside / "Big Wash.aeverb") && fs::exists(app / inside / "Zip Hall.aeverb"),
+          "the old files are still there");
 
+    fs::current_path(wasIn);
     setHome(realHome);
     fs::remove_all(home, ec);
 }
