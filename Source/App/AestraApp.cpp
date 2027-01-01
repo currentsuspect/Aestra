@@ -45,7 +45,6 @@
 #include "../../AestraAudio/include/IO/MiniAudioDecoder.h"
 #include <iostream>
 #include <fstream>
-#include <sstream>
 #include <chrono>
 #include "../Core/AudioSettingsStore.h"
 #include "../Core/DockedRailWidths.h"
@@ -1887,60 +1886,6 @@ void AestraApp::startMuseSocketIfConfigured() {
         Log::warning("[MuseSocket] failed to start: " + error);
         m_museSocketServer.reset();
         m_museService.reset();
-    }
-}
-
-void AestraApp::cleanupUnreferencedRecordings(const std::string& keeperProjectPath) {
-    if (!m_content) {
-        return;
-    }
-    auto trackManager = m_content->getTrackManager();
-    if (!trackManager) {
-        return;
-    }
-    // A saved project owns its recording assets: anything the on-disk project
-    // file still references is kept. For an unsaved session the keeper is
-    // absent, so discarded takes become cleanup candidates. The keeper file can
-    // be overridden to the PREVIOUS project path after a successful Open, when
-    // the document path has already switched to the newly loaded project.
-    const std::string projectPath = !keeperProjectPath.empty() ? keeperProjectPath : m_documentState.canonicalPath();
-    std::function<bool(const std::string&)> keepCheck;
-    if (!projectPath.empty()) {
-        // Everything the project can still be reopened onto owns its recordings: the project file itself, and
-        // every version snapshot beside it. An alt can hold a recording the open project file never mentions,
-        // and cleaning it up would leave that version pointing at a file that is gone. Each owner is read once;
-        // the check itself runs per candidate file.
-        std::vector<std::string> owners{projectPath};
-        for (const auto& take : TakeManager::loadManifest(projectPath).takes) {
-            const std::string snapshot = TakeManager::resolveSnapshotPath(projectPath, take);
-            if (!snapshot.empty()) owners.push_back(snapshot);
-        }
-        std::vector<std::string> bodies;
-        for (const auto& file : owners) {
-            std::ifstream in(file, std::ios::in | std::ios::binary);
-            if (!in) continue;
-            std::ostringstream buffer;
-            buffer << in.rdbuf();
-            bodies.push_back(buffer.str());
-        }
-        keepCheck = [bodies](const std::string& path) {
-            const std::string needle = std::filesystem::path(path).generic_string();
-            for (const auto& body : bodies) {
-                if (body.find(needle) != std::string::npos) return true;
-            }
-            return false;
-        };
-    }
-    const auto removed = trackManager->cleanupOrphanedRecordings([&](const std::string& path) { return isBeingCollected(path) || (keepCheck && keepCheck(path)); });
-    if (!removed.has_value()) {
-        // Realtime misuse: refused rather than attempted (never expected on the
-        // UI thread). Observable instead of silently conflated with a
-        // zero-file cleanup.
-        Log::warning("[AestraApp] Recording cleanup refused: called from the realtime thread");
-        return;
-    }
-    if (*removed > 0) {
-        Log::info("[AestraApp] Removed " + std::to_string(*removed) + " orphaned recording file(s)");
     }
 }
 

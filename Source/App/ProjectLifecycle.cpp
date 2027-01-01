@@ -96,8 +96,6 @@ void AestraApp::confirmLeaveProject(const std::string& what, std::function<void(
 
 void AestraApp::createNewProject() {
     if (m_content && m_content->getTrackManager()) m_content->getTrackManager()->stop();
-    // Leave the old session: discards its unsaved/unreferenced takes.
-    cleanupUnreferencedRecordings();
     if (m_content) m_content->resetToDefaultProject();
     clearProjectLoadReport();
     // The tempo lives in four places (engine, playlist, the clock notes are
@@ -155,14 +153,8 @@ bool AestraApp::sayNotSaved() {
 }
 
 ProjectSerializer::LoadResult AestraApp::openProjectFromPath(const std::string& path) {
-    // Old session's keeper path: captured BEFORE the load, so discarded-take
-    // cleanup (which runs only on a successful switch) keeps exactly the previous
-    // project's recordings. The old session's redo history may still require its
-    // WAVs if the new project fails to load, so cleanup is not unconditional.
-    const std::string oldKeeperPath = m_documentState.canonicalPath();
     auto result = loadProjectFromPath(path);
     if (result.ok) {
-        cleanupUnreferencedRecordings(oldKeeperPath);
         rememberRecentProject(path);
         sayWhatStillLoads();
     } else {
