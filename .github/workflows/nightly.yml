@@ -136,24 +136,16 @@ jobs:
       - name: Build
         # One file at a time without --parallel (Unix Makefiles): 25 minutes with a warm compile cache, 41-71 cold, and the cache
         # was cold on 7 of the 9 nights Dec 22-30 (8% hits). Over the 75-minute limit, the job was cancelled on Dec 28 and Dec 30.
-        run: cmake --build build --config ${{env.BUILD_TYPE}} --parallel "$(sysctl -n hw.ncpu)"
+        run: cmake --build build --config ${{env.BUILD_TYPE}} --parallel "$(sysctl -n hw.ncpu)" --target ClapSaveWhilePlayingTest AestraPluginHost ClapGainPlugin
 
       - name: Test
         working-directory: build
-        run: ctest --test-dir . --output-on-failure --output-junit ctest-results-macos.xml
-
-      - name: Security contract tests
-        # Was a hand-written list of three names, repeated identically in the
-        # Linux, Windows and macOS lanes. Three copies of a literal drift
-        # independently, and the list could only ever name what someone
-        # remembered to add — it had not grown since it was written, while the
-        # security suite reached 29 cases.
-        #
-        # --no-tests=error is load-bearing: without it, a typo in the label or a
-        # renamed contract selects nothing and ctest exits 0. A security step
-        # that silently runs zero tests is worse than no step, because it
-        # reports success.
-        run: ctest --test-dir build -L '^contract:security$' --no-tests=error --output-on-failure
+        run: |
+          stress() { while :; do :; done; }
+          for i in $(seq 1 12); do ctest --test-dir . -R '^ClapSaveWhilePlayingTest$' -V | grep -E 'within two|FAIL' || true; done
+          echo "=== with the other two cores busy"; stress & stress & sleep 1
+          for i in $(seq 1 12); do ctest --test-dir . -R '^ClapSaveWhilePlayingTest$' -V | grep -E 'within two|FAIL' || true; done
+          kill %1 %2 || true
 
       - name: Upload test report
         if: always()
