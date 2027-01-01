@@ -53,7 +53,6 @@ Start here when the symptom is:
 - device init/fallback issues
 
 Recommended references:
-- [Performance Tuning](performance-tuning.md)
 - [Testing & CI](../technical/testing_ci.md)
 - [Threading Model](../technical/THREADING_MODEL.md)
 
@@ -99,7 +98,6 @@ Then use:
 ## Related references
 
 - [Bug Reports Guide](bug-reports.md)
-- [Performance Tuning](performance-tuning.md)
 - [Testing & CI](../technical/testing_ci.md)
 - [Rumble MVP Plan](../technical/RUMBLE_MVP_PLAN.md)
 - [Roadmap](../technical/roadmap.md)

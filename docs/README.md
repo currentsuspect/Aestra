@@ -50,7 +50,6 @@ Aestra is a source-available digital audio workstation under active development.
 
 - **[Bug Reports Guide](developer/bug-reports.md)** — How to report bugs effectively with reproduction steps
 - **[Debugging Guide](developer/debugging.md)** — Using Aestra profiler, Visual Studio debugger, and logging
-- **[Performance Tuning](developer/performance-tuning.md)** — FPS optimization, latency reduction, and profiling
 - **[Style Guide](developer/style-guide.md)** — Documentation and comment standards
 
 ### 📋 Project Management
@@ -79,7 +78,7 @@ Aestra is a source-available digital audio workstation under active development.
 1. Understand [Architecture Overview](architecture/overview.md) to grasp system design
 2. Reference [Glossary](technical/glossary.md) for technical terminology
 3. Follow [Coding Style Guide](developer/coding-style.md) for consistent code quality
-4. Use [Debugging Guide](developer/debugging.md) and [Performance Tuning](developer/performance-tuning.md) for optimization
+4. Use the [Debugging Guide](developer/debugging.md) when something goes wrong
 
 ### For Bug Reporters
 1. Read [Bug Reports Guide](developer/bug-reports.md) for effective bug reporting
