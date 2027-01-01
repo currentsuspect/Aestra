@@ -78,6 +78,45 @@ int main() {
         put(w.plan.backupDir / "stale.txt", "from two updates ago");
         check(applyUpdate(w.plan, fast()).ok() && !fs::exists(w.plan.backupDir / "stale.txt") && slurp(w.plan.backupDir / "Aestra") == "OLD program", "an older backup is replaced by this one");
     }
+    // Up to beta.2, Windows put the takes of a never-saved song inside the program folder. The new version brings them back
+    // to the path songs name them by, and the old folder can then go without taking them along.
+    {
+        namespace Audio = Aestra::ReplacedVersionAudio;
+        World w;
+        const fs::path take = w.plan.appDir / "Recordings" / "track_0_take.wav", bounce = w.plan.appDir / "Renders" / "Kick Bounced.wav";
+        put(take, "a take");
+        put(bounce, "a bounce");
+        check(applyUpdate(w.plan, fast()).ok() && !fs::exists(take), "the update moves the takes aside with the old version");
+        check(Audio::bringBack(w.plan.appDir, w.plan.backupDir) && slurp(take) == "a take" && slurp(bounce) == "a bounce", "the new version puts them back where songs look");
+        check(fs::exists(w.plan.backupDir / "Recordings" / "track_0_take.wav"), "and the old version still has them, for a rollback");
+        check(Audio::bringBack(w.plan.appDir, w.plan.backupDir), "a second start finds nothing left to do");
+        fs::remove_all(w.plan.backupDir);
+        check(slurp(take) == "a take" && slurp(bounce) == "a bounce", "deleting the old version leaves them");
+        check(Audio::bringBack(w.plan.appDir, w.plan.backupDir), "no old version, nothing to bring back");
+    }
+    // A rollback after they were brought back.
+    {
+        World w;
+        put(w.plan.appDir / "Recordings" / "take.wav", "a take");
+        applyUpdate(w.plan, fast());
+        Aestra::ReplacedVersionAudio::bringBack(w.plan.appDir, w.plan.backupDir);
+        check(rollbackUpdate(w.plan, fast()).ok() && w.oldIsInPlace() && slurp(w.plan.appDir / "Recordings" / "take.wav") == "a take", "a rollback keeps the takes");
+    }
+    // A backup with the only copy of a take: the next update brings it along instead of deleting it.
+    {
+        World w;
+        put(w.plan.backupDir / "Recordings" / "take.wav", "only copy");
+        check(applyUpdate(w.plan, fast()).ok() && slurp(w.plan.backupDir / "Recordings" / "take.wav") == "only copy", "a take in an older backup outlives the next update");
+    }
+    // Two sounds with one name: neither is replaced, and the folder holding the other one is never deleted.
+    {
+        World w;
+        put(w.plan.backupDir / "Renders" / "Kick.wav", "older sound");
+        put(w.plan.appDir / "Renders" / "Kick.wav", "newer");
+        check(!Aestra::ReplacedVersionAudio::bringBack(w.plan.appDir, w.plan.backupDir) && slurp(w.plan.appDir / "Renders" / "Kick.wav") == "newer", "a sound is never written over");
+        check(applyUpdate(w.plan, fast()).ok() && slurp(w.plan.backupDir / "Renders" / "Kick.wav") == "newer", "the update goes ahead");
+        check(slurp(w.root / "Aestra.old.kept" / "Renders" / "Kick.wav") == "older sound", "and the older sound is set aside, not deleted");
+    }
     // Nothing changes when the new copy is not a program.
     {
         World w;

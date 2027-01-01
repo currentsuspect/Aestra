@@ -3,6 +3,7 @@
 
 #include "AestraLog.h"
 #include "AestraJSON.h"
+#include "ReplacedVersionAudio.h"
 #include "UpdateInstall.h"
 
 #include <cstdlib>
@@ -136,10 +137,13 @@ std::filesystem::path UpdateNotifier::dataDir() const {
 // Aestra on the same account (the AppImage beside an installed one) never reads or replaces this one's.
 void UpdateNotifier::handleLastUpdate() {
     namespace fs = std::filesystem;
-    const fs::path dir = dataDir();
-    if (dir.empty()) return;
     const std::string exe = currentExecutablePath();
     const fs::path appDir = exe.empty() ? fs::path() : fs::path(exe).parent_path();
+    // At every start, before any song is opened: songs look for these files where the replaced version had them.
+    const bool audioKept = appDir.empty() || ReplacedVersionAudio::bringBack(appDir, appDir.string() + ".old");
+    if (!audioKept) Log::warning("[Update] recordings are still in " + appDir.string() + ".old, so that folder is kept");
+    const fs::path dir = dataDir();
+    if (dir.empty()) return;
     const std::string own = updateResultFileName(appDir.string());
     const std::string ownSeen = own.substr(0, own.size() - 5) + ".seen.json";
     // This install's own note first. The shared name is only read when this install has none (an update started by an
@@ -147,7 +151,7 @@ void UpdateNotifier::handleLastUpdate() {
     // an older note can't say which install or which update it was for. A backup left that way costs only disk space.
     std::error_code ec;
     if (fs::exists(dir / own, ec) || fs::exists(dir / ownSeen, ec)) {
-        handleUpdateNote(dir / own, dir / ownSeen, appDir, true);
+        handleUpdateNote(dir / own, dir / ownSeen, appDir, audioKept);
         return;
     }
     handleUpdateNote(dir / "last-update.json", dir / "last-update.seen.json", appDir, false);

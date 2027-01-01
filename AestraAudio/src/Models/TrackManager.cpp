@@ -772,7 +772,11 @@ std::filesystem::path projectSubfolder(const std::string& projectPath, const cha
         const bool isFile = p.has_extension() || fs::is_regular_file(p, ec);
         return (isFile ? p.parent_path() : p) / leaf;
     }
-    if (const char* home = std::getenv("HOME")) return fs::path(home) / "Documents" / "Aestra" / leaf;
+    const char* home = std::getenv("HOME");
+#ifdef _WIN32
+    if (!home || !*home) home = std::getenv("USERPROFILE"); // Windows sets no HOME, and the folder Aestra started from
+#endif                                                      // is its own, which an update or an uninstall removes
+    if (home && *home) return fs::path(home) / "Documents" / "Aestra" / leaf;
     return fs::current_path() / leaf;
 }
 } // namespace

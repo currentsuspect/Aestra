@@ -9,6 +9,7 @@
 #include "../Support/TestTempDirectory.h"
 #include "Models/TrackManager.h"
 
+#include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
@@ -63,6 +64,17 @@ int main() {
         auto tm = std::make_shared<TrackManager>();
         check(fs::path(tm->renderRootDirectory()).filename() == "Renders", "an unsaved project still gets a Renders folder");
     }
+
+#ifdef _WIN32
+    {
+        // Windows sets no HOME. An unsaved song's sounds went to the folder Aestra was started from, its own program folder,
+        // which an update or an uninstall deletes.
+        _putenv_s("HOME", "");
+        _putenv_s("USERPROFILE", dir.string().c_str());
+        auto tm = std::make_shared<TrackManager>();
+        check(fs::path(tm->renderRootDirectory()) == dir / "Documents" / "Aestra" / "Renders", "on Windows an unsaved song's sounds go to Documents");
+    }
+#endif
 
     if (g_failures > 0) {
         std::cerr << g_failures << " check(s) failed\n";
