@@ -1,377 +1,118 @@
-# Frequently Asked Questions (FAQ)
+# Frequently asked questions
 
-![FAQ](https://img.shields.io/badge/FAQ-Updated-blue)
+- [Using Aestra](#using-aestra)
+- [When something is wrong](#when-something-is-wrong)
+- [Building and contributing](#building-and-contributing)
+- [License](#license)
 
-Common questions and answers for contributors, developers, and users of Aestra.
-
-## Table of Contents
-
-- [General Questions](#general-questions)
-- [Building and Setup](#building-and-setup)
-- [Contributing](#contributing)
-- [Technical Questions](#technical-questions)
-- [Licensing](#licensing)
-- [Troubleshooting](#troubleshooting)
-
-## General Questions
+## Using Aestra
 
 ### What is Aestra?
 
-Aestra is a modern digital audio workstation built with C++17, featuring:
-- Native audio engine: WASAPI (exclusive or shared) on Windows, with ASIO loading installed drivers and still hardening; RtAudio over ALSA or PulseAudio on Linux; plus headless render and export paths
-- GPU-accelerated custom UI framework (AestraUI)
-- Arrangement, a step-sequencer rack (Arsenal), and a chord-aware piano roll
-- Professional-grade audio processing
-- Muse, a scriptable control surface the interface, a terminal, and external tools all drive through one command system
+A digital audio workstation (DAW): an app for writing, recording, arranging and mixing music. It runs on your own computer, and it's written in C++17 with its own audio engine, effects and interface. Dylan Makori in Kenya makes it, with help from contributors.
 
-### Who develops Aestra?
+### Is it free?
 
-Aestra is developed by Dylan Makori in Kenya, with community contributions to the public repository. The source code is publicly visible for transparency, but the project is source-available rather than open-source.
+**Yes.** The whole app is free, and so are its own plugins and anything that runs on your computer, including Muse's help when it runs there. There is no export limit, time limit or watermark.
 
-### Is Aestra free to use?
+Supporter is an optional paid tier that isn't on sale yet. It pays only for things that cost money each time they're used, such as hosting shared projects. The [pricing page](https://www.aestra.studio/pricing) has the details.
 
-**Yes.** The whole DAW is free, and so are Aestra's own plugins and anything that runs on your computer, including Muse's help when it runs there.
-- 💰 **Supporter** (optional, not on sale yet) pays only for things that cost money each time they're used: hosting shared projects, online storage, hosted computing
-- 👁️ Source code is publicly visible for transparency
-- 🤝 Contributing to development is free and welcomed
+### Can I sell the music I make with it?
 
-### What platforms does Aestra support?
+Yes, and you own all of it. That covers releases, client work and everything else you make with Aestra.
 
-**Current practical support surface:**
-- ✅ Windows 10/11 (64-bit)
-- ✅ Linux (64-bit)
-- 📋 macOS - the engine builds and is covered by CI, but no supported macOS application build exists yet
+### Which computers does it run on?
 
-### Is Aestra open-source?
+64-bit Windows 10 or 11, and 64-bit Linux. There is no version for Mac yet.
 
-No. Aestra uses the **ASSAL (Aestra Studios Source-Available License)** - a source-available license, not open-source. This means:
-- ✅ **Aestra Core is free to use** for all purposes
-- 👁️ You can view and study the source code
-- 🤝 You can contribute improvements
-- ❌ You cannot reuse the code in other projects
-- ❌ You cannot distribute modified versions
-- 📜 All contributions become property of the project
+### Does it open my plugins?
 
-See [License Reference](../about/license-reference.md) for complete details.
+It opens **VST3** and **CLAP** plugins on Windows and Linux. They run outside the app, so a plugin that crashes doesn't take your song with it. It doesn't open VST2 or Audio Unit plugins.
 
-## Building and Setup
+### What can I bring in and take out?
 
-### How do I build Aestra from source?
+- **In:** WAV, AIFF, FLAC, MP3, OGG and Opus audio, and [MIDI files](../getting-started/midi-files.md)
+- **Out:** WAV, separate files for each track, and MIDI files. FLAC and MP3 are there when your computer has the libraries for them.
 
-Follow our comprehensive [Building Guide](../getting-started/building.md):
+### Does it need the internet?
 
-**Quick start (Windows):**
-```powershell
-git clone https://github.com/currentsuspect/Aestra.git
-cd Aestra
-pwsh -File scripts/install-hooks.ps1  # Linux/macOS: python3 scripts/install_hooks.py
-cmake -S . -B build -DAestra_CORE_MODE=ON -DAESTRA_ENABLE_TESTS=ON -DCMAKE_BUILD_TYPE=Release
-cmake --build build --config Release --parallel
-```
+Not for making music. The [privacy page](https://www.aestra.studio/privacy) explains what Aestra connects to, and when.
 
-### What are the build requirements?
+### Which audio drivers can I use?
 
-**All platforms:**
-- CMake 3.22+
-- Git 2.30+
-- C++17 compatible compiler
+| System | Drivers |
+| --- | --- |
+| Windows | WASAPI (exclusive or shared), and ASIO if your interface has an ASIO driver. ASIO support is still new, so some interfaces may not work with it yet. |
+| Linux | PulseAudio (PipeWire answers as PulseAudio on most systems) and ALSA |
 
-**Windows:**
-- Visual Studio 2022 with C++ workload
-- Windows SDK
+JACK is off unless you turn it on when you build Aestra (`-DRTAUDIO_API_JACK=ON`), and it isn't supported yet.
 
-**Linux:**
-- GCC 9+ or Clang 10+
-- ALSA, X11, and OpenGL development libraries
+## When something is wrong
 
-### What is Aestra_CORE_MODE?
+### The sound crackles or cuts out
 
-`Aestra_CORE_MODE=ON` builds the public/source-available repo shape without premium modules and switches to public assets when premium content is absent. In public-only checkouts, the helper CMake include forces this mode on automatically.
+Open **Settings > Audio** and choose a bigger **Buffer**, such as 512 or 1024. If it still happens, close other apps that use a lot of the processor, and press `F12` to see how hard Aestra is working.
 
-```bash
-# Public build (community contributors)
-cmake -S . -B build -DAestra_CORE_MODE=ON
+### There is no sound
 
-# Full build (requires private repos - internal only)
-cmake -S . -B build
-```
+In **Settings > Audio**, check the **Output** and press **Test sound**. If you hear nothing, try another **Driver**. On Windows, an app that holds the sound device in exclusive mode can keep others out.
 
-### Build fails because premium/private modules are missing
+### My notes sound late
 
-In public checkouts, configure with the public build shape:
+Choose a smaller **Buffer**. On Windows, WASAPI exclusive or your interface's ASIO driver has less delay than WASAPI shared.
 
-```bash
-cmake -S . -B build -DAestra_CORE_MODE=ON -DAESTRA_ENABLE_TESTS=ON -DCMAKE_BUILD_TYPE=Release
-```
+### Aestra crashed
 
-### How do I set up my development environment?
+Open it again. It offers the recovery copy of your project, and asks whether you want to send a report.
 
-1. **Install prerequisites** - See [Building Guide](../getting-started/building.md)
-2. **Clone the repository** - Fork and clone from GitHub
-3. **Install Git hooks** - `python3 scripts/install_hooks.py` (Windows alternative: `pwsh -File scripts/install-hooks.ps1`)
-4. **Build the project** - Follow build instructions
-5. **Configure your IDE** - Use `.clang-format` for code formatting
+### It won't open, or the window is empty
 
-See [Contributing Guide](https://github.com/currentsuspect/Aestra/blob/main/CONTRIBUTING.md) for detailed setup.
+Aestra draws with OpenGL 3.3. Update your graphics driver first.
 
-## Contributing
+### Something else
 
-### How can I contribute to Aestra?
+See [how to report a bug](../developer/bug-reports.md), ask on [Discord](https://discord.gg/WW4JSNex4u), or write to support@aestra.studio.
 
-Several ways to contribute:
-1. **Report bugs** - Open issues on GitHub
-2. **Suggest features** - Share your ideas in discussions
-3. **Submit pull requests** - Contribute code improvements
-4. **Improve documentation** - Help make docs better
-5. **Test and provide feedback** - Try new features and report issues
+## Building and contributing
 
-See [Contributing Guide](https://github.com/currentsuspect/Aestra/blob/main/CONTRIBUTING.md) for details.
+### How do I build it?
 
-### Do I need to sign a CLA?
+Follow the [building guide](../getting-started/building.md). It lists the packages and commands for Linux and Windows, and the common errors.
 
-Yes. By submitting a pull request, you agree that:
-- All contributed code becomes property of Dylan Makori / Aestra
-- You grant full rights to use, modify, and distribute your contributions
-- You waive ownership claims to your contributions
+### What does `Aestra_CORE_MODE` do?
 
-This is necessary because Aestra is commercial software. See [Contributing Guide](https://github.com/currentsuspect/Aestra/blob/main/CONTRIBUTING.md) for details.
+It builds Aestra without the parts that aren't in the public repository, such as the source of some of Aestra's own plugins. It is on by default, and a public checkout always uses it.
 
-### What kind of contributions are accepted?
+### How can I help?
 
-**Public contributions**:
-- ✅ Core audio engine improvements
-- ✅ UI framework enhancements
-- ✅ Bug fixes and optimizations
-- ✅ Documentation improvements
-- ✅ Unit tests
-- ✅ Build system improvements
-- ✅ Cross-platform compatibility
+Report bugs, suggest features, test builds, fix the docs or send code. [CONTRIBUTING.md](https://github.com/currentsuspect/Aestra/blob/main/CONTRIBUTING.md) says how, and the [coding style guide](../developer/coding-style.md) covers the code.
 
-**Private/commercial-only areas**:
-- ❌ Source of some of Aestra's own plugins (the plugins themselves are free)
-- ❌ AI models (Muse internals)
-- ❌ Licensing system
-- ❌ Code signing and distribution
+### Do I have to sign anything to contribute?
 
-### How do I report a bug?
+No separate form. Sending a pull request means you accept [section 5 of the license](https://github.com/currentsuspect/Aestra/blob/main/LICENSE). You keep the copyright in what you wrote, and you give Aestra Studios a permanent licence to use it, including in versions under other terms.
 
-1. **Search existing issues** - Check if it's already reported
-2. **Create a new issue** - Use the bug report template
-3. **Provide details**:
-   - Operating system and version
-   - Steps to reproduce
-   - Expected vs actual behavior
-   - Screenshots or error messages
-   - Aestra version
+### How do the threads fit together?
 
-### What code style should I follow?
+One thread runs the interface and another makes the sound. The sound thread never waits for a lock, a file or memory. Plugins run in a separate process. See the [threading model](THREADING_MODEL.md).
 
-Follow our [Coding Style Guide](../developer/coding-style.md):
-- **clang-format** for automatic formatting
-- **PascalCase** for classes
-- **camelCase** for functions and variables
-- **m_ prefix** for member variables
-- **120 character** line limit
+## License
 
-### How long do PR reviews take?
+### Is Aestra open source?
 
-- **Simple fixes**: 1-3 days
-- **Small features**: 3-7 days
-- **Major features**: 1-2 weeks
-- **Large refactors**: 2-4 weeks
+No. The code is public to read, under the Aestra Studios Source-Available License (ASSAL) v1.2. [LICENSE](https://github.com/currentsuspect/Aestra/blob/main/LICENSE) is the agreement, and these answers only point to parts of it.
 
-Reviews depend on maintainer availability and PR complexity.
+### Can I change the code?
 
-## Technical Questions
+Yes, in your own copy, for personal or educational use. You can't share changed versions publicly or use them commercially without written permission.
 
-### What audio drivers does Aestra support?
+### Can I fork it?
 
-**Windows:**
-- 🚧 ASIO — loads an installed driver and streams through it, but hardening is ongoing:
-  treat it as usable with some interfaces rather than validated for all (ASIO4ALL, or your interface's own driver)
-- ✅ WASAPI Exclusive
-- ✅ WASAPI Shared
-- ✅ RtAudio (fallback)
+Yes, to prepare a contribution. You can't publish a fork as its own version.
 
-**Linux:**
-- ✅ ALSA, through RtAudio
-- ✅ PulseAudio, through RtAudio — tried first when the build was configured with libpulse
-  (`RTAUDIO_API_PULSE=ON`, the default), then ALSA
-- 📋 JACK is opt-in at configure time (`-DRTAUDIO_API_JACK=ON`) and is not a supported path yet
+### Can I use the code in my own project?
 
-Both platforms also register a silent dummy driver as a last-resort fallback. Windows tries ASIO first when a
-driver is installed, then WASAPI Exclusive, then WASAPI Shared, then RtAudio — and only a driver that fails to
-*open* moves the chain on. A driver that opens and then fails to start does not fall through to the next one.
-
-### What's the typical audio latency?
-
-- **ASIO**: whatever your interface's own driver achieves — usually the lowest option
-- **WASAPI Exclusive**: 5-10ms (best built-in)
-- **WASAPI Shared**: 10-20ms
-
-Latency depends on buffer size, sample rate, and hardware.
-
-### Does Aestra support plugins?
-
-**Yes.** Third-party **VST3** and **CLAP** plugins load in a sandbox on Windows and Linux:
-
-- A plugin's own editor opens from the sandbox
-- Parameters and automation work through the sandbox
-- Tempo, time signature and play state reach plugins, so synced delays and arpeggiators follow the transport
-- Every plugin Aestra ships (Rumble included) is free
-
-AU hosting is macOS work, and no supported macOS application build exists yet.
-
-### How does the UI rendering work?
-
-AestraUI uses a custom batched rendering system:
-- **OpenGL-based** rendering
-- **Adaptive FPS** (1-120 FPS based on activity)
-- **GPU-accelerated** for smooth 60+ FPS
-- **Cache-friendly** widget tree
-
-See [Architecture Overview](../architecture/overview.md) for details.
-
-### What's the threading model?
-
-Aestra uses multiple threads:
-- **Main Thread**: UI and application logic
-- **Audio Thread**: Real-time audio processing (lock-free)
-- **Worker Threads**: async file I/O, waveform decoding, plugin scanning
-- **Plugin sandbox process**: VST3 and CLAP plugins run outside the app, so a plugin that hangs cannot stall the audio thread
-
-See [Architecture Overview](../architecture/overview.md) for threading details.
-
-### Can I use Aestra in my commercial projects?
-
-**Yes! Aestra Core is free for all commercial use.** This includes:
-- ✅ Commercial music production
-- ✅ Client work and studio projects
-- ✅ Released tracks and albums
-- ✅ Live performances
-- ✅ YouTube, streaming, broadcast
-
-Nothing you need to make and release music is paid. The optional Supporter tier covers hosted services only.
-
-**Note:** The source code itself is proprietary and cannot be reused in other software projects.
-
-## Licensing
-
-### What license is Aestra under?
-
-Aestra is **proprietary commercial software**. The source code is visible but not open-source. See [License Reference](../about/license-reference.md) for complete terms.
-
-### Can I fork Aestra?
-
-No. You cannot create forks, derivative works, or distribute modified versions. However:
-- You can contribute via pull requests
-- You can suggest features and improvements
-- You can study the code for educational purposes
-
-### Can I use Aestra code in my project?
-
-No. The code is proprietary and cannot be used in other projects. Any use requires explicit written permission from Dylan Makori.
-
-### Why is Aestra not open-source?
-
-We chose a proprietary model to:
-- **Fund development** - Sustainable business model
-- **Maintain quality** - Professional team and support
-- **Provide value** - Fair compensation for developers
-- **Competitive edge** - Protect innovative features
-
-Source code transparency allows educational use and community contributions while maintaining a viable business.
-
-## Troubleshooting
-
-### Audio is cutting out or glitching
-
-**Possible causes:**
-1. **Buffer size too small** - Increase in audio settings
-2. **CPU overload** - Close other applications
-3. **Wrong driver mode** - Try WASAPI Exclusive mode
-4. **Sample rate mismatch** - Check audio settings
-
-**Solutions:**
-- Increase buffer size to 512 or 1024 samples
-- Use WASAPI Exclusive mode for lowest latency
-- Match sample rates (typically 44100 Hz or 48000 Hz)
-
-### Build fails with missing dependencies
-
-**Windows:**
-```powershell
-# Ensure Visual Studio 2022 with C++ workload is installed
-# Check CMake version
-cmake --version  # Should be 3.15+
-```
-
-**Linux:**
-```bash
-# Install all development libraries
-sudo apt install build-essential cmake git \
-                 libasound2-dev libx11-dev libxrandr-dev \
-                 libxinerama-dev libgl1-mesa-dev
-```
-
-### Git hooks installation fails
-
-**Solution:**
-```powershell
-# Ensure PowerShell 7+ is installed
-$PSVersionTable.PSVersion
-
-# Install hooks manually
-Copy-Item -Path .githooks\* -Destination .git\hooks\ -Force
-```
-
-### UI is slow or laggy
-
-**Possible causes:**
-1. **Low-end GPU** - Integrated graphics may struggle
-2. **High resolution** - 4K displays require more GPU power
-3. **Driver issues** - Update graphics drivers
-
-**Solutions:**
-- Update graphics drivers
-- Lower resolution or scaling
-- Check GPU usage in Task Manager
-
-### Cannot find audio device
-
-**Solutions:**
-1. **Check device manager** - Ensure audio device is enabled
-2. **Update drivers** - Get latest audio drivers
-3. **Try different driver** - Switch between WASAPI modes
-4. **Restart audio service** - Windows Audio service
-
-### Sample playback position is wrong
-
-This was a known bug (fixed). Ensure you're using the latest version:
-```bash
-git pull origin main
-cmake --build build --config Release
-```
-
-## Additional Resources
-
-Still have questions? Check these resources:
-
-- [Building Guide](../getting-started/building.md) - Detailed build instructions
-- [Contributing Guide](https://github.com/currentsuspect/Aestra/blob/main/CONTRIBUTING.md) - How to contribute
-- [Architecture Overview](../architecture/overview.md) - Technical deep dive
-- [Coding Style Guide](../developer/coding-style.md) - Code conventions
-- [Glossary](glossary.md) - Technical terminology
-
-## Getting Help
-
-**Can't find your answer?**
-
-1. **Search GitHub Issues** - Someone may have asked already
-2. **Open a new issue** - Describe your problem clearly
-3. **Email support** - support@aestra.studio
-4. **Ask on Discord** - https://discord.gg/WW4JSNex4u
+Not without written permission from Aestra Studios.
 
 ---
 
-[← Return to Aestra Docs Home](../index.md)
+See also the [glossary](glossary.md) and the [license reference](../about/license-reference.md).
