@@ -47,38 +47,6 @@ LicenseRefreshResult invalidResult(const std::string& message) {
     return result;
 }
 
-std::string escapeJsonString(const std::string& value) {
-    std::string out;
-    out.reserve(value.size());
-    for (char ch : value) {
-        switch (ch) {
-        case '\\':
-            out += "\\\\";
-            break;
-        case '"':
-            out += "\\\"";
-            break;
-        case '\n':
-            out += "\\n";
-            break;
-        case '\r':
-            out += "\\r";
-            break;
-        case '\t':
-            out += "\\t";
-            break;
-        default:
-            out += ch;
-            break;
-        }
-    }
-    return out;
-}
-
-std::string quoteJson(const std::string& value) {
-    return "\"" + escapeJsonString(value) + "\"";
-}
-
 std::string nowSecondsString() {
     return std::to_string(static_cast<int64_t>(std::time(nullptr)));
 }
@@ -104,7 +72,8 @@ LicenseRefreshResult LicenseRefreshClient::refresh(const LicenseRefreshRequest& 
     }
 
     std::ostringstream body;
-    body << "{\"device_hash\":" << quoteJson(request.deviceHash) << ",\"issued_at\":" << nowSecondsString() << "}";
+    body << "{\"device_hash\":" << Aestra::JSON::quoted(request.deviceHash) << ",\"issued_at\":" << nowSecondsString()
+         << "}";
 
     HttpRequest httpRequest;
     httpRequest.method = "POST";

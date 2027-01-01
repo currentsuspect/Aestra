@@ -237,6 +237,9 @@ public:
     /// @p s as a quoted, escaped JSON string literal. For hand-built JSON text (logs) that must not let
     /// a caller-controlled string break out of its string context.
     static std::string quoted(const std::string& s) { return "\"" + escapeString(s) + "\""; }
+    /// @p s escaped for the inside of a JSON string literal, without the quotes: for text spliced into
+    /// a string that is already open. Same escaping as quoted().
+    static std::string escaped(const std::string& s) { return escapeString(s); }
 
     // Parsing
     static JSON parse(const std::string& jsonString) {

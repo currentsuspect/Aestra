@@ -1,4 +1,5 @@
 #include "AccountSession.h"
+#include "AestraJSON.h"
 #include "EntitlementStore.h"
 #include "LocalAccountCache.h"
 
@@ -135,6 +136,36 @@ bool testIdentityRoundTripAndSignOut() {
     return ok;
 }
 
+// A name can hold any character the account service accepts. The cache must
+// still be JSON a strict reader takes, and read back to the same name.
+bool testCacheFileIsStrictJsonWhateverTheNameHolds() {
+    bool ok = true;
+
+    const fs::path path = testPath("control_characters");
+    fs::remove(path);
+    LocalAccountCache cache(path);
+
+    LocalAccountRecord record;
+    record.identity = identity();
+    record.identity.displayName = std::string("Tab\tBell\x07Form\fBack\bEnd\x1f");
+    record.state = AccountSessionState::SignedInCached;
+    record.lastSyncUnix = 1234567890;
+    record.hasIdentity = true;
+    ok &= expect(cache.save(record), "account cache save should succeed");
+
+    bool consumedAll = false;
+    const Aestra::JSON strict = Aestra::JSON::parseStrict(readText(path), consumedAll);
+    ok &= expect(strict.isObject() && consumedAll, "account cache file should be strict JSON");
+    ok &= expect(strict.isObject() && strict["display_name"].asString() == record.identity.displayName,
+                 "strict reader should see the same display name");
+
+    const auto loaded = cache.load();
+    ok &= expect(loaded.status == LocalAccountCacheLoadStatus::Loaded, "saved cache should load");
+    ok &= expect(loaded.record.identity.displayName == record.identity.displayName,
+                 "display name with control characters should roundtrip");
+    return ok;
+}
+
 bool testSessionUsesEntitlementStore() {
     bool ok = true;
 
@@ -209,6 +240,7 @@ int main() {
     bool ok = true;
     ok &= testMissingAndMalformedCache();
     ok &= testIdentityRoundTripAndSignOut();
+    ok &= testCacheFileIsStrictJsonWhateverTheNameHolds();
     ok &= testSessionUsesEntitlementStore();
     ok &= testMismatchedUserAndForgedCacheBoundary();
     fs::remove_all(fs::temp_directory_path() / "aestra_account_session_tests");

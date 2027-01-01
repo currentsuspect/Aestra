@@ -71,33 +71,6 @@ bool readOptionalString(const Aestra::JSON& json, const std::string& key, std::s
     return true;
 }
 
-std::string escapeJsonString(const std::string& value) {
-    std::string out;
-    out.reserve(value.size());
-    for (char ch : value) {
-        switch (ch) {
-        case '\\':
-            out += "\\\\";
-            break;
-        case '"':
-            out += "\\\"";
-            break;
-        case '\n':
-            out += "\\n";
-            break;
-        case '\r':
-            out += "\\r";
-            break;
-        case '\t':
-            out += "\\t";
-            break;
-        default:
-            out += ch;
-            break;
-        }
-    }
-    return out;
-}
 } // namespace
 
 std::string accountSessionStateToString(AccountSessionState state) {
@@ -228,11 +201,11 @@ bool LocalAccountCache::save(const LocalAccountRecord& record) const {
         std::ostringstream payload;
         payload << "{\n"
                 << "  \"schema_version\": " << kSchemaVersion << ",\n"
-                << "  \"user_id\": \"" << escapeJsonString(record.identity.userId) << "\",\n"
-                << "  \"email\": \"" << escapeJsonString(record.identity.email) << "\",\n"
-                << "  \"display_name\": \"" << escapeJsonString(record.identity.displayName) << "\",\n"
-                << "  \"avatar_url\": \"" << escapeJsonString(record.identity.avatarUrl) << "\",\n"
-                << "  \"session_token\": \"" << escapeJsonString(record.sessionToken) << "\",\n"
+                << "  \"user_id\": " << Aestra::JSON::quoted(record.identity.userId) << ",\n"
+                << "  \"email\": " << Aestra::JSON::quoted(record.identity.email) << ",\n"
+                << "  \"display_name\": " << Aestra::JSON::quoted(record.identity.displayName) << ",\n"
+                << "  \"avatar_url\": " << Aestra::JSON::quoted(record.identity.avatarUrl) << ",\n"
+                << "  \"session_token\": " << Aestra::JSON::quoted(record.sessionToken) << ",\n"
                 << "  \"last_sync_unix\": " << record.lastSyncUnix << ",\n"
                 << "  \"session_state\": \"" << accountSessionStateToString(record.state) << "\"\n"
                 << "}\n";

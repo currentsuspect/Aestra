@@ -18,38 +18,6 @@ std::string trimTrailingSlash(std::string value) {
     return value;
 }
 
-std::string escapeJsonString(const std::string& value) {
-    std::string out;
-    out.reserve(value.size());
-    for (char ch : value) {
-        switch (ch) {
-        case '\\':
-            out += "\\\\";
-            break;
-        case '"':
-            out += "\\\"";
-            break;
-        case '\n':
-            out += "\\n";
-            break;
-        case '\r':
-            out += "\\r";
-            break;
-        case '\t':
-            out += "\\t";
-            break;
-        default:
-            out += ch;
-            break;
-        }
-    }
-    return out;
-}
-
-std::string quoteJson(const std::string& value) {
-    return "\"" + escapeJsonString(value) + "\"";
-}
-
 AccountApiStatus statusFromHttp(const HttpResponse& response) {
     if (response.status == 0) {
         return AccountApiStatus::NetworkUnavailable;
@@ -115,7 +83,8 @@ HttpResponse AccountApiClient::sendJson(const std::string& method, const std::st
 
 LoginStartResult AccountApiClient::loginStart(const std::string& email) {
     LoginStartResult result;
-    const HttpResponse response = sendJson("POST", "/v1/account/login/start", "{\"email\":" + quoteJson(email) + "}");
+    const HttpResponse response =
+        sendJson("POST", "/v1/account/login/start", "{\"email\":" + Aestra::JSON::quoted(email) + "}");
     result.status = statusFromHttp(response);
     result.message = response.error;
     if (result.status != AccountApiStatus::Success) {
@@ -134,8 +103,9 @@ LoginStartResult AccountApiClient::loginStart(const std::string& email) {
 LoginVerifyResult AccountApiClient::loginVerify(const std::string& email, const std::string& challengeId,
                                                 const std::string& code) {
     LoginVerifyResult result;
-    const std::string body = "{\"email\":" + quoteJson(email) + ",\"challenge_id\":" + quoteJson(challengeId) +
-                             ",\"code\":" + quoteJson(code) + "}";
+    const std::string body = "{\"email\":" + Aestra::JSON::quoted(email) +
+                             ",\"challenge_id\":" + Aestra::JSON::quoted(challengeId) +
+                             ",\"code\":" + Aestra::JSON::quoted(code) + "}";
     const HttpResponse response = sendJson("POST", "/v1/account/login/verify", body);
     result.status = statusFromHttp(response);
     result.message = response.error;
@@ -207,7 +177,8 @@ AccountRevokeResult AccountApiClient::revoke(const std::string& sessionToken) {
 
 LicenseRefreshResult AccountApiClient::refreshEntitlements(const std::string& sessionToken,
                                                            const std::string& deviceHash) {
-    const std::string body = "{\"device_hash\":" + quoteJson(deviceHash) + ",\"issued_at\":" + nowSecondsString() + "}";
+    const std::string body =
+        "{\"device_hash\":" + Aestra::JSON::quoted(deviceHash) + ",\"issued_at\":" + nowSecondsString() + "}";
     const HttpResponse response = sendJson("POST", "/v1/account/entitlements/refresh", body, sessionToken);
 
     LicenseRefreshResult result;

@@ -1,6 +1,7 @@
 // © 2026 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #include "ContentPack.h"
 
+#include "AestraJSON.h"
 #include "AestraLog.h"
 #include "UpdateInstall.h"
 
@@ -36,14 +37,6 @@ std::vector<std::string> packFiles(const std::string& project) {
     return files;
 }
 
-std::string jsonEscaped(const std::string& text) {
-    std::string out;
-    for (const char c : text) {
-        if (c == '"' || c == '\\') out += '\\';
-        out += c;
-    }
-    return out;
-}
 } // namespace
 
 const ContentPack& demoSongPack() {
@@ -125,7 +118,7 @@ fs::path packProjectCopy(const ContentPack& pack, const fs::path& aestraFolder, 
     if (fs::is_regular_file(copy, ec)) return copy; // theirs, with whatever they changed
 
     std::string text = readText(installedPackProject(pack, aestraFolder));
-    const std::string from = kPackPath, to = jsonEscaped(packFolder(pack, aestraFolder).generic_string()) + "/";
+    const std::string from = kPackPath, to = JSON::escaped(packFolder(pack, aestraFolder).generic_string()) + "/";
     for (size_t at = text.find(from); at != std::string::npos; at = text.find(from, at + to.size())) text.replace(at, from.size(), to);
 
     fs::create_directories(copy.parent_path(), ec);

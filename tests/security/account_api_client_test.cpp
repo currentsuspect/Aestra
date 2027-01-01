@@ -1,5 +1,6 @@
 #include "AccountApiClient.h"
 #include "AccountService.h"
+#include "AestraJSON.h"
 #include "EntitlementStore.h"
 #include "LicenseGate.h"
 #include "LocalAccountCache.h"
@@ -341,6 +342,25 @@ bool testRequestConstruction() {
     for (const CapturedRequest& request : transport.requests) {
         ok &= expect(request.url.find("/v1/admin/") == std::string::npos, "native client must not call admin routes");
     }
+    return ok;
+}
+
+// What the person types goes into the request body. The body must be JSON a
+// strict reader (the account worker's JSON.parse) takes, carrying the same text.
+bool testRequestBodiesAreStrictJson() {
+    FakeTransport transport;
+    transport.next.status = 200;
+    transport.next.body = "{\"ok\":true,\"challenge_id\":\"lc_1\",\"expires_at\":4102444800}";
+    AccountApiClient client = makeClient(transport);
+
+    const std::string email = std::string("odd\x01name\t\"quoted\"\\@example.test");
+    client.loginStart(email);
+
+    bool ok = true;
+    bool consumedAll = false;
+    const Aestra::JSON body = Aestra::JSON::parseStrict(transport.requests.back().body, consumedAll);
+    ok &= expect(body.isObject() && consumedAll, "loginStart body should be strict JSON");
+    ok &= expect(body.isObject() && body["email"].asString() == email, "loginStart body should carry the same email");
     return ok;
 }
 
@@ -715,6 +735,7 @@ int main() {
     fs::remove_all(fs::temp_directory_path() / "aestra_account_api_client_tests");
     bool ok = true;
     ok &= testRequestConstruction();
+    ok &= testRequestBodiesAreStrictJson();
     ok &= testCurlTransportLoopback();
     ok &= testAccountApiClientWithCurlTransport();
     ok &= testServiceStoresSessionAndRefreshesLease();

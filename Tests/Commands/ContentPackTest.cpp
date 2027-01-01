@@ -4,6 +4,8 @@
 // person's own copy of the project is theirs.
 
 #include "ContentPack.h"
+
+#include "AestraJSON.h"
 #include "UpdateInstall.h"
 
 #include <cstdlib>
@@ -107,6 +109,21 @@ int main() {
     write(copy, "my changes");
     check(slurp(packProjectCopy(pack, aestra, error)) == "my changes", "keeps what they changed when opened again");
     check(slurp(aestra / "Packs" / "Test Song" / "project.aes").find("aestra-pack:/") != std::string::npos, "the pack's own stays as it came");
+
+#ifndef _WIN32
+    std::cout << "[4b] a folder name with a tab in it\n";
+    {
+        const fs::path tabbed = dir / "tab\there" / "Aestra";
+        check(installContentPack(host, base, pack, tabbed).status == Status::Ok, "installs there too");
+        const std::string tabbedText = slurp(packProjectCopy(pack, tabbed, error));
+        bool consumedAll = false;
+        const JSON parsed = JSON::parseStrict(tabbedText, consumedAll);
+        check(parsed.isObject() && consumedAll, "the person's copy is still strict JSON");
+        check(parsed.isObject() && parsed["a"].asString() ==
+                                       (tabbed / "Packs" / "Test Song" / "Sounds" / "Kick - One.wav").generic_string(),
+              "and names the sound at its real path");
+    }
+#endif
 
     std::cout << "[5] a sound was deleted\n";
     fs::remove(aestra / "Packs" / "Test Song" / "Sounds" / "Bell.wav");
