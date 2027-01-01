@@ -146,6 +146,14 @@ int main() {
             check(ec || !Aestra::ReplacedVersionAudio::bringBack(w.plan.appDir, w.plan.backupDir), "a linked folder keeps the old folder");
         }
     }
+    // The app's own Recordings is a link into the old folder: a take there would go with it, so the old folder stays.
+    {
+        World w;
+        put(w.plan.backupDir / "Recordings" / "take.wav", "a take");
+        std::error_code ec;
+        fs::create_directory_symlink(w.plan.backupDir / "Recordings", w.plan.appDir / "Recordings", ec);
+        check(ec || !Aestra::ReplacedVersionAudio::bringBack(w.plan.appDir, w.plan.backupDir), "takes aren't kept by a link into the old folder");
+    }
     // Nothing changes when the new copy is not a program.
     {
         World w;
