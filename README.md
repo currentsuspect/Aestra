@@ -50,12 +50,22 @@ Every channel has inserts, sends and a real meter. The master shows loudness and
 
 ## Muse and scripts
 
-Muse is also a way to control a running Aestra from outside, using the same commands the interface uses. Scripts and AI agents can work on a project with you:
+Muse is also a way to control a running Aestra from outside, using the same commands the interface uses. Scripts and AI agents can work on a project with you.
+
+The `muse` command isn't in the download, so you need a [build from source](#building). Aestra listens only when you start it with a port:
 
 ```bash
-muse list_units
-muse set_bpm --value 140
-muse render_pattern --pattern 1 --file /tmp/loop.wav
+cmake --build build --target muse
+AESTRA_MUSE_PORT=41952 ./build/bin/Aestra
+```
+
+Then, in another terminal:
+
+```bash
+export AESTRA_MUSE_PORT=41952
+./build/bin/muse list_units
+./build/bin/muse set_bpm --value 140
+./build/bin/muse render_pattern --pattern 1 --file /tmp/loop.wav
 ```
 
 ## Where it is today

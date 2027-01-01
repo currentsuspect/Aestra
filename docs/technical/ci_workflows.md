@@ -14,7 +14,7 @@ Runs on every push and pull request to `main` and `develop`, and by hand. Each l
 | Linux (UI/App compile) | The full app builds, and the interface tests pass |
 | Plugin hosting (VST3 + CLAP compile) | The Linux plugin host builds, and its tests pass |
 | Windows (MSVC) | Same as Linux (GCC), on Windows |
-| Plugin hosting (Windows) | Same as the Linux plugin lane, on Windows |
+| Plugin hosting (Windows) | Same as the Linux plugin lane, on Windows. Not on pull requests: it runs after the merge, and by hand |
 | CI classifier self-test | The "what changed" logic still picks the right lanes |
 | Test contract coverage | Every registered test has one contract label (see [Testing](testing_ci.md)) |
 | ThreadSanitizer (TSan) | No data races |
@@ -34,7 +34,7 @@ Nightly, and on pull requests that change its test. Loads freely released Window
 
 ### `worker-ci.yml`: Worker CI (license-signing)
 
-Installs, tests and packages the license-signing worker in `workers/`.
+Installs, tests and packages the license-signing worker in `workers/`, and tests the update and crash report worker in `tools/update/worker/`.
 
 ### `public-ci.yml`: Public Main Guard
 
@@ -58,7 +58,7 @@ Measure the speed of the reverb and of resampling when their code changes.
 | --- | --- |
 | `docs-check.yml` | Runs `scripts/docs-check.sh` on pull requests: Doxygen, links and spelling |
 | `deploy-docs.yml` | Builds this site with MkDocs, and publishes it from `main` |
-| `api-docs.yml` | Builds the Doxygen API reference when C++ files change |
+| `api-docs.yml` | Builds the Doxygen API reference when C++ files change, and publishes it from `main` under `/api` |
 
 ## Releases
 

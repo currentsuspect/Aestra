@@ -68,7 +68,6 @@ If applicable, add screenshots.
 - [ ] AestraPlat
 - [ ] AestraUI
 - [ ] AestraAudio
-- [ ] AestraSDK
 - [ ] Build System
 - [ ] Other: ___________
 

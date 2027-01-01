@@ -33,7 +33,7 @@ NUI is the DAW's custom C++17 UI framework, living in `AestraUI/`. Everything on
 - `AestraUI_Platform` — the `AestraPlat` bridge. Links `AestraUI_Core` and `AestraPlat`.
 - `AestraUI` — INTERFACE target combining the above.
 
-Options: `AESTRAUI_BUILD_OPENGL` (default ON) and `AESTRAUI_ENABLE_PREMIUM_EDITORS` (default OFF). The root `CMakeLists.txt` only adds `AestraUI` when `AESTRA_ENABLE_UI` is on, and `AESTRA_HEADLESS_ONLY` forces it off, so headless/CI builds skip the UI entirely.
+Options: `AESTRAUI_BUILD_OPENGL` (default ON) and `AESTRAUI_ENABLE_PREMIUM_EDITORS`, which builds the editors of Aestra's own plugins (OFF by default here, but the root `CMakeLists.txt` always turns it on). The root `CMakeLists.txt` only adds `AestraUI` when `AESTRA_ENABLE_UI` is on, and `AESTRA_HEADLESS_ONLY` forces it off, so headless/CI builds skip the UI entirely.
 
 Dependencies: FreeType is required (configure errors out if neither system FreeType nor `AestraUI/External/freetype_local` is present). GLAD is built in-tree as `glad`. ThorVG is vendored for SVG. SDL2 is optional — when found, `AestraUI_OpenGL` links it and defines `AestraUI_SDL2_AVAILABLE`.
 

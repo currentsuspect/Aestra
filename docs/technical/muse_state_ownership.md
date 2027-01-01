@@ -6,6 +6,11 @@
 
 ---
 
+> **Note, 1 January 2027:** this is a survey of the code as it was on 27 July 2026, kept for its reasoning.
+> Much of what it found has changed since. For example, `autoSaveIntervalSeconds` and
+> `recentFiles` are listed as read by nothing, and both are read now.
+> Check the code before you rely on a row.
+
 ## Why this exists
 
 `HostVerbRegistry` gives the application a way to register capabilities into

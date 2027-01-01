@@ -6,7 +6,7 @@ Aestra draws slowly when nothing happens and quickly when you use it. That keeps
 
 | What is happening | Frames a second |
 | --- | --- |
-| Nothing for 2 seconds | 30 |
+| Nothing for 2 seconds | The loop runs 30 times a second, but draws only when something changed, and about 3 times a second otherwise |
 | Playing, or something on screen is moving by itself | 60 |
 | You are using the mouse or the keyboard | Your monitor's rate, or an even part of it (a half, a third) when frames take too long. Never below 60 |
 | Frames take longer than 33 ms to make | 30 |
@@ -43,6 +43,10 @@ fps->sleep(AestraUI::NUIAdaptiveFPS::restAfterPresent(rest, presentSeconds));
 ```
 
 Showing a frame can wait for the graphics card, and that wait counts as part of the rest.
+
+## Skipping a frame
+
+Before it draws, `AestraApp::shouldRenderThisFrame()` asks whether there is anything to show. It draws when a component is dirty, when you used the mouse or the keyboard in the last 2 seconds, while something plays or is armed to record, and while a menu or a dialog needs it. Otherwise it skips the frame, apart from one about every 0.3 seconds. So call `setDirty(true)` when your component changes. Without it, the change can take a third of a second to show.
 
 ## Telling it something is happening
 

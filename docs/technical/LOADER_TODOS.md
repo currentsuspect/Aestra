@@ -1,32 +1,15 @@
-# Project Loader Hardening — Expansion TODOs
+# Project loader: what is left
 
-Future improvements for the `.aes` project loader.
+What could still be better in how `ProjectSerializer` opens an `.aes` file. Checked against the code on 1 January 2027.
 
-## Formal Load Plan / Report Types
+## Still to do
 
-Replace inline validation and reporting with structured `ProjectLoadPlan` / `ProjectLoadReport` types. Ensure every warning/error path is queryable by tests and UI. Currently only orphan clip/unit IDs trigger structured reporting.
+- **Load beside, then swap.** Loading checks the whole file first, without touching the open project. After that it clears the project and builds the new one in its place. If that fails, it goes back with a private copy it saved just before. Building the new project separately and swapping it in at the end would not need that copy.
+- **Report every problem the same way.** `ProjectLoadReport` has the clips, notes, routing and clip timing that were repaired. Missing sounds and plugins have lists of their own. Other problems, such as an automation curve whose target isn't recognized, only go to the log.
+- **More damaged projects in the tests.** `ProjectDamageSweepTest` changes, removes and cuts bytes in about two thousand ways. Nothing yet makes random files that are well formed but point at patterns, channels or plugins that don't exist.
 
-## Non-Mutating Orphan Handling
+## Done since this list was first written
 
-Stop mutating clip names with `[MISSING PATTERN]` prefix. Preserve original name and add explicit unresolved/missing-pattern metadata. Let the UI render warning badges/prefixes visually.
-
-## Atomic Temporary Loading
-
-Long-term: Load all project data into a temporary `ProjectState`, validate/rebind fully, then swap into live engine only after complete success. This protects against failures occurring after PHASE 4 (first state mutation).
-
-## Asset Relinking Workflow
-
-Add user-facing missing audio relink support. Preserve missing asset metadata and allow recovery without destructive project edits.
-
-## Malformed Project Tests
-
-Add fixtures for:
-- Corrupted/malformed JSON
-- Invalid plugin IDs
-- Bad routing/send targets
-- Invalid automation targets
-- Migration compatibility
-
-## Loader Fuzz Testing
-
-Generate randomized `.aes` files with missing/invalid references. Confirm loader never crashes, silently drops user data, or mutates live state before commit.
+- **A missing pattern keeps its clip.** The clip gets a silent placeholder pattern, and its own name is left alone.
+- **Finding moved sounds.** Aestra asks for the new place of a sound it can't find, and opens the song without it if you prefer.
+- **Tests for damaged files, old versions and routing that points nowhere.**

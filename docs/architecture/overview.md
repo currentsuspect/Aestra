@@ -39,6 +39,7 @@ An arrow means "uses". The audio engine never uses the interface, so it builds a
 | `AestraHeadless` | Runs the engine without a window, for tests and offline renders |
 | `AestraHeadlessExport` | Makes a short test song from a template and writes it to a WAV file, without a window |
 | `muse` | Sends Muse commands to a running Aestra from the command line |
+| `muse-agent` | Lets a language model you choose drive Aestra with those commands. Built only when libcurl is found |
 | `MuseRepl` | Takes the same commands without the app, and draws the pictures Muse uses to check its work |
 
 ## The app

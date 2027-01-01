@@ -142,7 +142,7 @@ Set with `-D<name>=ON` or `OFF` when you configure. They stay set in that build 
 | `AESTRA_ENABLE_IPO` | Link-time optimisation in Release builds. `OFF` links much faster | `ON` |
 | `AESTRA_ALLOW_LICENSE_GATE_OFF` | Let a development build go without the license module | `OFF` |
 
-You'll also see `-DAestra_CORE_MODE=ON` in CI and older instructions. It means "build without premium modules". The public repository forces it on, so passing it changes nothing.
+You'll also see `-DAestra_CORE_MODE=ON` in CI and older instructions. It is left from an older split of the code. Nothing reads it now, so passing it changes nothing.
 
 For a debug build, use `-DCMAKE_BUILD_TYPE=Debug`; for an optimised one you can still step through, `RelWithDebInfo`.
 
