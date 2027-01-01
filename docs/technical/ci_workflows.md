@@ -1,63 +1,72 @@
-# CI Workflows Map
+# CI workflows map
 
-This is the canonical map of GitHub Actions workflows for Aestra.
+Every GitHub Actions workflow in `.github/workflows/`, what starts it and what it is for.
 
-## Core Pipelines
+## Build and test
 
-### 1) `ci.yml` — **Aestra Build & Test**
-- Triggers: push + PR on `main`/`develop`
-- Purpose: primary engineering signal
-- Lanes:
-  - Linux build + stable CTest suite (**blocking**)
-  - Windows build (**blocking**)
-  - macOS build preview (**non-blocking**, currently `continue-on-error`)
-  - formatting + clang-tidy lanes (**advisory**, not blocking)
+### `ci.yml`: CI
 
-### 2) `public-ci.yml` — **Public CI (Aestra Core)**
-- Triggers: push to `main`
-- Purpose: guardrail for public distribution hygiene
-- Key checks:
-  - rejects private folders in public tree
-  - builds core mode on Windows
+Runs on every push and pull request to `main` and `develop`, and by hand. Each lane first looks at what changed and skips itself when the change can't affect it, such as a docs-only pull request. When it isn't sure, it runs.
 
-## Documentation Pipelines
+| Lane | What it checks |
+| --- | --- |
+| Linux (GCC) | Headless build, the whole test suite, then the security tests again by label |
+| Linux (UI/App compile) | The full app builds, and the interface tests pass |
+| Plugin hosting (VST3 + CLAP compile) | The Linux plugin host builds, and its tests pass |
+| Windows (MSVC) | Same as Linux (GCC), on Windows |
+| Plugin hosting (Windows) | Same as the Linux plugin lane, on Windows |
+| CI classifier self-test | The "what changed" logic still picks the right lanes |
+| Test contract coverage | Every registered test has one contract label (see [Testing](testing_ci.md)) |
+| ThreadSanitizer (TSan) | No data races |
+| Formatting, Static Analysis, ASan/UBSan, LSan | Advisory: they report and don't fail the run |
 
-### 3) `deploy-docs.yml` — **Deploy Documentation**
-- Triggers: docs/mkdocs changes on push + PR
-- Purpose: build MkDocs and deploy docs/pages on push
+### `nightly.yml`: Nightly Build
 
-### 4) `api-docs.yml` — **Generate API Documentation**
-- Triggers: source/header changes + Doxyfile updates
-- Purpose: Doxygen generation + quality report + artifacts
+Every night at 23:00 UTC: a headless build with ASan and UBSan, and the macOS build and tests. It opens an issue when something fails. This is the only place macOS is built.
 
-### 5) `docs-check.yml` — **Documentation Check**
-- Triggers: PR docs/source changes
-- Purpose: link/docs consistency checks via `scripts/docs-check.sh`
+### `rt-effects.yml`: RT Effects
 
-## Security Pipelines
+Every pull request. Clang checks that code marked as running on the audio thread never allocates, locks or blocks.
 
-### 6) `gitleaks-pr.yml` — **PR Secret Scan**
-- Triggers: PR opened/synchronize/reopened
-- Purpose: secret scanning in pull requests with report artifact
+### `windows-real-plugins.yml`: Real plugins on Windows
 
-### 7) `gitleaks.yml` — **Gitleaks (mainline push scan)**
-- Triggers: push to `main`/`develop`
-- Purpose: baseline branch protection scan
+Nightly, and on pull requests that change its test. Loads freely released Windows plugins and tries to break them.
 
-## Release Pipeline
+### `worker-ci.yml`: Worker CI (license-signing)
 
-### 8) `private-release.yml` — **Private Release (Aestra Plus)**
-- Triggers: manual (`workflow_dispatch`) only
-- Purpose: private packaging/signing workflow for plus/internal distribution
-- Notes:
-  - requires private folders to exist
-  - signing is optional and skipped when secrets are absent
+Installs, tests and packages the license-signing worker in `workers/`.
 
-### 9) `beta-installer.yml` — **Beta Installer**
+### `public-ci.yml`: Public Main Guard
+
+Pushes to `main`. Refuses private folders and certificates in the public tree, then builds core mode on Windows.
+
+### `aestra-reverb-simd-lab.yml` and `dsp-benchmark.yml`
+
+Measure the speed of the reverb and of resampling when their code changes.
+
+## Repository rules
+
+| Workflow | What it checks |
+| --- | --- |
+| `decision-citation.yml` | The pull request cites the decision it serves (see the pull request template) |
+| `script-layer.yml` | CI and hooks use the Python scripts, and `.ps1` files only wrap them |
+| `gitleaks-pr.yml`, `gitleaks.yml` | No secrets in a pull request, or on `main` and `develop` |
+
+## Documentation
+
+| Workflow | What it does |
+| --- | --- |
+| `docs-check.yml` | Runs `scripts/docs-check.sh` on pull requests: Doxygen, links and spelling |
+| `deploy-docs.yml` | Builds this site with MkDocs, and publishes it from `main` |
+| `api-docs.yml` | Builds the Doxygen API reference when C++ files change |
+
+## Releases
+
+### `beta-installer.yml`: Beta Installer
 - Triggers: pull requests that touch `installer/**` or the workflow, pushes to `release/**`, manual (`workflow_dispatch`, optional `version`, `publish`: `no`, `test` or `stable`)
-- Purpose: the Windows installer (`Aestra-<version>-windows-x64-setup.exe`, from `installer/installer.iss`) the Linux download (`Aestra-<version>-linux-x64.AppImage`, built from the same app folder with a hash-pinned appimagetool 1.9.1 and type2-runtime 20251108; 256 px icon and `.aes` MIME type included), the Linux package (`Aestra-<version>-linux-x64.tar.gz` with `installer/linux/install.sh`; the update feed uses it), plus the Windows zip, as workflow artifacts kept 14 days
+- Purpose: the Windows installer (`Aestra-<version>-windows-x64-setup.exe`, from `installer/installer.iss`) and the Linux download (`Aestra-<version>-linux-x64.AppImage`, built from the same app folder with a hash-pinned appimagetool 1.9.1 and type2-runtime 20251108; 256 px icon and `.aes` MIME type included), plus the Linux package (`Aestra-<version>-linux-x64.tar.gz` with `installer/linux/install.sh`; the update feed uses it) and the Windows zip, as workflow artifacts kept 14 days
 - Notes:
-  - publishes nothing unless run by hand with `publish: stable` from `develop`, `main` or `release/**`; then, after every smoke test passes, the `publish` job puts the zip and tar.gz on update.aestra.studio's public stable channel (`tools/update/publish.sh`, signed feed) and the setup.exe and AppImage behind `update.aestra.studio/download/<windows|linux>` (`tools/update/publish_installer.sh`), then checks both links answer. Needs the `AESTRA_UPDATE_SIGNING_KEY` and `AESTRA_UPDATE_UPLOAD_KEY` secrets (the same ones `early-access.yml` uses)
+  - publishes nothing unless run by hand with `publish: stable` from `develop`, `main` or `release/**`; then, after every smoke test passes, the `publish` job puts the zip and tar.gz on update.aestra.studio's public stable channel (`tools/update/publish.sh`, signed feed) and the setup.exe and AppImage behind `update.aestra.studio/download/<windows|linux>` (`tools/update/publish_installer.sh`), then checks both links answer. Needs the `AESTRA_UPDATE_SIGNING_KEY` and `AESTRA_UPDATE_UPLOAD_KEY` secrets
   - `publish: test` (same branches) posts a test build in Discord's #test-builds: `tools/update/test_build.py` writes the post from the `fixed` and `try` boxes, the two installers get their own links on update.aestra.studio, and the website's buttons and the update feed do not change. The version must be newer than the public one and not a release's number (after `0.9.0-beta.2`: `0.9.0-beta.2.1`), or Aestra would offer testers the older build as an update. Needs `DISCORD_TEST_BUILDS_WEBHOOK` and `AESTRA_UPDATE_UPLOAD_KEY`
   - each platform installs, checks and uninstalls its own output on a clean runner (Windows also starts the installed app)
   - the `linux-appimage-check` job downloads the artifact on a fresh ubuntu-22.04 runner, runs `--appimage-extract` and checks the contents and that every library resolves, then starts the AppImage (`APPIMAGE_EXTRACT_AND_RUN=1`, no FUSE on runners) under `xvfb-run` on software OpenGL for 25 s; it must still be running and its log must show the window came up (Linux has no "OpenGL core context created" line, that one is Windows-only)
@@ -67,11 +76,15 @@ This is the canonical map of GitHub Actions workflows for Aestra.
   - installs per user (Windows `%LOCALAPPDATA%\Programs\Aestra`, Linux `~/.local/share/aestra-app/Aestra`), because the in-app updater swaps the app folder and needs to write beside it
   - signing is optional, never runs for pull requests, and is skipped when `CODESIGN_PFX_BASE64` / `CODESIGN_PFX_PASSWORD` are absent
 
----
 
-## CI Policy Summary
+### `private-release.yml`: Private Release
 
-- **Required for engineering health:** `Aestra Build & Test` (Linux + Windows)
-- **Best-effort preview:** macOS build lane
-- **Release-specific/manual:** private release workflow
-- **Docs and API pipelines:** separate from core build gate
+By hand only. Packages a build that needs the private folders. Signing is skipped when its secrets are missing.
+
+### `release-changelog-reminder.yml`: Release changelog reminder
+
+Opens an issue for each `v*` tag, with a draft of the website's changelog entry.
+
+## Housekeeping
+
+`artifact-retention.yml` deletes old build artifacts every day. `cache-janitor.yml` keeps the compiler cache under its budget, and clears a pull request's caches when it closes.
