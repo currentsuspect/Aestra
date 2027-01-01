@@ -2628,14 +2628,13 @@ target_include_directories(CountInRecordingTest PRIVATE
 add_test(NAME CountInRecordingTest COMMAND CountInRecordingTest)
 set_tests_properties(CountInRecordingTest PROPERTIES LABELS "audio;recording;count-in;regression;contract:audio")
 
-# Reference-aware recording file cleanup (the recording-lifecycle sweep): kept
-# takes survive, discarded takes are removed only at session boundaries.
-add_executable(RecordingCleanupTest
-    AestraAudio/RecordingCleanupTest.cpp
+# Aestra never deletes a recorded take: songs in one folder share its Recordings folder.
+add_executable(RecordingsKeptTest
+    AestraAudio/RecordingsKeptTest.cpp
     ${CMAKE_SOURCE_DIR}/Source/Core/ProjectSerializer.cpp
 )
-target_link_libraries(RecordingCleanupTest PRIVATE AestraAudio)
-target_include_directories(RecordingCleanupTest PRIVATE
+target_link_libraries(RecordingsKeptTest PRIVATE AestraAudio)
+target_include_directories(RecordingsKeptTest PRIVATE
     ${CMAKE_SOURCE_DIR}/AestraAudio/include
     ${CMAKE_SOURCE_DIR}/AestraAudio/include/Core
     ${CMAKE_SOURCE_DIR}/AestraAudio/include/Models
@@ -2643,8 +2642,8 @@ target_include_directories(RecordingCleanupTest PRIVATE
     ${CMAKE_SOURCE_DIR}/Source
     ${CMAKE_SOURCE_DIR}/Tests
 )
-add_test(NAME RecordingCleanupTest COMMAND RecordingCleanupTest)
-set_tests_properties(RecordingCleanupTest PROPERTIES LABELS "audio;recording;cleanup;regression;contract:audio")
+add_test(NAME RecordingsKeptTest COMMAND RecordingsKeptTest)
+set_tests_properties(RecordingsKeptTest PROPERTIES LABELS "audio;recording;project;regression;contract:durability")
 
 # Mixer knob state fidelity (Extra Session 2026-08-21): trim/pan/width must
 # survive save/reopen exactly.
