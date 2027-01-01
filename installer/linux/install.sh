@@ -127,14 +127,15 @@ fi
 if [ ! -d "$app" ] && [ -d "$app.old" ]; then
   mv -- "$app.old" "$app"
 fi
+# Before anything is copied, so a failure here changes nothing and install.sh can be run again.
+keep_exports "$app" "$exports"
+keep_exports "$app.old" "$exports"
 # Copy into a fresh folder first, then swap, so a failed copy never leaves half an Aestra behind.
 rm -rf -- "$app.new"
 cp -R -- "$here" "$app.new" || { rm -rf -- "$app.new"; echo "Copying Aestra failed, so nothing was changed." >&2; exit 1; }
-keep_exports "$app.old" "$exports"
 rm -rf -- "$app.old"
 [ -d "$app" ] && mv -- "$app" "$app.old"
 mv -- "$app.new" "$app"
-keep_exports "$app.old" "$exports"
 rm -rf -- "$app.old"
 
 cp -- "$app/aestra-256.png" "$icon"
