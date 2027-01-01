@@ -20,9 +20,9 @@ Paying is optional. It's for the things that cost us money every time they're us
 
 When something needs Supporter, Aestra tells you what it costs us to run, not just that you need to upgrade.
 
-Supporter isn't on sale yet. To hear when they are, join the waitlist at [aestra.studio/pricing](https://www.aestra.studio/pricing).
+Supporter isn't on sale yet. To hear when it is, join the waitlist at [aestra.studio/pricing](https://www.aestra.studio/pricing).
 
 The website is the source for prices and what's included, so if this page and the website disagree, the website is right.
 
 ---
-*Last updated: October 2026*
+*Last updated: January 2027*

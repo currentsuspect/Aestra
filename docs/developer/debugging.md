@@ -37,13 +37,15 @@ Recommended references:
 
 High-signal self-contained tests:
 - `RumbleStateTest`
+- `RumbleRenderTest`
+- `RumbleArsenalAudibleTest`
+
+These are always built, but `ctest` only lists them when you configure with `-DAESTRA_ENABLE_RUNTIME_TESTS=ON`. You can also run the program itself:
 - `RumblePluginFactoryTest`
 - `RumbleUsagePathTest`
 - `RumbleDiscoveryTest`
 - `ArsenalInstrumentAttachmentTest`
 - `InternalPluginProjectRoundTripTest`
-- `RumbleRenderTest`
-- `RumbleArsenalAudibleTest`
 
 ### 3. General audio-engine bugs
 Start here when the symptom is:

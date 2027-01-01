@@ -43,7 +43,7 @@ Keep this README aligned with the repository security targets in
 | SEC-008 | `popen` shell injection (regression test) | Low | 🟢 Fixed | `shell_escape_test.cpp` | Sprint 2 |
 | SEC-009 | Plugin cache binary spoofing | High | 🟡 Monitor | — | Requires local write access; no integrity on `plugin_cache.bin` |
 | SEC-010 | Crash flag + autosave pre-seeding | High | 🟡 Monitor | — | Local attacker can force-load crafted project on startup |
-| SEC-011 | Headless env var injection (`AESTRA_PROJECT`) | Medium | 🟡 Monitor | — | CI supply chain; env var overrides project path |
+| SEC-011 | Headless env var injection (`AESTRA_PROJECT`) | Medium | 🟢 Fixed | — | The variable is ignored with a warning; the project comes from `--project` |
 
 ## Status Legend
 - 🔴 Open — vuln exists, fix needed
@@ -68,7 +68,7 @@ Mapping between red team findings (RTM-xxx) and blue team vulnerabilities (SEC-x
 | RTM-005 (Plugin RCE) | SEC-007 (Plugin arbitrary code exec) | Same vuln | ✅ Both Monitor |
 | RTM-006 (Plugin cache spoofing) | SEC-009 (Plugin cache binary spoofing) | Same vuln | ✅ Both Monitor |
 | RTM-007 (Crash flag + autosave) | SEC-010 (Crash flag + autosave pre-seeding) | Same vuln | ✅ Both Monitor |
-| RTM-008 (Headless env var) | SEC-011 (Headless env var injection) | Same vuln | ✅ Both Monitor |
+| RTM-008 (Headless env var) | SEC-011 (Headless env var injection) | Same vuln | ✅ Both Fixed |
 
 ### Documentation Audit Notes
 - RTM-001, RTM-002, RTM-003 were previously marked 🔴 Open in REDTEAM.md but verified as 🟢 Fixed in source code (as of 2026-04-10 red team session S001). Status corrected.

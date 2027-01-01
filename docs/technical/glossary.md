@@ -100,7 +100,7 @@ C++ programming idiom where resource lifetime is tied to object lifetime. Resour
 Requirement that operations complete within strict time constraints. Audio processing must be real-time to avoid glitches.
 
 ### Ring Buffer
-Circular buffer used for lock-free data transfer between threads. Fixed size, overwrites oldest data when full.
+Circular buffer used for lock-free data transfer between threads. Its size is fixed. When it is full, Aestra's refuses new data instead of writing over the old, and the sender decides what to do.
 
 ### Smart Pointer
 C++ object that automatically manages memory. Types:
@@ -167,7 +167,7 @@ UI component containing playback controls (play, pause, stop, record).
 Self-contained UI element with its own rendering and event handling. Examples: button, slider, dropdown.
 
 ### Coordinate System
-System for positioning UI elements. AestraUI uses hierarchical coordinates (parent-relative).
+System for positioning UI elements. In AestraUI, a component's position is counted from the top left of the window, not from its parent. [Coordinates in AestraUI](ui/COORDINATE_SYSTEM_QUICK_REF.md) has the rules.
 
 ### Culling
 Skipping the drawing of elements that are outside the visible area.

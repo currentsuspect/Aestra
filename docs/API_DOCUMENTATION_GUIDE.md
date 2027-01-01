@@ -166,7 +166,7 @@ The Doxygen configuration is stored in `Doxyfile` at the project root.
 | `OUTPUT_DIRECTORY` | `docs/api-reference` | Where docs are generated |
 | `INPUT` | Multiple directories | Source directories to document |
 | `RECURSIVE` | `YES` | Parse subdirectories |
-| `EXTRACT_ALL` | `YES` | Document even undocumented items |
+| `EXTRACT_ALL` | `NO` | Leave out items without a comment |
 | `SOURCE_BROWSER` | `YES` | Include source code browser |
 | `GENERATE_HTML` | `YES` | Generate HTML output |
 | `GENERATE_XML` | `YES` | Generate XML for integration |

@@ -555,17 +555,6 @@ making music is fixed.
   documentation, the second half of Audition (band solo, Mono/Sides, blind tests) and Versions' compare with the
   current mix.
 
-## [Unreleased]
-
-### Docs
-- `philosophy.md` reworded, and the page's own rule kept: every change is dated and
-  published with what changed and why. The "free DAWs are no longer rare" sentence is
-  gone (free DAWs are no longer the reason Aestra exists); "We are honest about limits"
-  now says Aestra explains where it uses AI, what it is uncertain about and where it
-  stands; and the in-page "Changes" list is retired in favour of this changelog, which
-  now carries its entries — the promise "It understands you" was added to the page on
-  31 October 2026 and is unchanged.
-
 ## v0.8.3-alpha — The Ink look, presets, Rumble, and the instrument polish (2026-12-05)
 
 About 160 merges since v0.8.2-alpha. Aestra has a new default look, Ink, in dark and light. Every built-in plugin
@@ -669,6 +658,15 @@ loop record. The piano roll is calmer and knows your harmony. A polish pass smoo
 - Automation composes with the fader. (#1318)
 - A lost audio device falls back and comes back. (#1320)
 - Linux says why there is no sound when the audio driver is missing. (#1491)
+
+### Docs
+- `philosophy.md` reworded, and the page's own rule kept: every change is dated and
+  published with what changed and why. The "free DAWs are no longer rare" sentence is
+  gone (free DAWs are no longer the reason Aestra exists); "We are honest about limits"
+  now says Aestra explains where it uses AI, what it is uncertain about and where it
+  stands; and the in-page "Changes" list is retired in favour of this changelog, which
+  now carries its entries — the promise "It understands you" was added to the page on
+  31 October 2026 and is unchanged.
 
 ## v0.9.0-beta.1: Aestra 0.9 Beta (2026-12-25)
 
@@ -792,6 +790,8 @@ The first public beta. Over 90 merges since v0.8.3-alpha: less that is new, more
 - On Linux, the first beta can't find this update by itself, so it has to be downloaded from the website.
 - On Windows with an ASIO driver installed, choosing another driver in Settings can go back to ASIO.
 - Denoise is on Linux only for now.
+
+## [Unreleased]
 
 
 ## Unfiled — shipped before v0.7.0, never assigned to a release

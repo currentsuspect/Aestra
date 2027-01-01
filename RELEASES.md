@@ -1,7 +1,6 @@
 # RELEASES.md — Aestra Release History and Tag Inventory
 
 This file tracks the current tag inventory, milestone history, and release status.
-AGENTS.md references this file for versioning policy (Section 27).
 
 ---
 

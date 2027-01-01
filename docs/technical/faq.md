@@ -81,7 +81,7 @@ Follow the [building guide](../getting-started/building.md). It lists the packag
 
 ### What does `Aestra_CORE_MODE` do?
 
-It builds Aestra without the parts that aren't in the public repository, such as the source of some of Aestra's own plugins. It is on by default, and a public checkout always uses it.
+Nothing at the moment. The build sets it, but no code reads it, so turning it on or off gives you the same Aestra. It is left from when Aestra was split between a public and a private repository.
 
 ### How can I help?
 
