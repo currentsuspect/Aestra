@@ -141,7 +141,7 @@ void UpdateNotifier::handleLastUpdate() {
     const fs::path appDir = exe.empty() ? fs::path() : fs::path(exe).parent_path();
     // At every start, before any song is opened: songs look for these files where the replaced version had them.
     const bool audioKept = appDir.empty() || ReplacedVersionAudio::bringBack(appDir, appDir.string() + ".old");
-    if (!audioKept) Log::warning("[Update] recordings are still in " + appDir.string() + ".old, so that folder is kept");
+    if (!audioKept) Log::warning("[Update] recordings or exports are still in " + appDir.string() + ".old, so that folder is kept");
     const fs::path dir = dataDir();
     if (dir.empty()) return;
     const std::string own = updateResultFileName(appDir.string());

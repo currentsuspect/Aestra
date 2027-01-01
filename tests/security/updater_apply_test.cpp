@@ -86,12 +86,13 @@ int main() {
         const fs::path take = w.plan.appDir / "Recordings" / "track_0_take.wav", bounce = w.plan.appDir / "Renders" / "Kick Bounced.wav";
         put(take, "a take");
         put(bounce, "a bounce");
+        put(w.plan.appDir / "Untitled.WAV", "an export");
         check(applyUpdate(w.plan, fast()).ok() && !fs::exists(take), "the update moves the takes aside with the old version");
         check(Audio::bringBack(w.plan.appDir, w.plan.backupDir) && slurp(take) == "a take" && slurp(bounce) == "a bounce", "the new version puts them back where songs look");
         check(fs::exists(w.plan.backupDir / "Recordings" / "track_0_take.wav"), "and the old version still has them, for a rollback");
         check(Audio::bringBack(w.plan.appDir, w.plan.backupDir), "a second start finds nothing left to do");
         fs::remove_all(w.plan.backupDir);
-        check(slurp(take) == "a take" && slurp(bounce) == "a bounce", "deleting the old version leaves them");
+        check(slurp(take) == "a take" && slurp(bounce) == "a bounce" && slurp(w.plan.appDir / "Untitled.WAV") == "an export", "deleting the old version leaves them, and an export beside the program");
         check(Audio::bringBack(w.plan.appDir, w.plan.backupDir), "no old version, nothing to bring back");
     }
     // A rollback after they were brought back.

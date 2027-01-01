@@ -122,9 +122,9 @@ inline Result applyUpdate(const Plan& plan, const Ops& ops = Ops()) {
     }
     makeExecutable(plan.stagedDir / plan.exeName);
 
-    // The backup of an update from before: this one replaces it, unless it has the only copy of someone's recordings.
+    // The backup of an update from before: this one replaces it, unless it has the only copy of someone's sounds.
     if (Aestra::ReplacedVersionAudio::bringBack(plan.appDir, plan.backupDir)) fs::remove_all(plan.backupDir, ec);
-    else if (!setAside(ops, plan.backupDir)) return {Outcome::BackupFailed, "recordings from an earlier version are still in " + plan.backupDir.string() + " and could not be moved aside"};
+    else if (!setAside(ops, plan.backupDir)) return {Outcome::BackupFailed, "recordings or exports from an earlier version are still in " + plan.backupDir.string() + " and could not be moved aside"};
     if (!renameWithRetry(ops, plan.appDir, plan.backupDir)) return {Outcome::BackupFailed, "the current version is in use and could not be moved aside"};
 
     if (!renameWithRetry(ops, plan.stagedDir, plan.appDir)) {
