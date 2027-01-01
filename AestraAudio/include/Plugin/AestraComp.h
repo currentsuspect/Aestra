@@ -622,13 +622,7 @@ private:
             if (numOutputChannels > 1 && outputs[1])
                 outputs[1][i] = outR;
         }
-        for (uint32_t ch = 2; ch < numOutputChannels; ++ch) {
-            if (outputs[ch] && ch < numInputChannels && inputs[ch]) {
-                std::memcpy(outputs[ch], inputs[ch], numFrames * sizeof(float));
-            } else if (outputs[ch]) {
-                std::memset(outputs[ch], 0, numFrames * sizeof(float));
-            }
-        }
+        copyOrClear(inputs, outputs, numInputChannels, numOutputChannels, numFrames, 2);
     }
 
     void resetRuntimeState() {
@@ -831,18 +825,6 @@ private:
                     curIm = curRe * wIm + curIm * wRe;
                     curRe = newCurRe;
                 }
-            }
-        }
-    }
-
-    static void copyOrClear(const float* const* inputs, float** outputs,
-                            uint32_t numInputChannels, uint32_t numOutputChannels,
-                            uint32_t numFrames) {
-        for (uint32_t ch = 0; ch < numOutputChannels; ++ch) {
-            if (outputs[ch] && ch < numInputChannels && inputs[ch]) {
-                std::memcpy(outputs[ch], inputs[ch], numFrames * sizeof(float));
-            } else if (outputs[ch]) {
-                std::memset(outputs[ch], 0, numFrames * sizeof(float));
             }
         }
     }

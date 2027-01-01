@@ -269,19 +269,6 @@ private:
     static float flushEnvelope(float value) { return (!std::isfinite(value) || value < 1.0e-12f) ? 0.0f : value; }
 
     // ── Utility ──
-    static void copyOrClear(const float* const* inputs, float** outputs, uint32_t numInputChannels,
-                            uint32_t numOutputChannels, uint32_t numFrames) {
-        for (uint32_t ch = 0; ch < numOutputChannels; ++ch) {
-            if (outputs[ch] && ch < numInputChannels && inputs[ch]) {
-                if (inputs[ch] != outputs[ch]) {
-                    std::memcpy(outputs[ch], inputs[ch], numFrames * sizeof(float));
-                }
-            } else if (outputs[ch]) {
-                std::memset(outputs[ch], 0, numFrames * sizeof(float));
-            }
-        }
-    }
-
     static float readInput(const float* const* inputs, uint32_t channels, uint32_t channel, uint32_t frame) {
         if (channel >= channels || !inputs[channel]) {
             return (channel == 1 && channels > 0 && inputs[0]) ? inputs[0][frame] : 0.0f;

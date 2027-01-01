@@ -172,6 +172,19 @@ target_include_directories(AestraFilterPluginTest PRIVATE
 add_test(NAME AestraFilterPluginTest COMMAND AestraFilterPluginTest)
 set_tests_properties(AestraFilterPluginTest PROPERTIES LABELS "audio;plugins;filter;contract:audio")
 
+# Every built-in effect passes audio through the same way in place as into
+# separate buffers (EffectChain renders in place). Run it under ci-asan too:
+# the sanitizer is what catches a channel memcpy'd onto itself.
+add_executable(BuiltInPassThroughTest AestraAudio/BuiltInPassThroughTest.cpp)
+target_link_libraries(BuiltInPassThroughTest PRIVATE AestraAudio)
+target_include_directories(BuiltInPassThroughTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Plugin
+    ${CMAKE_SOURCE_DIR}/AestraCore/include
+)
+add_test(NAME BuiltInPassThroughTest COMMAND BuiltInPassThroughTest)
+set_tests_properties(BuiltInPassThroughTest PROPERTIES LABELS "audio;plugins;contract:audio")
+
 # Aestra Filter multi-instance benchmark — build always, register only when
 # experimental tests are enabled (never in the always-on CI tier).
 add_executable(AestraFilterBench AestraAudio/AestraFilterBench.cpp)

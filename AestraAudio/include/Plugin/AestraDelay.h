@@ -113,14 +113,7 @@ public:
         (void)midiOutput;
 
         if (!m_active.load(std::memory_order_relaxed)) {
-            for (uint32_t ch = 0; ch < numOutputChannels; ++ch) {
-                if (outputs[ch] && ch < numInputChannels && inputs[ch]) {
-                    if (outputs[ch] != inputs[ch])
-                        std::memcpy(outputs[ch], inputs[ch], numFrames * sizeof(float));
-                } else if (outputs[ch]) {
-                    std::memset(outputs[ch], 0, numFrames * sizeof(float));
-                }
-            }
+            copyOrClear(inputs, outputs, numInputChannels, numOutputChannels, numFrames);
             return;
         }
 

@@ -415,6 +415,26 @@ public:
     bool isCrashed() const override { return false; }
 
 protected:
+    /// Pass-through for inactive, bypassed or extra channels: channels from
+    /// @p firstChannel up copy their input, and an output with no input is
+    /// silenced. EffectChain renders in place (outputs[ch] == inputs[ch]); that
+    /// channel is already right, and memcpy onto itself is undefined, so it is
+    /// skipped. Real-time safe: no allocation, no locks.
+    static void copyOrClear(const float* const* inputs, float** outputs, uint32_t numInputChannels,
+                            uint32_t numOutputChannels, uint32_t numFrames,
+                            uint32_t firstChannel = 0) noexcept AESTRA_RT_NONBLOCKING {
+        for (uint32_t ch = firstChannel; ch < numOutputChannels; ++ch) {
+            if (!outputs[ch])
+                continue;
+            if (ch < numInputChannels && inputs[ch]) {
+                if (outputs[ch] != inputs[ch])
+                    std::memcpy(outputs[ch], inputs[ch], numFrames * sizeof(float));
+            } else {
+                std::memset(outputs[ch], 0, numFrames * sizeof(float));
+            }
+        }
+    }
+
     /// Ceiling on a plugin's parameter count. The built-in tables run 5
     /// (Transient) to 33 (EQ); this is what the shared blob reserves.
     static constexpr uint32_t kMaxSpecParams = kMaxInternalPluginParams;

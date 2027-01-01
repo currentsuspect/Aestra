@@ -242,18 +242,6 @@ private:
         m_reductionDb.store(0.0f, std::memory_order_relaxed);
     }
 
-    static void copyOrClear(const float* const* inputs, float** outputs, uint32_t numInputChannels,
-                            uint32_t numOutputChannels, uint32_t numFrames) {
-        for (uint32_t c = 0; c < numOutputChannels; ++c) {
-            if (!outputs[c]) continue;
-            if (c < numInputChannels && inputs[c]) {
-                if (inputs[c] != outputs[c]) std::memcpy(outputs[c], inputs[c], numFrames * sizeof(float));
-            } else {
-                std::memset(outputs[c], 0, numFrames * sizeof(float));
-            }
-        }
-    }
-
     // Set on a real voiceover (29 Dec 2026): Amount 6 dB takes 5 dB off an s, 0.2 dB off a vowel's top, nothing below.
     static constexpr float kSharpFrom = 12.0f; ///< top this far under the body: nothing yet
     static constexpr float kSharpOver = 10.0f; ///< and this much more: all of Amount

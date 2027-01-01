@@ -5,7 +5,7 @@
 1510 AestraAudio/include/Core/AudioEngine.h
 2645 AestraAudio/include/Models/TrackManager.h
 2326 AestraAudio/include/Plugin/AestraEQ.h
-1984 AestraAudio/include/Plugin/AestraVerb.h
+1973 AestraAudio/include/Plugin/AestraVerb.h
 4183 AestraAudio/src/Core/AudioEngine.cpp
 1561 AestraUI/Base/NUITextInput.cpp
 3472 AestraUI/Graphics/OpenGL/NUIRendererGL.cpp
