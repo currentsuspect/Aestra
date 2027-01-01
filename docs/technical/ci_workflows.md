@@ -58,7 +58,7 @@ Measure the speed of the reverb and of resampling when their code changes.
 | --- | --- |
 | `docs-check.yml` | Runs `scripts/docs-check.sh` on pull requests: Doxygen, links and spelling |
 | `deploy-docs.yml` | Builds this site with MkDocs, and publishes it from `main` |
-| `api-docs.yml` | Builds the Doxygen API reference when C++ files change, and publishes it from `main` under `/api` |
+| `api-docs.yml` | Builds the Doxygen API reference when C++ files change. From `main` it also puts the HTML on the `gh-pages` branch, which the site doesn't use: `deploy-docs.yml` publishes that |
 
 ## Releases
 

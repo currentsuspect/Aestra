@@ -58,8 +58,9 @@ of the crash.
 
 **If work was lost, also look for the autosave.** Open Aestra again first: after a
 crash it offers the recovery copy by itself. If it doesn't, the copies are in
-Aestra's own data folder, in a folder that starts with your project's name (or
-with `untitled` if you never saved it):
+Aestra's own data folder, in a folder named after your project (or
+`untitled` if you never saved it). Spaces and special characters become `_`, and a
+long name is cut, so `My Song.aes` is in a folder that starts with `My_Song-`:
 
 | System | Folder |
 |---|---|

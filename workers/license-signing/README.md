@@ -290,10 +290,11 @@ wrangler secret put AESTRA_LICENSE_SIGNING_PRIVATE_KEY
 # paste the secret (base64) value
 ```
 
-The DAW gets only the raw 32-byte public key, the second line. It is not in the source: set it in the environment when you configure a build that accepts paid leases, as `private-release.yml` does from a secret. CMake stops if it is missing.
+The DAW gets only the raw 32-byte public key, the second line. It is not in the source: set it in the environment when you configure a build that accepts paid leases, as `private-release.yml` does from a secret. CMake stops if it is missing, also when it configures again during a build, so export it. Run this from the repository root:
 
 ```bash
-AESTRA_LICENSE_PUBLIC_KEY_HEX=<public hex> cmake -S . -B build -DAESTRA_LICENSE_ENABLE_PREMIUM_LEASES=ON
+export AESTRA_LICENSE_PUBLIC_KEY_HEX=<public hex>
+cmake -S . -B build -DAESTRA_LICENSE_ENABLE_PREMIUM_LEASES=ON
 ```
 
 The DAW must never receive private signing material.
@@ -397,8 +398,8 @@ scripts/dev-smoke.sh worker
 Then, from the repo root:
 
 ```bash
-AESTRA_LICENSE_PUBLIC_KEY_HEX=03a107bff3ce10be1d70dd18e74bc09967e4d6309ba50d5f1ddc8664125531b8 \
-  cmake -S . -B build-release -DCMAKE_BUILD_TYPE=Release -DAESTRA_ENABLE_TESTS=ON -DAESTRA_LICENSE_ENABLE_PREMIUM_LEASES=ON
+export AESTRA_LICENSE_PUBLIC_KEY_HEX=03a107bff3ce10be1d70dd18e74bc09967e4d6309ba50d5f1ddc8664125531b8
+cmake -S . -B build-release -DCMAKE_BUILD_TYPE=Release -DAESTRA_ENABLE_TESTS=ON -DAESTRA_LICENSE_ENABLE_PREMIUM_LEASES=ON
 cmake --build build-release --target SecAccountEndToEndSmoke -j2
 workers/license-signing/scripts/dev-smoke.sh native
 ```
