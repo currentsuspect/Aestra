@@ -915,6 +915,7 @@ int main(int argc, char** argv) {
                 vst3Module.close();
 #endif
                 std::string error;
+                clapModule.hostContext.onStateDirty = [&editLog] { editLog.markStateDirty(); };
                 if (!clapModule.load(path, id, error)) {
                     reply("ERR " + error);
                     continue;
@@ -931,7 +932,8 @@ int main(int argc, char** argv) {
                     reply("ERR " + error);
                     continue;
                 }
-                vst3Module.plugin->setEditListener([&editLog](uint32_t paramId, double v) { editLog.add(paramId, v); });
+                vst3Module.plugin->setEditListener([&editLog](uint32_t paramId, double v) { editLog.add(paramId, v); },
+                                                   [&editLog] { editLog.markStateDirty(); });
             } else {
                 vst3Module.close();
             }

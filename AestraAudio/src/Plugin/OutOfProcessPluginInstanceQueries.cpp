@@ -42,6 +42,32 @@ std::vector<OutOfProcessPluginInstance::ParameterEdit> OutOfProcessPluginInstanc
     return edits;
 }
 
+bool OutOfProcessPluginInstance::readWindowEdits(std::chrono::milliseconds patience) {
+    if (busyRestoring()) return false;
+    std::lock_guard<std::recursive_mutex> mainThread(m_mainThreadMutex);
+    std::unique_lock<std::mutex> pipe(m_ipcMutex, std::try_to_lock);
+    const auto deadline = std::chrono::steady_clock::now() + patience;
+    while (!pipe.owns_lock()) { // a block has it; what the window said waits in the helper
+        if (std::chrono::steady_clock::now() >= deadline) return false;
+        std::this_thread::sleep_for(std::chrono::microseconds(100));
+        (void)pipe.try_lock();
+    }
+    std::string response;
+    // The helper answers this one beside the plugin, so a plugin busy with its window does not hold it up.
+    return sendCommandLocked("EDITS", &response, std::chrono::milliseconds(200)) && response.size() > 8 &&
+           response.rfind("OK EDITS", 0) == 0;
+}
+
+void OutOfProcessPluginInstance::editorOpened() {
+    (void)readWindowEdits(std::chrono::milliseconds(200)); // what the plugin moved by itself while it had no window
+    m_editorOpen.store(true, std::memory_order_release);
+}
+
+bool OutOfProcessPluginInstance::takeWindowEdits() {
+    const bool before = m_windowEdited.exchange(false, std::memory_order_acq_rel);
+    return (m_editorOpen.load(std::memory_order_acquire) && readWindowEdits(std::chrono::milliseconds(2))) || before;
+}
+
 void OutOfProcessPluginInstance::readInitReply(const std::string& response) {
     m_pansNotesTogether.store(response == "OK INIT NOTES-PAN-TOGETHER", std::memory_order_release);
     refreshPluginLatency();

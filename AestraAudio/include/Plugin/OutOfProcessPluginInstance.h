@@ -61,6 +61,7 @@ public:
     };
     /// Knobs moved in the plugin's own window since the last call (newest value per parameter). UI thread.
     std::vector<ParameterEdit> takeEditedParameters();
+    bool takeWindowEdits() override;
 
     std::vector<uint8_t> saveState() const override;
     bool saveStateWithResult(std::vector<uint8_t>& outState) const override;
@@ -128,6 +129,8 @@ public:
         sendCommand(command, &response, std::chrono::seconds(2));
         return response;
     }
+    /// Say a window is open without one: these tests run where there is no screen.
+    void pretendEditorOpenedForTest() { editorOpened(); }
     std::string sendBesideAudioForTest(const std::string& command) {
         std::string response;
         sendBesideAudio(command, &response, std::chrono::seconds(5));
@@ -253,6 +256,10 @@ private:
     std::atomic<uint64_t> m_watchdogViolationCount{0};
     std::atomic<bool> m_watchdogBypassed{false};
     std::atomic<bool> m_editorOpen{false};
+    /// Ask the helper what changed in the window, waiting no longer than @p patience for a block to let go of the pipe.
+    bool readWindowEdits(std::chrono::milliseconds patience);
+    void editorOpened(); ///< The window is up: only what changes from now on is the user's.
+    std::atomic<bool> m_windowEdited{false}; ///< changed in a window that has closed since
     std::atomic<bool> m_editorResizable{false};
     std::atomic<int> m_editorWidth{0};
     std::atomic<int> m_editorHeight{0};

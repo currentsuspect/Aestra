@@ -49,6 +49,7 @@ void AestraContent::updateFrameServices(double dt) {
     updateNotesRecording();
     followPatternLength();
     updateStoppedPlugins(dt);
+    if (m_trackManager) m_pluginWindowEdits.update(*m_trackManager, dt);
     showKeyModule(); // undo, redo and Muse change the song key behind the bar
     constexpr double kMidiPortPollSeconds = 2.0;
     m_midiPortPollSeconds += dt;

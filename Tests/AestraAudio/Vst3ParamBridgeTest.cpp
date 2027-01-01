@@ -89,7 +89,8 @@ int main() {
     {
         ParamBridge bridge;
         std::vector<ParamChange> heard;
-        HostComponentHandler handler(bridge, [&](uint32_t id, double v) { heard.push_back({id, v}); });
+        int stateDirty = 0;
+        HostComponentHandler handler(bridge, [&](uint32_t id, double v) { heard.push_back({id, v}); }, [&] { ++stateDirty; });
         handler.beginEdit(3);
         handler.performEdit(3, 0.42);
         handler.endEdit(3);
@@ -100,6 +101,16 @@ int main() {
         handler.restartComponent(Steinberg::Vst::kParamValuesChanged | Steinberg::Vst::kLatencyChanged);
         check((handler.takeRestartFlags() & Steinberg::Vst::kParamValuesChanged) != 0, "restart flags are remembered");
         check(handler.takeRestartFlags() == 0, "and taken once");
+
+        // A change with no knob to name, like a preset chosen in the window: the song has to hear of it (AUD-08).
+        check(stateDirty == 1, "new parameter values say the state changed");
+        handler.restartComponent(Steinberg::Vst::kLatencyChanged);
+        check(stateDirty == 1, "a new latency does not");
+        void* found = nullptr;
+        check(handler.queryInterface(Steinberg::Vst::IComponentHandler2::iid, &found) == Steinberg::kResultOk && found,
+              "the plugin can find setDirty()");
+        if (found) static_cast<Steinberg::Vst::IComponentHandler2*>(found)->setDirty(true);
+        check(stateDirty == 2, "setDirty() says it too");
     }
 
     // What the processor reports while nobody drains (the editor is closed) fills the queue. A value pushed into a full
