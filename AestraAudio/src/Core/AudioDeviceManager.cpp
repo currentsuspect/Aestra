@@ -839,11 +839,6 @@ bool AudioDeviceManager::validateDeviceConfigLocked(uint32_t deviceId, uint32_t 
     return false;
 }
 
-bool AudioDeviceManager::validateDeviceConfig(uint32_t deviceId, uint32_t sampleRate) const {
-    std::lock_guard<std::mutex> lock(m_mutex);
-    return validateDeviceConfigLocked(deviceId, sampleRate);
-}
-
 bool AudioDeviceManager::validateStreamConfigLocked(const AudioStreamConfig& config) const {
     if (!validateDeviceConfigLocked(config.deviceId, config.sampleRate)) {
         return false;
@@ -1393,10 +1388,6 @@ void AudioDeviceManager::startHealthMonitorIfStopped() {
     }
     m_healthMonitorRunning.store(true, std::memory_order_release);
     m_healthMonitorThread = std::thread(&AudioDeviceManager::healthMonitorLoop, this);
-}
-
-void AudioDeviceManager::startHealthMonitor() {
-    startHealthMonitorIfStopped();
 }
 
 void AudioDeviceManager::stopHealthMonitor() {

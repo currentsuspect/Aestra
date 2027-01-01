@@ -156,8 +156,6 @@ public:
     void showDropdownMenu(std::shared_ptr<AestraUI::NUIContextMenu> menu, float xOffset);
     /** @brief Hide the active dropdown menu if present. */
     void hideActiveMenu();
-    /** @brief Check whether any dropdown menu is open. */
-    bool isMenuOpen() const;
 
     /** @brief Update the native window title. */
     void setWindowTitle(const std::string& title);
@@ -172,10 +170,6 @@ public:
     /** @brief Swap the renderer backbuffer to screen. */
     double swapBuffers(); ///< Presents the frame; returns the seconds it waited.
 
-    /** @brief Update the title-bar export progress indicator. */
-    void setExportProgress(float progress);  // 0-1, -1 for indeterminate
-    /** @brief Toggle the title-bar exporting state. */
-    void setExporting(bool exporting);
     /** @brief Set the callback fired when the export button is pressed. */
     void setOnExportRequested(std::function<void()> cb);
 

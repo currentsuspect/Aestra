@@ -298,11 +298,6 @@ void NUIThemeManager::initializeDefaultThemes() {
     themes_["high-contrast-dark"] = themes_["ink-hc"];
 }
 
-void NUIThemeManager::setThemeVariant(NUIThemeVariant variant) {
-    currentVariant_ = variant;
-    updateSystemTheme();
-}
-
 void NUIThemeManager::setCustomTheme(const std::string& name, const NUIThemeProperties& properties) {
     themes_[name] = properties;
     if (activeTheme_ == name)
@@ -358,24 +353,6 @@ void NUIThemeManager::switchTheme(const std::string& name, float durationMs) {
     // activation stays atomic until every semantic property has a defined
     // transition rule.
     setActiveTheme(name);
-}
-
-void NUIThemeManager::switchThemeVariant(NUIThemeVariant variant, float durationMs) {
-    std::string targetTheme;
-    switch (variant) {
-        case NUIThemeVariant::Light:
-            targetTheme = "Aestra-light";
-            break;
-        case NUIThemeVariant::Dark:
-            targetTheme = "Aestra-dark";
-            break;
-        case NUIThemeVariant::Auto:
-            // TODO: Detect system preference
-            targetTheme = "Aestra-dark";
-            break;
-    }
-    
-    switchTheme(targetTheme, durationMs);
 }
 
 void NUIThemeManager::setOnThemeChanged(std::function<void(const NUIThemeProperties&)> callback) {
@@ -675,18 +652,6 @@ float NUIThemeManager::getFontSize(const std::string& fontSizeName) const {
     return theme.fontSizeM; // Default fallback
 }
 
-NUIThemeProperties::Shadow NUIThemeManager::getShadow(const std::string& shadowName) const {
-    const auto& theme = getCurrentTheme();
-
-    if (shadowName == "xs") return theme.shadowXS;
-    if (shadowName == "s") return theme.shadowS;
-    if (shadowName == "m") return theme.shadowM;
-    if (shadowName == "l") return theme.shadowL;
-    if (shadowName == "xl") return theme.shadowXL;
-
-    return theme.shadowM; // Default fallback
-}
-
 float NUIThemeManager::getLayoutDimension(const std::string& dimensionName) const {
     const auto& theme = getCurrentTheme();
     const auto& layout = theme.layout;
@@ -750,130 +715,6 @@ float NUIThemeManager::getLayoutDimension(const std::string& dimensionName) cons
 
 const NUIThemeProperties::LayoutDimensions& NUIThemeManager::getLayoutDimensions() const {
     return getCurrentTheme().layout;
-}
-
-float NUIThemeManager::getComponentDimension(const std::string& componentName, const std::string& dimensionName) const {
-    const auto& theme = getCurrentTheme();
-
-    // File Browser dimensions
-    if (componentName == "fileBrowser") {
-        if (dimensionName == "itemHeight") return 36.0f; // Slightly taller rows for larger text
-        if (dimensionName == "iconSize") return 24.0f;
-        if (dimensionName == "indentSize") return 16.0f;
-        if (dimensionName == "hoverOpacity") return 0.1f;
-        if (dimensionName == "scrollbarWidth") return 8.0f;
-        if (dimensionName == "headerHeight") return 60.0f;
-    }
-
-    // Track Controls dimensions
-    if (componentName == "trackControls") {
-        if (dimensionName == "muteButtonSize") return 25.0f; // Width
-        if (dimensionName == "soloButtonSize") return 25.0f; // Width
-        if (dimensionName == "recordButtonSize") return 25.0f; // Width
-        if (dimensionName == "buttonSpacing") return 5.0f;
-        if (dimensionName == "buttonStartX") return 100.0f;
-    }
-
-    // Transport Bar dimensions
-    if (componentName == "transportBar") {
-        if (dimensionName == "playButtonSize") return 40.0f;
-        if (dimensionName == "stopButtonSize") return 40.0f;
-        if (dimensionName == "recordButtonSize") return 40.0f;
-        if (dimensionName == "buttonSpacing") return 8.0f;
-        if (dimensionName == "labelHeight") return 30.0f;
-    }
-
-    return 0.0f; // Default fallback
-}
-
-NUIColor NUIThemeManager::getContrastColor(const NUIColor& backgroundColor) const {
-    return backgroundColor.textColor();
-}
-
-NUIColor NUIThemeManager::getHoverColor(const NUIColor& baseColor) const {
-    return baseColor.withLightness(std::min(1.0f, baseColor.toHSL().l + 0.1f));
-}
-
-NUIColor NUIThemeManager::getPressedColor(const NUIColor& baseColor) const {
-    return baseColor.withLightness(std::max(0.0f, baseColor.toHSL().l - 0.1f));
-}
-
-NUIColor NUIThemeManager::getDisabledColor(const NUIColor& baseColor) const {
-    return baseColor.withAlpha(0.38f);
-}
-
-std::shared_ptr<NUIAnimation> NUIThemeManager::createColorTransition(
-    const NUIColor& from, const NUIColor& to, float durationMs) const {
-    
-    if (durationMs < 0.0f) {
-        durationMs = getCurrentTheme().durationNormal;
-    }
-    
-    auto animation = std::make_shared<NUIAnimation>();
-    animation->setDuration(durationMs);
-    animation->setEasing(getCurrentTheme().easingStandard);
-    animation->setStartValue(0.0f);
-    animation->setEndValue(1.0f);
-    
-    return animation;
-}
-
-void NUIThemeManager::updateSystemTheme() {
-    // TODO: Implement system theme detection
-    // For now, just switch to appropriate theme
-    if (currentVariant_ == NUIThemeVariant::Light) {
-        setActiveTheme("Aestra-light");
-    } else {
-        setActiveTheme("Aestra-dark");
-    }
-}
-
-// NUIThemedComponent Implementation
-NUIThemedComponent::~NUIThemedComponent() {
-    unregisterFromThemeUpdates();
-}
-
-void NUIThemedComponent::registerForThemeUpdates() {
-    if (!isThemeRegistered_) {
-        themeSubscriptionId_ = NUIThemeManager::getInstance().subscribeToThemeChanges(
-            [this](const NUIThemeProperties& theme) {
-                applyTheme(theme);
-                onThemeChanged(theme);
-            });
-        isThemeRegistered_ = true;
-    }
-}
-
-void NUIThemedComponent::unregisterFromThemeUpdates() {
-    if (isThemeRegistered_) {
-        NUIThemeManager::getInstance().unsubscribeFromThemeChanges(themeSubscriptionId_);
-        themeSubscriptionId_ = 0;
-        isThemeRegistered_ = false;
-    }
-}
-
-NUIColor NUIThemedComponent::getThemeColor(const std::string& colorName) const {
-    return NUIThemeManager::getInstance().getColor(colorName);
-}
-
-float NUIThemedComponent::getThemeSpacing(const std::string& spacingName) const {
-    return NUIThemeManager::getInstance().getSpacing(spacingName);
-}
-
-float NUIThemedComponent::getThemeRadius(const std::string& radiusName) const {
-    return NUIThemeManager::getInstance().getRadius(radiusName);
-}
-
-float NUIThemedComponent::getThemeFontSize(const std::string& fontSizeName) const {
-    return NUIThemeManager::getInstance().getFontSize(fontSizeName);
-}
-
-float NUIThemedComponent::getThemeLayoutDimension(const std::string& dimensionName) const {
-    return NUIThemeManager::getInstance().getLayoutDimension(dimensionName);
-}
-
-float NUIThemedComponent::getThemeComponentDimension(const std::string& componentName, const std::string& dimensionName) const {
-    return NUIThemeManager::getInstance().getComponentDimension(componentName, dimensionName);
 }
 
 // NUIThemePresets Implementation

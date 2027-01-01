@@ -1244,16 +1244,6 @@ void PianoRollView::setOnPatternChoiceSelected(std::function<void(int patternVal
     }
 }
 
-void PianoRollView::setFollowPlayhead(bool on) {
-    if (m_toolbar) {
-        m_toolbar->setFollowPlayhead(on);
-    }
-}
-
-bool PianoRollView::getFollowPlayhead() const {
-    return m_toolbar ? m_toolbar->getFollowPlayhead() : false;
-}
-
 void PianoRollView::setOnFollowPlayheadChanged(std::function<void(bool)> cb) {
     if (m_toolbar) {
         m_toolbar->setOnFollowPlayheadChanged(std::move(cb));

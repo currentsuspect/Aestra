@@ -568,31 +568,6 @@ uint32_t SampleRateConverter::process(const float* input, uint32_t inputFrames, 
     return outputFrames;
 }
 
-float SampleRateConverter::interpolateSample(uint32_t channel, uint32_t phaseIndex, int32_t centerPos) const noexcept {
-    const PolyphaseFilterBank* bank = getFilterBank();
-    if (!bank)
-        return 0.0f; // Should not happen if configured
-
-    const uint32_t numTaps = bank->numTaps;
-    const uint32_t halfTaps = bank->halfTaps;
-
-    const int32_t samplePos0 = centerPos - static_cast<int32_t>(halfTaps);
-    const float* window = m_history.getWindow(channel, samplePos0);
-    const float* coeffs = bank->coeffs[phaseIndex];
-
-#ifdef AESTRA_HAS_AVX
-    if (m_simdEnabled.load(std::memory_order_relaxed) && hasSIMD()) {
-        return dotProductAVX(window, coeffs, numTaps);
-    }
-#elif defined(AESTRA_HAS_SSE)
-    if (m_simdEnabled.load(std::memory_order_relaxed) && hasSIMD()) {
-        return dotProductSSE(window, coeffs, numTaps);
-    }
-#endif
-
-    return dotProductScalar(window, coeffs, numTaps);
-}
-
 // =============================================================================
 // Variable Ratio Support
 // =============================================================================

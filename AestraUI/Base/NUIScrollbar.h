@@ -102,16 +102,12 @@ public:
     double getRangeLimitStart() const { return rangeLimitStart_; }
     double getRangeLimitSize() const { return rangeLimitSize_; }
 
-    void setSingleStepSize(double step);
     double getSingleStepSize() const { return singleStepSize_; }
 
-    void setPageStepSize(double step);
     double getPageStepSize() const { return pageStepSize_; }
 
     void setAutoHide(bool autoHide);
     bool isAutoHide() const { return autoHide_; }
-
-    void setAutoHideDelay(double delay);
 
     /** @brief Lies on its content's edge: invisible at rest, shown while scrolling or under the pointer, then fades. */
     void setFadesAtRest(bool fades);
@@ -123,7 +119,6 @@ public:
     void setOrientation(Orientation orientation);
     Orientation getOrientation() const { return orientation_; }
 
-    void setThumbSize(double size);
     double getThumbSize() const { return thumbSize_; }
 
     void setMinimumThumbSize(double size);
@@ -133,24 +128,13 @@ public:
     // Scrolling methods
     void scrollBy(double delta);
     void scrollTo(double position);
-    void scrollToStart();
-    void scrollToEnd();
     void scrollByPage(double direction);
-    void scrollByLine(double direction);
 
-    // Utility
-    double getCurrentPosition() const;
-    double getMaximumPosition() const;
     double getThumbPosition() const;
     double getThumbLength() const;
-    bool isAtStart() const;
-    bool isAtEnd() const;
 
     // Event callbacks
     void setOnScroll(std::function<void(double)> callback);
-    void setOnRangeChange(std::function<void(double start, double size)> callback);
-    void setOnScrollStart(std::function<void()> callback);
-    void setOnScrollEnd(std::function<void()> callback);
 
 protected:
     // Override these for custom scrollbar appearance

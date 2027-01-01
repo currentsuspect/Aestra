@@ -36,9 +36,6 @@ public:
     std::optional<AestraUI::DropResult> onDropAnother(const AestraUI::DragData& data, const AestraUI::NUIPoint& position, int) override { return onDrop(data, position); }
     AestraUI::NUIRect getDropBounds() const override { return getBounds(); }
 
-    // For tests and hit-testing.
-    bool getRowCenter(size_t row, AestraUI::NUIPoint& out) const;
-
 private:
     static constexpr float kRowH = 52.0f;
     struct Layout { AestraUI::NUIRect header, clear, list; };

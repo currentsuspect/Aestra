@@ -214,46 +214,6 @@ PluginInstancePtr PluginManager::createInstanceById(const std::string& pluginId)
     return createInstance(*info);
 }
 
-void PluginManager::createInstanceAsync(const PluginInfo& info, std::function<void(PluginInstancePtr)> callback) {
-    if (!m_initialized || !m_factory) {
-        if (callback)
-            callback(nullptr);
-        return;
-    }
-
-    m_factory->createPluginAsync(info, [this, callback](PluginInstancePtr instance) {
-        if (instance) {
-            std::lock_guard<std::mutex> lock(m_mutex);
-            cleanupExpiredInstances();
-            m_activeInstances.push_back(instance);
-        }
-        if (callback)
-            callback(instance);
-    });
-}
-
-void PluginManager::createInstanceByIdAsync(const std::string& pluginId,
-                                            std::function<void(PluginInstancePtr)> callback) {
-    const PluginInfo* info = findPlugin(pluginId);
-    if (!info) {
-        if (callback)
-            callback(nullptr);
-        return;
-    }
-    createInstanceAsync(*info, callback);
-}
-
-void PluginManager::destroyInstance(PluginInstancePtr instance) {
-    if (!instance)
-        return;
-
-    std::lock_guard<std::mutex> lock(m_mutex);
-
-    // Instance will be cleaned up when all shared_ptrs are released
-    // Just mark for cleanup
-    cleanupExpiredInstances();
-}
-
 std::vector<PluginInstancePtr> PluginManager::getActiveInstances() const {
     std::lock_guard<std::mutex> lock(m_mutex);
 
@@ -264,18 +224,6 @@ std::vector<PluginInstancePtr> PluginManager::getActiveInstances() const {
         }
     }
     return result;
-}
-
-size_t PluginManager::getActiveInstanceCount() const {
-    std::lock_guard<std::mutex> lock(m_mutex);
-
-    size_t count = 0;
-    for (const auto& weak : m_activeInstances) {
-        if (!weak.expired()) {
-            ++count;
-        }
-    }
-    return count;
 }
 
 // ==============================
@@ -292,15 +240,6 @@ const PluginInfo* PluginManager::findPlugin(const std::string& id) const {
 
 std::vector<PluginInfo> PluginManager::getPluginsByType(PluginType type) const {
     auto plugins = m_scanner.getPluginsByType(type);
-    plugins.erase(std::remove_if(plugins.begin(), plugins.end(), [](const PluginInfo& info) {
-                      return isUnavailableInternalPlugin(info);
-                  }),
-                  plugins.end());
-    return plugins;
-}
-
-std::vector<PluginInfo> PluginManager::getPluginsByFormat(PluginFormat format) const {
-    auto plugins = m_scanner.getPluginsByFormat(format);
     plugins.erase(std::remove_if(plugins.begin(), plugins.end(), [](const PluginInfo& info) {
                       return isUnavailableInternalPlugin(info);
                   }),

@@ -742,21 +742,6 @@ double TrackManagerUI::snapPlacementToGrid(double beat) const {
     return std::max(0.0, std::floor(beat / grid + 1e-9) * grid);
 }
 
-double TrackManagerUI::snapBeatToGridForward(double beat) const {
-    if (!m_snapEnabled || m_snapSetting == AestraUI::SnapGrid::None) {
-        return beat;
-    }
-
-    double grid = AestraUI::MusicTheory::getSnapDuration(m_snapSetting);
-    if (grid <= 0.00001)
-        return beat;
-
-    // Snap forward to next grid line
-    double snappedBeats = std::floor(beat / grid) * grid + grid;
-
-    return std::max(0.0, snappedBeats);
-}
-
 // =============================================================================
 // Helper Methods for Drop Target
 // =============================================================================

@@ -374,8 +374,6 @@ public:
 
     static NUIThemeManager& getInstance();
     
-    // Theme management
-    void setThemeVariant(NUIThemeVariant variant);
     NUIThemeVariant getThemeVariant() const { return currentVariant_; }
     
     void setCustomTheme(const std::string& name, const NUIThemeProperties& properties);
@@ -391,7 +389,6 @@ public:
     
     // Theme switching with animation
     void switchTheme(const std::string& name, float durationMs = 300.0f);
-    void switchThemeVariant(NUIThemeVariant variant, float durationMs = 300.0f);
     
     // Theme callbacks
     ThemeSubscriptionId subscribeToThemeChanges(std::function<void(const NUIThemeProperties&)> callback);
@@ -405,34 +402,19 @@ public:
     float getSpacing(const std::string& spacingName) const;
     float getRadius(const std::string& radiusName) const;
     float getFontSize(const std::string& fontSizeName) const;
-    NUIThemeProperties::Shadow getShadow(const std::string& shadowName) const;
 
     // Layout dimension access
     float getLayoutDimension(const std::string& dimensionName) const;
     const NUIThemeProperties::LayoutDimensions& getLayoutDimensions() const;
 
-    // Component-specific dimension access
-    float getComponentDimension(const std::string& componentName, const std::string& dimensionName) const;
-    
-    // Color utilities
-    NUIColor getContrastColor(const NUIColor& backgroundColor) const;
-    NUIColor getHoverColor(const NUIColor& baseColor) const;
-    NUIColor getPressedColor(const NUIColor& baseColor) const;
-    NUIColor getDisabledColor(const NUIColor& baseColor) const;
-    
     /// Counts theme changes (every notifyThemeChanged: a switch, or an edit of the active theme). Anything built from theme
     /// colours and kept (a rendered cache, a cached colour set) records the generation it was built in and is stale
     /// when this has moved on.
     uint64_t themeGeneration() const { return themeGeneration_; }
 
-    // Animation utilities
-    std::shared_ptr<NUIAnimation> createColorTransition(
-        const NUIColor& from, const NUIColor& to, float durationMs = -1.0f) const;
-    
 private:
     NUIThemeManager();
     void initializeDefaultThemes();
-    void updateSystemTheme();
     void notifyThemeChanged();
     
     NUIThemeVariant currentVariant_;
@@ -448,32 +430,6 @@ private:
     NUIThemeProperties transitionFromTheme_;
     NUIThemeProperties transitionToTheme_;
     bool isTransitioning_;
-};
-
-// Theme-aware component base
-class NUIThemedComponent {
-public:
-    virtual ~NUIThemedComponent();
-    
-    // Theme integration
-    virtual void onThemeChanged(const NUIThemeProperties& theme) {}
-    virtual void applyTheme(const NUIThemeProperties& theme) {}
-    
-    // Color helpers
-    NUIColor getThemeColor(const std::string& colorName) const;
-    float getThemeSpacing(const std::string& spacingName) const;
-    float getThemeRadius(const std::string& radiusName) const;
-    float getThemeFontSize(const std::string& fontSizeName) const;
-    float getThemeLayoutDimension(const std::string& dimensionName) const;
-    float getThemeComponentDimension(const std::string& componentName, const std::string& dimensionName) const;
-    
-protected:
-    void registerForThemeUpdates();
-    void unregisterFromThemeUpdates();
-    
-private:
-    bool isThemeRegistered_ = false;
-    NUIThemeManager::ThemeSubscriptionId themeSubscriptionId_ = 0;
 };
 
 // Predefined theme presets

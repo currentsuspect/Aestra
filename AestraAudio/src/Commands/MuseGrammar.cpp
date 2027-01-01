@@ -488,13 +488,6 @@ std::string schemaToJsonString() {
     return out.str();
 }
 
-void exportSchemaToJson(const std::string& outputPath) {
-    std::ofstream out(outputPath);
-    if (!out.is_open())
-        return;
-    out << schemaToJsonString();
-}
-
 } // namespace MuseGrammar
 } // namespace Audio
 } // namespace Aestra

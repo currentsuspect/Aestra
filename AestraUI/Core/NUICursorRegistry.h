@@ -9,9 +9,6 @@
 // - nuiCursorSvg(style): the overlay cursor glyphs (drawn by the app's custom
 //   cursor renderer). White fill, near-black outline and a soft drop shadow, so
 //   every glyph reads on dark, mid and light surfaces alike.
-// - nuiTrimResizeCursorSvg(): a tintable horizontal-stretch glyph for
-//   components that paint their own cursor (e.g. the track trim edge), using
-//   currentColor so NUIIcon::setColor drives the tone.
 //
 // Glyphs mean what they say:
 //   Hand     — a pointing hand: something clickable.
@@ -196,15 +193,6 @@ inline NUICursorHotspot nuiCursorHotspot(NUICursorStyle style) {
     default:
         return {12.0f, 12.0f};
     }
-}
-
-/** @brief Tintable clip-edge trim glyph for component-drawn cursors: an edge bar
- *  with solid arrowheads either side (currentColor follows NUIIcon::setColor). */
-inline const char* nuiTrimResizeCursorSvg() {
-    return R"SVG(<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">)SVG"
-           R"SVG(<path d="M12 4.5V19.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>)SVG"
-           R"SVG(<path d="M2.6 12 L7.2 8.2 V10.9 H9.8 V13.1 H7.2 V15.8 Z M21.4 12 L16.8 8.2 V10.9 H14.2 V13.1 H16.8 V15.8 Z" fill="currentColor"/>)SVG"
-           R"SVG(</svg>)SVG";
 }
 
 } // namespace AestraUI

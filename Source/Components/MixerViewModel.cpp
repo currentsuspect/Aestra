@@ -117,10 +117,6 @@ void MixerViewModel::updateInputDiagnostics(const Audio::TrackManager& trackMana
     }
 }
 
-void MixerViewModel::setPreviewDuckGain(float gain) {
-    setPreviewDuckState(gain, {});
-}
-
 void MixerViewModel::setPreviewDuckState(float gain, const std::string& sourceLabel) {
     if (!std::isfinite(gain)) {
         gain = 1.0f;
@@ -581,15 +577,6 @@ void MixerViewModel::clearClipLatch(uint32_t id) {
         channel->clipLatchR = false;
         channel->suppressClipRelatchL = true;
         channel->suppressClipRelatchR = true;
-    }
-}
-
-void MixerViewModel::clearMasterClipLatch() {
-    if (m_master) {
-        m_master->clipLatchL = false;
-        m_master->clipLatchR = false;
-        m_master->suppressClipRelatchL = true;
-        m_master->suppressClipRelatchR = true;
     }
 }
 

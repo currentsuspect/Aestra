@@ -120,10 +120,6 @@ inline DriverCapability operator&(DriverCapability a, DriverCapability b) {
     return static_cast<DriverCapability>(static_cast<uint32_t>(a) & static_cast<uint32_t>(b));
 }
 
-inline bool HasCapability(DriverCapability flags, DriverCapability capability) {
-    return (static_cast<uint32_t>(flags) & static_cast<uint32_t>(capability)) != 0;
-}
-
 /**
  * @brief Driver state
  */
@@ -155,42 +151,6 @@ enum class DriverError : uint32_t {
     STREAM_START_FAILED,
     UNKNOWN_ERROR
 };
-
-/**
- * @brief Convert error to string
- */
-inline const char* DriverErrorToString(DriverError error) {
-    switch (error) {
-    case DriverError::NONE:
-        return "No error";
-    case DriverError::INITIALIZATION_FAILED:
-        return "Driver initialization failed";
-    case DriverError::DEVICE_NOT_FOUND:
-        return "Audio device not found";
-    case DriverError::DEVICE_IN_USE:
-        return "Device is already in use";
-    case DriverError::UNSUPPORTED_FORMAT:
-        return "Audio format not supported";
-    case DriverError::BUFFER_UNDERRUN:
-        return "Buffer underrun detected";
-    case DriverError::BUFFER_OVERRUN:
-        return "Buffer overrun detected";
-    case DriverError::SAMPLE_RATE_MISMATCH:
-        return "Sample rate mismatch";
-    case DriverError::EXCLUSIVE_MODE_UNAVAILABLE:
-        return "Exclusive mode not available";
-    case DriverError::DRIVER_DLL_NOT_FOUND:
-        return "Driver DLL not found";
-    case DriverError::DRIVER_DLL_LOAD_FAILED:
-        return "Driver DLL load failed";
-    case DriverError::STREAM_OPEN_FAILED:
-        return "Stream open failed";
-    case DriverError::STREAM_START_FAILED:
-        return "Stream start failed";
-    default:
-        return "Unknown error";
-    }
-}
 
 /**
  * @brief Driver statistics for monitoring and benchmarking

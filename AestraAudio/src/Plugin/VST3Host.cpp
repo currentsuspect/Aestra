@@ -1297,10 +1297,6 @@ void VST3PluginInstance::buildParameterCache() const {
     m_parameterCacheValid = true;
 }
 
-void VST3PluginInstance::setupProcessing() {
-    // Called after initialize to prepare buffers
-}
-
 IPluginInstance::WatchdogStats VST3PluginInstance::getWatchdogStats() const {
     reportDeferredRealtimeEvents();
 

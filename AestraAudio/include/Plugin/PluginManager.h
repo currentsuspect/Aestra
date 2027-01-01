@@ -115,24 +115,9 @@ public:
     PluginInstancePtr createInstanceById(const std::string& pluginId);
 
     /**
-     * @brief Destroy a plugin instance
-     *
-     * This is typically not needed as instances are shared_ptr,
-     * but can be used for explicit cleanup.
-     *
-     * @param instance Instance to destroy
-     */
-    void destroyInstance(PluginInstancePtr instance);
-
-    /**
      * @brief Get all active plugin instances
      */
     std::vector<PluginInstancePtr> getActiveInstances() const;
-
-    /**
-     * @brief Get count of active instances
-     */
-    size_t getActiveInstanceCount() const;
 
     // ==============================
     // Plugin Lookup
@@ -148,11 +133,6 @@ public:
      * @brief Get plugins by type
      */
     std::vector<PluginInfo> getPluginsByType(PluginType type) const;
-
-    /**
-     * @brief Get plugins by format
-     */
-    std::vector<PluginInfo> getPluginsByFormat(PluginFormat format) const;
 
     /**
      * @brief Get all effects plugins
@@ -179,23 +159,6 @@ public:
      */
     void setDefaultBlockSize(uint32_t blockSize) { m_defaultBlockSize = blockSize; }
     uint32_t getDefaultBlockSize() const { return m_defaultBlockSize; }
-
-    // ==============================
-    // Factory Management
-    // ==============================
-
-    /**
-     * @brief Create a new plugin instance asynchronously (or pseudo-async)
-     *
-     * @param info Plugin info from scanner
-     * @param callback Callback to receive the instance
-     */
-    void createInstanceAsync(const PluginInfo& info, std::function<void(PluginInstancePtr)> callback);
-
-    /**
-     * @brief Create instance by plugin ID asynchronously
-     */
-    void createInstanceByIdAsync(const std::string& pluginId, std::function<void(PluginInstancePtr)> callback);
 
 private:
     PluginManager();

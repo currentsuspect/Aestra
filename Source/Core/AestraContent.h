@@ -233,8 +233,6 @@ public:
 
     /** @brief Get the active browser column width. */
     float getBrowserWidth() const;
-    /** @brief Set the active browser column width. */
-    void setBrowserWidth(float width);
     /** @brief Seed rail widths from the surface store on first layout.
      *
      * V8-C14 step 5c: prefs start unset; a stored width applies wholesale,
@@ -434,10 +432,6 @@ public:
     void setAudioStatus(bool active);
     /** @brief Get the transport bar widget. */
     Aestra::TransportBar* getTransportBar();
-    /** @brief Get the compact transport VU visualizer. */
-    std::shared_ptr<AestraUI::AudioVisualizer> getAudioVisualizer();
-    /** @brief Get the transport waveform visualizer. */
-    std::shared_ptr<AestraUI::AudioVisualizer> getWaveformVisualizer();
     /** @brief Get the preview engine used for browser audition. */
     Aestra::Audio::PreviewEngine* getPreviewEngine();
     /** @brief Get the shared track manager. */
@@ -487,8 +481,6 @@ public:
     
     /** @brief Populate the project with demo tracks for testing. */
     void addDemoTracks();
-    /** @brief Generate a temporary sine-wave WAV file for testing. */
-    bool generateTestWavFile(const std::string& filename, float frequency, double duration);
 
     /** @brief Refresh the visible plugin list in the browser. */
     void refreshPluginList();
@@ -504,8 +496,6 @@ public:
     void scanPlugins();
     /** @brief Show where a scan is on every surface that offers one. */
     void publishScanState(Aestra::Components::PluginScanState state, const std::string& status);
-    /** @brief The full plugin list is open: it is modal, so nothing is drawn over it. */
-    bool pluginPaletteOpen() const;
     /** @brief Refresh track/pattern/arsenal UI after an external project load. */
     void refreshProjectViews();
     /// Escape: the open mixer shows no channel selected. False when it had none.
@@ -546,8 +536,6 @@ public:
     void updateSoundPreview();
     /** @brief Seek inside the active file preview. */
     void seekSoundPreview(double seconds);
-    /** @brief Check whether file preview playback is active. */
-    bool isPlayingPreview() const;
     /** @brief True while any non-transport audio playback drives visuals
         (file preview or Audition engine) — used by idle frame elision. */
     bool hasRealtimePlaybackVisuals() const;
@@ -600,12 +588,6 @@ public:
     // the editor's song-mode scrub/loop mapping lands in that clip when the playhead is elsewhere.
     void openPatternInPianoRoll(Aestra::Audio::PatternID patternId, Aestra::Audio::UnitID unitId = 0,
                                 double openedFromBeat = -1.0);
-
-    /** @brief Execute a Muse CLI command string through the grammar/parser pipeline. */
-    Aestra::Audio::CommandResult executeMuseCommand(const std::string& input);
-
-    /** @brief Set the session directory for the Muse command log. */
-    void setMuseSessionDirectory(const std::string& path);
 
 private:
     Aestra::Audio::UnitID resolveEditingUnitForPattern(Aestra::Audio::PatternID patternId) const;

@@ -27,15 +27,6 @@ void UIMixerHeader::cacheThemeColors()
     m_selectedText = theme.getColor("textOnPrimary"); // on the solid name plate (owner, 22 Dec 2026)
 }
 
-NUIColor UIMixerHeader::colorFromARGB(uint32_t argb)
-{
-    const float a = ((argb >> 24) & 0xFF) / 255.0f;
-    const float r = ((argb >> 16) & 0xFF) / 255.0f;
-    const float g = ((argb >> 8) & 0xFF) / 255.0f;
-    const float b = (argb & 0xFF) / 255.0f;
-    return {r, g, b, a};
-}
-
 void UIMixerHeader::setTrackName(std::string name)
 {
     if (m_name == name) return;

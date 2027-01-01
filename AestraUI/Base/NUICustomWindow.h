@@ -38,8 +38,6 @@ public:
     void setContent(NUIComponent* content);
     NUIComponent* getContent() const { return content_; }
     
-    // Window state
-    void setMaximized(bool maximized);
     bool isMaximized() const { return titleBar_->isMaximized(); }
     
     // Access title bar for adding custom components (like toggle buttons)

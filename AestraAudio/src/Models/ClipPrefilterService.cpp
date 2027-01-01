@@ -57,11 +57,6 @@ std::vector<ClipPrefilterService::Result> ClipPrefilterService::drainCompleted()
     return out;
 }
 
-bool ClipPrefilterService::hasWork() const {
-    std::lock_guard<std::mutex> lock(m_mutex);
-    return !m_queue.empty() || m_running || !m_completed.empty();
-}
-
 void ClipPrefilterService::waitIdle() {
     std::unique_lock<std::mutex> lock(m_mutex);
     m_idle.wait(lock, [this] { return (m_queue.empty() && !m_running) || m_shutdown; });

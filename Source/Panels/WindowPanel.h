@@ -110,14 +110,6 @@ public:
     void onThemeChanged(const AestraUI::NUIThemeProperties& theme) override;
     bool onMouseEvent(const AestraUI::NUIMouseEvent& event) override;
 
-    /**
-     * @brief Full-area editor mode: the panel fills the workspace under the transport, over the browser.
-     *
-     * The panel stops being a window: no title text, no minimize/maximize, no drag or edge resize, square corners.
-     * The title bar becomes the editor's header: the accessory spans it from the left edge, and the close button
-     * is a boxed X at its right. The owner sets the bounds.
-     */
-    void setFullWindow(bool fullWindow);
     bool isFullWindow() const { return m_fullWindow; }
 
     // SPEC 3 section 1.1: a docked panel is locked in place (no title-bar drag, no edge resize).

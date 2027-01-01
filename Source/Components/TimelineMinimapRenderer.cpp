@@ -16,37 +16,9 @@ namespace {
 
 constexpr double kEpsilonDomain = 1e-9;
 
-inline float clamp01(float v)
-{
-    return std::max(0.0f, std::min(1.0f, v));
-}
-
-inline float logNorm(float value, float maxValue)
-{
-    if (!(maxValue > 0.0f)) return 0.0f;
-    if (value <= 0.0f) return 0.0f;
-    const float n = std::log1p(value) / std::log1p(maxValue);
-    return clamp01(n);
-}
-
 inline float lerp(float a, float b, float t)
 {
     return a + (b - a) * t;
-}
-
-inline NUIColor withAlphaClamp(const NUIColor& c, float a)
-{
-    return c.withAlpha(clamp01(a));
-}
-
-inline NUIColor blendAdd(const NUIColor& a, const NUIColor& b)
-{
-    return NUIColor(
-        std::min(1.0f, a.r + b.r),
-        std::min(1.0f, a.g + b.g),
-        std::min(1.0f, a.b + b.b),
-        std::min(1.0f, a.a + b.a)
-    );
 }
 
 inline float bucketValueClamped(int32_t v)

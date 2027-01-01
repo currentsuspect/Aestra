@@ -358,10 +358,6 @@ FileBrowser::BrowserLayout FileBrowser::computeBrowserLayout() const {
     return layout;
 }
 
-float FileBrowser::getNavPaneWidth() const {
-    return placesOpen_ ? getBounds().width : 0.0f;
-}
-
 NUIRect FileBrowser::getContentViewBounds() const {
     return computeBrowserLayout().body;
 }
@@ -802,22 +798,6 @@ void FileBrowser::tryAutoPreview() {
     }
 }
 
-void FileBrowser::scrollToSelected() {
-    const auto& view = getActiveView();
-    if (selectedIndex_ < 0 || selectedIndex_ >= static_cast<int>(view.size())) return;
-    float contentHeight = view.size() * itemHeight_;
-    float maxScroll = std::max(0.0f, contentHeight - scrollbarTrackHeight_);
-    float itemTop = selectedIndex_ * itemHeight_;
-    float itemBottom = itemTop + itemHeight_;
-
-    if (itemTop < scrollOffset_) {
-        targetScrollOffset_ = itemTop;
-    } else if (itemBottom > scrollOffset_ + scrollbarTrackHeight_) {
-        targetScrollOffset_ = itemBottom - scrollbarTrackHeight_;
-    }
-    targetScrollOffset_ = std::clamp(targetScrollOffset_, 0.0f, maxScroll);
-}
-
 void FileBrowser::setCurrentPath(const std::string& path) {
     const std::string targetPath = resolveExistingDirectoryPath(path, rootPath_);
     if (targetPath.empty()) {
@@ -906,16 +886,6 @@ void FileBrowser::clearActiveFilters() {
     activeTagFilter_.clear();
     if (searchInput_ && !searchInput_->getText().empty()) searchInput_->clear();
     else applyFilter();
-}
-
-std::string FileBrowser::getQuickFilterLabel() const {
-    switch (activeQuickFilter_) {
-        case QuickFilter::All: return "All";
-        case QuickFilter::Audio: return "Audio";
-        case QuickFilter::Projects: return "Projects";
-        case QuickFilter::Folders: return "Folders";
-    }
-    return "All";
 }
 
 void FileBrowser::refresh() {
@@ -1728,16 +1698,6 @@ void FileBrowser::renderFileList(NUIRenderer& renderer) {
     renderer.clearClipRect();
 }
 
-void FileBrowser::renderToolbar(NUIRenderer& renderer) {
-    (void)renderer;
-    // Toolbar header row removed - only search overlay is rendered in onRender
-}
-
-void FileBrowser::renderSearchBox(NUIRenderer& renderer) {
-    (void)renderer;
-    // DEPRECATED: Handled by searchInput_ child component
-}
-
 		void FileBrowser::hidePopupMenu() {
 		    if (popupMenu_ && popupMenu_->isVisible()) {
 		        popupMenu_->hide();
@@ -1951,35 +1911,6 @@ applyFilter();
         });
         for (const auto& tag : tags) {
             popupMenu_->addRadioItem("Collection: " + tag, "tag_filter", activeTagFilter_ == tag, [this, tag]() {
-                activeTagFilter_ = tag;
-                applyFilter();
-            });
-        }
-    }
-
-    const float menuX = lastMousePos_.x;
-    const float menuY = lastMousePos_.y + 6.0f;
-    attachAndShowPopupMenu(this, popupMenu_, NUIPoint(menuX, menuY));
-    invalidateCache();
-}
-
-void FileBrowser::showTagFilterMenu() {
-    if (!popupMenu_) return;
-
-    popupMenu_->clear();
-    popupMenuTargetPath_.clear();
-    popupMenuTargetIsDirectory_ = false;
-
-    popupMenu_->addRadioItem("All", "tag_filter", activeTagFilter_.empty(), [this]() {
-        activeTagFilter_.clear();
-        applyFilter();
-    });
-
-    auto tags = getAllTagsSorted();
-    if (!tags.empty()) {
-        popupMenu_->addSeparator();
-        for (const auto& t : tags) {
-            popupMenu_->addRadioItem(t, "tag_filter", activeTagFilter_ == t, [this, tag = t]() {
                 activeTagFilter_ = tag;
                 applyFilter();
             });
@@ -2482,304 +2413,6 @@ void FileBrowser::navigateToBreadcrumb(int index) {
     navigateTo(breadcrumbs_[index].path);
 }
 
-void FileBrowser::renderInteractiveBreadcrumbs(NUIRenderer& renderer) {
-    if (breadcrumbs_.empty()) {
-        updateBreadcrumbs();
-    }
-
-    if (breadcrumbBounds_.isEmpty() || currentPath_.empty()) {
-        return;
-    }
-
-    auto& themeManager = NUIThemeManager::getInstance();
-    const float fontSize = themeManager.getFontSize("s");
-    const NUIRect breadcrumbRect = breadcrumbBounds_;
-    const float chipInsetY = 2.0f;
-    const float chipRowH = std::max(0.0f, breadcrumbRect.height - chipInsetY * 2.0f);
-    const NUIRect chipRowRect(breadcrumbRect.x, breadcrumbRect.y + chipInsetY, breadcrumbRect.width, chipRowH);
-    const float breadcrumbTextY = std::round(renderer.calculateTextY(chipRowRect, fontSize));
-
-    std::filesystem::path p(currentPath_);
-    std::vector<std::filesystem::path> parts;
-    bool sandboxed = false;
-
-    if (!rootPath_.empty() && isPathUnderRoot(p, rootPath_)) {
-        sandboxed = true;
-        // Sandbox mode: Root is the first breadcrumb
-        std::filesystem::path root(rootPath_);
-        if (root.has_filename()) {
-             parts.push_back(root.filename());
-        } else {
-             parts.push_back(root.root_name()); // Handle "C:" case
-             if (parts.back().empty()) parts.back() = "Root"; // Fallback
-        }
-
-        // Relative parts
-        // Use lexical relative to avoid disk I/O or symlink confusion in rendering
-        std::filesystem::path rel = p.lexically_relative(root);
-        if (rel != "." && !rel.empty()) {
-            for (auto it = rel.begin(); it != rel.end(); ++it) {
-                if (*it != ".") parts.push_back(*it);
-            }
-        }
-    } else {
-        // Standard mode: absolute parts
-        for (auto it = p.begin(); it != p.end(); ++it) {
-            parts.push_back(*it);
-        }
-    }
-
-    if (parts.empty()) {
-        return;
-    }
-
-    // Separators: use "/" (no chevrons/arrows)
-    const char* separatorText = "/";
-    const auto separatorSize = renderer.measureText(separatorText, fontSize);
-    const float separatorPad = 8.0f;
-    const float separatorW = separatorSize.width + separatorPad;
-
-    const float chipPadX = 10.0f;
-    const float chipRadius = 6.0f;
-
-    // Measure parts
-    std::vector<float> partWidths;
-    std::vector<std::string> partDisplayNames; // Store ellipsized names
-    partWidths.reserve(parts.size());
-    partDisplayNames.reserve(parts.size());
-
-    float totalWidth = 0.0f;
-    const float maxChipWidth = 120.0f; // Max width per breadcrumb chip
-
-    for (size_t i = 0; i < parts.size(); ++i) {
-        std::string partName = parts[i].string();
-        if (!partName.empty() && partName.back() == std::filesystem::path::preferred_separator) {
-            partName.pop_back();
-        }
-
-        // Ellipsize if too long
-        std::string displayName = partName;
-        float textW = renderer.measureText(partName, fontSize).width;
-
-        if (textW > maxChipWidth) {
-             displayName = ellipsizeMiddle(renderer, partName, fontSize, maxChipWidth);
-             textW = renderer.measureText(displayName, fontSize).width;
-        }
-
-        partDisplayNames.push_back(displayName);
-        partWidths.push_back(textW);
-        totalWidth += textW + chipPadX * 2.0f;
-
-        if (i < parts.size() - 1) {
-            totalWidth += separatorW;
-        }
-    }
-
-    // Layout Strategy:
-    // 1. Always show Root (index 0).
-    // 2. Always show Current (index size-1).
-    // 3. Always show Parent (index size-2) if it exists and fits.
-    // 4. Fill remaining space from the right (moving backwards from Parent-1).
-    // 5. Gap between Root and first visible right item = "...".
-
-    const float availableWidth = breadcrumbRect.width;
-    const auto ellipsisSize = renderer.measureText("...", fontSize);
-    const float ellipsisW = ellipsisSize.width + chipPadX * 2.0f;
-
-    // Calculate fixed widths (Root + Current)
-    float fixedWidth = (partWidths[0] + chipPadX * 2.0f);
-    if (parts.size() > 1) {
-        fixedWidth += (partWidths.back() + chipPadX * 2.0f) + separatorW;
-        // Also account for separator after root if > 1 item
-        fixedWidth += separatorW;
-    }
-
-    // Check if we need ellipsis (if size > 2, we might have a gap)
-    bool hasGap = false;
-    if (parts.size() > 2) {
-         // Assume we might need ellipsis
-         fixedWidth += ellipsisW + separatorW;
-         hasGap = true;
-    }
-
-    float availableForMiddle = availableWidth - fixedWidth;
-
-    // We strictly want to show Parent (size-2) if we can.
-    size_t rightStartIndex = parts.size() - 1; // Default starts at Current
-
-    if (parts.size() > 2) {
-        // Try to fit Parent (size-2)
-        int parentIdx = static_cast<int>(parts.size()) - 2;
-        float parentW = partWidths[parentIdx] + chipPadX * 2.0f + separatorW;
-
-        // If Parent fits, we include it. In fact, user requested "always have 3".
-        // We will try our best to fit it. If it doesn't fit, we might have to ellipsize it further?
-        // For now, standard fitting logic.
-
-        // Start filling from Parent backwards
-        rightStartIndex = parts.size() - 1; // Includes Current
-
-        float currentRightWidth = 0.0f;
-        // Loop from Parent down to 1
-        for (int i = static_cast<int>(parts.size()) - 2; i >= 1; --i) {
-             float partW = partWidths[static_cast<size_t>(i)] + chipPadX * 2.0f + separatorW;
-
-             if (currentRightWidth + partW <= availableForMiddle) {
-                 currentRightWidth += partW;
-                 rightStartIndex = static_cast<size_t>(i);
-             } else {
-                 break;
-             }
-        }
-
-    } else if (parts.size() == 2) {
-        // Root + Current only. No gap.
-        rightStartIndex = 1;
-    } else {
-        // Root only
-        rightStartIndex = 1;
-    }
-
-    // RENDERING
-    float currentX = breadcrumbRect.x;
-    breadcrumbs_.clear();
-    std::filesystem::path buildPath;
-
-    // 1. Draw Root
-    if (sandboxed) {
-         buildPath = std::filesystem::path(rootPath_);
-    } else {
-         buildPath = parts[0];
-    }
-
-    {
-        std::string partName = partDisplayNames[0];
-        const float chipW = partWidths[0] + chipPadX * 2.0f;
-        const NUIRect partRect(currentX, chipRowRect.y, chipW, chipRowRect.height);
-
-        Breadcrumb b;
-        b.name = partName;
-        b.path = buildPath.string();
-        b.x = currentX;
-        b.width = chipW;
-        breadcrumbs_.push_back(b);
-
-        bool isHovered = (0 == hoveredBreadcrumbIndex_);
-        // If it's the only one, it's also the last one
-        bool isLast = (parts.size() == 1);
-
-        if (isHovered) {
-             renderer.fillRoundedRect(partRect, chipRadius, hoverColor_);
-             renderer.strokeRoundedRect(partRect, chipRadius, 1, hoverColor_.lightened(0.2f));
-        } else if (isLast) {
-             renderer.fillRoundedRect(partRect, chipRadius, NUIThemeManager::getInstance().getColor("selectionTint"));
-             renderer.strokeRoundedRect(partRect, chipRadius, 1, NUIThemeManager::getInstance().getColor("controlGuide"));
-         } else {
-             renderer.fillRoundedRect(partRect, chipRadius, NUIThemeManager::getInstance().getColor("hover").withAlpha(0.44f));
-        }
-
-        NUIColor color = isHovered ? NUIColor::white() : (isLast ? selectedColor_ : textColor_);
-        renderer.drawText(partName, NUIPoint(currentX + chipPadX, breadcrumbTextY), fontSize, color);
-
-        currentX += chipW;
-
-        // Draw separator after root if we have more items
-        if (parts.size() > 1) {
-            renderer.drawText(separatorText, NUIPoint(currentX + separatorPad * 0.5f, breadcrumbTextY), fontSize, textColor_.withAlpha(0.45f));
-            currentX += separatorW;
-        }
-    }
-
-    // 2. Draw Ellipsis if gap exists
-    // 2. Draw Ellipsis if gap exists
-    // Gap exists if rightStartIndex > 1 (meaning we skipped index 1, 2, etc.)
-    if (rightStartIndex > 1) {
-        // Create an interactive breadcrumb for the ellipsis
-        Breadcrumb b;
-        b.name = "...";
-        b.x = currentX;
-        b.width = ellipsisW;
-
-        // Populate hidden paths
-        // We start from where buildPath currently is (parts[0])
-        // and append parts up to rightStartIndex-1.
-        auto tempPath = std::filesystem::path(buildPath);
-        for (size_t k = 1; k < rightStartIndex; ++k) {
-             tempPath /= parts[k];
-             b.hiddenPaths.push_back(tempPath.string());
-        }
-
-        breadcrumbs_.push_back(b);
-
-        // Render ellipsis
-        // Check hover state for ellipsis
-        int viewIndex = static_cast<int>(breadcrumbs_.size()) - 1;
-        bool isHovered = (viewIndex == hoveredBreadcrumbIndex_);
-        const NUIRect partRect(currentX, chipRowRect.y, ellipsisW, chipRowRect.height);
-
-        if (isHovered) {
-             renderer.fillRoundedRect(partRect, chipRadius, hoverColor_);
-             renderer.strokeRoundedRect(partRect, chipRadius, 1, hoverColor_.lightened(0.2f));
-        }
-
-        renderer.drawText("...", NUIPoint(currentX + chipPadX, breadcrumbTextY), fontSize, textColor_.withAlpha(0.55f));
-        currentX += ellipsisW;
-
-        // Separator after ellipsis
-        renderer.drawText(separatorText, NUIPoint(currentX + separatorPad * 0.5f, breadcrumbTextY), fontSize, textColor_.withAlpha(0.45f));
-        currentX += separatorW;
-
-        // Update buildPath for the next visible items
-        for (size_t k = 1; k < rightStartIndex; ++k) {
-             buildPath /= parts[k];
-        }
-    } else {
-        // No gap, buildPath is currently at parts[0]
-    }
-
-    // 3. Draw Right Side Items
-    for (size_t partIndex = rightStartIndex; partIndex < parts.size(); ++partIndex) {
-        std::string partName = partDisplayNames[partIndex];
-
-        const float chipW = partWidths[partIndex] + chipPadX * 2.0f;
-        const NUIRect partRect(currentX, chipRowRect.y, chipW, chipRowRect.height);
-
-        buildPath /= parts[partIndex];
-
-        Breadcrumb b;
-        b.name = partName;
-        b.path = buildPath.string();
-        b.x = currentX;
-        b.width = chipW;
-        breadcrumbs_.push_back(b);
-
-        // Indices in breadcrumbs_ vector: Root is 0. Next visible is 1.
-        // We need to match hovered index correctly.
-        int viewIndex = static_cast<int>(breadcrumbs_.size()) - 1;
-        bool isHovered = (viewIndex == hoveredBreadcrumbIndex_);
-        bool isLast = (partIndex == parts.size() - 1);
-
-        if (isHovered) {
-            renderer.fillRoundedRect(partRect, chipRadius, hoverColor_);
-            renderer.strokeRoundedRect(partRect, chipRadius, 1, hoverColor_.lightened(0.2f));
-        } else if (isLast) {
-            renderer.fillRoundedRect(partRect, chipRadius, NUIThemeManager::getInstance().getColor("selectionTint"));
-            renderer.strokeRoundedRect(partRect, chipRadius, 1, NUIThemeManager::getInstance().getColor("controlGuide"));
-        } else {
-            renderer.fillRoundedRect(partRect, chipRadius, NUIThemeManager::getInstance().getColor("hover").withAlpha(0.44f));
-        }
-
-        const auto color = isHovered ? NUIColor::white() : (isLast ? selectedColor_ : textColor_);
-        renderer.drawText(partName, NUIPoint(currentX + chipPadX, breadcrumbTextY), fontSize, color);
-
-        currentX += chipW;
-
-        if (partIndex < parts.size() - 1) {
-            renderer.drawText(separatorText, NUIPoint(currentX + separatorPad * 0.5f, breadcrumbTextY), fontSize, textColor_.withAlpha(0.45f));
-            currentX += separatorW;
-        }
-    }
-}
 bool FileBrowser::handleBreadcrumbMouseEvent(const NUIMouseEvent& event) {
     if (breadcrumbs_.empty() || breadcrumbBounds_.isEmpty()) return false;
     const float y = breadcrumbBounds_.y;
@@ -2814,20 +2447,10 @@ bool FileBrowser::handleBreadcrumbMouseEvent(const NUIMouseEvent& event) {
     return false;
 }
 
-bool FileBrowser::handleSearchBoxMouseEvent(const NUIMouseEvent& event) {
-    // Handle legacy search box input? No, NUITextInput handles it.
-    // We return false here so events might propagate if we had other handlers
-    return false;
-}
-
 // renderPreviewPanel is implemented at the bottom of this file
 
 std::string FileBrowser::getSearchQuery() const {
     return searchInput_ ? searchInput_->getText() : "";
-}
-
-bool FileBrowser::isSearchBoxFocused() const {
-    return searchInput_ ? searchInput_->isFocused() : false;
 }
 
 bool FileBrowser::blurSearchIfPressOutside(const NUIPoint& pos) {

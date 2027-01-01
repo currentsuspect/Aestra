@@ -101,16 +101,8 @@ public:
     void setTypeFilter(PluginTypeFilter filter);
     PluginTypeFilter getTypeFilter() const { return m_typeFilter; }
 
-    /**
-     * @brief Set format filter (All, VST3, CLAP)
-     */
-    void setFormatFilter(PluginFormatFilter filter);
     PluginFormatFilter getFormatFilter() const { return m_formatFilter; }
 
-    /**
-     * @brief Toggle favorites-only filter
-     */
-    void setShowFavoritesOnly(bool show);
     bool getShowFavoritesOnly() const { return m_showFavoritesOnly; }
 
     /**
@@ -132,11 +124,6 @@ public:
      * @brief Select plugin by ID
      */
     void selectPlugin(const std::string& id);
-
-    /**
-     * @brief Clear selection
-     */
-    void clearSelection();
 
     /**
      * @brief Move the selection through the filtered list (spec item 4).

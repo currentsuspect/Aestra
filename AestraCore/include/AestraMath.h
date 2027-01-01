@@ -89,13 +89,6 @@ struct Vector2 {
         float len = length();
         return len > 0 ? *this / len : Vector2();
     }
-    void normalize() noexcept {
-        float len = length();
-        if (len > 0) {
-            x /= len;
-            y /= len;
-        }
-    }
 };
 
 [[nodiscard]] constexpr Vector2 operator*(float scalar, const Vector2& v) noexcept {
@@ -173,14 +166,6 @@ struct Vector3 {
     [[nodiscard]] Vector3 normalized() const noexcept {
         float len = length();
         return len > 0 ? *this / len : Vector3();
-    }
-    void normalize() noexcept {
-        float len = length();
-        if (len > 0) {
-            x /= len;
-            y /= len;
-            z /= len;
-        }
     }
 };
 
@@ -263,15 +248,6 @@ struct Vector4 {
         float len = length();
         return len > 0 ? *this / len : Vector4();
     }
-    void normalize() noexcept {
-        float len = length();
-        if (len > 0) {
-            x /= len;
-            y /= len;
-            z /= len;
-            w /= len;
-        }
-    }
 };
 
 [[nodiscard]] constexpr Vector4 operator*(float scalar, const Vector4& v) noexcept {
@@ -317,17 +293,6 @@ struct Matrix4x4 {
         return mat;
     }
 
-    [[nodiscard]] static Matrix4x4 rotationX(float angle) noexcept {
-        Matrix4x4 mat = identity();
-        float c = std::cos(angle);
-        float s = std::sin(angle);
-        mat.m[5] = c;
-        mat.m[6] = s;
-        mat.m[9] = -s;
-        mat.m[10] = c;
-        return mat;
-    }
-
     [[nodiscard]] static Matrix4x4 rotationY(float angle) noexcept {
         Matrix4x4 mat = identity();
         float c = std::cos(angle);
@@ -336,17 +301,6 @@ struct Matrix4x4 {
         mat.m[2] = -s;
         mat.m[8] = s;
         mat.m[10] = c;
-        return mat;
-    }
-
-    [[nodiscard]] static Matrix4x4 rotationZ(float angle) noexcept {
-        Matrix4x4 mat = identity();
-        float c = std::cos(angle);
-        float s = std::sin(angle);
-        mat.m[0] = c;
-        mat.m[1] = s;
-        mat.m[4] = -s;
-        mat.m[5] = c;
         return mat;
     }
 
@@ -453,18 +407,8 @@ struct Matrix4x4 {
 [[nodiscard]] inline float distance(const Vector3& a, const Vector3& b) noexcept {
     return (a - b).length();
 }
-[[nodiscard]] inline float distance(const Vector4& a, const Vector4& b) noexcept {
-    return (a - b).length();
-}
 
-// Reflect a vector off a surface with the given normal (normal must be normalized)
-[[nodiscard]] constexpr Vector2 reflect(const Vector2& v, const Vector2& n) noexcept {
-    return v - n * (2.0f * v.dot(n));
-}
 [[nodiscard]] constexpr Vector3 reflect(const Vector3& v, const Vector3& n) noexcept {
-    return v - n * (2.0f * v.dot(n));
-}
-[[nodiscard]] constexpr Vector4 reflect(const Vector4& v, const Vector4& n) noexcept {
     return v - n * (2.0f * v.dot(n));
 }
 

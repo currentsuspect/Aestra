@@ -48,11 +48,6 @@ namespace WorkspaceFocusModel {
 inline constexpr size_t kSegmentCount = 3;
 inline constexpr std::array<const char*, kSegmentCount> kSegmentLabels = {"Arsenal", "Timeline", "Audition"};
 
-/** @brief True when the focus owns a segmented-control segment. */
-inline constexpr bool hasSegment(ViewFocus focus) {
-    return focus != ViewFocus::RoutingMap;
-}
-
 /**
  * @brief Segment index -> focus.
  * Out-of-range indices fall back to Timeline, matching the pre-existing toggle
@@ -129,16 +124,6 @@ inline WorkspaceTransitionKind classifyTransition(ViewFocus current, ViewFocus p
         return WorkspaceTransitionKind::PlaybackHotSwap;
     }
     return WorkspaceTransitionKind::Ordinary;
-}
-
-/** @brief True when either side of the transition is Audition. */
-inline bool isAuditionTransition(ViewFocus current, ViewFocus previous) {
-    return classifyTransition(current, previous) == WorkspaceTransitionKind::Audition;
-}
-
-/** @brief True when either side of the transition is RoutingMap. */
-inline bool isRoutingMapTransition(ViewFocus current, ViewFocus previous) {
-    return classifyTransition(current, previous) == WorkspaceTransitionKind::RoutingMap;
 }
 
 /** @brief True for ordinary (pure-visibility) transitions. */

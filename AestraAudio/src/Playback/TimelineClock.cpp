@@ -17,12 +17,6 @@ void TimelineClock::setTempo(double bpm) {
     m_tempoMap.clear(); // Single tempo mode
 }
 
-void TimelineClock::setTempoMap(const std::vector<TempoChange>& tempoMap) {
-    m_tempoMap = tempoMap;
-    std::sort(m_tempoMap.begin(), m_tempoMap.end(),
-              [](const TempoChange& a, const TempoChange& b) { return a.beat < b.beat; });
-}
-
 double TimelineClock::getTempoAtBeat(double beat) const {
     if (m_tempoMap.empty()) {
         return m_defaultBPM;

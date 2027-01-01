@@ -98,11 +98,6 @@ public:
     PatternID getCurrentPatternId() const { return m_currentPatternId; }
     
     /**
-     * @brief Set the horizontal zoom level in pixels per beat.
-     * @param ppb Horizontal scale used by the piano roll.
-     */
-    void setPixelsPerBeat(float ppb);
-    /**
      * @brief Set the bar signature used by the ruler.
      * @param bpb Beats per bar.
      */
@@ -163,7 +158,6 @@ private:
     void rebuildUnitSwitcher();
     void moveSoloTo(UnitID unitId);
     void updateGhostChannels();
-    void rebuildTimelineMinimap();
     void refreshHarmony(); ///< V83-HS1: chords and key for the ruler, grid, Key box and status line (FD-63)
     void refreshMuseIdeas(); ///< V83-MU1: Quiet mode's ideas for the editing unit (these four: PianoRollMuse.cpp)
     void connectMuse();
@@ -180,7 +174,6 @@ private:
     Aestra::Audio::Harmony::HarmonyTimeline m_harmony; ///< the last analysis, for Muse
     double m_museIdle = 0.0;     ///< seconds since the last committed edit
     bool m_museWanted = false;   ///< an edit or load has not been answered with ideas yet
-    void layoutTimelineMinimap();
     /** @brief Clip instances the song-mode mapping resolves against: the scheduler's set while the song plays, else the
      * model's. */
     std::optional<double> openedClipBeat(const std::vector<MidiClipPlaybackInstance>& instances) const;

@@ -61,7 +61,6 @@ public:
     void setDefaultValue(double defaultValue);
     double getDefaultValue() const { return defaultValue_; }
 
-    void setValueChangeMode(ValueChangeMode mode);
     ValueChangeMode getValueChangeMode() const { return valueChangeMode_; }
 
     // Slider properties
@@ -74,14 +73,11 @@ public:
     void setEnabled(bool enabled);
     bool isEnabled() const { return enabled_; }
 
-    // Text display
-    void setTextValueSuffix(const std::string& suffix);
     const std::string& getTextValueSuffix() const { return textValueSuffix_; }
 
     void setTextBoxVisible(bool visible);
     bool isTextBoxVisible() const { return textBoxVisible_; }
 
-    void setTextBoxPosition(bool above, bool below);
     bool isTextBoxAbove() const { return textBoxAbove_; }
     bool isTextBoxBelow() const { return textBoxBelow_; }
 
@@ -104,8 +100,6 @@ public:
     void setThumbHoverColor(const NUIColor& color);
     NUIColor getThumbHoverColor() const { return thumbHoverColor_; }
 
-    // Snapping
-    void setSnapToMousePosition(bool snap);
     bool isSnapToMousePosition() const { return snapToMousePosition_; }
 
     void setSnapValue(double snapValue);
@@ -118,7 +112,6 @@ public:
 
     // Event callbacks
     void setOnValueChange(std::function<void(double)> callback);
-    void setOnDragStart(std::function<void()> callback);
     void setOnDragEnd(std::function<void()> callback);
 
     // Platform bridge access for rotary cursor capture
@@ -152,7 +145,6 @@ protected:
 
 private:
     void updateValueFromMousePosition(const NUIPoint& point);
-    void updateThumbPosition();
     void triggerValueChange();
     void triggerDragStart();
     void triggerDragEnd();

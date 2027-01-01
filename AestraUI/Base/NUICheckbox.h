@@ -60,21 +60,14 @@ public:
     void setEnabled(bool enabled);
     bool isEnabled() const { return enabled_; }
 
-    void setToggleable(bool toggleable);
     bool isToggleable() const { return toggleable_; }
 
-    // Tri-state support
-    void setTriState(bool triState);
     bool isTriState() const { return triState_; }
 
-    void setIndeterminate(bool indeterminate);
     bool isIndeterminate() const { return state_ == State::Indeterminate; }
 
-    // Visual properties
-    void setCheckboxSize(float size);
     float getCheckboxSize() const { return checkboxSize_; }
 
-    void setCheckboxRadius(float radius);
     float getCheckboxRadius() const { return checkboxRadius_; }
 
     void setTextColor(const NUIColor& color);
@@ -86,34 +79,23 @@ public:
     void setBorderColor(const NUIColor& color);
     NUIColor getBorderColor() const { return borderColor_; }
 
-    void setCheckColor(const NUIColor& color);
     NUIColor getCheckColor() const { return checkColor_; }
 
     void setHoverColor(const NUIColor& color);
     NUIColor getHoverColor() const { return hoverColor_; }
 
-    void setPressedColor(const NUIColor& color);
     NUIColor getPressedColor() const { return pressedColor_; }
 
-    // Toggle switch specific properties
-    void setToggleThumbColor(const NUIColor& color);
     NUIColor getToggleThumbColor() const { return toggleThumbColor_; }
 
-    void setToggleTrackColor(const NUIColor& color);
     NUIColor getToggleTrackColor() const { return toggleTrackColor_; }
 
-    void setToggleTrackCheckedColor(const NUIColor& color);
     NUIColor getToggleTrackCheckedColor() const { return toggleTrackCheckedColor_; }
 
-    // Text properties
-    void setTextAlignment(NUITextAlignment alignment);
     NUITextAlignment getTextAlignment() const { return textAlignment_; }
 
-    void setTextMargin(float margin);
     float getTextMargin() const { return textMargin_; }
 
-    // Event callbacks
-    void setOnStateChange(std::function<void(State)> callback);
     void setOnCheckedChange(std::function<void(bool)> callback);
     void setOnClick(std::function<void()> callback);
 

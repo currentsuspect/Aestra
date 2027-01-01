@@ -258,20 +258,6 @@ public:
     }
 
     /**
-     * @brief Get or create a pattern
-     * @param id Pattern identifier to look up or create.
-     * @return Pointer to the requested pattern.
-     */
-    PatternSource* getOrCreatePattern(PatternID id) {
-        auto& ptr = m_patterns[id.value];
-        if (!ptr) {
-            ptr = std::make_unique<PatternSource>();
-            ptr->id = id;
-        }
-        return ptr.get();
-    }
-
-    /**
      * @brief Get all patterns
      * @return Shared-pointer view of all stored patterns.
      */

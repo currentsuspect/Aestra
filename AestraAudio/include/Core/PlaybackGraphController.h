@@ -35,26 +35,6 @@ public:
     PlaybackGraphController& operator=(PlaybackGraphController&&) = delete;
 
     /**
-     * @brief Check if a rebuild has been requested.
-     */
-    bool isDirty() const;
-
-    /**
-     * @brief Get the request generation counter.
-     */
-    uint64_t requestGeneration() const;
-
-    /**
-     * @brief Get the graph generation counter.
-     */
-    uint64_t graphGeneration() const;
-
-    /**
-     * @brief Get the last reason for a rebuild request.
-     */
-    GraphDirtyReason lastReason() const;
-
-    /**
      * @brief Set the TrackManager for graph building.
      */
     void setTrackManager(TrackManager* trackManager);

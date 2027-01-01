@@ -137,10 +137,6 @@ void AestraContent::openFullPluginList(const std::string& searchQuery, Aestra::C
     m_pluginPalette->open(buildMixerCatalogEntries(), searchQuery, std::move(target));
 }
 
-bool AestraContent::pluginPaletteOpen() const {
-    return m_pluginPalette && m_pluginPalette->isOpen();
-}
-
 void AestraContent::publishScanState(Aestra::Components::PluginScanState state, const std::string& status) {
     if (m_pluginBrowser) {
         m_pluginBrowser->setScanning(state.scanning, state.progress);

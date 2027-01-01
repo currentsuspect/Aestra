@@ -322,24 +322,6 @@ public:
     }
     
     /**
-     * Calculate the BASELINE Y of text vertically centred in @p rect by its line box.
-     *
-     * This is a baseline, not a drawText() position: drawText() takes the top of the line
-     * box and adds the ascent itself, so passing this to it draws the text a full ascent low.
-     * 
-     * @param rect The rectangle to center text within
-     * @param fontSize The font size
-     * @return Baseline Y coordinate for centered text
-     */
-    float calculateTextBaselineY(const NUIRect& rect, float fontSize) const {
-        const FontMetrics metrics = getFontMetrics(fontSize);
-        const float lineHeight = (metrics.lineHeight > 0.0f) ? metrics.lineHeight : fontSize;
-        const float ascent = (metrics.ascent > 0.0f) ? metrics.ascent : (fontSize * 0.8f);
-        const float topY = rect.y + (rect.height - lineHeight) * 0.5f;
-        return topY + ascent;
-    }
-    
-    /**
      * Calculate baseline-aligned Y position for vertically centered text using measured size.
      * Returns a top-left Y rather than a baseline, for the call sites that measure
      * first and position from the top edge.
@@ -499,10 +481,5 @@ public:
 protected:
     float opacityBase_ = 1.0f;
 };
-
-/**
- * Factory function to create a renderer for the current platform.
- */
-std::unique_ptr<NUIRenderer> createRenderer();
 
 } // namespace AestraUI

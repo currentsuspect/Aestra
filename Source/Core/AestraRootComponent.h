@@ -70,19 +70,11 @@ public:
         addChild(m_rootUnifiedHUD);
     }
     
-    std::shared_ptr<UnifiedHUD> getUnifiedHUD() const {
-        return m_rootUnifiedHUD;
-    }
-
     void setTextDiagnostics(std::shared_ptr<TextDiagnosticOverlay> overlay) {
         m_rootTextDiagnostics = overlay;
         addChild(m_rootTextDiagnostics);
     }
 
-    std::shared_ptr<TextDiagnosticOverlay> getTextDiagnostics() const {
-        return m_rootTextDiagnostics;
-    }
-    
     void onUpdate(double deltaTime) override {
         updateMembershipBadge(deltaTime);
         NUIComponent::updateGlobalTooltip(deltaTime);

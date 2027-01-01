@@ -173,18 +173,6 @@ void CommandHistory::commitTransaction() {
     }
 }
 
-void CommandHistory::rollbackTransaction() {
-    std::lock_guard<std::mutex> lock(m_mutex);
-    if (m_transactionNestingLevel <= 0) {
-        std::cerr << "CommandHistory::rollbackTransaction: No active transaction" << std::endl;
-        return;
-    }
-    m_transactionNestingLevel--;
-    if (m_transactionNestingLevel == 0) {
-        m_activeTransaction.reset();
-    }
-}
-
 bool CommandHistory::isTransactionActive() const {
     std::lock_guard<std::mutex> lock(m_mutex);
     return m_transactionNestingLevel > 0;

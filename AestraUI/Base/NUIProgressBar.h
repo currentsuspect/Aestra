@@ -43,32 +43,26 @@ public:
     void setProgress(double progress);
     double getProgress() const { return progress_; }
 
-    void setMinValue(double minValue);
     double getMinValue() const { return minValue_; }
 
-    void setMaxValue(double maxValue);
     double getMaxValue() const { return maxValue_; }
 
-    void setIndeterminate(bool indeterminate);
     bool isIndeterminate() const { return indeterminate_; }
 
     void setAnimated(bool animated);
     bool isAnimated() const { return animated_; }
 
-    void setAnimationSpeed(double speed);
     double getAnimationSpeed() const { return animationSpeed_; }
 
     // Visual properties
     void setStyle(Style style);
     Style getStyle() const { return style_; }
 
-    void setOrientation(Orientation orientation);
     Orientation getOrientation() const { return orientation_; }
 
     void setBackgroundColor(const NUIColor& color);
     NUIColor getBackgroundColor() const { return backgroundColor_; }
 
-    void setProgressColor(const NUIColor& color);
     NUIColor getProgressColor() const { return progressColor_; }
 
     void setBorderColor(const NUIColor& color);
@@ -80,39 +74,26 @@ public:
     void setBorderWidth(float width);
     float getBorderWidth() const { return borderWidth_; }
 
-    void setBorderRadius(float radius);
     float getBorderRadius() const { return borderRadius_; }
 
-    void setThickness(float thickness);
     float getThickness() const { return thickness_; }
 
     // Text display
     void setTextVisible(bool visible);
     bool isTextVisible() const { return textVisible_; }
 
-    void setTextFormat(const std::string& format);
     const std::string& getTextFormat() const { return textFormat_; }
 
-    void setCustomText(const std::string& text);
     const std::string& getCustomText() const { return customText_; }
 
-    // Animation properties
-    void setEasing(NUIEasing easing);
     NUIEasing getEasing() const { return easing_; }
 
-    void setSmoothProgress(bool smooth);
     bool isSmoothProgress() const { return smoothProgress_; }
 
-    void setSmoothSpeed(double speed);
     double getSmoothSpeed() const { return smoothSpeed_; }
-
-    // Event callbacks
-    void setOnProgressChange(std::function<void(double)> callback);
-    void setOnComplete(std::function<void()> callback);
 
     // Utility
     void reset();
-    void setProgressAnimated(double progress, double duration = 0.5);
     std::string getDisplayText() const;
 
 protected:
@@ -128,7 +109,6 @@ protected:
     virtual void updateAnimation(double deltaTime);
 
 private:
-    void updateProgress();
     void triggerProgressChange();
     void triggerComplete();
     void updateIndeterminateAnimation(double deltaTime);

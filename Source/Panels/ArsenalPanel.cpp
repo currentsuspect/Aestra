@@ -586,27 +586,6 @@ void ArsenalPanel::setKeepClear(const NUIRect& rect) {
     repaint();
 }
 
-void ArsenalPanel::removeUnitNotes(UnitID unitId) {
-    if (!m_trackManager || unitId == 0) {
-        return;
-    }
-
-    auto patterns = m_trackManager->getPatternManager().getAllPatterns();
-    for (const auto& pattern : patterns) {
-        if (!pattern || !pattern->isMidi()) {
-            continue;
-        }
-
-        auto& midi = std::get<MidiPayload>(pattern->payload);
-        midi.notes.erase(
-            std::remove_if(
-                midi.notes.begin(),
-                midi.notes.end(),
-                [unitId](const MidiNote& note) { return note.unitId == unitId; }),
-            midi.notes.end());
-    }
-}
-
 void ArsenalPanel::setActivePattern(PatternID patternId) {
     if (m_activePatternID == patternId) return;
     m_activePatternID = patternId;
@@ -620,22 +599,6 @@ void ArsenalPanel::setActivePattern(PatternID patternId) {
     if (m_onActivePatternChanged) {
         m_onActivePatternChanged(m_activePatternID);
     }
-}
-
-void ArsenalPanel::setStepCount(int count) {
-    if (count != 16 && count != 32 && count != 64) {
-        count = 16; // Default to 16 if invalid
-    }
-    m_stepCount = count;
-    
-    // Update all unit rows
-    for (auto& row : m_unitRows) {
-        if (row) {
-            row->setStepCount(count);
-        }
-    }
-    
-    repaint();
 }
 
 void ArsenalPanel::ensureDefaultUnit() {

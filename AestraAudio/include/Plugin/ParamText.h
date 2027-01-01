@@ -50,11 +50,6 @@ inline std::string lowered(const std::string& text) {
 
 inline bool isDigit(char c) { return c >= '0' && c <= '9'; }
 
-inline bool endsWith(const std::string& text, const std::string& suffix) {
-    return text.size() >= suffix.size() &&
-           text.compare(text.size() - suffix.size(), suffix.size(), suffix) == 0;
-}
-
 } // namespace detail
 
 /**
@@ -253,14 +248,6 @@ inline bool resolve(const std::string& text, const ParameterTextInfo& info, floa
     }
     normalized = static_cast<float>(std::min(1.0, std::max(0.0, norm)));
     return true;
-}
-
-/// The value a normalized parameter stands for, in the parameter's own unit.
-inline double fromNormalized(float normalized, const ParameterTextInfo& info) {
-    const double norm = static_cast<double>(std::min(1.0f, std::max(0.0f, normalized)));
-    if (info.curve == ParamCurve::Log && info.min > 0.0 && info.max > 0.0)
-        return info.min * std::pow(info.max / info.min, norm);
-    return info.min + norm * (info.max - info.min);
 }
 
 } // namespace ParamText

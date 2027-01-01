@@ -163,7 +163,6 @@ private:
     void cacheThemeColors();
     void layoutChildren();
     void invalidateStaticCache();
-    void renderStaticLayer(NUIRenderer& renderer);
     /// The colour mark: a 2px line of the track colour across the top (StripWash.h).
     void renderWash(NUIRenderer& renderer, const NUIRect& bounds);
     void renderMasterReadout(NUIRenderer& renderer, const Aestra::ChannelViewModel& channel);

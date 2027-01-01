@@ -26,18 +26,6 @@ namespace Audio {
 namespace Plugins {
 
 // ============================================================================
-// EQ Band (internal)
-// ============================================================================
-
-struct EQBand {
-    std::atomic<bool> enabled{false};
-    std::atomic<uint32_t> type{0};
-    std::atomic<float> frequency{0.5f};
-    std::atomic<float> gain{0.5f};
-    std::atomic<float> q{0.5f};
-};
-
-// ============================================================================
 // State Blobs
 // ============================================================================
 
@@ -1161,16 +1149,6 @@ private:
         return K_TYPE_CHOICES[std::min(idx, 3u)];
     }
 
-    static float filterTypeToTypeParam(FilterType type) {
-        switch (type) {
-        case FilterType::Bell: return 0.0f;
-        case FilterType::Notch: return 1.0f / 3.0f;
-        case FilterType::BandPass: return 2.0f / 3.0f;
-        case FilterType::Tilt: return 1.0f;
-        default: return 0.0f;
-        }
-    }
-
     static FilterType dynamicTypeParamToFilterType(float norm) AESTRA_RT_NONBLOCKING {
         const uint32_t idx = static_cast<uint32_t>(std::round(std::clamp(norm, 0.0f, 1.0f) * 7.0f));
         return K_DYNAMIC_TYPE_CHOICES[std::min(idx, 7u)];
@@ -1236,10 +1214,6 @@ private:
                type == FilterType::LowShelf ||
                type == FilterType::HighShelf ||
                type == FilterType::Tilt;
-    }
-
-    static bool bandUsesGain(uint32_t band) {
-        return filterTypeUsesGain(defaultBandType(band));
     }
 
     static uint32_t bandV1EnableId(uint32_t band) {
@@ -1545,22 +1519,9 @@ private:
         return q;
     }
 
-    static float legacySlopeNormToExtended(float norm) {
-        const float clamped = std::clamp(norm, 0.0f, 1.0f);
-        const uint32_t oldIdx = static_cast<uint32_t>(std::round(clamped * 3.0f));
-        const uint32_t extendedIdx = std::min(oldIdx, 3u) + 1u;
-        return static_cast<float>(extendedIdx) / 6.0f;
-    }
-
     static bool parameterAffectsFilters(uint32_t id) {
         return id <= kParamLPFSlope || id == kParamBell1Type || id == kParamBell2Type ||
                (id >= kParamHPFStereoMode && id <= kParamLPFStereoMode);
-    }
-
-    void defaultStereoPlacementParams() {
-        for (uint32_t band = 0; band < kV1BandCount; ++band) {
-            setParameter(bandV1StereoModeId(band), 0.0f);
-        }
     }
 
     float bandFrequencyHz(uint32_t band, float norm) const {
@@ -1582,20 +1543,9 @@ private:
         return dynamicBandFreqToHz(norm);
     }
 
-    float bandQValue(uint32_t band, float norm) const {
-        if (bandUsesSlope(band)) return 0.70710678f; // Butterworth
-        return qToLinear(norm);
-    }
-
     float slotQValue(uint32_t slot, float norm) const {
         if (slotUsesSlope(slot)) return 0.70710678f;
         return qToLinear(norm);
-    }
-
-    uint32_t bandStageCount(uint32_t band, FilterType type, float slopeNorm) const {
-        if (type == FilterType::Tilt) return 2;
-        if (!bandUsesSlope(band)) return 1;
-        return slopeStageCount(slopeNorm);
     }
 
     uint32_t slotStageCount(uint32_t slot, FilterType type, float slopeNorm) const {
@@ -2149,12 +2099,6 @@ private:
         }
     }
 
-    void resetAllFilterStates() {
-        for (uint32_t band = 0; band < kMaxDynamicBands; ++band) {
-            resetBandFilterStates(band);
-        }
-    }
-
     int32_t activeSoloBand() const {
         const int32_t solo = m_soloBand.load(std::memory_order_acquire);
         if (solo < 0 || solo >= static_cast<int32_t>(kMaxDynamicBands)) {
@@ -2165,24 +2109,6 @@ private:
         }
         return solo;
     }
-
-    void readSmoothedBandParams(uint32_t band, float& freq, float& gain, float& q, float& slope) const {
-        freq = m_smoothed[bandV1FreqId(band)].load(std::memory_order_relaxed);
-        const FilterType type = bandFilterType(band, m_smoothed[bandV1TypeId(band)].load(std::memory_order_relaxed));
-        if (filterTypeUsesGain(type)) {
-            gain = m_smoothed[bandV1GainId(band)].load(std::memory_order_relaxed);
-        } else {
-            gain = 0.5f;
-        }
-        if (bandUsesSlope(band)) {
-            slope = m_smoothed[bandV1QId(band)].load(std::memory_order_relaxed);
-            q = 0.5f;
-        } else {
-            q = m_smoothed[bandV1QId(band)].load(std::memory_order_relaxed);
-            slope = 0.0f;
-        }
-    }
-
 
     // ---- Analyzer ----
     static constexpr uint32_t analyzerSourceIndex(AnalyzerSource source) {

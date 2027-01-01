@@ -961,11 +961,6 @@ public:
 
     void clearDisplayPositionOverride() { m_hasDisplayPositionOverride.store(false, std::memory_order_release); }
 
-    void setNextCapturePlacementStartBeat(double startBeat) {
-        m_nextCapturePlacementStartBeat.store(std::max(0.0, startBeat), std::memory_order_relaxed);
-        m_hasNextCapturePlacementStartBeat.store(true, std::memory_order_relaxed);
-    }
-
     void clearNextCapturePlacementStartBeat() {
         m_hasNextCapturePlacementStartBeat.store(false, std::memory_order_relaxed);
         m_nextCapturePlacementStartBeat.store(0.0, std::memory_order_relaxed);
@@ -1413,21 +1408,12 @@ public:
     bool isRecording() const { return m_isCapturing.load(std::memory_order_relaxed); }
     bool isRecordArmed() const { return m_recordArmed.load(std::memory_order_relaxed); }
 
-    void setDeferredRecordingStartBeat(double startBeat) {
-        if (startBeat > 0.0) {
-            m_deferredRecordingStartBeat.store(startBeat, std::memory_order_relaxed);
-            m_hasDeferredRecordingStart.store(true, std::memory_order_release);
-            return;
-        }
-        clearDeferredRecordingStartBeat();
-    }
-
     /**
      * @brief Pin a deferred-capture beat unconditionally, including beat 0.
      *
-     * The loop-region clamp (#845) can legitimately resolve to beat 0; going
-     * through setDeferredRecordingStartBeat would treat that as "clear" and
-     * let capture start at whatever frame happens to arrive first.
+     * The loop-region clamp (#845) can legitimately resolve to beat 0, and
+     * beat 0 must not read as "clear": capture would then start at whatever
+     * frame happens to arrive first.
      */
     void pinDeferredRecordingStartBeat(double startBeat) {
         m_deferredRecordingStartBeat.store(std::max(0.0, startBeat), std::memory_order_relaxed);
@@ -1865,12 +1851,6 @@ public:
         if (m_commandSink(cmd)) m_recordingStateDirty.store(false, std::memory_order_relaxed);
     }
 
-    void pushAudioCommand(const AudioQueueCommand& cmd) {
-        if (m_commandSink) {
-            m_commandSink(cmd);
-        }
-    }
-
     /**
      * @brief Remove every track and reset the slot map.
      */
@@ -2086,15 +2066,6 @@ public:
     void patternContentEdited() { m_patternPlaybackEngine.patternContentEdited(); }
 
     /**
-     * @brief Clear solo state across all mixer channels.
-     */
-    void clearAllSolos() {
-        for (auto& channel : m_channels) {
-            channel->setSolo(false);
-        }
-    }
-
-    /**
      * @brief Get raw pointers to the current channel list.
      * @return Snapshot vector of channel pointers in track order.
      */
@@ -2132,16 +2103,6 @@ private:
         }
         m_recordingCaptureRouteCounts[inactive].store(count, std::memory_order_release);
         m_activeRecordingCaptureSnapshot.store(inactive, std::memory_order_release);
-    }
-
-    static double quantizePatternLengthBeats(double contentEndBeat) {
-        constexpr double kBeatsPerBar = 4.0;
-        constexpr double kBarsPerPatternBlock = 4.0;
-        constexpr double kPatternBlockBeats = kBeatsPerBar * kBarsPerPatternBlock; // 16 beats = 4 bars
-
-        const double safeContentEnd = std::max(0.0, contentEndBeat);
-        const double blocksNeeded = std::max(1.0, std::ceil(safeContentEnd / kPatternBlockBeats));
-        return blocksNeeded * kPatternBlockBeats;
     }
 
     void scheduleTimelinePatternInstances(double playStartPositionSeconds) {

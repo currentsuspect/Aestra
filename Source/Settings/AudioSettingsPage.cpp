@@ -984,20 +984,6 @@ std::string AudioSettingsPage::rateHint() const {
     return picked && sharesDevice ? "Other apps on this device switch to it too" : std::string();
 }
 
-bool AudioSettingsPage::isPlayingTestSound() const {
-    if (m_audioEngine) return m_audioEngine->isTestToneEnabled();
-    return false;
-}
-
-void AudioSettingsPage::setPlayingTestSound(bool playing) {
-    if (m_audioEngine) {
-        m_audioEngine->setTestToneEnabled(playing);
-        if (m_testSoundButton) {
-            m_testSoundButton->setText(playing ? "Stop sound" : "Test sound");
-        }
-    }
-}
-
 //==============================================================================
 // Async Device Loading
 //==============================================================================

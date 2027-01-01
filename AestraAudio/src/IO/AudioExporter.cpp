@@ -757,10 +757,6 @@ std::string AudioExporter::getDefaultExportName(const std::string& projectPath) 
     return stem + "_Export.wav";
 }
 
-std::vector<AudioExporter::BitDepth> AudioExporter::getSupportedBitDepths() {
-    return {BitDepth::PCM_16, BitDepth::PCM_24, BitDepth::Float_32};
-}
-
 std::string AudioExporter::bitDepthToString(BitDepth depth) {
     switch (depth) {
         case BitDepth::PCM_16: return "16-bit PCM";

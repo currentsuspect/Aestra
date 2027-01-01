@@ -999,10 +999,6 @@ void AestraWindowManager::retireMenu(std::shared_ptr<AestraUI::NUIContextMenu> m
     m_retiredMenu = std::move(menu); // removed from the root at the start of the next frame
 }
 
-bool AestraWindowManager::isMenuOpen() const {
-    return m_activeMenu && m_activeMenu->isVisible();
-}
-
 void AestraWindowManager::setProjectStatus(const std::string& name, bool modified, const std::string& note) {
     if (m_customWindow && m_customWindow->getTitleBar()) {
         m_customWindow->getTitleBar()->setProjectStatus(name, modified, note);
@@ -1019,22 +1015,6 @@ void AestraWindowManager::setOnVersionChip(std::function<void(float)> onClick) {
 
 void AestraWindowManager::setWindowTitle(const std::string& title) {
     if (m_customWindow) m_customWindow->setTitle(title);
-}
-
-void AestraWindowManager::setExportProgress(float progress) {
-    if (m_customWindow) {
-        if (auto titleBar = m_customWindow->getTitleBar()) {
-            titleBar->setExportProgress(progress);
-        }
-    }
-}
-
-void AestraWindowManager::setExporting(bool exporting) {
-    if (m_customWindow) {
-        if (auto titleBar = m_customWindow->getTitleBar()) {
-            titleBar->setExporting(exporting);
-        }
-    }
 }
 
 void AestraWindowManager::setOnExportRequested(std::function<void()> cb) {

@@ -250,13 +250,6 @@ public:
                           int slot);
     
     /**
-     * @brief Remove plugin from slot
-     * @param chain Target effect chain.
-     * @param slot Slot index to clear.
-     */
-    void removePluginFromSlot(Aestra::Audio::EffectChain* chain, int slot);
-    
-    /**
      * @brief Open plugin editor window
      * @param instance Plugin instance
      * @param parentWindow Native parent window handle
@@ -291,12 +284,6 @@ public:
     /** @brief Close every editor of @p instance, the plugin's own and Aestra's: the plugin crashed and is being replaced. */
     void closeEditorsOf(const std::shared_ptr<Aestra::Audio::IPluginInstance>& instance);
     
-    /**
-     * @brief Set callback when scan completes
-     * @param callback Callback receiving the discovered plugin count.
-     */
-    void setOnScanComplete(std::function<void(int pluginCount)> callback);
-
     /**
      * @brief Set the platform bridge for cursor capture
      * @param bridge Platform bridge to propagate to plugin editors

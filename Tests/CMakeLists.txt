@@ -1992,19 +1992,6 @@ target_include_directories(AudioDeviceNoticeTest PRIVATE ${CMAKE_SOURCE_DIR}/Sou
 add_test(NAME AudioDeviceNoticeTest COMMAND AudioDeviceNoticeTest)
 set_tests_properties(AudioDeviceNoticeTest PROPERTIES LABELS "audio;device;regression;contract:application" TIMEOUT 30)
 
-# PathologicalChaosStressTest
-if(EXISTS "${CMAKE_SOURCE_DIR}/AestraAudio/PathologicalChaosStressTest.cpp")
-    add_executable(AestraPathologicalChaosStressTest AestraAudio/PathologicalChaosStressTest.cpp)
-    target_link_libraries(AestraPathologicalChaosStressTest PRIVATE AestraAudio)
-    target_include_directories(AestraPathologicalChaosStressTest PRIVATE
-        ${CMAKE_SOURCE_DIR}/AestraAudio/include
-    )
-    add_test(NAME AestraPathologicalChaosStressTest COMMAND AestraPathologicalChaosStressTest)
-    set_tests_properties(AestraPathologicalChaosStressTest PROPERTIES LABELS "audio;stress;rt-safety")
-else()
-    message(STATUS "AestraPathologicalChaosStressTest skipped (source file not found)")
-endif()
-
 # AudioQualityRegressionTest
 add_executable(AestraAudioQualityRegressionTest AestraAudio/AudioQualityRegressionTest.cpp)
 target_link_libraries(AestraAudioQualityRegressionTest PRIVATE AestraAudioCore)
@@ -7052,18 +7039,6 @@ if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/AestraAudio/TransportStressTest.cpp")
     )
     add_test(NAME TransportStressTest COMMAND TransportStressTest)
     set_tests_properties(TransportStressTest PROPERTIES LABELS "audio;transport;stress;contract:application")
-endif()
-
-# Pathological Chaos Stress Test
-if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/AestraAudio/PathologicalChaosStressTest.cpp")
-    add_executable(PathologicalChaosStressTest AestraAudio/PathologicalChaosStressTest.cpp)
-    target_link_libraries(PathologicalChaosStressTest PRIVATE AestraAudio)
-    target_include_directories(PathologicalChaosStressTest PRIVATE
-        ${CMAKE_SOURCE_DIR}/AestraAudio/include
-        ${CMAKE_SOURCE_DIR}/AestraCore/include
-    )
-    add_test(NAME PathologicalChaosStressTest COMMAND PathologicalChaosStressTest)
-    set_tests_properties(PathologicalChaosStressTest PROPERTIES LABELS "audio;stress;chaos")
 endif()
 
 # Mixer Channel Stress Test

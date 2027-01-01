@@ -195,28 +195,12 @@ public:
     void beginFrame();
     void endFrame();
 
-    // UI-specific timing markers (from NUIFrameProfiler)
-    void markRenderEnd();
-    void markSwapEnd();
-
-    // Stats recording
-    void recordDrawCall();
-    void recordTriangles(uint32_t count);
-    void setWidgetCount(uint32_t count);
-    void setAudioLoad(double percent);
-
     // Memory profiling
     void recordMemoryAllocation(size_t bytes);
     void recordMemoryDeallocation(size_t bytes);
-    void recordMemoryPeak(size_t bytes);
-
-    // GPU profiling hooks (for future OpenGL timer integration)
-    void recordGPUDrawCall(double timeMs);
-    void recordGPUBufferUpload(double timeMs);
 
     // Audio engine integration
     void setAudioEngine(Audio::AudioEngine* engine);
-    void syncAudioTelemetry();
 
     // Query methods
     const AdvancedFrameStats& getCurrentFrame() const { return m_currentFrame; }
@@ -239,29 +223,15 @@ public:
 
     // Performance alerts
     bool hasActiveAlerts() const { return !m_activeAlerts.empty(); }
-    std::vector<PerformanceAlertData> getActiveAlerts() const;
-    void clearAlerts();
 
     // Regression detection
     std::vector<PerformanceRegression> getRegressions() const { return m_regressions; }
-    void setPerformanceBaseline(const std::string& metricName, double baselineValue);
-
-    // Export and reporting
-    void exportToJSON(const std::string& filepath);
-    void exportToHTML(const std::string& filepath);
-    void exportPerformanceReport(const std::string& filepath);
 
     // Enable/disable
     void setEnabled(bool enabled) { m_enabled = enabled; }
     bool isEnabled() const { return m_enabled; }
 
-    // Configuration
-    void setAlertThresholds(double frameTimeMs, double audioLoadPercent);
     void enableRegressionDetection(bool enabled) { m_regressionDetectionEnabled = enabled; }
-
-    // Statistics printing (replaces NUIFrameProfiler console output)
-    void printFrameStats() const;
-    void printPerformanceSummary() const;
 
 private:
     UnifiedProfiler();
@@ -273,7 +243,6 @@ private:
     void updatePerformanceAlerts();
     void detectPerformanceRegressions();
     uint64_t getMicroseconds() const;
-    double toMilliseconds(uint64_t startUs, uint64_t endUs) const;
 
     // Zone stack management
     struct ZoneStackEntry {

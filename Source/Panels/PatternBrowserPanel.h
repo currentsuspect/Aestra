@@ -59,10 +59,8 @@ public:
     void setSelectionModel(Aestra::SelectionModel* model);
     static uint64_t patternSelectionKey(Aestra::Audio::PatternID id) { return id.value & ~kClipKeyBit; }
     static uint64_t clipSelectionKey(Aestra::Audio::ClipSourceID id) { return id.isValid() ? (id.value | kClipKeyBit) : 0; }
-    bool isClipBinEmpty() const;
     bool usesCompactRail() const;
     void showPatternsTab();
-    void showClipsTab();
     void setSearchQuery(const std::string& query);
 
     // IDropTarget Implementation

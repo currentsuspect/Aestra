@@ -62,12 +62,6 @@ struct MeterSnapshotBuffer {
 
     Slot slots[MAX_CHANNELS];
 
-    void writePeak(int slot, float pL, float pR) {
-        if (slot < 0 || slot >= MAX_CHANNELS) return;
-        slots[slot].peakL.store(pL, std::memory_order_relaxed);
-        slots[slot].peakR.store(pR, std::memory_order_relaxed);
-    }
-
     void writeSidechainPeak(int slot, float peak) {
         if (slot < 0 || slot >= MAX_CHANNELS) return;
         slots[slot].sidechainPeak.store(peak, std::memory_order_relaxed);

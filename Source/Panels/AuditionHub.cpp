@@ -84,10 +84,6 @@ void AuditionHub::setOnPlayRequest(std::function<void()> cb) { m_onPlayRequest =
 void AuditionHub::requestPlay() { if (m_onPlayRequest) m_onPlayRequest(); }
 void AuditionHub::setOnActiveTrackPathChanged(std::function<void(const std::string&)> cb) { m_onActiveTrackPathChanged = std::move(cb); }
 void AuditionHub::addFileToQueue(const std::string& filePath, bool isReference) { if (m_engine) m_engine->addToQueue(filePath, isReference); }
-void AuditionHub::addTimelineTrack(uint32_t trackId, const std::string& trackName) {
-    if (m_engine) m_engine->addTimelineTrack(trackId, trackName);
-    setPage(Page::Queue);  // "Send to Audition" lands where the thing it sent is
-}
 
 /// The Queue page: the files column at the left, the queue it feeds beside it.
 void AuditionHub::layoutQueuePage() {
@@ -254,21 +250,6 @@ std::vector<AuditionHubLayout::Shelf> AuditionHub::layoutShelves() const {
     for (const auto& m : models) counts.push_back(m.tiles.size());
     const NUIRect content = pageArea();
     return AuditionHubLayout::shelves(content, content.y + shelvesTop() - m_scroll, counts);
-}
-
-bool AuditionHub::getNavCenter(Page page, NUIPoint& out) const {
-    const auto f = AuditionHubLayout::frame(getBounds());
-    const NUIRect& r = f.navItems[static_cast<size_t>(page)];
-    out = {r.x + r.width * 0.5f, r.y + r.height * 0.5f};
-    return true;
-}
-
-bool AuditionHub::getTileCenter(size_t shelf, size_t tile, NUIPoint& out) const {
-    const auto shelves = layoutShelves();
-    if (shelf >= shelves.size() || tile >= shelves[shelf].tiles.size()) return false;
-    const NUIRect cover = shelves[shelf].cover(tile);
-    out = {cover.x + cover.width * 0.5f, cover.y + cover.height * 0.5f};
-    return true;
 }
 
 // ---------------------------------------------------------------------------------------------------------------

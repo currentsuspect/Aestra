@@ -17,18 +17,11 @@ class ICommand;
 
 class CommandParser {
 public:
-    // The parser is stateless: the live session dependencies a command needs to
-    // build (engine + track model) arrive per call via CommandContext, borrowed
-    // from the caller that owns them, and are threaded straight to the registry.
-    CommandResult parse(const std::string& input, CommandHistory& history, const CommandContext& context);
-
     /**
      * @brief Execute a verb from an already-tokenised flag map.
      *
-     * The shared back half of parse(): schema lookup, flag validation,
-     * registry build, and execution through CommandHistory. MuseService's
-     * JSON surface enters here so text and structured requests can never
-     * diverge in behaviour.
+     * Schema lookup, flag validation, registry build, and execution through
+     * CommandHistory. MuseService's JSON surface enters here.
      */
     CommandResult execute(const std::string& verb,
                           const std::unordered_map<std::string, std::string>& flags,
@@ -64,9 +57,6 @@ public:
     static bool describeCreated(const ICommand& cmd, CommandResult& out);
 
 private:
-    std::unordered_map<std::string, std::string> tokeniseFlags(
-        const std::vector<std::string>& tokens,
-        std::string& outError);
     bool validateFlags(
         const CommandSchema& schema,
         const std::unordered_map<std::string, std::string>& parsed,

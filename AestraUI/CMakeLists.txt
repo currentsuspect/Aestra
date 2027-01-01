@@ -205,7 +205,6 @@ endif()
 
 set(AESTRAUI_GRAPHICS_SOURCES
     Graphics/NUIRenderer.h
-    Graphics/NUIRenderer.cpp
     Graphics/NUIDepth.h
     Graphics/NUIDepth.cpp
     Graphics/NUISVGParser.h

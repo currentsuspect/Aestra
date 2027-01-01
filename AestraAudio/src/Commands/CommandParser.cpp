@@ -25,16 +25,6 @@
 namespace Aestra {
 namespace Audio {
 
-static std::vector<std::string> splitWhitespace(const std::string& input) {
-    std::vector<std::string> tokens;
-    std::istringstream stream(input);
-    std::string token;
-    while (stream >> token) {
-        tokens.push_back(token);
-    }
-    return tokens;
-}
-
 namespace {
 
 // "valid flags: --track, --effect, --slot" — an error that only says what was
@@ -90,43 +80,6 @@ std::string closestFlagSuggestion(const CommandSchema& schema, const std::string
 }
 
 } // namespace
-
-CommandResult CommandParser::parse(const std::string& input, CommandHistory& history,
-                                   const CommandContext& context) {
-    CommandResult result;
-    result.commandId = 0;
-
-    auto startTime = std::chrono::steady_clock::now();
-
-    // 1. Split input on whitespace, first token = verb
-    std::vector<std::string> tokens = splitWhitespace(input);
-    if (tokens.empty()) {
-        result.status = CommandStatus::ParseError;
-        result.message = "empty input";
-        result.executionMs = 0.0;
-        return result;
-    }
-
-    result.verb = tokens[0];
-    tokens.erase(tokens.begin());
-
-    // 2. Tokenise remaining tokens into {"flag": "value"} map
-    std::string tokeniseError;
-    auto parsedFlags = tokeniseFlags(tokens, tokeniseError);
-    if (!tokeniseError.empty()) {
-        result.status = CommandStatus::ParseError;
-        result.message = std::move(tokeniseError);
-        auto endTime = std::chrono::steady_clock::now();
-        result.executionMs = std::chrono::duration<double, std::milli>(endTime - startTime).count();
-        return result;
-    }
-
-    // 3. Shared back half: schema lookup, validation, build, execute
-    CommandResult executed = execute(result.verb, parsedFlags, history, context);
-    auto endTime = std::chrono::steady_clock::now();
-    executed.executionMs = std::chrono::duration<double, std::milli>(endTime - startTime).count();
-    return executed;
-}
 
 std::unique_ptr<ICommand> CommandParser::buildValidated(
     const std::string& verb,
@@ -253,34 +206,6 @@ CommandResult CommandParser::execute(const std::string& verb,
     result.status = CommandStatus::Success;
     result.message = "ok";
     return finish(result);
-}
-
-std::unordered_map<std::string, std::string> CommandParser::tokeniseFlags(
-    const std::vector<std::string>& tokens,
-    std::string& outError)
-{
-    std::unordered_map<std::string, std::string> result;
-    size_t i = 0;
-    while (i < tokens.size()) {
-        const std::string& token = tokens[i];
-
-        if (token.size() < 3 || token[0] != '-' || token[1] != '-') {
-            outError = "expected flag (e.g. --name), got: " + token;
-            return {};
-        }
-
-        std::string key = token.substr(2);
-        ++i;
-
-        if (i >= tokens.size()) {
-            outError = "flag --" + key + " requires a value";
-            return {};
-        }
-
-        result[key] = tokens[i];
-        ++i;
-    }
-    return result;
 }
 
 bool CommandParser::validateFlags(

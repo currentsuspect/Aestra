@@ -34,12 +34,6 @@ inline NUIColor blackKeyHover() { return NUIColor::fromHex(0x2e2a26); }
 inline NUIColor keyEdge() { return NUIColor(0.0f, 0.0f, 0.0f, 0.35f); }
 /// The label on an ivory key: dark, so every C reads.
 inline NUIColor ivoryKeyLabel() { return NUIColor::fromHex(0x0c0b0a); }
-/// A scale degree's ink (board A + C): the root in burnt amber on any key, the rest grey on a natural, light on an
-/// accidental so it reads on the dark key.
-inline NUIColor degreeInk(bool root, bool accidental) {
-    if (root) return NUIColor::fromHex(0xb45309);
-    return accidental ? NUIColor::fromHex(0xaca397) : NUIColor::fromHex(0x57514a);
-}
 
 // ---- Rows ----
 enum class RowShade {

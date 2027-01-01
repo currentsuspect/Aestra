@@ -91,8 +91,6 @@ public:
     /** @brief Get the active pattern edited by Arsenal. */
     PatternID getActivePatternID() const { return m_activePatternID; }
     
-    /** @brief Set the visible step count for Arsenal rows. */
-    void setStepCount(int count);
     /** @brief Get the visible step count for Arsenal rows. */
     int getStepCount() const { return m_stepCount; }
     
@@ -309,8 +307,6 @@ private:
     void handlePatternSelection(uint64_t patternId, AestraUI::NUIModifiers modifiers);
     void syncRowSelection();
 
-    void removeUnitNotes(UnitID unitId);
-    
     // Drag-drop callbacks
     void onUnitDragStart(UnitID unitId);
     void onUnitDrop(UnitID unitId, int dropIndex);

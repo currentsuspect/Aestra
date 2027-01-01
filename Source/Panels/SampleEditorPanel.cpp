@@ -39,11 +39,6 @@ constexpr float kSampleEditorColumnsH = 196.0f; // the three columns under the w
 constexpr float kADSRHandleHitRadius = 11.0f; // Generous grab area — handles were hard to pick up
 constexpr float kTwoPi = 6.28318530718f;
 
-float remapClamped(float value, float inMin, float inMax, float outMin, float outMax) {
-    const float t = std::clamp((value - inMin) / std::max(0.001f, inMax - inMin), 0.0f, 1.0f);
-    return outMin + t * (outMax - outMin);
-}
-
 std::string midiNoteName(int midiNote) {
     static constexpr const char* kPitchNames[] = {"C", "C#", "D", "D#", "E", "F",
                                                   "F#", "G", "G#", "A", "A#", "B"};
@@ -404,12 +399,6 @@ void WaveformDisplayComponent::setZoom(float zoom) {
 void WaveformDisplayComponent::setLoopPoints(float start, float end) {
     m_loopStart = std::clamp(start, 0.0f, 1.0f);
     m_loopEnd = std::clamp(end, start, 1.0f);
-    repaint();
-}
-
-void WaveformDisplayComponent::setScrollOffset(float offset) {
-    float maxScroll = std::max(0.0f, 1.0f - 1.0f / m_zoom);
-    m_scrollOffset = std::clamp(offset, 0.0f, maxScroll);
     repaint();
 }
 
@@ -1189,11 +1178,6 @@ void SampleEditorPanel::reverse() {
     }
     m_waveformDisplay->setWaveformData(m_waveformData);
     Log::info("[SampleEditor] Reversed sample");
-}
-
-void SampleEditorPanel::onWaveformZoomChanged(float zoom) {
-    m_waveformZoom = zoom;
-    m_waveformDisplay->setZoom(zoom);
 }
 
 void SampleEditorPanel::onADSRDisplayChanged(const ADSRParams& params) {

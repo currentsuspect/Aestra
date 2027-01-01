@@ -82,8 +82,6 @@ public:
     /// Tests only: whether the current voice still holds a decoded buffer.
     bool activeVoiceHoldsBufferForTesting() const;
     void setOnComplete(std::function<void(const std::string& path)> callback);
-    void setGlobalPreviewVolume(float gainDb);
-    float getGlobalPreviewVolume() const;
     double getPlaybackPosition() const; // New method
     /// Where in its buffer the voice is, in seconds: wraps with a loop (the clip editor's playhead).
     double getBufferPosition() const;

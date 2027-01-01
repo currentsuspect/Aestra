@@ -18,7 +18,6 @@ public:
     explicit TimelineClock(double defaultBPM = 120.0);
 
     void setTempo(double bpm);
-    void setTempoMap(const std::vector<TempoChange>& tempoMap);
 
     double getTempoAtBeat(double beat) const;
     double getCurrentTempo() const { return m_defaultBPM; }

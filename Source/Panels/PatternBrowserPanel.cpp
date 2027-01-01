@@ -311,20 +311,12 @@ void PatternBrowserPanel::setSelectedPatternId(Aestra::Audio::PatternID patternI
     setDirty(true);
 }
 
-bool PatternBrowserPanel::isClipBinEmpty() const {
-    return m_clips.empty();
-}
-
 bool PatternBrowserPanel::usesCompactRail() const {
     return m_mode == BrowserMode::Clips && m_clips.empty();
 }
 
 void PatternBrowserPanel::showPatternsTab() {
     switchMode(BrowserMode::Patterns);
-}
-
-void PatternBrowserPanel::showClipsTab() {
-    switchMode(BrowserMode::Clips);
 }
 
 void PatternBrowserPanel::setSearchQuery(const std::string& query) {

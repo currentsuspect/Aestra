@@ -38,7 +38,6 @@ public:
     bool loadedSuccessfully() const { return loadedSuccessfully_; }
     bool hasColorOverride(const std::string& name) const;
     bool hasDimensionOverride(const std::string& name) const;
-    bool hasEffectOverride(const std::string& name) const;
     bool hasFontSizeOverride(const std::string& name) const;
     
     // ========================================================================
@@ -97,10 +96,6 @@ public:
     float getFontSizeNormal() const { return getFontSize("normal", 18.0f); }
     float getFontSizeLarge() const { return getFontSize("large", 22.0f); }
     float getFontSizeTitle() const { return getFontSize("title", 28.0f); }
-    
-    // Font creation
-    // TODO: Implement font creation when NUIFont supports copying
-    // NUIFont getDefaultFont() const;
     
 private:
     void clearOverrideTracking();

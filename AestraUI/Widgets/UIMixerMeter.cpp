@@ -162,17 +162,6 @@ float UIMixerMeter::dbToNormalized(float db) const
     return db <= DB_MIN ? 0.0f : MixerScale::norm(db);
 }
 
-NUIColor UIMixerMeter::getColorForLevel(float db) const
-{
-    // Zones are fractions of the lane's height (MeterZones.h), read off the same scale the bar is drawn on.
-    switch (MeterZones::meterZone(dbToNormalized(db))) {
-    case MeterZones::Zone::Red: return m_colorRed;
-    case MeterZones::Zone::Amber: return m_colorYellow;
-    case MeterZones::Zone::Green: break;
-    }
-    return m_colorGreen;
-}
-
 void UIMixerMeter::renderMeterBar(NUIRenderer& renderer, const NUIRect& bounds,
                                    float peakDb, float rmsDb, float peakOverlayDb, float peakHoldDb, bool clip)
 {

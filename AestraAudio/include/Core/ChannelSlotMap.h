@@ -101,14 +101,6 @@ public:
     uint32_t getChannelCount() const { return m_channelCount; }
 
     /**
-     * @brief Check if a channel ID is mapped.
-     *
-     * @param channelId The track/channel ID
-     * @return True if the channel has a valid slot assignment
-     */
-    bool hasChannel(uint32_t channelId) const;
-
-    /**
      * @brief Clear all mappings.
      */
     void clear();

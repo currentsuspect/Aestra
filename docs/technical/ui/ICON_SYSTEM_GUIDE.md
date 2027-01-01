@@ -26,9 +26,9 @@ icon->onRender(renderer);
 ```
 
 - **Size:** `setIconSize(width, height)`, or `NUIIconSize::Small`, `Medium`, `Large` or `XLarge` for 16, 24, 32 and 48 px. The default is 24.
-- **Color:** the whole drawing gets one color. `setColorFromTheme(name)` follows the theme when it changes. `setColor(color)` is fixed. `clearColor()` goes back to the drawing's own colors. The names are on the [colors page](AESTRA_COLOR_SYSTEM.md).
+- **Color:** the whole drawing gets one color. `setColorFromTheme(name)` follows the theme when it changes. `setColor(color)` is fixed. The names are on the [colors page](AESTRA_COLOR_SYSTEM.md).
 - **The same icon many times:** make one, and call `renderAt(renderer, rect, color)` for each place. Moving one icon around with `setBounds()` makes the window redraw for nothing. The file browser draws its rows this way.
-- **Ready-made ones:** `NUIIcon` can also make cut, copy, paste, settings, close, minimize, maximize, check, chevron and trash icons, such as `NUIIcon::createCloseIcon()`.
+- **Ready-made ones:** `NUIIcon` can also make copy, check, left and right chevron and trash icons, such as `NUIIcon::createCheckIcon()`.
 
 ## An SVG of your own
 

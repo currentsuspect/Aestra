@@ -54,7 +54,6 @@ public:
     // Color management
     void setColor(const NUIColor& color);
     void setColorFromTheme(const std::string& colorName);
-    void clearColor(); // Use original SVG colors
     
     // Properties
     NUIColor getColor() const { return color_; }
@@ -62,18 +61,10 @@ public:
     float getIconWidth() const { return iconWidth_; }
     float getIconHeight() const { return iconHeight_; }
     
-    // Predefined icons (inline SVG)
-    static std::shared_ptr<NUIIcon> createCutIcon();
     static std::shared_ptr<NUIIcon> createCopyIcon();
-    static std::shared_ptr<NUIIcon> createPasteIcon();
-    static std::shared_ptr<NUIIcon> createSettingsIcon();
-    static std::shared_ptr<NUIIcon> createCloseIcon();
-    static std::shared_ptr<NUIIcon> createMinimizeIcon();
-    static std::shared_ptr<NUIIcon> createMaximizeIcon();
     static std::shared_ptr<NUIIcon> createCheckIcon();
     static std::shared_ptr<NUIIcon> createChevronRightIcon();
     static std::shared_ptr<NUIIcon> createChevronLeftIcon();
-    static std::shared_ptr<NUIIcon> createChevronDownIcon();
     static std::shared_ptr<NUIIcon> createTrashIcon();
     
 private:

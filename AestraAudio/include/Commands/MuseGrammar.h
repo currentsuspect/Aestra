@@ -44,7 +44,6 @@ namespace MuseGrammar {
      * step characters, id stability).
      */
     std::string schemaToJsonString();
-    void exportSchemaToJson(const std::string& outputPath);
 }
 
 } // namespace Audio

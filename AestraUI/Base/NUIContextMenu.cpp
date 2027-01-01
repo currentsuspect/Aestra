@@ -77,11 +77,6 @@ void NUIContextMenuItem::setText(const std::string& text)
     text_ = text;
 }
 
-void NUIContextMenuItem::setType(Type type)
-{
-    type_ = type;
-}
-
 void NUIContextMenuItem::setEnabled(bool enabled)
 {
     enabled_ = enabled;
@@ -100,11 +95,6 @@ void NUIContextMenuItem::setChecked(bool checked)
 void NUIContextMenuItem::setShortcut(const std::string& shortcut)
 {
     shortcut_ = shortcut;
-}
-
-void NUIContextMenuItem::setIcon(const std::string& iconPath)
-{
-    iconPath_ = iconPath;
 }
 
 void NUIContextMenuItem::setIconObject(std::shared_ptr<NUIIcon> icon)
@@ -613,55 +603,10 @@ void NUIContextMenu::setHoverColor(const NUIColor& color)
     setDirty(true);
 }
 
-void NUIContextMenu::setSeparatorColor(const NUIColor& color)
-{
-    separatorColor_ = color;
-    customColors_ = true;
-    setDirty(true);
-}
-
-void NUIContextMenu::setShortcutColor(const NUIColor& color)
-{
-    shortcutColor_ = color;
-    customColors_ = true;
-    setDirty(true);
-}
-
 void NUIContextMenu::setBorderWidth(float width)
 {
     borderWidth_ = width;
     setDirty(true);
-}
-
-void NUIContextMenu::setBorderRadius(float radius)
-{
-    borderRadius_ = radius;
-    setDirty(true);
-}
-
-void NUIContextMenu::setItemHeight(float height)
-{
-    itemHeight_ = height;
-    updateLayout();
-    setDirty(true);
-}
-
-void NUIContextMenu::setItemPadding(float padding)
-{
-    itemPadding_ = padding;
-    updateLayout();
-    setDirty(true);
-}
-
-void NUIContextMenu::setIconSize(float size)
-{
-    iconSize_ = size;
-    setDirty(true);
-}
-
-void NUIContextMenu::setAutoHide(bool autoHide)
-{
-    autoHide_ = autoHide;
 }
 
 void NUIContextMenu::setCloseOnSelection(bool close)
@@ -684,11 +629,6 @@ void NUIContextMenu::setScrollable(bool scrollable)
     clampScrollOffset();
     updateLayout();
     setDirty(true);
-}
-
-void NUIContextMenu::setOnShow(std::function<void()> callback)
-{
-    onShowCallback_ = callback;
 }
 
 void NUIContextMenu::setOnHide(std::function<void()> callback)

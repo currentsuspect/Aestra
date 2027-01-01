@@ -640,16 +640,6 @@ bool PluginUIController::loadPluginToSlot(const std::string& pluginId,
     return true;
 }
 
-void PluginUIController::removePluginFromSlot(Aestra::Audio::EffectChain* chain, 
-                                               int slot) {
-    if (!chain) return;
-    // Resolve the instance first: after removePlugin() the slot is empty, and its
-    // window would stay on screen with no plugin behind it.
-    closeNativeEditorsFor(chain->getPlugin(slot));
-    chain->removePlugin(slot);
-    effectChainChanged.emit();
-}
-
 bool PluginUIController::openNativeEditorWindow(
     const std::shared_ptr<Aestra::Audio::IPluginInstance>& instance) {
     if (!instance) return false;
@@ -980,11 +970,6 @@ void PluginUIController::openPluginEditor(
         if (auto panelWindow = std::dynamic_pointer_cast<AestraPanelWindow>(editorComp))
             applyEditorMode(panelWindow, key);
     }
-}
-
-void PluginUIController::setOnScanComplete(
-    std::function<void(int)> callback) {
-    m_onScanComplete = std::move(callback);
 }
 
 void PluginUIController::setPlatformBridge(NUIPlatformBridge* bridge)

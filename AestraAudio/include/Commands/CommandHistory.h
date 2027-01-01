@@ -72,11 +72,6 @@ public:
     void commitTransaction();
 
     /**
-     * @brief Rollback the active transaction without executing commands.
-     */
-    void rollbackTransaction();
-
-    /**
      * @brief Check if a transaction is currently active
      */
     bool isTransactionActive() const;

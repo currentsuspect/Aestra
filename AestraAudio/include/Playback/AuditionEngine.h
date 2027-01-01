@@ -140,9 +140,6 @@ public:
     /// Add a file to the queue
     void addToQueue(const std::string& filePath, bool isReference = false);
 
-    /// Add a timeline track to the queue (renders to temp file)
-    void addTimelineTrack(uint32_t trackId, const std::string& trackName);
-
     /// Clear the entire queue
     void clearQueue();
 
@@ -179,9 +176,6 @@ public:
 
     /// Seek to position in seconds
     void seekSeconds(double seconds);
-
-    /// Get current position (0.0 - 1.0 normalized)
-    double getPositionNormalized() const;
 
     /// Get current position in seconds
     double getPositionSeconds() const;
@@ -221,21 +215,6 @@ public:
     float getVolume() const { return m_volume.load(); }
 
     // === Callbacks ===
-
-    void setOnTrackChanged(std::function<void(const AuditionQueueItem&)> cb) {
-        std::lock_guard<std::mutex> lock(m_callbackMutex);
-        m_onTrackChanged = std::move(cb);
-    }
-
-    void setOnPlaybackStateChanged(std::function<void(bool isPlaying)> cb) {
-        std::lock_guard<std::mutex> lock(m_callbackMutex);
-        m_onPlaybackStateChanged = std::move(cb);
-    }
-
-    void setOnPositionChanged(std::function<void(double seconds)> cb) {
-        std::lock_guard<std::mutex> lock(m_callbackMutex);
-        m_onPositionChanged = std::move(cb);
-    }
 
     void setOnQueueUpdated(std::function<void()> cb) {
         std::lock_guard<std::mutex> lock(m_callbackMutex);
@@ -419,7 +398,6 @@ private:
     // Internal helpers
     void loadCurrentTrack();
     void applyDSPChain(float* buffer, uint32_t numFrames, uint32_t numChannels, const AuditionDSPPreset& preset);
-    void notifyTrackChanged();
 };
 
 } // namespace Audio

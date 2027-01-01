@@ -81,44 +81,6 @@ public:
         trimDb = ParamBitcast::u32ToFloat(slot.trimDbBits.load(std::memory_order_relaxed));
     }
 
-    /**
-     * @brief Consume changed params for a slot (clears dirty bits).
-     *
-     * @return Dirty mask (DIRTY_*) indicating which values changed.
-     */
-    uint8_t consumeIfDirty(uint32_t slotIndex, float& faderDb, float& pan, float& trimDb) {
-        if (slotIndex >= MAX_SLOTS) {
-            faderDb = 0.0f;
-            pan = 0.0f;
-            trimDb = 0.0f;
-            return 0;
-        }
-
-        auto& slot = m_slots[slotIndex];
-        const uint8_t dirtyMask = slot.dirty.exchange(0, std::memory_order_acq_rel);
-
-        if (dirtyMask & DIRTY_FADER) {
-            faderDb = ParamBitcast::u32ToFloat(slot.faderDbBits.load(std::memory_order_relaxed));
-        }
-        if (dirtyMask & DIRTY_PAN) {
-            pan = ParamBitcast::u32ToFloat(slot.panBits.load(std::memory_order_relaxed));
-        }
-        if (dirtyMask & DIRTY_TRIM) {
-            trimDb = ParamBitcast::u32ToFloat(slot.trimDbBits.load(std::memory_order_relaxed));
-        }
-
-        return dirtyMask;
-    }
-
-    void resetAll() {
-        for (auto& slot : m_slots) {
-            slot.faderDbBits.store(ParamBitcast::floatToU32(0.0f), std::memory_order_relaxed);
-            slot.panBits.store(ParamBitcast::floatToU32(0.0f), std::memory_order_relaxed);
-            slot.trimDbBits.store(ParamBitcast::floatToU32(0.0f), std::memory_order_relaxed);
-            slot.dirty.store(0, std::memory_order_relaxed);
-        }
-    }
-
 private:
     struct SlotParams {
         std::atomic<uint32_t> faderDbBits{ParamBitcast::floatToU32(0.0f)};

@@ -115,20 +115,6 @@ namespace AestraUI {
         bool m_debug = false;
     };
 
-    // Helper class to determine if a widget should be cached
-    class NUICachePolicy {
-    public:
-        // Check if a widget should be cached based on its properties
-        static bool shouldCache(bool isStatic, const NUISize& size, float updateFrequency);
-
-        // Get cache priority (higher = more important to cache)
-        static int getCachePriority(const NUISize& size, float renderCost);
-
-    private:
-        static constexpr float MIN_SIZE_TO_CACHE = 100.0f; // Min width or height
-        static constexpr float MAX_UPDATE_FREQ = 0.1f;     // Max updates per frame to consider static
-    };
-
 } // namespace AestraUI
 
 #endif // NUIRENDERCACHE_H

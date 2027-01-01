@@ -46,14 +46,6 @@ inline const AutomationRegion* find(const AutomationCurve& curve, uint64_t id) {
     return nullptr;
 }
 
-/// The region whose span holds @p beat, if any.
-inline const AutomationRegion* regionAt(const AutomationCurve& curve, double beat) {
-    for (const auto& r : curve.regions)
-        if (inside(r, beat))
-            return &r;
-    return nullptr;
-}
-
 inline uint64_t nextId(const AutomationCurve& curve) {
     uint64_t id = 0;
     for (const auto& r : curve.regions)

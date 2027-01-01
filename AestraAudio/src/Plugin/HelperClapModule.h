@@ -55,36 +55,10 @@ const ClapEventHeader* emptyInputEventsGet(const ClapInputEvents* list, uint32_t
     return nullptr;
 }
 
-uint32_t midiInputEventsSize(const ClapInputEvents* list) {
-    const auto* events = list ? static_cast<const std::vector<ClapEventMidi>*>(list->ctx) : nullptr;
-    return events ? static_cast<uint32_t>(events->size()) : 0;
-}
-
-const ClapEventHeader* midiInputEventsGet(const ClapInputEvents* list, uint32_t index) {
-    const auto* events = list ? static_cast<const std::vector<ClapEventMidi>*>(list->ctx) : nullptr;
-    if (!events || index >= events->size()) {
-        return nullptr;
-    }
-    return &(*events)[index].header;
-}
-
 bool dropOutputEvent(const ClapOutputEvents* list, const ClapEventHeader* event) {
     (void)list;
     (void)event;
     return true;
-}
-
-// Single clap_event_param_value input list, used to deliver a host-driven
-// parameter change to a CLAP plugin via params.flush() (#238).
-uint32_t singleParamEventSize(const ClapInputEvents* list) {
-    return (list && list->ctx) ? 1u : 0u;
-}
-
-const ClapEventHeader* singleParamEventGet(const ClapInputEvents* list, uint32_t index) {
-    if (!list || !list->ctx || index != 0) {
-        return nullptr;
-    }
-    return &static_cast<const ClapEventParamValue*>(list->ctx)->header;
 }
 
 // Heterogeneous, order-preserving input-event list: ctx is a vector of event

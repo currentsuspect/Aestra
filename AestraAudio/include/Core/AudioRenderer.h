@@ -58,15 +58,6 @@ static constexpr uint32_t CLIP_EDGE_FADE_SAMPLES = 128;
      */
     void renderBlock(const Context& ctx, AudioGraphState& state, AudioEngine& engineRef);
 
-    /**
-     * @brief Pass 3: Process Arsenal units routed to Master preview.
-     *
-     * Current behavior is intentionally unchanged: routeId < 0 renders to
-     * master path and remains export-participating because export follows the
-     * live processBlock/render authority.
-     */
-    void processArsenalUnits(const Context& ctx, AudioEngine& engineRef);
-
 private:
     /**
      * @brief Render units assigned to a stable mixer channel before its effects.
