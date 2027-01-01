@@ -14,6 +14,7 @@
 #include <algorithm>
 #include <cctype>
 #include <filesystem>
+#include <fstream>
 #include <string>
 #include <system_error>
 
@@ -31,15 +32,26 @@ inline bool isExport(const fs::path& file) {
     return end == ".wav" || end == ".flac" || end == ".mp3";
 }
 
-/// Whether @p kept holds the audio of @p original: the same file under a second name, or a finished copy of it.
+inline bool sameBytes(const fs::path& a, const fs::path& b) {
+    std::error_code ec;
+    const auto size = fs::file_size(a, ec);
+    if (ec || fs::file_size(b, ec) != size || ec) return false;
+    std::ifstream first(a, std::ios::binary), second(b, std::ios::binary);
+    char one[65536], two[65536];
+    for (uintmax_t left = size; left > 0;) {
+        const auto part = static_cast<std::streamsize>(std::min<uintmax_t>(left, sizeof(one)));
+        if (!first.read(one, part) || !second.read(two, part) || !std::equal(one, one + part, two)) return false;
+        left -= static_cast<uintmax_t>(part);
+    }
+    return first.is_open() && second.is_open();
+}
+
+/// Whether @p kept holds the audio of @p original: the same file under a second name, or a copy of it.
 inline bool isKept(const fs::path& original, const fs::path& kept) {
     std::error_code ec;
     if (!fs::is_regular_file(kept, ec)) return false;
-    if (fs::equivalent(original, kept, ec) && !ec) return true;
-    const auto size = fs::file_size(original, ec);
-    if (ec || fs::file_size(kept, ec) != size || ec) return false;
-    const auto written = fs::last_write_time(original, ec);
-    return !ec && fs::last_write_time(kept, ec) == written && !ec;
+    if (fs::equivalent(original, kept, ec) && !ec && !fs::is_symlink(kept, ec)) return true;
+    return !fs::is_symlink(kept, ec) && sameBytes(original, kept);
 }
 
 /// Put @p original at @p kept too. A second name for the same file takes no space and no time, and leaves the original
@@ -49,8 +61,11 @@ inline bool keep(const fs::path& original, const fs::path& kept) {
     if (isKept(original, kept)) return true;
     if (fs::exists(kept, ec) || ec) return false; // another sound has this name now: both stay where they are
     fs::create_directories(kept.parent_path(), ec);
-    fs::create_hard_link(original, kept, ec);
-    if (!ec) return true;
+    std::error_code unlinked;
+    if (!fs::is_symlink(original, unlinked)) { // a second name for a symlink would still point into the old folder
+        fs::create_hard_link(original, kept, ec);
+        if (!ec) return true;
+    }
     fs::path unfinished = kept;
     unfinished += ".copying";
     ec.clear();
@@ -59,7 +74,6 @@ inline bool keep(const fs::path& original, const fs::path& kept) {
         fs::remove(unfinished, ignored);
         return false;
     }
-    fs::last_write_time(unfinished, fs::last_write_time(original, ec), ec);
     fs::rename(unfinished, kept, ec);
     return !ec && isKept(original, kept);
 }
@@ -87,7 +101,7 @@ inline bool bringBack(const fs::path& appDir, const fs::path& replacedDir) {
         fs::recursive_directory_iterator it(from, ec), end;
         for (; !ec && it != end; it.increment(ec)) {
             std::error_code entry;
-            if (it->is_directory(entry)) continue;
+            if (it->is_directory(entry) && !it->is_symlink(entry)) continue; // a linked folder isn't walked, so it isn't kept
             if (!it->is_regular_file(entry) || !keep(it->path(), appDir / folder / it->path().lexically_relative(from)))
                 all = false;
         }

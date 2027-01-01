@@ -291,7 +291,7 @@ jobs:
           Start-Sleep -Seconds 1
           Start-Process -FilePath $uninst -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART'
           Start-Sleep -Seconds 8
-          if (-not (Test-Path $app)) { Write-Error "uninstall removed $app while an update was running"; exit 1 }
+          if (-not (Test-Path "$app\Aestra.exe")) { Write-Error "uninstall removed Aestra from $app while an update was running"; exit 1 }
           "Uninstall is waiting for the running update, as it should."
           $updater.WaitForExit()
           # The uninstaller hands off to a copy of itself and returns early; give it time to finish.

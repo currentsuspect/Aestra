@@ -12,6 +12,8 @@
 
 #include "../Support/TestTempDirectory.h"
 
+#include <filesystem>
+#include <fstream>
 #include <iostream>
 #include <string>
 
@@ -170,6 +172,20 @@ int main() {
         expect(applyStoredExportOptions(live, stored, dialogCounts(), acceptAnyDirectory),
                "the reopened record applies to a freshly computed dialog");
         expect(live.outputDirectory == "/renders", "the user does not re-choose the output folder after a restart");
+    }
+
+    {
+        // Up to beta.2 a never-saved song was exported into Aestra's own program folder, and that folder was remembered.
+        // An update or an uninstall deletes it, so it is not offered again. Any other folder is, wherever Aestra started.
+        const Aestra::Tests::ScopedTempDirectory dir{"ExportFolder"};
+        const auto installed = dir.path() / "Aestra", music = dir.path() / "Music";
+        std::filesystem::create_directories(installed);
+        std::filesystem::create_directories(music);
+        std::ofstream(installed / "AestraUpdater") << "program";
+        std::ofstream(installed / "AestraUpdater.exe") << "program";
+        expect(isExportFolder(music.string()), "a folder of the user's is kept");
+        expect(!isExportFolder(installed.string()), "the folder Aestra is installed in is not");
+        expect(!isExportFolder((dir.path() / "gone").string()), "nor one that is gone");
     }
 
     if (g_failures == 0) {

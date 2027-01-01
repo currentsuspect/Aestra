@@ -118,6 +118,34 @@ int main() {
         check(applyUpdate(w.plan, fast()).ok() && slurp(w.plan.backupDir / "Renders" / "Kick.wav") == "newer", "the update goes ahead");
         check(slurp(w.root / "Aestra.old.kept" / "Renders" / "Kick.wav") == "older sound", "and the older sound is set aside, not deleted");
     }
+    // The same length and the same time don't make two sounds the same.
+    {
+        World w;
+        const fs::path older = w.plan.backupDir / "Renders" / "Kick.wav", newer = w.plan.appDir / "Renders" / "Kick.wav";
+        put(older, "older");
+        put(newer, "newer");
+        fs::last_write_time(newer, fs::last_write_time(older));
+        check(!Aestra::ReplacedVersionAudio::bringBack(w.plan.appDir, w.plan.backupDir), "another sound of the same length and time is not taken for a copy");
+        put(newer, "older");
+        check(Aestra::ReplacedVersionAudio::bringBack(w.plan.appDir, w.plan.backupDir), "a real copy is");
+    }
+    // A link into the old folder: what comes back is the sound, not a link that breaks when that folder goes.
+    {
+        World w;
+        put(w.plan.backupDir / "Cache" / "take.wav", "a take");
+        fs::create_directories(w.plan.backupDir / "Recordings");
+        std::error_code ec;
+        fs::create_symlink(fs::path("..") / "Cache" / "take.wav", w.plan.backupDir / "Recordings" / "take.wav", ec);
+        if (!ec) { // Windows lets only some accounts make links
+            check(Aestra::ReplacedVersionAudio::bringBack(w.plan.appDir, w.plan.backupDir), "a linked take is brought back");
+            fs::remove_all(w.plan.backupDir);
+            check(slurp(w.plan.appDir / "Recordings" / "take.wav") == "a take", "and is there without the old folder");
+            put(w.plan.backupDir / "Cache" / "b.wav", "b");
+            fs::create_directories(w.plan.backupDir / "Renders");
+            fs::create_directory_symlink(fs::path("..") / "Cache", w.plan.backupDir / "Renders" / "linked", ec);
+            check(ec || !Aestra::ReplacedVersionAudio::bringBack(w.plan.appDir, w.plan.backupDir), "a linked folder keeps the old folder");
+        }
+    }
     // Nothing changes when the new copy is not a program.
     {
         World w;

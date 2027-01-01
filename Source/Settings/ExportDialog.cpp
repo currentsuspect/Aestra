@@ -205,10 +205,7 @@ void ExportDialog::show(const std::string& projectPath, Aestra::Audio::AudioEngi
         counts.sampleRateCount = static_cast<int>(m_sampleRateOptions.size());
         counts.bitDepthCount = static_cast<int>(m_bitDepthOptions.size());
         counts.scopeCount = static_cast<int>(m_scopeOptions.size());
-        Aestra::applyStoredExportOptions(live, store->dialogExportOptions(), counts, [](const std::string& dir) {
-            std::error_code ec;
-            return std::filesystem::is_directory(dir, ec) && !std::filesystem::equivalent(dir, std::filesystem::current_path(ec), ec);
-        });
+        Aestra::applyStoredExportOptions(live, store->dialogExportOptions(), counts, Aestra::isExportFolder);
     }
 
     m_selectedSampleRate = live.sampleRateIndex;
