@@ -56,13 +56,20 @@ of the crash.
 
 - [ ] `.aes` project file attached (or: it was an unsaved new project)
 
-**If work was lost, also look for the autosave.** It sits next to your project
-rather than in a system folder:
+**If work was lost, also look for the autosave.** Open Aestra again first: after a
+crash it offers the recovery copy by itself. If it doesn't, the copies are in
+Aestra's own data folder, in a folder named after your project (or
+`untitled` if you never saved it). Spaces and special characters become `_`, and a
+long name is cut, so `My Song.aes` is in a folder that starts with `My_Song-`:
 
-```
-YourProject.aes            <- the project
-YourProject.autosave/      <- timestamped backups live here
-```
+| System | Folder |
+|---|---|
+| Linux | `~/.local/share/Aestra/autosaves/` (or `$XDG_DATA_HOME/Aestra/autosaves/`) |
+| Windows | `%APPDATA%\Aestra\autosaves\` |
+
+`autosave.aes` is the newest copy, and `autosave.autosave` beside it holds older
+ones named by the time. A `.autosave` folder next to your project is usually
+empty, so don't stop there.
 
 - [ ] Autosave / backup files attached, or none existed
 

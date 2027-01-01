@@ -129,10 +129,10 @@ A block of steps or notes made in the Arsenal. Every clip of a pattern on the ti
 The panel (`Ctrl+H`) with a project's earlier saves, steps and recovery copies.
 
 ### Adaptive FPS
-AestraUI feature that changes the frame rate with what you're doing: about 30 frames a second at rest and 60 or more while something moves.
+AestraUI feature that changes the frame rate with what you're doing: 60 or more frames a second while something moves, and at rest only when something changed (about 3 a second otherwise).
 
 ### Core Mode
-Build configuration (`Aestra_CORE_MODE=ON`, the default) that leaves out the parts that aren't in the public repository. A public checkout always uses it.
+A build option (`Aestra_CORE_MODE`) left from when Aestra was split between a public and a private repository. The build sets it, but no code reads it, so it changes nothing.
 
 ### Muse
 Aestra's helper. It suggests ideas while you write, and it is also how scripts and AI agents control a running Aestra, using the same commands as the interface.
@@ -150,7 +150,7 @@ Everything that depends on the operating system: windows, input, file dialogs an
 Custom GPU-accelerated UI framework built specifically for Aestra.
 
 ### Public Build
-Build from the public repository alone. See Core Mode.
+A build from the public repository alone.
 
 ### Sample Clip
 Visual representation of an audio sample on the timeline. Can be moved, resized, and edited.

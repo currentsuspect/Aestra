@@ -31,11 +31,15 @@ Then open `docs/api-reference/html/index.html`. Graphviz adds diagrams. The [API
 
 ## Control Aestra from a script
 
-That is a different thing, and needs no C++: a running Aestra takes commands through Muse's command line.
+That is a different thing, and needs no C++: a running Aestra takes commands through Muse's command line, `muse`. Build it, start Aestra with a port, and give `muse` the same one:
 
 ```bash
-muse list_units
-muse set_bpm --value 140
+cmake --build build --target muse
+AESTRA_MUSE_PORT=41952 ./build/bin/Aestra
+
+# in another terminal
+./build/bin/muse --port 41952 list_units
+./build/bin/muse --port 41952 set_bpm --value 140
 ```
 
 See [Muse and scripts](https://github.com/currentsuspect/Aestra#muse-and-scripts) in the repository's README.
