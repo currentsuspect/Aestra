@@ -1,6 +1,6 @@
 # Debugging Guide
 
-This page is the lightweight entry point for debugging Aestra without sending people into a broken self-link loop.
+Where to start when something in Aestra goes wrong and you want to find out why.
 
 ## What this page is for
 
