@@ -37,7 +37,7 @@ namespace {
 
 bool sameBounce(const BouncePlan& a, const BouncePlan& b) {
     return a.ok && b.ok && a.channels == b.channels && a.toMaster == b.toMaster && a.spanStart == b.spanStart &&
-           a.spanEnd == b.spanEnd;
+           a.spanEnd == b.spanEnd && a.freeze == b.freeze;
 }
 
 struct StagedBounce {
@@ -60,13 +60,15 @@ struct StagedBounceGuard {
     }
 };
 
-std::string clipIdsJson(const std::vector<ClipInstanceID>& clips, const std::string& file) {
+std::string clipIdsJson(const std::vector<ClipInstanceID>& clips, const std::string& file, bool freeze) {
     JSON ids = JSON::array();
     for (const auto& c : clips)
         ids.push(JSON(c.toString()));
     JSON args = JSON::object();
     args.set("clips", ids);
     args.set("file", JSON(file));
+    if (freeze)
+        args.set("freeze", JSON(true));
     JSON request = JSON::object();
     request.set("id", JSON(1.0));
     request.set("verb", JSON("render_bounce"));
@@ -87,7 +89,7 @@ void BounceService::shutdown() {
     m_state->stopping.store(true);
 }
 
-void BounceService::request(const std::vector<ClipInstanceID>& clips, Done done) {
+void BounceService::request(const std::vector<ClipInstanceID>& clips, Done done, bool freeze) {
     const std::shared_ptr<State> state = m_state;
     const auto refuse = [&](const std::string& why) {
         if (state->hooks.notify)
@@ -105,7 +107,7 @@ void BounceService::request(const std::vector<ClipInstanceID>& clips, Done done)
         refuse("There is no project to bounce.");
         return;
     }
-    const BouncePlan plan = planBounce(*tm, clips);
+    const BouncePlan plan = planBounce(*tm, clips, freeze);
     if (!plan.ok) {
         refuse(plan.error);
         return;
@@ -122,7 +124,7 @@ void BounceService::request(const std::vector<ClipInstanceID>& clips, Done done)
         keys.push_back(key);
     }
     for (const auto& k : keys)
-        state->board.setFraction(k, 0.0f, "Bouncing...");
+        state->board.setFraction(k, 0.0f, freeze ? "Freezing..." : "Bouncing...");
 
     // The edit counter the result must still match, taken with the snapshot (same moment, same thread).
     const uint64_t revision = tm->getCommandHistory().mutationCount();
@@ -138,7 +140,7 @@ void BounceService::request(const std::vector<ClipInstanceID>& clips, Done done)
     const std::string renderRoot = tm->renderRootDirectory();
     std::string baseNameHint = "Clip Bounced";
     if (const Audio::ClipInstance* first = tm->getPlaylistModel().getClip(clips.front()))
-        baseNameHint = (first->name.empty() ? std::string("Clip") : first->name) + " Bounced";
+        baseNameHint = (first->name.empty() ? std::string("Clip") : first->name) + (freeze ? " Frozen" : " Bounced");
 
     // Back on the UI thread with the staged result (or its failure). The WAV was decoded and
     // written to its final home on the worker; registration here is metadata only.
@@ -174,9 +176,10 @@ void BounceService::request(const std::vector<ClipInstanceID>& clips, Done done)
         bool gone = false;
         for (const auto& c : clips)
             gone = gone || tm->getPlaylistModel().getClip(c) == nullptr;
-        if (gone || tm->getCommandHistory().mutationCount() != revision || !sameBounce(planBounce(*tm, clips), plan)) {
+        if (gone || tm->getCommandHistory().mutationCount() != revision || !sameBounce(planBounce(*tm, clips, plan.freeze), plan)) {
             Log::info("[Bounce] the project changed while the bounce rendered; the result is dropped");
-            fail("The clips changed while they were bouncing, so the bounce was not applied.");
+            fail(plan.freeze ? "The project changed while the track was freezing, so it was not frozen. Try again."
+                             : "The clips changed while they were bouncing, so the bounce was not applied.");
             return;
         }
         const BounceInPlaceResult applied =
@@ -192,7 +195,8 @@ void BounceService::request(const std::vector<ClipInstanceID>& clips, Done done)
         }
         guard->released = true; // the registered clip owns the staged file now
         if (state->hooks.notify)
-            state->hooks.notify("Bounced in place. Undo puts the clips and effects back.");
+            state->hooks.notify(plan.freeze ? "Track frozen. Right-click it and choose Unfreeze Track to edit it again."
+                                            : "Bounced in place. Undo puts the clips and effects back.");
         if (state->hooks.onApplied)
             state->hooks.onApplied(applied.clip);
         info.ok = true;
@@ -202,7 +206,7 @@ void BounceService::request(const std::vector<ClipInstanceID>& clips, Done done)
     };
 
     // Today's path, for when the helper cannot run. It reports through its own toast.
-    const auto inApp = [state, clips, keys, done, job](const std::string& reason) {
+    const auto inApp = [state, clips, keys, done, job, freeze](const std::string& reason) {
         Log::info("[Bounce] rendering in-app: " + reason);
         state->endAll(keys);
         if (state->stopping.load())
@@ -210,7 +214,7 @@ void BounceService::request(const std::vector<ClipInstanceID>& clips, Done done)
         BounceOutcomeInfo info;
         info.inApp = true;
         if (state->hooks.bounceInApp)
-            info = state->hooks.bounceInApp(clips);
+            info = state->hooks.bounceInApp(clips, freeze);
         info.inApp = true;
         if (done)
             done(info);
@@ -221,11 +225,11 @@ void BounceService::request(const std::vector<ClipInstanceID>& clips, Done done)
         return;
     }
     MuseRenderOffload::Request req;
-    req.line = clipIdsJson(clips, file);
-    req.progress = [state, keys](float f) {
+    req.line = clipIdsJson(clips, file, freeze);
+    req.progress = [state, keys, freeze](float f) {
         const int percent = static_cast<int>(std::clamp(f, 0.0f, 1.0f) * 100.0f);
         for (const auto& k : keys)
-            state->board.setFraction(k, f, "Bouncing " + std::to_string(percent) + "%");
+            state->board.setFraction(k, f, (freeze ? "Freezing " : "Bouncing ") + std::to_string(percent) + "%");
     };
     req.reply = [state, file, renderRoot, baseNameHint, applyOnMain](std::string response) {
         StagedBounce staged;
@@ -235,6 +239,9 @@ void BounceService::request(const std::vector<ClipInstanceID>& clips, Done done)
                 staged.error = parsed.isObject() && parsed.has("message") && parsed["message"].isString()
                                    ? parsed["message"].asString()
                                    : "The bounce could not be rendered.";
+                // The verb's answer names a private path; the person needs to know what to do.
+                if (staged.error.rfind("cannot write output file", 0) == 0)
+                    staged.error = "There wasn't enough disk space to save the audio. Free some space and try again.";
             } else {
                 if (parsed.has("result") && parsed["result"].has("tailBeats") &&
                     parsed["result"]["tailBeats"].isNumber())

@@ -29,6 +29,9 @@ inline std::shared_ptr<NUIIcon> duplicate() {
 }
 inline std::shared_ptr<NUIIcon> moveUp() { return make(R"(<path d="M12 19V5"/><path d="M6 11l6-6 6 6"/>)"); }
 inline std::shared_ptr<NUIIcon> moveDown() { return make(R"(<path d="M12 5v14"/><path d="M6 13l6 6 6-6"/>)"); }
+inline std::shared_ptr<NUIIcon> freeze() { // a snowflake: three axes, a small branch at each end
+    return make(R"(<path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9"/><path d="M9.5 4.5L12 7l2.5-2.5M9.5 19.5L12 17l2.5 2.5"/>)");
+}
 inline std::shared_ptr<NUIIcon> trash() {
     return make(R"(<path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/><path d="M10 11v6M14 11v6"/>)");
 }

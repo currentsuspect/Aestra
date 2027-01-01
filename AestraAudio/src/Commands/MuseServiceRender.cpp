@@ -561,7 +561,7 @@ std::optional<std::string> handleRenderVerbs(const RequestContext& ctx, const Re
         }
         JSON& args = request["args"];
         for (auto& entry : args.asObject()) {
-            if (entry.first != "clips" && (applies || entry.first != "file")) {
+            if (entry.first != "clips" && (applies || (entry.first != "file" && entry.first != "freeze"))) {
                 return makeError(id, "validation_error", "unknown arg for " + verb + ": " + entry.first, verb).toString();
             }
         }
@@ -572,7 +572,10 @@ std::optional<std::string> handleRenderVerbs(const RequestContext& ctx, const Re
         if (const std::string bad = parseClipIds(args, *m_trackManager, clips); !bad.empty()) {
             return makeError(id, "validation_error", bad, verb).toString();
         }
-        const BouncePlan plan = planBounce(*m_trackManager, clips);
+        if (args.has("freeze") && !args["freeze"].isBool()) {
+            return makeError(id, "validation_error", "arg 'freeze' must be true or false", verb).toString();
+        }
+        const BouncePlan plan = planBounce(*m_trackManager, clips, args.has("freeze") && args["freeze"].asBool());
         if (!plan.ok) {
             return makeError(id, "execution_error", plan.error, verb).toString();
         }

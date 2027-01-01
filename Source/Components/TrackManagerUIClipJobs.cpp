@@ -2,8 +2,10 @@
 // FD-106: the timeline's side of the long clip jobs (Denoise, Bounce in Place). The menu rows are their own progress
 // bars; the clips show a thin fill along their bottom edge if the menu is dismissed while a job runs. Nothing here
 // runs a job: it asks the hooks the app filled in.
+#include "../AestraUI/Base/NUIMenuIcons.h"
 #include "../AestraUI/Core/NUIThemeSystem.h"
 #include "../AestraUI/Graphics/NUIRenderer.h"
+#include "IO/BounceInPlace.h"
 #include "TrackManagerUI.h"
 #include "TrackUIComponent.h"
 
@@ -61,6 +63,45 @@ void TrackManagerUI::addClipJobMenuItems(::AestraUI::NUIContextMenu& menu, ClipI
         item->setOnClick([this]() { bounceSelectedClipsInPlace(); });
         menu.addItem(item);
     }
+}
+
+// Freeze Track / Unfreeze Track. The row is its own progress bar, like Bounce. Everything is looked up on the click:
+// the menu outlives its row (#994), and the track may have been frozen or edited since it opened.
+void TrackManagerUI::addFreezeMenuItem(::AestraUI::NUIContextMenu& menu, PlaylistLaneID laneId) {
+    if (!m_trackManager || !m_clipJobs.freeze)
+        return;
+    using Item = ::AestraUI::NUIContextMenuItem;
+    if (frozenChannelOf(*m_trackManager, laneId) != 0) {
+        auto item = std::make_shared<Item>("Unfreeze Track");
+        item->setIconObject(::AestraUI::MenuIcons::freeze());
+        item->setOnClick([this, laneId]() {
+            if (thawTrack(*m_trackManager, frozenChannelOf(*m_trackManager, laneId)))
+                afterClipJobApplied();
+        });
+        menu.addItem(item);
+        return;
+    }
+    const std::vector<ClipInstanceID> clips = freezableClips(*m_trackManager, laneId);
+    auto item = std::make_shared<Item>("Freeze Track");
+    item->setIconObject(::AestraUI::MenuIcons::freeze());
+    item->setEnabled(!clips.empty());
+    if (!clips.empty()) {
+        item->setProgressProvider([status = m_clipJobs.status, clip = clips.front()]() {
+            Item::Progress p;
+            if (!status)
+                return p;
+            const ClipJobStatus s = status(clip);
+            p.active = s.active;
+            p.fraction = s.fraction;
+            p.label = s.label;
+            return p;
+        });
+    }
+    item->setOnClick([this, laneId]() {
+        if (m_clipJobs.freeze)
+            m_clipJobs.freeze(freezableClips(*m_trackManager, laneId));
+    });
+    menu.addItem(item);
 }
 
 // A thin fill along the bottom edge of each clip whose job is running: the progress stays on the clip after the menu

@@ -20,6 +20,8 @@ struct ClipJobUiHooks {
     std::function<void(Audio::ClipInstanceID)> denoise;
     /// Start Bounce in Place on these clips.
     std::function<void(const std::vector<Audio::ClipInstanceID>&)> bounce;
+    /// Freeze the track these clips play (Audio::freezableClips): the same job as a bounce, but it can be thawed.
+    std::function<void(const std::vector<Audio::ClipInstanceID>&)> freeze;
     /// What a clip is doing right now (any thread; cheap).
     std::function<ClipJobStatus(Audio::ClipInstanceID)> status;
     /// Whether Denoise can run on this machine, and if not, why (the tooltip). Empty = available.

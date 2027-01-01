@@ -85,6 +85,9 @@ public:
         int insertAt = -1;
         for (const auto& laneId : source.laneIds) insertAt = std::max(insertAt, pl.getLaneIndex(laneId));
         std::vector<PlaylistLaneID> newLanes;
+        // A frozen track's copy is frozen too: the same facts about its own clips, or it could never be unfrozen.
+        FrozenTrackState frozen;
+        const FrozenTrackState sourceFrozen = srcCh ? srcCh->frozenTrack() : FrozenTrackState{};
         for (const auto& laneId : source.laneIds) {
             const auto* lane = pl.getLane(laneId);
             if (!lane) continue;
@@ -104,13 +107,26 @@ public:
                     clip.patternId = it->second;
                     clip.sourceId = it->second.value;
                 }
+                const ClipInstanceID original = clip.id;
                 clip.id = ClipInstanceID::generate();
                 pl.addClip(id, clip);
+                if (original == sourceFrozen.frozenClip) frozen.frozenClip = clip.id;
+                if (std::find(sourceFrozen.mutedClips.begin(), sourceFrozen.mutedClips.end(), original) != sourceFrozen.mutedClips.end())
+                    frozen.mutedClips.push_back(clip.id);
             }
+            for (auto curve : sourceFrozen.mutedCurves)
+                if (curve.lane == laneId) {
+                    curve.lane = id;
+                    frozen.mutedCurves.push_back(curve);
+                }
             pl.moveLaneToIndex(id, static_cast<size_t>(++insertAt));
             newLanes.push_back(id);
         }
         if (newLanes.empty()) return;
+        if (auto* ch = m_channelCmd ? m_tm.getChannelById(channelId) : nullptr; ch && frozen.active()) {
+            frozen.bypassedSlots = sourceFrozen.bypassedSlots;
+            ch->frozenTrack() = frozen;
+        }
         m_trackId = m_tm.createTrack(newLanes.front(), source.name + " copy", channelId);
         for (size_t i = 1; i < newLanes.size(); ++i) m_tm.attachLaneToTrack(m_trackId, newLanes[i]);
         m_newHead = newLanes.front();

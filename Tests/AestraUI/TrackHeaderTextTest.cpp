@@ -31,6 +31,8 @@ int main() {
     expectLine(LaneSource{{"Keys"}, true}, "", "Keys + audio");
     expectLine(LaneSource{{}, false}, "Drum Bus", "→ Drum Bus");
     expectLine(LaneSource{{}, false}, "", "");
+    expectLine(LaneSource{{"Keys"}, true, true}, "", "Frozen");
+    expectLine(LaneSource{{"Kick - Hard"}, false, true}, "Drum Bus", "Frozen → Drum Bus");
 
     if (!Aestra::Audio::TrackHeader::showsSourceLine(46.0f) || Aestra::Audio::TrackHeader::showsSourceLine(28.0f)) {
         std::cerr << "  FAIL: the second line shows on a 46 px row and drops away at 28 px\n";

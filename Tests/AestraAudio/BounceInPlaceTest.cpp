@@ -557,6 +557,15 @@ int main() {
         b.tm->getCommandHistory().undo();
         check(b.tm->getPlaylistModel().getClip(b.clip) != nullptr && !b.channel->getEffectChain().isSlotBypassed(0), "one undo restores it");
 
+        // Freeze's render half: the same verb with a tail, so a reverb is not cut off.
+        const std::string frozen = service.handleRequest("{\"id\":11,\"verb\":\"render_bounce\",\"args\":{\"clips\":[\"" + b.clip.toString() + "\"],\"file\":\"" + wav + "\",\"freeze\":true}}");
+        std::vector<float> withTail;
+        check(frozen.find("\"status\":\"ok\"") != std::string::npos && decodeAudioFile(wav, withTail, rate, channels) && withTail.size() > samples.size(),
+              "render_bounce with freeze renders past the last clip: " + frozen);
+        std::filesystem::remove(wav);
+        const std::string badFreeze = service.handleRequest("{\"id\":12,\"verb\":\"render_bounce\",\"args\":{\"clips\":[\"" + b.clip.toString() + "\"],\"file\":\"" + wav + "\",\"freeze\":1}}");
+        check(badFreeze.find("\"status\":\"ok\"") == std::string::npos, "freeze must be true or false");
+
         // Refusals are plain and change nothing.
         const std::string bad = service.handleRequest("{\"id\":9,\"verb\":\"bounce_in_place\",\"args\":{\"clips\":[\"00000000000000000000000000000001\"]}}");
         check(bad.find("\"status\":\"ok\"") == std::string::npos, "an unknown clip is refused");

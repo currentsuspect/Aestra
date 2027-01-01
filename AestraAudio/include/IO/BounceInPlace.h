@@ -90,6 +90,14 @@ BounceInPlaceResult bounceClipsInPlace(AudioEngine& engine, TrackManager& trackM
  */
 BounceInPlaceResult freezeTrack(AudioEngine& engine, TrackManager& trackManager, const PlaylistLaneID& lane);
 
+/** @brief What freezing this timeline row renders: every audible clip of its track (all its lanes, this one first)
+ *  that has something to play. Empty when there is nothing. Pass it to planBounce with freeze = true. */
+std::vector<ClipInstanceID> freezableClips(TrackManager& trackManager, const PlaylistLaneID& lane);
+
+/** @brief The mixer channel whose freeze this row's track holds (for thawTrack), or 0 when it is not frozen. Found by
+ *  the clips freeze made or muted, so it still answers after the frozen clip was deleted. */
+uint32_t frozenChannelOf(TrackManager& trackManager, const PlaylistLaneID& lane);
+
 /** @brief Thaw a frozen mixer channel. False, changing nothing, when it is not frozen. */
 bool thawTrack(TrackManager& trackManager, uint32_t mixerChannelId);
 
