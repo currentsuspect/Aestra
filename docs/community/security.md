@@ -39,7 +39,7 @@ Reports will be acknowledged within **72 hours**.
 ---
 
 ## 🧠 Helpful Notes
-- Aestra runs **locally**; it does not connect to the internet except for optional update checks.  
+- Making music never needs the internet. The [privacy page](https://www.aestra.studio/privacy) explains what Aestra connects to, and when.  
 - Please also report potential data-loss bugs, crash loops, or performance regressions — we treat those as high-priority.
 
 ---
