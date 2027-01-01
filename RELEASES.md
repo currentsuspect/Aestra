@@ -8,8 +8,8 @@ AGENTS.md references this file for versioning policy (Section 27).
 ## Version Scheme
 
 ```text
-v0.MINOR.PATCH-alpha    — active development (current phase)
-v0.MINOR.PATCH-beta     — public beta (target: Dec 2026)
+v0.MINOR.PATCH-alpha    — active development
+v0.MINOR.PATCH-beta.N   — public beta (current phase)
 v1.0.0                  — initial public release
 ```
 
@@ -31,11 +31,16 @@ v1.0.0                  — initial public release
 | `v0.8.1-alpha`       | Superseded | 2026-10-19 | The revamp: the Arsenal as a rack you play, a meters-first mixer, the routing graph, Audition, Versions, the v0.8.1 look, 88 PRs merged |
 | `v0.8.2-alpha`       | Superseded | 2026-10-31 | Plugins in the sandbox with their own windows on Linux and Windows, FLAC and MP3 export, in-app updates, the whole piano roll and Arsenal through Muse, and the everyday fixes, 106 merges |
 | `v0.8.3-alpha`       | Superseded | 2026-12-05 | The Ink look in dark and light, presets in every built-in plugin, the EQ and the Verb rebuilt, Rumble's own screen, comping and loop record, a calmer piano roll that knows your harmony, and the polish pass, about 160 merges |
-| `v0.9.0-beta.1`      | Current   | 2026-12-25 | Aestra 0.9 Beta, the first public beta: first-run card, demo song, undo inside plugins, one selection, crash recovery, over 90 merges |
+| `v0.9.0-beta.1`      | Superseded | 2026-12-25 | Aestra 0.9 Beta, the first public beta: first-run card, demo song, undo inside plugins, one selection, crash recovery, over 90 merges. Built from `91d6631`; no tag yet |
+| `v0.9.0-beta.2`      | Current   | 2026-12-28 | The first round of fixes: plugins in tune, notes and Punch recording, four timeline tools, loops that follow the tempo, Collect and save, sound on Windows without ASIO, 54 merges. Built from `8149aee`; no tag yet |
 
 ---
 
 ## Milestone History
+
+### v0.9.0-beta.2: The first round of fixes (Dec 2026)
+
+54 merges, three days after the first beta. Plugins play in tune and stay up, Aestra has sound on Windows without an ASIO driver, and opening another song no longer freezes it. Also new: recording notes, Punch, four timeline tools, loops that follow the song's tempo, automation from a right-click, and Collect and save. The full list is in `CHANGELOG.md`.
 
 ### v0.9.0-beta.1: Aestra 0.9 Beta (Dec 2026)
 
