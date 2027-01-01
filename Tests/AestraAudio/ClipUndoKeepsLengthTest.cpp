@@ -85,11 +85,11 @@ std::string text(const Clips& clips) {
 }
 
 bool same(const Clips& a, const Clips& b) {
-    const auto near = [](double x, double y) { return std::abs(x - y) < 1e-5; };
+    const auto close = [](double x, double y) { return std::abs(x - y) < 1e-5; };
     return a.size() == b.size() && std::equal(a.begin(), a.end(), b.begin(), [&](const auto& x, const auto& y) {
-               return near(x.startBeat, y.startBeat) && near(x.durationBeats, y.durationBeats) &&
-                      near(x.durationSeconds, y.durationSeconds) && near(x.sourceOffsetSeconds, y.sourceOffsetSeconds) &&
-                      x.edits == y.edits;
+               return close(x.startBeat, y.startBeat) && close(x.durationBeats, y.durationBeats) &&
+                      close(x.durationSeconds, y.durationSeconds) &&
+                      close(x.sourceOffsetSeconds, y.sourceOffsetSeconds) && x.edits == y.edits;
            });
 }
 
