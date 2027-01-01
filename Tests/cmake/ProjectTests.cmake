@@ -138,6 +138,17 @@ set_tests_properties(ProjectLoadReportLifecycleGuardTest PROPERTIES
     LABELS "app;project;muse;recovery;guard;contract:durability"
 )
 
+# Source guard: New, Open and the engine never delete a recorded take.
+add_test(
+    NAME RecordingsKeptGuardTest
+    COMMAND ${CMAKE_COMMAND}
+        -DAESTRA_SOURCE_ROOT=${CMAKE_SOURCE_DIR}
+        -P ${CMAKE_CURRENT_SOURCE_DIR}/Guards/verify_recordings_kept.cmake
+)
+set_tests_properties(RecordingsKeptGuardTest PROPERTIES
+    LABELS "app;project;recording;guard;contract:durability"
+)
+
 # Source guard (#1607): Muse requests wait while a project open decodes, so the
 # open cannot replace an agent edit made in between. The main loop has no
 # headless harness, so the gate is pinned in the source.
