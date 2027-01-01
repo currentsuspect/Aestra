@@ -9,13 +9,14 @@ graph TD
     App["Source: the app"] --> UI[AestraUI]
     App --> Audio[AestraAudio]
     App --> License[AestraLicense]
+    UI --> Audio
     UI --> Plat[AestraPlat]
     Audio --> Plat
     License --> Core[AestraCore]
     Plat --> Core
 ```
 
-An arrow means "links to". Lower modules never use higher ones. The audio engine has no link to the interface, so it builds and runs without a window.
+An arrow means "uses". The audio engine never uses the interface, so it builds and runs without a window. The interface does use the engine: its mixer, piano roll and plugin editors read the engine's classes directly. Some of its mixer widgets also include headers from `Source/Components/`, a lower folder reaching up into the app.
 
 | Folder | What it holds | More |
 | --- | --- | --- |
@@ -36,6 +37,9 @@ An arrow means "links to". Lower modules never use higher ones. The audio engine
 | `AestraUpdater` | Swaps in a new version after the app closes |
 | `AestraCrashHelper` | Writes down a crash on Windows |
 | `AestraHeadless` | Runs the engine without a window, for tests and offline renders |
+| `AestraHeadlessExport` | Makes a short test song from a template and writes it to a WAV file, without a window |
+| `muse` | Sends Muse commands to a running Aestra from the command line |
+| `MuseRepl` | Takes the same commands without the app, and draws the pictures Muse uses to check its work |
 
 ## The app
 

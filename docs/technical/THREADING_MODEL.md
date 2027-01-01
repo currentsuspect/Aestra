@@ -259,7 +259,6 @@ which would otherwise look identical to a clean tree.
 
 ## Related Files
 
-- `AppBootstrap.h` - Initialization modules (B-001)
 - `AppLifecycle.h` - Lifecycle states (B-002)
 - `ServiceLocator.h` - Service registry (B-003)
 - `RealtimeThreadGuard.h` - RT thread state and misuse reporting (B-004, B-005)
