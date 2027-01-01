@@ -2026,6 +2026,12 @@ target_link_libraries(TrackManagerMasterDuckingAuditTest PRIVATE AestraAudio)
 add_test(NAME TrackManagerMasterDuckingAuditTest COMMAND TrackManagerMasterDuckingAuditTest)
 set_tests_properties(TrackManagerMasterDuckingAuditTest PROPERTIES LABELS "audio;quality;regression;playback;metering;contract:audio")
 
+# Mute, solo and trim stay with their own track when another track is deleted or put back (AUD-04)
+add_executable(TrackStateFollowsTrackTest AestraAudio/TrackStateFollowsTrackTest.cpp)
+target_link_libraries(TrackStateFollowsTrackTest PRIVATE AestraAudio)
+add_test(NAME TrackStateFollowsTrackTest COMMAND TrackStateFollowsTrackTest)
+set_tests_properties(TrackStateFollowsTrackTest PROPERTIES LABELS "audio;mixer;regression;contract:audio")
+
 # AudioEngine output channel safety regression test
 add_executable(AestraAudioEngineOutputChannelTest AestraAudio/AudioEngineOutputChannelTest.cpp)
 target_link_libraries(AestraAudioEngineOutputChannelTest PRIVATE AestraAudioCore)
