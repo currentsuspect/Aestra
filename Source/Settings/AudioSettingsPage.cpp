@@ -335,17 +335,19 @@ void AudioSettingsPage::createUI() {
         if (!m_audioManager) return;
 
         uint32_t requested = (uint32_t)m_sampleRateDropdown->getSelectedValue();
+        if (requested == 0) requested = matchSystemRate();
         bool ok = m_audioManager->setSampleRate(requested);
 
         if (!ok) {
             uint32_t current = m_audioEngine->getSampleRate();
             m_isPopulatingDeviceUI = true;
-            m_sampleRateDropdown->setSelectedByValue((int)current);
+            m_sampleRateDropdown->setSelectedByValue(m_acceptedRateChoice); // Match system stays Match system
             m_isPopulatingDeviceUI = false;
             m_dirty = false;
             AESTRA_LOG_STREAM_WARNING << "[AudioSettingsPage] setSampleRate("
                 << requested << ") failed -- restored to " << current;
         } else {
+            m_acceptedRateChoice = m_sampleRateDropdown->getSelectedValue();
             updateLatencyEstimate();
         }
     });
@@ -461,11 +463,7 @@ void AudioSettingsPage::createUI() {
     // lists require hardware enumeration, which blocks — they are filled in by
     // startAsyncDeviceLoad() (called from the constructor) off the UI thread (#256).
     const auto& currentConfig = m_audioManager->getCurrentConfig();
-    m_sampleRateDropdown->addItem("44100 Hz", 44100);
-    m_sampleRateDropdown->addItem("48000 Hz", 48000);
-    m_sampleRateDropdown->addItem("88200 Hz", 88200);
-    m_sampleRateDropdown->addItem("96000 Hz", 96000);
-    m_sampleRateDropdown->setSelectedByValue((int)currentConfig.sampleRate);
+    addSampleRateItems((int)currentConfig.sampleRate);
 
     for (int s : {64, 128, 256, 512, 1024, 2048}) {
         m_bufferSizeDropdown->addItem(std::to_string(s) + " samples", s);
@@ -581,8 +579,10 @@ void AudioSettingsPage::onHide() {
 
 // The buffer row's hint: what it costs in milliseconds, and what it was before this visit (board 2).
 void AudioSettingsPage::updateLatencyEstimate() {
-    const int srVal = m_sampleRateDropdown->getSelectedValue();
+    const int picked = m_sampleRateDropdown->getSelectedValue();
+    const int srVal = picked > 0 ? picked : (m_audioEngine ? static_cast<int>(m_audioEngine->getSampleRate()) : 0);
     const int bufVal = m_bufferSizeDropdown->getSelectedValue();
+    m_form.setHint(m_sampleRateDropdown.get(), rateHint());
     std::string hint;
     if (srVal > 0 && bufVal > 0) {
         std::stringstream ss;
@@ -620,7 +620,7 @@ void AudioSettingsPage::layoutComponents() {
     m_form.row("Output", m_deviceDropdown);
     m_form.row("Input", m_inputDeviceDropdown);
     m_form.section("FORMAT");
-    m_form.row("Sample rate", m_sampleRateDropdown);
+    m_form.row("Sample rate", m_sampleRateDropdown, rateHint());
     m_form.row("Buffer", m_bufferSizeDropdown, m_latencyLabel ? m_latencyLabel->getText() : std::string());
     m_form.section("QUALITY");
     m_form.row("Preset", m_qualityPresetDropdown);
@@ -784,7 +784,11 @@ bool AudioSettingsPage::saveSettings() {
     };
     if (const auto n = savePlaying ? playingOn : nameFor(outputs, deviceValue, savedOutput); !n.empty()) file << "device_name=" << n << "\n";
     if (const auto n = savePlaying ? recordingFrom : nameFor(inputs, inputDeviceValue, savedInput); !n.empty()) file << "input_device_name=" << n << "\n";
-    file << "samplerate=" << m_sampleRateDropdown->getSelectedValue() << "\n";
+    // Match system (0) saves the rate playing now beside samplerate_fixed=0, so a driver with no rate of its own reopens it (#1618).
+    const int pickedRate = m_sampleRateDropdown->getSelectedValue();
+    const int rateToSave = pickedRate > 0 ? pickedRate : (m_audioManager ? static_cast<int>(m_audioManager->getCurrentConfig().sampleRate) : 0);
+    if (rateToSave > 0) file << "samplerate=" << rateToSave << "\n";
+    file << "samplerate_fixed=" << (pickedRate > 0 ? 1 : 0) << "\n";
     file << "buffersize=" << m_bufferSizeDropdown->getSelectedValue() << "\n";
     file << "quality_preset=" << m_qualityPresetDropdown->getSelectedValue() << "\n";
     file << "resampling=" << m_resamplingDropdown->getSelectedValue() << "\n";
@@ -837,6 +841,18 @@ void AudioSettingsPage::loadSettings() {
     if (m_audioManager)
         for (const auto& d : m_audioManager->getDevices())
             candidates.push_back({static_cast<int>(d.id), d.name, static_cast<int>(d.maxInputChannels), static_cast<int>(d.maxOutputChannels)});
+#ifdef __linux__
+    constexpr bool offersMatchSystem = true; // addSampleRateItems()
+#else
+    constexpr bool offersMatchSystem = false;
+#endif
+    // The rate and its fixed flag come from the shared parser, which trims keys as startup's reader does (#1618).
+    Aestra::AudioSettings parsedRate;
+    {
+        std::ifstream again(configPath);
+        parsedRate = Aestra::parseAudioSettings(again);
+    }
+    const bool rateWasPicked = parsedRate.sampleRateFixed == 1;
     std::string line;
     while (std::getline(file, line)) {
         auto pos = line.find('=');
@@ -874,8 +890,7 @@ void AudioSettingsPage::loadSettings() {
             m_inputDeviceDropdown->setSelectedByValue(val);
         }
         else if (key == "samplerate") {
-            if (m_audioManager && !skipAudioCalls) m_audioManager->setSampleRate((uint32_t)val);
-            m_sampleRateDropdown->setSelectedByValue(val);
+            continue; // after the loop, from parsedRate
         }
         else if (key == "buffersize") {
             if (m_audioManager && !skipAudioCalls) m_audioManager->setBufferSize((uint32_t)val);
@@ -911,6 +926,17 @@ void AudioSettingsPage::loadSettings() {
         }
     }
     
+    // Only a picked rate is put back (#1618): a rate saved beside samplerate_fixed=0, or by a version from before it,
+    // stands for Match system, which the stream already follows.
+    if (offersMatchSystem && !rateWasPicked) {
+        m_sampleRateDropdown->setSelectedByValue(0);
+        m_acceptedRateChoice = 0;
+    } else if (Aestra::isPlausibleSampleRate(parsedRate.sampleRate)) {
+        if (m_audioManager && !skipAudioCalls) m_audioManager->setSampleRate(static_cast<uint32_t>(parsedRate.sampleRate));
+        m_sampleRateDropdown->setSelectedByValue(parsedRate.sampleRate);
+        m_acceptedRateChoice = m_sampleRateDropdown->getSelectedValue();
+    }
+
     // Apply what was loaded, but do NOT persist: hydrating the page is a read.
     // Before #648 this called applyChanges(), whose final act is saveSettings() —
     // which ran while the async device lists were still empty and wrote 0 over
@@ -935,6 +961,28 @@ void AudioSettingsPage::loadSettings() {
 }
 
 
+
+void AudioSettingsPage::addSampleRateItems(int selected) {
+#ifdef __linux__
+    m_sampleRateDropdown->addItem("Match system", 0);
+    selected = 0; // a saved pick is put back by loadSettings()
+#endif
+    for (int rate : {44100, 48000, 88200, 96000}) m_sampleRateDropdown->addItem(std::to_string(rate) + " Hz", rate);
+    m_sampleRateDropdown->setSelectedByValue(selected);
+    m_acceptedRateChoice = m_sampleRateDropdown->getSelectedValue();
+}
+
+// Not the device's rate read now: a rate picked earlier in this visit has already switched a shared device, and the
+// backend's list keeps the rate it first saw. Staying put switches nothing more; the next start follows the device.
+uint32_t AudioSettingsPage::matchSystemRate() const {
+    return m_audioManager ? m_audioManager->getCurrentConfig().sampleRate : Aestra::kDefaultStreamRate;
+}
+
+std::string AudioSettingsPage::rateHint() const {
+    const bool picked = m_sampleRateDropdown && m_sampleRateDropdown->getSelectedValue() > 0;
+    const bool sharesDevice = m_audioManager && driverSharesDeviceRate(m_audioManager->getActiveDriverType());
+    return picked && sharesDevice ? "Other apps on this device switch to it too" : std::string();
+}
 
 bool AudioSettingsPage::isPlayingTestSound() const {
     if (m_audioEngine) return m_audioEngine->isTestToneEnabled();
@@ -1135,13 +1183,7 @@ void AudioSettingsPage::onDeviceLoadComplete() {
         static_cast<int>(m_cachedDevices.currentInputDeviceId)));
     
     // Populate sample rates
-    if (m_sampleRateDropdown->getItemCount() == 0) {
-        m_sampleRateDropdown->addItem("44100 Hz", 44100);
-        m_sampleRateDropdown->addItem("48000 Hz", 48000);
-        m_sampleRateDropdown->addItem("88200 Hz", 88200);
-        m_sampleRateDropdown->addItem("96000 Hz", 96000);
-        m_sampleRateDropdown->setSelectedByValue(m_cachedDevices.currentSampleRate);
-    }
+    if (m_sampleRateDropdown->getItemCount() == 0) addSampleRateItems(m_cachedDevices.currentSampleRate);
     
     // Populate buffer sizes
     if (m_bufferSizeDropdown->getItemCount() == 0) {
