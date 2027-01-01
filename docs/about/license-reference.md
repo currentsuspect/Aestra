@@ -81,7 +81,7 @@ Aestra Core is source-available software developed by Dylan Makori in Kenya, lic
 - ❌ **Use code in other projects** without written consent
 - ❌ **Publish a fork** except to prepare contributions back
 - ❌ **Remove or modify** copyright notices
-- ❌ **Reverse engineer** the software
+- ❌ **Reverse engineer** the software to build a competing product
 - ❌ **Sublicense** to others
 
 **Note:** Aestra Core is **free to use**, but the code itself remains proprietary and cannot be reused elsewhere.
@@ -99,7 +99,7 @@ Unauthorized use, copying, or distribution of Aestra will be prosecuted to the f
 
 **License Name:** Aestra Studios Source-Available License (ASSAL)  
 **Version:** 1.2  
-**Date:** March 2026  
+**Date:** December 2026  
 **Copyright:** © 2027 Dylan Makori
 
 ### Key Terms
@@ -108,7 +108,7 @@ Unauthorized use, copying, or distribution of Aestra will be prosecuted to the f
 - ✅ View and study the source code for educational purposes
 - ✅ Report bugs and security issues
 - ✅ Suggest features and improvements
-- ✅ Submit pull requests (contributors grant all rights to Aestra Studios)
+- ✅ Submit pull requests (under the contributor terms in `LICENSE` §5)
 
 **Restrictions:**
 - ❌ Remove or alter any proprietary notices, labels, or marks
@@ -123,13 +123,7 @@ All title, ownership rights, and intellectual property rights in and to the Soft
 
 ### Third-Party Dependencies
 
-Aestra may use third-party libraries under their respective licenses:
-
-**Windows SDK** - Microsoft Software License Terms
-**OpenGL** - Open standard (implementations may vary)
-**CMake** - BSD 3-Clause License
-
-All third-party licenses are compatible with Aestra's proprietary model.
+The libraries Aestra uses, with their licenses, are listed in [NOTICE](https://github.com/currentsuspect/Aestra/blob/main/NOTICE).
 
 ## Contributor License Agreement
 
@@ -147,7 +141,7 @@ pointing at it.
 
 ### Recognition
 
-While you grant full rights, we value contributions:
+Contributions are credited:
 - 🏆 Contributors listed on GitHub
 - 📝 Mentioned in release notes
 - ⭐ Featured in documentation for significant contributions
@@ -186,7 +180,7 @@ run on our servers. Aestra explains what each of these costs to run.
 
 ### Q: Can I contribute to Aestra?
 
-**A:** Yes! We welcome contributions. By contributing, you agree that your contributions become property of Aestra (see CLA above).
+**A:** Yes! We welcome contributions. You keep the copyright in what you contribute and give Aestra Studios a broad, permanent licence to use it (see [Contributor License Agreement](#contributor-license-agreement) above).
 
 ### Q: What happens to my music?
 
@@ -247,7 +241,7 @@ run on our servers. Aestra explains what each of these costs to run.
 
 ## Legal Disclaimer
 
-This document provides a summary and reference for Aestra licensing. The complete legal terms are in [LICENSING.md](https://github.com/currentsuspect/Aestra/blob/main/LICENSING.md). In case of conflict, the official license document takes precedence.
+This document provides a summary and reference for Aestra licensing. The complete legal terms are in [LICENSE](https://github.com/currentsuspect/Aestra/blob/main/LICENSE). In case of conflict, the official license document takes precedence.
 
 **Not legal advice**: This document is for informational purposes only and does not constitute legal advice. Consult an attorney for legal questions.
 
