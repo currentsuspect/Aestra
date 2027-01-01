@@ -724,13 +724,15 @@ void AestraWindowManager::shutdown() {
         NUIThemeManager::getInstance().unsubscribeFromThemeChanges(m_themeSubscriptionId);
         m_themeSubscriptionId = 0;
     }
+    releaseViews(); // the views use the window as they go
     if (m_window) {
         m_window->destroy();
     }
     m_renderer.reset();
     m_window.reset();
+}
 
-    // Clear smart pointers
+void AestraWindowManager::releaseViews() {
     m_content.reset();
     m_rootComponent.reset();
     m_customWindow.reset();
