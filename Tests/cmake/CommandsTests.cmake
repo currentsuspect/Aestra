@@ -588,6 +588,17 @@ if(TARGET AestraAudioCore AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/Commands/MuseS
     set_tests_properties(MuseSamplerVerbTest PROPERTIES LABELS "commands;muse;sampler;contract:application")
 endif()
 
+if(TARGET AestraAudioCore AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/Commands/MuseSoundVerbsTest.cpp")
+    add_executable(MuseSoundVerbsTest Commands/MuseSoundVerbsTest.cpp)
+    target_link_libraries(MuseSoundVerbsTest PRIVATE AestraAudioCore)
+    target_include_directories(MuseSoundVerbsTest PRIVATE
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include
+        ${CMAKE_SOURCE_DIR}/AestraCore/include
+    )
+    add_test(NAME MuseSoundVerbsTest COMMAND MuseSoundVerbsTest)
+    set_tests_properties(MuseSoundVerbsTest PROPERTIES LABELS "commands;muse;sampler;contract:application")
+endif()
+
 message(STATUS "Commands tests added - Phase 2 undo/redo system")
 
 # V82-M3 (FD-53): the piano-roll Muse verbs — bulk notes, note length, delete a range, FL-style duplicate.

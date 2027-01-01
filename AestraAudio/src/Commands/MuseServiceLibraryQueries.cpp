@@ -14,12 +14,16 @@
 #include "Models/TrackManager.h"
 #include "Models/UnitManager.h"
 #include "IO/AudioFileValidator.h"
+#include "Analysis/AudioAnalysis.h"
 #include "Harmony/HarmonyGather.h"
+#include "Harmony/SoundNotes.h"
+#include "IO/MiniAudioDecoder.h"
 #include "Plugin/PluginManager.h"
 
 #include "AestraJSON.h"
 #include <algorithm>
 #include <cmath>
+#include <filesystem>
 #include <optional>
 #include <string>
 #include <unordered_map>
@@ -504,6 +508,69 @@ std::optional<std::string> handleLibraryVerbs(const RequestContext& ctx, const R
             chords.push(j);
         }
         result.set("chords", chords);
+        JSON response = makeOk();
+        response.set("result", result);
+        return finish(response);
+    }
+    if (verb == "measure_sound") {
+        // What the audio of a one-shot says about it: the MIDI only knows which key was pressed.
+        constexpr double kListenSeconds = 10.0, kFadeDb = -40.0;
+        JSON args = request.has("args") && request["args"].isObject() ? request["args"] : JSON::object();
+        for (auto& entry : args.asObject())
+            if (entry.first != "unit" && entry.first != "file")
+                return makeError(id, "validation_error", "unknown arg for measure_sound: " + entry.first, verb).toString();
+        if (args.has("unit") == args.has("file"))
+            return makeError(id, "validation_error", "measure_sound requires args: {\"unit\": <id>} or {\"file\": <path>}", verb)
+                .toString();
+        std::string file;
+        if (args.has("file")) {
+            if (!args["file"].isString() || args["file"].asString().empty())
+                return makeError(id, "validation_error", "arg 'file' must be a non-empty string", verb).toString();
+            file = args["file"].asString();
+        } else {
+            uint64_t unitValue = 0;
+            if (!args["unit"].isNumber() || !numberToId(args["unit"].asNumber(), unitValue))
+                return makeError(id, "validation_error", "arg 'unit' must be a non-negative integer", verb).toString();
+            const auto* unit = m_trackManager ? m_trackManager->getUnitManager().getUnit(unitValue) : nullptr;
+            if (!unit) return makeError(id, "execution_error", "no such unit: " + std::to_string(unitValue), verb).toString();
+            file = unit->audioClipPath;
+            if (file.empty())
+                return makeError(id, "execution_error", "unit " + std::to_string(unitValue) + " has no sample", verb).toString();
+        }
+        std::vector<float> audio;
+        uint32_t rate = 0, channels = 0;
+        std::error_code ec;
+        if (!std::filesystem::is_regular_file(std::filesystem::path(file), ec) ||
+            (!decodeAudioPreview(file, audio, rate, channels, kListenSeconds) && !decodeAudioFile(file, audio, rate, channels)) ||
+            rate == 0 || channels == 0)
+            return makeError(id, "execution_error", "could not read audio from: " + file, verb).toString();
+        const size_t most = static_cast<size_t>(kListenSeconds * rate) * channels;
+        if (audio.size() > most) audio.resize(most);
+
+        const AudioAnalysis levels = analyzeAudio(audio, channels, rate);
+        const float quiet = static_cast<float>(std::pow(10.0, (levels.samplePeakDbfs + kFadeDb) / 20.0));
+        size_t last = audio.size();
+        while (last > 0 && std::fabs(audio[last - 1]) < quiet) --last;
+        const Harmony::SoundNotes heard = Harmony::hearNotes(audio, channels, rate);
+
+        JSON result = JSON::object();
+        result.set("file", JSON(file));
+        result.set("seconds", JSON(static_cast<double>(audio.size() / channels) / rate));
+        result.set("peakDb", JSON(levels.samplePeakDbfs));
+        result.set("lufs", JSON(levels.integratedLufs));
+        result.set("fadeSeconds", JSON(static_cast<double>(last / channels) / rate));
+        result.set("pitched", JSON(heard.pitched));
+        result.set("chord", JSON(heard.chord));
+        result.set("root", JSON(static_cast<double>(heard.root)));
+        JSON notes = JSON::array();
+        for (const auto& n : heard.notes) {
+            JSON j = JSON::object();
+            j.set("pitch", JSON(static_cast<double>(n.pitch)));
+            j.set("cents", JSON(n.cents));
+            j.set("db", JSON(n.db));
+            notes.push(j);
+        }
+        result.set("notes", notes);
         JSON response = makeOk();
         response.set("result", result);
         return finish(response);
