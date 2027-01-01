@@ -184,8 +184,9 @@ void ExportDialog::show(const std::string& projectPath, Aestra::Audio::AudioEngi
 
     // Default output path
     std::string exportName = Aestra::Audio::AudioExporter::getDefaultExportName(projectPath);
-    std::filesystem::path outDir = std::filesystem::path(projectPath).parent_path();
-    if (outDir.empty()) outDir = std::filesystem::current_path();
+    // Empty for a song that was never saved: setOutputFromPath() then picks the Aestra folder. Never the folder Aestra was
+    // started from, which is its own program folder, and an update or an uninstall removes that.
+    const std::filesystem::path outDir = std::filesystem::path(projectPath).parent_path();
     syncTailInputFromValue();
 
     // V8-C14 step 5d: the stored `dialog.export` record wins per field over the
@@ -206,7 +207,7 @@ void ExportDialog::show(const std::string& projectPath, Aestra::Audio::AudioEngi
         counts.scopeCount = static_cast<int>(m_scopeOptions.size());
         Aestra::applyStoredExportOptions(live, store->dialogExportOptions(), counts, [](const std::string& dir) {
             std::error_code ec;
-            return std::filesystem::is_directory(dir, ec);
+            return std::filesystem::is_directory(dir, ec) && !std::filesystem::equivalent(dir, std::filesystem::current_path(ec), ec);
         });
     }
 

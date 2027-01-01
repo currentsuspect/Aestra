@@ -1,15 +1,18 @@
 // © 2027 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #pragma once
 
-// Recordings and renders that an older Aestra put inside its own program folder.
+// Sounds that an older Aestra put inside its own program folder.
 //
 // Up to v0.9.0-beta.2, Windows had no folder for a song that was never saved (it read HOME, which Windows does not
 // set), so its takes and bounces went to "Recordings" and "Renders" in the folder Aestra was started from: the program
-// folder. An in-app update moves that folder to "<folder>.old", and the old folder is deleted once the new version has
-// run for a session. Songs name these files by their full path, so they are put back at exactly that path.
+// folder. On every system, the first export of such a song was offered that folder too. An in-app update moves the folder
+// to "<folder>.old", which is deleted once the new version has run for a session. Songs name these files by their full
+// path, so they are put back at exactly that path.
 //
 // Header-only and standard library only: the app and the updater both use it.
 
+#include <algorithm>
+#include <cctype>
 #include <filesystem>
 #include <string>
 #include <system_error>
@@ -20,6 +23,13 @@ namespace ReplacedVersionAudio {
 namespace fs = std::filesystem;
 
 inline constexpr const char* kFolders[] = {"Recordings", "Renders"};
+
+/// An exported song, by its ending. Aestra ships no sound beside its program.
+inline bool isExport(const fs::path& file) {
+    std::string end = file.extension().string();
+    std::transform(end.begin(), end.end(), end.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+    return end == ".wav" || end == ".flac" || end == ".mp3";
+}
 
 /// Whether @p kept holds the audio of @p original: the same file under a second name, or a finished copy of it.
 inline bool isKept(const fs::path& original, const fs::path& kept) {
@@ -54,10 +64,20 @@ inline bool keep(const fs::path& original, const fs::path& kept) {
     return !ec && isKept(original, kept);
 }
 
-/// Bring the recordings and renders in @p replacedDir back into @p appDir. True when every one of them is there (also
-/// when there were none), which is when @p replacedDir may be deleted.
+/// Bring the recordings, renders and exports in @p replacedDir back into @p appDir. True when every one of them is there
+/// (also when there were none), which is when @p replacedDir may be deleted.
 inline bool bringBack(const fs::path& appDir, const fs::path& replacedDir) {
     bool all = true;
+    std::error_code listed;
+    if (fs::is_directory(replacedDir, listed)) {
+        fs::directory_iterator file(replacedDir, listed), last;
+        for (; !listed && file != last; file.increment(listed)) {
+            std::error_code entry;
+            if (isExport(file->path()) && file->is_regular_file(entry) && !keep(file->path(), appDir / file->path().filename()))
+                all = false;
+        }
+        if (listed) all = false; // a folder that can't be read may hold anything
+    }
     for (const char* folder : kFolders) {
         std::error_code ec;
         const fs::path from = replacedDir / folder;
@@ -71,7 +91,7 @@ inline bool bringBack(const fs::path& appDir, const fs::path& replacedDir) {
             if (!it->is_regular_file(entry) || !keep(it->path(), appDir / folder / it->path().lexically_relative(from)))
                 all = false;
         }
-        if (ec) all = false; // a folder that can't be read may hold anything
+        if (ec) all = false;
     }
     return all;
 }

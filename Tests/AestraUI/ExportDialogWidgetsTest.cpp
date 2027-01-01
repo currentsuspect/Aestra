@@ -12,6 +12,7 @@
 
 #include <cstdlib>
 #include <functional>
+#include <filesystem>
 #include <iostream>
 
 using namespace AestraUI;
@@ -76,6 +77,16 @@ int main() {
     Aestra::Audio::TrackManager tracks;
     dialog.show("", engine, tracks);
     dialog.onResize(1280, 800);
+
+    std::cout << "[0] a song that was never saved is not exported into the folder Aestra was started from\n";
+    {
+        const std::string startedFrom = "in " + std::filesystem::current_path().filename().string();
+        bool intoProgramFolder = false;
+        for (const auto& c : dialog.getChildren())
+            if (auto b = std::dynamic_pointer_cast<NUIButton>(c); b && b->getText() == startedFrom)
+                intoProgramFolder = true;
+        check(!intoProgramFolder, "the folder offered is not \"" + startedFrom + "\", which an update deletes");
+    }
 
     std::cout << "[0] a saved project offers its own name (#1296)\n";
     {

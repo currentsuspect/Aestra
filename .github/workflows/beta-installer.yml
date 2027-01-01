@@ -277,6 +277,10 @@ jobs:
           # A stand-in for the producer's own files: uninstalling must leave them alone.
           New-Item -ItemType Directory -Force "$env:APPDATA\Aestra" | Out-Null
           Set-Content "$env:APPDATA\Aestra\keep-me.txt" "user data"
+          # What beta.2 left in the app folder: a take and an export of a song that was never saved.
+          New-Item -ItemType Directory -Force "$app\Recordings" | Out-Null
+          Set-Content "$app\Recordings\take.wav" "a take"
+          Set-Content "$app\Untitled.wav" "an export"
           # While an update is running (AestraUpdater.exe, here a renamed ping.exe that lives about 20 s), the
           # uninstaller must wait before it removes anything.
           # A backup left by an earlier update, which uninstall removes once no update is running.
@@ -291,8 +295,10 @@ jobs:
           "Uninstall is waiting for the running update, as it should."
           $updater.WaitForExit()
           # The uninstaller hands off to a copy of itself and returns early; give it time to finish.
-          for ($i = 0; $i -lt 60 -and (Test-Path $app); $i++) { Start-Sleep -Seconds 1 }
-          if (Test-Path $app) { Write-Error "uninstall left $app behind"; exit 1 }
+          for ($i = 0; $i -lt 60 -and (Test-Path "$app\AestraAssets"); $i++) { Start-Sleep -Seconds 1 }
+          Start-Sleep -Seconds 2
+          $left = @(Get-ChildItem $app -Recurse -File | ForEach-Object { $_.FullName.Substring($app.Length + 1) } | Sort-Object)
+          if (($left -join ",") -ne "Recordings\take.wav,Untitled.wav") { Write-Error "uninstall should leave only the sounds, and left: $($left -join ', ')"; exit 1 }
           for ($i = 0; $i -lt 30 -and (Test-Path "$app.old"); $i++) { Start-Sleep -Seconds 1 }
           if (Test-Path "$app.old") { Write-Error "uninstall left the old update's backup behind"; exit 1 }
           if (Test-Path "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Aestra.lnk") { Write-Error "uninstall left the Start menu shortcut"; exit 1 }

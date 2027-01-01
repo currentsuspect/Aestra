@@ -67,8 +67,24 @@ wait_for_updater() {
   exit 1
 }
 
+# Up to beta.2, the first export of a song that was never saved went into the app folder ($1). Move those to $2 before
+# the folder is deleted, never over a file that is there.
+keep_exports() {
+  for file in "$1"/*.[wW][aA][vV] "$1"/*.[fF][lL][aA][cC] "$1"/*.[mM][pP]3; do
+    [ -f "$file" ] || continue
+    mkdir -p "$2"
+    to="$2/${file##*/}"; n=2
+    while [ -e "$to" ]; do to="$2/$n ${file##*/}"; n=$((n + 1)); done
+    mv -- "$file" "$to" || { echo "Could not move $file, so it was left there and nothing was deleted." >&2; exit 1; }
+    echo "Kept your export: $to"
+  done
+}
+exports="$HOME/Documents/Aestra/Renders"
+
 if [ "${1:-}" = "--uninstall" ]; then
   wait_for_updater
+  keep_exports "$app" "$exports"
+  keep_exports "$app.old" "$exports"
   rm -rf -- "$app" "$app.new" "$app.old"
   rmdir -- "$root" 2>/dev/null || true
   rm -f -- "$desktop" "$icon" "$mime"
@@ -114,9 +130,11 @@ fi
 # Copy into a fresh folder first, then swap, so a failed copy never leaves half an Aestra behind.
 rm -rf -- "$app.new"
 cp -R -- "$here" "$app.new" || { rm -rf -- "$app.new"; echo "Copying Aestra failed, so nothing was changed." >&2; exit 1; }
+keep_exports "$app.old" "$exports"
 rm -rf -- "$app.old"
 [ -d "$app" ] && mv -- "$app" "$app.old"
 mv -- "$app.new" "$app"
+keep_exports "$app.old" "$exports"
 rm -rf -- "$app.old"
 
 cp -- "$app/aestra-256.png" "$icon"
