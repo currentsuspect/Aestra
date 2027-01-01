@@ -98,8 +98,18 @@ void restoreUnitSound(UnitInfo& unit) {
     bool stateLoaded = true;
     const bool hadSavedState = !unit.pluginState.empty();
     const bool stateNamesSample = samplerStateHasSamplePath(unit.pluginState);
+    unit.stateRefused = false;
     if (hadSavedState && !unit.plugin->loadState(unit.pluginState)) {
         stateLoaded = false;
+        if (!std::dynamic_pointer_cast<Plugins::SamplerPlugin>(unit.plugin)) { // the sampler gets its sample back below
+            // The same rule as EffectChain::loadState (#1014): no plugin rather than one on defaults, because the next
+            // save would write those defaults over the song's settings. Without one, a save writes pluginState as it came.
+            unit.plugin.reset();
+            unit.stateRefused = true;
+            Aestra::Log::warning("[UnitManager] " + unit.pluginId + " refused its saved state for unit " +
+                                 std::to_string(unit.id) + ": the unit is left silent and the state is kept for the next save");
+            return;
+        }
         Aestra::Log::warning("[UnitManager] Failed to load state for unit " + std::to_string(unit.id) + " — using default state");
     }
 
@@ -844,6 +854,7 @@ void UnitManager::attachPlugin(UnitID id, const std::string& pluginId, std::shar
     if (auto* u = getUnit(id)) {
         u->pluginId = pluginId;
         u->plugin = std::move(plugin);
+        u->stateRefused = false;
         applySamplerDefaultsForUnitType(*u);
         if (u->plugin) {
             if ((u->enabled || u->isEnabled) && !u->plugin->isActive()) {
@@ -1200,7 +1211,17 @@ std::vector<std::pair<std::string, std::string>> UnitManager::instrumentsNotRest
     std::vector<std::pair<std::string, std::string>> out;
     for (const UnitID id : m_unitOrder) {
         const auto* unit = getUnit(id);
-        if (unit && !unit->pluginId.empty() && !unit->plugin) out.emplace_back(unit->pluginId, unit->name);
+        if (unit && !unit->pluginId.empty() && !unit->plugin && !unit->stateRefused)
+            out.emplace_back(unit->pluginId, unit->name);
+    }
+    return out;
+}
+
+std::vector<std::pair<std::string, std::string>> UnitManager::instrumentsThatRefusedTheirState() const {
+    std::vector<std::pair<std::string, std::string>> out;
+    for (const UnitID id : m_unitOrder) {
+        const auto* unit = getUnit(id);
+        if (unit && unit->stateRefused) out.emplace_back(unit->pluginId, unit->name);
     }
     return out;
 }

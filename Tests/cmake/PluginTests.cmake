@@ -510,6 +510,19 @@ set_tests_properties(EffectChainUnreadablePluginStateTest PROPERTIES
     LABELS "audio;plugins;persistence;regression;contract:durability"
     TIMEOUT 120)
 
+# AUD-09: the same rule for an Arsenal instrument.
+add_executable(UnitRefusedPluginStateTest AestraAudio/UnitRefusedPluginStateTest.cpp)
+target_link_libraries(UnitRefusedPluginStateTest PRIVATE AestraAudio)
+target_include_directories(UnitRefusedPluginStateTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Plugin
+    ${CMAKE_SOURCE_DIR}/AestraCore/include
+)
+add_test(NAME UnitRefusedPluginStateTest COMMAND UnitRefusedPluginStateTest)
+set_tests_properties(UnitRefusedPluginStateTest PROPERTIES
+    LABELS "audio;plugins;persistence;regression;contract:durability"
+    TIMEOUT 120)
+
 # #1015 — the state-load policy is two decisions, not one. An out-of-range
 # value clamps (ambiguous: it may be a legitimate value from a build whose range
 # was wider, and nothing forces a range change to bump kStateVersion); a

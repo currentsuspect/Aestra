@@ -240,6 +240,7 @@ private:
     ProjectSerializer::LoadResult loadProjectFromPath(const std::string& path,
                                                       ProjectLoadSource source = ProjectLoadSource::Canonical,
                                                       const std::string& canonicalPath = "");
+    void sayPluginsLeftOff(const ProjectSerializer::LoadResult& result); // AestraAppRecovery.cpp
     void beginProjectLoadAttempt();
     void recordProjectLoadAttempt(const ProjectSerializer::LoadResult& result,
                                   ProjectLoadSource source);

@@ -166,6 +166,13 @@ public:
         /// (#1014).
         std::vector<MissingPlugin> unreadablePluginState;
 
+        /// Arsenal units that play nothing: an instrument that is not installed, or one that refused its settings (AUD-09).
+        void noteSilentUnits(const Aestra::Audio::UnitManager& units) {
+            for (const auto& [pluginId, unit] : units.instrumentsNotRestored()) missingPlugins.push_back({pluginId, unit});
+            for (const auto& [pluginId, unit] : units.instrumentsThatRefusedTheirState())
+                unreadablePluginState.push_back({pluginId, unit});
+        }
+
         LoadIntegrity integrity{LoadIntegrity::Unchecked};
 
         std::optional<UIState> ui;
