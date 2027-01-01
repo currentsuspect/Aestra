@@ -341,12 +341,13 @@ void AudioSettingsPage::createUI() {
         if (!ok) {
             uint32_t current = m_audioEngine->getSampleRate();
             m_isPopulatingDeviceUI = true;
-            m_sampleRateDropdown->setSelectedByValue((int)current);
+            m_sampleRateDropdown->setSelectedByValue(m_acceptedRateChoice); // Match system stays Match system
             m_isPopulatingDeviceUI = false;
             m_dirty = false;
             AESTRA_LOG_STREAM_WARNING << "[AudioSettingsPage] setSampleRate("
                 << requested << ") failed -- restored to " << current;
         } else {
+            m_acceptedRateChoice = m_sampleRateDropdown->getSelectedValue();
             updateLatencyEstimate();
         }
     });
@@ -581,9 +582,7 @@ void AudioSettingsPage::updateLatencyEstimate() {
     const int picked = m_sampleRateDropdown->getSelectedValue();
     const int srVal = picked > 0 ? picked : (m_audioEngine ? static_cast<int>(m_audioEngine->getSampleRate()) : 0);
     const int bufVal = m_bufferSizeDropdown->getSelectedValue();
-    // #1618: a picked rate on a shared device is asked of the device, and every app on it hears the switch.
-    const bool sharesDevice = m_audioManager && driverSharesDeviceRate(m_audioManager->getActiveDriverType());
-    m_form.setHint(m_sampleRateDropdown.get(), picked > 0 && sharesDevice ? "Other apps on this device switch to it too" : "");
+    m_form.setHint(m_sampleRateDropdown.get(), rateHint());
     std::string hint;
     if (srVal > 0 && bufVal > 0) {
         std::stringstream ss;
@@ -621,7 +620,7 @@ void AudioSettingsPage::layoutComponents() {
     m_form.row("Output", m_deviceDropdown);
     m_form.row("Input", m_inputDeviceDropdown);
     m_form.section("FORMAT");
-    m_form.row("Sample rate", m_sampleRateDropdown);
+    m_form.row("Sample rate", m_sampleRateDropdown, rateHint());
     m_form.row("Buffer", m_bufferSizeDropdown, m_latencyLabel ? m_latencyLabel->getText() : std::string());
     m_form.section("QUALITY");
     m_form.row("Preset", m_qualityPresetDropdown);
@@ -893,10 +892,12 @@ void AudioSettingsPage::loadSettings() {
             // it, stands for Match system, which the stream already follows.
             if (offersMatchSystem && !rateWasPicked) {
                 m_sampleRateDropdown->setSelectedByValue(0);
+                m_acceptedRateChoice = 0;
                 continue;
             }
             if (m_audioManager && !skipAudioCalls) m_audioManager->setSampleRate((uint32_t)val);
             m_sampleRateDropdown->setSelectedByValue(val);
+            m_acceptedRateChoice = m_sampleRateDropdown->getSelectedValue();
         }
         else if (key == "buffersize") {
             if (m_audioManager && !skipAudioCalls) m_audioManager->setBufferSize((uint32_t)val);
@@ -964,16 +965,19 @@ void AudioSettingsPage::addSampleRateItems(int selected) {
 #endif
     for (int rate : {44100, 48000, 88200, 96000}) m_sampleRateDropdown->addItem(std::to_string(rate) + " Hz", rate);
     m_sampleRateDropdown->setSelectedByValue(selected);
+    m_acceptedRateChoice = m_sampleRateDropdown->getSelectedValue();
 }
 
-uint32_t AudioSettingsPage::matchSystemRate() {
-    int systemRate = 0;
-    {
-        std::lock_guard<std::mutex> lock(m_deviceDataMutex);
-        systemRate = m_cachedDevices.systemRate;
-    }
-    if (Aestra::isPlausibleSampleRate(systemRate)) return static_cast<uint32_t>(systemRate);
+// Not the device's rate read now: a rate picked earlier in this visit has already switched a shared device, and the
+// backend's list keeps the rate it first saw. Staying put switches nothing more; the next start follows the device.
+uint32_t AudioSettingsPage::matchSystemRate() const {
     return m_audioManager ? m_audioManager->getCurrentConfig().sampleRate : Aestra::kDefaultStreamRate;
+}
+
+std::string AudioSettingsPage::rateHint() const {
+    const bool picked = m_sampleRateDropdown && m_sampleRateDropdown->getSelectedValue() > 0;
+    const bool sharesDevice = m_audioManager && driverSharesDeviceRate(m_audioManager->getActiveDriverType());
+    return picked && sharesDevice ? "Other apps on this device switch to it too" : std::string();
 }
 
 bool AudioSettingsPage::isPlayingTestSound() const {
@@ -1079,9 +1083,6 @@ void AudioSettingsPage::startAsyncDeviceLoad() {
             data.currentDeviceId = static_cast<int>(currentConfig.deviceId);
             data.currentInputDeviceId = static_cast<int>(currentConfig.inputDeviceId);
             data.currentSampleRate = static_cast<int>(currentConfig.sampleRate);
-            if (driverSharesDeviceRate(m_audioManager->getActiveDriverType()))
-                for (const auto& dev : devices)
-                    if (dev.id == currentConfig.deviceId && dev.maxOutputChannels > 0) data.systemRate = static_cast<int>(dev.preferredSampleRate);
         } catch (const std::exception& e) {
             Log::error(std::string("[AudioSettingsPage] Device enumeration failed: ") + e.what());
         } catch (...) {

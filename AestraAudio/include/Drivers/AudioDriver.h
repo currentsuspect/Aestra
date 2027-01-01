@@ -24,6 +24,11 @@ struct AudioDeviceInfo {
     std::vector<uint32_t> supportedSampleRates;
     /** @brief Preferred sample rate reported by the backend. */
     uint32_t preferredSampleRate;
+    /**
+     * @brief The rate the system runs this device at for every app on it (PulseAudio, PipeWire, JACK); 0 when the
+     *        device is not shared this way (#1618). Known from the device list alone, before any stream is open.
+     */
+    uint32_t systemRate = 0;
     /** @brief True when this device is the system default input. */
     bool isDefaultInput;
     /** @brief True when this device is the system default output. */

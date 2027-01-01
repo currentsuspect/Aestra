@@ -409,12 +409,13 @@ bool AestraAudioController::prepareDefaultStream(void* userData) {
         // allocation size. An implausible value carries no user intent, so it
         // falls back to the default with a diagnostic rather than silently.
         // #1618: where the system shares the device with other apps, asking for any other rate re-clocks it for all of them.
-        const bool sharesDevice = driverSharesDeviceRate(m_audioManager->getActiveDriverType());
-        config.sampleRate = Aestra::chooseStreamRate(saved, sharesDevice, outputDevice->preferredSampleRate);
+        // From the device list: no driver is active yet, so the active driver's type would say nothing here.
+        const bool sharesDevice = outputDevice->systemRate > 0;
+        config.sampleRate = Aestra::chooseStreamRate(saved, sharesDevice, outputDevice->systemRate);
         if (Aestra::isSet(saved.sampleRate) && !Aestra::isPlausibleSampleRate(saved.sampleRate))
             Log::warning("[Audio] samplerate " + std::to_string(saved.sampleRate) + " is out of range; using " +
                          std::to_string(config.sampleRate));
-        if (sharesDevice && config.sampleRate == outputDevice->preferredSampleRate)
+        if (sharesDevice && config.sampleRate == outputDevice->systemRate)
             Log::info("[Audio] Following the device's rate: " + std::to_string(config.sampleRate));
 
         config.bufferSize = 512u;
