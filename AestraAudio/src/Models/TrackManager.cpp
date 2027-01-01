@@ -403,23 +403,23 @@ bool TrackManager::commitRecordedTake(std::vector<float> samples, uint32_t chann
     return true;
 }
 
-std::vector<TrackManager::UnfinishedRecording> TrackManager::listUnfinishedRecordings() const {
+/// Add the takes a crash cut off in @p folder to @p out. Recovering one writes the finished take in @p finishedIn.
+static void addUnfinishedIn(const std::filesystem::path& folder, const std::filesystem::path& finishedIn,
+                            std::vector<TrackManager::UnfinishedRecording>& out) {
     namespace fs = std::filesystem;
-    std::vector<UnfinishedRecording> out;
-    const fs::path root = recordingRootDirectory();
     std::error_code ec;
-    if (!fs::exists(root, ec) || !fs::is_directory(root, ec))
-        return out;
-    for (const auto& entry : fs::directory_iterator(root, ec)) {
+    if (!fs::exists(folder, ec) || !fs::is_directory(folder, ec))
+        return;
+    for (const auto& entry : fs::directory_iterator(folder, ec)) {
         if (!entry.is_regular_file(ec) || entry.path().extension() != RecordingTakeStream::kPartialExtension)
             continue;
         const std::string path = entry.path().string();
         const int64_t frames = RecordingTakeStream::readPartialFrameCount(path);
         if (frames <= 0)
             continue;
-        UnfinishedRecording rec;
+        TrackManager::UnfinishedRecording rec;
         rec.partialPath = path;
-        rec.finalPath = path.substr(0, path.size() - std::strlen(RecordingTakeStream::kPartialExtension));
+        rec.finalPath = (finishedIn / entry.path().stem()).string();
         rec.frames = frames;
         rec.sampleRate = static_cast<double>(RecordingTakeStream::readPartialSampleRate(path));
         rec.channels = RecordingTakeStream::readPartialChannels(path);
@@ -449,6 +449,21 @@ std::vector<TrackManager::UnfinishedRecording> TrackManager::listUnfinishedRecor
         }
         out.push_back(std::move(rec));
     }
+}
+
+std::vector<TrackManager::UnfinishedRecording> TrackManager::listUnfinishedRecordings() const {
+    std::vector<UnfinishedRecording> out;
+    const std::filesystem::path root = recordingRootDirectory();
+    addUnfinishedIn(root, root, out);
+#ifdef _WIN32
+    // Up to v0.9.0-beta.2 a never-saved song's takes went to the folder Aestra was started from (see projectSubfolder).
+    // One that a crash cut off there is offered too, and is finished in the folder in use now.
+    const char* home = std::getenv("HOME");
+    std::error_code ec;
+    const std::filesystem::path before = std::filesystem::current_path(ec) / "Recordings";
+    if (m_recordingProjectPath.empty() && (!home || !*home) && !ec && !std::filesystem::equivalent(before, root, ec))
+        addUnfinishedIn(before, root, out);
+#endif
     std::sort(out.begin(), out.end(),
               [](const UnfinishedRecording& a, const UnfinishedRecording& b) { return a.partialPath < b.partialPath; });
     return out;
@@ -525,12 +540,13 @@ bool TrackManager::recoverUnfinishedRecording(const std::string& partialPath) {
                         .string();
     }
 
+    std::error_code ec;
+    fs::create_directories(fs::path(finalPath).parent_path(), ec); // may be a folder nothing was recorded in yet
     const double placeBeat = m_playlistModel.secondsToBeats(getPosition());
     if (!commitRecordedTake(std::move(samples), rec.channels, *track, track->channelId, placeBeat, finalPath, rec.sampleRate,
                             PunchWindow{}))
         return false;
 
-    std::error_code ec;
     fs::remove(rec.partialPath, ec);
     Log::info("[TrackManager] Recovered unfinished recording " + rec.partialPath + " -> " + finalPath);
     return true;
