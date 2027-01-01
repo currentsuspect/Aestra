@@ -1944,10 +1944,10 @@ void AestraApp::shutdown() {
 
     // AestraContent owns UI-facing preview state and detaches it from AudioEngine
     // in its destructor. Destroy content while the engine still exists.
-    if (m_windowManager) {
-        m_windowManager->shutdown();
-    }
+    // The views go in the order they always did, and the window after them: rows use it as they go (#994, ASan at quit).
+    if (m_windowManager) m_windowManager->releaseViews();
     m_content.reset();
+    if (m_windowManager) m_windowManager->shutdown();
 
     if (m_audioController) {
         m_audioController->shutdown();
