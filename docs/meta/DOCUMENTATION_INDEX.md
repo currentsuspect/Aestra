@@ -44,7 +44,7 @@ Welcome to the comprehensive documentation hub for **Aestra**! This guide helps 
 - **[Installation Guide](../getting-started/building.md)** - Build from source
 - **[Quick Setup](../getting-started/quickstart.md)** - 5-minute tutorial
 - **[System Requirements](../getting-started/index.md#requirements)** - Hardware needs
-- **[First Project](../getting-started/quickstart.md#create-your-first-project)** - Create your first project
+- **[First Project](../getting-started/quickstart.md#3-make-a-beat)** - Create your first project
 
 ### 🏗️ **Architecture**
 - **[System Overview](../architecture/overview.md)** - High-level architecture
