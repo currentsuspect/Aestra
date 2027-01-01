@@ -1,6 +1,6 @@
 # Coding Style Guide
 
-Aestra follows a consistent C++17 coding style enforced by clang-format (LLVM-based). This guide covers naming conventions, formatting rules, and best practices.
+How Aestra's C++17 code is written: names, formatting and the rules of the audio thread. Older files don't all follow it. Match the file you're in, and use this guide for new ones.
 
 ## Quick Reference
 
@@ -8,20 +8,25 @@ Aestra follows a consistent C++17 coding style enforced by clang-format (LLVM-ba
 |---------|-----------|---------|
 | Classes/Structs | PascalCase | `AudioEngine`, `TrackManager` |
 | Functions/Methods | camelCase | `initialize()`, `setSampleRate()` |
-| Member variables | camelCase with trailing `_` | `sampleRate_`, `bufferSize_` |
-| Constants | SCREAMING_SNAKE_CASE | `MAX_CHANNELS`, `DEFAULT_SAMPLE_RATE` |
+| Member variables | `m_` and camelCase | `m_sampleRate`, `m_bufferSize` |
+| Constants | `k` and PascalCase | `kMaxChannels`, `kDefaultSampleRate` |
 | Enums | PascalCase values | `AudioState::Playing` |
-| Namespaces | lowercase | `Aestra::core`, `Aestra::audio` |
+| Namespaces | PascalCase | `Aestra`, `Aestra::Audio`, `AestraUI` |
 | Files | PascalCase | `AudioEngine.h`, `TrackManager.cpp` |
-| Private members | Leading underscore or trailing `_` | `internalState_` |
 
 ## Formatting
 
-Formatting is enforced automatically by clang-format via pre-commit hooks. Run manually:
+The rules are in `.clang-format`. CI reports files that differ, without failing the run. Format only what you touch, so that a change stays easy to review:
 
 ```bash
-clang-format -i Source/**/*.cpp AestraAudio/**/*.cpp AestraUI/**/*.cpp
+# Format the lines you have staged
+git clang-format
+
+# Or a whole new file
+clang-format -i Source/Core/MyNewFile.cpp
 ```
+
+CI uses clang-format 18.
 
 Key rules (from `.clang-format`):
 
@@ -29,7 +34,7 @@ Key rules (from `.clang-format`):
 - **Line length**: 120 characters max
 - **Braces**: Attach style (opening brace on same line)
 - **Pointer alignment**: Left (`int* ptr`, not `int *ptr`)
-- **Includes**: Sorted and grouped (system, third-party, project)
+- **Includes**: Sorted within each group (see below)
 
 ## Include Order
 
@@ -38,11 +43,11 @@ Key rules (from `.clang-format`):
 #include "AudioEngine.h"
 
 // 2. Aestra project headers
-#include "AestraCore/Logger.h"
-#include "AestraAudio/Types.h"
+#include "AestraLog.h"
+#include "AudioDeviceManager.h"
 
 // 3. Third-party libraries
-#include <rtaudio/RtAudio.h>
+#include "RtAudio.h"
 
 // 4. Standard library
 #include <atomic>
@@ -61,13 +66,13 @@ Use `#pragma once`:
 #include <cstdint>
 
 namespace Aestra {
-namespace audio {
+namespace Audio {
 
 class AudioEngine {
     // ...
 };
 
-} // namespace audio
+} // namespace Audio
 } // namespace Aestra
 ```
 
@@ -98,8 +103,8 @@ private:
     void processAudio(float* buffer, int frames);
 
     // Private data members
-    State state_ = State::Stopped;
-    uint32_t sampleRate_ = 48000;
+    State m_state = State::Stopped;
+    uint32_t m_sampleRate = 48000;
 };
 ```
 
@@ -112,17 +117,19 @@ The audio thread has strict requirements:
 - **No system calls** — No file I/O, no `printf`, no network
 - **No exceptions** — Use return codes or `std::optional`
 
+Mark a function that runs on the audio thread with `AESTRA_RT_NONBLOCKING` (`AestraAudio/include/RealtimeThreadGuard.h`). CI then checks everything it calls with Clang (`scripts/ci/check-rt-effects.sh`).
+
 ```cpp
 // Good: Lock-free, allocation-free audio callback
 void AudioEngine::processAudio(float* buffer, int frames) {
     // Read commands from lock-free queue
     AudioCommand cmd;
-    while (commandQueue_.pop(cmd)) {
+    while (m_commandQueue.pop(cmd)) {
         handleCommand(cmd);  // Must also be RT-safe
     }
 
     // Process audio (no allocations, no locks)
-    mixer_.mix(buffer, frames);
+    m_mixer.mix(buffer, frames);
 }
 ```
 
@@ -130,7 +137,7 @@ void AudioEngine::processAudio(float* buffer, int frames) {
 
 - Use `bool` for simple success/failure
 - Use `std::optional` for nullable returns
-- Use `std::expected` or error codes for detailed errors
+- Use an error code or a small result struct for detailed errors (`std::expected` needs C++23)
 - No exceptions in real-time paths
 
 ```cpp
@@ -175,21 +182,13 @@ fix(ui): resolve click-through on dropdown menus
 docs: update architecture overview for plugin system
 ```
 
-## Pre-Commit Hooks
+## Git hooks
 
-Install hooks to enforce style automatically:
-
-```powershell
-pwsh -File scripts/install-hooks.ps1
-# Linux/macOS: python3 scripts/install_hooks.py
+```bash
+python3 scripts/install_hooks.py
 ```
 
-The hooks run:
-- `clang-format` on all staged C++ files
-- Gitleaks secret scanning
-- Basic validation checks
-
-The Python installer works on Linux and macOS; Windows users may alternatively run `pwsh -File scripts/install-hooks.ps1`.
+On Windows, `pwsh -File scripts/install-hooks.ps1` does the same. The pre-commit hook looks for secrets and for private or build files that shouldn't be committed. It doesn't format your code.
 
 ## Resources
 
@@ -197,7 +196,3 @@ The Python installer works on Linux and macOS; Windows users may alternatively r
 - `.clang-tidy` — Static analysis configuration
 - [Contributing Guide](contributing.md) — Development workflow
 - [Architecture Overview](../architecture/overview.md) — System design
-
----
-
-*Last updated: March 2026*
