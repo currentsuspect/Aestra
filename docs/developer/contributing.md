@@ -4,9 +4,9 @@ This is the current contributor workflow for the public repository.
 
 ## Before You Start
 
-- Read [../getting-started/building.md](../getting-started/building.md)
-- Check the current priorities in [../technical/roadmap.md](../technical/roadmap.md)
-- Review testing posture in [../technical/testing_ci.md](../technical/testing_ci.md)
+- Read [Building Aestra](../getting-started/building.md)
+- See what's planned on the [roadmap](https://www.aestra.studio/roadmap) and in the [issues](https://github.com/currentsuspect/Aestra/issues)
+- Read how tests are run in [Testing and CI](../technical/testing_ci.md)
 
 ## Repository Workflow
 
@@ -24,37 +24,21 @@ git checkout -b docs/update-build-guidance
 
 ## Local Setup
 
-### Windows
-
-```powershell
-git clone https://github.com/YOUR_USERNAME/Aestra.git
-cd Aestra
-git remote add upstream https://github.com/currentsuspect/Aestra.git
-pwsh -File scripts/install-hooks.ps1  # Linux/macOS: python3 scripts/install_hooks.py
-cmake -S . -B build -DAestra_CORE_MODE=ON -DAESTRA_ENABLE_TESTS=ON -DCMAKE_BUILD_TYPE=RelWithDebInfo
-cmake --build build --config RelWithDebInfo --parallel
-ctest --test-dir build --config RelWithDebInfo --output-on-failure
-```
-
-### Linux
-
 ```bash
 git clone https://github.com/YOUR_USERNAME/Aestra.git
 cd Aestra
 git remote add upstream https://github.com/currentsuspect/Aestra.git
-python3 scripts/install_hooks.py
-cmake -S . -B build -DAestra_CORE_MODE=ON -DAESTRA_ENABLE_TESTS=ON -DCMAKE_BUILD_TYPE=RelWithDebInfo
-cmake --build build --parallel
-ctest --test-dir build --output-on-failure
+python3 scripts/install_hooks.py          # Windows: pwsh -File scripts/install-hooks.ps1
 ```
 
-The Python installer works on Linux and macOS; Windows users may alternatively run `pwsh -File scripts/install-hooks.ps1`.
+Then follow [Building Aestra](../getting-started/building.md) from step 2. It has the packages and commands for Linux and Windows, and the difference between an app build and a headless one.
 
 ## Pull Request Expectations
 
 - Keep each PR focused on one change area
 - Update docs when behavior, build steps, or contributor workflow changes
 - Add or update tests when behavior changes
+- Use the [pull request template](https://github.com/currentsuspect/Aestra/blob/develop/.github/pull_request_template.md). If you're not on the core team, leave its decision citation as it is: a maintainer fills that in
 - Add a short note under `Unreleased` in [CHANGELOG.md](https://github.com/currentsuspect/Aestra/blob/main/CHANGELOG.md) for notable changes
 
 ## Documentation Maintenance Rules
@@ -66,14 +50,8 @@ The Python installer works on Linux and macOS; Windows users may alternatively r
 
 If you touch public headers or API docs, regenerate documentation with:
 
-```powershell
-.\scripts\generate-api-docs.ps1 generate
-```
-
-or:
-
-```powershell
-.\scripts\generate-api-docs.bat
+```bash
+doxygen Doxyfile
 ```
 
 ## Commit and Branch Naming
