@@ -59,7 +59,7 @@ void TrackManagerUI::startInstantClipDrag(TrackUIComponent* trackComp, ClipInsta
     if (isGridHighlight()) clearRulerSelection(); // the clips move on; the highlight would stay behind
 
     m_isDraggingClipInstant = true;
-    m_draggedClipTrack = trackComp;
+    m_draggedClipTrack = trackComp->weak_from_this();
     m_draggedClipId = clipId;
     m_suppressPlaylistRefresh = true; // Suppress full rebuilds for smoothness
     m_clipOriginalStartTime = clip->startBeat;
@@ -642,11 +642,11 @@ void TrackManagerUI::finishInstantClipDrag(const AestraUI::NUIPoint* releasePos)
     } // if (!handledNewTrack)
 
     // The timeline takes the release before the row does, so the row would keep "dragging" (the closed hand stuck).
-    if (m_draggedClipTrack) {
-        m_draggedClipTrack->endClipDrag();
+    if (const auto row = m_draggedClipTrack.lock()) {
+        static_cast<TrackUIComponent*>(row.get())->endClipDrag();
     }
     m_isDraggingClipInstant = false;
-    m_draggedClipTrack = nullptr;
+    m_draggedClipTrack.reset();
     m_draggedClipId = ClipInstanceID{};
     m_suppressPlaylistRefresh = false; // Restore normal behavior
 
@@ -722,11 +722,11 @@ void TrackManagerUI::cancelInstantClipDrag() {
     m_dragCompCaptures.clear();
 
     // The timeline takes the release before the row does, so the row would keep "dragging" (the closed hand stuck).
-    if (m_draggedClipTrack) {
-        m_draggedClipTrack->endClipDrag();
+    if (const auto row = m_draggedClipTrack.lock()) {
+        static_cast<TrackUIComponent*>(row.get())->endClipDrag();
     }
     m_isDraggingClipInstant = false;
-    m_draggedClipTrack = nullptr;
+    m_draggedClipTrack.reset();
     m_draggedClipId = ClipInstanceID{};
     m_suppressPlaylistRefresh = false;
 

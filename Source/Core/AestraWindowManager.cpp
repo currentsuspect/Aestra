@@ -543,9 +543,9 @@ bool AestraWindowManager::initialize(const WindowConfig& config) {
             event.modifiers = m_keyModifiers;
             if (pressed) {
                 m_heldKeys.claimForSheet(key);
-                sheet->onKeyEvent(event);
+                AestraUI::NUIComponent::dispatchKeyEvent(sheet, event);
             } else if (m_content) {
-                m_content->onKeyEvent(event);
+                AestraUI::NUIComponent::dispatchKeyEvent(m_content.get(), event);
             }
             return; // Block all other key handling while a sheet is shown
         }
@@ -557,7 +557,7 @@ bool AestraWindowManager::initialize(const WindowConfig& config) {
             AestraUI::NUIKeyEvent event;
             event.keyCode = convertToNUIKeyCode(key);
             event.pressed = pressed;
-            m_recoveryDialog->onKeyEvent(event);
+            AestraUI::NUIComponent::dispatchKeyEvent(m_recoveryDialog.get(), event);
             return; // Block all other key handling while recovery dialog is shown
         }
 
@@ -566,7 +566,7 @@ bool AestraWindowManager::initialize(const WindowConfig& config) {
             AestraUI::NUIKeyEvent event;
             event.keyCode = convertToNUIKeyCode(key);
             event.pressed = pressed;
-            m_missingAssetsDialog->onKeyEvent(event);
+            AestraUI::NUIComponent::dispatchKeyEvent(m_missingAssetsDialog.get(), event);
             return; // Block all other key handling while missing-assets dialog is shown
         }
 
@@ -579,7 +579,7 @@ bool AestraWindowManager::initialize(const WindowConfig& config) {
             event.pressed = pressed;
             event.released = !pressed;
             event.modifiers = m_keyModifiers;
-            m_aboutPanel->onKeyEvent(event);
+            AestraUI::NUIComponent::dispatchKeyEvent(m_aboutPanel.get(), event);
             if (pressed) return;
         }
 
@@ -589,7 +589,7 @@ bool AestraWindowManager::initialize(const WindowConfig& config) {
             event.pressed = pressed;
             event.released = !pressed;
             event.modifiers = m_keyModifiers;
-            m_confirmationDialog->onKeyEvent(event);
+            AestraUI::NUIComponent::dispatchKeyEvent(m_confirmationDialog.get(), event);
             return;
         }
 
@@ -630,17 +630,17 @@ bool AestraWindowManager::initialize(const WindowConfig& config) {
             if (Aestra::KeyRouting::appKeyGoesFirst(
                     event.released, (event.modifiers & AestraUI::NUIModifiers::Ctrl),
                     event.keyCode == AestraUI::NUIKeyCode::Space, arsenalSelectionKey, typingInField)) {
-                if (m_content->onKeyEvent(event))
+                if (AestraUI::NUIComponent::dispatchKeyEvent(m_content.get(), event))
                     return;
             }
 
             if (auto* focused = AestraUI::NUIComponent::getFocusedComponent()) {
-                if (focused->onKeyEvent(event)) {
+                if (AestraUI::NUIComponent::dispatchKeyEvent(focused, event)) {
                     return;
                 }
             }
 
-            if (m_content->onKeyEvent(event))
+            if (AestraUI::NUIComponent::dispatchKeyEvent(m_content.get(), event))
                 return;
         }
 
@@ -693,7 +693,7 @@ bool AestraWindowManager::initialize(const WindowConfig& config) {
             event.character = static_cast<char>(codepoint);
             event.pressed = true;
             event.modifiers = m_keyModifiers;
-            focused->onKeyEvent(event);
+            AestraUI::NUIComponent::dispatchKeyEvent(focused, event);
         }
     });
 

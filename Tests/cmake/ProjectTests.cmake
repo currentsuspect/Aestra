@@ -149,6 +149,17 @@ set_tests_properties(RecordingsKeptGuardTest PROPERTIES
     LABELS "app;project;recording;guard;contract:durability"
 )
 
+# A key that closes what it was sent to must not leave it running on freed memory (AUD-11)
+add_test(
+    NAME KeysAreDispatchedGuardTest
+    COMMAND ${CMAKE_COMMAND}
+        -DAESTRA_SOURCE_ROOT=${CMAKE_SOURCE_DIR}
+        -P ${CMAKE_CURRENT_SOURCE_DIR}/Guards/verify_keys_are_dispatched.cmake
+)
+set_tests_properties(KeysAreDispatchedGuardTest PROPERTIES
+    LABELS "app;ui;guard;contract:application"
+)
+
 # Source guard (#1607): Muse requests wait while a project open decodes, so the
 # open cannot replace an agent edit made in between. The main loop has no
 # headless harness, so the gate is pinned in the source.
