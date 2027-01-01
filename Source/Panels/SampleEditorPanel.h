@@ -178,7 +178,6 @@ private:
 
     void buildUI();
     void requestControlCommit();
-    void onWaveformZoomChanged(float zoom);
     void onADSRDisplayChanged(const ADSRParams& params);
     void onLoopControlChanged();
     void onPitchControlChanged();
@@ -204,7 +203,6 @@ public:
     void setWaveformData(const std::vector<float>& data);
     void setZoom(float zoom);
     void setLoopPoints(float start, float end);
-    void setScrollOffset(float offset);
     /// The signal's colour: the channel's own. Empty (alpha 0) falls back to the neutral bone.
     void setColor(const AestraUI::NUIColor& color) { m_color = color; repaint(); }
     /// The sample's length, for the time ruler along the top; 0 hides the ruler.

@@ -160,15 +160,6 @@ public:
         }
     }
 
-    /** @brief Emit without payload (for void T or default construction). */
-    void emit() {
-        for (auto& callback : m_callbacks) {
-            if (callback) {
-                callback(T{});
-            }
-        }
-    }
-
 #ifdef AESTRA_DEBUG
     /** @brief Get subscriber count (debug builds only). */
     size_t subscriberCount() const {

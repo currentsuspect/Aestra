@@ -146,10 +146,6 @@ std::optional<std::string> AestraApp::getAutosavePath() {
     return appDataFile(getAppDataPath(), "autosave.aes");
 }
 
-std::optional<std::string> AestraApp::getLegacyAutosavePath() {
-    return appDataFile(getAppDataPath(), "autosave.Aestraproj");
-}
-
 std::optional<std::string> AestraApp::getCrashFlagPath() {
     return appDataFile(getAppDataPath(), "crash_flag");
 }
@@ -2276,22 +2272,6 @@ ProjectSerializer::LoadResult AestraApp::applyLoadedProject(const std::string& p
         }
     }
     return result;
-}
-
-ProjectSerializer::LoadResult AestraApp::loadProject() {
-    ProjectSerializer::LoadResult result;
-
-    if (!m_content || !m_content->getTrackManager()) {
-        result.errorMessage = "No active project context";
-        return result;
-    }
-
-    if (m_documentState.canonicalPath().empty()) {
-        result.errorMessage = "Project path is empty";
-        return result;
-    }
-
-    return loadProjectFromPath(m_documentState.canonicalPath());
 }
 
 bool AestraApp::saveProject() {

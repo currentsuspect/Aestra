@@ -386,16 +386,6 @@ void NUIScrollbar::setRangeLimit(double start, double size)
     setDirty(true);
 }
 
-void NUIScrollbar::setSingleStepSize(double step)
-{
-    singleStepSize_ = std::max(step, 0.0);
-}
-
-void NUIScrollbar::setPageStepSize(double step)
-{
-    pageStepSize_ = std::max(step, 0.0);
-}
-
 void NUIScrollbar::setAutoHide(bool autoHide)
 {
     autoHide_ = autoHide;
@@ -407,22 +397,10 @@ void NUIScrollbar::setAutoHide(bool autoHide)
     setDirty(true);
 }
 
-void NUIScrollbar::setAutoHideDelay(double delay)
-{
-    autoHideDelay_ = std::max(delay, 0.0);
-}
-
 void NUIScrollbar::setOrientation(Orientation orientation)
 {
     orientation_ = orientation;
     updateThumbSize();
-    setDirty(true);
-}
-
-void NUIScrollbar::setThumbSize(double size)
-{
-    thumbSize_ = std::clamp(size, minimumThumbSize_, rangeLimitSize_);
-    updateThumbPosition();
     setDirty(true);
 }
 
@@ -459,34 +437,9 @@ void NUIScrollbar::scrollTo(double position)
     setDirty(true);
 }
 
-void NUIScrollbar::scrollToStart()
-{
-    scrollTo(rangeLimitStart_);
-}
-
-void NUIScrollbar::scrollToEnd()
-{
-    scrollTo(rangeLimitStart_ + rangeLimitSize_ - currentRangeSize_);
-}
-
 void NUIScrollbar::scrollByPage(double direction)
 {
     scrollBy(direction * pageStepSize_);
-}
-
-void NUIScrollbar::scrollByLine(double direction)
-{
-    scrollBy(direction * singleStepSize_);
-}
-
-double NUIScrollbar::getCurrentPosition() const
-{
-    return currentRangeStart_;
-}
-
-double NUIScrollbar::getMaximumPosition() const
-{
-    return rangeLimitStart_ + rangeLimitSize_ - currentRangeSize_;
 }
 
 double NUIScrollbar::getThumbPosition() const
@@ -501,34 +454,9 @@ double NUIScrollbar::getThumbLength() const
     return currentRangeSize_ / rangeLimitSize_;
 }
 
-bool NUIScrollbar::isAtStart() const
-{
-    return currentRangeStart_ <= rangeLimitStart_;
-}
-
-bool NUIScrollbar::isAtEnd() const
-{
-    return currentRangeStart_ >= rangeLimitStart_ + rangeLimitSize_ - currentRangeSize_;
-}
-
 void NUIScrollbar::setOnScroll(std::function<void(double)> callback)
 {
     onScrollCallback_ = callback;
-}
-
-void NUIScrollbar::setOnRangeChange(std::function<void(double start, double size)> callback)
-{
-    onRangeChangeCallback_ = callback;
-}
-
-void NUIScrollbar::setOnScrollStart(std::function<void()> callback)
-{
-    onScrollStartCallback_ = callback;
-}
-
-void NUIScrollbar::setOnScrollEnd(std::function<void()> callback)
-{
-    onScrollEndCallback_ = callback;
 }
 
 // Track and thumb are one paint: drawOverlayScrollbar() needs both rects at once

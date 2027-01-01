@@ -571,21 +571,6 @@ bool WindowPanel::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
 }
 
 
-void WindowPanel::setFullWindow(bool fullWindow) {
-    if (m_fullWindow == fullWindow) return;
-    m_fullWindow = fullWindow;
-    m_locked = fullWindow; // no title-bar drag, no edge resize
-    if (m_minimizeButton) m_minimizeButton->setVisible(!fullWindow);
-    if (m_maximizeButton) m_maximizeButton->setVisible(!fullWindow);
-    if (fullWindow) {
-        m_minimized = false;
-        setDropPassThrough(false);
-        m_maximized = false;
-    }
-    layoutContent();
-    setDirty(true);
-}
-
 void WindowPanel::setTitleBarAccessory(std::shared_ptr<AestraUI::NUIComponent> accessory, float preferredHeight,
                                        float titleZoneWidth) {
     if (m_titleBarAccessory) {

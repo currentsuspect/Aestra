@@ -258,11 +258,6 @@ void NUISlider::setDefaultValue(double defaultValue)
     defaultValue_ = defaultValue;
 }
 
-void NUISlider::setValueChangeMode(ValueChangeMode mode)
-{
-    valueChangeMode_ = mode;
-}
-
 void NUISlider::setOrientation(Orientation orientation)
 {
     orientation_ = orientation;
@@ -282,22 +277,9 @@ void NUISlider::setEnabled(bool enabled)
     setDirty(true);
 }
 
-void NUISlider::setTextValueSuffix(const std::string& suffix)
-{
-    textValueSuffix_ = suffix;
-    setDirty(true);
-}
-
 void NUISlider::setTextBoxVisible(bool visible)
 {
     textBoxVisible_ = visible;
-    setDirty(true);
-}
-
-void NUISlider::setTextBoxPosition(bool above, bool below)
-{
-    textBoxAbove_ = above;
-    textBoxBelow_ = below;
     setDirty(true);
 }
 
@@ -341,11 +323,6 @@ void NUISlider::setThumbHoverColor(const NUIColor& color)
     setDirty(true);
 }
 
-void NUISlider::setSnapToMousePosition(bool snap)
-{
-    snapToMousePosition_ = snap;
-}
-
 void NUISlider::setSnapValue(double snapValue)
 {
     snapValue_ = snapValue;
@@ -360,11 +337,6 @@ void NUISlider::setDoubleClickReturnValue(bool enabled, double valueToReturn)
 void NUISlider::setOnValueChange(std::function<void(double)> callback)
 {
     onValueChangeCallback_ = callback;
-}
-
-void NUISlider::setOnDragStart(std::function<void()> callback)
-{
-    onDragStartCallback_ = callback;
 }
 
 void NUISlider::setOnDragEnd(std::function<void()> callback)
@@ -657,13 +629,6 @@ void NUISlider::updateValueFromMousePosition(const NUIPoint& point)
     }
     
     setValue(newValue);
-}
-
-void NUISlider::updateThumbPosition()
-{
-    // This would be called when the slider is resized
-    // to update the thumb position
-    setDirty(true);
 }
 
 void NUISlider::triggerValueChange()

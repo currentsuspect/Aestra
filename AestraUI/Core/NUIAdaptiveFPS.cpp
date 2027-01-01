@@ -72,10 +72,6 @@ void NUIAdaptiveFPS::setMode(Mode mode) {
     }
 }
 
-void NUIAdaptiveFPS::setConfig(const Config& config) {
-    m_config = config;
-}
-
 // ============================================================================
 // Activity Tracking
 // ============================================================================
@@ -201,10 +197,6 @@ void NUIAdaptiveFPS::sleep(double sleepDuration) {
 // State Queries
 // ============================================================================
 
-double NUIAdaptiveFPS::getAverageFrameTime() const {
-    return m_averageFrameTime;
-}
-
 bool NUIAdaptiveFPS::canSustain60FPS() const {
     // Need at least some samples to evaluate
     if (m_frameTimeHistory.size() < 5) {
@@ -324,13 +316,6 @@ void NUIAdaptiveFPS::updatePerformanceMetrics(double frameTime) {
         double sum = std::accumulate(m_frameTimeHistory.begin(), m_frameTimeHistory.end(), 0.0);
         m_averageFrameTime = sum / m_frameTimeHistory.size();
     }
-}
-
-void NUIAdaptiveFPS::resetActivity() {
-    m_userActive = false;
-    m_idleTimer = 0.0;
-    m_animationActive = false;
-    m_audioVisualizationActive = false;
 }
 
 void NUIAdaptiveFPS::logState() {

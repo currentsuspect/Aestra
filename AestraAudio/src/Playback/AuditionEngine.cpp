@@ -103,23 +103,6 @@ void AuditionEngine::addToQueue(const std::string& filePath, bool isReference) {
     }
 }
 
-void AuditionEngine::addTimelineTrack(uint32_t trackId, const std::string& trackName) {
-    std::lock_guard<std::mutex> lock(m_queueMutex);
-
-    AuditionQueueItem item;
-    item.id = "timeline_" + std::to_string(trackId);
-    item.filePath = ""; // Will be rendered on-demand
-    item.title = trackName;
-    item.artist = "From Timeline";
-    item.isFromTimeline = true;
-    item.sourceTrackId = trackId;
-    item.isReference = false;
-
-    m_queue.push_back(std::move(item));
-
-    Log::info("[AuditionEngine] Added timeline track: " + trackName);
-}
-
 void AuditionEngine::clearQueue() {
     std::lock_guard<std::mutex> lock(m_queueMutex);
     cancelPendingDecodes();
@@ -407,13 +390,6 @@ void AuditionEngine::seekSeconds(double seconds) {
     if (onPositionChanged) {
         onPositionChanged(seconds);
     }
-}
-
-double AuditionEngine::getPositionNormalized() const {
-    double duration = getDurationSeconds();
-    if (duration <= 0.0)
-        return 0.0;
-    return std::clamp(getPositionSeconds() / duration, 0.0, 1.0);
 }
 
 double AuditionEngine::getPositionSeconds() const {
@@ -1015,24 +991,6 @@ void AuditionEngine::applyDSPChain(float* buffer, uint32_t numFrames, uint32_t n
 void AuditionEngine::handleDeferredTrackTransition() {
     if (m_trackTransitionPending.exchange(false, std::memory_order_acq_rel)) {
         nextTrack();
-    }
-}
-
-void AuditionEngine::notifyTrackChanged() {
-    std::optional<AuditionQueueItem> item;
-    {
-        std::lock_guard<std::mutex> lock(m_queueMutex);
-        if (m_currentIndex >= 0 && m_currentIndex < static_cast<int32_t>(m_queue.size())) {
-            item = m_queue[static_cast<size_t>(m_currentIndex)];
-        }
-    }
-    std::function<void(const AuditionQueueItem&)> onTrackChanged;
-    {
-        std::lock_guard<std::mutex> callbackLock(m_callbackMutex);
-        onTrackChanged = m_onTrackChanged;
-    }
-    if (item && onTrackChanged) {
-        onTrackChanged(*item);
     }
 }
 

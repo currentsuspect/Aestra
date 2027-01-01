@@ -349,12 +349,6 @@ void PianoRollPanel::restoreSavedTimelineLoop() {
     m_hasSavedTimelineLoop = false;
 }
 
-void PianoRollPanel::setPixelsPerBeat(float ppb) {
-    if (m_pianoRoll) {
-        m_pianoRoll->setPixelsPerBeat(ppb);
-    }
-}
-
 int PianoRollPanel::beatsPerBar() const {
     return m_trackManager ? m_trackManager->getTimelineClock().getBeatsPerBar() : 4;
 }
@@ -956,14 +950,6 @@ void PianoRollPanel::rebuildPatternSwitcher() {
                                   ? static_cast<int>(m_currentPatternId.value)
                                   : -1;
     m_pianoRoll->setPatternChoices(choices, selectedValue);
-}
-
-void PianoRollPanel::layoutTimelineMinimap() {
-    // PianoRollView manages its own local minimap layout.
-}
-
-void PianoRollPanel::rebuildTimelineMinimap() {
-    // Dedicated local piano minimap renders directly from note data.
 }
 
 void PianoRollPanel::updateGhostChannels() {

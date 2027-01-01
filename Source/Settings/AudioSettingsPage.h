@@ -65,10 +65,6 @@ public:
     // Callbacks
     void setOnStreamRestore(std::function<void()> callback) { m_onStreamRestore = callback; }
 
-    // Test Sound Access
-    bool isPlayingTestSound() const;
-    void setPlayingTestSound(bool playing);
-
     // ISettingsPage overrides
     std::string getPageID() const override { return "audio"; }
     std::string getTitle() const override { return "Audio"; }

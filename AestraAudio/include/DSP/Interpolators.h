@@ -887,46 +887,6 @@ enum class InterpolationQuality {
     Sinc64  // 64-point Kaiser, ~144dB stopband design target
 };
 
-// Runtime dispatch helper
-inline void interpolateSample(InterpolationQuality quality, const float* data, int64_t totalFrames, double phase,
-                              float& outL, float& outR) {
-    switch (quality) {
-    case InterpolationQuality::Cubic:
-        CubicInterpolator::interpolate(data, totalFrames, phase, outL, outR);
-        break;
-    case InterpolationQuality::Sinc8:
-        Sinc8Interpolator::interpolate(data, totalFrames, phase, outL, outR);
-        break;
-    case InterpolationQuality::Sinc16:
-        Sinc16Interpolator::interpolate(data, totalFrames, phase, outL, outR);
-        break;
-    case InterpolationQuality::Sinc32:
-        Sinc32Interpolator::interpolate(data, totalFrames, phase, outL, outR);
-        break;
-    case InterpolationQuality::Sinc64:
-        Sinc64Turbo::interpolate(data, totalFrames, phase, outL, outR);
-        break;
-    default:
-        // Defensive handling for unknown/added enum values
-        // Assert in debug builds to catch issues during development/testing
-        assert(false && "Unknown InterpolationQuality enum value in interpolateSample");
-        // Fall back to safe CubicInterpolator to prevent undefined behavior
-        // in release builds or when assertions are disabled
-        CubicInterpolator::interpolate(data, totalFrames, phase, outL, outR);
-        break;
-    }
-}
-
-// Force pre-computation of static tables (call from Main Thread at startup)
-inline void precomputeTables() {
-    Sinc64Turbo::getTable();
-    Sinc32Turbo::getTable();
-    // Ensure all variants are touched if they have statics (Sinc8, Sinc16, Sinc32, Sinc64 have static weights inside
-    // interpolate) We can't easily force-init function-local statics without running the function. However,
-    // Sinc8/16/32/64 use std::array initialized with lambda. Ideally we'd move those out too, but they are small (8-64
-    // doubles). The "Turbo" ones are the heavy ones (Megabytes).
-}
-
 /**
  * @brief Mono sinc interpolation — reads single-channel float data.
  * Uses a Blackman-Harris-windowed sinc kernel matching the requested quality.

@@ -238,53 +238,6 @@ void AudioVisualizer::onThemeChanged(const NUIThemeProperties& theme) {
 // SECTION: Audio Data Input
 // =============================================================================
 
-void AudioVisualizer::setAudioData(const float* leftChannel, const float* rightChannel, size_t numSamples, double sampleRate) {
-    std::lock_guard<std::mutex> lock(audioDataMutex_);
-    
-    // Process audio data
-    processAudioData(leftChannel, rightChannel, numSamples);
-    
-    // Update display buffer
-    size_t samplesToCopy = std::min(numSamples, displayBufferSize_);
-    
-    for (size_t i = 0; i < samplesToCopy; ++i) {
-        size_t bufferIndex = (currentSample_ + i) % displayBufferSize_;
-        displayBuffer_[bufferIndex * 2] = leftChannel[i] * sensitivity_;
-        if (rightChannel) {
-            displayBuffer_[bufferIndex * 2 + 1] = rightChannel[i] * sensitivity_;
-        } else {
-            displayBuffer_[bufferIndex * 2 + 1] = leftChannel[i] * sensitivity_;
-        }
-    }
-    
-    currentSample_ = (currentSample_ + samplesToCopy) % displayBufferSize_;
-}
-
-void AudioVisualizer::setPeakLevels(float leftPeak, float rightPeak, float leftRMS, float rightRMS) {
-    leftPeak = std::abs(leftPeak);
-    rightPeak = std::abs(rightPeak);
-
-    if (leftRMS < 0.0f) leftRMS = leftPeak;
-    if (rightRMS < 0.0f) rightRMS = rightPeak;
-
-    // Fed every frame, silence included: identical levels change nothing on screen, so they
-    // must not invalidate (SPEC 3 §4). onUpdate still redraws while the ballistics move.
-    const bool unchanged = leftPeak_.load() == leftPeak && rightPeak_.load() == rightPeak &&
-                           leftRMS_.load() == leftRMS && rightRMS_.load() == rightRMS;
-
-    leftPeak_.store(leftPeak);
-    rightPeak_.store(rightPeak);
-    leftRMS_.store(leftRMS);
-    rightRMS_.store(rightRMS);
-
-    leftPeakHold_.store(std::max(leftPeakHold_.load(), leftPeak));
-    rightPeakHold_.store(std::max(rightPeakHold_.load(), rightPeak));
-
-    if (!unchanged) {
-        setDirty(true);
-    }
-}
-
 void AudioVisualizer::setInterleavedWaveform(const float* interleavedStereo, size_t numFrames) {
     if (!interleavedStereo || numFrames == 0) {
         return;
@@ -336,27 +289,8 @@ void AudioVisualizer::setInterleavedWaveform(const float* interleavedStereo, siz
     }
 }
 
-void AudioVisualizer::setAudioManager(Aestra::Audio::AudioDeviceManager* manager) {
-    audioManager_ = manager;
-}
-
 void AudioVisualizer::setMode(AudioVisualizationMode mode) {
     mode_ = mode;
-    setDirty(true);
-}
-
-void AudioVisualizer::setSensitivity(float sensitivity) {
-    sensitivity_ = std::clamp(sensitivity, 0.0f, 1.0f);
-}
-
-void AudioVisualizer::setDecayRate(float decayRate) {
-    decayRate_ = std::clamp(decayRate, 0.0f, 1.0f);
-}
-
-void AudioVisualizer::setColorScheme(const NUIColor& primary, const NUIColor& secondary) {
-    primaryColor_ = primary;
-    secondaryColor_ = secondary;
-    customColorScheme_ = true;
     setDirty(true);
 }
 
@@ -365,63 +299,11 @@ void AudioVisualizer::setShowStereo(bool showStereo) {
     setDirty(true);
 }
 
-void AudioVisualizer::setShowPeakHold(bool showPeakHold) {
-    showPeakHold_ = showPeakHold;
-    setDirty(true);
-}
-
-void AudioVisualizer::setArrangementWaveform(std::shared_ptr<Aestra::Audio::WaveformCache> cache, double duration, double clipStartTime, double sampleRate) {
-    arrangementWaveform_ = cache;
-    projectDuration_ = duration;
-    clipStartTime_ = clipStartTime;
-    waveformSampleRate_ = sampleRate;
-    setDirty(true);
-}
-
 void AudioVisualizer::setTransportPosition(double seconds) {
     // Polled every frame; a stopped transport must not keep the UI redrawing (SPEC 3 §4).
     if (transportPosition_.load(std::memory_order_relaxed) == seconds) return;
     transportPosition_.store(seconds, std::memory_order_relaxed);
     setDirty(true);
-}
-
-void AudioVisualizer::processAudioData(const float* leftChannel, const float* rightChannel, size_t numSamples) {
-    // Calculate peak and RMS values from current audio buffer only
-    float leftPeak = 0.0f;
-    float rightPeak = 0.0f;
-    float leftSum = 0.0f;
-    float rightSum = 0.0f;
-    
-    for (size_t i = 0; i < numSamples; ++i) {
-        float leftSample = std::abs(leftChannel[i]);
-        leftPeak = std::max(leftPeak, leftSample);
-        leftSum += leftSample * leftSample;
-        
-        if (rightChannel) {
-            float rightSample = std::abs(rightChannel[i]);
-            rightPeak = std::max(rightPeak, rightSample);
-            rightSum += rightSample * rightSample;
-        }
-    }
-    
-    // Calculate RMS (Root Mean Square)
-    float leftRMS = std::sqrt(leftSum / numSamples);
-    float rightRMS = rightChannel ? std::sqrt(rightSum / numSamples) : leftRMS;
-    
-    // Store raw values (ballistics/smoothing happens in onUpdate)
-    leftPeak_.store(leftPeak);
-    rightPeak_.store(rightPeak);
-    leftRMS_.store(leftRMS);
-    rightRMS_.store(rightRMS);
-    
-    // Update peak hold (instant capture)
-    leftPeakHold_.store(std::max(leftPeakHold_.load(), leftPeak));
-    rightPeakHold_.store(std::max(rightPeakHold_.load(), rightPeak));
-}
-
-void AudioVisualizer::updatePeakMeters() {
-    // This is called from the audio callback
-    // Peak values are updated in processAudioData
 }
 
 // =============================================================================
@@ -1084,12 +966,6 @@ void AudioVisualizer::renderLevelBar(NUIRenderer& renderer, const NUIRect& bound
 
     // Subtle edge highlight
     renderer.strokeRoundedRect(bounds, 3.0f, 1.0f, gridColor_.withAlpha(0.35f));
-}
-
-void AudioVisualizer::renderSpectrumBar(NUIRenderer& renderer, const NUIRect& bounds, float magnitude, const NUIColor& color) {
-    float barHeight = magnitude * bounds.height;
-    NUIRect barRect(bounds.x, bounds.y + bounds.height - barHeight, bounds.width, barHeight);
-    renderer.fillRoundedRect(barRect, 2, color);
 }
 
 } // namespace AestraUI

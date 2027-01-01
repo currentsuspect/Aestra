@@ -88,11 +88,8 @@ public:
     void setReadOnly(bool readOnly);
     bool isReadOnly() const { return readOnly_; }
 
-    void setPasswordCharacter(char character);
     char getPasswordCharacter() const { return passwordCharacter_; }
 
-    // Selection and cursor
-    void setSelection(int start, int end);
     int getSelectionStart() const { return selectionStart_; }
     int getSelectionEnd() const { return selectionEnd_; }
     int getSelectionLength() const { return selectionEnd_ - selectionStart_; }
@@ -107,7 +104,6 @@ public:
     void setMaxLength(int maxLength);
     int getMaxLength() const { return maxLength_; }
 
-    void setMinLength(int minLength);
     int getMinLength() const { return minLength_; }
 
     // Visual properties
@@ -135,11 +131,8 @@ public:
     void setCaretColor(const NUIColor& color);
     NUIColor getCaretColor() const { return caretColor_; }
     
-    // Validation properties
-    void setValidationError(bool hasError);
     bool hasValidationError() const { return hasValidationError_; }
     
-    void setValidationSuccess(bool hasSuccess);
     bool hasValidationSuccess() const { return hasValidationSuccess_; }
 
     void setBorderWidth(float width);
@@ -152,11 +145,8 @@ public:
     float getPadding() const { return padding_; }
 
 
-    // Scrolling
-    void setScrollBarVisible(bool visible);
     bool isScrollBarVisible() const { return scrollBarVisible_; }
 
-    void setScrollPosition(float position);
     float getScrollPosition() const { return scrollPosition_; }
 
     // Event callbacks
@@ -171,16 +161,13 @@ public:
     // Fired for Tab. Null by default, and an unwired input ignores Tab as it always has. Lets the plugin finder's
     // search field open the full list without leaving the field.
     void setOnTabKey(std::function<void()> callback) { m_onTabKeyCallback = std::move(callback); }
-    void setOnFocusGained(std::function<void()> callback);
     void setOnFocusLost(std::function<void()> callback);
 
     // Utility
     void clear();
     void insertText(const std::string& text);
     void deleteSelectedText();
-    void deleteText(int start, int end);
     std::string getSelectedText() const;
-    void setTextToShowWhenEmpty(const std::string& text);
 
 protected:
     // Override these for custom text input behavior
@@ -213,11 +200,9 @@ protected:
     void invalidateLayout();
     int findLineForCaret(int caretPos) const;
     int getColumnInLine(int caretPos, int lineIndex) const;
-    static bool isWordChar(char c);
 
     // Coordinate-space helpers: convert local text-space -> widget-space
     float getLineRenderY(const TextLine& line) const;
-    NUIPoint getCaretRenderPosition() const;
 
     // Input validation
     virtual bool isValidCharacter(char character) const;
@@ -234,13 +219,9 @@ private:
     bool undoTextEdit();
     bool redoTextEdit();
     void restoreEditSnapshot(const EditSnapshot& snapshot);
-    void updateCaretPosition();
-    void updateSelection();
-    void handleTextInput(const std::string& text);
     void handleKeyInput(const NUIKeyEvent& event);
     void moveCaret(int direction, bool extendSelection = false);
     void moveCaretToLine(int line, bool extendSelection = false);
-    void moveCaretToWord(int direction, bool extendSelection = false);
     void deleteCharacter(int direction);
     void insertCharacter(char character);
     void triggerTextChange();

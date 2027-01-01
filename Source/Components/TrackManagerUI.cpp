@@ -588,12 +588,6 @@ void TrackManagerUI::onSplitRequested(TrackUIComponent* trackComp, double splitB
     }
 }
 
-void TrackManagerUI::setPlaylistVisible(bool visible) {
-    m_playlistVisible = visible;
-    layoutTracks();
-    setDirty(true);
-}
-
 void TrackManagerUI::onAddTrackClicked() {
     addTrack(); // Add track with auto-generated name
 }
@@ -676,10 +670,6 @@ void TrackManagerUI::layoutTracks() {
     // and handle their own layout reacting to visibility changes.
 }
 
-void TrackManagerUI::updateTrackPositions() {
-    layoutTracks();
-}
-
 // Pattern Playback Mode (Arsenal)
 void TrackManagerUI::setPatternMode(bool enabled) {
     if (m_patternMode != enabled) {
@@ -710,19 +700,6 @@ void TrackManagerUI::selectTrack(TrackUIComponent* track, TrackSelectionIntent i
     Log::info("[TrackManagerUI] Track selection updated: " + trackName +
               " (total selected: " + std::to_string(m_trackSelection.size()) + ")");
 
-    invalidateCache();
-}
-
-void TrackManagerUI::deselectTrack(TrackUIComponent* track) {
-    if (!track)
-        return;
-
-    if (!m_trackSelection.contains(track->getLaneId()))
-        return;
-
-    m_trackSelection.apply(track->getLaneId(), TrackSelectionIntent::Toggle);
-    syncTrackSelectionView();
-    pushTrackSelection(Aestra::Reason::Click);
     invalidateCache();
 }
 

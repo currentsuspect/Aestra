@@ -10,10 +10,6 @@ public:
         s_resamplingQuality = quality;
     }
 
-    static ClipResamplingQuality getResamplingQuality() {
-        return s_resamplingQuality;
-    }
-
 private:
     static inline ClipResamplingQuality s_resamplingQuality = ClipResamplingQuality::Standard;
 };

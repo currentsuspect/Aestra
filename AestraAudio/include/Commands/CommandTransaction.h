@@ -62,42 +62,5 @@ private:
     bool m_executed = false;
 };
 
-/**
- * @brief RAII guard for batching commands into a transaction
- * 
- * Usage:
- *   {
- *       CommandTransactionGuard guard(history, "Bulk Edit");
- *       
- *       // All commands added here become part of the transaction
- *       history.pushAndExecute(cmd1);
- *       history.pushAndExecute(cmd2);
- *       history.pushAndExecute(cmd3);
- *       
- *   } // Transaction is automatically committed when guard goes out of scope
- * 
- * If an exception occurs, the transaction is rolled back.
- */
-class CommandTransactionGuard {
-public:
-    CommandTransactionGuard(class CommandHistory& history, const std::string& name);
-    ~CommandTransactionGuard();
-    
-    // Explicitly commit the transaction early
-    void commit();
-    
-    // Rollback without committing
-    void rollback();
-    
-    // Check if transaction is active
-    bool isActive() const { return m_active; }
-    
-private:
-    CommandHistory& m_history;
-    std::shared_ptr<CommandTransaction> m_transaction;
-    bool m_active = true;
-    bool m_committed = false;
-};
-
 } // namespace Audio
 } // namespace Aestra

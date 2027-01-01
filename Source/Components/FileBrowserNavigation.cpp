@@ -69,16 +69,6 @@ void FileBrowser::selectKind(int kind) {
     activateNav(hit);
 }
 
-void FileBrowser::selectNavAction(BrowserNavAction action) {
-    activeNavAction_ = action;
-    activeNavPath_.clear();
-    updateContentViews();
-    if (onNavActionSelected_) {
-        onNavActionSelected_(action);
-    }
-    invalidateCache();
-}
-
 void FileBrowser::renderNavigationPane(NUIRenderer& renderer, const BrowserLayout& layout) {
     auto& themeManager = NUIThemeManager::getInstance();
     navHits_.clear();

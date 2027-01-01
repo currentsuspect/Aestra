@@ -41,13 +41,5 @@ void RegisterPlatformDrivers(AudioDeviceManager& manager) {
     manager.addDriver(std::make_unique<DummyAudioDriver>());
 }
 
-PlatformAudioInfo GetPlatformAudioInfo() {
-    PlatformAudioInfo info;
-    info.availableBackends = {"ALSA", "PulseAudio", "JACK"};
-    info.recommendedBackend = "ALSA";
-    info.requiresRootForRT = false;
-    return info;
-}
-
 } // namespace Audio
 } // namespace Aestra

@@ -118,7 +118,6 @@ public:
     // missing app-data location means for them (#676).
     static std::optional<std::string> getAppDataPath();
     static std::optional<std::string> getAutosavePath();
-    static std::optional<std::string> getLegacyAutosavePath();
     static std::optional<std::string> getCrashFlagPath();
     static void writeCrashFlag();
     static void clearCrashFlag();
@@ -250,7 +249,6 @@ private:
                                                      ProjectLoadSource source,
                                                      const std::string& canonicalPath,
                                                      ProjectSerializer::LoadResult result);
-    ProjectSerializer::LoadResult loadProject();
     bool saveProject();
     void sayNotOpened(const std::string& path, bool needsNewer);
     void protectOpenedFile(const ProjectSerializer::LoadResult& result); ///< from Save, when it holds what is not loaded

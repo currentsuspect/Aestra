@@ -77,62 +77,6 @@ inline float fastSin(float x) noexcept {
     return sign * (16.0f * P) / (Q - 4.0f * P);
 }
 
-/**
- * @brief Fast cosine approximation
- *
- * Uses identity: cos(x) = sin(x + π/2)
- */
-inline float fastCos(float x) noexcept {
-    return fastSin(x + HALF_PI);
-}
-
-/**
- * @brief Compute both sin and cos simultaneously (faster than separate calls)
- */
-inline void fastSinCos(float x, float& sinOut, float& cosOut) noexcept {
-    sinOut = fastSin(x);
-    cosOut = fastSin(x + HALF_PI);
-}
-
-// =============================================================================
-// Fast Constant-Power Panning
-// =============================================================================
-
-/**
- * @brief Fast constant-power panning using polynomial approximation
- *
- * Computes left and right gains for constant-power panning.
- * Much faster than std::sin/cos for per-sample panning.
- *
- * @param pan Pan position (-1 = left, 0 = center, 1 = right)
- * @param leftGain Output left channel gain
- * @param rightGain Output right channel gain
- */
-inline void fastPan(float pan, float& leftGain, float& rightGain) noexcept {
-    // Convert pan [-1, 1] to angle [0, π/2]
-    float angle = (pan + 1.0f) * 0.25f * PI;
-
-    // Use fast sin/cos for gains
-    leftGain = fastCos(angle);
-    rightGain = fastSin(angle);
-}
-
-/**
- * @brief Even faster linear panning approximation
- *
- * Uses a cheaper polynomial that's still perceptually acceptable.
- * Max error ~3% at extreme positions, imperceptible in practice.
- */
-inline void fastPanLinear(float pan, float& leftGain, float& rightGain) noexcept {
-    // Linear approximation of constant-power curve
-    // L = sqrt((1-pan)/2), R = sqrt((1+pan)/2)
-    // Approximated with: L ≈ (1-pan)*0.7071 + (1-pan²)*0.2929
-
-    float panAbs = pan * pan;
-    leftGain = 0.7071067811865f - 0.5f * pan + 0.2928932188f * (1.0f - panAbs);
-    rightGain = 0.7071067811865f + 0.5f * pan + 0.2928932188f * (1.0f - panAbs);
-}
-
 // =============================================================================
 // Fast dB Conversion
 // =============================================================================
@@ -161,52 +105,6 @@ inline float fastDbToLinear(float dB) noexcept {
     e = e * e; // ^8
 
     return e;
-}
-
-/**
- * @brief Fast linear to dB conversion
- */
-inline float fastLinearToDb(float linear) noexcept {
-    if (linear <= 0.0f)
-        return -96.0f;
-
-    // 20 * log10(linear) = 20 / ln(10) * ln(linear) = 8.685889... * ln(linear)
-    // Use fast log approximation
-
-    // IEEE 754 floating point log trick
-    union {
-        float f;
-        uint32_t i;
-    } v = {linear};
-    float lnx = (float)(v.i - 1064866805) * 8.262958e-8f;
-
-    return lnx * 8.685889638065f;
-}
-
-// =============================================================================
-// Fast Square Root (for RMS calculations)
-// =============================================================================
-
-/**
- * @brief Fast inverse square root (Quake III style)
- */
-inline float fastInvSqrt(float x) noexcept {
-    union {
-        float f;
-        uint32_t i;
-    } conv = {x};
-    conv.i = 0x5f3759df - (conv.i >> 1);
-    conv.f *= 1.5f - (x * 0.5f * conv.f * conv.f);
-    return conv.f;
-}
-
-/**
- * @brief Fast square root using inverse sqrt
- */
-inline float fastSqrt(float x) noexcept {
-    if (x <= 0.0f)
-        return 0.0f;
-    return x * fastInvSqrt(x);
 }
 
 } // namespace FastMath

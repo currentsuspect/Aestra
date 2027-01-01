@@ -183,12 +183,6 @@ public:
     void setOnSoundPreview(std::function<void(const FileItem&)> callback) { onSoundPreview_ = callback; }
     void setOnSearchTextChanged(std::function<void(const std::string&)> callback) { onSearchTextChanged_ = callback; }
     
-    // Loading state control (for external async operations)
-    void setLoadingPlayback(bool loading) { 
-        isLoadingPlayback_ = loading;
-        if (loading) loadingAnimationTime_ = 0.0f;
-        setDirty(true);
-    }
     bool isLoadingPlayback() const { return isLoadingPlayback_; }
     void setActivePlaybackPath(const std::string& path);
     
@@ -212,7 +206,6 @@ public:
     void setSearchPlaceholder(const std::string& placeholder);
     void applyFilter();
     std::string getSearchQuery() const;
-    bool isSearchBoxFocused() const;
     // Drop search-box focus when a press at `pos` lands outside it. The content
     // root calls this on every left-press so clicks in sibling panels (which
     // consume the event before it ever reaches the browser) still dismiss the
@@ -403,7 +396,6 @@ public:
     /// Hover washes drawn per-frame OUTSIDE the FBO cache, so hover changes
     /// never force a cache rebuild (see renderFileList / nav drawRow).
     void renderHoverOverlays(NUIRenderer& renderer);
-    float getNavPaneWidth() const;
     bool usesCompactNavigation() const;
     BrowserNavAction getActiveNavAction() const { return activeNavAction_; }
 
@@ -413,12 +405,6 @@ public:
     void registerContentView(BrowserNavAction action, const std::shared_ptr<NUIComponent>& component);
     void setContentViewsEnabled(bool enabled);
     NUIRect getContentViewBounds() const;
-
-    /// Programmatically select a navigation entry — same pipeline as clicking
-    /// it (content view swap, nav callback), minus hit-testing. Lets host
-    /// surfaces (e.g. the mixer plugin dropdown's "Browse all plugins") open a
-    /// specific library section.
-    void selectNavAction(BrowserNavAction action);
 
     void setOnNavActionSelected(std::function<void(BrowserNavAction)> callback) { onNavActionSelected_ = callback; }
 
@@ -485,8 +471,6 @@ public:
 		    void invalidateAllItemCaches();
             void renderStaticContent(NUIRenderer& renderer, const NUIRect& bounds);
 		    void renderFileList(NUIRenderer& renderer);
-		    void renderInteractiveBreadcrumbs(NUIRenderer& renderer);
-		    void renderToolbar(NUIRenderer& renderer);
             void renderNavigationPane(NUIRenderer& renderer, const BrowserLayout& layout);
             void renderListHeader(NUIRenderer& renderer, const BrowserLayout& layout);
             /// Centered empty/scanning/error block: optional glyph, title,
@@ -495,11 +479,9 @@ public:
                                     const std::shared_ptr<NUIIcon>& icon, const std::string& title,
                                     const std::string& hint);
 	    void renderScrollbar(NUIRenderer& renderer);
-    void renderSearchBox(NUIRenderer& renderer);
     void updateScrollPosition();
 	    void updateBreadcrumbs();
 	    void navigateToBreadcrumb(int index);
-	    bool handleSearchBoxMouseEvent(const NUIMouseEvent& event);
 	    bool handleScrollbarMouseEvent(const NUIMouseEvent& event);
 	    bool handleBreadcrumbMouseEvent(const NUIMouseEvent& event);
         bool handleNavigationMouseEvent(const NUIMouseEvent& event, const BrowserLayout& layout);
@@ -519,7 +501,6 @@ public:
 	    void showAddFolderMenu();
 	    void showSortMenu();
 	    void showQuickFilterMenu();
-	    void showTagFilterMenu();
 	    void showItemContextMenu(const FileItem& item, const NUIPoint& position);
 	    void showHiddenBreadcrumbMenu(const std::vector<std::string>& hiddenPaths, const NUIPoint& position);
 	    void hidePopupMenu();
@@ -528,7 +509,6 @@ public:
 	    void navigateBack();
 	    void navigateForward();
         void clearActiveFilters();
-        std::string getQuickFilterLabel() const;
 
         // Legacy settings migration (v1 pipe-separated → in-memory lists)
         void migrateLegacySettings(const std::string& filePath);
@@ -574,7 +554,6 @@ public:
 
         // Auto-preview + keyboard helpers
         void tryAutoPreview();
-        void scrollToSelected();
 
     // File management
     std::string currentPath_;

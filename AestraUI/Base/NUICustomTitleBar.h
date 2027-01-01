@@ -32,7 +32,6 @@ public:
     void setVersionChip(const std::string& branch, const NUIColor& branchColor, const std::string& version);
     void setOnVersionChip(std::function<void(float)> callback) { onVersionChip_ = std::move(callback); }
     
-    void setHeight(float height);
     float getHeight() const { return height_; }
     
     // Window control callbacks
@@ -56,9 +55,6 @@ public:
     // Membership callback
     void setOnMembershipClicked(std::function<void()> callback) { onMembershipClicked_ = callback; }
 
-    // Export progress state
-    void setExportProgress(float progress);  // 0.0 - 1.0, -1 for indeterminate
-    void setExporting(bool exporting);
     bool isExporting() const { return isExporting_; }
 
     // Window state

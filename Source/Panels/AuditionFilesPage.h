@@ -29,9 +29,6 @@ public:
     const std::vector<AuditionFiles::Entry>& entries() const { return m_entries; }
     bool dragActive() const { return m_dragging; }
 
-    // For tests and hit-testing.
-    bool getRowCenter(size_t row, AestraUI::NUIPoint& out) const;
-
 private:
     struct Layout {
         AestraUI::NUIRect header, up, path, placesArea, list;

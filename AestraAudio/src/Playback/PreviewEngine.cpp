@@ -801,14 +801,6 @@ void PreviewEngine::setOnComplete(std::function<void(const std::string& path)> c
     m_onComplete = std::move(callback);
 }
 
-void PreviewEngine::setGlobalPreviewVolume(float gainDb) {
-    m_globalGainDb.store(gainDb, std::memory_order_relaxed);
-}
-
-float PreviewEngine::getGlobalPreviewVolume() const {
-    return m_globalGainDb.load(std::memory_order_relaxed);
-}
-
 void PreviewEngine::seek(double seconds) {
     auto voice = m_activeVoice.owner();
     if (voice) {

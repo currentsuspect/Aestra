@@ -152,28 +152,6 @@ struct SampleHistory {
         // size is always a power of 2 (128), so use bitwise AND instead of modulo
         writePos = (writePos + 1) & (size - 1);
     }
-
-    // Get a contiguous window pointer for the given channel starting at relPos
-    // (0 = oldest, size-1 = newest). relPos wraps like get().
-    const float* getWindow(uint32_t channel, int32_t relPos) const noexcept {
-        if (size == 0)
-            return nullptr;
-        const int32_t sizeMask = static_cast<int32_t>(size) - 1;
-        int32_t rel = relPos & sizeMask;
-        if (rel < 0)
-            rel += static_cast<int32_t>(size);
-
-        // Chronological ring is laid out contiguously at [writePos .. writePos+size-1].
-        // Mirroring extends past wrap so tap windows are contiguous.
-        const uint32_t idx = writePos + static_cast<uint32_t>(rel);
-        return &data[channel][idx];
-    }
-
-    // Scalar accessor (kept for reference/testing and edge-case fallbacks)
-    float get(int32_t relPos, uint32_t channel) const noexcept {
-        const float* p = getWindow(channel, relPos);
-        return p ? *p : 0.0f;
-    }
 };
 
 // =============================================================================
@@ -371,9 +349,6 @@ private:
 
     // Calculate modified Bessel function I0
     static double bessel_I0(double x) noexcept;
-
-    // Interpolate one output sample for one channel using polyphase lookup
-    float interpolateSample(uint32_t channel, uint32_t phaseIndex, int32_t centerPos) const noexcept;
 
     // =========================================================================
     // State

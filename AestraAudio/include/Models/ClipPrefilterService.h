@@ -64,9 +64,6 @@ public:
     /// Move out all completed results (graph-build thread applies them).
     std::vector<Result> drainCompleted();
 
-    /// True if any job is queued, running, or completed-but-undrained.
-    bool hasWork() const;
-
     /// Block the CALLING (non-audio) thread until queue and worker are idle.
     /// Completed results still need drainCompleted() + a graph rebuild to apply.
     void waitIdle();

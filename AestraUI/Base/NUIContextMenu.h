@@ -41,7 +41,6 @@ public:
     void setText(const std::string& text);
     const std::string& getText() const { return text_; }
 
-    void setType(Type type);
     Type getType() const { return type_; }
 
     void setEnabled(bool enabled);
@@ -69,7 +68,6 @@ public:
     void setDestructive(bool destructive) { destructive_ = destructive; }
     bool isDestructive() const { return destructive_; }
 
-    void setIcon(const std::string& iconPath);
     const std::string& getIcon() const { return iconPath_; }
     
     void setIconObject(std::shared_ptr<NUIIcon> icon);
@@ -201,29 +199,21 @@ public:
     void setHoverColor(const NUIColor& color);
     NUIColor getHoverColor() const { return hoverColor_; }
 
-    void setSeparatorColor(const NUIColor& color);
     NUIColor getSeparatorColor() const { return separatorColor_; }
 
-    void setShortcutColor(const NUIColor& color);
     NUIColor getShortcutColor() const { return shortcutColor_; }
 
     void setBorderWidth(float width);
     float getBorderWidth() const { return borderWidth_; }
 
-    void setBorderRadius(float radius);
     float getBorderRadius() const { return borderRadius_; }
 
-    void setItemHeight(float height);
     float getItemHeight() const { return itemHeight_; }
 
-    void setItemPadding(float padding);
     float getItemPadding() const { return itemPadding_; }
 
-    void setIconSize(float size);
     float getIconSize() const { return iconSize_; }
 
-    // Menu behavior
-    void setAutoHide(bool autoHide);
     bool isAutoHide() const { return autoHide_; }
 
     void setCloseOnSelection(bool close);
@@ -235,8 +225,6 @@ public:
     void setScrollable(bool scrollable);
     bool isScrollable() const { return scrollable_; }
 
-    // Event callbacks
-    void setOnShow(std::function<void()> callback);
     void setOnHide(std::function<void()> callback);
     void setOnItemClick(std::function<void(std::shared_ptr<NUIContextMenuItem>)> callback);
 

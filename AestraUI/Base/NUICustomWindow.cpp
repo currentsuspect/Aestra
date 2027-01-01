@@ -86,10 +86,6 @@ void NUICustomWindow::setContent(NUIComponent* content) {
     }
 }
 
-void NUICustomWindow::setMaximized(bool maximized) {
-    titleBar_->setMaximized(maximized);
-}
-
 void NUICustomWindow::onRender(NUIRenderer& renderer) {
     NUIRect bounds = getBounds();
     

@@ -556,12 +556,6 @@ void NUIPlatformBridge::requestClose() {
 // Fullscreen
 // =============================================================================
 
-void NUIPlatformBridge::toggleFullScreen() {
-    if (m_window) {
-        m_window->setFullscreen(!m_window->isFullscreen());
-    }
-}
-
 bool NUIPlatformBridge::isFullScreen() const {
     return m_window ? m_window->isFullscreen() : false;
 }
@@ -624,10 +618,6 @@ void NUIPlatformBridge::setMousePositionFilter(std::function<void(int&, int&)> c
 
 void NUIPlatformBridge::setKeyCallback(std::function<void(int, bool)> callback) {
     m_keyCallback = callback;
-}
-
-void NUIPlatformBridge::setKeyCallbackEx(std::function<void(int, bool, bool ctrl, bool shift, bool alt)> callback) {
-    m_keyCallbackEx = callback;
 }
 
 void NUIPlatformBridge::setCharCallback(std::function<void(unsigned int)> callback) {
@@ -693,16 +683,6 @@ bool NUIPlatformBridge::getChildWindowSize(std::uintptr_t child, int& width, int
 
 void* NUIPlatformBridge::getNativeHandle() const {
     return m_window ? m_window->getNativeHandle() : nullptr;
-}
-
-void* NUIPlatformBridge::getNativeDeviceContext() const {
-    return m_window ? m_window->getNativeDisplayHandle() : nullptr;
-}
-
-void* NUIPlatformBridge::getNativeGLContext() const {
-    // Note: AestraPlat doesn't expose GL context handle directly
-    // This is fine - AestraUI doesn't actually need it
-    return nullptr;
 }
 
 // =============================================================================

@@ -8,8 +8,6 @@
 
 namespace AestraUI {
 
-class NUIFont;
-
 /**
  * NUILabel - A text display component
  * Replaces juce::Label with AestraUI styling and theming
@@ -39,9 +37,6 @@ public:
     // Text properties
     void setText(const std::string& text);
     const std::string& getText() const { return text_; }
-
-    void setFont(std::shared_ptr<NUIFont> font);
-    std::shared_ptr<NUIFont> getFont() const { return m_font; }
 
     void setTextColor(const NUIColor& color);
     NUIColor getTextColor() const { return textColor_; }
@@ -78,13 +73,10 @@ public:
     void setBorderVisible(bool visible);
     bool isBorderVisible() const { return borderVisible_; }
 
-    // Utility
-    void setEditable(bool editable);
     bool isEditable() const { return editable_; }
 
 private:
     std::string text_;
-    std::shared_ptr<NUIFont> m_font { nullptr };  // Stored for future NUIFont integration
     NUIColor textColor_ = NUIColor::fromHex(0xffffffff);
     float fontSize_ = 14.0f;
     Alignment alignment_ = Alignment::Left;

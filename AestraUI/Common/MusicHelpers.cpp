@@ -17,10 +17,6 @@ std::string MusicTheory::getPitchName(int midiNote) {
     return std::string(names[noteInOctave]) + std::to_string(octave);
 }
 
-std::string MusicTheory::getPitchNameShort(int midiNote) {
-    return getPitchName(midiNote);
-}
-
 std::vector<ScaleDef> MusicTheory::getScales() {
     return {
         { "Chromatic", {0,1,2,3,4,5,6,7,8,9,10,11} },

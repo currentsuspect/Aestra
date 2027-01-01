@@ -620,16 +620,6 @@ void PluginBrowserPanel::setTypeFilter(PluginTypeFilter filter) {
     applyFilters();
 }
 
-void PluginBrowserPanel::setFormatFilter(PluginFormatFilter filter) {
-    m_formatFilter = filter;
-    applyFilters();
-}
-
-void PluginBrowserPanel::setShowFavoritesOnly(bool show) {
-    m_showFavoritesOnly = show;
-    applyFilters();
-}
-
 void PluginBrowserPanel::setSearchQuery(const std::string& query) {
     m_searchQuery = query;
     applyFilters();
@@ -726,10 +716,6 @@ void PluginBrowserPanel::selectPlugin(const std::string& id) {
             return;
         }
     }
-}
-
-void PluginBrowserPanel::clearSelection() {
-    m_selectedIndex = -1;
 }
 
 void PluginBrowserPanel::moveSelection(int delta) {

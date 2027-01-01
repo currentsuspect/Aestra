@@ -387,21 +387,6 @@ void NUITextInput::setReadOnly(bool readOnly)
     setDirty(true);
 }
 
-void NUITextInput::setPasswordCharacter(char character)
-{
-    passwordCharacter_ = character;
-    setDirty(true);
-}
-
-void NUITextInput::setSelection(int start, int end)
-{
-    int textLength = static_cast<int>(text_.length());
-    selectionStart_ = std::clamp(start, 0, textLength);
-    selectionEnd_ = std::clamp(end, 0, textLength);
-    hasSelection_ = (selectionStart_ != selectionEnd_);
-    setDirty(true);
-}
-
 void NUITextInput::setCaretPosition(int position)
 {
     int textLength = static_cast<int>(text_.length());
@@ -446,11 +431,6 @@ void NUITextInput::setMaxLength(int maxLength)
         clearSelection();
         setDirty(true);
     }
-}
-
-void NUITextInput::setMinLength(int minLength)
-{
-    minLength_ = minLength;
 }
 
 void NUITextInput::setTextColor(const NUIColor& color)
@@ -508,20 +488,6 @@ void NUITextInput::setCaretColor(const NUIColor& color)
     setDirty(true);
 }
 
-void NUITextInput::setValidationError(bool hasError)
-{
-    hasValidationError_ = hasError;
-    if (hasError) hasValidationSuccess_ = false; // Clear success when error
-    setDirty(true);
-}
-
-void NUITextInput::setValidationSuccess(bool hasSuccess)
-{
-    hasValidationSuccess_ = hasSuccess;
-    if (hasSuccess) hasValidationError_ = false; // Clear error when success
-    setDirty(true);
-}
-
 void NUITextInput::setBorderWidth(float width)
 {
     borderWidth_ = width;
@@ -539,18 +505,6 @@ void NUITextInput::setPadding(float padding)
 {
     padding_ = padding;
     invalidateLayout();
-    setDirty(true);
-}
-
-void NUITextInput::setScrollBarVisible(bool visible)
-{
-    scrollBarVisible_ = visible;
-    setDirty(true);
-}
-
-void NUITextInput::setScrollPosition(float position)
-{
-    scrollPosition_ = std::clamp(position, 0.0f, 1.0f);
     setDirty(true);
 }
 
@@ -572,11 +526,6 @@ void NUITextInput::setOnArrowKey(std::function<void(int direction)> callback)
 void NUITextInput::setOnEscapeKey(std::function<void()> callback)
 {
     m_onEscapeKeyCallback = callback;
-}
-
-void NUITextInput::setOnFocusGained(std::function<void()> callback)
-{
-    m_onFocusGainedCallback = callback;
 }
 
 void NUITextInput::setOnFocusLost(std::function<void()> callback)
@@ -622,32 +571,11 @@ void NUITextInput::deleteSelectedText()
     setDirty(true);
 }
 
-void NUITextInput::deleteText(int start, int end)
-{
-    int textLength = static_cast<int>(text_.length());
-    start = std::clamp(start, 0, textLength);
-    end = std::clamp(end, 0, textLength);
-    
-    if (start < end)
-    {
-        text_.erase(start, end - start);
-        setCaretPosition(start);
-        invalidateLayout();
-        triggerTextChange();
-        setDirty(true);
-    }
-}
-
 std::string NUITextInput::getSelectedText() const
 {
     if (!hasSelection_) return "";
     
     return text_.substr(selectionStart_, selectionEnd_ - selectionStart_);
-}
-
-void NUITextInput::setTextToShowWhenEmpty(const std::string& text)
-{
-    setPlaceholderText(text);
 }
 
 void NUITextInput::drawBackground(NUIRenderer& renderer)
@@ -1063,29 +991,6 @@ bool NUITextInput::isValidText(const std::string& text) const
     return true;
 }
 
-void NUITextInput::updateCaretPosition()
-{
-    setDirty(true);
-}
-
-void NUITextInput::updateSelection()
-{
-    setDirty(true);
-}
-
-void NUITextInput::handleTextInput(const std::string& text)
-{
-    if (readOnly_) return;
-    
-    for (char c : text)
-    {
-        if (isValidCharacter(c))
-        {
-            insertCharacter(c);
-        }
-    }
-}
-
 void NUITextInput::handleKeyInput(const NUIKeyEvent& event)
 {
     if (readOnly_) return;
@@ -1301,64 +1206,6 @@ void NUITextInput::moveCaretToLine(int lineDelta, bool extendSelection)
     setCaretPosition(newCaretPos);
 }
 
-void NUITextInput::moveCaretToWord(int direction, bool extendSelection)
-{
-    int textLength = static_cast<int>(text_.length());
-    int pos = caretPosition_;
-    
-    if (direction > 0)  // Ctrl+Right: move to next word start
-    {
-        // Skip current word chars
-        while (pos < textLength && isWordChar(text_[pos]))
-        {
-            ++pos;
-        }
-        
-        // Skip separators
-        while (pos < textLength && !isWordChar(text_[pos]))
-        {
-            ++pos;
-        }
-    }
-    else  // Ctrl+Left: move to previous word start
-    {
-        // Move backward over separators
-        while (pos > 0 && !isWordChar(text_[pos - 1]))
-        {
-            --pos;
-        }
-        
-        // Move backward over word chars
-        while (pos > 0 && isWordChar(text_[pos - 1]))
-        {
-            --pos;
-        }
-    }
-    
-    pos = std::clamp(pos, 0, textLength);
-    
-    if (extendSelection)
-    {
-        if (selectionStart_ == selectionEnd_)
-        {
-            selectionStart_ = caretPosition_;
-        }
-        selectionEnd_ = pos;
-        hasSelection_ = true;
-    }
-    else
-    {
-        clearSelection();
-    }
-    
-    setCaretPosition(pos);
-}
-
-bool NUITextInput::isWordChar(char c)
-{
-    return std::isalnum(static_cast<unsigned char>(c)) || c == '_';
-}
-
 int NUITextInput::findLineForCaret(int caretPos) const
 {
     if (layoutLines_.empty()) return 0;
@@ -1408,11 +1255,6 @@ float NUITextInput::getLineRenderY(const TextLine& line) const
 
     // For multiline, use the accumulated line offset
     return bounds.y + padding_ + line.y;
-}
-
-NUIPoint NUITextInput::getCaretRenderPosition() const
-{
-    return getTextPosition(caretPosition_);
 }
 
 void NUITextInput::deleteCharacter(int direction)

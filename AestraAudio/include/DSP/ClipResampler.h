@@ -87,35 +87,6 @@ public:
         return sampleLinear(data, numFrames, numChannels, position, channel);
     }
 
-    /**
-     * @brief Get stereo sample pair (optimized for stereo clips)
-     */
-    inline void getSampleStereo(const float* data, int64_t numFrames, double position, float& outL,
-                                float& outR) const noexcept {
-        if (position < 0 || position >= numFrames) {
-            outL = outR = 0.0f;
-            return;
-        }
-
-        switch (m_quality) {
-        case ClipResamplingQuality::Fast:
-            sampleLinearStereo(data, numFrames, position, outL, outR);
-            break;
-
-        case ClipResamplingQuality::Draft:
-            Interpolators::Sinc32Turbo::interpolate(data, numFrames, position, outL, outR);
-            break;
-
-        case ClipResamplingQuality::Standard:
-            sampleCubicStereo(data, numFrames, position, outL, outR);
-            break;
-
-        case ClipResamplingQuality::High:
-            Interpolators::Sinc64Turbo::interpolate(data, numFrames, position, outL, outR);
-            break;
-        }
-    }
-
 private:
     ClipResamplingQuality m_quality = ClipResamplingQuality::Standard;
 
@@ -137,25 +108,6 @@ private:
         float s1 = data[idx1 * numChannels + channel];
 
         return s0 + frac * (s1 - s0);
-    }
-
-    inline void sampleLinearStereo(const float* data, int64_t numFrames, double position, float& outL,
-                                   float& outR) const noexcept {
-        int64_t idx0 = static_cast<int64_t>(position);
-        int64_t idx1 = idx0 + 1;
-
-        if (idx1 >= numFrames)
-            idx1 = numFrames - 1;
-
-        float frac = static_cast<float>(position - idx0);
-
-        float l0 = data[idx0 * 2];
-        float l1 = data[idx1 * 2];
-        float r0 = data[idx0 * 2 + 1];
-        float r1 = data[idx1 * 2 + 1];
-
-        outL = l0 + frac * (l1 - l0);
-        outR = r0 + frac * (r1 - r0);
     }
 
     // =========================================================================
@@ -188,12 +140,6 @@ private:
         float c3 = 0.5f * frac3 - 0.5f * frac2;
 
         return s0 * c0 + s1 * c1 + s2 * c2 + s3 * c3;
-    }
-
-    inline void sampleCubicStereo(const float* data, int64_t numFrames, double position, float& outL,
-                                  float& outR) const noexcept {
-        // Use the existing CubicInterpolator from Interpolators.h
-        Interpolators::CubicInterpolator::interpolate(data, numFrames, position, outL, outR);
     }
 
     // =========================================================================

@@ -64,7 +64,6 @@ private:
     NUIColor m_selectedText;
 
     void cacheThemeColors();
-    static NUIColor colorFromARGB(uint32_t argb);
 };
 
 } // namespace AestraUI

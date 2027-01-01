@@ -3357,27 +3357,6 @@ void AudioEngine::panic() {
         pe->rewindScheduledInstances();
 }
 
-void AudioEngine::requestVoiceResetOnPatternChange() {
-    // Reset all Arsenal sampler voices when pattern ID changes
-    // This hard-cuts audio, making pattern selection audible
-    // (vs same-pattern MIDI edits which allow audio bleed for musical effect)
-
-    auto* unitMgr = m_unitManager.load(std::memory_order_acquire);
-    if (unitMgr) {
-        auto snapshot = unitMgr->getAudioSnapshot();
-        if (snapshot) {
-            for (const auto& unitState : snapshot->units) {
-                if (unitState.plugin) {
-                    auto sampler = std::dynamic_pointer_cast<Aestra::Audio::Plugins::SamplerPlugin>(unitState.plugin);
-                    if (sampler) {
-                        sampler->requestHardResetVoices();
-                    }
-                }
-            }
-        }
-    }
-}
-
 //==============================================================================
 // Notes for a bounced track
 //==============================================================================

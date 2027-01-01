@@ -8,23 +8,6 @@
 namespace Aestra {
 namespace Audio {
 
-bool PlaybackGraphController::isDirty() const {
-    return m_trackManager && m_trackManager->hasPendingGraphRebuild();
-}
-
-uint64_t PlaybackGraphController::requestGeneration() const {
-    return m_trackManager ? m_trackManager->graphRebuildRequestGeneration() : 0;
-}
-
-uint64_t PlaybackGraphController::graphGeneration() const {
-    return m_graphGeneration.load(std::memory_order_relaxed);
-}
-
-PlaybackGraphController::GraphDirtyReason PlaybackGraphController::lastReason() const {
-    return m_trackManager ? m_trackManager->lastGraphDirtyReason()
-                          : GraphDirtyReason::Unknown;
-}
-
 void PlaybackGraphController::setTrackManager(TrackManager* trackManager) {
     m_trackManager = trackManager;
 }

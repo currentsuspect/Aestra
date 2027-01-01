@@ -57,8 +57,6 @@ public:
     bool getRestoreBounds(int& x, int& y, int& width, int& height) const;
     void requestClose();  // Request window close through platform abstraction
     
-    // Full screen support
-    void toggleFullScreen();
     bool isFullScreen() const;
     void enterFullScreen();
     void exitFullScreen();
@@ -79,7 +77,6 @@ public:
     void setModalWheelCallback(std::function<void(float)> callback);
     void setMousePositionFilter(std::function<void(int&, int&)> callback);
     void setKeyCallback(std::function<void(int, bool)> callback);
-    void setKeyCallbackEx(std::function<void(int, bool, bool ctrl, bool shift, bool alt)> callback);
     void setCharCallback(std::function<void(unsigned int)> callback);
     void setResizeCallback(std::function<void(int, int)> callback);
     void setCloseCallback(std::function<void()> callback);
@@ -108,8 +105,6 @@ public:
     /// Arrow pointer on a plugin's window and all windows below it (the native pointer is hidden over Aestra's own).
     bool applyArrowCursorToSubtree(std::uintptr_t child);
     bool getChildWindowSize(std::uintptr_t child, int& width, int& height) const;
-    void* getNativeDeviceContext() const;
-    void* getNativeGLContext() const;
 
     // DPI support
     float getDPIScale() const;

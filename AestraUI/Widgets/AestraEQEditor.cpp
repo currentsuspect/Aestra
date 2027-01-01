@@ -30,17 +30,6 @@ std::shared_ptr<NUIIcon> makeSvgIcon(const char* svg) {
     return std::make_shared<NUIIcon>(svg);
 }
 
-void drawSvgIcon(NUIRenderer& renderer, const std::shared_ptr<NUIIcon>& icon, const NUIRect& button,
-                 const NUIColor& color, float size = 13.0f) {
-    if (!icon)
-        return;
-    const NUIRect iconRect{std::round(button.center().x - size * 0.5f), std::round(button.center().y - size * 0.5f),
-                           size, size};
-    icon->setBounds(iconRect);
-    icon->setColor(color);
-    icon->onRender(renderer);
-}
-
 std::shared_ptr<NUIIcon> duplicateIcon() {
     static auto icon = makeSvgIcon(R"svg(
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
@@ -291,29 +280,6 @@ const char* filterTypeLabel(Aestra::Audio::Plugins::FilterType type, const char*
         return "Tilt";
     }
     return fallback;
-}
-
-const char* graphCreateChipLabel(Aestra::Audio::Plugins::FilterType type) {
-    using FilterType = Aestra::Audio::Plugins::FilterType;
-    switch (type) {
-    case FilterType::LowCut:
-        return "+ HP";
-    case FilterType::LowShelf:
-        return "+ LS";
-    case FilterType::Bell:
-        return "+ BELL";
-    case FilterType::Notch:
-        return "+ NOTCH";
-    case FilterType::BandPass:
-        return "+ BP";
-    case FilterType::Tilt:
-        return "+ TILT";
-    case FilterType::HighShelf:
-        return "+ HS";
-    case FilterType::HighCut:
-        return "+ LP";
-    }
-    return "+ BAND";
 }
 
 std::string bandTypeSuffix(const std::string& typeName) {
@@ -852,11 +818,6 @@ void AestraEQEditor::setPolarityInverted(bool inverted) {
 float AestraEQEditor::curveDbRange() const {
     static constexpr float kRanges[] = {12.0f, 18.0f, 24.0f, 36.0f};
     return kRanges[std::min<size_t>(m_curveDbRangeIndex, 3u)];
-}
-
-void AestraEQEditor::cycleCurveDbRange() {
-    m_curveDbRangeIndex = (m_curveDbRangeIndex + 1u) % 4u;
-    setDirty(true);
 }
 
 void AestraEQEditor::cycleAnalyzerSource() {

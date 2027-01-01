@@ -24,8 +24,6 @@ public:
 
     explicit MusicalTypingController(EventSink sink = {});
 
-    /** @brief Replace the live-MIDI event destination. Releases held notes first. */
-    void setEventSink(EventSink sink);
     /** @brief Select the Arsenal unit that receives future note-ons. */
     void setTargetUnit(uint64_t unitId);
     /** @brief Enable or disable musical typing. Disabling releases all held notes. */

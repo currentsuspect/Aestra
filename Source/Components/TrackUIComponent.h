@@ -541,9 +541,6 @@ private:
     AestraUI::NUIPoint m_volumeWarpOrigin;
     float m_volumeLastDragY = 0.0f;
 
-    // UI callbacks
-    void onVolumeChanged(float volume);
-    void onPanChanged(float pan);
     void onMuteToggled();
     void onSoloToggled();
     void onRecordToggled();
@@ -552,8 +549,6 @@ private:
     std::string recordButtonTooltipText() const;
     MixerChannel* resolveMonitorChannel() const;
 
-    void drawWaveform(AestraUI::NUIRenderer& renderer, const AestraUI::NUIRect& bounds,
-                     float offsetRatio = 0.0f, float visibleRatio = 1.0f);
     void drawWaveformForClip(AestraUI::NUIRenderer& renderer, const AestraUI::NUIRect& bounds,
                               const ClipInstance& clip, float offsetRatio = 0.0f, float visibleRatio = 1.0f);
 
@@ -561,7 +556,6 @@ private:
     bool drawPiecesForClip(AestraUI::NUIRenderer& renderer, const AestraUI::NUIRect& bounds, const ClipInstance& clip,
                            const ClipSource& source, const AudioPieceList& pieces, const AestraUI::NUIColor& tint,
                            float offsetRatio, float visibleRatio);
-    void generateWaveformCache(int width, int height);
 
     // Zoom-aware waveform drawing helpers
     void drawChannelWaveform(AestraUI::NUIRenderer& renderer, float x, float y, float w, float h,
@@ -575,8 +569,6 @@ private:
                                    double startFrame, double endFrame, int numColumns,
                                    std::vector<Aestra::Audio::WaveformPeak>& outPeaks);
 
-    // Sample clip container
-    void drawSampleClip(AestraUI::NUIRenderer& renderer, const AestraUI::NUIRect& clipBounds);
     void drawSampleClipForClip(AestraUI::NUIRenderer& renderer, const AestraUI::NUIRect& clipBounds,
                                 const AestraUI::NUIRect& fullClipBounds, const ClipInstance& clip,
                                 bool seamLeft, bool seamRight);

@@ -46,7 +46,6 @@ public:
     void setOnPlayRequest(std::function<void()> cb);
     void setOnActiveTrackPathChanged(std::function<void(const std::string&)> cb);
     void addFileToQueue(const std::string& filePath, bool isReference = false);
-    void addTimelineTrack(uint32_t trackId, const std::string& trackName);
 
     struct Project {
         std::string name;
@@ -83,10 +82,6 @@ public:
     ItemTab itemTab() const { return m_tab; }
 
     bool filesDragActive() const { return m_files && m_files->dragActive(); }
-
-    // For tests and hit-testing.
-    bool getNavCenter(Page page, AestraUI::NUIPoint& out) const;
-    bool getTileCenter(size_t shelf, size_t tile, AestraUI::NUIPoint& out) const;
 
 private:
     struct Tile {

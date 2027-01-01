@@ -80,28 +80,6 @@ struct WaveformMipLevel {
         return idx < peaks.size() ? peaks[idx] : WaveformPeak();
     }
 
-    /// Get interpolated peak at fractional index (advisory: interpolation of min/max is
-    /// not physically meaningful for waveform peaks; prefer getPeakRange for rendering.)
-    WaveformPeak getInterpolatedPeak(uint32_t channel, double peakIndex) const {
-        if (channel >= numChannels || peakIndex < 0 || numPeaks == 0) {
-            return WaveformPeak();
-        }
-
-        SampleIndex idx0 = static_cast<SampleIndex>(peakIndex);
-        SampleIndex idx1 = std::min(idx0 + 1, numPeaks - 1);
-        float frac = static_cast<float>(peakIndex - idx0);
-
-        WaveformPeak p0 = getPeak(channel, idx0);
-        WaveformPeak p1 = getPeak(channel, idx1);
-
-        WaveformPeak result;
-        result.min = p0.min + frac * (p1.min - p0.min);
-        result.max = p0.max + frac * (p1.max - p0.max);
-        result.rms = (frac >= 0.5f) ? p1.rms : p0.rms;
-        result.count = (frac >= 0.5f) ? p1.count : p0.count;
-        return result;
-    }
-
     /// Get peaks for a range, merged
     WaveformPeak getPeakRange(uint32_t channel, SampleIndex startPeak, SampleIndex endPeak) const {
         if (channel >= numChannels || startPeak >= numPeaks) {
@@ -239,9 +217,6 @@ public:
                                        double endSample, uint32_t numPixels,
                                        std::vector<WaveformPeak>& outLeft, std::vector<WaveformPeak>& outRight) const;
 
-    /// Get a single peak for quick display
-    WaveformPeak getQuickPeak(uint32_t channel, SampleIndex startSample, SampleIndex numSamples) const;
-
     /// Clear all cached data
     void clear();
 
@@ -301,9 +276,6 @@ public:
 
     /// Cancel any pending builds
     void cancelAll();
-
-    /// Get number of pending builds
-    size_t getPendingCount() const;
 
 private:
     struct Impl;

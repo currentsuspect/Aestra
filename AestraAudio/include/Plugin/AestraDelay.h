@@ -487,14 +487,6 @@ public:
     void setInfo(const PluginInfo& info) { m_info = info; }
 
 private:
-    template <size_t N> static bool allFinite(const float (&values)[N]) {
-        for (float value : values) {
-            if (!std::isfinite(value))
-                return false;
-        }
-        return true;
-    }
-
     static std::string formatTimeMs(float ms) {
         return std::to_string(static_cast<int>(std::round(std::clamp(ms, 10.0f, 2000.0f)))) + "ms";
     }

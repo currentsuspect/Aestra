@@ -333,12 +333,6 @@ public:
     static std::string getDefaultExportName(const std::string& projectPath);
 
     /**
-     * @brief Get supported bit depths for UI selection
-     * @return Ordered list of bit depths exposed by the exporter UI.
-     */
-    static std::vector<BitDepth> getSupportedBitDepths();
-
-    /**
      * @brief Convert bit depth to string for display
      * @param depth Bit-depth enum to stringify.
      * @return Human-readable label for the supplied bit depth.

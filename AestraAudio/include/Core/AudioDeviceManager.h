@@ -196,14 +196,6 @@ public:
     void setPreRestartConfigCallback(std::function<bool(const AudioStreamConfig&)> callback);
 
     /**
-     * @brief Validate if a device supports the given configuration
-     * @param deviceId Device ID to validate
-     * @param sampleRate Desired sample rate
-     * @return true if the device supports the configuration
-     */
-    bool validateDeviceConfig(uint32_t deviceId, uint32_t sampleRate) const;
-
-    /**
      * @brief Get active driver type
      * @return Driver type currently servicing the stream.
      */
@@ -363,12 +355,6 @@ public:
      * @brief Monitor active driver health and perform safety fallback if stalled.
      */
     void checkDriverHealth();
-
-    /**
-     * @brief Start the automatic driver health monitoring thread.
-     * Called after a stream is opened successfully.
-     */
-    void startHealthMonitor();
 
     /**
      * @brief Stop the automatic driver health monitoring thread.

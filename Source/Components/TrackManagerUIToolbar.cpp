@@ -136,11 +136,6 @@ bool TrackManagerUI::ownsGridCursor() const {
     return m_rubberShown > 0.0 || toolOwnsCursor(m_currentTool, canPaintClip());
 }
 
-bool TrackManagerUI::isMinimapResizeCursorActive() const {
-    return m_timelineMinimap && m_timelineMinimap->isVisible() &&
-           m_timelineMinimap->getCursorHint() == AestraUI::TimelineMinimapCursorHint::ResizeHorizontal;
-}
-
 bool TrackManagerUI::isTrimCursorShown() const {
     // One answer for the claim and for the paint. A row's trim hover only clears when the row hears the pointer
     // move or leave, and the transport bar or a panel over the timeline takes those moves: the hover goes stale

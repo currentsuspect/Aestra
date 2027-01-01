@@ -17,11 +17,6 @@ constexpr int kMaximumBaseNote = 96; // Upper row tops out at MIDI 124.
 MusicalTypingController::MusicalTypingController(EventSink sink)
     : m_sink(std::move(sink)) {}
 
-void MusicalTypingController::setEventSink(EventSink sink) {
-    releaseAllNotes();
-    m_sink = std::move(sink);
-}
-
 void MusicalTypingController::setTargetUnit(uint64_t unitId) {
     if (m_targetUnit == unitId) {
         return;

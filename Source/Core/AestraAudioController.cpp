@@ -24,20 +24,6 @@ using namespace Aestra;
 using namespace Aestra::Audio;
 
 namespace {
-std::filesystem::path getAudioSettingsConfigPath() {
-    if (auto* utils = Aestra::Platform::getUtils()) {
-        std::error_code ec;
-        std::filesystem::path appDataDir(utils->getAppDataPath("Aestra"));
-        if (!appDataDir.empty()) {
-            std::filesystem::create_directories(appDataDir, ec);
-            if (!ec) {
-                return appDataDir / "audio_settings.conf";
-            }
-        }
-    }
-    return std::filesystem::current_path() / "audio_settings.conf";
-}
-
 uint64_t estimateCycleHz() {
 #if defined(__i386__) || defined(__x86_64__) || defined(_M_IX86) || defined(_M_X64)
     const auto t0 = std::chrono::steady_clock::now();

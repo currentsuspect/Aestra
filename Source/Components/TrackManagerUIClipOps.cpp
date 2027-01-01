@@ -879,62 +879,6 @@ void TrackManagerUI::pasteClipboardAtCursor() {
     onPaintClip(targetTrack, isGridHighlight() ? getSelectionBeatRange().first : playhead); // where the grid is lit, else the playhead
 }
 
-void TrackManagerUI::pasteClipToRight() {
-    if (!m_clipboardClip.id.isValid())
-        return;
-
-    // Find the currently selected clip
-    auto& playlist = m_trackManager->getPlaylistModel();
-    const ClipInstance* selectedClip = (m_selectedClipId.isValid()) ? playlist.getClip(m_selectedClipId) : nullptr;
-
-    // Find target lane
-    PlaylistLaneID targetLaneId;
-    double pastePosition = 0.0;
-
-    if (selectedClip) {
-        // Paste at end of selected clip
-        pastePosition = selectedClip->startBeat + selectedClip->durationBeats;
-
-        // Find the lane containing the selected clip using API
-        targetLaneId = playlist.findClipLane(m_selectedClipId);
-    } else {
-        // Fallback: Use playhead and first selected/available track
-        double playheadSeconds = m_trackManager->getPosition();
-        pastePosition = snapBeatToGridForward(secondsToBeats(playheadSeconds));
-
-        for (auto& track : m_trackUIComponents) {
-            if (track && track->isSelected()) {
-                targetLaneId = track->getLaneId();
-                break;
-            }
-        }
-        if (!targetLaneId.isValid() && !m_trackUIComponents.empty()) {
-            targetLaneId = m_trackUIComponents[0]->getLaneId();
-        }
-    }
-
-    if (!targetLaneId.isValid())
-        return;
-
-    // Create new clip
-    ClipInstance newClip = m_clipboardClip;
-    newClip.id = ClipInstanceID::generate();
-    newClip.startBeat = pastePosition;
-
-    // Create Command
-    auto cmd =
-        std::make_shared<Aestra::Audio::AddClipCommand>(m_trackManager->getPlaylistModel(), targetLaneId, newClip);
-    m_trackManager->getCommandHistory().pushAndExecute(cmd);
-
-    // Select the new clip so repeated Ctrl+D continues to the right
-    m_selectedClipId = newClip.id;
-
-    refreshTracks();
-    invalidateCache();
-    scheduleTimelineMinimapRebuild();
-    Log::info("Paste-to-right at beat " + std::to_string(newClip.startBeat));
-}
-
 void TrackManagerUI::bounceSelectedClipsInPlace() {
     if (!m_trackManager || !m_onBounceInPlace)
         return;
@@ -1144,41 +1088,6 @@ TrackUIComponent* TrackManagerUI::getSelectedTrackUI() const {
         }
     }
     return nullptr;
-}
-
-void TrackManagerUI::splitSelectedClipAtPlayhead() {
-    if (!m_trackManager || !m_selectedClipId.isValid()) {
-        Log::warning("No clip selected for split");
-        return;
-    }
-
-    // Get current playhead position from transport
-    double currentPosSeconds = m_trackManager->getPosition();
-    double bpm = std::max(m_trackManager->getPlaylistModel().getBPM(), 1.0);
-    double secondsPerBeat = 60.0 / bpm;
-    double splitBeat = currentPosSeconds / secondsPerBeat;
-
-    auto& playlist = m_trackManager->getPlaylistModel();
-    const auto* clip = playlist.getClip(m_selectedClipId);
-
-    if (!clip || splitBeat <= clip->startBeat || splitBeat >= clip->startBeat + clip->durationBeats) {
-        Log::warning("Playhead not within selected clip bounds for split");
-        return;
-    }
-
-    auto cmd = std::make_shared<SplitClipCommand>(playlist, m_selectedClipId, splitBeat);
-    m_trackManager->getCommandHistory().pushAndExecute(cmd);
-
-    // While playing, the scheduler's instance set was built at play() time —
-    // without a reschedule the old bounds keep sounding until loop wrap
-    // (same staleness duplicate + paint already refresh for).
-    m_trackManager->refreshTimelinePatternInstances();
-
-    refreshTracks();
-    invalidateCache();
-    scheduleTimelineMinimapRebuild();
-
-    Log::info("[TrackManagerUI] Clip split at playhead (beat " + std::to_string(splitBeat) + ")");
 }
 
 void TrackManagerUI::deleteSelectedClip() {

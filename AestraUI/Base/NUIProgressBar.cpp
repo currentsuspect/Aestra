@@ -89,32 +89,9 @@ void NUIProgressBar::setProgress(double progress)
     }
 }
 
-void NUIProgressBar::setMinValue(double minValue)
-{
-    minValue_ = minValue;
-    setProgress(progress_); // Clamp current progress to new range
-}
-
-void NUIProgressBar::setMaxValue(double maxValue)
-{
-    maxValue_ = maxValue;
-    setProgress(progress_); // Clamp current progress to new range
-}
-
-void NUIProgressBar::setIndeterminate(bool indeterminate)
-{
-    indeterminate_ = indeterminate;
-    setDirty(true);
-}
-
 void NUIProgressBar::setAnimated(bool animated)
 {
     animated_ = animated;
-}
-
-void NUIProgressBar::setAnimationSpeed(double speed)
-{
-    animationSpeed_ = speed;
 }
 
 void NUIProgressBar::setStyle(Style style)
@@ -123,22 +100,9 @@ void NUIProgressBar::setStyle(Style style)
     setDirty(true);
 }
 
-void NUIProgressBar::setOrientation(Orientation orientation)
-{
-    orientation_ = orientation;
-    setDirty(true);
-}
-
 void NUIProgressBar::setBackgroundColor(const NUIColor& color)
 {
     backgroundColor_ = color;
-    customColors_ = true;
-    setDirty(true);
-}
-
-void NUIProgressBar::setProgressColor(const NUIColor& color)
-{
-    progressColor_ = color;
     customColors_ = true;
     setDirty(true);
 }
@@ -163,59 +127,10 @@ void NUIProgressBar::setBorderWidth(float width)
     setDirty(true);
 }
 
-void NUIProgressBar::setBorderRadius(float radius)
-{
-    borderRadius_ = radius;
-    setDirty(true);
-}
-
-void NUIProgressBar::setThickness(float thickness)
-{
-    thickness_ = thickness;
-    setDirty(true);
-}
-
 void NUIProgressBar::setTextVisible(bool visible)
 {
     textVisible_ = visible;
     setDirty(true);
-}
-
-void NUIProgressBar::setTextFormat(const std::string& format)
-{
-    textFormat_ = format;
-    setDirty(true);
-}
-
-void NUIProgressBar::setCustomText(const std::string& text)
-{
-    customText_ = text;
-    setDirty(true);
-}
-
-void NUIProgressBar::setEasing(NUIEasing easing)
-{
-    easing_ = easing;
-}
-
-void NUIProgressBar::setSmoothProgress(bool smooth)
-{
-    smoothProgress_ = smooth;
-}
-
-void NUIProgressBar::setSmoothSpeed(double speed)
-{
-    smoothSpeed_ = speed;
-}
-
-void NUIProgressBar::setOnProgressChange(std::function<void(double)> callback)
-{
-    onProgressChangeCallback_ = callback;
-}
-
-void NUIProgressBar::setOnComplete(std::function<void()> callback)
-{
-    onCompleteCallback_ = callback;
 }
 
 void NUIProgressBar::reset()
@@ -223,15 +138,6 @@ void NUIProgressBar::reset()
     setProgress(minValue_);
     indeterminatePhase_ = 0.0;
     isAnimating_ = false;
-}
-
-void NUIProgressBar::setProgressAnimated(double progress, double duration)
-{
-    targetProgress_ = std::clamp(progress, minValue_, maxValue_);
-    animationDuration_ = duration;
-    animationTime_ = 0.0;
-    isAnimating_ = true;
-    setDirty(true);
 }
 
 std::string NUIProgressBar::getDisplayText() const
@@ -418,12 +324,6 @@ void NUIProgressBar::updateAnimation(double deltaTime)
             setDirty(true);
         }
     }
-}
-
-void NUIProgressBar::updateProgress()
-{
-    // This method can be overridden for custom progress calculation
-    setDirty(true);
 }
 
 void NUIProgressBar::triggerProgressChange()

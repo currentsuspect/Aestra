@@ -113,31 +113,6 @@ void NUICustomTitleBar::setVersionChip(const std::string& branch, const NUIColor
     setDirty(true);
 }
 
-void NUICustomTitleBar::setHeight(float height) {
-    if (height_ == height) return;
-    height_ = height;
-    setSize(getBounds().width, height);
-    updateButtonRects();
-    setDirty(true);
-}
-
-void NUICustomTitleBar::setExportProgress(float progress) {
-    if (exportProgress_ == progress && exportAnimating_ == (progress < 0.0f)) return;
-    exportProgress_ = progress;
-    exportAnimating_ = (progress < 0.0f);
-    setDirty(true);
-}
-
-void NUICustomTitleBar::setExporting(bool exporting) {
-    if (isExporting_ == exporting) return;
-    isExporting_ = exporting;
-    if (!exporting) {
-        exportProgress_ = 0.0f;
-        exportAnimating_ = false;
-    }
-    setDirty(true);
-}
-
 void NUICustomTitleBar::onUpdate(double deltaTime) {
     NUIComponent::onUpdate(deltaTime);
     if (isExporting_ && exportAnimating_) {

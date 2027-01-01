@@ -202,7 +202,6 @@ private:
     bool polarityInverted() const;
     void setPolarityInverted(bool inverted);
     float curveDbRange() const;
-    void cycleCurveDbRange();
     void cycleAnalyzerSource();
     Aestra::Audio::Plugins::AestraEQ::StereoMode analyzerStereoMode() const;
     void cycleAnalyzerStereoMode();

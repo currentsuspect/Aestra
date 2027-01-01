@@ -68,14 +68,6 @@ std::wstring utf8ToWide(const std::string& utf8) {
 #endif
 }
 
-std::string pathToUtf8(const std::filesystem::path& p) {
-#ifdef _WIN32
-    return wideToUtf8(p.wstring());
-#else
-    return p.string();
-#endif
-}
-
 std::wstring pathStringToWide(const std::string& path) {
     if (path.empty())
         return {};

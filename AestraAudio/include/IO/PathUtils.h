@@ -13,7 +13,7 @@
  * ============================================================================
  *
  * 1. INTERNAL STORAGE: Always use std::filesystem::path for file paths
- * 2. FOR LOGGING/UI: Convert to UTF-8 using pathToUtf8()
+ * 2. FOR LOGGING/UI: Convert to UTF-8 using path.u8string()
  * 3. FOR WIN32 APIs: Use path.native() or path.wstring() directly
  * 4. FOR DECODERS: Use pathToWide() for APIs expecting wchar_t*,
  *                  or path.string() only for ASCII-only codecs
@@ -48,17 +48,6 @@ std::string wideToUtf8(const std::wstring& wide);
  * @return Wide string (UTF-16 on Windows)
  */
 std::wstring utf8ToWide(const std::string& utf8);
-
-/**
- * @brief Convert a std::filesystem::path to UTF-8 for logging/display
- *
- * This is the SAFE way to get a string from a path for logging purposes.
- * On Windows, this properly handles Unicode characters like "Beyoncé", "日本語", etc.
- *
- * @param p Filesystem path
- * @return UTF-8 encoded string representation
- */
-std::string pathToUtf8(const std::filesystem::path& p);
 
 /**
  * @brief Convert a raw string path to wide string for Windows APIs

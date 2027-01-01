@@ -24,20 +24,6 @@ namespace Aestra {
 namespace Audio {
 
 /**
- * @brief Unique identifier for a Mixer Channel
- */
-struct MixerChannelID : public AestraUUID {
-    /** @brief Cached numeric channel identifier. */
-    uint64_t value = 0;
-
-    MixerChannelID() = default;
-    /** @brief Construct from a numeric identifier. */
-    MixerChannelID(uint64_t v) : value(v) { low = v; }
-    /** @brief Construct from a generic UUID by copying the low bits. */
-    MixerChannelID(const AestraUUID& other) : AestraUUID(other), value(other.low) {}
-};
-
-/**
  * @brief Legacy alias for serialization
  */
 using TrackUUID = AestraUUID;
@@ -60,45 +46,6 @@ enum class InternalPrecision { Float32, Float64 };
 
 enum class OversamplingMode { None, x2, x4, x8 };
 
-struct AudioQualitySettings {
-    /** @brief Preset controlling the remaining quality fields. */
-    QualityPreset preset{QualityPreset::Balanced};
-    /** @brief Resampling strategy. */
-    ResamplingMode resampling{ResamplingMode::Medium};
-    /** @brief Dithering mode applied on output. */
-    DitheringMode dithering{DitheringMode::None};
-    /** @brief Internal processing precision. */
-    InternalPrecision precision{InternalPrecision::Float32};
-    /** @brief Oversampling mode used by the channel. */
-    OversamplingMode oversampling{OversamplingMode::None};
-    /** @brief Whether DC removal is enabled. */
-    bool removeDCOffset{true};
-    /** @brief Whether the channel should apply soft clipping. */
-    bool enableSoftClipping{false};
-    /** @brief Aestra coloration mode. */
-    AestraMode aestraMode{AestraMode::Off};
-
-    /** @brief Apply a named quality preset. */
-    void applyPreset(QualityPreset p) {
-        preset = p;
-        if (p == QualityPreset::Economy) {
-            resampling = ResamplingMode::Fast;
-            dithering = DitheringMode::None;
-        } else if (p == QualityPreset::Balanced) {
-            resampling = ResamplingMode::Medium;
-            dithering = DitheringMode::Triangular;
-        } else if (p == QualityPreset::HighFidelity) {
-            resampling = ResamplingMode::High;
-            // TODO: Implement high-pass dither in live path. Currently aliases to Triangular.
-            dithering = DitheringMode::Triangular;
-        } else if (p == QualityPreset::Mastering) {
-            resampling = ResamplingMode::Perfect;
-            // TODO: Implement noise-shaped dither in live path. Currently aliases to Triangular.
-            dithering = DitheringMode::Triangular;
-        }
-    }
-};
-
 /**
  * @brief Mixer Channel - Dedicated routing and DSP entity (v3.0)
 
@@ -118,8 +65,6 @@ public:
     /** @brief Destroy the mixer channel and its owned processing objects. */
     ~MixerChannel();
 
-    /** @brief Get the UUID-style channel identifier. */
-    MixerChannelID getID() const { return m_uuid; }
     /** @brief Get the dense numeric channel identifier. */
     uint32_t getChannelId() const { return m_channelId; }
 
@@ -209,12 +154,6 @@ public:
     // does. AudioGraphBuilder reads getEffectChainSnapshot() into the track
     // state and AudioEngine::renderGraph processes from there.
 
-    /** @brief Get the last stereo correlation value reported by the bus. */
-    float getLastCorrelation() const {
-        // Return 0 if no bus (e.g. inactive)
-        return m_mixerBus ? m_mixerBus->getLastCorrelation() : 0.0f;
-    }
-
     /** @brief Access the owned mixer bus. */
     MixerBus* getMixerBus() { return m_mixerBus.get(); }
     /** @brief Access the owned mixer bus. */
@@ -241,9 +180,6 @@ public:
         std::lock_guard<std::mutex> lock(m_monitoringCallbackMutex);
         m_inputMonitoringStateChanged = std::move(cb);
     }
-
-    /** @brief Apply quality settings to the channel. */
-    void setQualitySettings(const AudioQualitySettings&) {}
 
     /** @brief Access the insert-effect chain. */
     EffectChain& getEffectChain() { return m_effectChain; }

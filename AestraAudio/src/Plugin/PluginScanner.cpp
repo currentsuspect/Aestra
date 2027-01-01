@@ -175,11 +175,6 @@ void PluginScanner::addSearchPath(const std::filesystem::path& path) {
     m_searchPaths.insert(path);
 }
 
-void PluginScanner::removeSearchPath(const std::filesystem::path& path) {
-    std::lock_guard<std::mutex> lock(m_mutex);
-    m_searchPaths.erase(path);
-}
-
 void PluginScanner::clearSearchPaths() {
     std::lock_guard<std::mutex> lock(m_mutex);
     m_searchPaths.clear();
@@ -422,17 +417,6 @@ std::vector<PluginInfo> PluginScanner::getPluginsByType(PluginType type) const {
     return result;
 }
 
-std::vector<PluginInfo> PluginScanner::getPluginsByFormat(PluginFormat format) const {
-    std::lock_guard<std::mutex> lock(m_mutex);
-    std::vector<PluginInfo> result;
-    for (const auto& p : m_scannedPlugins) {
-        if (p.format == format) {
-            result.push_back(p);
-        }
-    }
-    return result;
-}
-
 const PluginInfo* PluginScanner::findPlugin(const std::string& id) const {
     std::lock_guard<std::mutex> lock(m_mutex);
     for (const auto& p : m_scannedPlugins) {
@@ -441,32 +425,6 @@ const PluginInfo* PluginScanner::findPlugin(const std::string& id) const {
         }
     }
     return nullptr;
-}
-
-std::vector<PluginInfo> PluginScanner::searchPlugins(const std::string& query) const {
-    std::lock_guard<std::mutex> lock(m_mutex);
-    std::vector<PluginInfo> result;
-
-    // Convert query to lowercase
-    std::string lowerQuery = query;
-    std::transform(lowerQuery.begin(), lowerQuery.end(), lowerQuery.begin(),
-                   [](unsigned char c) { return std::tolower(c); });
-
-    for (const auto& p : m_scannedPlugins) {
-        // Convert name and vendor to lowercase for comparison
-        std::string lowerName = p.name;
-        std::string lowerVendor = p.vendor;
-        std::transform(lowerName.begin(), lowerName.end(), lowerName.begin(),
-                       [](unsigned char c) { return std::tolower(c); });
-        std::transform(lowerVendor.begin(), lowerVendor.end(), lowerVendor.begin(),
-                       [](unsigned char c) { return std::tolower(c); });
-
-        if (lowerName.find(lowerQuery) != std::string::npos || lowerVendor.find(lowerQuery) != std::string::npos) {
-            result.push_back(p);
-        }
-    }
-
-    return result;
 }
 
 // ==============================
@@ -633,34 +591,6 @@ bool PluginScanner::loadScanCache(const std::filesystem::path& cachePath) {
     } catch (...) {
         Log::warning("[PluginScanner] Failed to load scan cache with unknown exception");
         return false;
-    }
-}
-
-void PluginScanner::clearCache() {
-    std::lock_guard<std::mutex> lock(m_mutex);
-    m_scannedPlugins.clear();
-    mergeBuiltInPlugins(m_scannedPlugins);
-    m_fileTimestamps.clear();
-}
-
-bool PluginScanner::isPluginModified(const std::filesystem::path& pluginPath) const {
-    std::lock_guard<std::mutex> lock(m_mutex);
-
-    auto it = m_fileTimestamps.find(pluginPath.string());
-    if (it == m_fileTimestamps.end()) {
-        return true; // Not in cache, consider modified
-    }
-
-    try {
-        auto currentTime = std::filesystem::last_write_time(pluginPath);
-        return currentTime != it->second;
-    } catch (const std::exception& e) {
-        Log::warning("[PluginScanner] Failed to check plugin timestamp: " + pluginPath.string() + ": " +
-                     std::string(e.what()));
-        return true;
-    } catch (...) {
-        Log::warning("[PluginScanner] Failed to check plugin timestamp: " + pluginPath.string());
-        return true;
     }
 }
 

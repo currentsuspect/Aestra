@@ -85,44 +85,5 @@ void CommandTransaction::add(std::shared_ptr<ICommand> cmd) {
     }
 }
 
-//==============================================================================
-// CommandTransactionGuard
-//==============================================================================
-
-CommandTransactionGuard::CommandTransactionGuard(CommandHistory& history, const std::string& name)
-    : m_history(history)
-    , m_transaction(std::make_shared<CommandTransaction>(name))
-{
-    m_history.beginTransaction(m_transaction);
-    Log::debug("[CommandTransactionGuard] Starting transaction: " + name);
-}
-
-CommandTransactionGuard::~CommandTransactionGuard() {
-    if (m_active && !m_committed) {
-        if (m_transaction && !m_transaction->isEmpty()) {
-            commit();
-        } else {
-            rollback();
-        }
-    }
-}
-
-void CommandTransactionGuard::commit() {
-    if (!m_active || m_committed) return;
-    
-    m_committed = true;
-    m_active = false;
-    m_history.commitTransaction();
-}
-
-void CommandTransactionGuard::rollback() {
-    if (!m_active || m_committed) return;
-    
-    Log::debug("[CommandTransactionGuard] Rolling back transaction");
-    
-    m_active = false;
-    m_history.rollbackTransaction();
-}
-
 } // namespace Audio
 } // namespace Aestra

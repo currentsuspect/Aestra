@@ -571,21 +571,6 @@ void NUIComponent::bringToFrontPriority() {
     bringToFront();
 }
 
-std::shared_ptr<NUIComponent> NUIComponent::findChildById(const std::string& id) {
-    for (auto& child : children_) {
-        if (child->getId() == id) {
-            return child;
-        }
-        
-        // Recursive search
-        auto found = child->findChildById(id);
-        if (found) {
-            return found;
-        }
-    }
-    return nullptr;
-}
-
 // ============================================================================
 // State
 // ============================================================================
@@ -839,21 +824,6 @@ void NUIComponent::updateChildren(double deltaTime) {
 
 bool NUIComponent::containsPoint(const NUIPoint& point) const {
     return bounds_.contains(point);
-}
-
-std::shared_ptr<NUIComponent> NUIComponent::findChildAt(const NUIPoint& point) {
-    // Check children in reverse order (front to back)
-    for (auto it = children_.rbegin(); it != children_.rend(); ++it) {
-        if ((*it)->isVisible() && (*it)->containsPoint(point)) {
-            // Check if any of its children contain the point
-            auto childResult = (*it)->findChildAt(point);
-            if (childResult) {
-                return childResult;
-            }
-            return *it;
-        }
-    }
-    return nullptr;
 }
 
 // ============================================================================

@@ -468,22 +468,11 @@ public:
     float getInputLevel() const { return m_inputLevel.load(std::memory_order_relaxed); }
     float getOutputLevel() const { return m_outputLevel.load(std::memory_order_relaxed); }
 
-    FftSpectrum getFftSpectrum() const {
-        return m_fftBuffers[m_fftReadIndex.load(std::memory_order_acquire)];
-    }
-
 private:
     static constexpr float kMinDb = -120.0f;
     static constexpr float kMaxSample = 16.0f;
     static constexpr uint32_t kBlockSize = 16;
     static constexpr float kRmsWindowSec = 0.01f;
-
-    void loadDefaults() {
-        seedDefaults();
-        snapSmoothedParamsToTargets();
-        updateDetectorHPF();
-        updateRmsCoeff();
-    }
 
     /// One step of the nonlinear stage (detector -> envelope -> gain computer ->
     /// VCA) at the detector rate. With oversampling Off this is called once per
@@ -850,10 +839,6 @@ private:
     static float readInput(const float* const* inputs, uint32_t channels, uint32_t channel, uint32_t frame) {
         if (channel >= channels || !inputs[channel]) return 0.0f;
         return inputs[channel][frame];
-    }
-
-    static bool isNormalized(float value) {
-        return std::isfinite(value) && value >= 0.0f && value <= 1.0f;
     }
 
     static float sanitizeSample(float sample) {

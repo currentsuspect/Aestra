@@ -37,34 +37,6 @@ public:
     }
 
     /**
-     * @brief Get the audio file type from extension
-     * @param path File path to check
-     * @return Audio format name (e.g., "WAV", "MP3") or "Unknown"
-     */
-    static std::string getAudioFileType(const std::string& path) {
-        std::string ext = getExtension(path);
-        std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char c) { return std::tolower(c); });
-
-        if (ext == ".wav" || ext == ".wave")
-            return "WAV";
-        if (ext == ".mp3")
-            return "MP3";
-        if (ext == ".flac")
-            return "FLAC";
-        if (ext == ".ogg" || ext == ".oga")
-            return "OGG";
-        if (ext == ".aiff" || ext == ".aif" || ext == ".aifc")
-            return "AIFF";
-        if (ext == ".m4a" || ext == ".mp4" || ext == ".aac")
-            return "AAC";
-        if (ext == ".wma")
-            return "WMA";
-        if (ext == ".opus")
-            return "OPUS";
-        return "Unknown";
-    }
-
-    /**
      * @brief Check if file extension is a known audio format
      * @param path File path to check
      * @return true if extension is a valid audio extension
@@ -155,27 +127,6 @@ public:
         }
 
         return false;
-    }
-
-    /**
-     * @brief Get human-readable description of why file was rejected
-     * @param path File path that was rejected
-     * @return Error message describing the rejection reason
-     */
-    static std::string getRejectionReason(const std::string& path) {
-        if (!hasValidAudioExtension(path)) {
-            std::string ext = getExtension(path);
-            if (ext.empty()) {
-                return "File has no extension";
-            }
-            return "\"" + ext + "\" is not a supported audio format";
-        }
-
-        if (!validateFileHeader(path)) {
-            return "File header does not match a valid audio format";
-        }
-
-        return "Unknown error";
     }
 
     /**

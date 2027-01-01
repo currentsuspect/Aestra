@@ -560,22 +560,6 @@ double TrackUIComponent::snapBeatToGrid(double beat) const {
 // SECTION: UI Callbacks
 // =============================================================================
 
-void TrackUIComponent::onVolumeChanged(float volume) {
-    if (m_channel && m_trackManager) {
-        m_trackManager->getCommandHistory().pushAndExecute(
-            std::make_shared<SetVolumeCommand>(*m_trackManager, *m_channel, volume));
-        Log::info("Lane " + m_laneId.toString() + " volume: " + std::to_string(volume));
-    }
-}
-
-void TrackUIComponent::onPanChanged(float pan) {
-    if (m_channel && m_trackManager) {
-        m_trackManager->getCommandHistory().pushAndExecute(
-            std::make_shared<SetPanCommand>(*m_trackManager, *m_channel, pan));
-        Log::info("Lane " + m_laneId.toString() + " pan: " + std::to_string(pan));
-    }
-}
-
 
 void TrackUIComponent::onMuteToggled() {
     if (m_trackManager) {
@@ -778,10 +762,6 @@ void TrackUIComponent::updateTrackNameColors() {
         auto& theme = AestraUI::NUIThemeManager::getInstance();
         m_nameLabel->setTextColor(theme.getColor("textPrimary").withAlpha(m_selected ? 0.964f : 0.864f));
     }
-}
-
-void TrackUIComponent::generateWaveformCache(int, int) {
-    // Waveform caching for entire track is deprecated in v3.0 (clips have their own caching)
 }
 
 // =============================================================================
@@ -1275,10 +1255,6 @@ void TrackUIComponent::drawSampleClipHeader(AestraUI::NUIRenderer& renderer, con
     const float fontSize = AestraUI::NUIThemeManager::getInstance().getFontSize("micro");
     ClipPaint::paintHeaderBand(renderer, clipBounds, resolveClipDisplayColor(clip),
                                sampleName, fontSize, clipLabelRight(clip));
-}
-
-void TrackUIComponent::drawSampleClip(AestraUI::NUIRenderer& renderer, const AestraUI::NUIRect& clipBounds) {
-    // Legacy stub - do nothing or implement if needed for backward compatibility
 }
 
 

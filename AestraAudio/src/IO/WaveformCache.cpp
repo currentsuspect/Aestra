@@ -274,26 +274,6 @@ void WaveformCache::mergePixelRange(const WaveformMipLevel& level, uint32_t chan
     }
 }
 
-WaveformPeak WaveformCache::getQuickPeak(uint32_t channel, SampleIndex startSample, SampleIndex numSamples) const {
-    std::shared_lock<std::shared_mutex> lock(m_mutex);
-
-    if (!m_ready.load(std::memory_order_acquire) || m_levels.empty()) {
-        return WaveformPeak();
-    }
-
-    if (channel >= m_numChannels || numSamples <= 0) {
-        return WaveformPeak();
-    }
-
-    // Use coarsest level that still covers the range
-    const WaveformMipLevel& level = m_levels.back();
-
-    SampleIndex startPeak = startSample / level.samplesPerPeak;
-    SampleIndex endPeak = (startSample + numSamples + level.samplesPerPeak - 1) / level.samplesPerPeak;
-
-    return level.getPeakRange(channel, startPeak, endPeak);
-}
-
 void WaveformCache::clear() {
     std::unique_lock<std::shared_mutex> lock(m_mutex);
     m_ready.store(false, std::memory_order_release);
@@ -385,10 +365,6 @@ void WaveformCacheBuilder::cancelAll() {
     }
 
     m_impl->cancelFlag.store(false);
-}
-
-size_t WaveformCacheBuilder::getPendingCount() const {
-    return m_impl->pendingCount.load();
 }
 
 } // namespace Audio

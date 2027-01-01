@@ -42,24 +42,13 @@ public:
     void onResize(int width, int height) override;
     void onThemeChanged(const NUIThemeProperties& theme) override;
     
-    // Audio data input
-    void setAudioData(const float* leftChannel, const float* rightChannel, size_t numSamples, double sampleRate);
-    // Lightweight metering path (safe to call from main thread).
-    void setPeakLevels(float leftPeak, float rightPeak, float leftRMS = -1.0f, float rightRMS = -1.0f);
     // Interleaved stereo waveform path (safe to call from main thread).
     void setInterleavedWaveform(const float* interleavedStereo, size_t numFrames);
-    void setAudioManager(Aestra::Audio::AudioDeviceManager* manager);
     
     // Visualization settings
     void setMode(AudioVisualizationMode mode);
-    void setSensitivity(float sensitivity); // 0.0 to 1.0
-    void setDecayRate(float decayRate); // 0.0 to 1.0
-    void setColorScheme(const NUIColor& primary, const NUIColor& secondary);
     void setShowStereo(bool showStereo);
-    void setShowPeakHold(bool showPeakHold);
     
-    // Arrangement waveform (scrolling transport display)
-    void setArrangementWaveform(std::shared_ptr<Aestra::Audio::WaveformCache> cache, double duration, double clipStartTime = 0.0, double sampleRate = 48000.0);
     void setTransportPosition(double seconds);
     
     // Properties
@@ -76,8 +65,6 @@ public:
     float getRightRMS() const { return rightRMS_; }
     
 private:
-    void processAudioData(const float* leftChannel, const float* rightChannel, size_t numSamples);
-    void updatePeakMeters();
     void renderWaveform(NUIRenderer& renderer);
     void renderSpectrum(NUIRenderer& renderer);
     void renderLevelMeter(NUIRenderer& renderer);
@@ -88,7 +75,6 @@ private:
     void renderArrangementWaveform(NUIRenderer& renderer);
     
     void renderLevelBar(NUIRenderer& renderer, const NUIRect& bounds, float level, float peak, const NUIColor& color);
-    void renderSpectrumBar(NUIRenderer& renderer, const NUIRect& bounds, float magnitude, const NUIColor& color);
     
     // Audio data
     std::vector<float> leftBuffer_;

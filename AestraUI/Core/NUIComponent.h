@@ -13,7 +13,6 @@ namespace AestraUI {
 class NUIRenderer;
 class NUITheme;
 struct NUIThemeProperties;
-class NUIFont;
 
 /**
  * Render layers for proper Z-order management
@@ -147,8 +146,6 @@ public:
     NUIComponent* getParent() const { return parent_; }
     const std::vector<std::shared_ptr<NUIComponent>>& getChildren() const { return children_; }
     
-    std::shared_ptr<NUIComponent> findChildById(const std::string& id);
-    
     // State
     void setVisible(bool visible);
     bool isVisible() const { return visible_; }
@@ -241,7 +238,6 @@ protected:
     static void renderOpenPopupOverlays(NUIRenderer& renderer, const NUIRect& viewport);
     void updateChildren(double deltaTime);
     bool containsPoint(const NUIPoint& point) const;
-    std::shared_ptr<NUIComponent> findChildAt(const NUIPoint& point);
     
 private:
     NUIRect bounds_;

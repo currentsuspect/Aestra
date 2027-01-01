@@ -444,21 +444,6 @@ void TrackManagerUI::updateTimelineMinimap(double deltaTime) {
     m_timelineMinimap->setModel(model);
 }
 
-void TrackManagerUI::onHorizontalScroll(double position) {
-    // Clamp scroll position to valid range (no negative scrolling)
-    m_timelineScrollOffset = std::max(0.0f, static_cast<float>(position));
-
-    // Sync horizontal scroll offset to all tracks
-    for (auto& trackUI : m_trackUIComponents) {
-        trackUI->setTimelineScrollOffset(m_timelineScrollOffset);
-    }
-
-    invalidateCache(); // ⚡ Mark cache dirty
-}
-
-void TrackManagerUI::deselectAllTracks() {
-    clearSelection();
-}
 // Set loop region (called from Main.cpp when loop preset changes)
 void TrackManagerUI::setLoopRegion(double startBeat, double endBeat, bool enabled) {
     m_loopStartBeat = startBeat;
@@ -884,30 +869,6 @@ void TrackManagerUI::updateSelectionLoopRegion(double startBeat, double endBeat)
         m_onLoopRegionUpdate(startBeat, endBeat);
     }
 }
-// Calculate maximum timeline extent needed based on all samples
-// Calculate maximum timeline extent needed based on all clips
-double TrackManagerUI::getMaxTimelineExtent() const {
-    if (!m_trackManager)
-        return 0.0;
-
-    auto& playlist = m_trackManager->getPlaylistModel();
-    double totalDurationBeats = playlist.getTotalDurationBeats();
-
-    double bpm = std::max(playlist.getBPM(), 1.0);
-    double secondsPerBeat = 60.0 / bpm;
-
-    // Minimum extent - at least 8 bars even if empty
-    double minExtent = 8.0 * m_beatsPerBar * secondsPerBeat;
-
-    // Convert beats to seconds for extent
-    double totalDurationSeconds = totalDurationBeats * secondsPerBeat;
-
-    // Add 2 bars padding
-    double paddedEnd = totalDurationSeconds + (2.0 * m_beatsPerBar * secondsPerBeat);
-
-    return std::max(paddedEnd, minExtent);
-}
-
 
 // --- Track heights -------------------------------------------------------------------------------------------------
 

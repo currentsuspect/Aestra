@@ -41,21 +41,6 @@ enum class AppState {
 };
 
 /**
- * @brief Convert AppState to string for logging
- */
-inline const char* appStateToString(AppState state) {
-    switch (state) {
-        case AppState::Created:      return "Created";
-        case AppState::Initializing: return "Initializing";
-        case AppState::InitFailed:   return "InitFailed";
-        case AppState::Running:      return "Running";
-        case AppState::ShuttingDown: return "ShuttingDown";
-        case AppState::Terminated:   return "Terminated";
-        default:                     return "Unknown";
-    }
-}
-
-/**
  * @brief State transition callback
  */
 using StateChangeCallback = std::function<void(AppState oldState, AppState newState)>;
@@ -81,36 +66,6 @@ public:
      */
     AppState getState() const {
         return m_state.load(std::memory_order_acquire);
-    }
-    
-    /**
-     * @brief Check if app is in a specific state (thread-safe)
-     */
-    bool isState(AppState state) const {
-        return getState() == state;
-    }
-    
-    /**
-     * @brief Check if app is running (thread-safe)
-     */
-    bool isRunning() const {
-        return isState(AppState::Running);
-    }
-    
-    /**
-     * @brief Check if app is shutting down or terminated (thread-safe)
-     */
-    bool isShuttingDown() const {
-        AppState s = getState();
-        return s == AppState::ShuttingDown || s == AppState::Terminated;
-    }
-    
-    /**
-     * @brief Check if initialization is complete (success or failure)
-     */
-    bool isInitialized() const {
-        AppState s = getState();
-        return s == AppState::Running || s == AppState::InitFailed;
     }
     
     /**
@@ -142,30 +97,6 @@ public:
         }
         
         return false;  // Another thread changed state
-    }
-    
-    /**
-     * @brief Register a state change callback
-     * @param callback Function to call on state changes
-     * @return ID for unregistering (0 on failure)
-     */
-    size_t addStateChangeCallback(StateChangeCallback callback) {
-        std::lock_guard<std::mutex> lock(m_callbackMutex);
-        size_t id = ++m_nextCallbackId;
-        m_callbacks.push_back({id, std::move(callback)});
-        return id;
-    }
-    
-    /**
-     * @brief Remove a state change callback
-     */
-    void removeStateChangeCallback(size_t id) {
-        std::lock_guard<std::mutex> lock(m_callbackMutex);
-        m_callbacks.erase(
-            std::remove_if(m_callbacks.begin(), m_callbacks.end(),
-                          [id](const auto& cb) { return cb.first == id; }),
-            m_callbacks.end()
-        );
     }
     
     /**
@@ -218,38 +149,6 @@ private:
     std::mutex m_callbackMutex;
     std::vector<std::pair<size_t, StateChangeCallback>> m_callbacks;
     size_t m_nextCallbackId;
-};
-
-/**
- * @brief RAII guard for lifecycle state transitions
- * 
- * Usage:
- *   {
- *       LifecycleGuard guard(AppState::Initializing);
- *       // ... initialization code ...
- *       guard.complete(AppState::Running);  // or InitFailed on error
- *   }
- */
-class LifecycleGuard {
-public:
-    explicit LifecycleGuard(AppState enterState) : m_completed(false) {
-        AppLifecycle::instance().transitionTo(enterState);
-    }
-    
-    ~LifecycleGuard() {
-        if (!m_completed) {
-            // Default to failure if not explicitly completed
-            AppLifecycle::instance().transitionTo(AppState::InitFailed);
-        }
-    }
-    
-    bool complete(AppState exitState) {
-        m_completed = true;
-        return AppLifecycle::instance().transitionTo(exitState);
-    }
-    
-private:
-    bool m_completed;
 };
 
 } // namespace Aestra

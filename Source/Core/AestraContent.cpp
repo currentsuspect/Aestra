@@ -2459,13 +2459,6 @@ float AestraContent::getBrowserWidth() const {
     return 0.0f;
 }
 
-void AestraContent::setBrowserWidth(float width) {
-    if (width > 0.0f) {
-        *getActiveBrowserWidthPrefPtr() = width;
-        onResize(static_cast<int>(getBounds().width), static_cast<int>(getBounds().height));
-    }
-}
-
 void AestraContent::seedDockedRailWidths() {
     auto* store = surfaceStore();
     if (!store) {
@@ -3117,14 +3110,6 @@ Aestra::TransportBar* AestraContent::getTransportBar() {
     return m_transportBar.get();
 }
 
-std::shared_ptr<AestraUI::AudioVisualizer> AestraContent::getAudioVisualizer() {
-    return m_audioVisualizer;
-}
-
-std::shared_ptr<AestraUI::AudioVisualizer> AestraContent::getWaveformVisualizer() {
-    return m_waveformVisualizer;
-}
-
 PreviewEngine* AestraContent::getPreviewEngine() {
     return m_previewEngine.get();
 }
@@ -3753,80 +3738,6 @@ void AestraContent::addDemoTracks() {
     AESTRA_LOG_DEBUG("addDemoTracks() completed - created " + std::to_string(DEFAULT_TRACK_COUNT) + " lanes/channels");
 }
 
-bool AestraContent::generateTestWavFile(const std::string& filename, float frequency, double duration) {
-    AESTRA_LOG_DEBUG("generateTestWavFile called for: " + filename);
-
-    std::ifstream checkFile(filename);
-    if (checkFile) {
-        checkFile.close();
-        AESTRA_LOG_DEBUG("File already exists: " + filename);
-        return true;
-    }
-    checkFile.close();
-
-    AESTRA_LOG_DEBUG("Generating test WAV file: " + filename + " (" + std::to_string(frequency) + " Hz, " +
-                     std::to_string(duration) + "s)");
-
-    const uint32_t sampleRate = 44100;
-    const uint16_t numChannels = 2;
-    const uint16_t bitsPerSample = 16;
-    const uint32_t totalSamples = static_cast<uint32_t>(sampleRate * duration * numChannels);
-
-    struct WavHeader {
-        char riff[4] = {'R', 'I', 'F', 'F'};
-        uint32_t fileSize;
-        char wave[4] = {'W', 'A', 'V', 'E'};
-        char fmt[4] = {'f', 'm', 't', ' '};
-        uint32_t fmtSize = 16;
-        uint16_t audioFormat = 1;
-        uint16_t numChannels;
-        uint32_t sampleRate;
-        uint32_t byteRate;
-        uint16_t blockAlign;
-        uint16_t bitsPerSample;
-        char data[4] = {'d', 'a', 't', 'a'};
-        uint32_t dataSize;
-    } header;
-
-    header.numChannels = numChannels;
-    header.sampleRate = sampleRate;
-    header.byteRate = sampleRate * numChannels * (bitsPerSample / 8);
-    header.blockAlign = numChannels * (bitsPerSample / 8);
-    header.bitsPerSample = bitsPerSample;
-    header.dataSize = totalSamples * (bitsPerSample / 8);
-    header.fileSize = 36 + header.dataSize;
-
-    std::vector<int16_t> audioData(totalSamples);
-
-    for (uint32_t i = 0; i < totalSamples / numChannels; ++i) {
-        double phase = 2.0 * M_PI * frequency * i / sampleRate;
-        int16_t sample = static_cast<int16_t>(30000 * sin(phase));
-        audioData[i * numChannels + 0] = sample;
-        audioData[i * numChannels + 1] = sample;
-    }
-
-    std::ofstream wavFile(filename, std::ios::binary);
-    if (!wavFile) {
-        AESTRA_LOG_ERROR("Failed to create test WAV file: " + filename);
-        return false;
-    }
-
-    wavFile.write(reinterpret_cast<char*>(&header), sizeof(header));
-    wavFile.write(reinterpret_cast<char*>(audioData.data()), audioData.size() * sizeof(int16_t));
-    wavFile.close();
-
-    std::ifstream verifyFile(filename, std::ios::binary);
-    if (verifyFile) {
-        verifyFile.seekg(0, std::ios::end);
-        verifyFile.close();
-        AESTRA_LOG_DEBUG("Test WAV file generated successfully: " + filename);
-        return true;
-    } else {
-        AESTRA_LOG_ERROR("Failed to verify WAV file creation: " + filename);
-        return false;
-    }
-}
-
 // =============================================================================
 // SECTION: Sound Preview
 // =============================================================================
@@ -4189,10 +4100,6 @@ void AestraContent::seekSoundPreview(double seconds) {
         if (m_previewOwnership.current() == PreviewOwner::BrowserPreview)
             m_previewEngine->seek(seconds / m_previewStretch); // never seek another owner's voice
     }
-}
-
-bool AestraContent::isPlayingPreview() const {
-    return m_previewIsPlaying;
 }
 
 bool AestraContent::hasRealtimePlaybackVisuals() const {
@@ -4707,44 +4614,4 @@ bool AestraContent::onKeyEvent(const AestraUI::NUIKeyEvent& event) {
 void AestraContent::releaseMusicalTypingNotes() {
     m_musicalTyping.releaseAllNotes();
     m_keyboardNoteInput.releaseAll(); // the piano roll's keys too: their releases go to another window as well
-}
-
-Aestra::Audio::CommandResult AestraContent::executeMuseCommand(const std::string& input) {
-    if (!m_trackManager) {
-        Aestra::Audio::CommandResult err;
-        err.status = Aestra::Audio::CommandStatus::ExecutionError;
-        err.message = "no track manager available";
-        return err;
-    }
-
-    auto& history = m_trackManager->getCommandHistory();
-    const Aestra::Audio::CommandContext ctx{m_audioEngine, m_trackManager.get()};
-    Aestra::Audio::CommandResult result = m_commandParser.parse(input, history, ctx);
-
-    if (m_sessionLog) {
-        // Build resolved args map from the parsed input
-        std::unordered_map<std::string, std::string> resolvedArgs;
-        std::istringstream stream(input);
-        std::string token;
-        bool first = true;
-        while (stream >> token) {
-            if (first) {
-                first = false;
-                continue;
-            }
-            if (token.size() >= 3 && token[0] == '-' && token[1] == '-') {
-                std::string key = token.substr(2);
-                if (stream >> token) {
-                    resolvedArgs[key] = token;
-                }
-            }
-        }
-        m_sessionLog->append(result, resolvedArgs, input);
-    }
-
-    return result;
-}
-
-void AestraContent::setMuseSessionDirectory(const std::string& path) {
-    m_sessionLog = std::make_unique<Aestra::Audio::SessionLog>(path + "/muse_commands.jsonl");
 }

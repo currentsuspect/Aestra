@@ -44,12 +44,6 @@ struct ProjectLoadReport {
         }
         return false;
     }
-    bool hasWarnings() const {
-        for (const auto& i : issues) {
-            if (i.severity == LoadIssueSeverity::Warning) return true;
-        }
-        return false;
-    }
 };
 
 }

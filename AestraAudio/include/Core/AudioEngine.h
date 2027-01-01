@@ -320,11 +320,6 @@ public:
     uint64_t getNaNCount() const { return m_nanCount.load(std::memory_order_relaxed); }
     /** @brief Get count of samples hard-clipped since last reset. */
     uint64_t getClipCount() const { return m_clipCount.load(std::memory_order_relaxed); }
-    /** @brief Reset NaN and clip counters. */
-    void resetSignalCounters() {
-        m_nanCount.store(0, std::memory_order_relaxed);
-        m_clipCount.store(0, std::memory_order_relaxed);
-    }
 
     // === Plugin Delay Compensation ===
 
@@ -569,9 +564,6 @@ public:
         m_patternEngine.store(engine, std::memory_order_release);
     }
 
-    /** @brief Request a voice reset after a pattern identity change. */
-    void requestVoiceResetOnPatternChange();
-
     /** @brief Get the latest left peak meter value. */
     float getPeakL() const { return m_peakL.load(std::memory_order_relaxed); }
     /** @brief Get the latest right peak meter value. */
@@ -591,10 +583,6 @@ public:
         const float l = getTruePeakL();
         const float r = getTruePeakR();
         return TruePeakMeter::linearToDbTp(l > r ? l : r);
-    }
-    /** @brief Enable or disable true-peak metering on the master output (RT-safe). */
-    void setTruePeakMeteringEnabled(bool enabled) {
-        m_truePeakMeteringEnabled.store(enabled, std::memory_order_relaxed);
     }
     /** @brief Whether true-peak metering is currently enabled. */
     bool isTruePeakMeteringEnabled() const { return m_truePeakMeteringEnabled.load(std::memory_order_relaxed); }
@@ -781,22 +769,6 @@ public:
         }
     }
 
-    /**
-     * @brief Get the current playhead position in beats
-     * @return Current beat position
-     */
-    double getPlayhead() const {
-        uint32_t sr = m_sampleRate.load(std::memory_order_relaxed);
-        double bpm = getBPM();
-        if (sr > 0 && bpm > 0) {
-            double secondsPerBeat = 60.0 / bpm;
-            uint64_t samples = getGlobalSamplePos();
-            double seconds = static_cast<double>(samples) / sr;
-            return seconds / secondsPerBeat;
-        }
-        return 0.0;
-    }
-
 public:
     /**
      * @brief Test-only fault injection (#731): makes the next setBufferConfig
@@ -830,23 +802,6 @@ private:
     static constexpr uint32_t kWaveformHistoryFramesDefault = 2048;
     static constexpr uint32_t kInternalRenderChannels = 2;
 
-    // Fast Xorshift32 RNG for dither
-    struct FastRNG {
-        uint32_t state = 2463534242;
-        inline uint32_t next() {
-            uint32_t x = state;
-            x ^= x << 13;
-            x ^= x >> 17;
-            x ^= x << 5;
-            state = x;
-            return x;
-        }
-        inline void setSeed(uint32_t seed) {
-            state = (seed == 0) ? 0xDEADBEEF : seed; // Avoid 0 state for Xorshift
-        }
-        // Returns uniform float [0, 1)
-        inline float nextFloat() { return (next() & 0xFFFFFF) * (1.0f / 16777216.0f); }
-    };
     std::atomic<DitheringMode> m_ditheringMode{DitheringMode::Triangular}; // Default TPDF
 
     TrackRTState& ensureTrackState(uint32_t trackId);
@@ -951,16 +906,6 @@ private:
     std::vector<MidiBuffer> m_unitMidiBuffers; // Per-unit MIDI buffers (max 32 units)
     std::vector<float> m_pluginBufferF;        // Stereo de-interleaved float buffer for plugin processing
     std::vector<float> m_silentBufferF;        // Zero buffer for inputs
-
-    // Soft clipper (transparent below unity)
-    static inline double softClipD(double x) {
-        if (x > 1.5)
-            return 1.0;
-        if (x < -1.5)
-            return -1.0;
-        const double x2 = x * x;
-        return x * (27.0 + x2) / (27.0 + 9.0 * x2);
-    }
 
     // DC blocker (double precision) — shared one-pole, see DSP/DCBlocker.h
     using DCBlockerD = DCBlocker;

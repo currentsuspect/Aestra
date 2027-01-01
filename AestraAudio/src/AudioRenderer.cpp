@@ -471,46 +471,5 @@ void AudioRenderer::renderArsenalUnitsForTrack(uint32_t mixerChannelId, double* 
     }
 }
 
-void AudioRenderer::processArsenalUnits(const Context& ctx, AudioEngine& engineRef) {
-    if (ctx.isolatedTrackIndex >= 0)
-        return;
-    // Current semantics: PreviewToMaster units are audible and export-participating
-    // because export follows the same processBlock authority.
-    ArsenalProcessingContext arsenal(engineRef.m_unitManager.load(std::memory_order_acquire));
-    auto snap = arsenal.getSnapshot();
-    if (!snap || snap->units.empty())
-        return;
-    const bool anyUnitSolo = std::any_of(snap->units.begin(), snap->units.end(), [](const UnitState& unit) {
-        return unit.enabled && unit.isSolo && !unit.isMuted;
-    });
-
-    const float* ins[2] = {engineRef.m_silentBufferF.data(), engineRef.m_silentBufferF.data()};
-    size_t bIdx = 0;
-    for (const auto& u : snap->units) {
-        if (u.enabled && u.plugin && !u.isMuted && (!anyUnitSolo || u.isSolo) && arsenal.shouldRenderToMaster(u)) {
-            std::fill(engineRef.m_pluginBufferF.begin(), engineRef.m_pluginBufferF.begin() + ctx.numFrames * 2, 0.0f);
-            float* outs[2] = {engineRef.m_pluginBufferF.data(), engineRef.m_pluginBufferF.data() + ctx.numFrames};
-            MidiBuffer* mIn =
-                (bIdx < engineRef.m_unitMidiBuffers.size()) ? &engineRef.m_unitMidiBuffers[bIdx] : nullptr;
-            MidiBuffer mOut;
-            const bool processed = processPluginNoexcept(*u.plugin, ins, outs, 2, 2, ctx.numFrames, mIn, &mOut);
-            if (!processed) {
-                std::fill(engineRef.m_pluginBufferF.begin(), engineRef.m_pluginBufferF.begin() + ctx.numFrames * 2,
-                          0.0f);
-            } else {
-                sanitizeFloatBuffers(outs, 2, ctx.numFrames);
-            }
-
-            double* dst = ctx.masterBuffer + (size_t)ctx.bufferOffset * 2;
-            const double unitGain = std::isfinite(u.gain) ? static_cast<double>(u.gain) : 1.0;
-            for (uint32_t i = 0; i < ctx.numFrames; ++i) {
-                dst[i * 2] += static_cast<double>(outs[0][i]) * unitGain;
-                dst[i * 2 + 1] += static_cast<double>(outs[1][i]) * unitGain;
-            }
-        }
-        bIdx++;
-    }
-}
-
 } // namespace Audio
 } // namespace Aestra

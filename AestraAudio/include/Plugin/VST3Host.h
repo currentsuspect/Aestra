@@ -204,7 +204,6 @@ private:
 
     // Internal helpers
     void buildParameterCache() const;
-    void setupProcessing();
     void reportDeferredRealtimeEvents() const;
 
     mutable std::atomic<bool> m_watchdogReportPending{false};

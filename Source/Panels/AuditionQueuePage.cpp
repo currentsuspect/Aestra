@@ -67,13 +67,6 @@ int AuditionQueuePage::rowAt(const NUIPoint& p, const Layout& l) const {
 
 NUIRect AuditionQueuePage::removeButton(const NUIRect& row) const { return {row.right() - 32.0f - 24.0f, row.y + 14.0f, 24.0f, 24.0f}; }
 
-bool AuditionQueuePage::getRowCenter(size_t row, NUIPoint& out) const {
-    if (!m_engine || row >= m_engine->getQueue().size()) return false;
-    const Layout l = layout();
-    out = {l.list.x + 200.0f, l.list.y + (static_cast<float>(row) + 0.5f) * kRowH - m_scroll};
-    return true;
-}
-
 void AuditionQueuePage::onRender(NUIRenderer& r) {
     if (!isVisible() || !m_engine) return;
     auto& theme = NUIThemeManager::getInstance();

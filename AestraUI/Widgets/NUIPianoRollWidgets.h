@@ -386,11 +386,6 @@ public:
     std::shared_ptr<NUIComponent> getActiveContextMenu() const { return m_activeContextMenu; }
     /** @brief Close and remove the currently open context menu, if any. */
     void dismissActiveContextMenu() { closeActiveContextMenu(); }
-    /** @brief Set whether the viewport follows the playhead during playback. */
-    void setFollowPlayhead(bool on) {
-        m_followPlayhead = on;
-        repaint();
-    }
     /** @brief Current follow-playhead state (default off — playhead moves, viewport does not). */
     bool getFollowPlayhead() const { return m_followPlayhead; }
     /** @brief Set callback fired when the user toggles follow-playhead. */
@@ -1161,9 +1156,6 @@ public:
     void setOnSoloToggled(std::function<void()> cb) { if (m_toolbar) m_toolbar->setOnSoloToggled(std::move(cb)); }
     void setOnHarmonyContextChanged(std::function<void(int, ScaleType, bool)> cb);
     void setOnPlayheadScrubbed(std::function<void(double beat, bool active)> cb);
-    /** @brief Forward follow-playhead state/toggle to the toolbar. */
-    void setFollowPlayhead(bool on);
-    bool getFollowPlayhead() const;
     void setOnFollowPlayheadChanged(std::function<void(bool)> cb);
     /** @brief One-shot "center on playhead" (no continuous following). */
     void setOnCenterOnPlayhead(std::function<void()> cb);

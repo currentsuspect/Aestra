@@ -164,33 +164,6 @@ void NUICheckbox::setEnabled(bool enabled)
     setDirty(true);
 }
 
-void NUICheckbox::setToggleable(bool toggleable)
-{
-    toggleable_ = toggleable;
-}
-
-void NUICheckbox::setTriState(bool triState)
-{
-    triState_ = triState;
-}
-
-void NUICheckbox::setIndeterminate(bool indeterminate)
-{
-    setState(indeterminate ? State::Indeterminate : State::Unchecked);
-}
-
-void NUICheckbox::setCheckboxSize(float size)
-{
-    checkboxSize_ = size;
-    setDirty(true);
-}
-
-void NUICheckbox::setCheckboxRadius(float radius)
-{
-    checkboxRadius_ = radius;
-    setDirty(true);
-}
-
 void NUICheckbox::setTextColor(const NUIColor& color)
 {
     textColor_ = color;
@@ -212,63 +185,11 @@ void NUICheckbox::setBorderColor(const NUIColor& color)
     setDirty(true);
 }
 
-void NUICheckbox::setCheckColor(const NUIColor& color)
-{
-    checkColor_ = color;
-    customColors_ = true;
-    setDirty(true);
-}
-
 void NUICheckbox::setHoverColor(const NUIColor& color)
 {
     hoverColor_ = color;
     customColors_ = true;
     setDirty(true);
-}
-
-void NUICheckbox::setPressedColor(const NUIColor& color)
-{
-    pressedColor_ = color;
-    customColors_ = true;
-    setDirty(true);
-}
-
-void NUICheckbox::setToggleThumbColor(const NUIColor& color)
-{
-    toggleThumbColor_ = color;
-    customColors_ = true;
-    setDirty(true);
-}
-
-void NUICheckbox::setToggleTrackColor(const NUIColor& color)
-{
-    toggleTrackColor_ = color;
-    customColors_ = true;
-    setDirty(true);
-}
-
-void NUICheckbox::setToggleTrackCheckedColor(const NUIColor& color)
-{
-    toggleTrackCheckedColor_ = color;
-    customColors_ = true;
-    setDirty(true);
-}
-
-void NUICheckbox::setTextAlignment(NUITextAlignment alignment)
-{
-    textAlignment_ = alignment;
-    setDirty(true);
-}
-
-void NUICheckbox::setTextMargin(float margin)
-{
-    textMargin_ = margin;
-    setDirty(true);
-}
-
-void NUICheckbox::setOnStateChange(std::function<void(State)> callback)
-{
-    onStateChangeCallback_ = callback;
 }
 
 void NUICheckbox::setOnCheckedChange(std::function<void(bool)> callback)

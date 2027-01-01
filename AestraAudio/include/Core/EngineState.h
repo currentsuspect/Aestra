@@ -118,19 +118,6 @@ public:
         m_activeIndex.store(target, std::memory_order_seq_cst);
     }
 
-    // Non-RT access for initialization or inspection.
-    AudioGraph& mutableInactiveGraph() {
-        for (;;) {
-            const int active = m_activeIndex.load(std::memory_order_acquire);
-            for (int i = 0; i < kGraphSlots; ++i) {
-                if (i != active && m_readers[static_cast<size_t>(i)].load(std::memory_order_acquire) == 0) {
-                    return m_graphs[static_cast<size_t>(i)];
-                }
-            }
-            std::this_thread::yield();
-        }
-    }
-
 private:
     static constexpr int kGraphSlots = 3;
 

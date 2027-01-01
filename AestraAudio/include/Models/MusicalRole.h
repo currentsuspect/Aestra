@@ -139,17 +139,6 @@ inline RoleSub roleSubFromId(std::string_view id) {
     return RoleSub::None;
 }
 
-inline const char* roleSourceId(RoleSource s) {
-    if (s == RoleSource::User) return "user";
-    if (s == RoleSource::Name) return "name";
-    return "";
-}
-inline RoleSource roleSourceFromId(std::string_view id) {
-    if (id == "user") return RoleSource::User;
-    if (id == "name") return RoleSource::Name;
-    return RoleSource::None;
-}
-
 /// "Drums", or "Drums · Kick": the short text for a chip or a menu.
 inline std::string roleLabel(const MusicalRole& role) {
     if (!role.known()) return {};

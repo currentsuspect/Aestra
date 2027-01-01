@@ -337,10 +337,6 @@ void NUITheme::setEffect(const std::string& name, float value) {
     effectOverrides_.insert(name);
 }
 
-bool NUITheme::hasEffectOverride(const std::string& name) const {
-    return effectOverrides_.find(name) != effectOverrides_.end();
-}
-
 float NUITheme::getEffect(const std::string& name, float defaultValue) const {
     auto it = effects_.find(name);
     if (it != effects_.end()) {
@@ -376,12 +372,5 @@ void NUITheme::clearOverrideTracking() {
     effectOverrides_.clear();
     fontSizeOverrides_.clear();
 }
-
-// TODO: Implement font creation when NUIFont supports copying
-// NUIFont NUITheme::getDefaultFont() const {
-//     NUIFont font;
-//     // TODO: Load default font from file
-//     return font;
-// }
 
 } // namespace AestraUI

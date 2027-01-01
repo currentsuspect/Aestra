@@ -192,10 +192,6 @@ std::string MuseSocketClient::request(const std::string& line, Outcome* outOutco
     return response;
 }
 
-bool MuseSocketClient::isConnected() const {
-    return m_impl->socket != kInvalidSocket;
-}
-
 bool MuseSocketClient::authenticate(const std::string& token, std::string& outError) {
     Outcome outcome{};
     const std::string reply = request(MuseToken::authLine(token), &outcome);

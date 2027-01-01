@@ -124,28 +124,6 @@ struct ChannelViewModel {
 
     /// Highest peak since the last reset, in dB; the strip footer reads it. Cleared by resetPeaks().
     float peakSinceResetDb{MixerMath::DB_MIN};
-
-    /**
-     * @brief Reset meter state to silence.
-     */
-    void resetMeters() {
-        envPeakL = MixerMath::DB_MIN;
-        envPeakR = MixerMath::DB_MIN;
-        envEnergyL = MixerMath::DB_MIN;
-        envEnergyR = MixerMath::DB_MIN;
-        envLowEnergyL = MixerMath::DB_MIN;
-        envLowEnergyR = MixerMath::DB_MIN;
-        smoothedPeakL = MixerMath::DB_MIN;
-        smoothedPeakR = MixerMath::DB_MIN;
-        peakHoldL = MixerMath::DB_MIN;
-        peakHoldR = MixerMath::DB_MIN;
-        peakHoldTimerL = 0.0;
-        peakHoldTimerR = 0.0;
-        clipLatchL = false;
-        clipLatchR = false;
-        suppressClipRelatchL = false;
-        suppressClipRelatchR = false;
-    }
 };
 
 
@@ -294,15 +272,9 @@ public:
      */
     void clearClipLatch(uint32_t id);
 
-    /**
-     * @brief Clear clip latch for master channel.
-     */
-    void clearMasterClipLatch();
-
     void setMeterMode(MeterMode mode) { m_meterMode = mode; }
     MeterMode getMeterMode() const { return m_meterMode; }
     void setPreviewDuckState(float gain, const std::string& sourceLabel);
-    void setPreviewDuckGain(float gain);
     float getPreviewDuckGain() const { return m_previewDuckGain; }
     const std::string& getPreviewDuckSourceLabel() const { return m_previewDuckSourceLabel; }
     bool isPreviewDuckingActive() const { return m_previewDuckGain < 0.995f; }

@@ -39,10 +39,6 @@ uint32_t ChannelSlotMap::getChannelId(uint32_t slotIndex) const {
     return m_slotToId[slotIndex];
 }
 
-bool ChannelSlotMap::hasChannel(uint32_t channelId) const {
-    return getSlotIndex(channelId) != INVALID_SLOT;
-}
-
 void ChannelSlotMap::clear() {
     m_slotToId.fill(INVALID_SLOT);
     m_channelCount = 0;

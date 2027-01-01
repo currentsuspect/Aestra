@@ -81,8 +81,6 @@ public:
      */
     std::string request(const std::string& line, Outcome* outOutcome = nullptr);
 
-    bool isConnected() const;
-
     /**
      * @brief Present the session token (FD-64): the first line every client must send.
      *

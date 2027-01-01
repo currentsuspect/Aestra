@@ -130,17 +130,10 @@ public:
     // Clipboard & Paint Tool
     void copySelectedClip();
     void pasteClipboardAtCursor(); // Paste at playhead
-    void pasteClipToRight();       // Paste at end of selected clip, select new clip (no key: Ctrl+D is Duplicate everywhere)
     void onPaintClip(TrackUIComponent* trackComp, double beat);
     const Audio::ClipInstance& getClipboardClip() const { return m_clipboardClip; }
     bool hasClipboardClip() const { return m_clipboardClip.id.isValid(); }
 
-    // Playlist View
-    void togglePlaylist() {
-        if (m_onTogglePlaylist)
-            m_onTogglePlaylist();
-    }
-    void setPlaylistVisible(bool visible);
     bool isPlaylistVisible() const { return m_playlistVisible; }
 
     // === TOOL SELECTION ===
@@ -186,7 +179,6 @@ public:
 
     // Cursor visibility callback (for custom cursor support)
     void setOnCursorVisibilityChanged(std::function<void(bool)> callback) { m_onCursorVisibilityChanged = callback; }
-    bool isMinimapResizeCursorActive() const;
     /** @brief True while the timeline wants its trim-edge glyph (the white left-right arrow) drawn at the pointer. */
     bool isTrimCursorShown() const;
     bool isCustomCursorActive() const; // Returns true if any tool/resize cursor is active
@@ -304,7 +296,6 @@ public:
     /// A click on a track's header. With Shift it takes every row from the last one clicked to this one, as in a file
     /// manager (owner, 22 Dec 2026); Ctrl still picks one at a time.
     void clickTrack(TrackUIComponent* track, TrackSelectionIntent intent);
-    void deselectTrack(TrackUIComponent* track);
     void selectAllTracks();
     void clearSelection();
     const std::unordered_set<TrackUIComponent*>& getSelectedTracks() const { return m_selectedTracks; }
@@ -385,8 +376,6 @@ public:
     void setSnapSetting(::AestraUI::SnapGrid snap);
     ::AestraUI::SnapGrid getSnapSetting() const { return m_snapSetting; }
 
-    // === CLIP MANIPULATION ===
-    void splitSelectedClipAtPlayhead(); // Split clip at current playhead position
     // copySelectedClip moved to line 85
     void cutSelectedClip(); // Cut selected clip (copy + delete)
     // pasteClip replaced by pasteClipboardAtCursor
@@ -1050,10 +1039,6 @@ private:
     mutable std::string m_draggedLoopPath;
     mutable std::optional<Aestra::Audio::TempoFollow::Loop> m_draggedLoop;
 
-    void updateBackgroundCache(::AestraUI::NUIRenderer& renderer);
-    void updateControlsCache(::AestraUI::NUIRenderer& renderer);
-    void updateTrackCache(::AestraUI::NUIRenderer& renderer, size_t trackIndex);
-
     void syncViewToggleButtons();
     void layoutTracks();
     /** V8-X2b: the timeline's regions in Local space, from current bounds and theme (TrackManagerUILayout.h). */
@@ -1074,11 +1059,8 @@ private:
     /** @brief Shift+click additive pick (#848): toggle-free add with anchor update. */
     void addToClipSelection(ClipInstanceID clipId);
     void updateSelectionLoopRegion(double startBeat, double endBeat);
-    void updateTrackPositions();
     void updateScrollbar();
     void onScroll(double position);
-    void onHorizontalScroll(double position);
-    void deselectAllTracks();
 
     // Timeline minimap (top bar)
     void scheduleTimelineMinimapRebuild();
@@ -1126,7 +1108,6 @@ private:
     double getTimeAtPosition(float x) const;
     void clearDropPreview();                         // Clear drop preview state
     double snapBeatToGrid(double beat) const;        // Snap beat to nearest grid line
-    double snapBeatToGridForward(double beat) const; // Snap beat to next grid line (paste-to-right)
     // Where a NEW clip starts when placed with the Draw tool: the grid cell the pointer is in (floor), not the nearest line.
     // Rounding put a clip placed in the right half of a cell on the NEXT cell, to the right of the pointer (the piano roll
     // had the same bug: SPEC 3 §2.5). Moves and trims keep snapBeatToGrid(): a relative drag lands on the nearest line.
@@ -1192,9 +1173,6 @@ private:
 
     // Split tool
     void performSplitAtPosition(int trackIndex, double timeSeconds);
-
-    // Calculate maximum timeline extent based on samples
-    double getMaxTimelineExtent() const;
 
     // Async waveform builder
     ::Aestra::Audio::WaveformCacheBuilder m_waveformBuilder;

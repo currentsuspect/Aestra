@@ -87,11 +87,6 @@ public:
     Mode getMode() const { return m_mode; }
 
     /**
-     * @brief Set configuration
-     */
-    void setConfig(const Config& config);
-
-    /**
      * @brief Get current configuration
      */
     const Config& getConfig() const { return m_config; }
@@ -174,11 +169,6 @@ public:
     double getCurrentTargetFrameTime() const { return 1.0 / m_currentTargetFPS; }
 
     /**
-     * @brief Get average frame time over last N frames
-     */
-    double getAverageFrameTime() const;
-
-    /**
      * @brief Check if system can sustain 60 FPS
      */
     bool canSustain60FPS() const;
@@ -234,11 +224,6 @@ private:
      * @brief Update performance metrics
      */
     void updatePerformanceMetrics(double frameTime);
-
-    /**
-     * @brief Reset activity state
-     */
-    void resetActivity();
 
     /**
      * @brief Log current state (if logging enabled)

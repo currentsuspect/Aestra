@@ -1246,10 +1246,6 @@ private:
         return static_cast<Mode>(modeIndex());
     }
 
-    float sizeScalar() const {
-        return 0.1f + std::clamp(getParameter(kSize), 0.0f, 1.0f) * 1.9f;
-    }
-
     static uint32_t maxFdnBaseForLine(size_t line) {
         uint32_t maxVal = 0;
         for (int m = 0; m < kModeCount; ++m) {
@@ -1821,13 +1817,6 @@ private:
 
         left = sanitize(left);
         right = sanitize(right);
-    }
-
-    static int wrapIndex(int index, int size) {
-        if (size <= 0) return 0;
-        index %= size;
-        if (index < 0) index += size;
-        return index;
     }
 
     static float sanitize(float value) {

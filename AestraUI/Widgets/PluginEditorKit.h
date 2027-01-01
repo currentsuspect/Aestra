@@ -35,23 +35,6 @@ constexpr float kKnobSweep = kPi * 1.5f;
 void drawArc(NUIRenderer& renderer, NUIPoint center, float radius, float startAngle, float endAngle, float thickness,
              NUIColor color);
 
-/// The variable parts of the standard knob. The defaults are the house knob;
-/// an editor overrides only what it actually draws differently.
-struct KnobLook {
-    bool large = false;            ///< hero knob: thicker arc, bigger needle tip and well
-    bool bipolar = false;          ///< fill from the top-centre detent instead of from zero
-    float smallNeedleInset = 9.0f; ///< needle stops this far inside the arc (small knob)
-    float smallWellRatio = 0.28f;  ///< centre well radius / knob radius (small knob)
-    float valueLabelPad = 14.0f;   ///< how far the value text may overhang each side
-};
-
-/// The standard rotary knob: inset disc, track arc, value arc, needle, centre
-/// well, then the label and the value text underneath @p rect.
-/// @param value     normalised 0..1
-/// @param valueText the parameter's display string ("-3.0 dB")
-void drawKnob(NUIRenderer& renderer, const NUIRect& rect, float value, const char* label, const std::string& valueText,
-              NUIColor accent, NUIColor insetSurface, const KnobLook& look = {});
-
 
 // ---------------------------------------------------------------------------------------------------------------
 // Ember control kit (FD-73). The flat look every built-in editor is moving to: sharp corners, 1 px edges, one

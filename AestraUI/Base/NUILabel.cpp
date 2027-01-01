@@ -130,15 +130,6 @@ void NUILabel::setText(const std::string& text)
     }
 }
 
-// Setters invalidate only on a real change (like setText): re-applying the same value
-// from a render/update path every frame kept the UI redrawing at idle (SPEC 3 §4).
-void NUILabel::setFont(std::shared_ptr<NUIFont> font)
-{
-    if (m_font == font) return;
-    m_font = font;
-    repaint();
-}
-
 void NUILabel::setTextColor(const NUIColor& color)
 {
     if (customTextColor_ && textColor_ == color) return;
@@ -219,11 +210,6 @@ void NUILabel::setBorderVisible(bool visible)
     if (borderVisible_ == visible) return;
     borderVisible_ = visible;
     repaint();
-}
-
-void NUILabel::setEditable(bool editable)
-{
-    editable_ = editable;
 }
 
 } // namespace AestraUI

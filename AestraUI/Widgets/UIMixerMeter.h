@@ -182,11 +182,6 @@ private:
                         float peakDb, float rmsDb, float peakOverlayDb, float peakHoldDb, bool clip);
 
     /**
-     * @brief Get the color for a given dB level.
-     */
-    NUIColor getColorForLevel(float db) const;
-
-    /**
      * @brief Cache theme colors from the theme manager.
      */
     void cacheThemeColors();

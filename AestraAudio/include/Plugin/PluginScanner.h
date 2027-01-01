@@ -125,11 +125,6 @@ public:
     void addSearchPath(const std::filesystem::path& path);
 
     /**
-     * @brief Remove a search path
-     */
-    void removeSearchPath(const std::filesystem::path& path);
-
-    /**
      * @brief Clear all search paths
      */
     void clearSearchPaths();
@@ -229,20 +224,10 @@ public:
     std::vector<PluginInfo> getPluginsByType(PluginType type) const;
 
     /**
-     * @brief Get plugins filtered by format
-     */
-    std::vector<PluginInfo> getPluginsByFormat(PluginFormat format) const;
-
-    /**
      * @brief Find plugin by ID
      * @return Pointer to plugin info, or nullptr if not found
      */
     const PluginInfo* findPlugin(const std::string& id) const;
-
-    /**
-     * @brief Search plugins by name (case-insensitive substring match)
-     */
-    std::vector<PluginInfo> searchPlugins(const std::string& query) const;
 
     // ==============================
     // Cache Persistence
@@ -261,16 +246,6 @@ public:
      * @return true if cache loaded and is valid
      */
     bool loadScanCache(const std::filesystem::path& cachePath);
-
-    /**
-     * @brief Clear scan cache
-     */
-    void clearCache();
-
-    /**
-     * @brief Check if a plugin file has been modified since last scan
-     */
-    bool isPluginModified(const std::filesystem::path& pluginPath) const;
 
     // ==============================
     // Security: Trusted Paths (SEC-RTM-005)

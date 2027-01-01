@@ -69,13 +69,6 @@ int AuditionFilesPage::rowAt(const NUIPoint& p, const Layout& l) const {
 NUIRect AuditionFilesPage::playButton(const NUIRect& row) const { return {row.right() - 24.0f - 130.0f, row.y + 6.0f, 52.0f, 24.0f}; }
 NUIRect AuditionFilesPage::refButton(const NUIRect& row) const { return {row.right() - 24.0f - 70.0f, row.y + 6.0f, 70.0f, 24.0f}; }
 
-bool AuditionFilesPage::getRowCenter(size_t row, NUIPoint& out) const {
-    const Layout l = layout();
-    if (row >= m_entries.size()) return false;
-    out = {l.list.x + 120.0f, l.list.y + (static_cast<float>(row) + 0.5f) * rowHeight() - m_scroll};
-    return true;
-}
-
 void AuditionFilesPage::clampScroll() {
     const Layout l = layout();
     m_scroll = std::clamp(m_scroll, 0.0f, std::max(0.0f, static_cast<float>(m_entries.size()) * rowHeight() - l.list.height));

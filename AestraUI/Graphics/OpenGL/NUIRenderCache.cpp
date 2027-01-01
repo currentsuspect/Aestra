@@ -464,29 +464,4 @@ namespace AestraUI {
         renderCached(cache, destRect);
     }
 
-    // ========================================================================================
-    // NUICachePolicy
-    // ========================================================================================
-
-    bool NUICachePolicy::shouldCache(bool isStatic, const NUISize& size, float updateFrequency) {
-        // Don't cache if not static
-        if (!isStatic) return false;
-
-        // Don't cache if updates too frequently
-        if (updateFrequency > MAX_UPDATE_FREQ) return false;
-
-        // Don't cache small widgets (either dimension under threshold)
-        if (size.width < MIN_SIZE_TO_CACHE || size.height < MIN_SIZE_TO_CACHE) {
-            return false;
-        }
-
-        return true;
-    }
-
-    int NUICachePolicy::getCachePriority(const NUISize& size, float renderCost) {
-        // Higher priority for larger widgets with higher render cost
-        float area = size.width * size.height;
-        return static_cast<int>(area * renderCost);
-    }
-
 } // namespace AestraUI

@@ -999,34 +999,6 @@ void UIMixerStrip::invalidateStaticCache()
     m_staticCacheInvalidated = true;
 }
 
-void UIMixerStrip::renderStaticLayer(NUIRenderer& renderer)
-{
-    if (m_header && m_header->isVisible()) {
-        m_header->onRender(renderer);
-    }
-    if (m_panBar && m_panBar->isVisible()) {
-        m_panBar->onRender(renderer);
-    }
-    if (m_sendList && m_sendList->isVisible()) {
-        m_sendList->onRender(renderer);
-    }
-    if (m_buttons && m_buttons->isVisible()) {
-        m_buttons->onRender(renderer);
-    }
-    if (m_outputChip && m_outputChip->isVisible()) {
-        m_outputChip->onRender(renderer);
-    }
-    if (m_insertList && m_insertList->isVisible()) {
-        m_insertList->onRender(renderer);
-    }
-    if (m_fader && m_fader->isVisible()) {
-        m_fader->onRender(renderer);
-    }
-    if (m_footer && m_footer->isVisible()) {
-        m_footer->onRender(renderer);
-    }
-}
-
 NUIRect UIMixerStrip::meterBarsRect() const
 {
     if (!m_meter) return NUIRect{};

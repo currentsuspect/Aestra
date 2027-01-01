@@ -208,7 +208,6 @@ private:
     void renderTextWithFont(const std::string& text, const NUIPoint& position, float fontSize, const NUIColor& color);
     void drawCharacterPixels(char c, float x, float y, float width, float height, const NUIColor& color, float scale);
     void drawCleanCharacter(char c, float x, float y, float width, float height, const NUIColor& color);
-    void drawCharacter(char c, float x, float y, float width, float height, const NUIColor& color);
     
     // High-quality text rendering helpers
     float getDPIScale();
