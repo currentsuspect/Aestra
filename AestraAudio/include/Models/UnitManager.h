@@ -119,6 +119,8 @@ struct UnitInfo {
     std::string pluginId;
     /** @brief Serialized plugin state blob. */
     std::vector<uint8_t> pluginState;
+    /** @brief The instrument is installed but would not take pluginState: no plugin runs and the state is kept. */
+    bool stateRefused{false};
     /** @brief What the running plugin last handed over to a save, and which plugin that was: what a save writes when it
      *  no longer answers (as EffectChain's lastGoodPluginState). Not part of the song. */
     mutable std::vector<uint8_t> lastGoodState;
@@ -442,6 +444,14 @@ public:
      * @return {plugin id, unit name} for each, in unit order (#1332).
      */
     std::vector<std::pair<std::string, std::string>> instrumentsNotRestored() const;
+
+    /**
+     * @brief Units whose instrument is installed but refused the song's settings for it.
+     *
+     * Such a unit plays nothing and keeps the settings as they came, as an insert does (#1014).
+     * @return {plugin id, unit name} for each, in unit order.
+     */
+    std::vector<std::pair<std::string, std::string>> instrumentsThatRefusedTheirState() const;
 
     /** @brief Set the PatternManager used for auto-creating patterns per unit. */
     void setPatternManager(PatternManager* pm) { m_patternManager = pm; }

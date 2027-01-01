@@ -9,11 +9,13 @@
 #include "RecoveryDialog.h"
 #include "TakeManager.h"
 #include "../Core/AestraWindowManager.h"
+#include "../Core/PluginSaveNotice.h"
 #include "../Core/ProjectUpgradeCopy.h"
 #include "../Core/RecoveryInfo.h"
 #include "../../AestraCore/include/AestraLog.h"
 #include "Models/RecordingTakeStream.h"
 #include "Playback/PreviewEngine.h"
+#include "Plugin/PluginManager.h"
 
 #include <chrono>
 #include <filesystem>
@@ -223,4 +225,15 @@ void AestraApp::wireRecordingPreview(RecoveryDialog& dialog) {
     } catch (const std::exception& e) {
         Log::warning("[Recovery] Recording shapes could not be started: " + std::string(e.what()));
     }
+}
+
+/// Plugins that would not take the settings saved in the song are left off, and said (AUD-09).
+void AestraApp::sayPluginsLeftOff(const ProjectSerializer::LoadResult& result) {
+    if (!result.ok || !m_content) return;
+    std::vector<std::string> names;
+    for (const auto& refused : result.unreadablePluginState) {
+        const auto* info = Audio::PluginManager::getInstance().findPlugin(refused.pluginId);
+        names.push_back(info ? info->name : refused.pluginId);
+    }
+    if (const std::string notice = pluginLoadNotice(names); !notice.empty()) m_content->showToast(notice);
 }

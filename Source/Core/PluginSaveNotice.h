@@ -20,4 +20,16 @@ inline std::string pluginSaveNotice(const std::vector<std::string>& pluginsNotRe
     return "Saved, but " + whose + " couldn't be read. Save again.";
 }
 
+/// What opening a song says when plugins would not take the settings saved in it: they are left off rather than run on
+/// their defaults, and the song keeps the settings. Empty when every plugin took its own.
+inline std::string pluginLoadNotice(const std::vector<std::string>& pluginsThatRefused) {
+    std::vector<std::string> names;
+    for (const auto& name : pluginsThatRefused)
+        if (std::find(names.begin(), names.end(), name) == names.end()) names.push_back(name);
+    if (names.empty()) return {};
+    if (names.size() == 1) return names[0] + " couldn't read its saved settings, so it's off. The song still has them.";
+    const std::string who = names.size() == 2 ? names[0] + " and " + names[1] : std::to_string(names.size()) + " plugins";
+    return who + " couldn't read their saved settings, so they're off. The song still has them.";
+}
+
 } // namespace Aestra

@@ -2181,7 +2181,7 @@ ProjectSerializer::LoadResult AestraApp::applyLoadedProject(const std::string& p
     }
     updateWindowTitle();
     Log::info("Project loaded into app state from " + path);
-
+    sayPluginsLeftOff(result);
     // T-7 (C-004): missing/moved audio must be loud, not a log line. The project still loads (sources stay as retryable
     // placeholders); this tells the user which files vanished and offers a relink per file. Successful loads only: a
     // failed load never reaches a state whose sources are safe to rebind.

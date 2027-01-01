@@ -642,6 +642,17 @@ int main() {
         require(ProjectSerializer::save(file, tmFail, 120.0, 0.0, nullptr, &notRead) && notRead.empty(),
                 "Saving again must clear the notice");
         require(Aestra::pluginSaveNotice(notRead).empty(), "Nothing missed, nothing said");
+
+        // Opening a song says it when a plugin would not take the settings saved in it (AUD-09).
+        require(Aestra::pluginLoadNotice({}).empty(), "Every plugin took its settings, nothing said");
+        require(Aestra::pluginLoadNotice({"Vital", "Vital"}) ==
+                    "Vital couldn't read its saved settings, so it's off. The song still has them.", "Load notice wording");
+        require(Aestra::pluginLoadNotice({"Vital", "Dexed"}) ==
+                    "Vital and Dexed couldn't read their saved settings, so they're off. The song still has them.",
+                "Load notice, two names");
+        require(Aestra::pluginLoadNotice({"A", "B", "C"}) ==
+                    "3 plugins couldn't read their saved settings, so they're off. The song still has them.",
+                "Load notice, many plugins");
         failing->crashesOverSave = true;
         require(ProjectSerializer::save(file, tmFail, 120.0, 0.0, nullptr, &notRead) && notRead.size() == 1,
                 "A plugin that stops answering during the save must be named");
