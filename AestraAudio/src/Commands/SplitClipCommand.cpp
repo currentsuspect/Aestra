@@ -20,7 +20,7 @@ void SplitClipCommand::execute() {
     if (!clip)
         return;
 
-    m_originalDuration = clip->durationBeats;
+    m_before = m_model.clipSpan(m_targetClipId);
     m_originalFadeOut = clip->edits.fadeOutBeats;
     m_laneId = m_model.findClipLane(m_targetClipId);
 
@@ -32,6 +32,7 @@ void SplitClipCommand::execute() {
     if (newClip) {
         m_newClipState = *newClip;
     }
+    m_after = m_model.clipSpan(m_targetClipId);
 
     m_executed = true;
 }
@@ -42,8 +43,8 @@ void SplitClipCommand::undo() {
         m_model.removeClip(m_newClipId);
     }
 
-    // 2. Restore original duration and properties of the first clip
-    m_model.setClipDuration(m_targetClipId, m_originalDuration);
+    // 2. Restore the first clip's span and properties
+    m_model.restoreClipSpan(m_targetClipId, m_before);
 
     auto* clip = m_model.getClip(m_targetClipId);
     if (clip) {
@@ -54,14 +55,11 @@ void SplitClipCommand::undo() {
 void SplitClipCommand::redo() {
     // 1. Trim the first clip
     auto* clip = m_model.getClip(m_targetClipId);
-    if (!clip)
+    if (!clip || !m_newClipId.isValid())
         return;
 
-    double newDuration = m_splitBeat - clip->startBeat;
-    if (newDuration > 0) {
-        m_model.setClipDuration(m_targetClipId, newDuration);
-        clip->edits.fadeOutBeats = 0.0f; // Clear fade out (seamless split)
-    }
+    m_model.restoreClipSpan(m_targetClipId, m_after);
+    clip->edits.fadeOutBeats = 0.0f; // Clear fade out (seamless split)
 
     // 2. Re-add the second clip
     // Verify lane exists

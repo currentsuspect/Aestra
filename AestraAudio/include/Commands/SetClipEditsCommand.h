@@ -27,6 +27,7 @@ public:
             if (!clip)
                 return;
             m_originalEdits = clip->edits;
+            m_originalSpan = m_model.clipSpan(m_clipId);
             m_hasOriginal = true;
         }
         m_executed = m_model.setClipEdits(m_clipId, m_newEdits);
@@ -36,6 +37,7 @@ public:
         if (!m_executed || !m_hasOriginal)
             return;
         if (m_model.setClipEdits(m_clipId, m_originalEdits)) {
+            m_model.restoreClipSpan(m_clipId, m_originalSpan); // not captured for a gesture that edited live
             m_executed = false;
         }
     }
@@ -61,6 +63,7 @@ private:
     ClipInstanceID m_clipId;
     ClipEdits m_originalEdits;
     ClipEdits m_newEdits;
+    ClipSpan m_originalSpan;
     bool m_hasOriginal{false};
     bool m_executed{false};
     std::string m_name{"Edit Audio Clip"};

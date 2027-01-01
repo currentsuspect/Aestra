@@ -320,7 +320,13 @@ public:
             lane.id = id;
             lane.index = index;
             lane.trackId = 0;
-            for (const auto& clip : lane.clips) m_clipLaneMap[clip.id] = id;
+            for (auto& clip : lane.clips) {
+                m_clipLaneMap[clip.id] = id;
+                setStretchUnlocked(clip);
+                if (clip.edits.followTempo && clip.durationSeconds > 0.0)
+                    clip.durationSeconds = beatToSeconds(clip.durationBeats) / clip.edits.effectiveVarispeed();
+                bringToThisTempoUnlocked(clip);
+            }
         }
         if (at >= 0) moveLaneToIndex(id, static_cast<size_t>(at));
         return id;
@@ -391,6 +397,7 @@ public:
         setStretchUnlocked(newClip);
         if (newClip.edits.followTempo && newClip.durationSeconds > 0.0) // its length is in beats (setBPM)
             newClip.durationSeconds = beatToSeconds(newClip.durationBeats) / newClip.edits.effectiveVarispeed();
+        bringToThisTempoUnlocked(newClip);
 
         auto& clips = m_lanes[it->second].clips;
         clips.insert(clips.begin() + static_cast<std::ptrdiff_t>(std::min(at, clips.size())), newClip);
@@ -552,7 +559,7 @@ public:
 
             clip->durationBeats = duration;
             if (isAudioClipUnlocked(*clip) && duration > 0.0) {
-                clip->durationSeconds = beatToSeconds(duration);
+                clip->durationSeconds = beatToSeconds(duration) / clip->edits.effectiveVarispeed(); // #746
             }
             changed = true;
         }
@@ -560,6 +567,48 @@ public:
         if (changed) {
             notifyClipChanged(clipId);
         }
+    }
+
+    /** @brief Where a clip sits and what it reads, for an undo step to put back with restoreClipSpan(). */
+    ClipSpan clipSpan(const ClipInstanceID& clipId) const {
+        std::shared_lock<std::shared_mutex> lock(m_mutex);
+        ClipSpan span;
+        if (const auto* clip = const_cast<PlaylistModel*>(this)->getClipInternal(clipId)) {
+            span = {clip->startBeat,    clip->durationBeats,       clip->durationSeconds,
+                    clip->sourceOffset, clip->sourceOffsetSeconds, m_bpm};
+        }
+        return span;
+    }
+
+    /**
+     * @brief Put a clip back where clipSpan() found it, at the song's tempo now.
+     *
+     * The tempo can have changed since, and a tempo change is not an undo step. So an audio clip gets its length back in
+     * seconds and its beats follow, as setBPM() would have left it; a clip that follows the tempo, and a pattern clip,
+     * get their beats back.
+     */
+    void restoreClipSpan(const ClipInstanceID& clipId, const ClipSpan& span) {
+        if (!(span.bpm > 0.0))
+            return; // never captured
+        {
+            std::unique_lock<std::shared_mutex> lock(m_mutex);
+            auto* clip = getClipInternal(clipId);
+            if (!clip)
+                return;
+            clip->startBeat = span.startBeat;
+            clip->durationBeats = span.durationBeats;
+            clip->durationSeconds = span.durationSeconds;
+            clip->sourceOffset = span.sourceOffset;
+            clip->sourceOffsetSeconds = span.sourceOffsetSeconds;
+            if (span.bpm != m_bpm && span.durationSeconds > 0.0 && isAudioClipUnlocked(*clip)) {
+                if (!clip->edits.followTempo)
+                    clip->durationBeats = span.durationBeats * m_bpm / span.bpm;
+                else
+                    clip->durationSeconds = beatToSeconds(clip->durationBeats) / clip->edits.effectiveVarispeed();
+                clip->sourceOffset = secondsToBeatsUnlocked(span.sourceOffsetSeconds);
+            }
+        }
+        notifyClipChanged(clipId);
     }
 
     /**
@@ -685,6 +734,8 @@ public:
         newClip.sourceOffsetSeconds = clip->sourceOffsetSeconds;
         newClip.edits = clip->edits;
         newClip.edits.fadeInBeats = 0.0f; // Clear fades at split point
+
+        newClip.atBpm = m_bpm;
 
         // Trim original clip
         clip->durationBeats = splitBeat - clip->startBeat;
@@ -906,6 +957,7 @@ public:
             m_bpm = bpm;
             for (auto& lane : m_lanes) {
                 for (auto& clip : lane.clips) {
+                    clip.atBpm = m_bpm;
                     if (!isAudioClipUnlocked(clip) || clip.durationSeconds <= 0.0) {
                         continue;
                     }
@@ -1004,6 +1056,7 @@ public:
         clip.durationBeats = durationBeats;
         clip.patternId = patternId;
         clip.sourceId = patternId.value; // Store pattern ID in sourceId for now
+        clip.atBpm = m_bpm;
         if (m_patternManager) {
             const auto* pattern = m_patternManager->getPattern(patternId);
             if (pattern && pattern->isAudio()) {
@@ -1209,6 +1262,17 @@ private:
 
     double secondsToBeatsUnlocked(double seconds) const {
         return seconds * m_bpm / 60.0;
+    }
+
+    /// A clip read from the model before a tempo change and put back after it (an undo step keeps such copies) still has
+    /// the old tempo's beats: an audio clip keeps its time, as setBPM() would have left it.
+    void bringToThisTempoUnlocked(ClipInstance& clip) const {
+        if (clip.atBpm > 0.0 && clip.atBpm != m_bpm && clip.durationSeconds > 0.0 && !clip.edits.followTempo &&
+            isAudioClipUnlocked(clip)) {
+            clip.durationBeats *= m_bpm / clip.atBpm;
+            clip.sourceOffset = secondsToBeatsUnlocked(clip.sourceOffsetSeconds);
+        }
+        clip.atBpm = m_bpm;
     }
 
     ClipInstance* getClipInternal(const ClipInstanceID& clipId) {
