@@ -18,7 +18,6 @@ the dormant memory profiling infrastructure.
 **Hot-path allocation sites:**
 - `AestraAudio/src/DSP/AudioProcessor.cpp` (AudioBufferManager)
 - `AestraAudio/include/GarbageCollector.h` (deferred deletion)
-- `AestraAudio/include/IO/SamplePool.h` (sample cache)
 - `AestraAudio/src/DSP/SampleRateConverter.cpp` (filter bank allocation)
 
 **Test and benchmark harnesses:**
@@ -83,7 +82,7 @@ The following invariants MUST be preserved across all changes:
 2. **Thread safety**: All shared state must remain correctly synchronized.
 3. **Correctness**: All existing tests must pass. Audio output must be bit-identical where applicable.
 4. **No regressions**: Performance must not regress in non-allocator paths.
-5. **Backward compatibility**: Public APIs of `AudioBufferManager`, `GarbageCollector`, `SamplePool` must not change.
+5. **Backward compatibility**: Public APIs of `AudioBufferManager`, `GarbageCollector` must not change.
 
 ## Acceptance Logic
 

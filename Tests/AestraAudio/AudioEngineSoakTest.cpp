@@ -3,7 +3,7 @@
 
 #include "AudioEngine.h"
 #include "AudioGraph.h"
-#include "SamplePool.h"
+#include "AudioBuffer.h"
 
 #include <algorithm>
 #include <atomic>

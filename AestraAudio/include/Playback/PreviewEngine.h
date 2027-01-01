@@ -2,7 +2,7 @@
 #pragma once
 
 #include "RealtimeThreadGuard.h"
-#include "../IO/SamplePool.h"
+#include "../IO/AudioBuffer.h"
 #include "RealtimeObjectPublisher.h"
 
 #include <atomic>

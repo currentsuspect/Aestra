@@ -24,8 +24,7 @@ rejected and all changes are discarded.
    constructor signature must remain the same.
 9. **GarbageCollector public API unchanged** — `release<T>()`, `collect()`
    must remain the same.
-10. **SamplePool public API unchanged** — `acquire()`, `release()`,
-    `setMemoryBudget()` must remain the same.
+10. *(Retired: `SamplePool` was removed on 1 January 2027, because nothing used it.)*
 
 ## Build Invariants
 
