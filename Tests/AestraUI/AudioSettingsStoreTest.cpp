@@ -191,8 +191,29 @@ void streamRateTests() {
              "a corrupt picked rate falls back to the device's");
 }
 
+// #1618, one layer down: startup picks its rate in AestraAudioController::prepareDefaultStream, which has no harness (it
+// builds the engine, MIDI and plugins). No driver is active there yet, so the active driver's type reads UNKNOWN and
+// the shared-device rule would never apply: the rate has to come from the chosen output device, as the device list
+// reports it (DeviceManagerRaceTest shows the list carries it at a cold start). Pinned by the source's shape.
+void startupRateSourceTests() {
+    std::ifstream in(AESTRA_SOURCE_DIR "/Source/Core/AestraAudioController.cpp");
+    const std::string text{std::istreambuf_iterator<char>(in), {}};
+    const auto begin = text.find("bool AestraAudioController::prepareDefaultStream(");
+    const auto end = text.find("\nvoid AestraAudioController::", begin);
+    check(begin != std::string::npos && end != std::string::npos, "prepareDefaultStream is readable");
+    if (begin == std::string::npos || end == std::string::npos) return;
+    const std::string body = text.substr(begin, end - begin);
+    check(body.find("chooseStreamRate(saved, sharesDevice, outputDevice->systemRate)") != std::string::npos,
+          "startup asks chooseStreamRate with the output device's system rate");
+    check(body.find("sharesDevice = outputDevice->systemRate > 0") != std::string::npos,
+          "startup tells a shared device from the device list");
+    check(body.find("getActiveDriverType") == std::string::npos,
+          "startup does not ask for the active driver: none is active before the stream opens");
+}
+
 int main() {
     deviceNameTests();
+    startupRateSourceTests();
     wholeFileTests();
     // --- the real file parses completely -------------------------------------
     {

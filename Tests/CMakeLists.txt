@@ -7116,6 +7116,8 @@ target_include_directories(AudioSettingsStoreTest PRIVATE
     ${CMAKE_SOURCE_DIR}/AestraPlat/include
     ${CMAKE_SOURCE_DIR}/AestraCore/include
 )
+# #1618: the startup rate check below reads AestraAudioController.cpp, which has no harness of its own.
+target_compile_definitions(AudioSettingsStoreTest PRIVATE AESTRA_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
 add_test(NAME AudioSettingsStoreTest COMMAND AudioSettingsStoreTest)
 set_tests_properties(AudioSettingsStoreTest PROPERTIES LABELS "audio;settings;regression;contract:core")
 
