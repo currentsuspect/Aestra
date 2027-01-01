@@ -161,6 +161,24 @@ int main() {
     require(!tailStats.hasInvalid, "Post-note audio contains NaN/Inf");
     require(tailStats.peak < 1.0e-3f, "Live voice did not return to silence");
 
+    // ---------------- 3b. The pitch wheel reaches the instrument: up is two semitones, rest is where it was.
+    {
+        const auto heard = [&](uint8_t wheelHigh) {
+            engine.postLiveMidiEvent(unitId, 0xE0, wheelHigh == 127 ? 127 : 0, wheelHigh);
+            renderBlocks(8, nullptr);
+            engine.postLiveMidiEvent(unitId, kNoteOn, kMiddleC, 110);
+            std::vector<float> audio;
+            renderBlocks(32, &audio);
+            engine.postLiveMidiEvent(unitId, kNoteOff, kMiddleC, 0);
+            renderBlocks(96, nullptr);
+            return audio;
+        };
+        const double bent = 220.0 * std::pow(2.0, 2.0 / 12.0);
+        const auto up = heard(127), rest = heard(64);
+        require(toneAmplitude(up, bent, sampleRate) > 3.0 * toneAmplitude(up, 220.0, sampleRate), "wheel up did not raise the note two semitones");
+        require(toneAmplitude(rest, 220.0, sampleRate) > 3.0 * toneAmplitude(rest, bent, sampleRate), "wheel at rest did not bring the note back");
+    }
+
     // ---------------- 4. Chords: two simultaneous notes sound together.
     require(engine.postLiveMidiEvent(unitId, kNoteOn, kMiddleC, 110), "chord note 1 rejected");
     require(engine.postLiveMidiEvent(unitId, kNoteOn, kMiddleC + 7, 110), "chord note 2 rejected");

@@ -203,6 +203,7 @@ private:
         // stolen voice), not the user's Release time.
         double fadeSeconds = 0.0;
         uint64_t order = 0;       // Trigger order: an id-less note-off ends the oldest held voice of its pitch
+        bool sustained = false;   // Key is up, but the sustain pedal holds the note
         uint32_t noteId = 0;      // The scheduler's note identity (0 = none, e.g. live MIDI)
         // Keep-length voices play their own stretched copy; null plays the shared sample.
         std::shared_ptr<const KeepLengthCache::Buffer> ownData;
@@ -226,6 +227,21 @@ private:
     // aftertouch (0xA0, note, 0..127) just before the matching note-on, which
     // consumes and re-centres its slot. Audio-thread only — no atomics needed.
     std::array<uint8_t, 128> m_pendingNotePan{};
+    // Pedal and wheels (audio thread only). At rest m_bendRatio is exactly 1, so nothing in the render changes.
+    void handleController(uint8_t controller, uint8_t value);
+    void nextWheelRatio();
+    bool m_pedalDown = false;
+    float m_bendTarget = 0.0f;    // semitones
+    float m_bendSemitones = 0.0f; // smoothed
+    float m_vibratoTarget = 0.0f; // depth in semitones, from the mod wheel
+    float m_vibratoDepth = 0.0f;  // smoothed
+    double m_vibratoPhase = 0.0;
+    double m_bendRatio = 1.0;
+    float m_wheelCoeff = 1.0f;
+    static constexpr float kBendRangeSemitones = 2.0f; // the range every synth starts with
+    static constexpr float kVibratoMaxSemitones = 0.5f;
+    static constexpr double kVibratoHz = 5.5;
+    static constexpr double kWheelGlideSeconds = 0.005;
 
     // Note ownership. A scheduled note-off carries its note's id and ends exactly the
     // voice that note started; if that voice is already gone (choked, stolen, taken over

@@ -2,6 +2,7 @@
 #include "IO/MidiInputService.h"
 
 #include "AestraLog.h"
+#include "IO/MidiInputRouter.h"
 
 #if defined(AESTRA_HAS_RTMIDI)
 #include "RtMidi.h"
@@ -19,9 +20,15 @@ namespace Audio {
 #if defined(AESTRA_HAS_RTMIDI)
 
 struct MidiInputService::Impl {
+    /// What one port's callback needs. The router is only touched under sinkMutex.
+    struct PortInput {
+        MidiInputService* service{nullptr};
+        MidiInputRouter router;
+    };
     struct Port {
         std::unique_ptr<RtMidiIn> in;
         std::string name;
+        std::unique_ptr<PortInput> input; ///< the callback's user data: must not move
     };
     std::vector<Port> ports;
     MidiInputService* owner{nullptr};
@@ -35,19 +42,29 @@ struct MidiInputService::Impl {
     bool backendWarned = false;
 
     static void rtCallback(double /*deltaTime*/, std::vector<unsigned char>* message, void* userData) {
-        auto* self = static_cast<MidiInputService*>(userData);
-        if (self == nullptr || message == nullptr) {
+        auto* port = static_cast<PortInput*>(userData);
+        if (port == nullptr || message == nullptr || !port->service->m_sink) {
             return;
         }
-        const uint64_t unit = self->m_targetUnit.load(std::memory_order_relaxed);
-        if (unit == 0 || !self->m_sink) {
-            return; // no target instrument — drop silently
-        }
+        MidiInputService* self = port->service;
         const auto translated = MidiInputService::translateMessage(message->data(), message->size());
         if (translated.has_value()) {
             const std::lock_guard<std::mutex> lock(self->m_impl->sinkMutex);
-            self->m_sink(unit, translated->status, translated->data1, translated->data2);
+            // With no target instrument the router still ends what is held on the last one.
+            port->router.handle(translated->status, translated->data1, translated->data2, self->targetUnit(),
+                                self->m_sink);
         }
+    }
+
+    /// Close one port. Once its callback is cancelled, whatever was held on it is let go, or it would ring forever.
+    void close(Port& port) {
+        if (!port.in)
+            return;
+        port.in->cancelCallback();
+        port.in->closePort();
+        const std::lock_guard<std::mutex> lock(sinkMutex);
+        if (port.input->service->m_sink)
+            port.input->router.releaseAll(port.input->service->m_sink);
     }
 
     // Called again every few seconds by the UI (#456), so it also closes ports whose device has gone (a replugged
@@ -68,10 +85,7 @@ struct MidiInputService::Impl {
             for (auto it = ports.begin(); it != ports.end();) {
                 if (std::find(present.begin(), present.end(), it->name) == present.end()) {
                     Log::info("[MidiInput] MIDI input gone: " + it->name);
-                    if (it->in) {
-                        it->in->cancelCallback();
-                        it->in->closePort();
-                    }
+                    close(*it);
                     it = ports.erase(it);
                 } else {
                     ++it;
@@ -99,10 +113,12 @@ struct MidiInputService::Impl {
                     continue;
                 }
                 auto in = std::make_unique<RtMidiIn>();
+                auto input = std::make_unique<PortInput>();
+                input->service = service;
                 try {
                     in->openPort(i, "Aestra In");
                     in->ignoreTypes(true, true, true); // sysex, timecode, active sensing
-                    in->setCallback(&rtCallback, service);
+                    in->setCallback(&rtCallback, input.get());
                 } catch (const RtMidiError& e) {
                     if (warnedPorts.insert(name).second)
                         Log::warning("[MidiInput] Failed to open port '" + name + "': " + e.getMessage());
@@ -110,7 +126,7 @@ struct MidiInputService::Impl {
                 }
                 warnedPorts.erase(name);
                 Log::info("[MidiInput] Opened MIDI input: " + name);
-                ports.push_back(Port{std::move(in), name});
+                ports.push_back(Port{std::move(in), name, std::move(input)});
                 ++opened;
             }
         } catch (const RtMidiError& e) {
@@ -122,12 +138,8 @@ struct MidiInputService::Impl {
     }
 
     void closeAll() {
-        for (auto& p : ports) {
-            if (p.in) {
-                p.in->cancelCallback();
-                p.in->closePort();
-            }
-        }
+        for (auto& p : ports)
+            close(p);
         ports.clear();
     }
 };

@@ -393,6 +393,7 @@ void SamplerPlugin::process(const float* const* inputs, float** outputs, uint32_
     const float decayMs = std::max(m_params[kParamDecay].load(std::memory_order_relaxed), 0.001f);
     const float sustainLevel = m_params[kParamSustain].load(std::memory_order_relaxed);
     const float releaseMs = std::max(m_params[kParamRelease].load(std::memory_order_relaxed), 0.001f);
+    m_wheelCoeff = static_cast<float>(1.0 - std::exp(-1.0 / (kWheelGlideSeconds * m_sampleRate)));
     const float cachedGlideTimeMs = m_glideTimeMs.load(std::memory_order_relaxed);
     const double invSampleRate = 1.0 / m_sampleRate;
 
@@ -502,6 +503,8 @@ void SamplerPlugin::process(const float* const* inputs, float** outputs, uint32_
                 break; // Future
             }
         }
+
+        nextWheelRatio();
 
         // Render Voices
         float L = 0.0f;
@@ -653,7 +656,7 @@ void SamplerPlugin::process(const float* const* inputs, float** outputs, uint32_
             R += outR * gain * v.gainR;
 
             // Advance
-            v.position += v.playbackRate * static_cast<double>(
+            v.position += v.playbackRate * m_bendRatio * static_cast<double>(
                                                  loopMode == LoopMode::PingPong ? v.playbackDirection : 1);
         }
 
@@ -691,18 +694,76 @@ void SamplerPlugin::releaseAllVoices() {
     }
 }
 
+void SamplerPlugin::handleController(uint8_t controller, uint8_t value) {
+    // The engine's stop sends All Notes Off and its panic All Sound Off to every unit. Acting on
+    // them means a stop reaches this sampler even when the engine's own release request does not
+    // (a unit it has not seen yet). All Notes Off releases through the ADSR, like the request.
+    switch (controller) {
+    case 1: // mod wheel: vibrato, up to half a semitone each way
+        m_vibratoTarget = kVibratoMaxSemitones * static_cast<float>(value) / 127.0f;
+        break;
+    case 64: // sustain pedal
+        m_pedalDown = value >= 64;
+        if (!m_pedalDown) {
+            for (auto& v : m_voices) {
+                if (!v.sustained) continue;
+                v.sustained = false;
+                if (!v.active || v.stage == EnvStage::Release || v.stage == EnvStage::Off) continue;
+                v.stage = EnvStage::Release;
+                v.stageTime = 0.0;
+                v.releaseGain = v.currentGain;
+            }
+        }
+        break;
+    case 120: resetAllVoices(); break;
+    case 121: // reset all controllers
+        handleController(64, 0);
+        m_vibratoTarget = 0.0f;
+        m_bendTarget = 0.0f;
+        break;
+    case 123: releaseAllVoices(); break;
+    default: break;
+    }
+}
+
+// One sample of the wheels: glide to where they are (a wheel sends steps, and a step in pitch is a click), then the
+// ratio every voice's speed is multiplied by. At rest it costs one comparison and the ratio is exactly 1.
+void SamplerPlugin::nextWheelRatio() {
+    if (m_bendTarget == 0.0f && m_bendSemitones == 0.0f && m_vibratoTarget == 0.0f && m_vibratoDepth == 0.0f) {
+        return;
+    }
+    const float coeff = m_wheelCoeff;
+    const auto glide = [coeff](float& now, float target) {
+        now += (target - now) * coeff;
+        if (std::abs(target - now) < 1.0e-4f) now = target;
+    };
+    glide(m_bendSemitones, m_bendTarget);
+    glide(m_vibratoDepth, m_vibratoTarget);
+    double semitones = m_bendSemitones;
+    if (m_vibratoDepth > 0.0f) {
+        m_vibratoPhase += kVibratoHz / m_sampleRate;
+        if (m_vibratoPhase >= 1.0) m_vibratoPhase -= 1.0;
+        semitones += m_vibratoDepth * std::sin(m_vibratoPhase * 2.0 * 3.14159265358979323846);
+    } else {
+        m_vibratoPhase = 0.0;
+    }
+    m_bendRatio = semitones == 0.0 ? 1.0 : std::exp2(semitones / 12.0);
+}
+
 void SamplerPlugin::handleMidiEvent(const MidiBuffer::Event& event, double baseRate,
                                     const std::shared_ptr<SampleData>& currentData) {
     uint8_t status = event.data[0] & 0xF0;
     uint8_t note = event.data[1];
     uint8_t velocity = event.data[2];
 
-    // The engine's stop sends All Notes Off and its panic All Sound Off to every unit. Acting on
-    // them means a stop reaches this sampler even when the engine's own release request does not
-    // (a unit it has not seen yet). All Notes Off releases through the ADSR, like the request.
     if (status == 0xB0) {
-        if (note == 123) releaseAllVoices();
-        else if (note == 120) resetAllVoices();
+        handleController(note, velocity);
+        return;
+    }
+
+    if (status == 0xE0) { // Pitch wheel: 14 bits, 8192 at rest, two semitones each way
+        const int bend = (note & 0x7F) | ((velocity & 0x7F) << 7);
+        m_bendTarget = kBendRangeSemitones * static_cast<float>(bend - 8192) / (bend < 8192 ? 8192.0f : 8191.0f);
         return;
     }
 
@@ -786,6 +847,7 @@ void SamplerPlugin::handleMidiEvent(const MidiBuffer::Event& event, double baseR
                 }
             }
             voice.order = m_nextVoiceOrder++;
+            voice.sustained = false;
             voice.noteId = event.noteId; // the previous note no longer owns the voice; its note-off won't match
 
             voice.active = true;
@@ -877,6 +939,7 @@ void SamplerPlugin::handleMidiEvent(const MidiBuffer::Event& event, double baseR
             }
         }
         freeVoice->order = m_nextVoiceOrder++;
+        freeVoice->sustained = false;
         freeVoice->noteId = event.noteId;
 
         freeVoice->active = true;
@@ -901,7 +964,8 @@ void SamplerPlugin::handleMidiEvent(const MidiBuffer::Event& event, double baseR
         // voice of this pitch.
         Voice* oldest = nullptr;
         for (auto& v : m_voices) {
-            if (!v.active || v.note != note || v.stage == EnvStage::Release || v.stage == EnvStage::Off) continue;
+            if (!v.active || v.sustained || v.note != note || v.stage == EnvStage::Release || v.stage == EnvStage::Off)
+                continue;
             if (event.noteId != 0) {
                 if (v.noteId == event.noteId) {
                     oldest = &v;
@@ -911,7 +975,9 @@ void SamplerPlugin::handleMidiEvent(const MidiBuffer::Event& event, double baseR
             }
             if (!oldest || v.order < oldest->order) oldest = &v;
         }
-        if (oldest) {
+        if (oldest && m_pedalDown) {
+            oldest->sustained = true; // ends when the pedal comes up
+        } else if (oldest) {
             oldest->stage = EnvStage::Release;
             oldest->stageTime = 0.0;
             oldest->releaseGain = oldest->currentGain;

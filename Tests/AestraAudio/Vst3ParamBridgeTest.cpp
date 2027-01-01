@@ -4,6 +4,7 @@
 // so the host queues it and hands it to process() as IParameterChanges; the plugin window's own edits take the same
 // road; and what the processor reports comes back for the controller to show.
 
+#include "Plugin/Vst3ControllerMap.h"
 #include "Plugin/Vst3ParamBridge.h"
 
 #include <atomic>
@@ -23,6 +24,48 @@ void check(bool ok, const std::string& what) {
         ++g_failures;
     }
 }
+
+// A plugin that names a parameter (1000 + controller) for the pedal, the wheels and pressure on the first channel only.
+struct FakeMidiController final : Steinberg::Vst::IEditController, Steinberg::Vst::IMidiMapping {
+    using R = Steinberg::tresult;
+    using P = Steinberg::Vst::ParamID;
+    using V = Steinberg::Vst::ParamValue;
+    R PLUGIN_API getMidiControllerAssignment(Steinberg::int32 bus, Steinberg::int16 channel,
+                                             Steinberg::Vst::CtrlNumber controller, P& id) override {
+        using namespace Steinberg::Vst;
+        if (bus != 0 || channel != 0) return Steinberg::kResultFalse;
+        if (controller != kCtrlSustainOnOff && controller != kCtrlModWheel && controller != kPitchBend && controller != kAfterTouch)
+            return Steinberg::kResultFalse;
+        id = 1000u + static_cast<P>(controller);
+        return Steinberg::kResultTrue;
+    }
+    R PLUGIN_API queryInterface(const Steinberg::TUID iid, void** obj) override {
+        if (Steinberg::FUnknownPrivate::iidEqual(iid, Steinberg::Vst::IMidiMapping::iid)) {
+            *obj = static_cast<Steinberg::Vst::IMidiMapping*>(this);
+            return Steinberg::kResultOk;
+        }
+        *obj = nullptr;
+        return Steinberg::kNoInterface;
+    }
+    Steinberg::uint32 PLUGIN_API addRef() override { return 1; } // lives on the test's stack
+    Steinberg::uint32 PLUGIN_API release() override { return 1; }
+    // The rest of a controller, which the map never touches.
+    R PLUGIN_API initialize(Steinberg::FUnknown*) override { return Steinberg::kResultOk; }
+    R PLUGIN_API terminate() override { return Steinberg::kResultOk; }
+    R PLUGIN_API setComponentState(Steinberg::IBStream*) override { return Steinberg::kResultOk; }
+    R PLUGIN_API setState(Steinberg::IBStream*) override { return Steinberg::kResultOk; }
+    R PLUGIN_API getState(Steinberg::IBStream*) override { return Steinberg::kResultOk; }
+    Steinberg::int32 PLUGIN_API getParameterCount() override { return 0; }
+    R PLUGIN_API getParameterInfo(Steinberg::int32, Steinberg::Vst::ParameterInfo&) override { return Steinberg::kResultFalse; }
+    R PLUGIN_API getParamStringByValue(P, V, Steinberg::Vst::String128) override { return Steinberg::kResultFalse; }
+    R PLUGIN_API getParamValueByString(P, Steinberg::Vst::TChar*, V&) override { return Steinberg::kResultFalse; }
+    V PLUGIN_API normalizedParamToPlain(P, V v) override { return v; }
+    V PLUGIN_API plainParamToNormalized(P, V v) override { return v; }
+    V PLUGIN_API getParamNormalized(P) override { return 0; }
+    R PLUGIN_API setParamNormalized(P, V) override { return Steinberg::kResultOk; }
+    R PLUGIN_API setComponentHandler(Steinberg::Vst::IComponentHandler*) override { return Steinberg::kResultOk; }
+    Steinberg::IPlugView* PLUGIN_API createView(Steinberg::FIDString) override { return nullptr; }
+};
 } // namespace
 
 int main() {
@@ -151,6 +194,30 @@ int main() {
         bool allLast = true;
         for (uint32_t id = 0; id < kIds; ++id) allLast = allLast && seen[id] == static_cast<double>(kPushes - kIds + id);
         check(allLast, "with a producer and consumer racing, every parameter ends on its last pushed value");
+    }
+
+    // Controllers: the pedal and the wheels reach a VST3 plugin as the parameters it names for them.
+    {
+        FakeMidiController plugin;
+        auto map = std::make_unique<Vst3ControllerMap>();
+        MidiBuffer midi;
+        const uint8_t pedal[3] = {0xB0, 64, 127}, bendRest[3] = {0xE0, 0, 64}, bendTop[3] = {0xE0, 127, 127},
+                      unknown[3] = {0xB0, 20, 5}, otherChannel[3] = {0xB3, 64, 127}, pressure[2] = {0xD0, 127};
+        midi.addEvent(0, pedal, 3);
+        midi.addEvent(0, unknown, 3);
+        midi.addEvent(0, otherChannel, 3);
+        midi.addEvent(0, bendTop, 3);
+        midi.addEvent(0, pressure, 2);
+        midi.addEvent(0, bendRest, 3); // the newest wheel position wins
+        ParamChange out[kMaxParamChangesPerBlock] = {{7, 0.25}};
+        check(map->append(midi, out, 1, kMaxParamChangesPerBlock) == 1, "before it asks, controllers map to nothing");
+        map->build(&plugin);
+        const size_t n = map->append(midi, out, 1, kMaxParamChangesPerBlock);
+        check(n == 4 && out[0].id == 7 && out[0].value == 0.25, "a waiting parameter value is kept (" + std::to_string(n) + ")");
+        check(n == 4 && out[1].id == 1064 && out[1].value == 1.0, "the pedal moves the plugin's pedal parameter");
+        check(n == 4 && out[2].id == 1129 && out[2].value == 0.5, "a wheel at rest is exactly the middle");
+        check(n == 4 && out[3].id == 1128 && out[3].value == 1.0, "channel pressure arrives");
+        check(map->append(midi, out, 1, 2) == 2, "it never writes past the room it was given");
     }
 
     if (g_failures == 0) std::cout << "Vst3ParamBridgeTest passed\n";

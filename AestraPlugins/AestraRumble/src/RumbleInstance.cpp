@@ -222,6 +222,11 @@ void RumbleInstance::handleMidiEvent(const Aestra::Audio::MidiBuffer::Event& eve
             m_held[note] = false;
             --m_heldCount;
         }
+    } else if (status == 0xE0) { // pitch wheel: 14 bits, 8192 at rest, two semitones each way
+        const int bend = note | ((velocity & 0x7F) << 7);
+        m_voice.bendTo(2.0 * (bend - 8192) / (bend < 8192 ? 8192.0 : 8191.0));
+    } else if (status == 0xB0 && note == 121) { // reset all controllers
+        m_voice.bendTo(0.0);
     } else if (status == 0xB0 && (note == 120 || note == 123)) {
         m_voice.stop();
         m_fading.stop();

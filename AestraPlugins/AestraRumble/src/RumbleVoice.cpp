@@ -136,6 +136,7 @@ std::vector<float> RumbleVoice::render(const RumbleSound& sound, int note, doubl
 void RumbleVoice::prepare(double sampleRate) {
     m_sampleRate = sampleRate > 1.0 ? sampleRate : 48000.0;
     m_active = false;
+    m_bend = m_bendTarget = 1.0;
 }
 
 void RumbleVoice::start(const RumbleSound& sound, int note, double rawPeak, double level) {
@@ -172,6 +173,12 @@ void RumbleVoice::slideTo(int note) {
     m_rateCoeff = 1.0 - std::exp(-1.0 / (seconds * m_sampleRate));
 }
 
+void RumbleVoice::bendTo(double semitones) {
+    m_bendTarget = semitones == 0.0 ? 1.0 : std::pow(2.0, semitones / 12.0);
+    if (!m_active)
+        m_bend = m_bendTarget;
+}
+
 void RumbleVoice::stop() {
     if (m_active) {
         m_cutFadeStep = 1.0 / std::max(1.0, 0.006 * 3.0 * m_sampleRate); // about the sketch's 6 ms release
@@ -185,7 +192,12 @@ double RumbleVoice::rawSample() {
     const double t = m_time;
     const double rateHz = m_rate;
     const double f = m_f0 * std::pow(2.0, m_drop * std::exp(-t / m_dropTime) / 12.0);
-    m_phase += kTwoPi * f * rateHz / sr;
+    if (m_bend != m_bendTarget) { // a wheel moves in steps; about 5 ms to each
+        m_bend += (m_bendTarget - m_bend) * (1.0 - std::exp(-1.0 / (0.005 * sr)));
+        if (std::abs(m_bendTarget - m_bend) < 1.0e-6)
+            m_bend = m_bendTarget;
+    }
+    m_phase += kTwoPi * f * rateHz * m_bend / sr;
     const double te = t < m_hold ? 0.0 : (t - m_hold) / m_tail;
     const double env = std::exp(-6.9 * std::pow(te, m_curve));
     const RumbleSound& g = m_sound;
