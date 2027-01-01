@@ -1,7 +1,7 @@
 # Aestra Security Lab — Blue Team
 
 ## Private Disclosure
-Report vulnerabilities privately to `makoridylangmail.com` with the subject prefix
+Report vulnerabilities privately to `security@aestra.studio` with the subject prefix
 `SECURITY: [summary]`. Acknowledgment SLA: 72 hours.
 
 ## Methodology
