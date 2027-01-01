@@ -846,11 +846,13 @@ void AudioSettingsPage::loadSettings() {
 #else
     constexpr bool offersMatchSystem = false;
 #endif
-    bool rateWasPicked = false;
+    // The rate and its fixed flag come from the shared parser, which trims keys as startup's reader does (#1618).
+    Aestra::AudioSettings parsedRate;
     {
         std::ifstream again(configPath);
-        rateWasPicked = Aestra::parseAudioSettings(again).sampleRateFixed == 1;
+        parsedRate = Aestra::parseAudioSettings(again);
     }
+    const bool rateWasPicked = parsedRate.sampleRateFixed == 1;
     std::string line;
     while (std::getline(file, line)) {
         auto pos = line.find('=');
@@ -888,16 +890,7 @@ void AudioSettingsPage::loadSettings() {
             m_inputDeviceDropdown->setSelectedByValue(val);
         }
         else if (key == "samplerate") {
-            // Only a picked rate is put back (#1618): a rate saved beside samplerate_fixed=0, or by a version from before
-            // it, stands for Match system, which the stream already follows.
-            if (offersMatchSystem && !rateWasPicked) {
-                m_sampleRateDropdown->setSelectedByValue(0);
-                m_acceptedRateChoice = 0;
-                continue;
-            }
-            if (m_audioManager && !skipAudioCalls) m_audioManager->setSampleRate((uint32_t)val);
-            m_sampleRateDropdown->setSelectedByValue(val);
-            m_acceptedRateChoice = m_sampleRateDropdown->getSelectedValue();
+            continue; // after the loop, from parsedRate
         }
         else if (key == "buffersize") {
             if (m_audioManager && !skipAudioCalls) m_audioManager->setBufferSize((uint32_t)val);
@@ -933,6 +926,17 @@ void AudioSettingsPage::loadSettings() {
         }
     }
     
+    // Only a picked rate is put back (#1618): a rate saved beside samplerate_fixed=0, or by a version from before it,
+    // stands for Match system, which the stream already follows.
+    if (offersMatchSystem && !rateWasPicked) {
+        m_sampleRateDropdown->setSelectedByValue(0);
+        m_acceptedRateChoice = 0;
+    } else if (Aestra::isPlausibleSampleRate(parsedRate.sampleRate)) {
+        if (m_audioManager && !skipAudioCalls) m_audioManager->setSampleRate(static_cast<uint32_t>(parsedRate.sampleRate));
+        m_sampleRateDropdown->setSelectedByValue(parsedRate.sampleRate);
+        m_acceptedRateChoice = m_sampleRateDropdown->getSelectedValue();
+    }
+
     // Apply what was loaded, but do NOT persist: hydrating the page is a read.
     // Before #648 this called applyChanges(), whose final act is saveSettings() —
     // which ran while the async device lists were still empty and wrote 0 over
