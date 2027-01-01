@@ -17,12 +17,23 @@ namespace {
 constexpr const char* kImportedMarker = ".imported-aeverb";
 } // namespace
 
-fs::path legacyVerbPresetDir() {
+std::vector<fs::path> legacyVerbPresetDirs() {
     const char* home = std::getenv("HOME");
 #ifdef _WIN32
     if (!home || !*home) home = std::getenv("USERPROFILE");
 #endif
-    return fs::path(home && *home ? home : ".") / "Documents" / "Aestra" / "presets" / "AestraVerb";
+    const fs::path inside = fs::path("Documents") / "Aestra" / "presets" / "AestraVerb";
+    std::vector<fs::path> dirs;
+    if (home && *home) dirs.push_back(fs::path(home) / inside);
+    std::error_code ec;
+    const fs::path started = fs::current_path(ec);
+    if (!ec) {
+        dirs.push_back(started / inside);
+        fs::path before = started;
+        before += ".old"; // where an in-app update keeps the version it replaced (UpdateLayout::backupDir)
+        dirs.push_back(before / inside);
+    }
+    return dirs;
 }
 
 std::optional<Preset> presetFromLegacyVerb(const std::string& text, const std::string& fallbackName) {
@@ -58,21 +69,28 @@ std::optional<Preset> presetFromLegacyVerb(const std::string& text, const std::s
     return p;
 }
 
-int importLegacyVerbPresets(const PresetLibrary& library, const fs::path& legacyDir) {
+int importLegacyVerbPresets(const PresetLibrary& library, const std::vector<fs::path>& legacyDirs) {
     std::error_code ec;
     const fs::path marker = library.userRoot() / kImportedMarker;
-    if (fs::exists(marker, ec) || !fs::is_directory(legacyDir, ec)) return 0;
+    if (fs::exists(marker, ec)) return 0;
     int imported = 0;
-    for (fs::directory_iterator it(legacyDir, ec), end; !ec && it != end; it.increment(ec)) {
-        if (!it->is_regular_file(ec) || it->path().extension() != ".aeverb") continue;
-        std::ifstream in(it->path(), std::ios::binary);
-        std::stringstream ss;
-        ss << in.rdbuf();
-        auto preset = presetFromLegacyVerb(ss.str(), it->path().stem().string());
-        if (preset && library.saveUser(*preset, false)) ++imported; // a same-named one already there wins
+    std::string from; // UTF-8: string() throws on Windows for a name its code page can't spell
+    for (const auto& dir : legacyDirs) {
+        ec.clear();
+        if (!fs::is_directory(dir, ec)) continue;
+        from += "Aestra Verb presets from " + dir.u8string() + " were copied here.\n";
+        for (fs::directory_iterator it(dir, ec), end; !ec && it != end; it.increment(ec)) {
+            if (!it->is_regular_file(ec) || it->path().extension() != ".aeverb") continue;
+            std::ifstream in(it->path(), std::ios::binary);
+            std::stringstream ss;
+            ss << in.rdbuf();
+            auto preset = presetFromLegacyVerb(ss.str(), it->path().stem().u8string());
+            if (preset && library.saveUser(*preset, false)) ++imported; // a same-named one already there wins
+        }
     }
+    if (from.empty()) return 0;
     fs::create_directories(library.userRoot(), ec);
-    std::ofstream(marker) << "Aestra Verb presets from " << legacyDir.string() << " were copied here.\n";
+    std::ofstream(marker) << from;
     return imported;
 }
 
