@@ -4,29 +4,21 @@ This file is the short entry point. The fuller contributor workflow lives in [do
 
 ## Quick Start
 
-### Windows
-
-```powershell
-git clone https://github.com/currentsuspect/Aestra.git
-cd Aestra
-pwsh -File scripts/install-hooks.ps1  # Linux/macOS: python3 scripts/install_hooks.py
-cmake -S . -B build -DAestra_CORE_MODE=ON -DAESTRA_ENABLE_TESTS=ON -DCMAKE_BUILD_TYPE=RelWithDebInfo
-cmake --build build --config RelWithDebInfo --parallel
-ctest --test-dir build --config RelWithDebInfo --output-on-failure
-```
-
-### Linux
+1. Clone the repository and install what it needs: [Building Aestra](docs/getting-started/building.md) has the packages for Linux and Windows. Configuring stops with an error without them.
+2. Install the Git hook that checks each commit for secrets: `python3 scripts/install_hooks.py` (Windows: `pwsh -File scripts/install-hooks.ps1`).
+3. Build what you're changing and run its tests:
 
 ```bash
-git clone https://github.com/currentsuspect/Aestra.git
-cd Aestra
-python3 scripts/install_hooks.py
-cmake -S . -B build -DAestra_CORE_MODE=ON -DAESTRA_ENABLE_TESTS=ON -DCMAKE_BUILD_TYPE=RelWithDebInfo
+# the engine, commands and DSP: no interface, much faster to build
+cmake -S . -B build-headless -DAESTRA_HEADLESS_ONLY=ON -DCMAKE_BUILD_TYPE=RelWithDebInfo
+cmake --build build-headless --parallel
+ctest --test-dir build-headless --output-on-failure
+
+# the app: anything in Source/ or AestraUI/
+cmake -S . -B build -DCMAKE_BUILD_TYPE=RelWithDebInfo
 cmake --build build --parallel
 ctest --test-dir build --output-on-failure
 ```
-
-If you want Git hooks on Linux, run `python3 scripts/install_hooks.py` (Windows alternative: `pwsh -File scripts/install-hooks.ps1`).
 
 ## Expectations
 
@@ -68,16 +60,10 @@ Importers that open projects or presets from other software are welcome, under t
 - Prefer pointing to the current docs in `docs/` rather than historical notes in `meta/`
 - If you add public API surface, update Doxygen comments where appropriate
 
-API docs can be generated on Windows with:
+With Doxygen installed, generate the API reference on any system with:
 
-```powershell
-.\scripts\generate-api-docs.bat
-```
-
-or:
-
-```powershell
-.\scripts\generate-api-docs.ps1 generate
+```bash
+doxygen Doxyfile
 ```
 
 ## Security

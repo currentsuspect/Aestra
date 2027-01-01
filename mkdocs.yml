@@ -9,8 +9,8 @@ site_name: Aestra
 site_url: https://currentsuspect.github.io/Aestra
 site_author: Dylan Makori / Aestra Studios
 site_description: >-
-  Aestra is a next-generation Digital Audio Workstation built from scratch with precision,
-  fusing ultra-low latency audio with a GPU-accelerated UI and intentional workflow design.
+  Aestra is a free DAW for Windows and Linux, built to run well on modest computers.
+  These docs cover building it, how it works inside, and working on it.
 
 repo_name: currentsuspect/Aestra
 repo_url: https://github.com/currentsuspect/Aestra
@@ -204,7 +204,7 @@ extra:
       name: Email Aestra Support
   version:
     provider: mike
-    label: v1.1-dev
+    label: 0.9 beta
   meta:
     image: images/og-image.png
     description: "Aestra – a modern audio workstation built with precision and love."
@@ -221,7 +221,7 @@ nav:
       - Building Aestra: getting-started/building.md
       - Quickstart: getting-started/quickstart.md
       - MIDI Files: getting-started/midi-files.md
-      - Validate Public Core Build: getting-started/validate-core-build.md
+      - Check Your Build: getting-started/validate-core-build.md
   - 🧩 Architecture:
       - System Overview: architecture/overview.md
       - Module Hierarchy: architecture/modules.md

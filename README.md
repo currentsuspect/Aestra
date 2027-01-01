@@ -67,27 +67,18 @@ Aestra is in **beta** (0.9). You can make a whole song in it, and you will still
 
 ## Building
 
-Aestra uses CMake and requires a C++17-compatible toolchain.
+Aestra uses CMake and a C++17 compiler. On Linux:
 
 ```bash
 git clone https://github.com/currentsuspect/Aestra.git
 cd Aestra
 
-cmake -S . -B build \
-  -DAestra_CORE_MODE=ON \
-  -DAESTRA_ENABLE_TESTS=ON \
-  -DCMAKE_BUILD_TYPE=Release
-
-cmake --build build --parallel
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build --target Aestra AestraPluginHost --parallel
+./build/bin/Aestra
 ```
 
-Run the test suite:
-
-```bash
-ctest --test-dir build --output-on-failure
-```
-
-For platform dependencies, UI build requirements, configuration options, and troubleshooting, see the [Build Guide](docs/getting-started/building.md).
+Install [the packages it needs](docs/getting-started/building.md#2-install-what-it-needs) first, or configuring stops with an error. The [Build Guide](docs/getting-started/building.md) has those, the Windows steps, VST3 support, the tests and troubleshooting.
 
 ## Documentation
 
