@@ -798,7 +798,7 @@ private:
 
     // Instant clip dragging (no ghost)
     bool m_isDraggingClipInstant = false;
-    TrackUIComponent* m_draggedClipTrack = nullptr;
+    std::weak_ptr<AestraUI::NUIComponent> m_draggedClipTrack; // the row: a rebuild during the drag replaces it
     ClipInstanceID m_draggedClipId;
     double m_clipDragOffsetBeats = 0.0;
     bool m_suppressPlaylistRefresh = false;

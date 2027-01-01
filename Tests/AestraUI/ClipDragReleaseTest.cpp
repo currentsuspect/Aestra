@@ -509,6 +509,27 @@ void testCancellingTheMoveReleasesTheLane() {
 
 } // namespace
 
+// The rows are rebuilt while a clip is held: a dropped sample finishes loading, a recording lands, Ctrl+Z. The release
+// told the row the drag had started on, which was gone by then, that it was over (AUD-11).
+void testRowsRebuiltDuringTheDrag() {
+    for (const bool cancel : {false, true}) {
+        Fixture f;
+        if (!f.build())
+            return;
+        f.manager->startInstantClipDrag(f.lane.get(), f.clipId, f.grabPoint());
+        std::weak_ptr<TrackUIComponent> pressed = f.lane;
+        f.lane.reset();
+        f.manager->refreshTracks();
+        check(pressed.expired(), "premise: the row the drag started on is gone");
+        pressed.reset(); // a weak pointer keeps the row's memory, and AddressSanitizer would see nothing wrong
+        if (cancel)
+            f.manager->cancelInstantClipDrag();
+        else
+            f.manager->finishInstantClipDrag();
+        check(f.clipStart() == 0.0 && findLane(*f.manager) != nullptr, "the release finishes the drag without it");
+    }
+}
+
 int main() {
     testClickReleaseIsANoOp();
     testDragAwayAndBackIsANoOp();
@@ -524,6 +545,7 @@ int main() {
     testLettingGoPastTheTimelineStartReleasesTheClip();
     testLettingGoOverTheMinimapReleasesTheClip();
     testCancellingTheMoveReleasesTheLane();
+    testRowsRebuiltDuringTheDrag();
 
     if (g_failures == 0) {
         std::cout << "Clip drag release tests passed\n";
