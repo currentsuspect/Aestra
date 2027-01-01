@@ -455,14 +455,7 @@ private:
             }
             m_dryPos = (m_dryPos + 1u) % kLatency;
         }
-        for (uint32_t ch = 2; ch < numOutputChannels; ++ch) {
-            if (!outputs[ch])
-                continue;
-            if (ch >= numInputChannels || !inputs[ch])
-                std::memset(outputs[ch], 0, numFrames * sizeof(float));
-            else if (outputs[ch] != inputs[ch])
-                std::memcpy(outputs[ch], inputs[ch], numFrames * sizeof(float));
-        }
+        copyOrClear(inputs, outputs, numInputChannels, numOutputChannels, numFrames, 2);
     }
 
     // Snap the per-type gains to the current one-hot selection so activation

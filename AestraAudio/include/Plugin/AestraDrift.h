@@ -85,12 +85,7 @@ public:
                                  uint32_t numInputChannels, uint32_t numOutputChannels,
                                  uint32_t numFrames) {
         if (m_buffer.empty() || m_bufferR.empty() || m_latencySamples == 0) {
-            for (uint32_t ch = 0; ch < numOutputChannels; ++ch) {
-                if (outputs[ch] && ch < numInputChannels && inputs[ch])
-                    std::memcpy(outputs[ch], inputs[ch], numFrames * sizeof(float));
-                else if (outputs[ch])
-                    std::memset(outputs[ch], 0, numFrames * sizeof(float));
-            }
+            copyOrClear(inputs, outputs, numInputChannels, numOutputChannels, numFrames);
             return;
         }
 

@@ -507,21 +507,6 @@ private:
     }
 
     // ── Utility ──
-    static void copyOrClear(const float* const* inputs, float** outputs, uint32_t numInputChannels,
-                            uint32_t numOutputChannels, uint32_t numFrames) {
-        for (uint32_t ch = 0; ch < numOutputChannels; ++ch) {
-            if (outputs[ch] && ch < numInputChannels && inputs[ch]) {
-                // Skip the copy when the host renders in place (out == in):
-                // memcpy on aliased buffers is undefined and the data is already
-                // where it needs to be.
-                if (outputs[ch] != inputs[ch])
-                    std::memcpy(outputs[ch], inputs[ch], numFrames * sizeof(float));
-            } else if (outputs[ch]) {
-                std::memset(outputs[ch], 0, numFrames * sizeof(float));
-            }
-        }
-    }
-
     static float readInput(const float* const* inputs, uint32_t channels, uint32_t channel, uint32_t frame) {
         if (channel >= channels || !inputs[channel]) {
             return (channel == 1 && channels > 0 && inputs[0]) ? inputs[0][frame] : 0.0f;

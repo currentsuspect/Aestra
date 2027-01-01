@@ -351,14 +351,14 @@ public:
 
         if (!m_active.load(std::memory_order_acquire) ||
             isBypassed()) {
-            copyDry(inputs, outputs, numInputChannels, numOutputChannels, numFrames);
+            copyOrClear(inputs, outputs, numInputChannels, numOutputChannels, numFrames);
             return;
         }
 
         // Buffer storage is rebuilt only while inactive. Runtime control changes are atomic scalars.
 
         if (m_predelayL.empty() || m_delayLines[0].empty()) {
-            copyDry(inputs, outputs, numInputChannels, numOutputChannels, numFrames);
+            copyOrClear(inputs, outputs, numInputChannels, numOutputChannels, numFrames);
             return;
         }
 
@@ -1673,17 +1673,6 @@ private:
         m_lowCutStateR = 0.0f;
         m_highCutStateL = 0.0f;
         m_highCutStateR = 0.0f;
-    }
-
-    void copyDry(const float* const* inputs, float** outputs, uint32_t numInputChannels,
-                 uint32_t numOutputChannels, uint32_t numFrames) const {
-        for (uint32_t ch = 0; ch < numOutputChannels; ++ch) {
-            if (outputs[ch] && ch < numInputChannels && inputs[ch]) {
-                std::memcpy(outputs[ch], inputs[ch], numFrames * sizeof(float));
-            } else if (outputs[ch]) {
-                std::memset(outputs[ch], 0, numFrames * sizeof(float));
-            }
-        }
     }
 
     float readDelayLine(const float* buffer, int mask, int writePos, float delaySamples) const {
