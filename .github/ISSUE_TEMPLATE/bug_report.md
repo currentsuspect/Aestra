@@ -14,9 +14,9 @@ A clear description of what's broken.
 ## Environment
 
 **Platform:**
-- OS: [e.g., Windows 11, macOS 14, Ubuntu 22.04]
-- Architecture: [e.g., x64, ARM64]
-- Aestra Version: [e.g., v1.0.0]
+- OS: [e.g., Windows 11, Ubuntu 24.04]
+- Architecture: [e.g., x64]
+- Aestra Version: [e.g., 0.9.0-beta.2]
 - Build Type: [Release/Debug]
 
 **Hardware:**
