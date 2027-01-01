@@ -26,6 +26,7 @@
 #include "AestraTransientEditor.h"
 
 #include "Models/TrackManager.h"
+#include "Presets/LegacyPresets.h"
 #include "Commands/EffectCommands.h"
 #include "Core/MixerChannel.h"
 
@@ -1280,9 +1281,12 @@ void PluginUIController::attachPresetBar(const std::shared_ptr<AestraPanelWindow
     auto context = m_presetContext(instance);
     if (!context) return;
     editor->setOnKnobMenu(context->knobMenu);
-    if (!m_presetLibrary)
-        m_presetLibrary = std::make_unique<Aestra::Audio::Presets::PresetLibrary>(
-            Aestra::Audio::Presets::PresetLibrary::defaultUserRoot());
+    if (!m_presetLibrary) {
+        namespace P = Aestra::Audio::Presets;
+        m_presetLibrary = std::make_unique<P::PresetLibrary>(P::PresetLibrary::defaultUserRoot());
+        // Presets the Verb kept in its own files (v0.8.2 and earlier) are copied into the library, once.
+        P::importLegacyVerbPresets(*m_presetLibrary, P::legacyVerbPresetDir());
+    }
     auto session = std::make_unique<Aestra::Audio::Presets::PresetSession>(instance, *m_presetLibrary,
                                                                            context->trackName, context->record);
     if (context->saveToProject) session->setProjectPresets(context->projectPresets, context->saveToProject);

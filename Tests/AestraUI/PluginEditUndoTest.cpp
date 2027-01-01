@@ -2,6 +2,7 @@
 // PluginEditUndoTest — every edit in a plugin window is one undo step (owner, 22 Dec 2026: "EQ is not serialized, so
 // nodes can't undo or redo"). A real EQ window over a real project: drag a node, undo, redo; scroll; then what must
 // not become a step: automation moving a knob, a preset, and an undo itself. And the mixer's own bypass button.
+// Also: a Verb window lists the presets the Verb kept in its own files before v0.8.3.
 
 #include "AestraPanelWindow.h"
 #include "PluginBrowserPanel.h"
@@ -14,10 +15,15 @@
 #include "Plugin/AestraEQ.h"
 #include "Plugin/BuiltInPlugins.h"
 #include "Plugin/InternalPluginRegistry.h"
+#include "Presets/LegacyPresets.h"
 
 #include "../Support/NullRenderer.h"
 
+#include <algorithm>
 #include <cmath>
+#include <cstdlib>
+#include <filesystem>
+#include <fstream>
 #include <iostream>
 #include <memory>
 #include <optional>
@@ -47,12 +53,12 @@ struct Rig {
     MixerChannel* channel = nullptr;
     std::shared_ptr<AestraPanelWindow> window;
 
-    Rig() {
+    explicit Rig(const std::string& pluginId = BuiltInPlugins::eqInfo().id) {
         BuiltInPlugins::registerCoreBuiltIns();
         layer->setBounds(NUIRect(0, 0, 1600, 1000));
         controller.setPopupLayer(layer.get());
         channel = tm.addChannel("Bass");
-        eq = InternalPluginRegistry::instance().createInstance(BuiltInPlugins::eqInfo().id);
+        eq = InternalPluginRegistry::instance().createInstance(pluginId);
         eq->initialize(48000.0, 512);
         eq->activate();
         channel->getEffectChain().insertPlugin(0, eq);
@@ -270,6 +276,44 @@ void testMixerBypass() {
     rig.controller.unbindEffectRack(rack.get());
 }
 
+/// The import existed and was tested, but for a while nothing in the app called it, so this goes through the window.
+void testOldVerbPresets() {
+    std::cout << "presets the Verb saved before v0.8.3\n";
+    namespace fs = std::filesystem;
+    const auto setHome = [](const std::string& path) {
+#ifdef _WIN32
+        _putenv_s("HOME", path.c_str());
+#else
+        if (path.empty()) unsetenv("HOME");
+        else setenv("HOME", path.c_str(), 1);
+#endif
+    };
+    const char* was = std::getenv("HOME");
+    const std::string realHome = was ? was : "";
+    const fs::path home = fs::temp_directory_path() / "aestra-old-verb-presets";
+    std::error_code ec;
+    fs::remove_all(home, ec);
+    setHome(home.string());
+    const fs::path old = Presets::legacyVerbPresetDir();
+    fs::create_directories(old);
+    std::ofstream(old / "Big Wash.aeverb") << R"({"name":"Big Wash","mode":2,"size":0.7,"decay":0.8})";
+
+    const auto listed = [] {
+        Rig rig(Presets::kVerbPluginId);
+        auto* bar = rig.window ? dynamic_cast<PluginPresetBar*>(rig.window->titleAccessory()) : nullptr;
+        if (!bar) return -1;
+        bar->session().refresh();
+        const auto& all = bar->session().presets();
+        return static_cast<int>(std::count_if(all.begin(), all.end(), [](const auto& p) { return p.name == "Big Wash"; }));
+    };
+    check(listed() == 1, "a preset from the old file is in the Verb's list");
+    check(listed() == 1, "opening the Verb again does not add it twice");
+    check(fs::exists(old / "Big Wash.aeverb"), "the old file is still there");
+
+    setHome(realHome);
+    fs::remove_all(home, ec);
+}
+
 } // namespace
 
 int main() {
@@ -278,6 +322,7 @@ int main() {
     testScroll();
     testNotEdits();
     testMixerBypass();
+    testOldVerbPresets();
     std::cout << (g_failures == 0 ? "PluginEditUndoTest: all passed\n" : "PluginEditUndoTest: FAILED\n");
     return g_failures == 0 ? 0 : 1;
 }
