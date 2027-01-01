@@ -93,6 +93,10 @@ private:
     void updateSampleRateList();
     void updateBufferSizeList();
     void updateLatencyEstimate();
+    /// The rate list. On Linux it starts with Match system (0): open at the device's own rate (#1618).
+    void addSampleRateItems(int selected);
+    /// The rate Match system stands for now: the device's, or the one playing when the system gives none.
+    uint32_t matchSystemRate();
     void loadCurrentSettings();
     
     // Persistence
@@ -212,6 +216,7 @@ private:
         int currentDeviceId = 0;
         int currentInputDeviceId = 0;
         int currentSampleRate = 48000;
+        int systemRate = 0; ///< the rate the system runs the playing device at; 0 when its driver has none (#1618)
     };
     CachedDeviceData m_cachedDevices;
     std::atomic<bool> m_deviceDataReady{false};
