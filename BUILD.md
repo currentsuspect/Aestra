@@ -1,38 +1,17 @@
 # Building Aestra
 
-Use [docs/getting-started/building.md](docs/getting-started/building.md) as the canonical build guide.
+The full guide, with the packages each system needs, is [docs/getting-started/building.md](docs/getting-started/building.md). Start there the first time: without the packages, configuring stops with an error.
 
-## Quick Start
-
-### Full desktop build
-
-```powershell
-git clone https://github.com/currentsuspect/Aestra.git
-cd Aestra
-pwsh -File scripts/install-hooks.ps1  # Linux/macOS: python3 scripts/install_hooks.py
-cmake -S . -B build -DAestra_CORE_MODE=ON -DAESTRA_ENABLE_TESTS=ON -DCMAKE_BUILD_TYPE=Release
-cmake --build build --config Release --parallel
-```
-
-### Headless build
-
-```powershell
-cmake -S . -B build-headless -DAestra_CORE_MODE=ON -DAESTRA_HEADLESS_ONLY=ON -DAESTRA_ENABLE_TESTS=ON -DCMAKE_BUILD_TYPE=Release
-cmake --build build-headless --config Release --parallel
-```
-
-Run tests with:
+Once they're installed, on Linux:
 
 ```bash
-ctest --test-dir build --output-on-failure
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build --target Aestra AestraPluginHost --parallel
+./build/bin/Aestra
 ```
 
-## Premium-enabled builds
+Windows needs two more options, for vcpkg: see [the Windows steps](docs/getting-started/building.md#building-on-windows).
 
-If a build tree is configured with `-DAESTRA_LICENSE_ENABLE_PREMIUM_LEASES=ON`, the license verification public key is baked in from the environment at configure time. That build directory then requires `AESTRA_LICENSE_PUBLIC_KEY_HEX` on **every reconfigure** (CMake reconfigures automatically when a `CMakeLists.txt` changes), or configuration aborts:
-
-```bash
-export AESTRA_LICENSE_PUBLIC_KEY_HEX=<64 hex chars>   # verification public key, not the signing secret
-```
-
-Default public/core builds leave this option `OFF` and do not need the variable. See [docs/getting-started/building.md](docs/getting-started/building.md#troubleshooting) for details.
+- **Engine and tests only:** [Headless build](docs/getting-started/building.md#headless-build)
+- **Tests:** [Run the tests](docs/getting-started/building.md#run-the-tests)
+- **Something failed:** [Troubleshooting](docs/getting-started/building.md#troubleshooting), including the key that builds with `AESTRA_LICENSE_ENABLE_PREMIUM_LEASES=ON` need

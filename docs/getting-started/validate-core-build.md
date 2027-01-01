@@ -1,29 +1,38 @@
-# Validate the public build (quick smoke test)
+# Check your build
 
-This document explains how to confirm the public repository build configures and builds locally without premium modules.
+A quick way to see that what you built works, after following [Building Aestra](building.md).
 
-Steps:
+## The app
 
-1) No manual `assets_mock/` needed: the core-mode helper sets `Aestra_ASSETS_DIR` to `<repo>/assets_mock/` and creates it empty during configure if it is missing. The placeholders the tree ships live in `aestra-core/assets_mock/cards/`.
+Start it (`./build/bin/Aestra`, or `.\build\bin\Aestra.exe` on Windows). On a first start it asks two short questions, then opens the Timeline. Two things worth looking at:
 
-2) Confirm the top-level `CMakeLists.txt` includes the public core-mode helper from `aestra-core/cmake/AestraCoreMode.cmake`. This is what forces `Aestra_CORE_MODE=ON` when premium modules are not present.
+- **Sound:** open **File > Settings...**, go to **Audio** and press **Test sound**.
+- **Plugins:** if VST3 or CLAP plugins you have installed don't appear, see [VST3 plugins don't show up](building.md#vst3-plugins-dont-show-up-in-my-build).
 
-3) Configure CMake for a Release build (Windows example):
+## The engine, without a screen or speakers
 
-   cmake -S . -B build -G "Visual Studio 17 2022" -A x64 -DAestra_CORE_MODE=ON -DAESTRA_ENABLE_TESTS=ON -DCMAKE_BUILD_TYPE=Release
+`AestraHeadless` opens a project, renders it the way Export does, and says whether the result is right. It's built by both the app and the headless configuration:
 
-4) Build the public targets:
+```bash
+cmake --build build --target AestraHeadless
+./build/bin/AestraHeadless --check my-song.aes
+```
 
-   cmake --build build --config Release --parallel
+It prints a short report as JSON and sets its exit code:
 
-5) Run a quick smoke test (if executable produced):
+| Exit code | Meaning |
+| --- | --- |
+| 0 | The song rendered and passed every check |
+| 1 | It rendered, but failed a check. By default a silent render, a missing or changed sound file and a missing plugin all count as failures |
+| 2 | It couldn't be checked: the project can't be read, or the render failed |
 
-   if (Test-Path build\bin\Release\Aestra.exe) {
-       echo "Executable exists — launch to confirm the public app surface loads."
-   }
+Add `--out song.wav` to keep the render and listen to it.
 
-6) If configuration or linking fails because premium modules are missing, re-check that `Aestra_CORE_MODE=ON` is being applied and that the build is using `assets_mock/`.
+## The tests
 
-Notes:
-- This validation ensures the public repo shape is buildable; it does not exercise premium/commercial-only modules.
-- Prefer the canonical build instructions in `docs/getting-started/building.md` for day-to-day work.
+```bash
+cmake --build build --target CommandHistoryTest
+ctest --test-dir build -R CommandHistoryTest --output-on-failure
+```
+
+[Testing and CI](../technical/testing_ci.md) covers the full suite.
