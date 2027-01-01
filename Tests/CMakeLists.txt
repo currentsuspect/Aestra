@@ -2248,12 +2248,6 @@ target_link_libraries(PreviewInTimeTest PRIVATE AestraAudio)
 add_test(NAME PreviewInTimeTest COMMAND PreviewInTimeTest)
 set_tests_properties(PreviewInTimeTest PROPERTIES TIMEOUT 60 LABELS "audio;preview;tempo;contract:audio")
 
-# SamplePool Test
-add_executable(SamplePoolTest AestraAudio/SamplePoolTest.cpp)
-target_link_libraries(SamplePoolTest PRIVATE AestraAudio)
-add_test(NAME SamplePoolTest COMMAND SamplePoolTest)
-set_tests_properties(SamplePoolTest PROPERTIES LABELS "contract:core")
-
 # Device Manager Test (Windows only)
 if(WIN32 AND AESTRA_ENABLE_RUNTIME_TESTS AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/AestraAudio/DeviceManagerTest.cpp")
     add_executable(AestraDeviceManagerTest AestraAudio/DeviceManagerTest.cpp)

@@ -1,7 +1,7 @@
 #include "Core/AudioEngine.h"
 #include "Core/AudioGraph.h"
 #include "DSP/PanLaw.h"
-#include "IO/SamplePool.h"
+#include "IO/AudioBuffer.h"
 #include "Models/TrackManager.h"
 #include "Playback/AuditionEngine.h"
 #include "Playback/PreviewEngine.h"

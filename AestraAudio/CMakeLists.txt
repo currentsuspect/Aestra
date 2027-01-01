@@ -207,8 +207,6 @@ set(AESTRA_AUDIO_CORE_SOURCES
     src/Core/LatencyTopology.cpp
     src/Core/MixerBus.cpp
     src/Core/MixerChannel.cpp
-    src/Core/EngineSupervisor.cpp
-    src/Core/AsyncCleanupManager.cpp
     src/Core/RTGuard.cpp
 
     # Playback
@@ -265,7 +263,6 @@ set(AESTRA_AUDIO_CORE_SOURCES
     src/AudioGraphBuilder.cpp
     src/ChannelSlotMap.cpp
     src/Core/PlaybackGraphController.cpp
-    src/SamplePool.cpp
     src/AudioRenderer.cpp
     
     # Commands
@@ -345,7 +342,6 @@ set(AESTRA_AUDIO_CORE_SOURCES
     src/Plugin/KeepLengthCache.cpp
     src/Plugin/EffectChain.cpp
     src/Plugin/PluginRestart.cpp
-    src/CommandManager.cpp
 )
 
 # Driver registry wiring:
@@ -401,8 +397,6 @@ set(AESTRA_AUDIO_CORE_HEADERS
     include/Core/AudioDeviceManager.h
     include/Core/AutosaveManager.h
     include/Core/AudioEngineDiagnostics.h
-    include/Core/EngineSupervisor.h
-    include/Core/AsyncCleanupManager.h
     include/Core/RTGuard.h
     include/Drivers/IAudioDriver.h
     include/Drivers/AudioDriver.h           # Legacy/Base types
@@ -421,7 +415,7 @@ set(AESTRA_AUDIO_CORE_HEADERS
     include/Commands/BounceInPlaceCommand.h
     include/IO/AudioExporter.h
     include/Playback/PreviewEngine.h
-    include/IO/SamplePool.h
+    include/IO/AudioBuffer.h
     include/DSP/SampleRateConverter.h
     include/DSP/TruePeakMeter.h
     include/Core/MixerChannel.h
@@ -499,7 +493,6 @@ set(AESTRA_AUDIO_CORE_HEADERS
     include/Plugin/InternalPluginRegistry.h
     include/Plugin/BuiltInPlugins.h
     include/Plugin/EffectChain.h
-    include/CommandManager.h
     include/Plugin/VST3Host.h
     include/Plugin/AestraEQ.h
     include/Plugin/AestraComp.h
@@ -717,7 +710,6 @@ if(WIN32)
         src/Win32/WindowsDriverRegistry.cpp
         src/Win32/WASAPISharedDriver.cpp
         src/Win32/WASAPIExclusiveDriver.cpp
-        src/Win32/ASIODriverInfo.cpp
         src/Win32/RtAudioBackend.cpp
         src/Drivers/ASIODriver.cpp  # Added Phase 6
     )
@@ -725,7 +717,6 @@ if(WIN32)
     set(AESTRA_AUDIO_WIN_HEADERS
         src/Win32/WASAPISharedDriver.h
         src/Win32/WASAPIExclusiveDriver.h
-        src/Win32/ASIODriverInfo.h
         src/Win32/RtAudioBackend.h
         include/Drivers/NativeAudioDriver.h
         include/Drivers/ASIODriver.h     # Added Phase 6

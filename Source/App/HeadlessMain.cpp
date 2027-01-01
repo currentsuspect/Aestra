@@ -4,7 +4,7 @@
 #include "AudioEngine.h"
 #include "AudioGraph.h"
 #include "AudioGraphBuilder.h"
-#include "SamplePool.h"
+#include "AudioBuffer.h"
 #include "TrackManager.h"
 
 #include "../Core/ProjectSerializer.h"
