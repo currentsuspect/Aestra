@@ -78,6 +78,17 @@ inline bool keep(const fs::path& original, const fs::path& kept) {
     return !ec && isKept(original, kept);
 }
 
+/// keep(), but only at a place that outlives @p replacedDir: the app's Recordings may itself be a link into it.
+inline bool keepOutside(const fs::path& replacedDir, const fs::path& original, const fs::path& kept) {
+    std::error_code ec;
+    fs::create_directories(kept.parent_path(), ec);
+    const fs::path place = fs::canonical(kept.parent_path(), ec);
+    if (ec) return false;
+    const fs::path leaving = fs::canonical(replacedDir, ec);
+    if (ec || std::mismatch(leaving.begin(), leaving.end(), place.begin(), place.end()).first == leaving.end()) return false;
+    return keep(original, kept);
+}
+
 /// Bring the recordings, renders and exports in @p replacedDir back into @p appDir. True when every one of them is there
 /// (also when there were none), which is when @p replacedDir may be deleted.
 inline bool bringBack(const fs::path& appDir, const fs::path& replacedDir) {
@@ -87,7 +98,7 @@ inline bool bringBack(const fs::path& appDir, const fs::path& replacedDir) {
         fs::directory_iterator file(replacedDir, listed), last;
         for (; !listed && file != last; file.increment(listed)) {
             std::error_code entry;
-            if (isExport(file->path()) && file->is_regular_file(entry) && !keep(file->path(), appDir / file->path().filename()))
+            if (isExport(file->path()) && file->is_regular_file(entry) && !keepOutside(replacedDir, file->path(), appDir / file->path().filename()))
                 all = false;
         }
         if (listed) all = false; // a folder that can't be read may hold anything
@@ -102,7 +113,7 @@ inline bool bringBack(const fs::path& appDir, const fs::path& replacedDir) {
         for (; !ec && it != end; it.increment(ec)) {
             std::error_code entry;
             if (it->is_directory(entry) && !it->is_symlink(entry)) continue; // a linked folder isn't walked, so it isn't kept
-            if (!it->is_regular_file(entry) || !keep(it->path(), appDir / folder / it->path().lexically_relative(from)))
+            if (!it->is_regular_file(entry) || !keepOutside(replacedDir, it->path(), appDir / folder / it->path().lexically_relative(from)))
                 all = false;
         }
         if (ec) all = false;
