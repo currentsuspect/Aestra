@@ -199,6 +199,30 @@ int main() {
         check(SampleFingerprint::fromJson(bad).empty(), "a malformed fingerprint reads as nothing recorded");
     }
 
+    // --- Relinking: a file that matches goes ahead; one that does not waits for the user (#264) ---
+    {
+        const auto recorded = SampleFingerprint::ofFile(small).fingerprint;
+        const fs::path same = dir.path() / "same.bin";
+        writeBytes(same, pattern(1000, 0));
+        check(SampleFingerprint::relinkMatches(recorded, SampleFingerprint::ofFile(same)),
+              "relinking to the file the project was saved with goes ahead");
+        check(!SampleFingerprint::relinkMatches(recorded, SampleFingerprint::ofFile(big)),
+              "relinking to another file waits for Use anyway");
+        check(!SampleFingerprint::relinkMatches(recorded, SampleFingerprint::ofFile(dir.path() / "nope.bin")),
+              "a file that cannot be read never counts as the one saved");
+        check(SampleFingerprint::relinkMatches({}, SampleFingerprint::ofFile(big)),
+              "with nothing recorded there is nothing to compare, so a relink goes ahead");
+        Audio::ClipContentFingerprint newer;
+        newer.unknownJson = "{\"version\":2}";
+        check(SampleFingerprint::relinkMatches(newer, SampleFingerprint::ofFile(big)),
+              "a newer kind of fingerprint cannot be compared here, so it does not block");
+        const auto taken = SampleFingerprint::afterRelink(SampleFingerprint::ofFile(big));
+        check(taken.sha256 == fp(big) && taken.sizeBytes == 300000,
+              "after a relink the project remembers the file it now plays");
+        check(SampleFingerprint::afterRelink(SampleFingerprint::ofFile(dir.path() / "nope.bin")).empty(),
+              "and drops the old file's record when the new file could not be read, for the next save to fill");
+    }
+
     // --- 4. Through a real save and load ---
     const fs::path wav = dir.path() / "kick.wav";
     const fs::path project = dir.path() / "song.aes";

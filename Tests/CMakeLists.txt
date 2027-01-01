@@ -4501,6 +4501,34 @@ if(AESTRA_ENABLE_UI)
     set_tests_properties(DialogsStartHiddenTest PROPERTIES LABELS "ui;dragdrop;modal;regression;contract:application")
 endif()
 
+# #264: the missing-files window lists samples changed since the save, and a relink to a file that does not match
+# what was saved waits for "Use anyway".
+if(AESTRA_ENABLE_UI)
+    aestra_require_ui_targets(MissingAssetsChangedTest AestraUI_Core AestraUI_Platform)
+    add_executable(MissingAssetsChangedTest
+        AestraUI/MissingAssetsChangedTest.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Settings/MissingAssetsDialog.cpp
+    )
+    target_link_libraries(MissingAssetsChangedTest PRIVATE AestraUI_Core AestraUI_Platform AestraAudio AestraPlat)
+    target_include_directories(MissingAssetsChangedTest PRIVATE
+        ${CMAKE_SOURCE_DIR}/Source/Settings
+        ${CMAKE_SOURCE_DIR}/Source
+        ${CMAKE_SOURCE_DIR}/Source/Core
+        ${CMAKE_SOURCE_DIR}/AestraUI
+        ${CMAKE_SOURCE_DIR}/AestraUI/Core
+        ${CMAKE_SOURCE_DIR}/AestraUI/Base
+        ${CMAKE_SOURCE_DIR}/AestraUI/Widgets
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Core
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Models
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/IO
+        ${CMAKE_SOURCE_DIR}/AestraPlat/include
+        ${CMAKE_SOURCE_DIR}/AestraCore/include
+    )
+    add_test(NAME MissingAssetsChangedTest COMMAND MissingAssetsChangedTest)
+    set_tests_properties(MissingAssetsChangedTest PROPERTIES LABELS "ui;modal;regression;contract:application")
+endif()
+
 # V8-A7: automation clip gestures (move, Ctrl-copy, refused drop, one undo step each).
 if(AESTRA_ENABLE_UI)
     aestra_require_ui_targets(AutomationClipLayerTest AestraUI_Core AestraUI_Platform)
@@ -6676,6 +6704,7 @@ set_tests_properties(SegmentedControlSyncTest PROPERTIES LABELS "ui;input;regres
         PanelResizeLayoutTest
         DropTargetZOrderTest
         DialogsStartHiddenTest
+        MissingAssetsChangedTest
         ProjectBrowserModelTest
         ProjectBrowserDialogTextFitTest
         FilePickerDialogTest
