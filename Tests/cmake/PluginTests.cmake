@@ -636,6 +636,21 @@ if(TARGET AestraPluginHost AND EXISTS ${CMAKE_SOURCE_DIR}/AestraAudio/External/c
     add_dependencies(ClapSaveWhilePlayingTest AestraPluginHost ClapGainFixture)
     add_test(NAME ClapSaveWhilePlayingTest COMMAND ClapSaveWhilePlayingTest)
     set_tests_properties(ClapSaveWhilePlayingTest PROPERTIES TIMEOUT 60 LABELS "audio;plugins;clap;parameters;regression;contract:plugins")
+    # What the user changes in a plugin's own window marks the song changed (AUD-08)
+    add_executable(PluginWindowEditsTest AestraAudio/PluginWindowEditsTest.cpp)
+    target_link_libraries(PluginWindowEditsTest PRIVATE AestraAudio)
+    target_include_directories(PluginWindowEditsTest PRIVATE
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Plugin
+        ${CMAKE_SOURCE_DIR}/AestraCore/include
+    )
+    target_compile_definitions(PluginWindowEditsTest PRIVATE
+        AESTRA_ENABLE_TEST_HOOKS
+        HELPER_PATH="$<TARGET_FILE:AestraPluginHost>"
+        FIXTURE_PATH="$<TARGET_FILE:ClapGainFixture>")
+    add_dependencies(PluginWindowEditsTest AestraPluginHost ClapGainFixture)
+    add_test(NAME PluginWindowEditsTest COMMAND PluginWindowEditsTest)
+    set_tests_properties(PluginWindowEditsTest PROPERTIES TIMEOUT 60 LABELS "audio;plugins;clap;parameters;regression;contract:durability")
 endif()
 
 # Aestra Comp external sidechain (Sidechain param; key on channels 3-4)

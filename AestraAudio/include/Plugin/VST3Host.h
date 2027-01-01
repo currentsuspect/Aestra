@@ -122,8 +122,10 @@ public:
      * @brief Hear about knobs moved in the plugin's own window (IComponentHandler::performEdit), normalized 0..1.
      * Called on the thread that runs the editor, so the listener must be quick and thread-safe. The value has already
      * been queued for the processor; this is for telling the rest of the app (automation recording, parameter UI).
+     * @param stateDirty the plugin said its state or its values changed without naming a knob (IComponentHandler2::setDirty,
+     * kParamValuesChanged): a preset chosen in its window.
      */
-    void setEditListener(std::function<void(uint32_t id, double normalized)> listener);
+    void setEditListener(std::function<void(uint32_t id, double normalized)> listener, std::function<void()> stateDirty = {});
     /**
      * @brief Bring the controller up to date with what the processor reported (its own parameter moves) and act on
      * restartComponent() flags. Call from the UI side (the editor loop), not the audio thread.

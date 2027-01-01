@@ -401,6 +401,14 @@ public:
     virtual bool isEditorOpen() const = 0;
 
     /**
+     * @brief Whether the user changed something in the plugin's own window since the last call.
+     *
+     * Another maker's window tells the app nothing by itself, so the song would not know it has changes to save (AUD-08).
+     * Aestra's own editors record their edits as undo steps instead. UI thread.
+     */
+    virtual bool takeWindowEdits() { return false; }
+
+    /**
      * @brief Get preferred editor size
      * @return Width and height in pixels
      */

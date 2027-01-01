@@ -49,6 +49,8 @@ struct ClapHostContext {
     std::atomic<bool> restartRequested{false};  // clap_host.request_restart: deactivate and activate the plugin again
     std::atomic<bool> paramsChanged{false};     // clap_host_params.rescan: the knobs themselves changed, not only their values
 
+    std::function<void()> onStateDirty; // clap_host_state.mark_dirty: set before the plugin plays, never changed after
+
     static bool& inProcess() {
         static thread_local bool flag = false;
         return flag;
@@ -110,7 +112,9 @@ const ClapHostParams kHostParams = {hostParamsRescan, hostParamsClear, hostParam
 
 void hostLatencyChanged(const ClapHost*) {}
 const ClapHostLatency kHostLatency = {hostLatencyChanged};
-void hostStateMarkDirty(const ClapHost*) {}
+void hostStateMarkDirty(const ClapHost* host) {
+    if (auto* ctx = contextOf(host); ctx && ctx->onStateDirty) ctx->onStateDirty();
+}
 const ClapHostState kHostState = {hostStateMarkDirty};
 
 void hostGuiResizeHintsChanged(const ClapHost*) {}

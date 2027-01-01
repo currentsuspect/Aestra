@@ -842,7 +842,8 @@ struct ClapModule {
         // What the plugin moved itself (its window's knobs): told to whoever listens, normalized.
         if (onParamOut)
             for (const auto& v : outCollector.values)
-                if (const ParamMeta* meta = metaOf(v.first)) onParamOut(v.first, normalize(*meta, v.second));
+                if (const ParamMeta* meta = metaOf(v.first); meta && !(meta->flags & kClapParamIsReadOnly)) // not a meter
+                    onParamOut(v.first, normalize(*meta, v.second));
         // A callback it asked for is not made here: on_main_thread() belongs to the thread that runs its timers (service()).
 
         interleavedOutput.resize(static_cast<size_t>(channels) * frames);

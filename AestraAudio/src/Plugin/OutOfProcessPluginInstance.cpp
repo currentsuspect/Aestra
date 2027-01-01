@@ -1103,12 +1103,13 @@ bool OutOfProcessPluginInstance::openEditor(void* parentWindow) {
     }
     m_editorWidth.store(width, std::memory_order_relaxed);
     m_editorHeight.store(height, std::memory_order_relaxed);
-    m_editorOpen.store(true, std::memory_order_release);
+    editorOpened();
     return true;
 }
 
 void OutOfProcessPluginInstance::closeEditor() {
     if (!m_editorOpen.exchange(false, std::memory_order_acq_rel)) return;
+    if (readWindowEdits(std::chrono::milliseconds(200))) m_windowEdited.store(true, std::memory_order_release); // the last knob moved
     sendBesideAudio("EDITOR CLOSE", nullptr, std::chrono::seconds(5));
 }
 
@@ -1135,7 +1136,7 @@ std::uintptr_t OutOfProcessPluginInstance::openEditorEmbedded(std::uintptr_t par
     m_editorWidth.store(width, std::memory_order_relaxed);
     m_editorHeight.store(height, std::memory_order_relaxed);
     m_editorResizable.store(resizable != 0, std::memory_order_relaxed);
-    m_editorOpen.store(true, std::memory_order_release);
+    editorOpened();
     return static_cast<std::uintptr_t>(window);
 }
 

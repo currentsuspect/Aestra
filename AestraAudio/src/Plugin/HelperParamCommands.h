@@ -4,7 +4,8 @@
 // V82-H5: the sandbox helper's parameter commands, as reply strings (VST3 here; the CLAP module has its own, same format).
 //   PARAMS          -> OK <n> <id>:<flags>:<steps>:<default>:<name>:<short>:<unit> ...   (text fields hex-encoded)
 //   GETPARAM <id>   -> OK GETPARAM <normalized> <display hex>
-//   EDITS           -> OK EDITS <id>:<normalized> ...   (knobs moved in the plugin's window since the last EDITS)
+//   EDITS           -> OK EDITS <id>:<normalized> ... [DIRTY]   (knobs moved in the plugin's window since the last EDITS;
+//                      DIRTY: the plugin said its state changed some other way, a preset chosen in its window for one)
 // flags: 1 automatable, 2 bypass, 4 read-only.
 
 #ifdef AESTRA_HAS_VST3
@@ -13,6 +14,7 @@
 
 #include "AestraThreading.h"
 
+#include <atomic>
 #include <cstdint>
 #include <cstdio>
 #include <mutex>
@@ -40,6 +42,8 @@ inline std::string hexOf(const std::string& text) {
 class EditLog {
 public:
     void add(uint32_t id, double value) { (void)m_pending.push(std::make_pair(id, value)); }
+    /// The plugin said its state changed, without a knob to name. Any thread.
+    void markStateDirty() { m_stateDirty.store(true, std::memory_order_release); }
     std::string take() {
         std::vector<std::pair<uint32_t, double>> drained;
         std::pair<uint32_t, double> item;
@@ -61,10 +65,12 @@ public:
             std::snprintf(buf, sizeof buf, " %u:%.9g", e.first, e.second);
             out += buf;
         }
+        if (m_stateDirty.exchange(false, std::memory_order_acq_rel)) out += " DIRTY";
         return out;
     }
 
 private:
+    std::atomic<bool> m_stateDirty{false};
     // producer: the audio thread. consumer: the app thread. preallocated, lock-free, bounded.
     Aestra::LockFreeRingBuffer<std::pair<uint32_t, double>, 8192> m_pending;
 };

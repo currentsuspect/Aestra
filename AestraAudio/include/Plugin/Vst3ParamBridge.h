@@ -303,11 +303,13 @@ private:
 
 /// The controller's host: what the plugin's own window tells us. performEdit() is the user moving a knob: it goes to
 /// the processor through the bridge, and to whoever wants to hear about it (the app, for automation recording).
-class HostComponentHandler final : public Steinberg::Vst::IComponentHandler {
+/// A change that names no knob (a preset chosen in the window) comes as setDirty() or kParamValuesChanged: @p onStateDirty.
+class HostComponentHandler final : public Steinberg::Vst::IComponentHandler, public Steinberg::Vst::IComponentHandler2 {
 public:
     using EditCallback = std::function<void(uint32_t id, double normalized)>;
 
-    HostComponentHandler(ParamBridge& bridge, EditCallback onEdit) : m_bridge(bridge), m_onEdit(std::move(onEdit)) {}
+    HostComponentHandler(ParamBridge& bridge, EditCallback onEdit, std::function<void()> onStateDirty = {})
+        : m_bridge(bridge), m_onEdit(std::move(onEdit)), m_onStateDirty(std::move(onStateDirty)) {}
 
     Steinberg::tresult PLUGIN_API beginEdit(Steinberg::Vst::ParamID) override { return Steinberg::kResultOk; }
     Steinberg::tresult PLUGIN_API performEdit(Steinberg::Vst::ParamID id, Steinberg::Vst::ParamValue value) override {
@@ -318,8 +320,16 @@ public:
     Steinberg::tresult PLUGIN_API endEdit(Steinberg::Vst::ParamID) override { return Steinberg::kResultOk; }
     Steinberg::tresult PLUGIN_API restartComponent(Steinberg::int32 flags) override {
         m_restartFlags.fetch_or(flags, std::memory_order_acq_rel);
+        if ((flags & Steinberg::Vst::kParamValuesChanged) && m_onStateDirty) m_onStateDirty();
         return Steinberg::kResultOk;
     }
+    Steinberg::tresult PLUGIN_API setDirty(Steinberg::TBool state) override {
+        if (state && m_onStateDirty) m_onStateDirty();
+        return Steinberg::kResultOk;
+    }
+    Steinberg::tresult PLUGIN_API requestOpenEditor(Steinberg::FIDString) override { return Steinberg::kNotImplemented; }
+    Steinberg::tresult PLUGIN_API startGroupEdit() override { return Steinberg::kResultOk; } // one edit at a time, as before
+    Steinberg::tresult PLUGIN_API finishGroupEdit() override { return Steinberg::kResultOk; }
     /// Flags a plugin raised through restartComponent() since the last call (kLatencyChanged, kParamValuesChanged...).
     Steinberg::int32 takeRestartFlags() { return m_restartFlags.exchange(0, std::memory_order_acq_rel); }
 
@@ -328,6 +338,10 @@ public:
         if (Steinberg::FUnknownPrivate::iidEqual(iid, Steinberg::FUnknown::iid) ||
             Steinberg::FUnknownPrivate::iidEqual(iid, Steinberg::Vst::IComponentHandler::iid)) {
             *obj = static_cast<Steinberg::Vst::IComponentHandler*>(this);
+            return Steinberg::kResultOk;
+        }
+        if (Steinberg::FUnknownPrivate::iidEqual(iid, Steinberg::Vst::IComponentHandler2::iid)) {
+            *obj = static_cast<Steinberg::Vst::IComponentHandler2*>(this);
             return Steinberg::kResultOk;
         }
         *obj = nullptr;
@@ -339,6 +353,7 @@ public:
 private:
     ParamBridge& m_bridge;
     EditCallback m_onEdit;
+    std::function<void()> m_onStateDirty;
     std::atomic<Steinberg::int32> m_restartFlags{0};
 };
 

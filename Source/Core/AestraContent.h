@@ -15,6 +15,7 @@
 #include "BrowserAside.h"
 #include "Harmony/SongKey.h"
 #include "../AestraAudio/include/IO/BounceInPlace.h"
+#include "../AestraAudio/include/Plugin/PluginWindowEdits.h"
 #include "../AestraUI/Widgets/NotificationToast.h"
 #include "../Panels/ArsenalEmptyNotice.h"
 #include "../Components/ClipJobUi.h"
@@ -784,6 +785,7 @@ private:
     Aestra::Audio::PunchWindow m_notesPunch; ///< for the notes take now running, set when it starts
     void showKeyModule();
     double m_midiPortPollSeconds = 0.0;
+    Aestra::Audio::PluginWindowEditWatch m_pluginWindowEdits; // AUD-08
     Aestra::DspLoadReadout m_dspLoad;
     float m_dspDrawn = -1.0f;      ///< the DSP percent last handed to the transport bar (-1: none yet)
     double m_dspSinceDrawn = 0.0;  ///< seconds since then

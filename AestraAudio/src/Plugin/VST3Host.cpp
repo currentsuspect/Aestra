@@ -295,6 +295,7 @@ struct Vst3ParamState {
     OutputParameterChanges output;
     std::mutex listenerMutex;
     std::function<void(uint32_t, double)> listener;
+    std::function<void()> stateDirtyListener;
     std::unique_ptr<HostComponentHandler> handler;
     Vst3ParamState()
         : handler(std::make_unique<HostComponentHandler>(toProcessor, [this](uint32_t id, double v) {
@@ -304,6 +305,13 @@ struct Vst3ParamState {
                   call = listener;
               }
               if (call) call(id, v);
+          }, [this] {
+              std::function<void()> call;
+              {
+                  std::lock_guard<std::mutex> lock(listenerMutex);
+                  call = stateDirtyListener;
+              }
+              if (call) call();
           })) {}
 };
 
@@ -896,9 +904,10 @@ void VST3PluginInstance::setParameterBesideProcess(uint32_t id, float value) {
     m_params->toController.push(id, value);
 }
 
-void VST3PluginInstance::setEditListener(std::function<void(uint32_t, double)> listener) {
+void VST3PluginInstance::setEditListener(std::function<void(uint32_t, double)> listener, std::function<void()> stateDirty) {
     std::lock_guard<std::mutex> lock(m_params->listenerMutex);
     m_params->listener = std::move(listener);
+    m_params->stateDirtyListener = std::move(stateDirty);
 }
 
 void VST3PluginInstance::pumpControllerSync() {

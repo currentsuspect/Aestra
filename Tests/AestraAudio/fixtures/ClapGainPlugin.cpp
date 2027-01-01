@@ -4,7 +4,7 @@
 // host gave the last block: Host Tempo (bpm / 1000) and Host Playing (1 or 0), so a test can see tempo arrive.
 // Its saved state is "gain overlaps strays": what the gain is, how often a flush met a block, and how often one came on a
 // thread that is not the audio thread. AESTRA_TEST_GAIN_BLOCK_MS makes a block take that long, AESTRA_TEST_GAIN_NEEDS_BLOCK
-// makes Gain a knob that only a block may bring (CLAP_PARAM_REQUIRES_PROCESS).
+// makes Gain a knob that only a block may bring (CLAP_PARAM_REQUIRES_PROCESS). AESTRA_TEST_GAIN_WINDOW: see windowMoves().
 #include <atomic>
 #include <chrono>
 #include <clap/clap.h>
@@ -30,6 +30,7 @@ struct Gain {
     const clap_host_t* host = nullptr;
     std::atomic<bool> inBlock{false};
     std::atomic<int> overlaps{0}, strays{0};
+    std::atomic<bool> presetPicked{false};
 };
 Gain* self(const clap_plugin_t* p) {
     return static_cast<Gain*>(p->plugin_data);
@@ -150,6 +151,30 @@ bool startProcessing(const clap_plugin_t*) {
 }
 void stopProcessing(const clap_plugin_t*) {}
 void reset(const clap_plugin_t*) {}
+// AESTRA_TEST_GAIN_WINDOW: setting Gain to one of these stands for the user doing something in the plugin's own window.
+constexpr double kTurnsTheKnob = 0.8125, kPicksAPreset = 0.875, kOnlyMetersMove = 0.9375;
+void sendValue(const clap_output_events_t* out, clap_id id, double value) {
+    clap_event_param_value_t e;
+    std::memset(&e, 0, sizeof e);
+    e.header.size = sizeof e;
+    e.header.space_id = CLAP_CORE_EVENT_SPACE_ID;
+    e.header.type = CLAP_EVENT_PARAM_VALUE;
+    e.param_id = id;
+    e.note_id = e.port_index = e.channel = e.key = -1;
+    e.value = value;
+    out->try_push(out, &e.header);
+}
+void windowMoves(Gain* g, const clap_output_events_t* out) {
+    if (!std::getenv("AESTRA_TEST_GAIN_WINDOW")) return;
+    if (g->gain != kTurnsTheKnob && g->gain != kPicksAPreset && g->gain != kOnlyMetersMove) return;
+    if (g->gain == kTurnsTheKnob) sendValue(out, kGainId, 0.25);
+    if (g->gain == kOnlyMetersMove) sendValue(out, kTempoId, 0.5);
+    if (g->gain == kPicksAPreset) {
+        g->presetPicked = true;
+        g->host->request_callback(g->host); // mark_dirty() belongs to the main thread
+    }
+    g->gain = 0.25;
+}
 clap_process_status process(const clap_plugin_t* p, const clap_process_t* proc) {
     Gain* g = self(p);
     struct Inside {
@@ -162,6 +187,7 @@ clap_process_status process(const clap_plugin_t* p, const clap_process_t* proc) 
         while (std::chrono::steady_clock::now() < done) {}
     }
     applyEvents(g, proc->in_events);
+    windowMoves(g, proc->out_events);
     if (proc->transport && (proc->transport->flags & CLAP_TRANSPORT_HAS_TEMPO)) {
         g->hostTempo = proc->transport->tempo;
         g->hostPlaying = (proc->transport->flags & CLAP_TRANSPORT_IS_PLAYING) ? 1.0 : 0.0;
@@ -190,7 +216,12 @@ const void* extension(const clap_plugin_t*, const char* id) {
         return &kState;
     return nullptr;
 }
-void onMainThread(const clap_plugin_t*) {}
+void onMainThread(const clap_plugin_t* p) {
+    Gain* g = self(p);
+    if (!g->presetPicked.exchange(false)) return;
+    if (const auto* state = static_cast<const clap_host_state_t*>(g->host->get_extension(g->host, CLAP_EXT_STATE)))
+        state->mark_dirty(g->host);
+}
 
 uint32_t count(const clap_plugin_factory_t*) {
     return 1;
