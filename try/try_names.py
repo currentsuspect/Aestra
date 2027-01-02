@@ -26,6 +26,9 @@ say('exit', code, '(0x40 = it ran and asked for its arguments)')
 say('=== a folder name that the old code page cannot spell, from Settings')
 package = (app / 'Aestra.exe').read_bytes()
 shutil.copy('update-check/Aestra.exe', app / 'Aestra.exe'); (app / 'песня.aes').write_bytes(b'song')
+home = app.parent / 'AppData'
+for v, d in (('APPDATA', 'Roaming'), ('LOCALAPPDATA', 'Local'), ('TEMP', 'Local/Temp'), ('TMP', 'Local/Temp')):
+    (home / d).mkdir(parents=True, exist_ok=True); os.environ[v] = str(home / d)
 work = Path(os.environ['RUNNER_TEMP']) / 'update-check'; work.mkdir()
 w.serve(Path('update-check/feed'), work)
 user, gdi = load(); user.SetProcessDpiAwarenessContext(ctypes.c_void_p(-4)); set_resolution(user, 1920, 1080); time.sleep(2)
