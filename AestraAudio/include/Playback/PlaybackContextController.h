@@ -134,6 +134,13 @@ public:
         if (m_engine) m_engine->setGlobalSamplePos(static_cast<uint64_t>(seconds * static_cast<double>(m_engine->getSampleRate())));
     }
 
+    /// After a change of the loop's length: a cue that now lies past the end is the top, for the transport too.
+    void parkIfStopped() {
+        if (!m_trackManager.isPlaying() && !patternPaused()) parkAtArsenalCue();
+    }
+    /// A paused song does not count: its pause is of no interest to the pattern.
+    bool patternPaused() const { return m_trackManager.isPaused() && m_trackManager.isPatternMode(); }
+
     /**
      * @brief True once the audio thread has applied the last context this controller requested.
      *
@@ -179,8 +186,10 @@ public:
         }
         publishEngineContext(true, m_trackManager.arsenalLoopLengthBeats(m_arsenalPattern, patternLengthBeats), false);
         setUi(true);
+        // Back from the routing map over a paused pattern: it goes on from where it was paused.
+        const bool pausedHere = m_context == PlaybackContext::Arsenal && patternPaused();
         m_context = PlaybackContext::Arsenal;
-        if (!m_trackManager.isPlaying()) parkAtArsenalCue(); // not wherever the song was, wrapped into the pattern
+        if (!m_trackManager.isPlaying() && !pausedHere) parkAtArsenalCue(); // not wherever the song was, wrapped into the pattern
     }
 
     /** Play pressed in Arsenal. Resumes from the cued position unless startSeconds >= 0. */
@@ -246,6 +255,7 @@ public:
         const double loopBeats = m_trackManager.arsenalLoopLengthBeats(m_arsenalPattern, patternLengthBeats);
         publishEngineContext(true, loopBeats, m_engineAudition);
         m_trackManager.setPatternLoopOverride(0.0, loopBeats, true);
+        parkIfStopped();
     }
 
     /**
@@ -265,6 +275,7 @@ public:
             return; // no pattern arm while timeline audio is untouched
         publishEngineContext(true, m_trackManager.arsenalLoopLengthBeats(m_arsenalPattern, patternLengthBeats),
                              m_engineAudition);
+        parkIfStopped();
     }
 
     /**
