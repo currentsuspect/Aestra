@@ -121,7 +121,7 @@ void TrackManager::commitRecordingTake(uint64_t trackId, const RecordingCapture&
         return;
     }
     const uint32_t channelId = track->channelId;
-    std::vector<float> capturedSamples = capture.stream ? capture.stream->samples() : capture.copy();
+    std::vector<float> capturedSamples = capture.stream ? capture.stream->takeSamples() : capture.copy();
     if (capture.stream && capture.stream->lostFrames() > 0) {
         Log::warning("[TrackManager] Recorded take on track " + std::to_string(trackId) + " lost " +
                      std::to_string(capture.stream->lostFrames()) +
@@ -147,7 +147,6 @@ void TrackManager::commitRecordingTake(uint64_t trackId, const RecordingCapture&
     // A take is what the performer played: no DC removal, no peak scaling, no auto gain. Level belongs to the
     // input gain before capture and to the clip gain the user sets afterwards.
     std::vector<float> conditionedSamples = std::move(capturedSamples);
-    const float peak = analyzePeak(conditionedSamples);
 
     const double captureStartBeat = capture.startBeat.load(std::memory_order_acquire);
     double startBeat = forcePlacementStartBeat
@@ -201,6 +200,11 @@ void TrackManager::commitRecordingTake(uint64_t trackId, const RecordingCapture&
             const std::filesystem::path base(takePath);
             path = (base.parent_path() / (base.stem().string() + " pass " + std::to_string(i + 1) + base.extension().string())).string();
         }
+        // The whole take in one pass is handed over, not copied: a long one may not fit in memory twice.
+        if (pass.lengthFrames == capturedFrames) {
+            allWritten = commitTake(std::move(conditionedSamples), pass.startBeat, path) && allWritten;
+            break;
+        }
         const auto first = conditionedSamples.begin() + static_cast<std::ptrdiff_t>(pass.offsetFrames * capture.channels);
         allWritten = commitTake(std::vector<float>(first, first + static_cast<std::ptrdiff_t>(pass.lengthFrames * capture.channels)),
                                 pass.startBeat, path) && allWritten;
@@ -230,10 +234,13 @@ bool TrackManager::commitRecordedTake(std::vector<float> samples, uint32_t chann
     buffer->sampleRate = static_cast<uint32_t>(sampleRate);
     buffer->numChannels = 2;
     buffer->numFrames = frames;
-    buffer->interleavedData.resize(frames * 2);
-    for (size_t i = 0; i < frames; ++i) { // one input plays from both sides, a pair keeps its left and right
-        buffer->interleavedData[i * 2] = samples[i * channels];
-        buffer->interleavedData[i * 2 + 1] = samples[i * channels + channels - 1];
+    if (channels == 2) { // a pair keeps its left and right
+        buffer->interleavedData = std::move(samples);
+    } else { // one input plays from both sides
+        buffer->interleavedData.resize(frames * 2);
+        for (size_t i = 0; i < frames; ++i)
+            buffer->interleavedData[i * 2] = buffer->interleavedData[i * 2 + 1] = samples[i];
+        std::vector<float>().swap(samples); // placing the take below may need memory of its own
     }
 
     if (!writeRecordedTakeWav(takePath, *buffer)) {
