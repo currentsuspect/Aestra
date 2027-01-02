@@ -112,40 +112,40 @@ void testSelectionSurvivesCommittedEditRoundTrip() {
            "selection must survive repeated committed edits");
 }
 
+const auto nudgeAll = [](PianoRollPanel& editor) {
+    AestraUI::NUIKeyEvent ctrlA;
+    ctrlA.keyCode = AestraUI::NUIKeyCode::A;
+    ctrlA.modifiers = AestraUI::NUIModifiers::Ctrl;
+    ctrlA.pressed = true;
+    editor.handleKeyEvent(ctrlA);
+    AestraUI::NUIKeyEvent right;
+    right.keyCode = AestraUI::NUIKeyCode::Right;
+    right.pressed = true;
+    editor.handleKeyEvent(right);
+};
+const auto deleteAll = [](PianoRollPanel& editor) {
+    AestraUI::NUIKeyEvent ctrlA;
+    ctrlA.keyCode = AestraUI::NUIKeyCode::A;
+    ctrlA.modifiers = AestraUI::NUIModifiers::Ctrl;
+    ctrlA.pressed = true;
+    editor.handleKeyEvent(ctrlA);
+    AestraUI::NUIKeyEvent del;
+    del.keyCode = AestraUI::NUIKeyCode::Delete;
+    del.pressed = true;
+    editor.handleKeyEvent(del);
+};
+const auto oneNotePattern = [](PatternManager& pm, const char* name, double noteStart, double lengthBeats) {
+    MidiPayload payload;
+    Aestra::Audio::MidiNote n;
+    n.pitch = 60; n.startBeat = noteStart; n.durationBeats = 1.0; n.velocity = 0.8f;
+    payload.notes = {n};
+    return pm.createMidiPattern(name, lengthBeats, payload);
+};
+
 // A note edit sizes the pattern to its notes: content past the end grows it
 // (whole bars), and deleting that content shrinks it back — never below 2 bars.
 // A length set with the bars control is recorded as explicit and stays.
 void testNoteEditsSizeThePatternToItsNotes() {
-    auto nudgeAll = [](PianoRollPanel& editor) {
-        AestraUI::NUIKeyEvent ctrlA;
-        ctrlA.keyCode = AestraUI::NUIKeyCode::A;
-        ctrlA.modifiers = AestraUI::NUIModifiers::Ctrl;
-        ctrlA.pressed = true;
-        editor.handleKeyEvent(ctrlA);
-        AestraUI::NUIKeyEvent right;
-        right.keyCode = AestraUI::NUIKeyCode::Right;
-        right.pressed = true;
-        editor.handleKeyEvent(right);
-    };
-    auto deleteAll = [](PianoRollPanel& editor) {
-        AestraUI::NUIKeyEvent ctrlA;
-        ctrlA.keyCode = AestraUI::NUIKeyCode::A;
-        ctrlA.modifiers = AestraUI::NUIModifiers::Ctrl;
-        ctrlA.pressed = true;
-        editor.handleKeyEvent(ctrlA);
-        AestraUI::NUIKeyEvent del;
-        del.keyCode = AestraUI::NUIKeyCode::Delete;
-        del.pressed = true;
-        editor.handleKeyEvent(del);
-    };
-    auto oneNotePattern = [](PatternManager& pm, const char* name, double noteStart, double lengthBeats) {
-        MidiPayload payload;
-        Aestra::Audio::MidiNote n;
-        n.pitch = 60; n.startBeat = noteStart; n.durationBeats = 1.0; n.velocity = 0.8f;
-        payload.notes = {n};
-        return pm.createMidiPattern(name, lengthBeats, payload);
-    };
-
     auto trackManager = std::make_shared<TrackManager>();
     auto& pm = trackManager->getPatternManager();
 
@@ -167,6 +167,26 @@ void testNoteEditsSizeThePatternToItsNotes() {
     stored = pm.getPattern(tight);
     expect(stored && std::abs(stored->lengthBeats - 8.0) < 0.001,
            "a note edit past the end still grows the pattern to the next whole bar");
+
+    // Made on the timeline at a chosen size (30 Dec 2026): a note inside keeps it, one past the end grows it.
+    for (const double chosen : {2.5, 4.0, 12.0}) {
+        const PatternID made = oneNotePattern(pm, "Chosen", 0.0, chosen);
+        pm.applyPatch(made, [chosen](PatternSource& p) { p.explicitLengthBeats = chosen; });
+        editor.loadPattern(made);
+        editor.setSnap(AestraUI::SnapGrid::Beat);
+        nudgeAll(editor); // ends at beat 2
+        stored = pm.getPattern(made);
+        expect(stored && std::abs(std::get<MidiPayload>(stored->payload).notes[0].startBeat - 1.0) < 0.001 &&
+                   std::abs(stored->lengthBeats - chosen) < 0.001,
+               "a note inside a chosen length leaves the length alone");
+    }
+    const PatternID passed = oneNotePattern(pm, "Passed", 3.0, 4.0);
+    pm.applyPatch(passed, [](PatternSource& p) { p.explicitLengthBeats = 4.0; });
+    editor.loadPattern(passed);
+    editor.setSnap(AestraUI::SnapGrid::Beat);
+    nudgeAll(editor); // ends at beat 5
+    stored = pm.getPattern(passed);
+    expect(stored && std::abs(stored->lengthBeats - 8.0) < 0.001, "and one past its end still grows it");
 
     // Grown by notes, shrinks back when they go: a 2-bar pattern edited so a
     // note ends in bar 4 grows to 16 beats; deleting that note returns it to
@@ -299,6 +319,56 @@ void testNoteEditsSizeThePatternToItsNotes() {
     editor.loadPattern(half);
     stored = pm.getPattern(half);
     expect(stored && std::abs(stored->lengthBeats - 2.0) < 0.001, "opening a half-bar pattern does not round it up");
+}
+
+// Owner, 2 Jan 2027: a note drawn past the end of its clip makes the clip longer, or nobody hears it.
+void testAClipGrowsToHoldTheNoteDrawnPastItsEnd() {
+    auto trackManager = std::make_shared<TrackManager>();
+    auto& pm = trackManager->getPatternManager();
+    auto& playlist = trackManager->getPlaylistModel();
+    auto& history = trackManager->getCommandHistory();
+    const auto lane = playlist.createLane("Bass");
+    PianoRollPanel editor(trackManager);
+    editor.setSnap(AestraUI::SnapGrid::Beat);
+    const auto length = [&](const Aestra::Audio::ClipInstanceID& id) { return playlist.getClip(id)->durationBeats; };
+    const auto is = [](double a, double b) { return std::abs(a - b) < 0.001; };
+
+    const PatternID once = oneNotePattern(pm, "Once", 7.0, 8.0);
+    const auto clip = playlist.addClipFromPattern(lane, once, 4.0, 8.0);
+    editor.loadPattern(once);
+    nudgeAll(editor); // the note now ends at beat 9
+    expect(is(pm.getPattern(once)->lengthBeats, 12.0) && is(length(clip), 12.0), "the clip grows with the pattern, to the bar");
+    expect(is(playlist.getClip(clip)->startBeat, 4.0), "and starts where it did");
+    history.undo();
+    expect(is(length(clip), 8.0) && is(pm.getPattern(once)->lengthBeats, 8.0), "one undo takes note and clip back");
+    history.redo();
+    expect(is(length(clip), 12.0), "redo grows it again");
+    editor.loadPattern(once);
+    deleteAll(editor);
+    expect(is(pm.getPattern(once)->lengthBeats, 8.0) && is(length(clip), 8.0), "without the note the clip is as long as before, or it would play its start twice");
+
+    const PatternID tight = oneNotePattern(pm, "Tight", 7.0, 8.0);
+    const auto left = playlist.addClipFromPattern(lane, tight, 32.0, 8.0);
+    const auto right = playlist.addClipFromPattern(lane, once, 42.0, 8.0);
+    editor.loadPattern(tight);
+    nudgeAll(editor);
+    expect(is(length(left), 10.0), "it stops at the next clip");
+    expect(is(playlist.getClip(right)->startBeat, 42.0) && is(length(right), 8.0), "which is left alone");
+
+    const PatternID twice = oneNotePattern(pm, "Twice", 7.0, 8.0);
+    const auto one = playlist.addClipFromPattern(lane, twice, 64.0, 8.0);
+    const auto two = playlist.addClipFromPattern(lane, twice, 96.0, 8.0);
+    editor.loadPattern(twice);
+    nudgeAll(editor);
+    expect(is(pm.getPattern(twice)->lengthBeats, 12.0), "premise: the pattern used twice did grow");
+    expect(is(length(one), 8.0) && is(length(two), 8.0), "used twice, neither clip changes");
+
+    // Cut short on purpose, a note out of sight past its end: changing its key says nothing about the clip.
+    const PatternID cut = oneNotePattern(pm, "Cut", 6.0, 8.0);
+    const auto shorter = playlist.addClipFromPattern(lane, cut, 128.0, 4.0);
+    editor.loadPattern(cut);
+    nudgeAll(editor);
+    expect(is(length(shorter), 4.0), "a note that was already past the end does not grow the clip");
 }
 
 } // namespace
@@ -878,6 +948,7 @@ void testSoloAndUndoAgree() {
 }
 
 int main() {
+    testAClipGrowsToHoldTheNoteDrawnPastItsEnd();
     testSoloFollowsTheSoundOnScreen();
     testSoloAndUndoAgree();
     testChoosingAUnitReportsIt();

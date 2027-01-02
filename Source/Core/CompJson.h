@@ -7,6 +7,7 @@
 
 #include "AestraJSON.h"
 #include "AestraUUID.h"
+#include "Commands/CompSync.h"
 #include "Models/Track.h"
 
 #include <algorithm>

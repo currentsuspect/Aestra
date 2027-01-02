@@ -6,12 +6,16 @@
 #include <functional>
 #include <string>
 #include <unordered_set>
+#include <set>
+#include <unordered_map>
 
 #include "../AestraUI/Core/NUIComponent.h"
 #include "../AestraUI/Core/NUIDragDrop.h"
 #include "PatternSource.h"
 #include "ClipSource.h"
+#include "Models/ClipInstance.h"
 #include "../Core/SelectionModel.h"
+#include "PatternIdeas.h"
 
 // Forward declarations to avoid circular deps and build errors
 namespace AestraUI {
@@ -65,6 +69,22 @@ public:
     void showClipsTab();
     void setSearchQuery(const std::string& query);
 
+    /// One line of the pattern list.
+    struct PatternRow {
+        enum class Kind { Idea, Version, Pieces, Piece };
+        Kind kind = Kind::Idea;
+        size_t idea = 0;    ///< in shownIdeas()
+        size_t version = 0; ///< in that idea's versions, or pieces
+        float top = 0.0f, height = 0.0f;
+        std::vector<uint64_t> patterns; ///< what it stands for; the first is picked, dragged and opened
+    };
+    const std::vector<PatternRow>& patternRows() const { return m_rows; }
+    const std::vector<PatternIdeas::Idea>& shownIdeas() const { return m_shownIdeas; }
+    uint32_t ideaColor(size_t shown) const; ///< in shownIdeas()
+    void setPatternFilter(PatternIdeas::Filter filter);
+    PatternIdeas::Filter patternFilter() const { return m_patternFilter; }
+    void toggleRow(size_t row); ///< open or close an idea, or its short pieces
+
     // IDropTarget Implementation
     AestraUI::DropFeedback onDragEnter(const AestraUI::DragData& data, const AestraUI::NUIPoint& position) override;
     AestraUI::DropFeedback onDragOver(const AestraUI::DragData& data, const AestraUI::NUIPoint& position) override;
@@ -90,17 +110,38 @@ private:
     
     std::shared_ptr<AestraUI::NUISegmentedControl> m_modeToggle;
 
-    // Pattern list
-    struct PatternEntry {
-        Aestra::Audio::PatternID id;
-        std::string name;
-        bool isMidi;
-        double lengthBeats;
-        bool isPlacedOnTimeline = false;
-        uint32_t colorArgb = 0; ///< The owning channel's colour (0: none, the strip keeps the accent).
+    // Pattern list: one row for each idea; an opened one shows its versions and the pieces cutting left (PatternIdeas.h)
+    std::vector<PatternIdeas::Idea> m_ideas;
+    std::vector<PatternIdeas::Idea> m_shownIdeas; ///< after the filter and the search
+    std::vector<PatternRow> m_rows;
+    PatternIdeas::Filter m_patternFilter = PatternIdeas::Filter::All;
+    std::set<uint64_t> m_openIdeas, m_openPieces; ///< by Idea::key
+    std::set<uint64_t> m_madeHere;                ///< new patterns stay in the list while still empty
+    struct NotePicture {
+        std::vector<AestraUI::NUIRect> notes; ///< 0..1 across and down
+        uint32_t colorArgb = 0;               ///< the channel most of its notes play through (0: none)
     };
-    std::vector<PatternEntry> m_patterns;
-    
+    std::unordered_map<uint64_t, NotePicture> m_pictures;
+    std::unordered_map<uint64_t, uint32_t> m_ideaColors; ///< by Idea::key (0: none)
+    uint32_t laneColor(const PlaylistLaneID& laneId) const;
+    std::vector<AestraUI::NUIRect> m_filterRects; ///< the four filters, as last drawn
+    double beatsPerBar() const;
+    double m_sinceSignature = 0.0;
+    size_t m_patternSignature = 0; ///< the notes and places the list was made from
+    int m_hoveredRow = -1;
+
+    size_t patternSignature() const;
+    void rebuildPatternRows();
+    int patternRowAt(float windowY) const;
+    AestraUI::NUIRect patternRowRect(size_t row) const;
+    bool isRowSelected(const PatternRow& row) const;
+    void drawPicture(AestraUI::NUIRenderer& renderer, const AestraUI::NUIRect& box, uint64_t patternId, double windowBeats, double lengthBeats, bool dim) const;
+    void drawPatternRow(AestraUI::NUIRenderer& renderer, const PatternRow& row, const AestraUI::NUIRect& rect, bool hovered);
+    void drawPatternFilters(AestraUI::NUIRenderer& renderer);
+    bool pressPatternArea(const AestraUI::NUIMouseEvent& event);
+    float listContentHeight() const;
+    std::string patternName(uint64_t patternId) const;
+
     // Clip list
     struct ClipEntry {
         Aestra::Audio::ClipSourceID id;
@@ -113,11 +154,9 @@ private:
     };
     std::vector<ClipEntry> m_clips;
     std::string m_searchQuery;
-    std::vector<size_t> m_filteredPatternIndices;
     std::vector<size_t> m_filteredClipIndices;
 
     Aestra::Audio::PatternID m_selectedPatternId;
-    Aestra::Audio::PatternID m_hoveredPatternId;
     Aestra::Audio::ClipSourceID m_selectedClipId;
     static constexpr uint64_t kClipKeyBit = 1ULL << 63;  // patterns and clips share the surface, never an id
     Aestra::SelectionModel* m_selectionModel = nullptr;
@@ -193,16 +232,14 @@ private:
     void renderPatternList(AestraUI::NUIRenderer& renderer);
     void renderClipList(AestraUI::NUIRenderer& renderer);
     void rebuildFilteredItems();
-    const std::vector<size_t>& getFilteredPatternIndices() const { return m_filteredPatternIndices; }
     const std::vector<size_t>& getFilteredClipIndices() const { return m_filteredClipIndices; }
 
-    void renderPatternItem(AestraUI::NUIRenderer& renderer, const PatternEntry& entry, float y, bool selected, bool hovered);
     void renderClipItem(AestraUI::NUIRenderer& renderer, const ClipEntry& entry, float y, bool selected, bool hovered);
     
     void switchMode(BrowserMode mode);
     void ensureDropTargetRegistration();
     void showClipContextMenu(const ClipEntry& entry, const AestraUI::NUIPoint& position);
-    void showPatternContextMenu(const PatternEntry& entry, const AestraUI::NUIPoint& position);
+    void showPatternContextMenu(const PatternRow& row, const AestraUI::NUIPoint& position);
 };
 
 } // namespace Audio

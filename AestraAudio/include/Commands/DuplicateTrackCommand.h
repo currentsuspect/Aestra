@@ -95,6 +95,7 @@ public:
                 dst->volume = srcLane.volume;
                 dst->pan = srcLane.pan;
                 dst->muted = srcLane.muted;
+                dst->soundUnit = srcLane.soundUnit;
                 dst->colorRGBA = srcLane.colorRGBA;
                 dst->automationCurves = srcLane.automationCurves;
                 for (auto& curve : dst->automationCurves)

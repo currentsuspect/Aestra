@@ -13,6 +13,7 @@
 #include "../AestraUI/Platform/NUIPlatformBridge.h"
 #include "AudioFileValidator.h"
 #include "ClipSource.h"
+#include "Commands/NewPatternClip.h"
 #include "Commands/AddChannelCommand.h"
 #include "Commands/AddClipCommand.h"
 #include "Commands/CommandTransaction.h"
@@ -692,6 +693,35 @@ void TrackManagerUI::selectClipsInHighlight() {
     if (inside.empty()) return;
     selectClips(inside, TrackSelectionIntent::Replace);
     highlightGrid(from, to, lanes); // selecting the clips let go of it
+}
+
+bool TrackManagerUI::newPatternOnDoubleClick(const AestraUI::NUIMouseEvent& event) {
+    if (m_currentTool != PlaylistTool::Select || m_playlistMode != PlaylistMode::Clips || event.modifiers != AestraUI::NUIModifiers::None ||
+        !m_onNewPattern || !m_trackManager)
+        return false;
+    if (!m_gridDoubleClick.press(event.position, event.doubleClick)) {
+        m_litBeforeClick.reset();
+        if (isGridHighlight()) {
+            const auto [from, to] = getSelectionBeatRange();
+            m_litBeforeClick = LitGrid{from, to, m_highlightLanes};
+        }
+        return false;
+    }
+    const auto lit = std::exchange(m_litBeforeClick, std::nullopt);
+    const auto under = lanesBetween(event.position.y, event.position.y);
+    if (under.size() != 1 || m_trackManager->isRecording()) return false;
+    const double beat = std::max(0.0, gridOffsetToBeat(event.position.x - timelineGridStartX(
+        getBounds().x, AestraUI::NUIThemeManager::getInstance().getLayoutDimensions().trackControlsWidth)));
+    const double bar = std::max(1.0, static_cast<double>(m_trackManager->getTimelineClock().getBeatsPerBar()));
+    double from = std::floor(beat / bar) * bar, to = from + bar;
+    if (lit && beat >= lit->from && beat < lit->to && std::find(lit->lanes.begin(), lit->lanes.end(), under.front()) != lit->lanes.end())
+        std::tie(from, to) = std::pair{lit->from, lit->to};
+    const auto* lane = m_trackManager->getPlaylistModel().getLane(under.front());
+    if (!lane) return false;
+    std::tie(from, to) = freeAround(lane->clips, beat, from, to);
+    if (to - from < 0.25) return false; // no room for a note between two clips
+    m_onNewPattern(under.front(), from, to - from);
+    return true;
 }
 
 bool TrackManagerUI::beginBand(const AestraUI::NUIPoint& press, bool highlights) {

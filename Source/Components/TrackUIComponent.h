@@ -2,6 +2,7 @@
 #pragma once
 
 #include <algorithm>
+#include "ClipStack.h"
 #include "ClipJobUi.h"
 
 #include "MixerChannel.h"
@@ -140,7 +141,7 @@ public:
     void setIsSplitToolActive(std::function<bool()> callback) { m_isSplitToolActiveCallback = callback; }
     
     // Callback for split action at a position
-    void setOnSplitRequested(std::function<void(TrackUIComponent*, double)> callback) { m_onSplitRequestedCallback = callback; }
+    void setOnSplitRequested(std::function<void(TrackUIComponent*, ClipInstanceID, double)> callback) { m_onSplitRequestedCallback = callback; }
     
     // Callback for clip selection
     void setOnClipSelected(std::function<void(TrackUIComponent*, ClipInstanceID)> callback) { m_onClipSelectedCallback = callback; }
@@ -216,6 +217,10 @@ public:
     bool isClipHighlighted(const ClipInstanceID& clipId) const {
         return (m_selectedClips && m_selectedClips->contains(clipId)) || clipId == m_selectedClipId;
     }
+    /** @brief The parent's count of clips per pattern for this redraw. */
+    void setLinkedClips(const LinkedClips* linked) { m_linkedClips = linked; }
+    /** @brief Where each number on this row was last drawn, by the clip that carries it. */
+    const std::map<size_t, AestraUI::NUIRect>& getStackNumberRects() const { return m_stackNumberRects; }
     /** @brief Supply the parent-computed Playlist solo aggregate for this render pass. */
     void setAnyPlaylistLaneSoloed(bool anySoloed) { m_anyPlaylistLaneSoloed = anySoloed; }
     
@@ -339,7 +344,7 @@ private:
     std::function<void(TrackUIComponent*, ClipInstanceID, AestraUI::NUIPoint)> m_onClipDeletedCallback;
 
     std::function<bool()> m_isSplitToolActiveCallback;
-    std::function<void(TrackUIComponent*, double)> m_onSplitRequestedCallback;
+    std::function<void(TrackUIComponent*, ClipInstanceID, double)> m_onSplitRequestedCallback;
     std::function<void(TrackUIComponent*, ClipInstanceID)> m_onClipSelectedCallback;
     std::function<void(TrackUIComponent*, ClipInstanceID)> m_onClipSelectionAddCallback;
     std::function<void(PatternID, double)> m_onPatternClipOpenRequested;
@@ -380,6 +385,10 @@ private:
     // The clip-menu (hamburger) glyph as painted, per clip. Press AND hover hit-test this one
     // rect, so the affordance answers where it is drawn (SPEC 3 §3.3).
     std::map<ClipInstanceID, AestraUI::NUIRect> m_clipMenuGlyphRects;
+    const LinkedClips* m_linkedClips{nullptr};
+    std::vector<ClipInstanceID> m_clipOrder;
+    std::vector<StackMark> m_stackMarks;
+    std::map<size_t, AestraUI::NUIRect> m_stackNumberRects; ///< by place in m_stackMarks
     ClipInstanceID m_hoveredClipMenuId;  // the clip whose menu glyph is under the pointer
     bool m_clipMenuCursorClaimed = false; // hand the pointing-hand cursor back once on leaving
     /** The clip-menu hit zone: the glyph's slot, reaching 2 px right and 3 px down into the clip (never outside it). */
@@ -586,7 +595,21 @@ private:
                                 bool seamLeft, bool seamRight);
     // Header scrim + label, drawn AFTER the waveform so it stays readable over it.
     /// Where a clip's name must end (window x): its own end, or where a clip that overlaps it begins.
-    float clipLabelRight(const ClipInstance& clip) const;
+    float clipLabelRight(const ClipInstance& clip, const AestraUI::NUIRect& visible) const;
+    // Shared patterns and clips on top of each other (TrackUIComponentStack.cpp, ClipStack.h).
+    /// Drawn bright: selected, or an edit to the selected clip changes this one too.
+    bool isClipLit(const ClipInstance& clip) const;
+    /// The lane's clips bottom to top; also works out this redraw's numbers.
+    std::vector<const ClipInstance*> orderClips(const std::vector<ClipInstance>& clips);
+    /// Every clip on screen, the one you see first: what a press or the pointer meets.
+    std::vector<std::pair<ClipInstanceID, AestraUI::NUIRect>> clipsTopDown() const;
+    AestraUI::NUIRect stackNumberRect(const AestraUI::NUIRect& visible, const ClipInstance& clip, const StackMark& mark) const;
+    void drawClipMarks(AestraUI::NUIRenderer& renderer, const AestraUI::NUIRect& visible, const ClipInstance& clip);
+    const StackMark* stackNumberAt(const AestraUI::NUIPoint& point) const;
+    std::string clipDisplayName(const ClipInstance& clip) const;
+    std::vector<const ClipInstance*> stackedClips(const StackMark& mark) const;
+    std::string stackHint(const StackMark& mark, bool names) const;
+    bool pressStackNumber(const AestraUI::NUIPoint& point);
     void drawSampleClipHeader(AestraUI::NUIRenderer& renderer, const AestraUI::NUIRect& clipBounds,
                               const ClipInstance& clip, bool seamLeft, bool seamRight);
 
@@ -677,6 +700,16 @@ private:
     bool handleMuteTool(const AestraUI::NUIMouseEvent& event);
     // Comping (TrackUIComponentComp.cpp, SPEC-022 CT-3): swipe a take onto the comp; the unused part of a take dims.
     bool isCompTakeLane() const;
+    /// The sounds split out of a pattern, drawn as the one clip they were on the track's own row (TrackUIComponentSplit.cpp).
+    struct SplitClip {
+        AestraUI::NUIRect bounds;
+        std::vector<ClipInstanceID> clips;
+    };
+    std::vector<SplitClip> m_splitClips;
+    std::chrono::steady_clock::time_point m_splitClipPressed{};
+    void drawSplitClips(AestraUI::NUIRenderer& renderer, const AestraUI::NUIRect& bounds, float controlAreaWidth);
+    bool pressSplitClip(const AestraUI::NUIMouseEvent& event);
+    void showSplitClipMenu(const AestraUI::NUIPoint& position);
     bool silencedByComp() const;
     bool handleCompSwipe(const AestraUI::NUIMouseEvent& event);
     /// A held fade grip hears every event first, until the button comes up, wherever the pointer is.

@@ -273,6 +273,117 @@ void testGestureIsClipTargeted() {
     check(findVisibleMenu(*fixture.root) == nullptr, "Shift+right-click on empty lane space opens no clip menu");
 }
 
+// Two clips on top of each other: the number is pressed on the real row, and its menu does what it says.
+void testStackNumberMenu() {
+    struct Stack : Fixture {
+        ClipInstanceID second;
+        PlaylistModel& playlist() { return trackManager->getPlaylistModel(); }
+        bool open(bool sameLength) {
+            if (!build()) return false;
+            const auto* first = playlist().getClip(clipId);
+            const PlaylistLaneID laneId = playlist().findClipLane(clipId);
+            if (!playlist().getLane(laneId)->trackId) trackManager->createTrack(laneId, "Bass");
+            second = playlist().addClipFromPattern(laneId, first->patternId, 0.0, sameLength ? 4.0 : 3.0);
+            manager->refreshTracks();
+            paint();
+            if (lane->getStackNumberRects().size() != 1) return false;
+            press();
+            return findVisibleMenu(*root) != nullptr;
+        }
+        void paint() {
+            lane = findLane(*manager);
+            Aestra::Testing::NullRenderer renderer;
+            lane->renderStatic(renderer);
+        }
+        void press() {
+            const auto r = lane->getStackNumberRects().begin()->second;
+            auto event = rightClickAt({r.x + r.width * 0.5f, r.y + r.height * 0.5f}, false);
+            event.button = AestraUI::NUIMouseButton::Left;
+            AestraUI::NUIComponent::dispatchMouseEvent(lane.get(), event);
+        }
+        void choose(const std::string& label) {
+            const auto menu = findVisibleMenu(*root);
+            for (const auto& item : menu->getItems())
+                if (item && item->getText() == label) return item->getOnClick()();
+            check(false, "the number's menu has no \"" + label + "\"");
+        }
+    };
+    {
+        Stack s;
+        const bool opened = s.open(true);
+        check(opened, "pressing the number opens its menu");
+        if (!opened) return;
+        const auto labels = itemLabels(*findVisibleMenu(*s.root));
+        check(hasLabel(labels, "2 clips here. Both play."), "it says what is there");
+        check(std::count(labels.begin(), labels.end(), "Clip Menu") == 2, "it lists both clips");
+        s.choose("Remove the copy");
+        check(!s.playlist().getClip(s.clipId) && s.playlist().getClip(s.second), "Remove the copy takes the one under, not the one on top");
+        s.trackManager->getCommandHistory().undo();
+        check(s.playlist().getClip(s.clipId) != nullptr, "one undo puts it back");
+    }
+    {
+        Stack s;
+        if (!s.open(true)) return check(false, "the second menu opens");
+        const PlaylistLaneID from = s.playlist().findClipLane(s.second);
+        s.choose("Move to a new lane");
+        const PlaylistLaneID to = s.playlist().findClipLane(s.second);
+        check(to != from && s.playlist().findClipLane(s.clipId) == from, "Move to a new lane moves the top clip only");
+        check(s.playlist().getLane(to)->trackId == s.playlist().getLane(from)->trackId, "the new lane is in the same track");
+        check(s.playlist().getClip(s.second)->startBeat == 0.0, "it keeps its time");
+        s.trackManager->getCommandHistory().undo();
+        check(s.playlist().findClipLane(s.second) == from && !s.playlist().getLane(to), "one undo puts it back and takes the lane away");
+        s.trackManager->getCommandHistory().redo();
+        check(s.playlist().findClipLane(s.second) != from, "redo moves it again");
+    }
+    {
+        Stack s;
+        if (!s.open(true)) return check(false, "the menu of a muted lane opens");
+        const PlaylistLaneID from = s.playlist().findClipLane(s.clipId);
+        // The top clip is first in the lane's list here, so putting it back last would change what is on top.
+        s.manager->pickClip(s.clipId);
+        s.paint();
+        s.press();
+        s.playlist().getLane(from)->muted = true;
+        s.playlist().getLane(from)->solo = true;
+        s.choose("Move to a new lane");
+        const PlaylistLaneID to = s.playlist().findClipLane(s.clipId);
+        check(to != from && s.playlist().getLane(to)->muted && s.playlist().getLane(to)->solo, "the new lane keeps the old one's mute and solo");
+        s.trackManager->getCommandHistory().undo();
+        check(s.playlist().getLane(from)->clips.front().id == s.clipId, "undo puts the clip back in its place in the stack");
+        s.trackManager->getCommandHistory().redo();
+        check(s.playlist().getLane(s.playlist().findClipLane(s.clipId))->muted, "redo mutes the new lane again");
+    }
+    {
+        Stack s;
+        if (!s.open(true)) return check(false, "the menu opens with both clips selected");
+        s.manager->selectClips({s.clipId, s.second}, TrackSelectionIntent::Replace);
+        const auto menu = findVisibleMenu(*s.root);
+        std::vector<std::shared_ptr<AestraUI::NUIContextMenuItem>> clips;
+        for (const auto& item : menu->getItems())
+            if (item && item->getText() == "Clip Menu") clips.push_back(item);
+        if (clips.size() == 2) clips[1]->getOnClick()();
+        check(clips.size() == 2 && s.lane->isClipHighlighted(s.clipId) && !s.lane->isClipHighlighted(s.second), "choosing a clip selects it alone, at once");
+    }
+    {
+        // Split and the menu button take the clip that shows, not one it covers.
+        Stack s;
+        if (!s.open(false)) return check(false, "the split stack opens");
+        const auto bounds = s.lane->getAllClipBounds().at(s.second);
+        s.manager->setCurrentTool(PlaylistTool::Split);
+        s.manager->setSnapEnabled(false); // a whole bar is longer than the clip
+        auto event = rightClickAt({bounds.x + bounds.width * 0.5f, bounds.y + bounds.height * 0.7f}, false);
+        event.button = AestraUI::NUIMouseButton::Left;
+        AestraUI::NUIComponent::dispatchMouseEvent(s.lane.get(), event);
+        const auto* cut = s.playlist().getClip(s.second);
+        check(cut && cut->durationBeats < 3.0 && s.playlist().getClip(s.clipId)->durationBeats == 4.0, "Split cuts the clip on top, not the one under it");
+    }
+    {
+        Stack s;
+        if (!s.open(false)) return check(false, "the third menu opens");
+        check(!hasLabel(itemLabels(*findVisibleMenu(*s.root)), "Remove the copy"), "clips that differ offer no copy to remove");
+    }
+}
+
 // ---------------------------------------------------------------------------
 // Prompt 1: automation points. A right-click used to delete a point at once;
 // it must open a menu instead. Delete/Escape in the automation lane act on
@@ -476,6 +587,7 @@ void testAutomationGestureClearsTimelineClipSelection() {
 int main() {
     testPlainRightClickFollowsTheTool();
     testShiftRightClickOnClipOpensMenu();
+    testStackNumberMenu();
     testGestureIsClipTargeted();
     testAutomationPointRightClickOpensMenu();
     testAutomationEscapeClearsPointSelection();

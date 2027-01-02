@@ -124,6 +124,8 @@ set(Aestra_SOURCES
 	# Panels/StepSequencerPanel removed
 	Panels/PatternBrowserPanel.h
 	Panels/PatternBrowserPanel.cpp
+	Panels/PatternBrowserPanelList.cpp
+	Panels/PatternIdeas.h
 	Panels/AuditionQueuePage.h
 	Panels/AuditionQueuePage.cpp
 	Panels/AuditionHub.h
@@ -217,6 +219,8 @@ set(Aestra_SOURCES
 	Components/TrackUIComponentHeader.cpp
 	Components/TrackUIComponentMute.cpp
 	Components/TrackUIComponentPieces.cpp
+	Components/TrackUIComponentStack.cpp
+	Components/TrackUIComponentSplit.cpp
 	Components/TrackUIComponentComp.cpp
 	Components/TrackUIComponentAutomationRow.cpp
 	Components/TrackHeaderText.h

@@ -155,6 +155,76 @@ void testDuplicateKey() {
 }
 } // namespace
 
+// The Patterns list (owner, 29 Dec 2026): one row for each idea, opened by its arrow.
+void testPatternListRows() {
+    using namespace Aestra::Audio;
+    using Kind = PatternBrowserPanel::PatternRow::Kind;
+    auto tm = std::make_shared<TrackManager>();
+    auto& patterns = tm->getPatternManager();
+    auto& playlist = tm->getPlaylistModel();
+    const auto notes = [](std::vector<double> starts) {
+        MidiPayload payload;
+        for (const double start : starts) {
+            MidiNote n;
+            n.pitch = 60;
+            n.startBeat = start;
+            n.durationBeats = 1.0;
+            n.velocity = 0.8f;
+            payload.notes.push_back(n);
+        }
+        return payload;
+    };
+    const PatternID first = patterns.createMidiPattern("Bass", 8.0, notes({0, 2, 4}));
+    const PatternID second = patterns.createMidiPattern("Bass", 8.0, notes({0, 2, 4, 6}));
+    const PatternID unused = patterns.createMidiPattern("Idea for later", 8.0, notes({1}));
+    patterns.createMidiPattern("Empty", 8.0, MidiPayload{});
+    const auto lane = playlist.createLane("Bass");
+    playlist.getLane(lane)->colorRGBA = 0xFF0C9FF2;
+    playlist.addClipFromPattern(lane, first, 0.0, 8.0);
+    playlist.addClipFromPattern(lane, second, 8.0, 8.0);
+
+    PatternBrowserPanel panel(tm.get());
+    panel.setBounds({0.0f, 0.0f, 260.0f, 600.0f});
+    panel.setVisible(true);
+    panel.showPatternsTab();
+    panel.refreshPatterns();
+    check(panel.patternRows().size() == 2, "two ideas are two rows: the empty pattern is hidden");
+    check(panel.shownIdeas()[0].name == "Bass" && panel.patternRows()[0].patterns.size() == 2, "both versions are under one name");
+    check(panel.ideaColor(0) == playlist.getLane(lane)->colorRGBA, "it has the colour of its clips");
+
+    AestraUI::NUIMouseEvent press;
+    press.type = AestraUI::NUIMouseEventType::Down;
+    press.button = AestraUI::NUIMouseButton::Left;
+    press.pressed = true;
+    const auto pressRow = [&](size_t row, float x) {
+        const auto& r = panel.patternRows()[row];
+        press.position = {x, 70.0f + r.top + r.height * 0.5f}; // the header, filters included, is 70 high
+        AestraUI::NUIComponent::dispatchMouseEvent(&panel, press);
+        auto up = press;
+        up.type = AestraUI::NUIMouseEventType::Up;
+        up.pressed = false;
+        up.released = true;
+        AestraUI::NUIComponent::dispatchMouseEvent(&panel, up);
+    };
+    pressRow(0, 245.0f);
+    check(panel.patternRows().size() == 4 && panel.patternRows()[1].kind == Kind::Version, "the arrow opens the versions");
+    check(!panel.getSelectedPatternId().isValid(), "and picks nothing");
+    PatternID opened;
+    panel.setOnPatternDoubleClick([&](PatternID id) { opened = id; });
+    pressRow(2, 150.0f);
+    check(panel.getSelectedPatternId() == second, "a press on the second version picks it");
+    pressRow(2, 150.0f);
+    check(opened == second, "twice opens it");
+
+    panel.setPatternFilter(PatternIdeas::Filter::NotUsed);
+    check(panel.shownIdeas().size() == 1 && panel.patternRows()[0].patterns.front() == unused.value, "Not used shows what the song does not play");
+    panel.setPatternFilter(PatternIdeas::Filter::Copies);
+    check(panel.patternRows().empty(), "Copies: nothing here is there twice");
+    panel.setPatternFilter(PatternIdeas::Filter::All);
+    panel.setSearchQuery("later");
+    check(panel.shownIdeas().size() == 1 && panel.shownIdeas()[0].name == "Idea for later", "the search finds an idea by its name");
+}
+
 int main() {
     testDuplicateKey();
     testRestsWhenStopped();
@@ -276,6 +346,8 @@ int main() {
         check(PatternBrowserPanel::clipSelectionKey(ClipSourceID(a.value)) != PatternBrowserPanel::patternSelectionKey(a),
               "a clip and a pattern with the same number are different selections");
     }
+
+    testPatternListRows();
 
     if (g_failures == 0) std::cout << "ArsenalSelectionClearTest passed\n";
     return g_failures == 0 ? 0 : 1;

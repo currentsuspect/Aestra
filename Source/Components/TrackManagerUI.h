@@ -125,7 +125,7 @@ public:
     void onClipDeleted(TrackUIComponent* trackComp, ClipInstanceID clipId, const ::AestraUI::NUIPoint& rippleCenter);
 
     // Clip splitting (split tool)
-    void onSplitRequested(TrackUIComponent* trackComp, double splitBeat);
+    void onSplitRequested(TrackUIComponent* trackComp, ClipInstanceID clipId, double splitBeat);
 
     // Clipboard & Paint Tool
     void copySelectedClip();
@@ -227,6 +227,8 @@ public:
     void setOnOpenPatternInPianoRoll(std::function<void(PatternID, double)> cb) {
         m_onOpenPatternInPianoRoll = std::move(cb);
     }
+    /// A double-click on empty grid with Select: make a pattern on this lane, at this beat, this many beats long.
+    void setOnNewPattern(std::function<void(PlaylistLaneID, double, double)> cb) { m_onNewPattern = std::move(cb); }
     void setOnOpenAudioClipEditor(std::function<void(ClipInstanceID)> cb) {
         m_onOpenAudioClipEditor = std::move(cb);
     }
@@ -415,6 +417,7 @@ public:
     bool isInstantClipDragActive() const { return m_isDraggingClipInstant; }
     /** @brief Apply an intent to a batch of clips and push the set to rows (#848). */
     void selectClips(const std::vector<ClipInstanceID>& clipIds, TrackSelectionIntent intent);
+    void pickClip(ClipInstanceID clipId); ///< the only selected clip, at once, and the one the pencil places
     const TimelineClipSelection& clipSelection() const { return m_clipSelection; }
     /** @brief A press on a clip that belongs to a multi-selection keeps the selection, so it can be dragged as a
      *  group; a click that did not drag collapses the selection to that clip. Called on release. */
@@ -582,6 +585,8 @@ public:
     void expandTrack(uint64_t trackId) { m_collapsedTrackIds.erase(trackId); }
     /** Expand the lane's owning track, rebuild rows, and scroll it into view. */
     void revealLane(PlaylistLaneID laneId);
+    /** Split by sound and Split one sound out, for a pattern with two sounds or more. */
+    void addSplitBySoundItems(AestraUI::NUIContextMenu& menu, PatternID pattern);
     /// Opens the lane for @p target under its track and brings that row into view.
     void revealAutomationLane(PlaylistLaneID laneId, const AutomationRef& target);
     void scrollRowIntoView(size_t row);
@@ -908,6 +913,15 @@ private:
     // selection application on finalize.
     ::Aestra::Components::TimelineMarqueeDrag m_marquee;
     AestraUI::InlineRename m_trackRename; ///< the track-name field while a rename is open
+    AestraUI::DoubleClickTimer m_gridDoubleClick; ///< empty grid with Select: a new pattern
+    /// What was lit when the first of two clicks let go of it: the second one makes a pattern that size.
+    struct LitGrid {
+        double from, to;
+        std::vector<PlaylistLaneID> lanes;
+    };
+    std::optional<LitGrid> m_litBeforeClick;
+    std::function<void(PlaylistLaneID, double, double)> m_onNewPattern;
+    bool newPatternOnDoubleClick(const AestraUI::NUIMouseEvent& event);
     AestraUI::DoubleClickTimer m_headerDoubleClick; ///< a header name (rename) or a header's bottom edge (reset height)
     /// Set by the command history (rename, undo, redo); onUpdate then re-reads every row's name. Shared so the
     /// history's listener stays safe if this view goes first.
@@ -1072,6 +1086,8 @@ private:
     void pressInTimeline(Aestra::SelectionSurface surface);
     void syncTrackSelectionView();
     void selectClip(ClipInstanceID clipId);
+    void countLinkedClips(); ///< who shares a pattern with whom, once per redraw
+    LinkedClips m_linkedClips;
     /** @brief Ctrl+A: select every clip in the playlist (falls back to tracks when empty). */
     void selectAllClips();
     /** @brief Drop the multi-clip set and its row highlight. */

@@ -46,11 +46,18 @@ inline void setMasterClips(PlaylistModel& playlist, PlaylistLaneID master, const
     for (const ClipInstance& c : clips) playlist.addClip(master, c);
 }
 
+/// Marks the lane that plays the picked takes, so its M and S count as the track's (PlaylistModel::isLaneMuted).
+inline void markCompLane(PlaylistModel& playlist, const Track& track) {
+    for (const PlaylistLaneID& id : track.laneIds)
+        if (PlaylistLane* lane = playlist.getLane(id)) lane->playsComp = id == track.compLaneId;
+}
+
 inline void restoreComp(PlaylistModel& playlist, Track& track, const CompSnapshot& s) {
     track.comp = s.comp;
     track.compLaneId = s.compLaneId;
     for (const auto& [id, muted] : s.muted)
         if (PlaylistLane* lane = playlist.getLane(id)) lane->muted = muted;
+    markCompLane(playlist, track);
     setMasterClips(playlist, track.compLaneId, s.clips);
 }
 
@@ -60,7 +67,7 @@ inline void rebuildComp(PlaylistModel& playlist, Track& track) {
     for (const PlaylistLaneID& id : track.laneIds) {
         if (id == track.compLaneId) continue;
         PlaylistLane* lane = playlist.getLane(id);
-        if (!lane) continue;
+        if (!lane || lane->soundUnit != 0) continue; // a split sound is no take: it plays on
         lane->muted = true;
         sources.push_back({id, &lane->clips});
     }
@@ -70,6 +77,7 @@ inline void rebuildComp(PlaylistModel& playlist, Track& track) {
         if (const PlaylistLane* take = playlist.getLane(track.comp.laneAt(piece.startBeat + kCompEpsilon)))
             piece.name = takeLaneName(track, *take);
     }
+    markCompLane(playlist, track);
     setMasterClips(playlist, track.compLaneId, pieces);
 }
 
@@ -85,7 +93,7 @@ inline void compAfterLaneRemoved(PlaylistModel& playlist, Track& track, Playlist
         track.comp.clear();
         track.compLaneId = PlaylistLaneID{};
         for (const PlaylistLaneID& id : track.laneIds)
-            if (PlaylistLane* lane = playlist.getLane(id)) lane->muted = false;
+            if (PlaylistLane* lane = playlist.getLane(id); lane && lane->soundUnit == 0) lane->muted = false;
         return;
     }
     if (!track.compLaneId.isValid() || !compUsesLane(track, removed)) return;

@@ -36,7 +36,7 @@ inline std::vector<std::shared_ptr<ICommand>> playPunchOverTrack(TrackManager& t
         order.push_back(track->activeLaneId);
         for (const auto& id : order) {
             const PlaylistLane* lane = playlist.getLane(id);
-            if (!lane || lane->muted) continue;
+            if (!lane || lane->muted || lane->soundUnit != 0) continue; // a take replaces recordings, not the split sounds
             for (const ClipInstance& clip : lane->clips) {
                 if (clip.edits.muted || clip.id == take) continue; // the lane may hold earlier takes too
                 heard.push_back({clip.startBeat, clip.endBeat(), id});

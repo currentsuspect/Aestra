@@ -16,6 +16,7 @@ namespace ClipPaint {
 namespace {
 // Design Spec, Clip (locked): the name and the waveform are drawn dark on a clip in every theme, because track
 // colours do not change with the theme (the kit's textOnTrack, #12100e).
+const AestraUI::NUIColor kOnDark(243.0f / 255.0f, 239.0f / 255.0f, 235.0f / 255.0f, 1.0f);
 const AestraUI::NUIColor kTextOnTrack(18.0f / 255.0f, 16.0f / 255.0f, 14.0f / 255.0f, 1.0f);
 
 AestraUI::NUIColor timelineBed() { return AestraUI::NUIThemeManager::getInstance().getCurrentTheme().timelineBed; }
@@ -35,6 +36,8 @@ AestraUI::NUIColor identityFromARGB(uint32_t argb) {
 }
 
 AestraUI::NUIColor laneIdentity(TrackManager* trackManager, const PlaylistLane& lane) {
+    if (const auto* track = trackManager && lane.soundUnit != 0 ? trackManager->getTrack(lane.trackId) : nullptr) // a sound wears its track's colour
+        if (const auto* head = trackManager->getPlaylistModel().getLane(track->primaryLaneId()); head && head->soundUnit == 0) return laneIdentity(trackManager, *head);
     if (!trackManager || !AestraUI::isUnsetTrackColor(lane.colorRGBA)) return identityFromARGB(lane.colorRGBA);
     // The channel's slot is its position in the mixer, as the strips and the Arsenal's route chips count it.
     int channelIndex = -1;
@@ -88,16 +91,50 @@ AestraUI::NUIRect menuSlot(const AestraUI::NUIRect& visible) {
     return {std::round(paintedRect(visible).x), std::round(visible.y), side, side};
 }
 
+namespace {
+constexpr float kChainWidth = 13.0f;
+constexpr float kChainHeight = 7.0f;
+
+// Two links, one through the other.
+void paintChain(AestraUI::NUIRenderer& renderer, float x, float y) {
+    const AestraUI::NUIColor ink = headerLabelInk(0.8f);
+    renderer.strokeRoundedRect({x, y + 1.0f, 7.0f, 5.0f}, 2.5f, 1.0f, ink);
+    renderer.strokeRoundedRect({x + 6.0f, y + 1.0f, 7.0f, 5.0f}, 2.5f, 1.0f, ink);
+}
+} // namespace
+
+AestraUI::NUIRect stackNumberSlot(const AestraUI::NUIRect& visible, float right) {
+    const float height = headerBandHeight(visible.height) - 2.0f;
+    const float x = std::round(right - 3.0f - kStackNumberWidth);
+    const AestraUI::NUIRect menu = menuSlot(visible);
+    if (menu.width <= 0.0f || x < menu.right() + 1.0f) return {};
+    return {x, std::round(visible.y) + 1.0f, kStackNumberWidth, height};
+}
+
+void paintStackNumber(AestraUI::NUIRenderer& renderer, const AestraUI::NUIRect& slot, size_t count) {
+    if (slot.width <= 0.0f) return;
+    renderer.fillRoundedRect(slot, slot.height * 0.5f, kTextOnTrack);
+    renderer.drawTextCentered(count > 9 ? "9+" : std::to_string(count), slot, 9.0f, kOnDark);
+}
+
+void paintTwin(AestraUI::NUIRenderer& renderer, const AestraUI::NUIRect& visible, const AestraUI::NUIColor& identity) {
+    renderer.strokeRect(paintedRect(visible), 1.0f, AestraUI::NUIColor::lerp(identity, AestraUI::NUIColor(1.0f, 1.0f, 1.0f, 1.0f), 0.2f).withAlpha(0.6f));
+}
+
 void paintHeaderBand(AestraUI::NUIRenderer& renderer, const AestraUI::NUIRect& visible,
                      const AestraUI::NUIColor& identity, const std::string& label, float fontSize,
-                     float labelRight) {
+                     float labelRight, bool chained) {
     const float bandHeight = headerBandHeight(visible.height);
     const AestraUI::NUIRect painted = paintedRect(visible);
     const AestraUI::NUIRect band(painted.x, painted.y, painted.width, bandHeight);
     renderer.fillRect(band, headerBandColor(identity));
-    if (label.empty()) return;
     const float slot = menuSlot(visible).width;
-    const float x = band.x + (slot > 0.0f ? slot + 2.0f : 4.0f);
+    float x = band.x + (slot > 0.0f ? slot + 2.0f : 4.0f);
+    if (chained && slot > 0.0f && x + kChainWidth + 2.0f <= std::min(band.right(), labelRight)) {
+        paintChain(renderer, std::round(x), std::round(band.y + (band.height - kChainHeight) * 0.5f));
+        x += kChainWidth + 3.0f;
+    }
+    if (label.empty()) return;
     const std::string shown = AestraUI::ellipsizeEnd(renderer, label, fontSize, std::min(band.right(), labelRight) - 4.0f - x);
     // A name cut to nothing but its dots, or a letter and dots, says nothing: a narrow clip goes without.
     if (shown.empty() || (shown != label && label.compare(0, 2, shown, 0, 2) != 0)) return;

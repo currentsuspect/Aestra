@@ -182,6 +182,7 @@ PatternBrowserPanel::PatternBrowserPanel(TrackManager* trackManager)
         if (m_trackManager) {
             MidiPayload payload;
             auto id = m_trackManager->getPatternManager().createMidiPattern("New Pattern", 8.0, payload);
+            m_madeHere.insert(id.value);
             refreshPatterns();
             if (m_onPatternSelected) m_onPatternSelected(id);
             pickPattern(id, Aestra::Reason::Command);
@@ -249,55 +250,6 @@ PatternBrowserPanel::~PatternBrowserPanel() {
     m_dropTargetRegistered = false;
 }
 
-void PatternBrowserPanel::refreshPatterns() {
-    m_patterns.clear();
-    if (!m_trackManager) {
-        rebuildFilteredItems();
-        setDirty(true);
-        return;
-    }
-
-    auto& playlistModel = m_trackManager->getPlaylistModel();
-    auto allPatterns = m_trackManager->getPatternManager().getAllPatterns();
-    for (const auto& p : allPatterns) {
-        if (!p || !p->isMidi()) {
-            continue;
-        }
-        if (m_removedPatternIds.find(p->id.value) != m_removedPatternIds.end()) {
-            continue;
-        }
-        PatternEntry entry;
-        entry.id = p->id;
-        entry.name = p->name;
-        entry.isMidi = p->isMidi();
-        entry.lengthBeats = p->lengthBeats;
-        entry.isPlacedOnTimeline = playlistModel.isPatternUsed(entry.id);
-        // The strip wears the colour of the channel the pattern plays through: an audio pattern's own route, or the
-        // route of the unit whose default pattern it is. The same colour as that unit's Arsenal row.
-        uint32_t channelId = p->isAudio() ? p->getMixerChannelId() : 0;
-        if (channelId == 0) {
-            auto& units = m_trackManager->getUnitManager();
-            for (const auto unitId : units.getAllUnitIDs())
-                if (const auto* unit = units.getUnit(unitId); unit && unit->defaultPatternId == p->id) channelId = unit->targetMixerChannelId;
-        }
-        for (size_t c = 0; channelId != 0 && c < m_trackManager->getChannelCount(); ++c)
-            if (const auto* channel = m_trackManager->getChannel(c); channel && channel->getChannelId() == channelId)
-                entry.colorArgb = AestraUI::paletteIndexToARGB(channel->getTrackColorIndex());
-        m_patterns.push_back(entry);
-    }
-
-    std::sort(m_patterns.begin(), m_patterns.end(), [](const PatternEntry& lhs, const PatternEntry& rhs) {
-        const int nameCmp = compareNaturalNames(lhs.name, rhs.name);
-        if (nameCmp != 0) {
-            return nameCmp < 0;
-        }
-        return lhs.id.value < rhs.id.value;
-    });
-
-    rebuildFilteredItems();
-    setDirty(true);
-}
-
 void PatternBrowserPanel::setSelectedPatternId(Aestra::Audio::PatternID patternId, bool notify) {
     if (notify) {  // a pick: other views follow, then this panel holds the one selection
         if (m_onPatternSelected && patternId.isValid()) m_onPatternSelected(patternId);
@@ -340,16 +292,9 @@ void PatternBrowserPanel::setSearchQuery(const std::string& query) {
 }
 
 void PatternBrowserPanel::rebuildFilteredItems() {
-    m_filteredPatternIndices.clear();
     m_filteredClipIndices.clear();
-    m_filteredPatternIndices.reserve(m_patterns.size());
     m_filteredClipIndices.reserve(m_clips.size());
     const std::string query = toLowerASCII(m_searchQuery);
-    for (size_t i = 0; i < m_patterns.size(); ++i) {
-        if (query.empty() || toLowerASCII(m_patterns[i].name).find(query) != std::string::npos) {
-            m_filteredPatternIndices.push_back(i);
-        }
-    }
     for (size_t i = 0; i < m_clips.size(); ++i) {
         const auto& clip = m_clips[i];
         if (query.empty() || toLowerASCII(clip.name).find(query) != std::string::npos ||
@@ -357,6 +302,7 @@ void PatternBrowserPanel::rebuildFilteredItems() {
             m_filteredClipIndices.push_back(i);
         }
     }
+    rebuildPatternRows();
 }
 
 void PatternBrowserPanel::refreshClips() {
@@ -432,6 +378,7 @@ void PatternBrowserPanel::refreshClips() {
 void PatternBrowserPanel::switchMode(BrowserMode mode) {
     m_mode = mode;
     bool showPatternControls = (m_mode == BrowserMode::Patterns);
+    m_headerHeight = showPatternControls ? 70.0f : 40.0f; // the filters
     
     if (m_createButton) m_createButton->setVisible(showPatternControls);
     if (m_duplicateButton) m_duplicateButton->setVisible(showPatternControls);
@@ -503,17 +450,15 @@ void PatternBrowserPanel::renderHeader(AestraUI::NUIRenderer& renderer) {
         );
     }
 
-    const size_t itemCount =
-        (m_mode == BrowserMode::Clips) ? getFilteredClipIndices().size() : getFilteredPatternIndices().size();
-    const size_t totalCount = (m_mode == BrowserMode::Clips) ? m_clips.size() : m_patterns.size();
     const std::string title = m_mode == BrowserMode::Clips ? "Clips" : "Patterns";
     // Level with the buttons beside it.
     const float headMid = m_createButton && m_createButton->isVisible() ? m_createButton->getBounds().center().y : bounds.y + m_headerHeight * 0.5f;
     renderer.drawText(title, AestraUI::NUIPoint(bounds.x + 12.0f, renderer.labelTop(headMid, themeProps.fontSizeXS, bounds.y + 12.0f)), themeProps.fontSizeXS,
                       theme.getColor("textPrimary").withAlpha(0.88f));
     const float titleWidth = renderer.measureText(title, themeProps.fontSizeXS).width;
-    const std::string count = m_searchQuery.empty() ? std::to_string(totalCount)
-                                                    : std::to_string(itemCount) + " / " + std::to_string(totalCount);
+    std::string count;
+    if (m_mode == BrowserMode::Patterns) count = PatternIdeas::count(m_shownIdeas.size(), "idea");
+    else count = (m_searchQuery.empty() ? "" : std::to_string(m_filteredClipIndices.size()) + " / ") + std::to_string(m_clips.size());
     renderer.drawText(count, AestraUI::NUIPoint(bounds.x + 18.0f + titleWidth, renderer.labelTop(headMid, 10.0f, bounds.y + 13.0f)), 10.0f,
                       theme.getColor("textSecondary").withAlpha(0.48f));
 
@@ -522,6 +467,7 @@ void PatternBrowserPanel::renderHeader(AestraUI::NUIRenderer& renderer) {
     
     // If in Patterns mode, render button icons manually for crisp SVG
     if (m_mode == BrowserMode::Patterns) {
+        drawPatternFilters(renderer);
         // We need to render the icons at the positions of the invisible buttons
         if (m_createButton->isVisible()) {
             auto btnBounds = m_createButton->getBounds();
@@ -547,13 +493,13 @@ void PatternBrowserPanel::renderContent(AestraUI::NUIRenderer& renderer) {
     
     // Check if empty
     const bool isEmpty =
-        (m_mode == BrowserMode::Patterns) ? getFilteredPatternIndices().empty() : getFilteredClipIndices().empty();
+        (m_mode == BrowserMode::Patterns) ? m_rows.empty() : getFilteredClipIndices().empty();
 
     if (isEmpty) {
         auto& theme = AestraUI::NUIThemeManager::getInstance();
         const auto& themeProps = theme.getCurrentTheme();
         const bool dropActive = m_isDragOver;
-        const bool noSearchResults = !m_searchQuery.empty();
+        const bool noSearchResults = !m_searchQuery.empty() || (m_mode == BrowserMode::Patterns && !m_ideas.empty());
         const bool compactRail = bounds.width < 170.0f;
         struct EmptyStateCopy {
             std::string chipLabel;
@@ -565,7 +511,7 @@ void PatternBrowserPanel::renderContent(AestraUI::NUIRenderer& renderer) {
         if (dropActive) {
             copy = {"Drop", "release", "Release To Import", "Release audio files here", "to add them to Clips"};
         } else if (noSearchResults) {
-            copy = {"No matches", "ready", "No Matching Results", "Try a different name", ""};
+            copy = {"No matches", "ready", "No Matching Results", m_searchQuery.empty() ? "Nothing in the song matches this filter" : "Try a different name", ""};
         } else if (m_mode == BrowserMode::Patterns) {
             copy = {"Patterns", "ready", "No Patterns Yet", "Create a pattern, or drop files", "to switch into Clips"};
         } else {
@@ -662,23 +608,6 @@ void PatternBrowserPanel::renderContent(AestraUI::NUIRenderer& renderer) {
     renderer.clearClipRect();
 }
 
-void PatternBrowserPanel::renderPatternList(AestraUI::NUIRenderer& renderer) {
-    auto bounds = getBounds();
-    float y = bounds.y + m_headerHeight - m_scrollOffset;
-
-    for (const size_t index : getFilteredPatternIndices()) {
-        const auto& entry = m_patterns[index];
-        if (y + m_itemHeight < bounds.y + m_headerHeight) { y += m_itemHeight; continue; } 
-        if (y > bounds.y + bounds.height) break;
-        
-        bool selected = (entry.id == m_selectedPatternId);
-        bool hovered = (entry.id == m_hoveredPatternId);
-        
-        renderPatternItem(renderer, entry, y, selected, hovered);
-        y += m_itemHeight;
-    }
-}
-
 void PatternBrowserPanel::renderClipList(AestraUI::NUIRenderer& renderer) {
     auto bounds = getBounds();
     float y = bounds.y + m_headerHeight - m_scrollOffset;
@@ -695,67 +624,9 @@ void PatternBrowserPanel::renderClipList(AestraUI::NUIRenderer& renderer) {
     }
 }
 
-void PatternBrowserPanel::renderPatternItem(AestraUI::NUIRenderer& renderer, const PatternEntry& entry, float y, bool selected, bool hovered) {
-    auto bounds = getBounds();
-    auto& theme = AestraUI::NUIThemeManager::getInstance();
-    const auto& themeProps = theme.getCurrentTheme();
-    const AestraUI::NUIRect cardRect = computeBinCardRect(bounds, y, m_itemHeight);
-    const auto accent = theme.getColor("selected");
-
-    // Flat: selection is a fill, hover a lighter one, no outlines.
-    if (selected) renderer.fillRoundedRect(cardRect, kCardRadius, theme.getColor("selectionFill"));
-    else if (hovered) renderer.fillRoundedRect(cardRect, kCardRadius, theme.getColor("surfaceTertiary"));
-
-    renderer.fillRect(AestraUI::NUIRect(cardRect.x, cardRect.y, kAccentStripWidth, cardRect.height),
-                      entry.colorArgb != 0 ? AestraUI::NUIColor::fromARGB(entry.colorArgb) : selected ? accent : theme.getColor("controlGuide"));
-
-    // Type icon using NUIIcon
-    float iconX = cardRect.x + 12.0f;
-    float iconY = cardRect.y + (cardRect.height - 16.0f) / 2.0f;
-
-    // Ensure icons use theme colors (white/secondary) unless selected
-    AestraUI::NUIColor iconColor = selected ? theme.getColor("textPrimary") : theme.getColor("textSecondary");
-    m_midiIcon->setColor(iconColor);
-    m_audioIcon->setColor(iconColor);
-
-    if (entry.isMidi) {
-        m_midiIcon->setBounds(AestraUI::NUIRect(iconX, iconY, 16, 16));
-        m_midiIcon->onRender(renderer);
-    } else {
-        m_audioIcon->setBounds(AestraUI::NUIRect(iconX, iconY, 16, 16));
-        m_audioIcon->onRender(renderer);
-    }
-
-    // Name
-    const float nameRoom = cardRect.width - 34.0f - 56.0f - 8.0f; // up to the length, with a gap
-    renderer.drawText(AestraUI::ellipsizeEnd(renderer, entry.name, themeProps.fontSizeXS, nameRoom),
-                      AestraUI::NUIPoint(cardRect.x + 34.0f, cardRect.y + 8.5f), themeProps.fontSizeXS, theme.getColor("textPrimary").withAlpha(0.90f));
-
-    std::stringstream ss;
-    ss << std::fixed << std::setprecision(1) << entry.lengthBeats << "b";
-    renderer.drawText(ss.str(),
-                      AestraUI::NUIPoint(cardRect.right() - 56.0f, cardRect.y + 8.5f),
-                      themeProps.fontSizeXS,
-                      theme.getColor("textSecondary").withAlpha(0.50f));
-
-    renderer.fillCircle(AestraUI::NUIPoint(cardRect.right() - 12.0f, cardRect.center().y),
-                        2.0f,
-                        theme.getColor(entry.isPlacedOnTimeline ? "selectionEdge" : "selectionTint"));
-
-    if (hovered && m_playIcon) {
-        const AestraUI::NUIRect playButton = computePlayButtonRect(cardRect);
-        renderer.fillRoundedRect(playButton, AestraUI::buttonRadius(playButton.height), theme.getColor("controlBackground").withAlpha(0.80f));
-        renderer.strokeRoundedRect(playButton, AestraUI::buttonRadius(playButton.height), 1.0f, theme.getColor("borderSubtle").withAlpha(0.38f));
-        m_playIcon->setBounds(AestraUI::NUIRect(playButton.x + 3.5f, playButton.y + 3.0f, 10.0f, 10.0f));
-        m_playIcon->setColor(theme.getColor("textPrimary").withAlpha(0.92f));
-        m_playIcon->onRender(renderer);
-    }
-}
-
 bool PatternBrowserPanel::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
     auto b = getBounds();
     auto& dragManager = AestraUI::NUIDragDropManager::getInstance();
-    const auto& filteredPatterns = getFilteredPatternIndices();
     const auto& filteredClips = getFilteredClipIndices();
 
     if (!b.contains(event.position) && !m_dragPotential) {
@@ -779,96 +650,12 @@ bool PatternBrowserPanel::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
         inListArea = false; 
     }
     
-    if (inListArea) {
+    if (m_mode == BrowserMode::Patterns && pressPatternArea(event)) return true;
+    if (inListArea && m_mode == BrowserMode::Clips) {
         // Find hovered item
         float listScrollY = relativeY - m_headerHeight + m_scrollOffset;
         int itemIndex = static_cast<int>(listScrollY / m_itemHeight);
-        if (m_mode == BrowserMode::Patterns) {
-            if (itemIndex >= 0 && itemIndex < static_cast<int>(filteredPatterns.size())) {
-                const auto& pattern = m_patterns[filteredPatterns[static_cast<size_t>(itemIndex)]];
-                m_hoveredPatternId = pattern.id;
-                const AestraUI::NUIRect cardRect = computeBinCardRect(b, b.y + m_headerHeight + (itemIndex * m_itemHeight) - m_scrollOffset, m_itemHeight);
-                const AestraUI::NUIRect playButtonRect = computePlayButtonRect(cardRect);
-
-                if (event.pressed && event.button == AestraUI::NUIMouseButton::Left) {
-                    if (playButtonRect.contains(event.position)) {
-                        if (m_onPatternPreviewRequested) {
-                            m_onPatternPreviewRequested(pattern.id);
-                        }
-                        repaint();
-                        return true;
-                    }
-
-                    auto now = std::chrono::steady_clock::now();
-                    double currentTime = std::chrono::duration<double>(now.time_since_epoch()).count();
-                    bool isDoubleClick = (m_lastClickedPatternId == pattern.id) &&
-                                         (currentTime - m_lastClickTime < 0.4);
-
-                    // The callback may move other views; the pick then takes the one selection (no linked selection).
-                    if (m_onPatternSelected) m_onPatternSelected(pattern.id);
-                    pickPattern(pattern.id, Aestra::Reason::Click);
-
-                    if (isDoubleClick) {
-                        if (m_onPatternDoubleClick) m_onPatternDoubleClick(pattern.id);
-                        m_dragPotential = false;
-                    } else {
-                        m_dragPotential = true;
-                        m_dragStartPos = event.position;
-                        m_dragPatternId = pattern.id;
-                        m_dragClipId = ClipSourceID{};
-                    }
-
-                    m_lastClickTime = currentTime;
-                    m_lastClickedPatternId = pattern.id;
-
-                    repaint();
-                    return true;
-                }
-
-                if (event.pressed && event.button == AestraUI::NUIMouseButton::Right) {
-                    pickPattern(pattern.id, Aestra::Reason::Click);
-                    showPatternContextMenu(pattern, event.position);
-                    repaint();
-                    return true;
-                }
-            } else {
-                m_hoveredPatternId = PatternID();
-            }
-
-            // Drag initiation relies on m_dragPotential and the saved m_dragPatternId,
-            // not the row currently under the cursor: the pointer may have moved off
-            // the row or out of the list before crossing the drag threshold.
-            if (m_dragPotential) {
-                float dx = event.position.x - m_dragStartPos.x;
-                float dy = event.position.y - m_dragStartPos.y;
-                float dist = std::sqrt(dx * dx + dy * dy);
-
-                if (dist >= dragManager.getDragThreshold()) {
-                    AestraUI::DragData dragData;
-                    dragData.type = AestraUI::DragDataType::Pattern;
-
-                    for (const auto& p : m_patterns) {
-                        if (p.id == m_dragPatternId) {
-                            dragData.displayName = p.name;
-                            break;
-                        }
-                    }
-
-                    dragData.customData = m_dragPatternId;
-                    dragData.previewWidth = 120.0f;
-                    dragData.previewHeight = m_itemHeight;
-                    dragData.accentColor = m_selectedColor;
-
-                    dragManager.beginDrag(dragData, m_dragStartPos, this);
-                    m_isDragging = true;
-                    m_dragPotential = false;
-
-                    if (m_onPatternDragStart) m_onPatternDragStart(m_dragPatternId);
-
-                    return true;
-                }
-            }
-        } else {
+        {
             if (itemIndex >= 0 && itemIndex < static_cast<int>(filteredClips.size())) {
                 const auto& clip = m_clips[filteredClips[static_cast<size_t>(itemIndex)]];
                 m_hoveredClipId = clip.id;
@@ -958,9 +745,7 @@ bool PatternBrowserPanel::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
     
     // Mouse Wheel - Scroll Handling
     if (std::abs(event.wheelDelta) > 0.001f && getBounds().contains(event.position)) {
-        const float itemCount =
-            static_cast<float>((m_mode == BrowserMode::Patterns) ? filteredPatterns.size() : filteredClips.size());
-        float listHeight = itemCount * m_itemHeight;
+        const float listHeight = listContentHeight();
         float viewportHeight = b.height - m_headerHeight - m_footerHeight;
         float maxScroll = std::max(0.0f, listHeight - viewportHeight);
         
@@ -1095,9 +880,13 @@ void PatternBrowserPanel::onUpdate(double deltaTime) {
     if (m_modeToggle) m_modeToggle->onUpdate(deltaTime);
     ensureDropTargetRegistration();
     const float viewportHeight = std::max(0.0f, getBounds().height - m_headerHeight - m_footerHeight);
-    const float itemCount = static_cast<float>((m_mode == BrowserMode::Patterns) ? getFilteredPatternIndices().size()
-                                                                                 : getFilteredClipIndices().size());
-    const float listHeight = itemCount * m_itemHeight;
+    // Notes change in the editors and clips move in the timeline: look every so often while the list is on screen.
+    m_sinceSignature += deltaTime;
+    if (m_mode == BrowserMode::Patterns && isVisible() && m_sinceSignature > 0.5) {
+        m_sinceSignature = 0.0;
+        if (patternSignature() != m_patternSignature) refreshPatterns();
+    }
+    const float listHeight = listContentHeight();
     const float maxScroll = std::max(0.0f, listHeight - viewportHeight);
     m_targetScrollOffset = safeClampBrowserScroll(m_targetScrollOffset, maxScroll);
     m_scrollOffset = safeClampBrowserScroll(m_scrollOffset, maxScroll);
@@ -1207,44 +996,6 @@ void PatternBrowserPanel::showClipContextMenu(const ClipEntry& entry, const Aest
     attachAndShowContextMenu(this, m_clipContextMenu, position);
 }
 
-void PatternBrowserPanel::showPatternContextMenu(const PatternEntry& entry, const AestraUI::NUIPoint& position) {
-    detachContextMenu(m_patternContextMenu);
-    m_patternContextMenu = std::make_shared<AestraUI::NUIContextMenu>();
-    m_patternContextMenu->setOnHide([this]() { detachContextMenu(m_patternContextMenu); });
-    m_patternContextMenu->addItem("Place on Timeline", [this, patternId = entry.id]() {
-        if (m_onPatternPlaceOnTimelineRequested) {
-            m_onPatternPlaceOnTimelineRequested(patternId);
-        }
-    });
-    m_patternContextMenu->addItem("Preview", [this, patternId = entry.id]() {
-        if (m_onPatternPreviewRequested) {
-            m_onPatternPreviewRequested(patternId);
-        }
-    });
-    m_patternContextMenu->addItem("Remove from Bin", [this, patternId = entry.id]() {
-        if (!m_trackManager || !patternId.isValid()) {
-            return;
-        }
-        if (m_trackManager->getPlaylistModel().isPatternUsed(patternId)) {
-            Aestra::Log::warning("Cannot remove pattern from bin while it is used on timeline.");
-            return;
-        }
-        m_removedPatternIds.insert(patternId.value);
-        if (m_selectedPatternId == patternId) {
-            m_selectedPatternId = PatternID{};
-            pushSelection(Aestra::Reason::Command);
-        }
-        refreshPatterns();
-        repaint();
-    });
-    m_patternContextMenu->addItem("Show in File Browser", []() {
-        Aestra::Log::warning("Show in file browser is unavailable for pattern entries.");
-    });
-    attachAndShowContextMenu(this, m_patternContextMenu, position);
-}
-
-// Selection System Spec slice 3: a pattern or clip picked here is the one selection; selecting anywhere else clears
-// it. Patterns and clips share the surface, so a clip's key carries kClipKeyBit and a pick of one clears the other.
 void PatternBrowserPanel::setSelectionModel(Aestra::SelectionModel* model) {
     if (model == m_selectionModel) return;
     m_selectionSub.reset();

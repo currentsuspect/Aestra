@@ -33,7 +33,7 @@ void gatherAudio(TrackManager& tracks, std::vector<SongKeyAudio>& out) {
     const SourceManager& sources = tracks.getSourceManager();
     for (size_t i = 0; i < playlist.getLaneCount(); ++i) {
         const PlaylistLane* lane = playlist.getLane(playlist.getLaneId(i));
-        if (!lane || lane->muted)
+        if (!lane || playlist.isLaneMuted(lane->id))
             continue;
         for (const ClipInstance& clip : lane->clips) {
             const PatternSource* pattern = clip.edits.muted ? nullptr : patterns.getPattern(clip.patternId);
