@@ -869,7 +869,10 @@ struct ClapModule {
     // acknowledged edit. While the plugin is active CLAP wants this on the audio thread and never beside process(): for us
     // the audio thread is whoever holds `gate`. False (edits left in the queue) when they cannot be brought in.
     bool flushPendingParams(std::timed_mutex& gate) {
-        for (int i = 0; i < 100 && waitingForBlock(); ++i) std::this_thread::sleep_for(std::chrono::milliseconds(2));
+        // A block brings it when the song plays: wait 200 ms for one, by the clock. Counted in naps (100 of 2 ms) it waited as long
+        // as the machine made each nap, and a busy Mac wakes a nap 5-20 ms late: a refused save took over 2 s (nightly, Jan 1).
+        const auto giveUpAt = std::chrono::steady_clock::now() + std::chrono::milliseconds(200);
+        while (waitingForBlock() && std::chrono::steady_clock::now() < giveUpAt) std::this_thread::sleep_for(std::chrono::milliseconds(2));
         std::lock_guard<std::timed_mutex> noBlock(gate);
         if (waitingForBlock()) return false; // nothing is playing
         std::vector<std::pair<uint32_t, double>> pending;

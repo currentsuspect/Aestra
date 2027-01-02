@@ -110,28 +110,52 @@ void stopsInTheMiddle() {
         return x;
     }());
     using Clock = std::chrono::steady_clock;
-    const auto secondsOf = [&](double stopAfter) {
+    // Measured from the moment the stop is given, not from when it was meant to be: a sleeping thread wakes late on a busy
+    // machine (on the macOS nightly by tens of milliseconds), and that lateness is the machine's, not the stretcher's.
+    struct Run {
+        bool gaveUp = false, stoppedFirst = false;
+        double took = 0.0, afterStop = 0.0;
+    };
+    const auto runStoppedAfter = [&](double stopAfter) {
         std::atomic<bool> closing{false};
+        std::atomic<Clock::rep> stoppedAt{0};
         std::thread closer([&] {
-            if (stopAfter > 0.0) std::this_thread::sleep_for(std::chrono::duration<double>(stopAfter)), closing = true;
+            if (stopAfter <= 0.0) return;
+            std::this_thread::sleep_for(std::chrono::duration<double>(stopAfter));
+            stoppedAt = Clock::now().time_since_epoch().count();
+            closing = true;
         });
         const auto from = Clock::now();
         const Sound out = stretchKeepingPitch(held, at(12.5), kRate, &closing);
-        const double took = std::chrono::duration<double>(Clock::now() - from).count();
+        const auto to = Clock::now();
         closer.join();
-        const bool gaveUp = out.empty();
-        if (stopAfter <= 0.0) check(out.size() == 1 && out[0].size() == at(12.5), "left alone, it stretches the whole note");
-        return std::pair<bool, double>{gaveUp, took};
+        Run run;
+        run.gaveUp = out.empty();
+        run.took = std::chrono::duration<double>(to - from).count();
+        if (stopAfter > 0.0) {
+            const Clock::time_point stop{Clock::duration{stoppedAt.load()}};
+            run.stoppedFirst = stop < to;
+            run.afterStop = std::chrono::duration<double>(to - stop).count();
+        } else {
+            check(out.size() == 1 && out[0].size() == at(12.5), "left alone, it stretches the whole note");
+        }
+        return run;
     };
-    const double whole = secondsOf(0.0).second;
+    // The quicker of two whole runs: a stop meant for the middle of the note must not come after a quick run has finished.
+    const double whole = std::min(runStoppedAfter(0.0).took, runStoppedAfter(0.0).took);
     double latest = 0.0;
     bool always = true;
-    for (const double part : {0.3, 0.5, 0.7}) {
-        const auto [gaveUp, took] = secondsOf(whole * part);
-        always = always && gaveUp;
-        latest = std::max(latest, took - whole * part);
+    int judged = 0;
+    for (const double part : {0.2, 0.35, 0.5}) {
+        const Run run = runStoppedAfter(whole * part);
+        if (!run.stoppedFirst) continue; // finished before the stop came: that run says nothing about stopping
+        ++judged;
+        always = always && run.gaveUp;
+        latest = std::max(latest, run.afterStop);
     }
-    std::cout << "  a 10 s note takes " << whole << " s; told to stop, it stops within " << latest << " s" << std::endl;
+    std::cout << "  a 10 s note takes " << whole << " s; told to stop, it stops within " << latest << " s (" << judged
+              << " of 3 stops came in time to count)" << std::endl;
+    check(judged > 0, "a stop comes while the note is still being stretched");
     check(always && latest < whole * 0.2 + 0.05, "it stops in the middle of a long note");
 }
 

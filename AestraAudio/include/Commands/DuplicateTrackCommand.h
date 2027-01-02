@@ -51,6 +51,7 @@ public:
                 ch->setPan(srcCh->getPan());
                 ch->setWidth(srcCh->getWidth());
                 ch->setTrimDb(srcCh->getTrimDb());
+                m_tm.publishChannelParams(); // the trim is heard, and the faders drawn, from the live store
                 ch->setColor(srcCh->getColor());
                 ch->setMainOutputId(srcCh->getMainOutputId());
                 for (auto send : srcCh->getSends()) {

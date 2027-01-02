@@ -21,11 +21,12 @@ struct KeyBinding {
 // key cannot be readable but unwritable (or the reverse) — which is exactly the
 // asymmetry that let `buffersize` be saved by one component and unknown to
 // another.
-constexpr std::array<KeyBinding, 14> kBindings{{
+constexpr std::array<KeyBinding, 15> kBindings{{
     {"driver", &AudioSettings::driver},
     {"device", &AudioSettings::deviceId},
     {"input_device", &AudioSettings::inputDeviceId},
     {"samplerate", &AudioSettings::sampleRate},
+    {"samplerate_fixed", &AudioSettings::sampleRateFixed},
     {"buffersize", &AudioSettings::bufferSize},
     {"quality_preset", &AudioSettings::qualityPreset},
     {"resampling", &AudioSettings::resampling},

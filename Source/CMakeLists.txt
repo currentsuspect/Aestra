@@ -93,6 +93,7 @@ set(Aestra_SOURCES
 	Core/ProjectIdentity.h
 	Core/ProjectVersion.h
 	Core/Sha256.h
+	Core/SampleFingerprint.h
 	Core/Preferences.h
 	Core/AudioSettingsStore.cpp
 	Core/Preferences.cpp
@@ -235,8 +236,6 @@ set(Aestra_SOURCES
 	Components/TrackManagerUIClipTools.cpp
 	Components/TimelineFold.h
 	Components/TrackManagerUIDragDrop.cpp
-	Components/MixerView.h
-	Components/MixerView.cpp
 	Components/MixerMath.h
 	Components/MixerViewModel.h
 	Components/MixerViewModel.cpp
@@ -249,8 +248,6 @@ set(Aestra_SOURCES
 	Components/TimelineMinimapBar.cpp
 	
 	# HUD
-	HUD/PerformanceHUD.h
-	HUD/PerformanceHUD.cpp
 	HUD/TextDiagnosticOverlay.h
 	HUD/TextDiagnosticOverlay.cpp
 	HUD/UnifiedHUD.h

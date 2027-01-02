@@ -78,6 +78,82 @@ int main() {
         put(w.plan.backupDir / "stale.txt", "from two updates ago");
         check(applyUpdate(w.plan, fast()).ok() && !fs::exists(w.plan.backupDir / "stale.txt") && slurp(w.plan.backupDir / "Aestra") == "OLD program", "an older backup is replaced by this one");
     }
+    // Up to beta.2, Windows put the takes of a never-saved song inside the program folder. The new version brings them back
+    // to the path songs name them by, and the old folder can then go without taking them along.
+    {
+        namespace Audio = Aestra::ReplacedVersionAudio;
+        World w;
+        const fs::path take = w.plan.appDir / "Recordings" / "track_0_take.wav", bounce = w.plan.appDir / "Renders" / "Kick Bounced.wav";
+        put(take, "a take");
+        put(bounce, "a bounce");
+        put(w.plan.appDir / "Untitled.WAV", "an export");
+        check(applyUpdate(w.plan, fast()).ok() && !fs::exists(take), "the update moves the takes aside with the old version");
+        check(Audio::bringBack(w.plan.appDir, w.plan.backupDir) && slurp(take) == "a take" && slurp(bounce) == "a bounce", "the new version puts them back where songs look");
+        check(fs::exists(w.plan.backupDir / "Recordings" / "track_0_take.wav"), "and the old version still has them, for a rollback");
+        check(Audio::bringBack(w.plan.appDir, w.plan.backupDir), "a second start finds nothing left to do");
+        fs::remove_all(w.plan.backupDir);
+        check(slurp(take) == "a take" && slurp(bounce) == "a bounce" && slurp(w.plan.appDir / "Untitled.WAV") == "an export", "deleting the old version leaves them, and an export beside the program");
+        check(Audio::bringBack(w.plan.appDir, w.plan.backupDir), "no old version, nothing to bring back");
+    }
+    // A rollback after they were brought back.
+    {
+        World w;
+        put(w.plan.appDir / "Recordings" / "take.wav", "a take");
+        applyUpdate(w.plan, fast());
+        Aestra::ReplacedVersionAudio::bringBack(w.plan.appDir, w.plan.backupDir);
+        check(rollbackUpdate(w.plan, fast()).ok() && w.oldIsInPlace() && slurp(w.plan.appDir / "Recordings" / "take.wav") == "a take", "a rollback keeps the takes");
+    }
+    // A backup with the only copy of a take: the next update brings it along instead of deleting it.
+    {
+        World w;
+        put(w.plan.backupDir / "Recordings" / "take.wav", "only copy");
+        check(applyUpdate(w.plan, fast()).ok() && slurp(w.plan.backupDir / "Recordings" / "take.wav") == "only copy", "a take in an older backup outlives the next update");
+    }
+    // Two sounds with one name: neither is replaced, and the folder holding the other one is never deleted.
+    {
+        World w;
+        put(w.plan.backupDir / "Renders" / "Kick.wav", "older sound");
+        put(w.plan.appDir / "Renders" / "Kick.wav", "newer");
+        check(!Aestra::ReplacedVersionAudio::bringBack(w.plan.appDir, w.plan.backupDir) && slurp(w.plan.appDir / "Renders" / "Kick.wav") == "newer", "a sound is never written over");
+        check(applyUpdate(w.plan, fast()).ok() && slurp(w.plan.backupDir / "Renders" / "Kick.wav") == "newer", "the update goes ahead");
+        check(slurp(w.root / "Aestra.old.kept" / "Renders" / "Kick.wav") == "older sound", "and the older sound is set aside, not deleted");
+    }
+    // The same length and the same time don't make two sounds the same.
+    {
+        World w;
+        const fs::path older = w.plan.backupDir / "Renders" / "Kick.wav", newer = w.plan.appDir / "Renders" / "Kick.wav";
+        put(older, "older");
+        put(newer, "newer");
+        fs::last_write_time(newer, fs::last_write_time(older));
+        check(!Aestra::ReplacedVersionAudio::bringBack(w.plan.appDir, w.plan.backupDir), "another sound of the same length and time is not taken for a copy");
+        put(newer, "older");
+        check(Aestra::ReplacedVersionAudio::bringBack(w.plan.appDir, w.plan.backupDir), "a real copy is");
+    }
+    // A link into the old folder: what comes back is the sound, not a link that breaks when that folder goes.
+    {
+        World w;
+        put(w.plan.backupDir / "Cache" / "take.wav", "a take");
+        fs::create_directories(w.plan.backupDir / "Recordings");
+        std::error_code ec;
+        fs::create_symlink(fs::path("..") / "Cache" / "take.wav", w.plan.backupDir / "Recordings" / "take.wav", ec);
+        if (!ec) { // Windows lets only some accounts make links
+            check(Aestra::ReplacedVersionAudio::bringBack(w.plan.appDir, w.plan.backupDir), "a linked take is brought back");
+            fs::remove_all(w.plan.backupDir);
+            check(slurp(w.plan.appDir / "Recordings" / "take.wav") == "a take", "and is there without the old folder");
+            put(w.plan.backupDir / "Cache" / "b.wav", "b");
+            fs::create_directories(w.plan.backupDir / "Renders");
+            fs::create_directory_symlink(fs::path("..") / "Cache", w.plan.backupDir / "Renders" / "linked", ec);
+            check(ec || !Aestra::ReplacedVersionAudio::bringBack(w.plan.appDir, w.plan.backupDir), "a linked folder keeps the old folder");
+        }
+    }
+    // The app's own Recordings is a link into the old folder: a take there would go with it, so the old folder stays.
+    {
+        World w;
+        put(w.plan.backupDir / "Recordings" / "take.wav", "a take");
+        std::error_code ec;
+        fs::create_directory_symlink(w.plan.backupDir / "Recordings", w.plan.appDir / "Recordings", ec);
+        check(ec || !Aestra::ReplacedVersionAudio::bringBack(w.plan.appDir, w.plan.backupDir), "takes aren't kept by a link into the old folder");
+    }
     // Nothing changes when the new copy is not a program.
     {
         World w;

@@ -226,15 +226,9 @@ void testCrashMidTakeKeepsAudioOnDisk(const std::filesystem::path& home) {
         startTake(*tm);
         feedInput(*tm, kSeconds);
         tm->drainRecordingCaptures();
-        // Session boundary while recording: cleanup must never touch the take.
-        tm->cleanupOrphanedRecordings();
         // No stop: the TrackManager simply goes away, as in a crash.
     }
-    {
-        // Relaunch: the next session's cleanup runs before anyone recovers the take.
-        auto relaunched = makeRecorder();
-        relaunched->cleanupOrphanedRecordings();
-    }
+    { auto relaunched = makeRecorder(); } // the next session starts before anyone recovers the take
     const auto partials = filesWithExtension(home, RecordingTakeStream::kPartialExtension);
     check(partials.size() == 1, "exactly one .partial take is on disk (got " + std::to_string(partials.size()) + ")");
     if (partials.size() != 1) {

@@ -19,7 +19,6 @@ All memory management uses standard library (`new`, `std::make_shared`,
 | `SamplerPlugin::m_voices` | `AestraAudio/include/Plugin/SamplerPlugin.h` | Fixed array pool | Good |
 | `LockFreeSPSCQueue` | `AestraAudio/include/Playback/PatternPlaybackEngine.h` | Fixed-size static | Good |
 | `GarbageCollector` | `AestraAudio/include/GarbageCollector.h` | Deferred deletion | Uses mutex |
-| `SamplePool` | `AestraAudio/include/IO/SamplePool.h` | LRU cache with budget | Good |
 
 ### Memory Profiling — Inert
 

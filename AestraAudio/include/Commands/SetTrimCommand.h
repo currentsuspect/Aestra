@@ -17,12 +17,13 @@ namespace Audio {
  * Trim is consumed on the RT side through the ContinuousParamBuffer (like the
  * fader/pan readouts), so execute/undo/redo push both the MixerChannel member
  * (serialized project state) and the buffer slot (live RT value), then request
- * a graph rebuild for parity with the other mixer mutations.
+ * a graph rebuild for parity with the other mixer mutations. The slot is looked up
+ * each time: it moves when another track is deleted or put back.
  */
 class SetTrimCommand : public ICommand {
 public:
-    SetTrimCommand(TrackManager& trackManager, MixerChannel& channel, uint32_t slotIndex, float newTrimDb)
-        : m_trackManager(trackManager), m_channel(channel), m_slotIndex(slotIndex), m_newTrimDb(newTrimDb) {}
+    SetTrimCommand(TrackManager& trackManager, MixerChannel& channel, float newTrimDb)
+        : m_trackManager(trackManager), m_channel(channel), m_newTrimDb(newTrimDb) {}
 
     void execute() override {
         if (m_executed)
@@ -56,15 +57,16 @@ public:
 private:
     void apply(float trimDb) {
         m_channel.setTrimDb(trimDb);
-        if (auto* continuous = m_trackManager.getContinuousParams().get()) {
-            continuous->setTrimDb(m_slotIndex, trimDb);
+        const auto params = m_trackManager.getContinuousParams();
+        const auto* slots = m_trackManager.getChannelSlotMapRaw();
+        if (params && slots) {
+            params->setTrimDb(slots->getSlotIndex(m_channel.getChannelId()), trimDb);
         }
         m_trackManager.requestAudioGraphRebuild(GraphDirtyReason::MixerStateChanged);
     }
 
     TrackManager& m_trackManager;
     MixerChannel& m_channel;
-    uint32_t m_slotIndex;
     float m_newTrimDb;
     float m_originalTrimDb{0.0f};
     bool m_executed{false};

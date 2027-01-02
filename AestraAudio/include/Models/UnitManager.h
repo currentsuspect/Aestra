@@ -16,6 +16,7 @@
 #include "Core/RealtimeSharedSlot.h"
 #include <string>
 #include <unordered_map>
+#include <utility>
 #include <vector>
 
 namespace Aestra {
@@ -434,6 +435,13 @@ public:
     std::vector<PluginInstancePtr> livePluginInstances() const;
     /** @brief Restore unit state from JSON. */
     void loadFromJSON(const JSON& json);
+    /**
+     * @brief Units that name an instrument and have none attached: it is not installed here, or could not be created.
+     *
+     * Such a unit plays nothing. A crashed instance is still attached (a restart replaces it), so it is not listed.
+     * @return {plugin id, unit name} for each, in unit order (#1332).
+     */
+    std::vector<std::pair<std::string, std::string>> instrumentsNotRestored() const;
 
     /** @brief Set the PatternManager used for auto-creating patterns per unit. */
     void setPatternManager(PatternManager* pm) { m_patternManager = pm; }

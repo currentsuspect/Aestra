@@ -166,7 +166,7 @@ The Doxygen configuration is stored in `Doxyfile` at the project root.
 | `OUTPUT_DIRECTORY` | `docs/api-reference` | Where docs are generated |
 | `INPUT` | Multiple directories | Source directories to document |
 | `RECURSIVE` | `YES` | Parse subdirectories |
-| `EXTRACT_ALL` | `YES` | Document even undocumented items |
+| `EXTRACT_ALL` | `NO` | Leave out items without a comment |
 | `SOURCE_BROWSER` | `YES` | Include source code browser |
 | `GENERATE_HTML` | `YES` | Generate HTML output |
 | `GENERATE_XML` | `YES` | Generate XML for integration |
@@ -409,14 +409,11 @@ class AudioProcessor { /* ... */ };
 ### GitHub Pages Deployment
 
 The GitHub Actions workflow (`.github/workflows/api-docs.yml`) automatically:
-1. Generates documentation on every push
-2. Deploys to GitHub Pages (main branch only)
-3. Creates artifacts for download
+1. Generates documentation when C++ files change
+2. Puts the HTML in `api/` on the `gh-pages` branch (main branch only)
+3. Creates an artifact to download, on pull requests only
 
-Documentation will be available at:
-```
-https://<username>.github.io/Aestra/api/
-```
+The documentation site doesn't show it, because `deploy-docs.yml` publishes that site without this branch. Build the reference yourself to read it.
 
 ### Local Preview Server
 

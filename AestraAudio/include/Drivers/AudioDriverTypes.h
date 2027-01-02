@@ -42,6 +42,12 @@ enum class AudioDriverType : uint8_t {
     UNKNOWN = 255
 };
 
+/// True when the system runs the device at a rate of its own and shares it with other apps (#1618): asking for another
+/// rate re-clocks it for all of them, so Aestra follows the device's rate unless one was picked in Settings.
+inline bool driverSharesDeviceRate(AudioDriverType type) {
+    return type == AudioDriverType::PULSEAUDIO || type == AudioDriverType::JACK;
+}
+
 /**
  * @brief Driver priority metadata
  */

@@ -858,6 +858,45 @@ set_tests_properties(HeadlessCheckEndToEndTest PROPERTIES
     TIMEOUT 300
 )
 
+# #1332: a saved project loaded into a fresh TrackManager and engine renders the way the
+# song it was saved from does, and the shipped AestraHeadless --check finds the built-in
+# plugins and renders it the same way.
+if(TARGET AestraHeadless)
+    add_executable(SavedProjectRenderParityTest
+        SavedProjectRenderParityTest.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Core/AudioSettingsStore.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Core/ProjectSerializer.cpp
+    )
+    target_link_libraries(SavedProjectRenderParityTest PRIVATE AestraAudio)
+    target_include_directories(SavedProjectRenderParityTest PRIVATE
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Core
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/DSP
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Models
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Playback
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/IO
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Drivers
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Plugin
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Commands
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Headless
+        ${CMAKE_SOURCE_DIR}/AestraCore/include
+        ${CMAKE_SOURCE_DIR}/Source
+    )
+    target_compile_definitions(SavedProjectRenderParityTest PRIVATE AESTRA_HEADLESS_EXE="$<TARGET_FILE:AestraHeadless>")
+    add_dependencies(SavedProjectRenderParityTest AestraHeadless)
+    if(MSVC)
+        target_compile_options(SavedProjectRenderParityTest PRIVATE /utf-8)
+        target_compile_definitions(SavedProjectRenderParityTest PRIVATE _CRT_SECURE_NO_WARNINGS NOMINMAX)
+        target_link_libraries(SavedProjectRenderParityTest PRIVATE mfplat mfreadwrite mfuuid)
+    endif()
+    add_test(NAME SavedProjectRenderParityTest COMMAND SavedProjectRenderParityTest)
+    set_tests_properties(SavedProjectRenderParityTest PROPERTIES
+        LABELS "headless;export;integration;contract:audio"
+        ENVIRONMENT "AESTRA_HEADLESS=1"
+        TIMEOUT 300
+    )
+endif()
+
 # FD-104: MuseRepl --project renders what the app would render, byte for byte; the
 # snapshot runner (MuseRenderOffload) drives the real helper. POSIX only: the runner
 # starts the helper with posix_spawn and the test shells out.

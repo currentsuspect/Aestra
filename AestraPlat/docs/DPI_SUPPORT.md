@@ -2,7 +2,7 @@
 
 ## Overview
 
-AestraPlat now includes comprehensive DPI (Dots Per Inch) awareness support for Windows, enabling applications to render correctly on high-DPI displays with proper scaling.
+AestraPlat tells the app how much the screen is scaled, so it can draw at the right size on high-DPI displays. Windows has the most complete support; Linux reports the scale through SDL.
 
 ## Features
 
@@ -37,19 +37,12 @@ AestraPlat now includes comprehensive DPI (Dots Per Inch) awareness support for 
 
 ## Implementation Details
 
-### Files Added
-
-- `AestraPlat/src/Win32/PlatformDPIWin32.h` - DPI helper class interface
-- `AestraPlat/src/Win32/PlatformDPIWin32.cpp` - DPI implementation
-- `Tests/AestraPlat/PlatformDPITest.cpp` - DPI test application
-
-### Files Modified
-
-- `AestraPlat/CMakeLists.txt` - Added DPI files to build
-- `AestraPlat/src/Platform.cpp` - Initialize DPI awareness on startup
-- `AestraPlat/include/AestraPlatform.h` - Added `getDPIScale()` and `setDPIChangeCallback()`
-- `AestraPlat/src/Win32/PlatformWindowWin32.h` - Added DPI tracking
-- `AestraPlat/src/Win32/PlatformWindowWin32.cpp` - Handle `WM_DPICHANGED` messages
+- `AestraPlat/src/Win32/PlatformDPIWin32.h` and `.cpp`: the Windows helpers
+- `AestraPlat/src/Platform.cpp`: sets DPI awareness at startup
+- `AestraPlat/include/AestraPlatform.h`: `getDPIScale()` and `setDPIChangeCallback()`
+- `AestraPlat/src/Win32/PlatformWindowWin32.cpp`: handles `WM_DPICHANGED`
+- `AestraPlat/src/Linux/PlatformWindowLinux.cpp`: works out the scale from SDL and calls the callback when it changes
+- `Tests/AestraPlat/PlatformDPITest.cpp`: the test program
 
 ### AestraUI Integration
 
@@ -103,9 +96,11 @@ int main() {
 
 Run the DPI test application:
 
-```bash
-.\build\AestraPlat\Debug\PlatformDPITest.exe
+```sh
+cmake --build build --config Release --target PlatformDPITest
 ```
+
+Then start `PlatformDPITest` from your build folder, under `Tests/`.
 
 The test will:
 
@@ -124,7 +119,9 @@ The test will:
 
 ### Linux
 
-- ⏳ Planned (X11 DPI detection)
+- ✅ The scale comes from SDL: how many pixels the window is drawn with, divided by its size
+- ✅ The change callback runs when the window is resized or moved and that number changes
+- On X11, SDL usually reports 1.0, even when the desktop is scaled
 
 ### macOS
 
@@ -173,5 +170,5 @@ The test will:
 - [ ] DPI-aware font rendering
 - [ ] Automatic UI element scaling
 - [ ] DPI-aware image loading (load different resolution assets)
-- [ ] Linux X11 DPI support
+- [ ] Reading the desktop's scale on X11
 - [ ] macOS Retina display support

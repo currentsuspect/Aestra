@@ -4,7 +4,7 @@
 #include "AudioEngine.h"
 #include "AudioGraph.h"
 #include "AudioGraphBuilder.h"
-#include "SamplePool.h"
+#include "AudioBuffer.h"
 #include "TrackManager.h"
 
 #include "../Core/ProjectSerializer.h"
@@ -455,23 +455,15 @@ static RunMetrics runScenarioStress(const Scenario& sc) {
             AudioQueueCommand cmd{};
             const uint32_t trackIndex = trackDist(rng);
             cmd.trackIndex = trackIndex;
-            const int which = static_cast<int>(rng() % 4u);
+            const int which = static_cast<int>(rng() % 2u);
             switch (which) {
                 case 0:
                     cmd.type = AudioQueueCommandType::SetTrackVolume;
                     cmd.value1 = volDist(rng);
                     break;
-                case 1:
+                default:
                     cmd.type = AudioQueueCommandType::SetTrackPan;
                     cmd.value1 = panDist(rng);
-                    break;
-                case 2:
-                    cmd.type = AudioQueueCommandType::SetTrackMute;
-                    cmd.value1 = boolDist(rng) ? 1.0f : 0.0f;
-                    break;
-                default:
-                    cmd.type = AudioQueueCommandType::SetTrackSolo;
-                    cmd.value1 = boolDist(rng) ? 1.0f : 0.0f;
                     break;
             }
             engine.commandQueue().push(cmd);
@@ -485,6 +477,15 @@ static RunMetrics runScenarioStress(const Scenario& sc) {
                 if (graph.tracks[trackIndex].clips.empty()) continue;
                 graph.tracks[trackIndex].clips[0].gain = 0.6f + 0.4f * volDist(rng);
             }
+            // Mute and solo live in the graph, so they are switched there, as the app does it.
+            const uint32_t switched = trackDist(rng);
+            if (switched < graph.tracks.size()) {
+                graph.tracks[switched].mute = boolDist(rng) != 0;
+                graph.tracks[trackDist(rng) % graph.tracks.size()].solo = boolDist(rng) != 0;
+            }
+            graph.anySolo = false;
+            for (const auto& track : graph.tracks)
+                graph.anySolo = graph.anySolo || (track.solo && !track.mute);
             engine.setGraph(graph);
         }
     };
@@ -591,7 +592,7 @@ static void printHelp() {
         << "  --report <path>            Also write the JSON report to a file\n"
         << "  --sr <hz>                  Render sample rate (default 48000)\n"
         << "  --allow-silence            A silent render is not a failure\n"
-        << "  --allow-missing            Missing assets/plugins are not a failure\n"
+        << "  --allow-missing            Missing or changed assets, missing plugins, are not a failure\n"
         << "\n"
         << "Legacy single-run (project render):\n"
         << "  --project <path>           Load .aes/.Aestraproj and render\n"

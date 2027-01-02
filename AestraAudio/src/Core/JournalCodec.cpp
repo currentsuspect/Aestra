@@ -391,7 +391,9 @@ bool JournalCodec::replayToSnapshot(const std::string& journalPath, std::string&
     bool haveSeq = false;
     uint64_t appliedUpTo = 0;
     for (const Frame& frame : frames) {
-        if (haveSeq && frame.seq != lastSeq + 1)
+        // Files from before AUD-10 can hold one session after another: frame 1 with a whole song starts the next one.
+        const bool nextSession = frame.seq == 1 && frame.kind == kFullFrame;
+        if (haveSeq && frame.seq != lastSeq + 1 && !nextSession)
             break;
         JSON root;
         if (frame.kind == kFullFrame) {

@@ -555,17 +555,6 @@ making music is fixed.
   documentation, the second half of Audition (band solo, Mono/Sides, blind tests) and Versions' compare with the
   current mix.
 
-## [Unreleased]
-
-### Docs
-- `philosophy.md` reworded, and the page's own rule kept: every change is dated and
-  published with what changed and why. The "free DAWs are no longer rare" sentence is
-  gone (free DAWs are no longer the reason Aestra exists); "We are honest about limits"
-  now says Aestra explains where it uses AI, what it is uncertain about and where it
-  stands; and the in-page "Changes" list is retired in favour of this changelog, which
-  now carries its entries — the promise "It understands you" was added to the page on
-  31 October 2026 and is unchanged.
-
 ## v0.8.3-alpha — The Ink look, presets, Rumble, and the instrument polish (2026-12-05)
 
 About 160 merges since v0.8.2-alpha. Aestra has a new default look, Ink, in dark and light. Every built-in plugin
@@ -670,7 +659,16 @@ loop record. The piano roll is calmer and knows your harmony. A polish pass smoo
 - A lost audio device falls back and comes back. (#1320)
 - Linux says why there is no sound when the audio driver is missing. (#1491)
 
-## v0.9.0-beta.1: Aestra 0.9 Beta (2026-12-25, draft)
+### Docs
+- `philosophy.md` reworded, and the page's own rule kept: every change is dated and
+  published with what changed and why. The "free DAWs are no longer rare" sentence is
+  gone (free DAWs are no longer the reason Aestra exists); "We are honest about limits"
+  now says Aestra explains where it uses AI, what it is uncertain about and where it
+  stands; and the in-page "Changes" list is retired in favour of this changelog, which
+  now carries its entries — the promise "It understands you" was added to the page on
+  31 October 2026 and is unchanged.
+
+## v0.9.0-beta.1: Aestra 0.9 Beta (2026-12-25)
 
 The first public beta. Over 90 merges since v0.8.3-alpha: less that is new, more that you can trust.
 
@@ -718,6 +716,82 @@ The first public beta. Over 90 merges since v0.8.3-alpha: less that is new, more
 - Denoise is on Linux only for now.
 - Undo does not reach knobs inside third-party plugin windows.
 - After Loop record, every pass plays at once until you choose one.
+
+
+## v0.9.0-beta.2: The first round of fixes (2026-12-28)
+
+54 merges since v0.9.0-beta.1: fixes first, with the recording and timeline work that was waiting behind the first beta.
+
+### Sound and plugins
+
+- **Plugins play in tune.** Each one is told the sample rate the sound card really runs at. Before, a synth could play
+  about a semitone and a half sharp. (#1690)
+- **Plugins stay up** when they print text, open a window or change themselves, and a few that were wrongly marked as
+  crashed play now. (#1679)
+- Keys you let go in a plugin's own window stop sounding. (#1693)
+- A note's own pan reaches other makers' synths. (#1658)
+- **On Windows,** there is sound without an ASIO driver, sound plays on the device you picked, and surround outputs
+  work. (#1721)
+- Long songs play and export in full. Past 254 pattern clips, later tracks used to go silent. (#1674)
+- Playing a keyboard makes a sound straight away, without pressing Play first. (#1652)
+
+### Recording
+
+- **Record the notes you play,** on a MIDI or computer keyboard. They become a clip on the timeline. (#1654)
+- **Punch** keeps only what you record inside the loop region, and a track can record two inputs in stereo. (#1654)
+- Loop record goes round the loop while you record. (#1651)
+
+### Timeline
+
+- **Four new tools:** Stretch, Brush, Slip and Erase, in one row with the others. (#1662, #1703)
+- **Loops follow the song's tempo,** and stretched drums keep their punch. (#1662, #1691)
+- Cut, copy and paste a stretch of time from the ruler. (#1678)
+- Splitting a repeated pattern clip keeps its notes. (#1696)
+
+### Automation
+
+- **Right-click a knob on one of Aestra's effects to automate it.** Its lane opens under the track. (#1656)
+- Automation in an exported song starts where you drew it. (#1657)
+
+### Arsenal and piano roll
+
+- **Jump to ghost notes:** Alt+click another sound's note to edit that sound. (#1698)
+- A one-shot can go on a row that held a plugin, and the arrows go through the sounds in its folder. (#1697)
+- A new note copies the velocity, pan, chance and ratchet of the one you selected. (#1671)
+- Double-clicking a clip opens it on a sound that has notes. Switching patterns while playing switches the sound too.
+  (#1673, #1670)
+- Arrow keys keep a phrase's shape at the edges, and legato stops where the music loops. (#1700, #1695)
+- A duplicated sound carries its sample or plugin with it. (#1709)
+- A new song shows its first sound. (#1684)
+
+### Files and saving
+
+- **Drag files in from the file manager,** several at once. File > Import takes audio too. (#1699, #1702)
+- **Collect and save** puts a song and a copy of every sound file it uses in one folder. A plugin's own samples aren't
+  included. (#1692)
+- A plugin that stops answering no longer ends autosave, and Save says when it couldn't read a plugin's latest settings.
+  (#1685, #1686)
+- Settings of CLAP plugins are saved while the song plays. (#1682)
+- On Windows, files with any name show up in the browser. (#1716)
+
+### The app
+
+- **Opening another song no longer freezes Aestra.** (#1717)
+- On Windows, the tabs and window buttons get their clicks at every display scale. (#1689)
+- It rests when nothing plays, and it is smooth on fast monitors. (#1721, #1723)
+- Hints on the controls that had none. (#1706, #1718)
+- One icon family, quieter clips and slightly warmer themes. (#1709)
+- The sound browser is still there after you quit from Audition. (#1663)
+- Help > Copy details for a bug report. (#1722)
+- On Linux, Aestra can go online: for updates, the demo song and Denoise. The first beta was built without it. (#1694)
+
+### Known gaps
+
+- On Linux, the first beta can't find this update by itself, so it has to be downloaded from the website.
+- On Windows with an ASIO driver installed, choosing another driver in Settings can go back to ASIO.
+- Denoise is on Linux only for now.
+
+## [Unreleased]
 
 
 ## Unfiled — shipped before v0.7.0, never assigned to a release

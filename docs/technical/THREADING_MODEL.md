@@ -19,7 +19,7 @@ Aestra uses a multi-threaded architecture with three main thread types:
                               ▼
 ┌─────────────────────────────────────────────────────────────────────┐
 │                         AUDIO THREAD                                │
-│  • Real-time audio processing (AudioEngine::process)                │
+│  • Real-time audio processing (AudioEngine::processBlock)           │
 │  • DSP operations (mixing, effects)                                 │
 │  • ⚠️NO allocations, NO locks, NO I/O                               │
 └─────────────────────────────────────────────────────────────────────┘
@@ -65,7 +65,7 @@ Aestra uses a multi-threaded architecture with three main thread types:
 
 ### 2. Audio Thread (Real-Time Thread)
 
-**Entry Point:** OS audio callback → `AudioDeviceManager` → `AudioEngine::process()`
+**Entry Point:** OS audio callback → `AudioDeviceManager` → `AudioEngine::processBlock()`
 
 **Responsibilities:**
 - Real-time audio processing
@@ -255,11 +255,10 @@ which would otherwise look identical to a clean tree.
 
 5. **Test under load** - Run soak tests with stress on all threads
 
-6. **Profile regularly** - Use Tracy or similar to identify bottlenecks
+6. **Profile regularly** - Press `F12` for the numbers in the app, or use a system profiler such as `perf`
 
 ## Related Files
 
-- `AppBootstrap.h` - Initialization modules (B-001)
 - `AppLifecycle.h` - Lifecycle states (B-002)
 - `ServiceLocator.h` - Service registry (B-003)
 - `RealtimeThreadGuard.h` - RT thread state and misuse reporting (B-004, B-005)

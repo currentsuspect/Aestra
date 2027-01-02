@@ -553,6 +553,31 @@ if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/Integration/ProjectRoundTripIntegrityTest
     set_tests_properties(ProjectRoundTripIntegrityTest PROPERTIES LABELS "integration;serialization;contract:durability")
 endif()
 
+# Sample fingerprint (#264): a sample replaced since the save is reported, not loaded silently as the song's audio.
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/Integration/SampleFingerprintTest.cpp")
+    add_executable(SampleFingerprintTest
+        Integration/SampleFingerprintTest.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Core/ProjectSerializer.cpp
+    )
+    target_link_libraries(SampleFingerprintTest PRIVATE AestraAudio)
+    target_include_directories(SampleFingerprintTest PRIVATE
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Core
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/DSP
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Models
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Playback
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/IO
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Drivers
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Plugin
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Commands
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Headless
+        ${CMAKE_SOURCE_DIR}/AestraCore/include
+        ${CMAKE_SOURCE_DIR}/Source
+    )
+    add_test(NAME SampleFingerprintTest COMMAND SampleFingerprintTest)
+    set_tests_properties(SampleFingerprintTest PROPERTIES LABELS "integration;serialization;contract:durability")
+endif()
+
 # Project Integrity Check Test — corrupt files must not load silently (#263)
 if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/Integration/ProjectIntegrityCheckTest.cpp")
     add_executable(ProjectIntegrityCheckTest
@@ -2001,6 +2026,12 @@ target_link_libraries(TrackManagerMasterDuckingAuditTest PRIVATE AestraAudio)
 add_test(NAME TrackManagerMasterDuckingAuditTest COMMAND TrackManagerMasterDuckingAuditTest)
 set_tests_properties(TrackManagerMasterDuckingAuditTest PROPERTIES LABELS "audio;quality;regression;playback;metering;contract:audio")
 
+# Mute, solo and trim stay with their own track when another track is deleted or put back (AUD-04)
+add_executable(TrackStateFollowsTrackTest AestraAudio/TrackStateFollowsTrackTest.cpp)
+target_link_libraries(TrackStateFollowsTrackTest PRIVATE AestraAudio)
+add_test(NAME TrackStateFollowsTrackTest COMMAND TrackStateFollowsTrackTest)
+set_tests_properties(TrackStateFollowsTrackTest PROPERTIES LABELS "audio;mixer;regression;contract:audio")
+
 # AudioEngine output channel safety regression test
 add_executable(AestraAudioEngineOutputChannelTest AestraAudio/AudioEngineOutputChannelTest.cpp)
 target_link_libraries(AestraAudioEngineOutputChannelTest PRIVATE AestraAudioCore)
@@ -2222,12 +2253,6 @@ add_executable(PreviewInTimeTest AestraAudio/PreviewInTimeTest.cpp)
 target_link_libraries(PreviewInTimeTest PRIVATE AestraAudio)
 add_test(NAME PreviewInTimeTest COMMAND PreviewInTimeTest)
 set_tests_properties(PreviewInTimeTest PROPERTIES TIMEOUT 60 LABELS "audio;preview;tempo;contract:audio")
-
-# SamplePool Test
-add_executable(SamplePoolTest AestraAudio/SamplePoolTest.cpp)
-target_link_libraries(SamplePoolTest PRIVATE AestraAudio)
-add_test(NAME SamplePoolTest COMMAND SamplePoolTest)
-set_tests_properties(SamplePoolTest PROPERTIES LABELS "contract:core")
 
 # Device Manager Test (Windows only)
 if(WIN32 AND AESTRA_ENABLE_RUNTIME_TESTS AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/AestraAudio/DeviceManagerTest.cpp")
@@ -2609,14 +2634,13 @@ target_include_directories(CountInRecordingTest PRIVATE
 add_test(NAME CountInRecordingTest COMMAND CountInRecordingTest)
 set_tests_properties(CountInRecordingTest PROPERTIES LABELS "audio;recording;count-in;regression;contract:audio")
 
-# Reference-aware recording file cleanup (the recording-lifecycle sweep): kept
-# takes survive, discarded takes are removed only at session boundaries.
-add_executable(RecordingCleanupTest
-    AestraAudio/RecordingCleanupTest.cpp
+# Aestra never deletes a recorded take: songs in one folder share its Recordings folder.
+add_executable(RecordingsKeptTest
+    AestraAudio/RecordingsKeptTest.cpp
     ${CMAKE_SOURCE_DIR}/Source/Core/ProjectSerializer.cpp
 )
-target_link_libraries(RecordingCleanupTest PRIVATE AestraAudio)
-target_include_directories(RecordingCleanupTest PRIVATE
+target_link_libraries(RecordingsKeptTest PRIVATE AestraAudio)
+target_include_directories(RecordingsKeptTest PRIVATE
     ${CMAKE_SOURCE_DIR}/AestraAudio/include
     ${CMAKE_SOURCE_DIR}/AestraAudio/include/Core
     ${CMAKE_SOURCE_DIR}/AestraAudio/include/Models
@@ -2624,8 +2648,8 @@ target_include_directories(RecordingCleanupTest PRIVATE
     ${CMAKE_SOURCE_DIR}/Source
     ${CMAKE_SOURCE_DIR}/Tests
 )
-add_test(NAME RecordingCleanupTest COMMAND RecordingCleanupTest)
-set_tests_properties(RecordingCleanupTest PROPERTIES LABELS "audio;recording;cleanup;regression;contract:audio")
+add_test(NAME RecordingsKeptTest COMMAND RecordingsKeptTest)
+set_tests_properties(RecordingsKeptTest PROPERTIES LABELS "audio;recording;project;regression;contract:durability")
 
 # Mixer knob state fidelity (Extra Session 2026-08-21): trim/pan/width must
 # survive save/reopen exactly.
@@ -4474,6 +4498,34 @@ if(AESTRA_ENABLE_UI)
     )
     add_test(NAME DialogsStartHiddenTest COMMAND DialogsStartHiddenTest)
     set_tests_properties(DialogsStartHiddenTest PROPERTIES LABELS "ui;dragdrop;modal;regression;contract:application")
+endif()
+
+# #264: the missing-files window lists samples changed since the save, and a relink to a file that does not match
+# what was saved waits for "Use anyway".
+if(AESTRA_ENABLE_UI)
+    aestra_require_ui_targets(MissingAssetsChangedTest AestraUI_Core AestraUI_Platform)
+    add_executable(MissingAssetsChangedTest
+        AestraUI/MissingAssetsChangedTest.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Settings/MissingAssetsDialog.cpp
+    )
+    target_link_libraries(MissingAssetsChangedTest PRIVATE AestraUI_Core AestraUI_Platform AestraAudio AestraPlat)
+    target_include_directories(MissingAssetsChangedTest PRIVATE
+        ${CMAKE_SOURCE_DIR}/Source/Settings
+        ${CMAKE_SOURCE_DIR}/Source
+        ${CMAKE_SOURCE_DIR}/Source/Core
+        ${CMAKE_SOURCE_DIR}/AestraUI
+        ${CMAKE_SOURCE_DIR}/AestraUI/Core
+        ${CMAKE_SOURCE_DIR}/AestraUI/Base
+        ${CMAKE_SOURCE_DIR}/AestraUI/Widgets
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Core
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/Models
+        ${CMAKE_SOURCE_DIR}/AestraAudio/include/IO
+        ${CMAKE_SOURCE_DIR}/AestraPlat/include
+        ${CMAKE_SOURCE_DIR}/AestraCore/include
+    )
+    add_test(NAME MissingAssetsChangedTest COMMAND MissingAssetsChangedTest)
+    set_tests_properties(MissingAssetsChangedTest PROPERTIES LABELS "ui;modal;regression;contract:application")
 endif()
 
 # V8-A7: automation clip gestures (move, Ctrl-copy, refused drop, one undo step each).
@@ -6651,6 +6703,7 @@ set_tests_properties(SegmentedControlSyncTest PROPERTIES LABELS "ui;input;regres
         PanelResizeLayoutTest
         DropTargetZOrderTest
         DialogsStartHiddenTest
+        MissingAssetsChangedTest
         ProjectBrowserModelTest
         ProjectBrowserDialogTextFitTest
         FilePickerDialogTest
@@ -7091,6 +7144,8 @@ target_include_directories(AudioSettingsStoreTest PRIVATE
     ${CMAKE_SOURCE_DIR}/AestraPlat/include
     ${CMAKE_SOURCE_DIR}/AestraCore/include
 )
+# #1618: the startup rate check below reads AestraAudioController.cpp, which has no harness of its own.
+target_compile_definitions(AudioSettingsStoreTest PRIVATE AESTRA_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
 add_test(NAME AudioSettingsStoreTest COMMAND AudioSettingsStoreTest)
 set_tests_properties(AudioSettingsStoreTest PROPERTIES LABELS "audio;settings;regression;contract:core")
 

@@ -444,22 +444,12 @@ void AudioEngine::applyPendingCommands() {
             state.gainR.setTarget(gainR);
             break;
         }
-        case AudioQueueCommandType::SetTrackMute: {
-            const uint32_t trackIndex = resolveTrackIndex(cmd);
-            if (trackIndex == ChannelSlotMap::INVALID_SLOT)
-                break;
-            auto& state = ensureTrackState(trackIndex);
-            state.mute = (cmd.value1 != 0.0f);
+        case AudioQueueCommandType::SetTrackMute:
+        case AudioQueueCommandType::SetTrackSolo:
+            // The graph is the only owner of mute and solo: every change requests a rebuild
+            // (#782). A second copy here was indexed by position, so deleting a track left it
+            // behind for the next track to inherit (AUD-04).
             break;
-        }
-        case AudioQueueCommandType::SetTrackSolo: {
-            const uint32_t trackIndex = resolveTrackIndex(cmd);
-            if (trackIndex == ChannelSlotMap::INVALID_SLOT)
-                break;
-            auto& state = ensureTrackState(trackIndex);
-            state.solo = (cmd.value1 != 0.0f);
-            break;
-        }
         case AudioQueueCommandType::AuditionUnit:
             applyAuditionUnitRt(cmd); // AudioEngineAudition.cpp
             break;
@@ -2177,8 +2167,7 @@ void AudioEngine::renderGraph(const AudioGraph& graph, uint32_t numFrames, uint3
     const bool isPlaying = m_transportPlaying.load(std::memory_order_relaxed); // [NEW] Check transport
     publishHostTransport(blockStart, isPlaying);
 
-    // Solo state can still change through RT track state, while routing topology
-    // is compiled into AudioGraph before publication.
+    // Mute, solo and routing topology are all compiled into AudioGraph before publication.
     bool anySolo = false;
     const size_t numTracks = graph.tracks.size();
     std::fill(m_rtAudibleEligible.begin(), m_rtAudibleEligible.begin() + availableTracks, false);
@@ -2186,9 +2175,7 @@ void AudioEngine::renderGraph(const AudioGraph& graph, uint32_t numFrames, uint3
 
     for (size_t i = 0; i < graph.tracks.size(); ++i) {
         const auto& tr = graph.tracks[i];
-        auto& state = ensureTrackState(tr.trackIndex);
-        const bool muted = tr.mute || state.mute;
-        if ((tr.solo || state.solo) && !muted) {
+        if (tr.solo && !tr.mute) {
             anySolo = true;
         }
     }
@@ -2202,11 +2189,8 @@ void AudioEngine::renderGraph(const AudioGraph& graph, uint32_t numFrames, uint3
 
         for (size_t i = 0; i < graph.tracks.size(); ++i) {
             const auto& tr = graph.tracks[i];
-            auto& state = ensureTrackState(tr.trackIndex);
-            const bool muted = tr.mute || state.mute;
-            const bool soloed = (tr.solo || state.solo) && !muted;
-            const bool soloSafe = tr.isSoloSafe || state.soloSafe;
-            if (!soloed && !soloSafe) {
+            const bool soloed = tr.solo && !tr.mute;
+            if (!soloed && !tr.isSoloSafe) {
                 continue;
             }
             if (static_cast<size_t>(tr.trackIndex) < availableTracks && !m_rtAudibleEligible[tr.trackIndex]) {
@@ -2962,7 +2946,7 @@ void AudioEngine::renderTrack(const AudioGraph& graph, size_t orderedIndex, cons
 
     // Skip early (solo suppression only).
     // Muted tracks still render so meters keep moving, but they don't mix into master.
-    const bool muted = track.mute || state.mute;
+    const bool muted = track.mute;
     const bool audibleEligible =
         !anySolo || (static_cast<size_t>(trackIdx) < availableTracks && m_rtAudibleEligible[trackIdx]);
     const bool processActive = !anySolo || m_trackOutputTap.wants(track.trackId) ||

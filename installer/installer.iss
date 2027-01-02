@@ -17,7 +17,8 @@
 ;    package's contents, which carry no unins000.exe; an uninstaller kept inside would vanish on the first update and
 ;    "Uninstall" in Windows Settings would fail from then on.
 ; 3. Uninstall removes the whole app folder (and any .new/.old left by an interrupted update), because files an
-;    update brought are not in Inno's list. That is only safe because the folder is Aestra's alone: the folder page
+;    update brought are not in Inno's list. Sounds stay: up to beta.2, Aestra put the recordings, bounces and first
+;    export of a song that was never saved in there (RemoveAppFolder below). That is only safe because the folder is Aestra's alone: the folder page
 ;    is disabled, Setup refuses any other folder (a /DIR= on the command line, or one an older install remembered),
 ;    and the delete entries only apply when the folder is the default one ([Code] below). Projects, settings and licences live in
 ;    %APPDATA% / %LOCALAPPDATA%, outside the app folder, and are never touched.
@@ -59,7 +60,7 @@ DisableDirPage=yes
 DisableProgramGroupPage=yes
 UninstallFilesDir={localappdata}\{#AppPublisher}\Uninstall\{#AppName}
 ; Each install writes the uninstall log afresh, so delete entries from an earlier beta (which removed {app}.new and
-; {app}.old unconditionally) don't carry over. [UninstallDelete] still removes the whole {app}.
+; {app}.old, and {app} with any sounds in it, unconditionally) don't carry over.
 UninstallLogMode=overwrite
 UninstallDisplayIcon={app}\{#AppExeName}
 UninstallDisplayName={#AppName}
@@ -106,10 +107,6 @@ Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExeName}"; WorkingDir: "
 
 [Run]
 Filename: "{app}\{#AppExeName}"; WorkingDir: "{app}"; Description: "{cm:LaunchProgram,{#AppName}}"; Flags: nowait postinstall skipifsilent
-
-[UninstallDelete]
-Type: filesandordirs; Name: "{app}"; Check: IsDefaultAppDir
-; {app}.new and {app}.old (an update's stage and backup) are removed in CurUninstallStepChanged, once no update runs.
 
 [Code]
 // The uninstaller deletes the whole app folder (point 3 at the top), so that folder must be Aestra's own.
@@ -184,6 +181,39 @@ begin
       mbInformation, MB_OK, IDOK);
 end;
 
+function IsSound(Name: String): Boolean;
+var
+  Ending: String;
+begin
+  Ending := Lowercase(ExtractFileExt(Name));
+  Result := (Ending = '.wav') or (Ending = '.flac') or (Ending = '.mp3');
+end;
+
+// Deletes an app folder, all but the sounds in it: Recordings, Renders and exported songs are the user's, and songs
+// still name them by this path. With none there, the folder goes too (RemoveDir only removes an empty one).
+procedure RemoveAppFolder(Dir: String);
+var
+  Found: TFindRec;
+  IsDir: Boolean;
+begin
+  if FindFirst(Dir + '\*', Found) then begin
+    try
+      repeat
+        IsDir := (Found.Attributes and FILE_ATTRIBUTE_DIRECTORY) <> 0;
+        if (Found.Name = '.') or (Found.Name = '..') then
+          Continue;
+        if IsDir and ((CompareText(Found.Name, 'Recordings') = 0) or (CompareText(Found.Name, 'Renders') = 0)) then
+          RemoveDir(Dir + '\' + Found.Name)
+        else if IsDir or not IsSound(Found.Name) then
+          DelTree(Dir + '\' + Found.Name, IsDir, True, True);
+      until not FindNext(Found);
+    finally
+      FindClose(Found);
+    end;
+  end;
+  RemoveDir(Dir);
+end;
+
 // Looks again once the uninstall is confirmed, since an update can start while the confirmation is open. The update's
 // own folders ({app}.new, {app}.old) are removed last, and only when Windows says no updater is running: the backup is
 // the updater's way back, and a folder left behind costs only disk space.
@@ -191,8 +221,11 @@ procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 begin
   if CurUninstallStep = usUninstall then
     WaitForUpdater();
-  if (CurUninstallStep = usPostUninstall) and IsDefaultAppDir() and (UpdaterState() = 0) then begin
-    DelTree(ExpandConstant('{app}') + '.new', True, True, True);
-    DelTree(ExpandConstant('{app}') + '.old', True, True, True);
+  if (CurUninstallStep = usPostUninstall) and IsDefaultAppDir() then begin
+    RemoveAppFolder(ExpandConstant('{app}'));
+    if UpdaterState() = 0 then begin
+      DelTree(ExpandConstant('{app}') + '.new', True, True, True);
+      RemoveAppFolder(ExpandConstant('{app}') + '.old');
+    end;
   end;
 end;

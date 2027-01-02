@@ -1,444 +1,100 @@
-# Aestra Architecture Overview
+# Architecture
 
-![Architecture](https://img.shields.io/badge/Architecture-Modular-blue)
-![C++17](https://img.shields.io/badge/C%2B%2B-17-orange)
+How Aestra is put together, and where to look for a thing. Names on this page are real classes and folders, so you can search for them.
 
-Comprehensive overview of Aestra's modular architecture, covering Core, UI, Audio, and Platform systems.
+## The modules
 
-## Table of Contents
-
-- [System Overview](#system-overview)
-- [Core Modules](#core-modules)
-- [Architecture Principles](#architecture-principles)
-- [Data Flow](#data-flow)
-- [Threading Model](#threading-model)
-
-## System Overview
-
-Aestra is built with a clean, modular architecture that separates concerns into distinct subsystems:
-
-```
-┌─────────────────────────────────────────────────────────┐
-│                    Aestra Application                     │
-└─────────────────────────────────────────────────────────┘
-            │                 │
-      ┌─────┴─────┐     ┌─────┴─────┐
-      │  AestraUI  │     │ AestraAudio│
-      │ Framework │     │   Engine  │
-      └─────┬─────┘     └─────┬─────┘
-            │                 │
-      ┌─────┴─────────────────┴─────┐
-      │          AestraCore            │
-      │  (Platform abstraction,       │
-      │   utilities, types)            │
-      └───────────────────────────────┘
-            │                 │
-      ┌─────┴─────┐     ┌─────┴─────┐
-      │  Windows  │     │   Linux   │
-      │  Platform │     │  Platform │
-      └───────────┘     └───────────┘
+```mermaid
+graph TD
+    App["Source: the app"] --> UI[AestraUI]
+    App --> Audio[AestraAudio]
+    App --> License[AestraLicense]
+    UI --> Audio
+    UI --> Plat[AestraPlat]
+    Audio --> Plat
+    License --> Core[AestraCore]
+    Plat --> Core
 ```
 
-## Core Modules
+An arrow means "uses". The audio engine never uses the interface, so it builds and runs without a window. The interface does use the engine: its mixer, piano roll and plugin editors read the engine's classes directly. Some of its mixer widgets also include headers from `Source/Components/`, a lower folder reaching up into the app.
 
-### AestraCore
+| Folder | What it holds | More |
+| --- | --- | --- |
+| `AestraCore/` | Files, JSON, logging, threads and math | [README](https://github.com/currentsuspect/Aestra/blob/develop/AestraCore/README.md) |
+| `AestraPlat/` | Windows, input, dialogs and the clipboard, on Windows and Linux | [README](https://github.com/currentsuspect/Aestra/blob/develop/AestraPlat/README.md) |
+| `AestraAudio/` | The engine, the song model, every edit, playback, plugin hosting, recording and export | [README](https://github.com/currentsuspect/Aestra/blob/develop/AestraAudio/README.md) |
+| `AestraUI/` | The interface toolkit, and widgets such as the mixer and the piano roll | [README](https://github.com/currentsuspect/Aestra/blob/develop/AestraUI/README.md) |
+| `AestraLicense/` | Accounts, signed licenses and the update client | `AestraLicense/include/` |
+| `AestraPlugins/` | Aestra Rumble. The other built-in effects are in `AestraAudio/` under `Plugin/` | `AestraPlugins/AestraRumble/` |
+| `Source/` | The app: startup, the window, panels, settings and project files | below |
 
-**Purpose**: Foundation layer providing platform abstraction, utilities, and common types.
+## The programs
 
-**Location**: `AestraCore/`
+| Program | What it is |
+| --- | --- |
+| `Aestra` | The app |
+| `AestraPluginHost` | Opens VST3 and CLAP plugins in a process of its own, so a plugin that crashes doesn't take the app with it |
+| `AestraUpdater` | Swaps in a new version after the app closes |
+| `AestraCrashHelper` | Writes down a crash on Windows |
+| `AestraHeadless` | Runs the engine without a window, for tests and offline renders |
+| `AestraHeadlessExport` | Makes a short test song from a template and writes it to a WAV file, without a window |
+| `muse` | Sends Muse commands to a running Aestra from the command line |
+| `muse-agent` | Lets a language model you choose drive Aestra with those commands. Built only when libcurl is found |
+| `MuseRepl` | Takes the same commands without the app, and draws the pictures Muse uses to check its work |
 
-**Key Components:**
-- **Platform Abstraction** - OS-specific functionality (file I/O, threading, memory)
-- **Math Utilities** - Vector math, coordinate transformations
-- **Data Structures** - Custom containers optimized for audio processing
-- **Type Definitions** - Common types used across all modules
-- **Memory Management** - Custom allocators for real-time audio
+## The app
 
-**Public API:**
-```cpp
-namespace Aestra {
-    namespace core {
-        // Platform abstraction
-        class FileSystem;
-        class Thread;
-        class Mutex;
+| Class | Job |
+| --- | --- |
+| `AestraApp` (`Source/App/`) | Starts everything, runs the main loop, and owns the menus, saving and recovery |
+| `AestraWindowManager` (`Source/Core/`) | The window and the renderer |
+| `AestraAudioController` (`Source/Core/`) | Opens the sound device and connects it to the engine |
+| `AestraContent` (`Source/Core/`) | Everything inside the window: the panels and how they work together |
+| `ProjectSerializer` (`Source/Core/`) | Reads and writes `.aes` files |
 
-        // Utilities
-        class Logger;
-        class Timer;
-    }
-}
+## The song
+
+The model is in `AestraAudio/include/Models/`. `TrackManager` is the way in: it holds the mixer channels, the patterns (`PatternManager`), the timeline (`PlaylistModel`) and the Arsenal's sounds (`UnitManager`).
+
+A **pattern** holds notes or audio. A **clip** is a place on the timeline that points at a pattern, so clips of the same pattern change together.
+
+## An edit
+
+1. You do something: a click, a key, or a command from Muse or a script.
+2. It becomes a command (`AestraAudio/include/Commands/`) that knows how to do and undo one thing.
+3. `CommandHistory` runs it and keeps it for undo. Several commands can go in one `MacroCommand`, which is one undo step.
+4. The command changes the model, and asks for a new audio graph when the sound has to change.
+
+Muse, the command line and the local socket all go through `MuseService`, which uses the same commands. So anything a script does can be undone.
+
+## The sound
+
+```mermaid
+graph LR
+    Model[Song model] -->|AudioGraphBuilder| Graph[Audio graph snapshot]
+    Graph --> Engine["AudioEngine::processBlock"]
+    Queue[AudioCommandQueue] --> Engine
+    Engine --> Driver[AudioDeviceManager]
+    Driver --> Out[Speakers]
 ```
 
-### AestraUI
-
-**Purpose**: GPU-accelerated custom UI framework with immediate-mode rendering.
-
-**Location**: `AestraUI/`
-
-**Key Components:**
-- **Rendering Engine** - OpenGL-based rendering with adaptive FPS
-- **Widget System** - Buttons, sliders, text fields, dropdowns
-- **Layout Engine** - Flexible layout with absolute and relative positioning
-- **Event System** - Mouse, keyboard, and custom events
-- **Coordinate System** - Hierarchical coordinate transformations
-
-**Architecture:**
-```cpp
-AestraUI/
-├── Core/           # Core UI framework
-│   ├── NUIWidget   # Base widget class
-│   ├── NUIWindow   # Window management
-│   └── NUIRenderer # OpenGL rendering
-├── Widgets/        # Standard UI widgets
-│   ├── NUIButton
-│   ├── NUISlider
-│   ├── NUITextBox
-│   └── NUIDropdown
-└── Layout/         # Layout system
-    ├── NUILayout
-    └── NUIConstraints
-```
-
-**Key Features:**
-- **Adaptive FPS**: Dynamically adjusts frame rate (1-120 FPS) based on activity
-- **GPU Acceleration**: Hardware-accelerated rendering for smooth 60+ FPS
-- **Immediate Mode**: Simplified widget state management
-- **Custom Drawing**: Direct OpenGL access for custom visualizations
-
-### AestraAudio
-
-**Purpose**: Professional audio engine with ultra-low latency processing.
-
-**Location**: `AestraAudio/`
-
-**Key Components:**
-- **Audio Driver System** - Windows-first today, with WASAPI shipping in the practical build surface and Linux audio work in progress
-- **Track Management** - Multi-track audio with sample-accurate timing
-- **Buffer Management** - Lock-free ring buffers for real-time audio
-- **Sample Loading** - Lazy-loading with waveform caching
-- **Mixing Engine** - 64-bit floating-point audio mixing
-
-**Architecture:**
-```cpp
-AestraAudio/
-├── Drivers/
-│   ├── AudioDriver         # Abstract driver interface
-│   ├── WASAPIDriver        # Windows WASAPI implementation
-│   └── ALSADriver          # Linux ALSA implementation
-├── Core/
-│   ├── AudioEngine         # Main audio engine
-│   ├── Track               # Individual audio track
-│   ├── AudioBuffer         # Lock-free buffer
-│   └── SampleCache         # Waveform caching
-└── Processing/
-    ├── Mixer               # Audio mixing
-    └── Effects             # Audio effects (future)
-```
-
-**Key Features:**
-- **WASAPI Integration**: Exclusive and Shared mode support
-- **Multi-tier Fallback**: Automatic driver selection for compatibility
-- **Sample-accurate Timing**: Precise audio playback and synchronization
-- **Lock-free Audio Thread**: Zero-latency audio processing
-- **64-bit Processing**: High-quality 64-bit floating-point audio
-
-### Muse AI — Post-Beta
-
-The beta has a first part of Muse: ideas for the next bar in the piano roll, made on your own computer. The larger AI features come after the beta.
-
-### AestraPlat
-
-**Purpose**: Platform-specific implementations and windowing.
-
-**Location**: `AestraPlat/`
-
-**Key Components:**
-- **Window Management** - Native window creation and handling
-- **Input Handling** - Keyboard, mouse, and touch input
-- **System Integration** - System dialogs, notifications
-- **OpenGL Context** - Graphics context creation
-
-## Architecture Principles
-
-### 1. Separation of Concerns
-
-Each module has a clear, focused responsibility:
-- **AestraCore**: Platform abstraction and utilities
-- **AestraUI**: User interface rendering and interaction
-- **AestraAudio**: Audio processing and I/O
-- **AestraPlat**: Platform-specific implementations
-
-### 2. Dependency Hierarchy
-
-```
-Application
-    ↓
-AestraUI + AestraAudio + Muse
-    ↓
-AestraCore
-    ↓
-AestraPlat (Platform Layer)
-    ↓
-OS APIs (primarily Windows today, with Linux bring-up and future macOS work)
-```
-
-**Rules:**
-- Higher layers depend on lower layers
-- Lower layers never depend on higher layers
-- Core has minimal dependencies
-- Platform layer is the only one touching OS APIs
-
-### 3. Interface-based Design
-
-**Abstract interfaces** allow for multiple implementations:
-
-```cpp
-// Abstract audio driver interface
-class AudioDriver {
-public:
-    virtual bool initialize(int sampleRate, int bufferSize) = 0;
-    virtual void start() = 0;
-    virtual void stop() = 0;
-    virtual ~AudioDriver() = default;
-};
-
-// Concrete implementations
-class WASAPIDriver : public AudioDriver { ... };
-class ALSADriver : public AudioDriver { ... };
-```
-
-### 4. Real-time Constraints
-
-**Audio thread is lock-free:**
-- No memory allocations in audio callback
-- No mutexes or blocking operations
-- Lock-free data structures for communication
-- Fixed-size buffers allocated upfront
-
-### 5. Data-Oriented Design
-
-**Cache-friendly data layouts** for performance:
-- Contiguous arrays for batch processing
-- Struct-of-arrays (SoA) where beneficial
-- Minimal pointer chasing
-- Hot/cold data separation
-
-## Data Flow
-
-### Audio Processing Pipeline
-
-```
-[Audio Files]
-     ↓
-[Sample Loader] → [Sample Cache]
-     ↓                    ↓
-[Track Manager] → [Waveform Cache]
-     ↓
-[Audio Mixer]
-     ↓
-[Audio Driver] → [WASAPI/ALSA]
-     ↓
-[Hardware Output]
-```
-
-### UI Rendering Pipeline
-
-```
-[User Input]
-     ↓
-[Event Handler]
-     ↓
-[Widget Tree] → [Layout Engine]
-     ↓
-[OpenGL Renderer]
-     ↓
-[Display Output]
-```
-
-### Complete System Flow
-
-```
-┌────────────┐     ┌─────────────┐     ┌──────────────┐
-│   User     │────→│   AestraUI   │────→│ Application  │
-│   Input    │     │   Events    │     │   Logic      │
-└────────────┘     └─────────────┘     └──────┬───────┘
-                                              │
-                   ┌──────────────────────────┘
-                   │
-        ┌──────────┴──────────┐
-        ↓                     ↓
-┌───────────────┐     ┌──────────────┐
-│  UI Updates   │     │ Audio Engine │
-│  (Main Thread)│     │(Audio Thread)│
-└───────┬───────┘     └──────┬───────┘
-        │                    │
-        ↓                    ↓
-┌───────────────┐     ┌──────────────┐
-│   Renderer    │     │ Audio Driver │
-└───────────────┘     └──────────────┘
-```
-
-## Threading Model
-
-### Thread Architecture
-
-Aestra uses a **multi-threaded architecture** with strict thread separation:
-
-```
-┌─────────────────┐
-│   Main Thread   │  UI, event handling, application logic
-├─────────────────┤
-│  Audio Thread   │  Real-time audio processing (lock-free)
-├─────────────────┤
-│  Loader Thread  │  Async file I/O, sample loading
-├─────────────────┤
-│  Render Thread  │  GPU rendering (optional, future)
-└─────────────────┘
-```
-
-### Thread Responsibilities
-
-#### Main Thread (UI Thread)
-- **UI rendering and events**
-- **User input handling**
-- **Application state management**
-- **Non-realtime operations**
-
-**Priority**: Normal
-
-#### Audio Thread
-- **Audio buffer processing**
-- **Mixing and effects**
-- **Driver I/O**
-- **Sample-accurate timing**
-
-**Priority**: Real-time (highest)
-**Constraints**: Lock-free, no allocations, no blocking
-
-#### Loader Thread
-- **File I/O** (loading samples)
-- **Waveform caching**
-- **Background processing**
-- **Resource management**
-
-**Priority**: Background (low)
-
-### Thread Communication
-
-**Lock-free communication** between threads:
-
-```cpp
-// Main → Audio: Commands via lock-free queue
-LockFreeQueue<AudioCommand> commandQueue;
-
-// Audio → Main: State updates via atomic flags
-std::atomic<bool> isPlaying;
-std::atomic<int> currentPosition;
-
-// Example: Start playback
-commandQueue.push(AudioCommand::Start);  // Main thread
-// Audio thread processes command in callback
-```
-
-### Synchronization Primitives
-
-- **std::atomic**: For simple flags and counters
-- **Lock-free queues**: For command passing
-- **Ring buffers**: For audio data
-- **Mutexes**: Only in non-realtime paths
-
-## Performance Characteristics
-
-### AestraUI
-- **Frame rate**: Adaptive 1-120 FPS
-- **Typical rate**: 60 FPS during interaction, 1 FPS idle
-- **Render time**: ~1-2ms per frame at 1080p
-
-### AestraAudio
-- **Latency**: ~5-10ms (WASAPI Exclusive)
-- **Buffer size**: 256-512 samples (typical)
-- **CPU usage**: ~5-10% per track (64-bit processing)
-- **Jitter**: <0.1ms (sample-accurate)
-
-### Memory
-- **Waveform cache**: 4096 samples per visible region
-- **Audio buffers**: Fixed-size, pre-allocated
-- **UI widgets**: Dynamic allocation on creation only
-
-## Security Considerations
-
-### Public vs Private Code
-
-**Public repository surface:**
-- Core audio engine
-- UI framework
-- Platform abstractions
-- Build with mock assets
-
-**Private (not in public repo):**
-- Premium plugins
-- AI models (Muse internals)
-- Licensing system
-- Code signing
-
-### Security Measures
-
-- **Git hooks**: Prevent committing secrets
-- **Gitleaks**: Scan for exposed credentials
-- **`.gitignore`**: Block sensitive files
-- **Pre-commit validation**: Check for private folders
-
-## Module Dependencies
-
-```
-┌──────────────────────────────────────────────┐
-│              Source/ (Application)           │
-└──────────────────────────────────────────────┘
-        ↓                ↓              ↓
-┌──────────────┐  ┌──────────────┐  ┌──────────┐
-│   AestraUI    │  │  AestraAudio  │  │   Muse   │
-└──────────────┘  └──────────────┘  └──────────┘
-        ↓                ↓              ↓
-┌──────────────────────────────────────────────┐
-│              AestraCore / Aestra-core          │
-└──────────────────────────────────────────────┘
-        ↓                ↓              ↓
-┌──────────────┐  ┌──────────────┐  ┌──────────┐
-│  AestraPlat   │  │  Windows API │  │ Linux API│
-│ (Win/Linux)  │  │   (WASAPI)   │  │  (ALSA)  │
-└──────────────┘  └──────────────┘  └──────────┘
-```
-
-## Future Architecture Plans
-
-### v1 Beta Focus (Dec 2026)
-
-The public beta came out on 25 December 2026, free for Windows and Linux: [download it](https://www.aestra.studio/download). This was the plan for it.
-
-1. **Built-in Plugins** — About a dozen instruments and effects (Rumble, EQ, Comp, Verb and more), ready to use
-2. **Recording Reliability** — Multi-track audio recording with device stress testing; stereo recording is in progress for 0.8.3
-3. **Offline Render/Export** — Bounce that matches playback, with a loudness target
-4. **Plugin Hosting** — VST3 and CLAP plugins load in a sandbox on Windows and Linux; the work left is making it boringly stable
-
-### Post-Beta (Deferred)
-
-- **Muse AI Integration** — AI-powered music generation (post-Beta only)
-- **Video Support** — Video timeline and scoring
-- **MIDI Routing** — Beyond live input and the piano roll; MIDI file import/export (v1) is in review for 0.8.3
-
-### Scalability
-
-- **Multi-core audio** - Parallel track processing
-- **GPU compute** - GPU-accelerated effects
-- **Distributed rendering** - Network rendering (future)
-
-## Additional Resources
-
-- [Building Guide](../getting-started/building.md) - How to build Aestra
-- [Coding Style](../developer/coding-style.md) - Code conventions
-- [Contributing](https://github.com/currentsuspect/Aestra/blob/main/CONTRIBUTING.md) - How to contribute
-
----
-
-[Return to Aestra Docs Home](../index.md)
+- The interface thread builds an unchanging copy of the mixer and the clips, and the engine swaps to it between blocks.
+- Small changes, like play, stop and volume, go through a lock-free queue.
+- `PatternPlaybackEngine` schedules notes a little ahead of time, so a slow frame doesn't drop one.
+- `AudioExporter` renders through the same engine, so an export matches playback.
+- Each channel has an `EffectChain`. VST3 and CLAP plugins in it are `OutOfProcessPluginInstance`s that talk to `AestraPluginHost`.
+
+## Threads
+
+The sound thread never allocates, locks, reads a file or waits. The interface thread and the workers do that for it. The [threading model](../technical/THREADING_MODEL.md) has the rules and the ways threads may talk to each other.
+
+## Before you change something
+
+| Area | Read first |
+| --- | --- |
+| Anything | [Engineering health](../technical/engineering-health.md) |
+| The engine | [Who owns an engine](../technical/audio/AUDIO_ENGINE_OWNERSHIP.md) |
+| Volume and pan | [Pan law](../technical/audio/PAN_LAW_POLICY.md) |
+| Loading sounds | [Decode failures](../technical/audio/DECODE_FAILURE_POLICY.md) |
+| The interface | [Coordinates in AestraUI](../technical/ui/COORDINATE_SYSTEM_QUICK_REF.md) |
+| Tests | [Testing](../technical/testing_ci.md) |

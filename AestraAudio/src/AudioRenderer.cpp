@@ -94,8 +94,6 @@ void AudioRenderer::renderBlock(const Context& ctx, AudioGraphState& state, Audi
         if (track.trackIndex >= state.trackStates.size())
             continue;
 
-        TrackRTState& trackState = state.trackStates[track.trackIndex];
-
         // When isolating a track, only that track renders clips and units.
         // Every track still applies its strip and routes its connections so
         // content that arrived via sends or bus routing reaches master (#761).
@@ -104,7 +102,7 @@ void AudioRenderer::renderBlock(const Context& ctx, AudioGraphState& state, Audi
 
         if (rendersClips) {
             // 1. Render Clips (Generates Audio) -> track.selfBuffer
-            renderClipAudio(track.selfBuffer, trackState, track.trackIndex, ctx, engineRef);
+            renderClipAudio(track.selfBuffer, track.trackIndex, ctx, engineRef);
 
             // 1.5 Render units assigned to this track's stable mixer identity.
             if (track.trackIndex < ctx.graph->tracks.size()) {
@@ -173,13 +171,10 @@ void AudioRenderer::renderBlock(const Context& ctx, AudioGraphState& state, Audi
     }
 }
 
-void AudioRenderer::renderClipAudio(double* outputBuffer, TrackRTState& state, uint32_t trackIndex, const Context& ctx,
+void AudioRenderer::renderClipAudio(double* outputBuffer, uint32_t trackIndex, const Context& ctx,
                                     AudioEngine& engineRef) {
     uint32_t numFrames = ctx.numFrames;
     uint32_t bufferOffset = ctx.bufferOffset;
-    if (state.mute)
-        return;
-
     const auto& graph = *ctx.graph;
     if (trackIndex >= graph.tracks.size())
         return;

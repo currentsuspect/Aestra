@@ -140,7 +140,8 @@ int main() {
         plugin.it.setParameter(7, 0.75f);
         const auto start = Clock::now();
         check(!save(plugin.it).ok, "a knob that only a block may bring, with nothing playing: refused, not saved wrong");
-        check(Clock::now() - start < std::chrono::seconds(2), "within two seconds");
+        const double took = std::chrono::duration<double>(Clock::now() - start).count();
+        check(took < 2.0, "within two seconds (" + std::to_string(took) + " s)");
         Song song(plugin.it);
         int right = 0;
         for (int i = 0; i < 20; ++i) {

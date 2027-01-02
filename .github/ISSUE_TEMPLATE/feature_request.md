@@ -24,7 +24,6 @@ Describe your vision for how this should work.
 - [ ] AestraPlat
 - [ ] AestraUI
 - [ ] AestraAudio
-- [ ] AestraSDK
 - [ ] Other: ___________
 
 **User Experience:**
