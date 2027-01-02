@@ -833,6 +833,7 @@ NUIRect PianoRollNoteLayer::selectionStretchHandleRect() const {
 }
 
 bool PianoRollNoteLayer::onMouseEvent(const NUIMouseEvent& event) {
+    if (event.pressed || event.released) lastDrag_.reset(); // a new gesture never goes on from the last one's place
     if (state_ == State::None && !getBounds().contains(event.position)) {
         if (pointerInside_ && platformBridge_) applyCursor(NUICursorStyle::Arrow); pointerInside_ = false; // leaving the grid hands the pencil/eraser back
         if (hoveredNoteIndex_ != -1) {

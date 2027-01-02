@@ -808,6 +808,16 @@ void testTheSongsPlayheadOutlivesTheArsenal() {
     check(f.ctx.songPosition() == 10.5, "nor does a playing pattern");
     f.tm.stopArsenalPlayback(true);
 
+    // Arsenal to Audition before the first Play: the Arsenal's parked playhead is not the song's.
+    f.ctx.enterTimeline();
+    f.tm.setPosition(10.5);
+    f.ctx.rememberSongPosition();
+    f.ctx.enterArsenal(8.0);
+    check(f.tm.getPosition() == 0.0 && !f.tm.isPatternMode(), "parked in an Arsenal that never played");
+    if (f.ctx.endClipPreview(false)) f.tm.setPosition(f.ctx.rememberedSongPosition()); // as AestraContent does
+    f.ctx.rememberSongPosition();
+    check(f.ctx.songPosition() == 10.5, "and the song comes back where it was");
+
     // Stop under a playing song: the engine still has the song's length, the pattern is longer.
     f.ctx.enterTimeline();
     f.ctx.playTimeline();
