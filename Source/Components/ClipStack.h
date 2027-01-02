@@ -81,13 +81,6 @@ std::vector<const ClipInstance*> drawOrder(const std::vector<ClipInstance>& clip
 /// top does, at its own right end. A number is never put where another clip covers it.
 inline std::vector<StackMark> marks(const std::vector<const ClipInstance*>& order, double roomBeats) {
     std::vector<StackMark> out;
-    // The part of order[i] that ends at `end` and no clip above it covers, in beats.
-    const auto shownBefore = [&](size_t i, double end) {
-        double from = order[i]->startBeat;
-        for (size_t j = i + 1; j < order.size(); ++j)
-            if (order[j]->startBeat < end - kNearBeats) from = std::max(from, order[j]->endBeat());
-        return end - from;
-    };
     const auto taken = [&](const ClipInstance& clip, double end) {
         return std::any_of(out.begin(), out.end(), [&](const StackMark& m) { return m.carrier == clip.id && std::abs(m.endBeat - end) < kNearBeats; });
     };
@@ -104,25 +97,44 @@ inline std::vector<StackMark> marks(const std::vector<const ClipInstance*>& orde
         if (hidden || group.size() < 2) continue;
         StackMark mark;
         for (const size_t j : group) mark.clips.push_back(order[j]->id);
-        for (size_t g = group.size(); g-- > 0 && !mark.carrier.isValid();) {
-            const ClipInstance& under = *order[group[g]];
-            if (group[g] >= i || startTogether(under, top) || shownBefore(group[g], top.startBeat) < roomBeats || taken(under, top.startBeat)) continue;
-            mark.carrier = under.id;
-            mark.endBeat = top.startBeat;
-            mark.partial = true;
+        // Going down from the top, `cover` is where the clips above the one at hand stop hiding it. One pass over the lane.
+        double cover = top.startBeat - 1.0e9;
+        size_t g = group.size();
+        for (size_t j = order.size(); j-- > 0 && g > 0;) {
+            const ClipInstance& under = *order[j];
+            if (group[g - 1] == j) {
+                --g;
+                if (j < i && !startTogether(under, top) && top.startBeat - std::max(under.startBeat, cover) >= roomBeats && !taken(under, top.startBeat)) {
+                    mark.carrier = under.id;
+                    mark.endBeat = top.startBeat;
+                    mark.partial = true;
+                    break;
+                }
+            }
+            if (under.startBeat < top.startBeat - kNearBeats) cover = std::max(cover, under.endBeat());
         }
         if (!mark.carrier.isValid()) {
-            // On top itself: at the right end of the first part of it that shows and has the room.
-            std::vector<double> ends{top.endBeat()};
-            for (size_t j = i + 1; j < order.size(); ++j)
-                if (order[j]->startBeat > top.startBeat && order[j]->startBeat < top.endBeat()) ends.push_back(order[j]->startBeat);
-            std::sort(ends.begin(), ends.end());
-            for (const double end : ends) {
-                if (ends.size() > 1 && shownBefore(i, end) < roomBeats) continue;
+            // On top itself: at the right end of the first part of it that shows and has the room. The clips above it come
+            // in the order they start, so `hiddenTo` only ever grows.
+            double hiddenTo = top.startBeat;
+            size_t above = i + 1; // the next one not yet counted in hiddenTo
+            bool alone = true;
+            const auto showsBefore = [&](double end) {
+                for (; above < order.size() && order[above]->startBeat < end - kNearBeats; ++above) hiddenTo = std::max(hiddenTo, order[above]->endBeat());
+                return end - hiddenTo >= roomBeats;
+            };
+            const auto carry = [&](double end) {
                 mark.carrier = top.id;
                 mark.endBeat = end;
+            };
+            for (size_t j = i + 1; j < order.size() && order[j]->startBeat < top.endBeat() && hiddenTo <= top.endBeat(); ++j) {
+                if (order[j]->startBeat <= top.startBeat) continue;
+                alone = false;
+                if (!showsBefore(order[j]->startBeat)) continue;
+                carry(order[j]->startBeat);
                 break;
             }
+            if (!mark.carrier.isValid() && (alone || showsBefore(top.endBeat()))) carry(top.endBeat());
         }
         if (mark.carrier.isValid()) out.push_back(std::move(mark));
     }
