@@ -7,9 +7,11 @@
 // A tempo change is not an undo step, so for each edit: edit + tempo + undo must equal the tempo change alone, and
 // redo after that must equal edit + tempo.
 
+#include "Commands/AddClipCommand.h"
 #include "Commands/ClipToolEdits.h"
 #include "Commands/DeleteLaneCommand.h"
 #include "Commands/FollowTempoCommand.h"
+#include "Commands/PasteTimeCommand.h"
 #include "Commands/RemoveClipCommand.h"
 #include "Commands/SplitClipCommand.h"
 #include "Commands/TrimClipCommand.h"
@@ -108,6 +110,7 @@ void expect(const Session& tm, const Clips& wanted, const std::string& what) {
 struct Edit {
     std::string name;
     std::function<void(const Session&)> run;
+    std::function<bool(const Sound&)> changes = [](const Sound&) { return true; }; // false: nothing to do on this clip
 };
 
 template <typename Command, typename... Args> void push(const Session& tm, Args&&... args) {
@@ -119,11 +122,22 @@ const std::vector<Edit> kEdits = {
     {"Trim the end", [](const Session& s) { push<TrimClipCommand>(s, s->getPlaylistModel(), clipId(s), -1.0, 9.0); }},
     {"Trim the start", [](const Session& s) { push<TrimClipCommand>(s, s->getPlaylistModel(), clipId(s), 6.0, -1.0); }},
     {"Delete", [](const Session& s) { push<RemoveClipCommand>(s, s->getPlaylistModel(), clipId(s)); }},
-    {"Delete the lane",
-     [](const Session& s) { push<DeleteLaneCommand>(s, *s, s->getPlaylistModel().getLaneId(0)); }},
+    {"Delete the lane", [](const Session& s) { push<DeleteLaneCommand>(s, *s, s->getPlaylistModel().getLaneId(0)); }},
     {"Stretch", [](const Session& s) { ClipTools::stretchClip(*s, clipId(s), false, 16.0, false); }},
-    {"Follow tempo", [](const Session& s) { setClipFollowsTempo(*s, clipId(s), true); }},
-    {"Stop following tempo", [](const Session& s) { setClipFollowsTempo(*s, clipId(s), false); }},
+    {"Follow tempo", [](const Session& s) { setClipFollowsTempo(*s, clipId(s), true); },
+     [](const Sound& sound) { return !sound.follow; }},
+    {"Stop following tempo", [](const Session& s) { setClipFollowsTempo(*s, clipId(s), false); },
+     [](const Sound& sound) { return sound.follow; }},
+    {"Add",
+     [](const Session& s) {
+         auto& model = s->getPlaylistModel();
+         ClipInstance clip = clipsOf(s).front();
+         clip.id = ClipInstanceID::generate();
+         clip.startBeat = 64.0;
+         clip.atBpm = 0.0; // as a new clip is
+         push<AddClipCommand>(s, model, model.getLaneId(0), clip);
+     }},
+    {"Paste time", [](const Session& s) { push<PasteTimeCommand>(s, *s, copyTime(*s, 5.0, 9.0), 64.0); }},
 };
 
 const std::vector<Sound> kSounds = {
@@ -142,8 +156,12 @@ void checkEdit(const Edit& edit, const Sound& sound) {
 
         auto tm = makeSession(sound);
         edit.run(tm);
-        if (!tm->getCommandHistory().canUndo())
-            return; // the edit has nothing to do on this clip
+        if (!tm->getCommandHistory().canUndo()) {
+            ++g_checks;
+            ++g_failures;
+            std::cout << "FAIL: " << what << ": the edit did nothing\n";
+            return;
+        }
         tm->getPlaylistModel().setBPM(tempo);
         tm->getCommandHistory().undo();
         expect(tm, clipsOf(untouched), what + ": undo");
@@ -159,16 +177,41 @@ void checkEdit(const Edit& edit, const Sound& sound) {
         expect(between, clipsOf(edited), what + ": undo, tempo, redo");
     }
 }
+
+// Time copied at one tempo and pasted at another: audio keeps its time, and still ends where the copied stretch does,
+// so it never runs into the clip after it.
+void checkPasteAfterTempo(const Sound& sound) {
+    for (const double tempo : {120.0, 240.0, 60.0, 93.0}) {
+        const std::string what =
+            "Copy time, " + sound.name + ", tempo to " + std::to_string(static_cast<int>(tempo)) + ", paste";
+        auto tm = makeSession(sound);
+        const TimeCopy copy = copyTime(*tm, 5.0, 9.0); // 4 beats, from 1 beat into the clip
+        const ClipInstance copied = copy.pieces.front().clip;
+        tm->getPlaylistModel().setBPM(tempo);
+        Clips wanted = clipsOf(tm);
+        push<PasteTimeCommand>(tm, *tm, copy, 64.0);
+
+        ClipInstance pasted = copied;
+        pasted.edits = wanted.front().edits; // a following clip reads faster at a faster tempo
+        pasted.edits.fadeInBeats = pasted.edits.fadeOutBeats = 0.0f;
+        const double speed = pasted.edits.effectiveVarispeed();
+        const double beats = sound.follow ? 4.0 : std::min(4.0, 4.0 * tempo / 120.0);
+        pasted.startBeat = 64.0;
+        pasted.durationBeats = beats;
+        pasted.durationSeconds = beats * 60.0 / tempo / speed;
+        wanted.push_back(pasted);
+        expect(tm, wanted, what);
+    }
+}
 } // namespace
 
 int main() {
     for (const auto& edit : kEdits)
         for (const auto& sound : kSounds)
-            checkEdit(edit, sound);
-    if (g_checks < 400) {
-        std::cout << "FAIL: only " << g_checks << " checks ran\n";
-        return 1;
-    }
+            if (edit.changes(sound))
+                checkEdit(edit, sound);
+    for (const auto& sound : kSounds)
+        checkPasteAfterTempo(sound);
     std::cout << g_checks - g_failures << " of " << g_checks << " passed\n";
     return g_failures == 0 ? 0 : 1;
 }

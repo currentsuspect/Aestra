@@ -50,6 +50,18 @@ inline ClipInstance clipBetween(ClipInstance clip, double start, double end, dou
     return clip;
 }
 
+/// A copied piece at the song's tempo now. Audio keeps its time, so at a faster tempo it needs more beats: it is cut
+/// where the piece ended, and never runs into what follows the paste.
+inline ClipInstance pieceAtTempo(ClipInstance clip, double bpm) {
+    if (clip.atBpm <= 0.0 || clip.atBpm == bpm || clip.durationSeconds <= 0.0 || clip.edits.followTempo)
+        return clip;
+    const double end = clip.endBeat();
+    clip.durationBeats *= bpm / clip.atBpm;
+    clip.sourceOffset = clip.sourceOffsetSeconds * bpm / 60.0;
+    clip.atBpm = bpm;
+    return clipBetween(clip, clip.startBeat, end, bpm);
+}
+
 /// What the song has between two beats, on @p only those lanes when any are named. Of a comped track, what is heard: its
 /// takes are not copied one by one, unless a take is what was named.
 inline TimeCopy copyTime(TrackManager& manager, double start, double end, const std::vector<PlaylistLaneID>& only = {}) {
@@ -122,7 +134,7 @@ private:
         }
         for (const auto& piece : m_copy.pieces) {
             if (piece.lane != laneId) continue;
-            ClipInstance clip = piece.clip;
+            ClipInstance clip = pieceAtTempo(piece.clip, playlist.getBPM());
             clip.id = ClipInstanceID::generate();
             clip.startBeat += m_at;
             run(std::make_shared<AddClipCommand>(playlist, target, clip));
