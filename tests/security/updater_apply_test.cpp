@@ -13,6 +13,12 @@ using namespace AestraUpdater;
 
 namespace {
 
+#ifdef _WIN32
+constexpr const char* kProgram = "Aestra.exe"; // its real name: an update tells Aestra's files from a producer's by name
+#else
+constexpr const char* kProgram = "Aestra";
+#endif
+
 int g_failures = 0;
 void check(bool ok, const std::string& what) {
     if (!ok) {
@@ -39,11 +45,11 @@ struct World {
         plan.appDir = root / "Aestra";
         plan.stagedDir = root / "Aestra.new";
         plan.backupDir = root / "Aestra.old";
-        plan.exeName = "Aestra";
-        put(plan.appDir / "Aestra", "OLD program");
+        plan.exeName = kProgram;
+        put(plan.appDir / kProgram, "OLD program");
         put(plan.appDir / "AestraAssets" / "a.txt", "old asset");
         put(plan.appDir / "my-own-notes.txt", "a file the user added");
-        put(plan.stagedDir / "Aestra", "NEW program");
+        put(plan.stagedDir / kProgram, "NEW program");
         put(plan.stagedDir / "AestraAssets" / "a.txt", "new asset");
     }
     ~World() {
@@ -51,7 +57,7 @@ struct World {
         fs::permissions(root, fs::perms::owner_all, fs::perm_options::replace, ec);
         fs::remove_all(root, ec);
     }
-    bool oldIsInPlace() const { return slurp(plan.appDir / "Aestra") == "OLD program" && slurp(plan.appDir / "AestraAssets" / "a.txt") == "old asset" && fs::exists(plan.appDir / "my-own-notes.txt"); }
+    bool oldIsInPlace() const { return slurp(plan.appDir / kProgram) == "OLD program" && slurp(plan.appDir / "AestraAssets" / "a.txt") == "old asset" && fs::exists(plan.appDir / "my-own-notes.txt"); }
 };
 
 Ops fast() {
@@ -68,15 +74,15 @@ int main() {
         World w;
         const Result r = applyUpdate(w.plan, fast());
         check(r.ok(), "the swap succeeds: " + r.message);
-        check(slurp(w.plan.appDir / "Aestra") == "NEW program" && slurp(w.plan.appDir / "AestraAssets" / "a.txt") == "new asset", "the new version is in place");
-        check(slurp(w.plan.backupDir / "Aestra") == "OLD program" && fs::exists(w.plan.backupDir / "my-own-notes.txt"), "the old version, and the user's own file, wait in the backup");
+        check(slurp(w.plan.appDir / kProgram) == "NEW program" && slurp(w.plan.appDir / "AestraAssets" / "a.txt") == "new asset", "the new version is in place");
+        check(slurp(w.plan.backupDir / kProgram) == "OLD program" && fs::exists(w.plan.backupDir / "my-own-notes.txt"), "the old version, and the user's own file, wait in the backup");
         check(!fs::exists(w.plan.stagedDir), "the staging folder was moved in, not copied");
     }
     // The backup of an earlier update does not get in the way.
     {
         World w;
         put(w.plan.backupDir / "AestraAssets" / "stale.txt", "from two updates ago");
-        check(applyUpdate(w.plan, fast()).ok() && !fs::exists(w.plan.backupDir / "AestraAssets" / "stale.txt") && slurp(w.plan.backupDir / "Aestra") == "OLD program", "an older backup is replaced by this one");
+        check(applyUpdate(w.plan, fast()).ok() && !fs::exists(w.plan.backupDir / "AestraAssets" / "stale.txt") && slurp(w.plan.backupDir / kProgram) == "OLD program", "an older backup is replaced by this one");
     }
     // Up to beta.2, Windows put the takes of a never-saved song inside the program folder. The new version brings them back
     // to the path songs name them by, and the old folder can then go without taking them along.
@@ -118,7 +124,7 @@ int main() {
 #ifdef _WIN32
         check(!fs::exists(app / "AestraPluginHost.exe"), "a program of ours does not come back");
 #endif
-        check(slurp(app / "Aestra") == "NEW program" && slurp(app / "zlib1.dll") == "new library" && !fs::exists(app / "LICENSE") && !fs::exists(app / "AestraAssets" / "gone.svg"), "the old program does not");
+        check(slurp(app / kProgram) == "NEW program" && slurp(app / "zlib1.dll") == "new library" && !fs::exists(app / "LICENSE") && !fs::exists(app / "AestraAssets" / "gone.svg"), "the old program does not");
     }
     // They keep working on those files before the old version goes: a saved song is not a clash, and a deleted one stays gone.
     {
@@ -133,7 +139,7 @@ int main() {
         fs::remove(app / "idea.aes");
         check(Aestra::ReplacedVersionFiles::bringBack(app, w.plan.backupDir) && slurp(app / "song.aes") == "a longer song" && !fs::exists(app / "idea.aes"), "what they did since the update stands");
         // The next update starts over: everything in the folder now comes along.
-        put(w.plan.stagedDir / "Aestra", "NEWER program");
+        put(w.plan.stagedDir / kProgram, "NEWER program");
         check(applyUpdate(w.plan, fast()).ok() && !fs::exists(app / "song.aes") && Aestra::ReplacedVersionFiles::bringBack(app, w.plan.backupDir) && slurp(app / "song.aes") == "a longer song", "and comes along with the next one");
     }
     // A song with the same name in both places: the old folder holds the only copy of one of them, so it stays.
@@ -206,7 +212,7 @@ int main() {
     // Nothing changes when the new copy is not a program.
     {
         World w;
-        fs::remove(w.plan.stagedDir / "Aestra");
+        fs::remove(w.plan.stagedDir / kProgram);
         const Result r = applyUpdate(w.plan, fast());
         check(r.outcome == Outcome::StagedInvalid && w.oldIsInPlace() && fs::exists(w.plan.stagedDir), "a staged copy without the program changes nothing");
     }
@@ -248,7 +254,7 @@ int main() {
         const auto real = ops.rename;
         ops.rename = [&](const fs::path& from, const fs::path& to) { return from == w.plan.appDir ? false : real(from, to); };
         const Result r = applyUpdate(w.plan, ops);
-        check(r.outcome == Outcome::BackupFailed && w.oldIsInPlace() && fs::exists(w.plan.stagedDir / "Aestra"), "a folder that stays busy changes nothing");
+        check(r.outcome == Outcome::BackupFailed && w.oldIsInPlace() && fs::exists(w.plan.stagedDir / kProgram), "a folder that stays busy changes nothing");
     }
     // The new copy cannot be moved in: the old one comes back exactly.
     {
@@ -260,7 +266,7 @@ int main() {
         const Result r = applyUpdate(w.plan, ops);
         check(r.outcome == Outcome::InstallFailed, "a failed install says so");
         check(w.oldIsInPlace() && !fs::exists(w.plan.backupDir), "the old version is back exactly as it was");
-        check(fs::exists(w.plan.stagedDir / "Aestra"), "and the staged copy is still there to try again");
+        check(fs::exists(w.plan.stagedDir / kProgram), "and the staged copy is still there to try again");
     }
     // The worst case: the old copy cannot come back either. Nothing is deleted; the backup holds it.
     {
@@ -271,7 +277,7 @@ int main() {
         ops.rename = [&](const fs::path& from, const fs::path& to) { return (from == w.plan.stagedDir || from == w.plan.backupDir) ? false : real(from, to); };
         const Result r = applyUpdate(w.plan, ops);
         check(r.outcome == Outcome::RollbackFailed && r.message.find(w.plan.backupDir.string()) != std::string::npos, "the worst case says where the old version is");
-        check(slurp(w.plan.backupDir / "Aestra") == "OLD program", "and it is intact there");
+        check(slurp(w.plan.backupDir / kProgram) == "OLD program", "and it is intact there");
     }
     // Going back after a finished swap.
     {
