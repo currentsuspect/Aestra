@@ -271,7 +271,7 @@ void TrackManagerUI::refreshTracks() {
         trackUI->setIsSplitToolActive([this]() { return this->m_currentTool == PlaylistTool::Split; });
 
         trackUI->setOnSplitRequested(
-            [this](TrackUIComponent* trackComp, double splitTime) { this->onSplitRequested(trackComp, splitTime); });
+            [this](TrackUIComponent* trackComp, ClipInstanceID clipId, double beat) { this->onSplitRequested(trackComp, clipId, beat); });
 
         trackUI->setOnClipSelected([this](TrackUIComponent*, ClipInstanceID clipId) {
             // Pressing a clip that is part of a multi-selection keeps the selection so it can be dragged as a
@@ -280,14 +280,7 @@ void TrackManagerUI::refreshTracks() {
                 m_pendingGroupCollapse = clipId;
                 return;
             }
-            m_pendingGroupCollapse = ClipInstanceID{};
-            clearClipSelection(); // a plain click replaces the selection set too (it used to linger behind the single view)
-            selectClip(clipId);
-            if (clipId.isValid()) {
-                Log::info("TrackManagerUI: Clip selected " + clipId.toString());
-                // Auto-Picking: Selecting a clip automatically loads it into the clipboard/brush
-                copySelectedClip();
-            }
+            pickClip(clipId);
         });
         trackUI->setOnClipSelectionAdd([this](TrackUIComponent*, ClipInstanceID clipId) {
             addToClipSelection(clipId);
@@ -555,30 +548,21 @@ void TrackManagerUI::onClipDeleted(TrackUIComponent* trackComp, ClipInstanceID c
     Log::info("[TrackManagerUI] Clip deleted via PlaylistModel: " + clipId.toString());
 }
 
-void TrackManagerUI::onSplitRequested(TrackUIComponent* trackComp, double splitBeat) {
+void TrackManagerUI::onSplitRequested(TrackUIComponent* trackComp, ClipInstanceID clipId, double splitBeat) {
     if (!trackComp || !m_trackManager)
         return;
 
-    // Find which clip is at this beat position on this lane
     auto& playlist = m_trackManager->getPlaylistModel();
-    PlaylistLaneID laneId = trackComp->getLaneId();
-    auto lane = playlist.getLane(laneId);
-    if (!lane)
+    const auto* clip = playlist.getClip(clipId);
+    if (!clip || playlist.findClipLane(clipId) != trackComp->getLaneId())
         return;
 
     // Snap split position to grid
     double snappedBeat = snapBeatToGrid(splitBeat);
 
-    ClipInstanceID targetClipId;
-    for (const auto& clip : lane->clips) {
-        if (snappedBeat > clip.startBeat && snappedBeat < clip.startBeat + clip.durationBeats) {
-            targetClipId = clip.id;
-            break;
-        }
-    }
-
-    if (targetClipId.isValid()) {
-        auto cmd = std::make_shared<Aestra::Audio::SplitClipCommand>(playlist, targetClipId, snappedBeat);
+    // The clip that was clicked: another may lie under it at the same beat.
+    if (snappedBeat > clip->startBeat && snappedBeat < clip->endBeat()) {
+        auto cmd = std::make_shared<Aestra::Audio::SplitClipCommand>(playlist, clipId, snappedBeat);
         m_trackManager->getCommandHistory().pushAndExecute(cmd);
 
         refreshTracks();
@@ -766,6 +750,17 @@ void TrackManagerUI::syncTrackSelectionView() {
         if (selected) {
             m_selectedTracks.insert(trackUI.get());
         }
+    }
+}
+
+void TrackManagerUI::pickClip(ClipInstanceID clipId) {
+    m_pendingGroupCollapse = ClipInstanceID{};
+    clearClipSelection(); // a plain click replaces the selection set too (it used to linger behind the single view)
+    selectClip(clipId);
+    if (clipId.isValid()) {
+        Log::info("TrackManagerUI: Clip selected " + clipId.toString());
+        // Auto-Picking: Selecting a clip automatically loads it into the clipboard/brush
+        copySelectedClip();
     }
 }
 

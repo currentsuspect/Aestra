@@ -12,6 +12,8 @@
 #include "../AestraUI/Core/NUIComponent.h"
 #include "NUIButton.h"
 #include "Models/PatternSource.h"
+#include "Models/ClipInstance.h"
+#include "Commands/NoteDiff.h"
 #include <memory>
 #include <functional>
 #include <vector>
@@ -55,6 +57,7 @@ public:
      * @brief Persist the currently edited notes back to the pattern manager.
      */
     void savePattern();
+    double clipEndAfter(const NoteDiffResult& diff, double newLengthBeats);
     /**
      * @brief Set the default unit assigned to newly created notes.
      * @param unitId Unit identifier used for new note creation.
@@ -214,6 +217,8 @@ private:
     std::function<void(UnitID)> m_onEditingUnitChanged;
     std::function<void(PatternID)> m_onPatternChosen;
     double m_patternDurationBeats{8.0};
+    ClipInstanceID m_grownClip; ///< the clip a note made longer, from and to where in the pattern
+    double m_grownClipFrom = 0.0, m_grownClipTo = 0.0;
 
     // Undo/redo support
     std::vector<MidiNote> m_notesBeforeEdit; // Captured state before user edits
