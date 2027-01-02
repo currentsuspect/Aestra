@@ -67,6 +67,12 @@ void versions() {
     found = ideas({fact(1, "Lead", 4, {note(0, 60)}), fact(2, "Lead", 16, kRiff)}, 4);
     check(found[0].versions.size() == 2 && found[0].pieces.empty(), "a short first idea that grew longer is no left-over piece");
 
+    auto straight = fact(1, "Hats", 16, kRiff), swung = fact(2, "Hats", 16, kRiff), same = fact(3, "Hats", 16, kRiff);
+    swung.soundSwing[1] = 1.0f;   // the sound of the notes
+    same.soundSwing[9] = 1.0f;    // one that plays nothing here
+    found = ideas({straight, swung, same}, 4);
+    check(found[0].versions.size() == 2 && found[0].versions[0].ids == std::vector<uint64_t>({1, 3}), "a sound with a swing of its own makes another version");
+
     auto held = kRiff;
     held[1].durationBeats = 3.0; // 4 to 7
     found = ideas({fact(1, "Pad", 16, held), fact(2, "Pad", 10, {note(0, 62), note(2, 64), note(6, 65)}), fact(3, "Pad", 0.5, {}, {60}),
