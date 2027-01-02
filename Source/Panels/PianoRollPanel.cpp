@@ -16,6 +16,8 @@
 #include "Commands/CommandHistory.h"
 #include "Commands/CommandTransaction.h"
 #include "Commands/SetPatternLengthCommand.h"
+#include "Commands/GrowClipToNote.h"
+#include "Commands/TrimClipCommand.h"
 #include "Commands/SoloOnlyUnitCommand.h"
 #include "../AestraCore/include/AestraLog.h"
 #include "Music/ScaleContext.h"
@@ -669,6 +671,9 @@ void PianoRollPanel::savePattern() {
             commands.push_back(std::make_shared<SetPatternLengthCommand>(pm, m_currentPatternId, newLengthBeats));
         }
 
+        if (const double clipEnd = clipEndAfter(diff, newLengthBeats); clipEnd > 0.0)
+            commands.push_back(std::make_shared<TrimClipCommand>(m_trackManager->getPlaylistModel(), m_grownClip, -1.0, clipEnd));
+
         // One user gesture is one CommandHistory entry (ownership contract §3.5).
         // A continuing edit (an Alt+wheel velocity scrub) folds into the entry
         // it started, as long as nothing else has been recorded since.
@@ -723,6 +728,37 @@ void PianoRollPanel::savePattern() {
     if (m_playbackContext && m_trackManager && m_trackManager->isPatternMode()) {
         m_playbackContext->resizeArsenalLoop(newLengthBeats);
     }
+}
+
+// Where the pattern's only clip ends on the timeline after this edit, 0 when it stays as it is.
+double PianoRollPanel::clipEndAfter(const NoteDiffResult& diff, double newLengthBeats) {
+    const auto clip = onlyClipOf(m_trackManager->getPlaylistModel(), m_currentPatternId);
+    if (!clip) return 0.0;
+    constexpr double kHair = 0.001;
+    const auto past = [&](const MidiNote& note) { return note.startBeat + note.durationBeats > clip->end + kHair; };
+    double last = 0.0; // the end of the last note this edit put past the clip; one that was there already says nothing
+    const auto count = [&](const MidiNote& note) { last = std::max(last, note.startBeat + note.durationBeats); };
+    for (const auto& note : diff.added) // a new key is a note taken away and one put in at the same place
+        if (past(note) && std::none_of(diff.removed.begin(), diff.removed.end(), [&](const MidiNote& old) {
+                return std::abs(old.startBeat - note.startBeat) < kHair && std::abs(old.durationBeats - note.durationBeats) < kHair;
+            }))
+            count(note);
+    for (const auto* changed : {&diff.moved, &diff.resized})
+        for (const auto& [before, after] : *changed)
+            if (past(after) && !past(before)) count(after);
+
+    double end = clip->end;
+    const bool grewHere = m_grownClip == clip->id && std::abs(clip->end - m_grownClipTo) < kHair; // and nobody changed it since
+    if (last > 0.0) {
+        end = std::min(clip->room, std::max(last, std::min(newLengthBeats, quantizePatternLengthBeats(last, beatsPerBar()))));
+        if (!grewHere) m_grownClipFrom = clip->end;
+        m_grownClip = clip->id;
+        m_grownClipTo = end;
+    } else if (grewHere && newLengthBeats < clip->end - kHair) {
+        // The notes it grew for are gone and the pattern is short again: left long, the clip would play its start twice.
+        m_grownClipTo = end = std::max(m_grownClipFrom, newLengthBeats);
+    }
+    return std::abs(end - clip->end) > kHair ? clip->timelineEnd(end) : 0.0;
 }
 
 void PianoRollPanel::adjustPatternLengthBars(int barsDelta) {
