@@ -704,6 +704,7 @@ static void test_a_note_drag_near_an_edge_never_jumps_the_view() {
         e.position = {x, y};
         e.pressed = type == NUIMouseEventType::Down;
         e.released = type == NUIMouseEventType::Up;
+        NUIComponent::notePointerGesture(e); // as the app's own dispatch does
         return e;
     };
     const float midY = grid.y + grid.height * 0.5f;
@@ -756,6 +757,7 @@ static void test_a_note_held_at_the_edge_goes_on_with_the_view() {
         e.position = {x, at};
         e.pressed = type == NUIMouseEventType::Down;
         e.released = type == NUIMouseEventType::Up;
+        NUIComponent::notePointerGesture(e); // as the app's own dispatch does
         return e;
     };
     const auto furthest = [&] {
@@ -779,6 +781,64 @@ static void test_a_note_held_at_the_edge_goes_on_with_the_view() {
     for (int i = 0; i < 30; ++i) view.onUpdate(1.0 / 60.0);
     ASSERT(furthest() == dropped, "let go, it stays there");
     PASS("a note held at the edge goes on with the view");
+}
+
+static void test_an_edge_scroll_ends_with_its_drag() {
+    const auto inFreshView = [](const auto& scenario) {
+        PianoRollView view;
+        view.setBounds({0.0f, 0.0f, 900.0f, 600.0f});
+        view.onResize(900, 600);
+        view.setBeatsPerBar(4);
+        view.setTotalDurationBeats(32.0);
+        std::vector<MidiNote> column(128); // one on every key, so the press lands on a note at any height
+        for (int pitch = 0; pitch < 128; ++pitch) {
+            column[pitch].pitch = pitch;
+            column[pitch].startBeat = 12.0;
+            column[pitch].durationBeats = 4.0;
+            column[pitch].velocity = 0.8f;
+        }
+        view.setNotes(column);
+        view.setViewWindow(8.0, 16.0);
+        for (int i = 0; i < 60; ++i) view.onUpdate(1.0 / 60.0);
+        const NUIRect grid = view.getGridBounds();
+        const float y = grid.y + grid.height * 0.5f;
+        const float press = grid.x + grid.width * static_cast<float>((14.0 - view.getViewStartBeat()) / view.getViewDurationBeats());
+        auto mouse = [](NUIMouseEventType type, NUIMouseButton button, float x, float at) {
+            NUIMouseEvent e;
+            e.type = type;
+            e.button = button;
+            e.position = {x, at};
+            e.pressed = type == NUIMouseEventType::Down;
+            e.released = type == NUIMouseEventType::Up;
+            NUIComponent::notePointerGesture(e); // as the app's own dispatch does
+            return e;
+        };
+        scenario(view, mouse, press, grid.right() - 2.0f, y);
+    };
+    // Let go and pressed again before a frame: the new press does not go on from the old place.
+    inFreshView([](PianoRollView& view, auto mouse, float middle, float edge, float y) {
+        view.onMouseEvent(mouse(NUIMouseEventType::Down, NUIMouseButton::Left, middle, y));
+        view.onMouseEvent(mouse(NUIMouseEventType::Move, NUIMouseButton::None, edge, y));
+        view.onMouseEvent(mouse(NUIMouseEventType::Up, NUIMouseButton::Left, edge, y));
+        view.onMouseEvent(mouse(NUIMouseEventType::Down, NUIMouseButton::Left, middle, y + 60.0f)); // on another note
+        const double at = view.getViewStartBeat();
+        for (int i = 0; i < 30; ++i) view.onUpdate(1.0 / 60.0);
+        ASSERT(view.getViewStartBeat() == at, "a fresh press scrolls nothing by itself");
+    });
+    // The window loses the keyboard mid-drag and the release never comes.
+    inFreshView([](PianoRollView& view, auto mouse, float middle, float edge, float y) {
+        view.onMouseEvent(mouse(NUIMouseEventType::Down, NUIMouseButton::Left, middle, y));
+        view.onMouseEvent(mouse(NUIMouseEventType::Move, NUIMouseButton::None, edge, y));
+        const double from = view.getViewStartBeat();
+        view.onUpdate(1.0 / 60.0);
+        ASSERT(view.getViewStartBeat() > from, "it is scrolling (so the next check is not vacuous)");
+        NUIComponent::resetPointerGestureState();
+        const double lost = view.getViewStartBeat();
+        for (int i = 0; i < 30; ++i) view.onUpdate(1.0 / 60.0);
+        ASSERT(view.getViewStartBeat() == lost, "focus lost, the view stops");
+    });
+    NUIComponent::resetPointerGestureState();
+    PASS("an edge scroll ends with its drag");
 }
 
 static void test_a_shorter_pattern_leaves_the_view_where_it_is() {
@@ -1849,6 +1909,7 @@ int main() {
     test_scroll_bars_stay_out_of_the_way();
     test_a_note_drag_near_an_edge_never_jumps_the_view();
     test_a_note_held_at_the_edge_goes_on_with_the_view();
+    test_an_edge_scroll_ends_with_its_drag();
     test_a_shorter_pattern_leaves_the_view_where_it_is();
     test_ruler_draws_and_clears_a_loop_zone();
     test_pressed_notes_press_their_keys();

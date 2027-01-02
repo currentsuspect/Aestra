@@ -442,10 +442,12 @@ public:
      * A clip preview ends while focus is NOT Arsenal. (Ending into Arsenal keeps the pattern playing, and
      * the caller skips this.)
      * @param restoreUi False when the caller is about to set the UI mirror itself (a focus change).
-     * @return True if pattern playback was torn down. The caller then restores the timeline position.
+     * @return True if the transport held a pattern's place. The caller then restores the timeline position. Leaving an
+     * Arsenal that never played counts: its parked playhead was taken for the song's (review, 2 Jan 2027).
      */
     bool endClipPreview(bool restoreUi) {
-        const bool toreDown = teardownPatternPlayback();
+        const bool patternsPlace = onPatternClock();
+        const bool toreDown = teardownPatternPlayback() || patternsPlace;
         publishEngineContext(false, kTimelineLengthBeats, m_engineAudition);
         if (restoreUi) {
             setUi(false);

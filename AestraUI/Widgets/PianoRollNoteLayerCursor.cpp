@@ -48,7 +48,8 @@ void PianoRollNoteLayer::rememberDrag(const NUIMouseEvent& event) {
 }
 
 void PianoRollNoteLayer::scrollAtEdge(double deltaTime) {
-    if (state_ == State::None) lastDrag_.reset();
+    // No button down: let go, or the window lost the keyboard mid-drag and the release will never come.
+    if (state_ == State::None || !isPointerButtonHeld()) lastDrag_.reset();
     if (!lastDrag_) return;
     const auto b = getBounds();
     // -1..1: how close to the near or the far edge, 0 away from both.
