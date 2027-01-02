@@ -32,7 +32,8 @@ private:
     ClipInstance m_newClipState; // Copy of the create clip for redo
 
     // Original state for undo
-    double m_originalDuration = 0.0;
+    ClipSpan m_before;
+    ClipSpan m_after; // for redo
     float m_originalFadeOut = 0.0f;
 
     // Helper to find which lane the clip is on

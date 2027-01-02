@@ -168,6 +168,16 @@ public:
     bool operator!=(const ClipEdits& other) const { return !(*this == other); }
 };
 
+/// Where a clip sat and what it read, and the song's tempo then (0 when never captured): what an undo step keeps.
+struct ClipSpan {
+    double startBeat = 0.0;
+    double durationBeats = 0.0;
+    double durationSeconds = 0.0;
+    double sourceOffset = 0.0;
+    double sourceOffsetSeconds = 0.0;
+    double bpm = 0.0;
+};
+
 /**
  * @brief Represents a single clip instance on the playlist
  */
@@ -179,6 +189,7 @@ struct ClipInstance {
     double startBeat = 0.0;
     double durationBeats = 4.0;
     double durationSeconds = 0.0; // Canonical duration for audio clips; MIDI clips remain beat-native.
+    double atBpm = 0.0; ///< The tempo its beats belong to, kept by PlaylistModel; 0 on a clip that was never in one. Not saved.
     double sourceOffset = 0.0;        // Beat offset into source material.
     double sourceOffsetSeconds = 0.0; // Canonical audio-source offset; MIDI clips remain beat-native.
 

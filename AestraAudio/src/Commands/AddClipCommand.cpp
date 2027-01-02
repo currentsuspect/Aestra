@@ -20,6 +20,9 @@ void AddClipCommand::execute() {
 
     const ClipInstanceID addedId = m_playlist.addClip(m_laneId, m_clip);
     m_executed = addedId.isValid();
+    // The tempo it was added at, for a redo after the tempo changed. A redo inside a transaction comes here too.
+    if (m_executed && m_clip.atBpm <= 0.0)
+        m_clip.atBpm = m_playlist.getBPM();
 }
 
 void AddClipCommand::undo() {

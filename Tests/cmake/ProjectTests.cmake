@@ -262,6 +262,18 @@ target_include_directories(SetBpmKeepsClipStretchTest PRIVATE
 add_test(NAME SetBpmKeepsClipStretchTest COMMAND SetBpmKeepsClipStretchTest)
 set_tests_properties(SetBpmKeepsClipStretchTest PROPERTIES TIMEOUT 60 LABELS "audio;model;varispeed;regression;contract:durability")
 
+# Undo and redo give a clip back its own length, whatever its Speed, Pitch and the tempo by then (AUD-07)
+add_executable(ClipUndoKeepsLengthTest AestraAudio/ClipUndoKeepsLengthTest.cpp)
+target_link_libraries(ClipUndoKeepsLengthTest PRIVATE AestraAudio)
+target_include_directories(ClipUndoKeepsLengthTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Core
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include/Models
+    ${CMAKE_SOURCE_DIR}/AestraCore/include
+)
+add_test(NAME ClipUndoKeepsLengthTest COMMAND ClipUndoKeepsLengthTest)
+set_tests_properties(ClipUndoKeepsLengthTest PROPERTIES TIMEOUT 60 LABELS "audio;model;varispeed;regression;contract:durability")
+
 # Renders and recordings go beside the project file even when it has no extension (Projects/EROS is a file, not a folder).
 add_executable(ProjectSubfolderTest AestraAudio/ProjectSubfolderTest.cpp)
 target_link_libraries(ProjectSubfolderTest PRIVATE AestraAudio)

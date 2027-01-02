@@ -60,6 +60,12 @@ public:
         if (!clip)
             return;
 
+        if (m_after.bpm > 0.0) { // a redo, which a transaction asks for through execute()
+            m_model.restoreClipSpan(m_clipId, m_after);
+            m_executed = true;
+            return;
+        }
+
         if (!m_originalCaptured) {
             m_originalStartBeat = clip->startBeat;
             m_originalDuration = clip->durationBeats;
@@ -67,10 +73,17 @@ public:
             m_originalSourceOffsetSeconds = clip->sourceOffsetSeconds;
             m_originalCaptured = true;
         }
+        m_before = m_model.clipSpan(m_clipId);
+        m_before.startBeat = m_originalStartBeat;
+        m_before.durationBeats = m_originalDuration;
         if (!m_wasAudioDetermined) {
             // Audio-ness cannot change mid-gesture; capture once, reuse for undo.
             m_originalWasAudio = m_model.isAudioClip(*clip);
             m_wasAudioDetermined = true;
+        }
+        if (m_originalWasAudio) {
+            m_before.durationSeconds = m_originalDurationSeconds;
+            m_before.sourceOffsetSeconds = m_originalSourceOffsetSeconds;
         }
 
         double newStart = (m_newStartBeat < 0) ? clip->startBeat : m_newStartBeat;
@@ -111,6 +124,7 @@ public:
         clip->startBeat = newStart;
         clip->durationBeats = newEnd - newStart;
 
+        m_after = m_model.clipSpan(m_clipId);
         m_executed = true;
     }
 
@@ -118,17 +132,10 @@ public:
         if (!m_executed)
             return;
 
-        auto* clip = m_model.getClip(m_clipId);
-        if (!clip)
+        if (!m_model.getClip(m_clipId))
             return;
 
-        clip->startBeat = m_originalStartBeat;
-        clip->durationBeats = m_originalDuration;
-        if (m_originalWasAudio) {
-            clip->durationSeconds = m_originalDurationSeconds;
-            clip->sourceOffsetSeconds = m_originalSourceOffsetSeconds;
-        }
-
+        m_model.restoreClipSpan(m_clipId, m_before);
         m_executed = false;
     }
 
@@ -149,6 +156,8 @@ private:
     double m_originalDuration = 0.0;
     double m_originalDurationSeconds = 0.0;
     double m_originalSourceOffsetSeconds = 0.0;
+    ClipSpan m_before; // the original state, with the tempo it was captured at
+    ClipSpan m_after;  // the trimmed state, for redo
     bool m_originalWasAudio = false;
     bool m_originalCaptured = false;
     bool m_wasAudioDetermined = false;
