@@ -182,10 +182,7 @@ public:
         markModified();
 
         // Rebuild channel slot map
-        if (!m_channelSlotMap) {
-            m_channelSlotMap = std::make_shared<ChannelSlotMap>();
-        }
-        m_channelSlotMap->rebuild(m_channels);
+        buildAndShareSlotMap();
         publishInputMonitoringSnapshot();
 
         return raw;
@@ -210,9 +207,7 @@ public:
         resetMixerRoutingDestination(removedChannelId);
         requestAudioGraphRebuild(GraphDirtyReason::TrackStructureChanged);
         markModified();
-        if (m_channelSlotMap) {
-            m_channelSlotMap->rebuild(m_channels);
-        }
+        buildAndShareSlotMap();
         publishInputMonitoringSnapshot();
         return true;
     }
@@ -231,9 +226,7 @@ public:
         resetMixerRoutingDestination(channelId);
         requestAudioGraphRebuild(GraphDirtyReason::TrackStructureChanged);
         markModified();
-        if (m_channelSlotMap) {
-            m_channelSlotMap->rebuild(m_channels);
-        }
+        buildAndShareSlotMap();
         publishInputMonitoringSnapshot();
         return true;
     }
@@ -297,9 +290,7 @@ public:
         m_channels.erase(it);
         requestAudioGraphRebuild(GraphDirtyReason::TrackStructureChanged);
         markModified();
-        if (m_channelSlotMap) {
-            m_channelSlotMap->rebuild(m_channels);
-        }
+        buildAndShareSlotMap();
         publishInputMonitoringSnapshot();
         return detached;
     }
@@ -329,10 +320,7 @@ public:
         m_channels.insert(m_channels.begin() + static_cast<std::ptrdiff_t>(clamped), std::move(channel));
         requestAudioGraphRebuild(GraphDirtyReason::TrackStructureChanged);
         markModified();
-        if (!m_channelSlotMap) {
-            m_channelSlotMap = std::make_shared<ChannelSlotMap>();
-        }
-        m_channelSlotMap->rebuild(m_channels);
+        buildAndShareSlotMap();
         publishInputMonitoringSnapshot();
         return true;
     }
@@ -909,14 +897,20 @@ public:
     /**
      * @brief Build a channel slot map from the current channel list and share it.
      * Rebuilds the published ChannelSlotMap in place so existing audio-engine
-     * consumers keep observing the current routing map.
+     * consumers keep observing the current routing map, then writes every channel's
+     * fader, pan and trim to its new slot: the values are stored by slot, so a map
+     * that moved without them would hand each track its neighbour's trim (AUD-04).
      */
     void buildAndShareSlotMap() {
         if (!m_channelSlotMap) {
             m_channelSlotMap = std::make_shared<ChannelSlotMap>();
         }
         m_channelSlotMap->rebuild(m_channels);
+        publishChannelParams();
     }
+
+    /** @brief Write every channel's fader, pan and trim to the live parameter store, at its current slot. */
+    void publishChannelParams();
 
     /**
      * @brief Set playhead position

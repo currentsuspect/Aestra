@@ -593,6 +593,22 @@ void TrackManager::stopTakeDrainThread() {
     }
 }
 
+void TrackManager::publishChannelParams() {
+    if (!m_continuousParams || !m_channelSlotMap)
+        return;
+    for (const auto& channel : m_channels) {
+        if (!channel)
+            continue;
+        const uint32_t slot = m_channelSlotMap->getSlotIndex(channel->getChannelId());
+        if (slot == ChannelSlotMap::INVALID_SLOT)
+            continue;
+        const float volume = channel->getVolume();
+        m_continuousParams->setFaderDb(slot, volume <= 0.0f ? -90.0f : 20.0f * std::log10(volume));
+        m_continuousParams->setPan(slot, channel->getPan());
+        m_continuousParams->setTrimDb(slot, channel->getTrimDb());
+    }
+}
+
 void TrackManager::rebuildAndPushSnapshot() {
     // Effect chain snapshots are retrieved during graph building (AudioGraphBuilder::buildFromTrackManager)
     // via getSnapshot(). Dirty state is consumed by PlaybackGraphController::consumePendingGraphRebuild().

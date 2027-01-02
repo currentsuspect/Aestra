@@ -2868,29 +2868,9 @@ ProjectSerializer::LoadResult ProjectSerializer::load(const std::string& path,
             }
         }
     
-        // PHASE 7b: Push loaded volume/pan to ContinuousParamBuffer.
-        // setVolume/setPan writes to m_volume/m_pan and sends a command via
-        // m_commandSink, but during load m_commandSink is null. The UIMixerPanel
-        // fader reads from ContinuousParamBuffer (dB), so we must push explicitly.
-        {
-            auto* continuous = trackManager->getContinuousParams().get();
-            auto* slotMap = trackManager->getChannelSlotMapRaw();
-            if (continuous && slotMap) {
-                for (size_t ci = 0; ci < trackManager->getChannelCount(); ++ci) {
-                    auto* channel = trackManager->getChannel(ci);
-                    if (!channel) continue;
-                    const uint32_t slot = slotMap->getSlotIndex(channel->getChannelId());
-                    if (slot >= ContinuousParamBuffer::MAX_SLOTS) continue;
-
-                    const float linearVol = channel->getVolume();
-                    const float faderDb = (linearVol <= 0.0f) ? -90.0f
-                                          : 20.0f * std::log10(linearVol);
-                    continuous->setFaderDb(slot, faderDb);
-                    continuous->setPan(slot, channel->getPan());
-                    continuous->setTrimDb(slot, channel->getTrimDb());
-                }
-            }
-        }
+        // PHASE 7b: The mixer's faders and the engine's trim read the live parameter store, and the
+        // setters above do not write it.
+        trackManager->publishChannelParams();
 
         // PHASE 7c: Restore Track ownership (FD-14). The "tracks" section restores exact stable ids, after the #866
         // repair of pre-#864 doubled records (LegacyTrackRepair.h). Files with no section migrate one Track per lane,
