@@ -32,11 +32,44 @@ void PianoRollNoteLayer::applyCursor(NUICursorStyle style) {
 // take the pencil back: hand it back on the next frame.
 void PianoRollNoteLayer::onUpdate(double deltaTime) {
     NUIComponent::onUpdate(deltaTime);
+    scrollAtEdge(deltaTime);
     if (pointerInside_ && state_ == State::None && NUIComponent::isAnyPopupOpen()) {
         applyCursor(NUICursorStyle::Arrow);
         pointerInside_ = false;
     }
     if (platformBridge_) resolveHover(platformBridge_->altHeld());
+}
+
+void PianoRollNoteLayer::rememberDrag(const NUIMouseEvent& event) {
+    // A press near an edge is no reason to scroll: only once the pointer has been pulled somewhere.
+    constexpr float kPulled = 4.0f;
+    if (lastDrag_ || std::abs(event.position.x - dragStartPos_.x) >= kPulled || std::abs(event.position.y - dragStartPos_.y) >= kPulled)
+        lastDrag_ = event;
+}
+
+void PianoRollNoteLayer::scrollAtEdge(double deltaTime) {
+    // No button down: let go, or the window lost the keyboard mid-drag and the release will never come.
+    if (state_ == State::None || !isPointerButtonHeld()) lastDrag_.reset();
+    if (!lastDrag_) return;
+    const auto b = getBounds();
+    // -1..1: how close to the near or the far edge, 0 away from both.
+    const auto pull = [](float fromNear, float fromFar) {
+        if (fromNear < kEdgeThreshold) return -std::clamp(1.0f - fromNear / kEdgeThreshold, 0.0f, 1.0f);
+        return fromFar < kEdgeThreshold ? std::clamp(1.0f - fromFar / kEdgeThreshold, 0.0f, 1.0f) : 0.0f;
+    };
+    const NUIPoint at = lastDrag_->position;
+    const float step = kMaxScrollSpeed * static_cast<float>(std::clamp(deltaTime, 0.0, 0.05)); // a slow frame does not leap
+    const float dx = pull(at.x - b.x, b.right() - at.x) * step, dy = pull(at.y - b.y, b.bottom() - at.y) * step;
+    auto* view = dynamic_cast<PianoRollView*>(getParent());
+    if (!view || (dx == 0.0f && dy == 0.0f)) return;
+    const float beforeX = scrollX_, beforeY = scrollY_;
+    // The view knows how far it scrolls and hands the result back. Held here to the pattern's own length, a pattern
+    // that fits on screen sent the view to bar 1 in the middle of a drag (owner, 30 Dec 2026).
+    view->applyEdgeAutoScroll(scrollX_ + dx, scrollY_ + dy);
+    if (scrollX_ == beforeX && scrollY_ == beforeY) return;
+    const NUIMouseEvent held = *lastDrag_;
+    onMouseEvent(held); // what is being dragged stays under the pointer
+    view->repaint();
 }
 
 std::optional<std::pair<uint64_t, uint64_t>> PianoRollNoteLayer::ghostToOpen(const NUIMouseEvent& event) {

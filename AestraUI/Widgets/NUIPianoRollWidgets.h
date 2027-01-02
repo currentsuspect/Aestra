@@ -729,12 +729,14 @@ public:
         return propNoteIndex_ >= 0 || state_ != State::None ||
                std::any_of(notes_.begin(), notes_.end(), [](const MidiNote& n) { return n.selected && !n.isDeleted; });
     }
+    bool midGesture() const { return state_ != State::None; } ///< a drag is under way: it hears every move, also outside
     /** @brief Where the pattern ends and comes round. The view shows at least two bars, so it can end before the grid does. */
     void setPatternEnd(double beat) { patternEnd_ = beat; }
     double getTotalDurationBeats() const { return totalDurationBeats_; }
 
-    /** @brief Call during drag to update edge scrolling and apply scroll offset. */
-    void updateEdgeScrolling(float mouseX, float mouseY, const NUIRect& bounds, std::function<void()> syncCallback = nullptr);
+    /// A drag held near an edge keeps the view moving, pointer at rest too, as on the timeline (owner, 2 Jan 2027).
+    void rememberDrag(const NUIMouseEvent& event);
+    void scrollAtEdge(double deltaTime);
     
     /** @brief Set the current playhead beat used for rendering. */
     void setPlayheadBeat(double beat) { const auto next = beat; if (playheadBeat_ == next) return; playheadBeat_ = next; repaint(); }
@@ -977,9 +979,8 @@ private:
 
     // Edge Scrolling During Drag
     static constexpr float kEdgeThreshold = 50.0f;
-    static constexpr float kMaxScrollSpeed = 15.0f;
-    bool isEdgeScrolling_ = false;
-    NUIPoint edgeScrollDir_; // (-1,-1) to (1,1) indicating direction
+    static constexpr float kMaxScrollSpeed = 900.0f; ///< pixels a second, right at the edge
+    std::optional<NUIMouseEvent> lastDrag_;          ///< the running gesture's last move
 
     // Helpers
     int findNoteAt(float localX, float localY);
@@ -1136,6 +1137,7 @@ public:
     void setTotalDurationBeats(double beats);
     void setLocalMinimapVisible(bool visible);
     void applyEdgeAutoScroll(float scrollX, float scrollY);
+    void forgetScrollRoom() { m_scrollDomainEndBeats = 0.0; } ///< another pattern: only its own length counts
     double getViewStartBeat() const;
     double getViewDurationBeats() const;
     void setViewWindow(double startBeat, double durationBeats);

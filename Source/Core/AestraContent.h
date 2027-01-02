@@ -508,6 +508,8 @@ public:
     bool pluginPaletteOpen() const;
     /** @brief Refresh track/pattern/arsenal UI after an external project load. */
     void refreshProjectViews();
+    double songPosition() const; ///< what a save writes: the song's playhead, in the Arsenal and Audition too
+    void adoptProjectPosition(); ///< AestraContentPlacement.cpp: the last project's playhead places are forgotten
     /// Escape: the open mixer shows no channel selected. False when it had none.
     bool clearMixerSelection();
     /// Edit > Copy and Paste while the Arsenal owns the keys: hands it that key. False when the timeline should act.
@@ -732,7 +734,6 @@ private:
     std::vector<float> m_transportWaveformScratch;
 
     // Playback state persistence
-    double m_savedTimelinePosition = 0.0;
     bool m_patternClipPreviewActive{false};
     std::string m_lastModeProbe;
     Aestra::Audio::PatternID m_previewPatternId{};
