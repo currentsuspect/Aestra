@@ -67,8 +67,8 @@ DownloadOutcome fail(DownloadStatus status, std::string detail) {
     return o;
 }
 
-// Run a program with arguments (no shell) and wait. False if it could not be started.
-bool runProgram(const std::vector<std::string>& args, int* exitCode) {
+// Run a program with arguments (no shell) and wait. False if it could not be started. On Windows it works in @p folder.
+bool runProgram(const std::vector<std::string>& args, [[maybe_unused]] const fs::path& folder, int* exitCode) {
 #ifdef _WIN32
     std::string line;
     for (const auto& a : args) line += (line.empty() ? "\"" : " \"") + a + "\"";
@@ -79,7 +79,7 @@ bool runProgram(const std::vector<std::string>& args, int* exitCode) {
     STARTUPINFOW si{};
     si.cb = sizeof(si);
     PROCESS_INFORMATION pi{};
-    if (!CreateProcessW(nullptr, wide.data(), nullptr, nullptr, FALSE, CREATE_NO_WINDOW, nullptr, nullptr, &si, &pi)) return false;
+    if (!CreateProcessW(nullptr, wide.data(), nullptr, nullptr, FALSE, CREATE_NO_WINDOW, nullptr, folder.wstring().c_str(), &si, &pi)) return false;
     WaitForSingleObject(pi.hProcess, INFINITE);
     DWORD code = 1;
     GetExitCodeProcess(pi.hProcess, &code);
@@ -254,7 +254,19 @@ bool extractUpdatePackage(const std::string& packagePath, const std::string& sta
     int code = 0;
     const std::string tar = tarProgram();
     if (tar.empty()) return bad("no trusted tar (/usr/bin/tar or /bin/tar, owned by root) to unpack the update");
-    if (!runProgram({tar, "-xf", packagePath, "-C", stagingDir}, &code)) return bad("cannot start tar to unpack the update");
+#ifdef _WIN32
+    // Windows' tar reads its arguments in the PC's old code page, which can't spell every account name. So it works inside
+    // the folder and is given a plain name.
+    const fs::path inside = fs::path(stagingDir) / "aestra-update.package";
+    fs::copy_file(packagePath, inside, ec);
+    if (ec) return bad("cannot copy the package: " + ec.message());
+    const bool ran = runProgram({tar, "-xf", "aestra-update.package"}, stagingDir, &code);
+    fs::remove(inside, ec);
+    if (ec) return bad("cannot remove the package from the staging folder: " + ec.message());
+#else
+    const bool ran = runProgram({tar, "-xf", packagePath, "-C", stagingDir}, stagingDir, &code);
+#endif
+    if (!ran) return bad("cannot start tar to unpack the update");
     if (code != 0) return bad("the update package could not be unpacked");
 
     // Nothing may have landed outside the folder, and nothing may be a link: a link in a package can point anywhere.

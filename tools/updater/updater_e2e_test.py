@@ -5,8 +5,8 @@
     updater_e2e_test.py <path to AestraUpdater> <path to the stand-in>
 
 A good new version is installed and started; a new version that dies at once is rolled back and the old one is started
-again; a broken package changes nothing; a user closing the old version too late changes nothing. Then the whole hand-over
-as Aestra does it: the old version, working in its own folder, starts the updater itself and closes.
+again; a broken package changes nothing; a user closing the old version too late changes nothing. Then the whole install
+as Aestra does it: the old version, working in its own folder, unpacks the package, starts the updater and closes.
 """
 import glob
 import json
@@ -127,15 +127,19 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as root:
     # 6. Missing required arguments.
     check(subprocess.run([UPDATER], capture_output=True).returncode == 64, "no arguments: refuses")
 
-    # 7. The whole hand-over. Aestra works in its own folder (its shortcuts, Explorer and the updater start it there), and
-    #    Windows won't rename a folder any program is working in: up to 0.9.0-beta.2.5 the updater inherited that folder
-    #    from Aestra, so no update could install. Once more in a folder that an old Windows code page can't spell.
-    for name in ("hand-over", "Łukasz 音楽"):
+    # 7. The whole install, from a package. Aestra works in its own folder (its shortcuts, Explorer and the updater start it
+    #    there), and Windows won't rename a folder any program is working in: up to 0.9.0-beta.2.5 the updater inherited
+    #    that folder from Aestra, so no update could install. Once more in a folder that an old Windows code page can't
+    #    spell: the updater, and the tar that comes with Windows, both lost their way there.
+    for name in ("whole install", "Łukasz 音楽"):
         d = os.path.join(root, name); os.makedirs(d)
-        app, staged = world(d, "update " + os.path.join(d, "data", "last.json"), "run new-ran 5 0")
+        app, staged = world(d, "", "run new-ran 5 0")
+        package = shutil.make_archive(os.path.join(d, "package"), "zip" if os.name == "nt" else "gztar", staged)
+        shutil.rmtree(staged)
+        put(os.path.join(app, "stand-in.txt"), "\n".join(["update", package, os.path.join(d, "data", "last.json")]))
         shutil.copy(UPDATER, app)
         old = subprocess.Popen([os.path.join(app, "Aestra" + EXE)], cwd=app)
-        check(old.wait(30) == 0, f"{name}: the updater was started (got {old.returncode})")
+        check(old.wait(30) == 0, f"{name}: the package was unpacked and the updater started (got {old.returncode})")
         started = appears(os.path.join(app, "new-ran"), 30)
         time.sleep(6)  # the new version ends, and the updater after it: nothing here is in use when it is cleaned up
         res = outcome(d)
