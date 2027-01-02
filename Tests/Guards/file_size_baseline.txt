@@ -15,5 +15,6 @@
 2726 Source/App/AestraApp.cpp
 3095 Source/Components/FileBrowser.cpp
 2983 Source/Components/TrackUIComponent.cpp
-4741 Source/Core/AestraContent.cpp
+4739 Source/Core/AestraContent.cpp
+||||||| a2e285a88
 3064 Source/Core/ProjectSerializer.cpp
