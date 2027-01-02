@@ -2714,6 +2714,17 @@ target_include_directories(RecordingTakeLengthTest PRIVATE
 add_test(NAME RecordingTakeLengthTest COMMAND RecordingTakeLengthTest)
 set_tests_properties(RecordingTakeLengthTest PROPERTIES LABELS "audio;recording;regression;durability;contract:audio")
 
+add_executable(RecordingStopMemoryTest
+    AestraAudio/RecordingStopMemoryTest.cpp
+)
+target_link_libraries(RecordingStopMemoryTest PRIVATE AestraAudioCore)
+target_include_directories(RecordingStopMemoryTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include
+    ${CMAKE_SOURCE_DIR}/AestraCore/include
+)
+add_test(NAME RecordingStopMemoryTest COMMAND RecordingStopMemoryTest)
+set_tests_properties(RecordingStopMemoryTest PROPERTIES LABELS "audio;recording;regression;durability;contract:audio")
+
 add_executable(RecordTakeInPlaceTest
     AestraAudio/RecordTakeInPlaceTest.cpp
 )

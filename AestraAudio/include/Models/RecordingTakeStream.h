@@ -6,6 +6,7 @@
 #include <cstdint>
 #include <fstream>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace Aestra::Audio {
@@ -52,6 +53,9 @@ public:
 
     /** @brief Every frame of the take so far, in order (interleaved when stereo), silence where frames were lost. */
     const std::vector<float>& samples() const { return m_samples; }
+    /** @brief Hands the take over instead of copying it: a long one may not fit in memory twice. Call once, after the
+     *  last drain; the stream holds no samples afterwards. The partial file stays. */
+    std::vector<float> takeSamples() { return std::exchange(m_samples, {}); }
     /** @brief Frames the audio thread overwrote before they could be drained. */
     uint64_t lostFrames() const { return m_lostFrames; }
     /** @brief The in-progress file, or empty when the take is memory-only. */
