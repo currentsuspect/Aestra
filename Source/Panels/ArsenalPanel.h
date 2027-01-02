@@ -158,6 +158,8 @@ public:
     void setOnSelectedUnitChanged(std::function<void(UnitID)> cb) { m_onSelectedUnitChanged = std::move(cb); }
 
     /** @brief Fired while the user clicks/drags the progress header to cue the playhead (#831). */
+    /// True when positions are pattern beats before the first Play too (PlaybackContextController::onPatternClock).
+    void setPatternClock(std::function<bool()> on) { m_onPatternClock = std::move(on); }
     void setOnPositionScrubbed(std::function<void(double beat, bool active)> cb) {
         m_onPositionScrubbed = std::move(cb);
     }
@@ -356,6 +358,7 @@ private:
     std::function<void(UnitID, const std::string&, bool)> m_onLoadIntoUnit;
     std::function<void(UnitID)> m_onSelectedUnitChanged;
     std::function<void(double beat, bool active)> m_onPositionScrubbed;
+    std::function<bool()> m_onPatternClock;
     std::shared_ptr<AestraUI::PianoRollRuler> m_ruler; ///< the bar ruler the piano roll uses (numbers, ticks, playhead marker, scrub)
     std::function<void(float)> m_onPreferredHeightChanged;
     std::function<void()> m_onRequestPlaybackActivation;

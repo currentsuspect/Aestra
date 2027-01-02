@@ -531,6 +531,12 @@ void PianoRollView::updateScrollbarDomain() {
         requiredEnd = contentEnd + beatsPerBarD * padBars;
     }
 
+    // Less to scroll through (the last note deleted, or moved back) never pulls the view away from where it is.
+    if (m_scrollX > 0.0f && m_grid) {
+        const double viewEnd = static_cast<double>(m_scrollX + m_grid->getWidth()) / m_pixelsPerBeat;
+        requiredEnd = std::max(requiredEnd, std::min(m_scrollDomainEndBeats, viewEnd));
+    }
+
     if (m_scrollDomainEndBeats <= 0.0 || requiredEnd > m_scrollDomainEndBeats + 1e-3) {
         m_scrollDomainEndBeats = requiredEnd;
     } else if (requiredEnd < m_scrollDomainEndBeats - 1e-3) {

@@ -1106,6 +1106,8 @@ bool PianoRollNoteLayer::onMouseEvent(const NUIMouseEvent& event) {
         if (clickedIndex == -1 && (event.modifiers & NUIModifiers::Ctrl)) {
             state_ = State::SelectingBox;
             dragStartPos_ = event.position;
+            dragStartScrollX_ = scrollX_;
+            dragStartScrollY_ = scrollY_;
             selectionRect_ = NUIRect(event.position.x, event.position.y, 0, 0);
             if (!(event.modifiers & NUIModifiers::Shift)) {
                 for (auto& n : notes_) n.selected = false;
@@ -1321,6 +1323,8 @@ bool PianoRollNoteLayer::onMouseEvent(const NUIMouseEvent& event) {
         if (tool_ == GlobalTool::Pointer) {
              state_ = State::SelectingBox;
              dragStartPos_ = event.position;
+             dragStartScrollX_ = scrollX_;
+             dragStartScrollY_ = scrollY_;
              selectionRect_ = NUIRect(event.position.x, event.position.y, 0, 0); // Start size 0
              
              if (!(event.modifiers & NUIModifiers::Shift)) {
@@ -1333,18 +1337,13 @@ bool PianoRollNoteLayer::onMouseEvent(const NUIMouseEvent& event) {
     
     // --- DRAGGING (Left Button) ---
     if (!event.pressed && !event.released && state_ != State::None) {
-        auto parent = getParent();
-        updateEdgeScrolling(event.position.x, event.position.y, b, [this, parent]() {
-            if (parent) {
-                parent->repaint();
-            }
-        });
-        
+        rememberDrag(event);
         if (state_ == State::SelectingBox) {
             // Normalize at storage so render sees positive dimensions
-            float rawW = event.position.x - dragStartPos_.x;
-            float rawH = event.position.y - dragStartPos_.y;
-            NUIRect norm(dragStartPos_.x, dragStartPos_.y, rawW, rawH);
+            const NUIPoint from{dragStartPos_.x + dragStartScrollX_ - scrollX_, dragStartPos_.y + dragStartScrollY_ - scrollY_}; // stays on the grid
+            float rawW = event.position.x - from.x;
+            float rawH = event.position.y - from.y;
+            NUIRect norm(from.x, from.y, rawW, rawH);
             if (norm.width < 0) { norm.x += norm.width; norm.width *= -1; }
             if (norm.height < 0) { norm.y += norm.height; norm.height *= -1; }
             selectionRect_ = norm;
@@ -1800,63 +1799,6 @@ void PianoRollNoteLayer::setKeyHeight(float height) { const auto next = std::max
 void PianoRollNoteLayer::setScrollOffsetX(float offset) { const auto next = offset; if (scrollX_ == next) return; scrollX_ = next; repaint(); }
 void PianoRollNoteLayer::setScrollOffsetY(float offset) { const auto next = offset; if (scrollY_ == next) return; scrollY_ = next; repaint(); }
 
-void PianoRollNoteLayer::updateEdgeScrolling(float mouseX, float mouseY, const NUIRect& bounds, std::function<void()> syncCallback) {
-    if (state_ == State::None) {
-        isEdgeScrolling_ = false;
-        edgeScrollDir_ = {0.0f, 0.0f};
-        return;
-    }
-
-    float edgeL = mouseX - bounds.x;
-    float edgeR = (bounds.x + bounds.width) - mouseX;
-    float edgeT = mouseY - bounds.y;
-    float edgeB = (bounds.y + bounds.height) - mouseY;
-
-    float speedX = 0.0f;
-    float speedY = 0.0f;
-
-    if (edgeL < kEdgeThreshold) {
-        const float t = std::clamp(1.0f - (edgeL / kEdgeThreshold), 0.0f, 1.0f);
-        speedX = -kMaxScrollSpeed * t;
-    } else if (edgeR < kEdgeThreshold) {
-        const float t = std::clamp(1.0f - (edgeR / kEdgeThreshold), 0.0f, 1.0f);
-        speedX = kMaxScrollSpeed * t;
-    }
-
-    if (edgeT < kEdgeThreshold) {
-        const float t = std::clamp(1.0f - (edgeT / kEdgeThreshold), 0.0f, 1.0f);
-        speedY = -kMaxScrollSpeed * t;
-    } else if (edgeB < kEdgeThreshold) {
-        const float t = std::clamp(1.0f - (edgeB / kEdgeThreshold), 0.0f, 1.0f);
-        speedY = kMaxScrollSpeed * t;
-    }
-
-    if (std::abs(speedX) > 0.1f || std::abs(speedY) > 0.1f) {
-        isEdgeScrolling_ = true;
-        edgeScrollDir_ = {speedX, speedY};
-
-        float totalH = 128.0f * keyHeight_;
-        float maxScrollY = std::max(0.0f, totalH - bounds.height);
-        float totalW = static_cast<float>(std::max(4.0, totalDurationBeats_)) * pixelsPerBeat_;
-        float maxScrollX = std::max(0.0f, totalW - bounds.width);
-
-        scrollX_ = safeClampScroll(scrollX_ + speedX, maxScrollX);
-        scrollY_ = safeClampScroll(scrollY_ + speedY, maxScrollY);
-
-        if (auto* view = dynamic_cast<PianoRollView*>(getParent())) {
-            view->applyEdgeAutoScroll(scrollX_, scrollY_);
-        }
-
-        repaint();
-        
-        if (syncCallback) {
-            syncCallback();
-        }
-    } else {
-        isEdgeScrolling_ = false;
-        edgeScrollDir_ = {0.0f, 0.0f};
-    }
-}
 void PianoRollNoteLayer::setOnNotesChanged(std::function<void(const std::vector<MidiNote>&)> cb) { onNotesChanged_ = cb; }
 
 void PianoRollNoteLayer::setPlatformBridge(NUIPlatformBridge* bridge) { platformBridge_ = bridge; }

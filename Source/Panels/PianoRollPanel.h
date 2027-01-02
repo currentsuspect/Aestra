@@ -187,6 +187,7 @@ private:
     /** @brief Clip instances the song-mode mapping resolves against: the scheduler's set while the song plays, else the
      * model's. */
     std::optional<double> openedClipBeat(const std::vector<MidiClipPlaybackInstance>& instances) const;
+    bool onPatternClock() const; ///< this pattern's beats, or the song's
     std::vector<MidiClipPlaybackInstance> mappingInstances() const;
     /** @brief Where a pattern-local beat lands in song beats (clip being edited), or nothing when no clip takes it. */
     std::optional<double> arrangementBeatForLocal(double localBeat) const;

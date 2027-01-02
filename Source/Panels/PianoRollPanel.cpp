@@ -157,7 +157,7 @@ PianoRollPanel::PianoRollPanel(std::shared_ptr<TrackManager> trackManager)
             // song mode, cleared from the Arsenal, must not strand the saved state). Restoring
             // writes only the timeline region; an active pattern override stays effective.
             restoreSavedTimelineLoop();
-        } else if (!m_trackManager->isPatternMode() && m_playbackContext) {
+        } else if (!onPatternClock() && m_playbackContext) {
             const double hint = m_trackManager->getPlaylistModel().secondsToBeats(m_trackManager->getPosition());
             const std::optional<double> lastHint = m_lastArrangementBeatInPattern >= 0.0
                                                        ? std::optional<double>(m_lastArrangementBeatInPattern)
@@ -197,7 +197,8 @@ PianoRollPanel::PianoRollPanel(std::shared_ptr<TrackManager> trackManager)
         m_heldScrubBeat.reset();
         double positionSeconds = 0.0;
         bool applyScrub = true;
-        if (m_trackManager->isPatternMode()) {
+        if (onPatternClock()) {
+            if (m_playbackContext) m_playbackContext->setArsenalCue(beat); // Stop comes back here
             const double bpm = std::max(1.0, m_trackManager->getTimelineClock().getCurrentTempo());
             // Inside a loop zone the transport runs from the zone's start (beat 0 = zone start):
             // the zone this playback was scheduled with, or, stopped, the one the next play uses.
@@ -277,6 +278,10 @@ void PianoRollPanel::setPlatformBridge(AestraUI::NUIPlatformBridge* bridge) {
 bool PianoRollPanel::handleKeyEvent(const AestraUI::NUIKeyEvent& event) {
     if (!m_pianoRoll) return false;
     return m_pianoRoll->onKeyEvent(event);
+}
+
+bool PianoRollPanel::onPatternClock() const {
+    return m_playbackContext ? m_playbackContext->onPatternClock() : m_trackManager && m_trackManager->isPatternMode();
 }
 
 std::vector<MidiClipPlaybackInstance> PianoRollPanel::mappingInstances() const {
@@ -524,6 +529,7 @@ void PianoRollPanel::loadPattern(PatternID patternId) {
         // rang on past the loop end) and, mid-play, made the scheduler replan: the "refresh" heard on open.
         // A real note edit still grows the pattern to fit (savePattern).
         m_patternDurationBeats = std::max(static_cast<double>(beatsPerBar()), pattern->lengthBeats);
+        if (switchedPattern) m_pianoRoll->forgetScrollRoom(); // after setNotes, which still measures the old length
         m_pianoRoll->setPatternLengthBeats(m_patternDurationBeats);
         m_pianoRoll->setTotalDurationBeats(m_patternDurationBeats);
         m_pianoRoll->setPatternName(sourceLabel);
@@ -887,7 +893,7 @@ void PianoRollPanel::onUpdate(double deltaTime) {
                                                                  : m_trackManager->getUIPosition();
                     const double currentBeat = positionSeconds * (bpm / 60.0);
 
-                    if (m_trackManager->isPatternMode()) {
+                    if (onPatternClock()) {
                         // With a ruler loop zone the transport loops the zone's length from the
                         // zone's start (SPEC 3 §5.2); the editor shows pattern beats.
                         double loopStart = 0.0;

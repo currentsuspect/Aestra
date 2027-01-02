@@ -725,7 +725,132 @@ void testSameLengthSwitchDoesNotSeek() {
     f.tm.setCommandSink([](const AudioQueueCommand&) { return true; });
 }
 
+// Owner, 30 Dec 2026: "the playhead doesn't remember its last position when I move it manually, it starts again".
+void testTheArsenalRemembersWhereThePlayheadWasPut() {
+    auto owned = makeFixture();
+    auto& f = *owned;
+    const double beat = 60.0 / std::max(1.0, f.tm.getTimelineClock().getCurrentTempo());
+    const auto at = [&](double beats) { return std::abs(f.tm.getPosition() - beats * beat) < 1e-9; };
+
+    f.tm.setPosition(21.0 * beat); // the song's playhead, somewhere in its sixth bar
+    check(!f.ctx.onPatternClock(), "on the timeline positions are the song's");
+    f.ctx.enterArsenal(8.0);
+    check(f.ctx.onPatternClock(), "in the Arsenal they are the pattern's, before the first Play too");
+    check(at(0.0), "and it opens at the top, not at the song's place wrapped into the pattern");
+
+    f.ctx.setArsenalCue(5.0);
+    check(std::abs(f.ctx.arsenalCueSeconds() - 5.0 * beat) < 1e-9, "a playhead put at beat 5 is remembered");
+    f.ctx.startArsenalPlayback(f.pattern, 8.0);
+    f.tm.setPosition(7.0 * beat);
+    f.tm.stopArsenalPlayback(true);
+    f.ctx.parkAtArsenalCue();
+    check(at(5.0) && std::abs(f.tm.getPlayStartPosition() - 5.0 * beat) < 1e-9, "Stop goes back to it, and the next Play starts there");
+
+    f.ctx.enterTimeline();
+    f.tm.setPosition(21.0 * beat);
+    f.ctx.enterArsenal(8.0);
+    check(at(5.0), "it is still there after a look at the timeline");
+
+    f.ctx.applyArsenalLoopLength(4.0);
+    check(f.ctx.arsenalCueSeconds() == 0.0, "past the end of a shorter pattern it is the top");
+    f.ctx.applyArsenalLoopLength(8.0);
+
+    f.ctx.setArsenalLoopZone(f.pattern, TrackManager::ArsenalLoopZone{{}, 4.0, 8.0}, 8.0);
+    check(std::abs(f.ctx.arsenalCueSeconds() - beat) < 1e-9, "in a loop zone it counts from the zone's start");
+    f.ctx.setArsenalCue(2.0);
+    check(f.ctx.arsenalCueSeconds() == 0.0, "and outside the zone it is the zone's start");
+    f.ctx.setArsenalLoopZone(f.pattern, std::nullopt, 8.0);
+
+    f.ctx.clearArsenalCue();
+    f.ctx.parkAtArsenalCue();
+    check(at(0.0), "a second Stop clears it: beat 1");
+}
+
+// The 9 Dec report this must not bring back: a switch while playing moves the play start, and Stop resumed from there.
+void testASwitchWhilePlayingDoesNotMoveTheCue() {
+    auto owned = makeFixture();
+    auto& f = *owned;
+    const double beat = 60.0 / std::max(1.0, f.tm.getTimelineClock().getCurrentTempo());
+    f.ctx.enterArsenal(8.0);
+    f.ctx.startArsenalPlayback(f.pattern, 8.0);
+    f.tm.setPosition(3.0 * beat);
+    const PatternID longer = f.tm.getPatternManager().createMidiPattern("Longer", 16.0, MidiPayload{});
+    f.ctx.switchArsenalPattern(longer, 16.0);
+    check(f.tm.getPlayStartPosition() > 0.0, "the switch moved the play start (so the next check is not vacuous)");
+    check(f.ctx.arsenalCueSeconds() == 0.0, "but nobody put the playhead anywhere: Stop goes to beat 1");
+}
+
+// While the song plays on under the Arsenal, a position is still a song position.
+void testTheSongPlayingUnderTheArsenalKeepsItsClock() {
+    auto owned = makeFixture();
+    auto& f = *owned;
+    f.ctx.playTimeline();
+    f.tm.setPosition(4.0);
+    f.ctx.enterArsenal(8.0);
+    check(!f.ctx.onPatternClock() && f.tm.getPosition() == 4.0, "it is left alone");
+}
+
+// A save reads the song's playhead, and the Arsenal's own must never take its place.
+void testTheSongsPlayheadOutlivesTheArsenal() {
+    auto owned = makeFixture();
+    auto& f = *owned;
+    const double beat = 60.0 / std::max(1.0, f.tm.getTimelineClock().getCurrentTempo());
+    f.tm.setPosition(10.5);
+    check(f.ctx.songPosition() == 10.5, "on the timeline it is the transport's");
+    f.ctx.rememberSongPosition();
+    f.ctx.enterArsenal(8.0);
+    check(f.tm.getPosition() == 0.0 && f.ctx.songPosition() == 10.5, "with the Arsenal open and never played, the song's place is kept");
+    f.ctx.rememberSongPosition(); // the routing map opened and closed over the Arsenal
+    f.ctx.enterArsenal(8.0);
+    check(f.ctx.songPosition() == 10.5, "entering the Arsenal again does not save its own place over it");
+    f.ctx.startArsenalPlayback(f.pattern, 8.0);
+    f.tm.setPosition(1.0);
+    check(f.ctx.songPosition() == 10.5, "nor does a playing pattern");
+    f.tm.stopArsenalPlayback(true);
+
+    // Stop under a playing song: the engine still has the song's length, the pattern is longer.
+    f.ctx.enterTimeline();
+    f.ctx.playTimeline();
+    f.tm.setPosition(4.0);
+    f.ctx.rememberSongPosition();
+    f.ctx.enterArsenal(8.0);
+    check(f.ctx.arsenalArmDeferred(), "the song plays on (so the next checks are not vacuous)");
+    f.tm.setPosition(5.0);
+    check(f.ctx.songPosition() == 5.0, "and a save then has where it is now");
+    f.ctx.setArsenalCue(5.0);
+    const double stopAt = f.ctx.arsenalStopSeconds(8.0);
+    check(std::abs(stopAt - 5.0 * beat) < 1e-9, "Stop is told the cue, beat 5 of 8");
+    f.ctx.onArsenalStop(8.0);
+    check(std::abs(f.ctx.arsenalCueSeconds() - stopAt) < 1e-9, "and the playhead is parked at that same place");
+}
+
+void testOnlyTheArsenalMovesItsCue() {
+    auto owned = makeFixture();
+    auto& f = *owned;
+    const double beat = 60.0 / std::max(1.0, f.tm.getTimelineClock().getCurrentTempo());
+    f.ctx.enterArsenal(8.0);
+    f.ctx.switchArsenalPattern(f.pattern, 8.0);
+    f.ctx.setArsenalCue(3.0);
+    f.ctx.enterTimeline();
+    f.ctx.startClipPreview(f.pattern);
+    f.ctx.setArsenalCue(6.0);
+    f.ctx.endClipPreview(true);
+    f.ctx.enterArsenal(8.0);
+    check(std::abs(f.ctx.arsenalCueSeconds() - 3.0 * beat) < 1e-9, "a scrub in a clip preview leaves the Arsenal's place");
+
+    f.ctx.setArsenalLoopZone(f.pattern, TrackManager::ArsenalLoopZone{{}, 4.0, 8.0}, 8.0);
+    f.ctx.setArsenalCueInLoop(5.0);
+    check(std::abs(f.ctx.arsenalCueSeconds() - beat) < 1e-9, "beat 5 of a four-beat zone is its beat 1, as it plays");
+    f.ctx.setArsenalCueInLoop(1.0);
+    check(std::abs(f.ctx.arsenalCueSeconds() - beat) < 1e-9, "and beat 1 is beat 1");
+}
+
 int main() {
+    testTheSongsPlayheadOutlivesTheArsenal();
+    testOnlyTheArsenalMovesItsCue();
+    testTheArsenalRemembersWhereThePlayheadWasPut();
+    testASwitchWhilePlayingDoesNotMoveTheCue();
+    testTheSongPlayingUnderTheArsenalKeepsItsClock();
     testEnteringArsenalLeavesPlayingTimelineUntouched();
     testEnteringArsenalWhileStoppedArmsPattern();
     testTimelinePlayingEnterArsenalReturnTimelineKeepsPlayingPosition();
