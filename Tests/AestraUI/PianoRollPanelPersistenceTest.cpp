@@ -369,6 +369,32 @@ void testAClipGrowsToHoldTheNoteDrawnPastItsEnd() {
     editor.loadPattern(cut);
     nudgeAll(editor);
     expect(is(length(shorter), 4.0), "a note that was already past the end does not grow the clip");
+
+    // Two patterns in turn: the first one's clip still knows how long it was.
+    const PatternID first = oneNotePattern(pm, "First", 7.0, 8.0), second = oneNotePattern(pm, "Second", 7.0, 8.0);
+    const auto firstClip = playlist.addClipFromPattern(lane, first, 160.0, 8.0);
+    const auto secondClip = playlist.addClipFromPattern(lane, second, 192.0, 8.0);
+    for (const auto& id : {first, second}) {
+        editor.loadPattern(id);
+        nudgeAll(editor);
+    }
+    expect(is(length(firstClip), 12.0) && is(length(secondClip), 12.0), "premise: both clips grew");
+    editor.loadPattern(first);
+    deleteAll(editor);
+    expect(is(length(firstClip), 8.0), "growing another clip does not make the first forget its length");
+    history.undo();
+    editor.loadPattern(first);
+    expect(is(length(firstClip), 12.0), "premise: undo brings note and length back");
+    deleteAll(editor);
+    expect(is(length(firstClip), 8.0), "deleted, undone and deleted again, the clip is as long as before");
+
+    // A clip that began earlier already lies over this one's end.
+    const PatternID under = oneNotePattern(pm, "Under", 7.0, 8.0);
+    playlist.addClipFromPattern(lane, twice, 224.0, 16.0);
+    const auto covered = playlist.addClipFromPattern(lane, under, 228.0, 8.0);
+    editor.loadPattern(under);
+    nudgeAll(editor);
+    expect(is(length(covered), 8.0), "an overlap with an earlier clip is not made longer");
 }
 
 } // namespace

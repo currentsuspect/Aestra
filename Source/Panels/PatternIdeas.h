@@ -33,9 +33,16 @@ struct Fact {
     std::string name;
     double lengthBeats = 0.0;
     float swing = 0.0f;
+    std::map<uint64_t, float> soundSwing; ///< the sounds with a swing of their own
     std::vector<MidiNote> notes;
     std::vector<double> plays; ///< where the song plays it: the start beat of each of its clips
 };
+
+/// The swing a sound plays with (PatternSource::swingForUnit).
+inline float swingOf(const Fact& f, uint64_t unit) {
+    const auto own = f.soundSwing.find(unit);
+    return own != f.soundSwing.end() ? own->second : f.swing;
+}
 
 /// Patterns that sound exactly the same: the first one made, then its copies.
 struct Version {
@@ -120,7 +127,8 @@ inline std::vector<uint64_t> otherVersions(const std::vector<std::shared_ptr<Pat
 
 inline bool soundsTheSame(const Fact& a, const Fact& b) {
     const auto near = [](double x, double y) { return std::abs(x - y) < 1.0e-6; };
-    if (!near(a.lengthBeats, b.lengthBeats) || !near(a.swing, b.swing) || a.notes.size() != b.notes.size()) return false;
+    if (!near(a.lengthBeats, b.lengthBeats) || a.notes.size() != b.notes.size()) return false;
+    if (std::any_of(a.notes.begin(), a.notes.end(), [&](const MidiNote& n) { return !near(swingOf(a, n.unitId), swingOf(b, n.unitId)); })) return false;
     const auto key = [](const MidiNote& n) { return std::tie(n.startBeat, n.unitId, n.pitch, n.pitchOffset, n.durationBeats, n.velocity); };
     auto left = a.notes, right = b.notes;
     for (auto* list : {&left, &right})

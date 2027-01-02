@@ -70,6 +70,10 @@ size_t PatternBrowserPanel::patternSignature() const {
         mix(one, p.name);
         mix(one, p.lengthBeats);
         mix(one, p.swing);
+        for (const auto& [unit, swing] : p.unitSwing) {
+            mix(one, unit);
+            mix(one, swing);
+        }
         for (const auto& n : std::get<MidiPayload>(p.payload).notes) {
             mix(one, n.startBeat);
             mix(one, n.durationBeats);
@@ -142,6 +146,7 @@ void PatternBrowserPanel::refreshPatterns() {
             fact.name = p.name;
             fact.lengthBeats = p.lengthBeats;
             fact.swing = p.swing;
+            fact.soundSwing.insert(p.unitSwing.begin(), p.unitSwing.end());
             fact.notes = std::get<MidiPayload>(p.payload).notes;
             if (const auto it = plays.find(fact.id); it != plays.end()) fact.plays = it->second;
 
