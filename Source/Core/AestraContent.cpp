@@ -2186,11 +2186,9 @@ bool AestraContent::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
         if (m_audioClipEditorPanel) m_audioClipEditorPanel->notePointerPress(event.position); // its keys (CE-2)
     }
 
-    // Any left-press outside the file-browser search box dismisses its caret.
-    // The browser's own outside-click blur only fires when the event reaches
-    // the browser, but a press in another panel is consumed by that panel
-    // first — so drop search focus here, before routing, where every press is
-    // visible regardless of which sibling ends up handling it.
+    // Another panel consumes the press or the move that leaves the browser, so it is told here, before routing: a
+    // press outside the search box dismisses its caret, a pointer gone elsewhere takes the lit row and the hand along.
+    if (m_fileBrowser && !event.cursorCaptured) m_fileBrowser->notePointer(event.position);
     if (event.pressed && event.button == AestraUI::NUIMouseButton::Left && m_fileBrowser) {
         m_fileBrowser->blurSearchIfPressOutside(event.position);
     }

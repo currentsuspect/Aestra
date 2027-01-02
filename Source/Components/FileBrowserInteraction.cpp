@@ -119,6 +119,16 @@ bool FileBrowser::onMouseEvent(const NUIMouseEvent& event) {
         return false;
     }
 
+    // The Patterns or Plugins pane is drawn over the list: what it leaves unclaimed is not for the files underneath.
+    if (activeNavAction_ == BrowserNavAction::Plugins || activeNavAction_ == BrowserNavAction::Patterns) {
+        if (hoveredIndex_ != -1) {
+            hoveredIndex_ = -1;
+            if (m_platformBridge) m_platformBridge->setCursorStyle(NUICursorStyle::Arrow);
+            setDirty(true);
+        }
+        return false;
+    }
+
     // Scrollbar visibility for this event (list overflow)
     const float contentHeight = view.size() * itemHeight;
     const float maxScroll = std::max(0.0f, contentHeight - scrollbarTrackHeight_);
