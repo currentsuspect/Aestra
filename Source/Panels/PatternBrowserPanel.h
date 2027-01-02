@@ -13,6 +13,7 @@
 #include "../AestraUI/Core/NUIDragDrop.h"
 #include "PatternSource.h"
 #include "ClipSource.h"
+#include "Models/ClipInstance.h"
 #include "../Core/SelectionModel.h"
 #include "PatternIdeas.h"
 
@@ -79,6 +80,7 @@ public:
     };
     const std::vector<PatternRow>& patternRows() const { return m_rows; }
     const std::vector<PatternIdeas::Idea>& shownIdeas() const { return m_shownIdeas; }
+    uint32_t ideaColor(size_t shown) const; ///< in shownIdeas()
     void setPatternFilter(PatternIdeas::Filter filter);
     PatternIdeas::Filter patternFilter() const { return m_patternFilter; }
     void toggleRow(size_t row); ///< open or close an idea, or its short pieces
@@ -120,6 +122,8 @@ private:
         uint32_t colorArgb = 0;               ///< the channel most of its notes play through (0: none)
     };
     std::unordered_map<uint64_t, NotePicture> m_pictures;
+    std::unordered_map<uint64_t, uint32_t> m_ideaColors; ///< by Idea::key (0: none)
+    uint32_t laneColor(const PlaylistLaneID& laneId) const;
     std::vector<AestraUI::NUIRect> m_filterRects; ///< the four filters, as last drawn
     double beatsPerBar() const;
     double m_sinceSignature = 0.0;

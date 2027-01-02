@@ -91,15 +91,36 @@ size_t PatternBrowserPanel::patternSignature() const {
     return sum;
 }
 
+// The timeline's rule (ClipPaint::laneIdentity): the lane's own colour, else its mixer channel's.
+uint32_t PatternBrowserPanel::laneColor(const PlaylistLaneID& laneId) const {
+    const auto* lane = m_trackManager->getPlaylistModel().getLane(laneId);
+    if (!lane) return 0;
+    const uint32_t channelId = m_trackManager->resolveLaneChannelId(lane->id);
+    for (size_t i = 0; channelId != 0 && i < m_trackManager->getChannelCount(); ++i)
+        if (const auto* channel = m_trackManager->getChannel(i); channel && channel->getChannelId() == channelId)
+            return AestraUI::laneIdentityARGB(lane->colorRGBA, channel->getTrackColorIndex(), channel->getColor(), i);
+    return AestraUI::laneIdentityARGB(lane->colorRGBA, -1, 0, static_cast<size_t>(std::max(0, lane->index)));
+}
+
+uint32_t PatternBrowserPanel::ideaColor(size_t shown) const {
+    const auto it = m_ideaColors.find(m_shownIdeas[shown].key);
+    return it != m_ideaColors.end() ? it->second : 0;
+}
+
 void PatternBrowserPanel::refreshPatterns() {
     m_ideas.clear();
     m_pictures.clear();
+    m_ideaColors.clear();
     m_patternSignature = patternSignature();
     if (m_trackManager) {
         std::unordered_map<uint64_t, std::vector<double>> plays;
+        std::unordered_map<uint64_t, std::map<PlaylistLaneID, size_t>> lanesOf; // for a pattern: each lane's clips of it
         m_trackManager->getPlaylistModel().withLanes([&](const auto& lanes) {
             for (const auto& lane : lanes)
-                for (const auto& clip : lane.clips) plays[clip.patternId.value].push_back(clip.startBeat);
+                for (const auto& clip : lane.clips) {
+                    plays[clip.patternId.value].push_back(clip.startBeat);
+                    ++lanesOf[clip.patternId.value][lane.id];
+                }
             return 0;
         });
         std::unordered_map<uint64_t, uint32_t> channelColors; // by channel id
@@ -156,6 +177,19 @@ void PatternBrowserPanel::refreshPatterns() {
         std::set<uint64_t> keep = m_madeHere;
         if (m_selectedPatternId.isValid()) keep.insert(m_selectedPatternId.value);
         m_ideas = PatternIdeas::ideas(std::move(facts), beatsPerBar(), keep);
+
+        // An idea wears the colour its clips have on the timeline, the same in every filter.
+        for (const auto& idea : m_ideas) {
+            std::map<PlaylistLaneID, size_t> clips;
+            for (const auto* list : {&idea.versions, &idea.pieces})
+                for (const auto& version : *list)
+                    for (const auto id : version.ids)
+                        for (const auto& [lane, count] : lanesOf[id]) clips[lane] += count;
+            PlaylistLaneID most;
+            for (const auto& [lane, count] : clips)
+                if (!most.isValid() || count > clips[most]) most = lane;
+            m_ideaColors[idea.key] = most.isValid() ? laneColor(most) : m_pictures[idea.shown().ids.front()].colorArgb;
+        }
     }
     rebuildFilteredItems();
     setDirty(true);
@@ -277,8 +311,7 @@ void PatternBrowserPanel::drawPatternRow(AestraUI::NUIRenderer& renderer, const 
     if (row.kind != Kind::Idea) renderer.fillRect({rect.x + 8.0f, rect.y - 1.0f, 1.0f, rect.height + 2.0f}, theme.getColor("borderSubtle"));
     if (row.kind == Kind::Idea) {
         const auto& shown = idea.shown();
-        const auto colors = m_pictures.find(shown.ids.front());
-        const uint32_t argb = colors != m_pictures.end() ? colors->second.colorArgb : 0;
+        const uint32_t argb = ideaColor(row.idea);
         renderer.fillRoundedRect({rect.x + 2.0f, rect.y + 7.0f, 3.0f, rect.height - 14.0f}, 1.5f, argb != 0 ? NUIColor::fromARGB(argb) : theme.getColor("controlGuide"));
         drawPicture(renderer, picture, shown.ids.front(), shown.lengthBeats, shown.lengthBeats, idea.plays() == 0);
         const bool opens = row.patterns.size() > 1;
@@ -296,7 +329,7 @@ void PatternBrowserPanel::drawPatternRow(AestraUI::NUIRenderer& renderer, const 
         for (size_t i = 0; i < boxes; ++i)
             drawPicture(renderer, {picture.x + static_cast<float>(i) * 15.5f, picture.y, 13.5f, picture.height}, idea.pieces[i].ids.front(), 0.0, 0.0, true);
         line(PatternIdeas::count(row.patterns.size(), "short piece"), 4.0f, nameSize, bright, rect.right() - 24.0f);
-        line("Left over from cutting clips", 20.0f, kSmall, soft, rect.right() - 24.0f);
+        line("Left from cutting clips", 20.0f, kSmall, soft, rect.right() - 24.0f);
         drawArrow(renderer, rect, m_openPieces.count(idea.key) != 0, soft);
     } else {
         const bool piece = row.kind == Kind::Piece;
