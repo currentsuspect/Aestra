@@ -96,6 +96,37 @@ int main() {
     t = planPlacement(blocked, 2, {true, true}, A, 4.0, 4.0);
     check(t.startBeat == 12.0 && t.lane == 1, "a copy with no room behind it: the bar after it, never on top of it");
 
+    std::cout << "[7] a new version goes right after the one in the song\n";
+    PlacementHints hints;
+    hints.versions = {A};
+    constexpr uint64_t A2 = 3;
+    std::vector<PlacedClip> first{{0, 0.0, 8.0, A}, {1, 0.0, 32.0, B}};
+    t = planPlacement(first, 3, {true, true, true}, A2, 8.0, 4.0, hints);
+    check(t.startBeat == 8.0 && t.lane == 0, "on the same track, straight after it");
+    first.push_back({0, 8.0, 16.0, A2});
+    PlacementHints back;
+    back.versions = {A2};
+    t = planPlacement(first, 3, {true, true, true}, A, 8.0, 4.0, back);
+    check(t.startBeat == 16.0 && t.lane == 0, "and the first version again goes after the second, not into a new track");
+
+    std::cout << "[8] a highlight on the grid wins\n";
+    PlacementHints high;
+    high.highlightStart = 16.0;
+    high.highlightLanes = {1};
+    t = planPlacement(song, 3, {true, true, true}, A, 8.0, 4.0, high);
+    check(t.startBeat == 16.0 && t.lane == 1, "the pattern starts where the highlight does, on its track");
+    high.highlightLanes = {0};
+    t = planPlacement(song, 3, {true, true, true}, A, 8.0, 4.0, high);
+    check(t.startBeat == 16.0 && t.lane == 0, "a track with other clips is fine when there is room");
+    std::vector<PlacedClip> full{{0, 20.0, 24.0, B}};
+    t = planPlacement(full, 2, {true, true}, A, 8.0, 4.0, high);
+    check(t.startBeat == 16.0 && t.lane == 1, "no room there: the same bar on an empty track, never over a clip");
+    t = planPlacement(full, 1, {true}, A, 8.0, 4.0, high);
+    check(t.startBeat == 16.0 && t.lane == -1, "and with no empty track, on a new one");
+    std::vector<PlacedClip> placed{{0, 16.0, 24.0, A}};
+    t = planPlacement(placed, 2, {true, true}, A, 8.0, 4.0, high);
+    check(t.startBeat == 24.0 && t.lane == 0, "pressed again, the next one follows the one placed there");
+
     std::cout << (g_failures == 0 ? "ALL PASSED\n" : "FAILURES\n");
     return g_failures == 0 ? 0 : 1;
 }

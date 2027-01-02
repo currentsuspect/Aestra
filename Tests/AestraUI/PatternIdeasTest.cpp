@@ -96,6 +96,27 @@ void words() {
     check(whereText({}, 4) == "Not in the song" && whereText({0}, 4) == "Bar 1", "where it plays");
     check(whereText({0, 16, 32, 48, 48}, 4) == "Bars 1, 5, 9 and 1 more", "each bar once, and how many more");
 }
+
+void otherVersionsOfAnIdea() {
+    const auto pattern = [](uint64_t id, const char* name, uint64_t from = 0) {
+        auto p = std::make_shared<PatternSource>();
+        p->id = PatternID(id);
+        p->name = name;
+        p->type = PatternSource::Type::Midi;
+        p->payload = MidiPayload{};
+        p->copiedFrom = PatternID(from);
+        return p;
+    };
+    const std::vector<std::shared_ptr<PatternSource>> all{pattern(1, "Drums"), pattern(2, "Break", 1), pattern(3, "Drums + fill"), pattern(4, "Pattern"), pattern(5, "Pattern"), pattern(6, "Loud", 2)};
+    const auto of = [&](uint64_t id) {
+        auto out = otherVersions(all, PatternID(id));
+        std::sort(out.begin(), out.end());
+        return out;
+    };
+    check(of(1) == std::vector<uint64_t>({2, 3, 6}), "copies, copies of copies, and the same name");
+    check(of(6) == std::vector<uint64_t>({1, 2}), "a copy finds what it came from");
+    check(of(4).empty(), "two patterns nobody named are two ideas");
+}
 } // namespace
 
 int main() {
@@ -103,6 +124,7 @@ int main() {
     versions();
     filters();
     words();
+    otherVersionsOfAnIdea();
     std::cout << (failures ? "[FAIL]" : "[PASS]") << " PatternIdeasTest\n";
     return failures ? 1 : 0;
 }

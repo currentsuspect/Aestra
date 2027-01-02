@@ -14,6 +14,7 @@
 #include <cstdio>
 #include <iterator>
 #include <map>
+#include <memory>
 #include <numeric>
 #include <set>
 #include <string>
@@ -86,6 +87,34 @@ inline std::string baseName(const std::string& name, const std::set<std::string>
 
 /// A name the app gave, which says nothing about what is in the pattern.
 inline bool isPlainName(const std::string& low) { return low.empty() || low == "pattern" || low == "new pattern"; }
+
+/// The other patterns of the idea @p id belongs to: copied from it or from what it came from, or going by the same name.
+inline std::vector<uint64_t> otherVersions(const std::vector<std::shared_ptr<PatternSource>>& patterns, PatternID id) {
+    std::unordered_map<uint64_t, const PatternSource*> byId;
+    std::set<std::string> names;
+    for (const auto& p : patterns)
+        if (p) {
+            byId[p->id.value] = p.get();
+            names.insert(lower(p->name));
+        }
+    const auto first = [&](uint64_t at) {
+        for (size_t steps = 0; steps < byId.size(); ++steps) {
+            const auto it = byId.find(at);
+            if (it == byId.end() || !it->second->copiedFrom.isValid() || byId.count(it->second->copiedFrom.value) == 0) break;
+            at = it->second->copiedFrom.value;
+        }
+        return at;
+    };
+    std::vector<uint64_t> out;
+    const auto self = byId.find(id.value);
+    if (self == byId.end()) return out;
+    const uint64_t root = first(id.value);
+    const std::string name = baseName(self->second->name, names);
+    for (const auto& [other, pattern] : byId)
+        if (other != id.value && pattern->isMidi() && (first(other) == root || (!isPlainName(name) && baseName(pattern->name, names) == name)))
+            out.push_back(other);
+    return out;
+}
 
 inline bool soundsTheSame(const Fact& a, const Fact& b) {
     const auto near = [](double x, double y) { return std::abs(x - y) < 1.0e-6; };

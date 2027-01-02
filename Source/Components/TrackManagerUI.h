@@ -518,6 +518,7 @@ public:
     /// whole song's, and striped (owner, 29 Dec 2026).
     bool isGridHighlight() const { return m_hasRulerSelection && !m_highlightLanes.empty(); }
     const std::vector<PlaylistLaneID>& highlightedLanes() const { return m_highlightLanes; }
+    double highlightStartBeat() const { return std::min(m_rulerSelectionStartBeat, m_rulerSelectionEndBeat); }
     /// Draw deletes a clip on a right click, as in FL Studio. With every other tool a right click opens the clip's menu.
     bool rightClickDeletes() const { return m_currentTool == PlaylistTool::Paint; }
     /// Rows about the highlight, for the menu of a clip that was right-clicked inside it.
