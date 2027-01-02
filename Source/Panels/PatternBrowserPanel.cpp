@@ -195,6 +195,7 @@ PatternBrowserPanel::PatternBrowserPanel(TrackManager* trackManager)
     m_duplicateButton->setOnClick([this]() {
         if (m_trackManager && m_selectedPatternId.isValid()) {
             auto id = m_trackManager->getPatternManager().clonePattern(m_selectedPatternId);
+            m_madeHere.insert(id.value); // listed even when it is empty
             refreshPatterns();
             if (m_onPatternSelected) m_onPatternSelected(id);
             pickPattern(id, Aestra::Reason::Command);

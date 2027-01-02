@@ -11,6 +11,7 @@
 #include "../AestraUI/Widgets/TrackColorPalette.h"
 
 #include <algorithm>
+#include <cmath>
 
 namespace Aestra {
 namespace Audio {
@@ -73,23 +74,36 @@ void TrackUIComponent::drawSplitClips(AestraUI::NUIRenderer& renderer, const Aes
     }
 }
 
+const TrackUIComponent::SplitClip* TrackUIComponent::splitClipAt(const AestraUI::NUIPoint& point) const {
+    for (const auto& [id, bounds] : m_allClipBounds)
+        if (bounds.contains(point)) return nullptr;
+    const auto hit = std::find_if(m_splitClips.rbegin(), m_splitClips.rend(), [&](const SplitClip& c) { return c.bounds.contains(point); });
+    return hit == m_splitClips.rend() ? nullptr : &*hit;
+}
+
+void TrackUIComponent::openSplitLanes() {
+    if (m_trackCollapsed && m_onExpandToggled) m_onExpandToggled();
+}
+
 bool TrackUIComponent::pressSplitClip(const AestraUI::NUIMouseEvent& event) {
     const bool leftPress = event.button == AestraUI::NUIMouseButton::Left;
     if (m_splitClips.empty() || (!leftPress && event.button != AestraUI::NUIMouseButton::Right)) return false;
-    for (const auto& [id, bounds] : m_allClipBounds)
-        if (bounds.contains(event.position)) return false; // a clip of the row itself lies there
-    const auto hit = std::find_if(m_splitClips.rbegin(), m_splitClips.rend(), [&](const SplitClip& c) { return c.bounds.contains(event.position); });
+    const SplitClip* hit = splitClipAt(event.position);
     auto* timeline = dynamic_cast<TrackManagerUI*>(getParent());
-    if (hit == m_splitClips.rend() || !timeline) return false;
+    if (!hit || !timeline) return false;
     const auto clips = hit->clips; // picking redraws, and that builds the list again
     const auto tool = timeline->getCurrentTool();
     if (leftPress && tool != PlaylistTool::Select && tool != PlaylistTool::Draw) {
         // The other tools work on one clip: they get the lanes to work on.
-        if (m_trackCollapsed && m_onExpandToggled) m_onExpandToggled();
+        openSplitLanes();
         return true;
     }
     const auto now = std::chrono::steady_clock::now();
-    const bool again = leftPress && (event.doubleClick || now - m_splitClipPressed < std::chrono::milliseconds(400));
+    const bool sameSpot = m_splitClipPressedId == clips.front() && std::abs(event.position.x - m_splitClipPressedAt.x) < 6.0f &&
+                          std::abs(event.position.y - m_splitClipPressedAt.y) < 6.0f;
+    const bool again = leftPress && sameSpot && (event.doubleClick || now - m_splitClipPressed < std::chrono::milliseconds(400));
+    m_splitClipPressedId = clips.front();
+    m_splitClipPressedAt = event.position;
     m_splitClipPressed = leftPress && !again ? now : std::chrono::steady_clock::time_point{};
     const bool add = leftPress && (event.modifiers & AestraUI::NUIModifiers::Shift);
     timeline->selectClips(clips, add ? TrackSelectionIntent::Add : TrackSelectionIntent::Replace);

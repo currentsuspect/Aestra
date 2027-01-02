@@ -788,8 +788,8 @@ void TrackManagerUI::pasteClipboardBlock() {
     auto macro = std::make_shared<Aestra::Audio::MacroCommand>("Paste Clips");
     std::vector<ClipInstanceID> newIds;
     for (const auto& entry : m_clipboardBlock) {
-        if (laneIndexOf(entry.lane) < 0)
-            continue; // its lane is gone
+        if (!playlist.getLane(entry.lane))
+            continue; // its lane is gone; one folded away is still there
         ClipInstance pasted = entry.clip;
         pasted.id = ClipInstanceID::generate();
         pasted.startBeat = std::max(0.0, entry.clip.startBeat + shift);

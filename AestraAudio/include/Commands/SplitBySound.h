@@ -16,6 +16,7 @@
 #include "Commands/EditPatternNotesCommand.h"
 #include "Commands/RemoveClipCommand.h"
 #include "Commands/SetLaneMuteSoloCommand.h"
+#include "Commands/SetLaneSoundCommand.h"
 #include "Models/TrackManager.h"
 
 #include <algorithm>
@@ -45,31 +46,6 @@ inline std::vector<PatternSound> soundsOf(TrackManager& manager, PatternID id) {
     }
     return out;
 }
-
-/// Says which sound a lane is for, and takes that back on undo.
-class SetLaneSoundCommand final : public ICommand {
-public:
-    SetLaneSoundCommand(PlaylistModel& playlist, PlaylistLaneID lane, UnitID unit, bool solo)
-        : m_playlist(playlist), m_lane(lane), m_unit(unit), m_solo(solo) {}
-    void execute() override { set(m_unit, m_solo); }
-    void undo() override { set(0, false); }
-    void redo() override { execute(); }
-    std::string getName() const override { return "Name a sound's lane"; }
-    size_t getSizeInBytes() const override { return sizeof(*this); }
-    bool changesProjectState() const override { return true; }
-
-private:
-    void set(UnitID unit, bool solo) {
-        if (auto* lane = m_playlist.getLane(m_lane)) {
-            lane->soundUnit = unit;
-            lane->solo = solo;
-        }
-    }
-    PlaylistModel& m_playlist;
-    PlaylistLaneID m_lane;
-    UnitID m_unit;
-    bool m_solo;
-};
 
 /// First and last in a step that moves clips between patterns: what plays is scheduled again after doing and undoing it.
 class ReschedulePatternsCommand final : public ICommand {
@@ -126,6 +102,11 @@ inline bool hasRoom(const PlaylistLane& lane, const ClipInstance& clip) {
     });
 }
 
+/// A clip that comes to @p lane sounds, or stays silent, as it did.
+inline bool playsAlike(const PlaylistLane& lane, const ClipInstance& clip, bool solo) {
+    return lane.solo == solo && (!lane.muted || clip.edits.muted);
+}
+
 /// The track's lane for a sound with room for the clip: one it has already, else a new one.
 inline PlaylistLaneID laneFor(TrackManager& manager, Steps& steps, uint64_t trackId, const PatternSound& sound,
                               const ClipInstance& clip, bool solo) {
@@ -133,7 +114,7 @@ inline PlaylistLaneID laneFor(TrackManager& manager, Steps& steps, uint64_t trac
     const Track* track = manager.getTrack(trackId);
     if (!track) return {};
     for (const auto& id : track->laneIds)
-        if (const auto* lane = playlist.getLane(id); lane && lane->soundUnit == sound.unit && hasRoom(*lane, clip)) return id;
+        if (const auto* lane = playlist.getLane(id); lane && lane->soundUnit == sound.unit && hasRoom(*lane, clip) && playsAlike(*lane, clip, solo)) return id;
     const PlaylistLaneID id = steps.run<CreateLaneCommand>(playlist, sound.name)->getLaneId();
     if (!id.isValid()) return {};
     steps.run<AttachLaneToTrackCommand>(manager, trackId, id);
@@ -215,8 +196,8 @@ inline bool splitOne(TrackManager& manager, Steps& steps, PatternID source, cons
             }
         }
         for (const auto& p : played) {
-            if (p.track != trackId || (comped && p.lane != head)) continue;
             const auto* lane = playlist.getLane(p.lane);
+            if (p.track != trackId || (comped && p.lane != head && !(lane && lane->soundUnit != 0))) continue; // a take nobody hears
             // The track's own M and S cover its sounds (PlaylistModel::isLaneMuted). Another lane's go along.
             const bool other = p.lane != head;
             const bool silent = other && lane && lane->muted, solo = other && lane && lane->solo;

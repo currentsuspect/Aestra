@@ -157,6 +157,11 @@ bool TrackManagerUI::beginClipToolStroke(const AestraUI::NUIMouseEvent& event) {
         const ClipInstance* clip = nullptr;
         for (const auto& [id, rect] : row->getAllClipBounds())
             if (rect.contains(event.position)) clip = playlist.getClip(id);
+        const auto* split = clip ? nullptr : row->splitClipAt(event.position);
+        if (split && m_currentTool != PlaylistTool::Erase) { // the other tools work on one sound: they get the lanes
+            row->openSplitLanes();
+            return true; // the rows were rebuilt
+        }
 
         if (m_currentTool == PlaylistTool::Brush) {
             if (!clip && !canPaintClip()) return true; // nothing to paint with: the tooltip says how to use it
@@ -166,6 +171,8 @@ bool TrackManagerUI::beginClipToolStroke(const AestraUI::NUIMouseEvent& event) {
             stroke.clip = *clip;
             stroke.leftEnd = stroke.pressBeat < clip->startBeat + clip->durationBeats * 0.5;
             if (m_currentTool == PlaylistTool::Erase) stroke.crossed.push_back(clip->id);
+        } else if (split) {
+            stroke.crossed = split->clips; // it goes as the one clip it was
         } else if (m_currentTool != PlaylistTool::Erase) {
             return true; // empty grid is still the tool's: a miss must not start a marquee
         }
@@ -202,6 +209,11 @@ void TrackManagerUI::continueClipToolStroke(const AestraUI::NUIMouseEvent& event
                 if (clip.startBeat <= to && clip.endBeat() > from &&
                     std::find(m_stroke.crossed.begin(), m_stroke.crossed.end(), clip.id) == m_stroke.crossed.end())
                     m_stroke.crossed.push_back(clip.id);
+            for (const auto& split : row->splitClips()) {
+                if (split.bounds.x > std::max(xa, xb) || split.bounds.right() <= std::max(gridX, std::min(xa, xb))) continue;
+                for (const auto& id : split.clips)
+                    if (std::find(m_stroke.crossed.begin(), m_stroke.crossed.end(), id) == m_stroke.crossed.end()) m_stroke.crossed.push_back(id);
+            }
         }
     } else if (m_currentTool == PlaylistTool::Slip) {
         // Seen as it is dragged; the audio follows on release, when it is committed.

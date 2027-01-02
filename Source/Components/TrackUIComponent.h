@@ -279,6 +279,15 @@ public:
     // Accessors
     std::shared_ptr<MixerChannel> getChannel() const { return m_channel; }
     const std::map<ClipInstanceID, AestraUI::NUIRect>& getAllClipBounds() const { return m_allClipBounds; }
+    /// The sounds split out of a pattern, drawn as the one clip they were on the track's own row (TrackUIComponentSplit.cpp).
+    struct SplitClip {
+        AestraUI::NUIRect bounds;
+        std::vector<ClipInstanceID> clips;
+    };
+    const std::vector<SplitClip>& splitClips() const { return m_splitClips; }
+    /// The split clip that shows at a point: none where a clip of the row itself lies on it.
+    const SplitClip* splitClipAt(const AestraUI::NUIPoint& point) const;
+    void openSplitLanes(); ///< rebuilds the rows, this one too
     /**
      * @brief The clip a Split-tool press at @p point would cut: its waveform body only.
      *
@@ -700,13 +709,10 @@ private:
     bool handleMuteTool(const AestraUI::NUIMouseEvent& event);
     // Comping (TrackUIComponentComp.cpp, SPEC-022 CT-3): swipe a take onto the comp; the unused part of a take dims.
     bool isCompTakeLane() const;
-    /// The sounds split out of a pattern, drawn as the one clip they were on the track's own row (TrackUIComponentSplit.cpp).
-    struct SplitClip {
-        AestraUI::NUIRect bounds;
-        std::vector<ClipInstanceID> clips;
-    };
     std::vector<SplitClip> m_splitClips;
     std::chrono::steady_clock::time_point m_splitClipPressed{};
+    ClipInstanceID m_splitClipPressedId; ///< and which, and where: the second press of a double-click is on the same one
+    AestraUI::NUIPoint m_splitClipPressedAt;
     void drawSplitClips(AestraUI::NUIRenderer& renderer, const AestraUI::NUIRect& bounds, float controlAreaWidth);
     bool pressSplitClip(const AestraUI::NUIMouseEvent& event);
     void showSplitClipMenu(const AestraUI::NUIPoint& position);

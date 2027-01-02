@@ -38,6 +38,8 @@ inline std::optional<OnlyClip> onlyClipOf(const PlaylistModel& playlist, Pattern
                     if (other.id != clip.id && other.endBeat() > clip.startBeat && other.startBeat >= clip.startBeat)
                         next = std::min(next, other.startBeat);
                 found = OnlyClip{clip.id, clip.startBeat, clip.sourceOffset, clip.sourceOffset + clip.durationBeats, 0.0};
+                for (const auto& other : lane.clips) // one that began earlier and goes on past this clip's end
+                    if (other.id != clip.id && other.startBeat < clip.startBeat && other.endBeat() > clip.endBeat()) next = clip.startBeat;
                 // One that already lies on this clip leaves no room: Aestra never adds to an overlap.
                 found->room = std::max(found->end, next - clip.startBeat + clip.sourceOffset);
             }

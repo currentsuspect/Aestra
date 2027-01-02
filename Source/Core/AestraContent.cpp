@@ -4451,8 +4451,8 @@ void AestraContent::refreshAfterHistoryChange() {
     }
     if (m_mixerPanel)
         m_mixerPanel->refreshChannels();
-    if (m_sequencerPanel)
-        m_sequencerPanel->refreshUnits();
+    closeRollOfGonePattern(); // first: with no pattern left the Arsenal has none to change to, and says nothing
+    if (m_sequencerPanel) m_sequencerPanel->refreshUnits();
     m_trackManager->markModified();
     // Undo/redo of clip ops changes the timeline: audio clips play from the
     // graph snapshot, pattern clips from the scheduler set taken at play().

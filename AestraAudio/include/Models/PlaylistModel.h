@@ -1210,15 +1210,21 @@ private:
     std::vector<PlaylistLane> m_lanes;
     std::unordered_map<PlaylistLaneID, size_t> m_laneMap;
     std::unordered_map<ClipInstanceID, PlaylistLaneID> m_clipLaneMap;
-    // The caller holds the lock. A track's own row: the lane with its picked takes, else its first that is not a sound's.
+    // The caller holds the lock. A track's own row: the lane with its picked takes, else its first that is not a sound's,
+    // else (a song where that one was deleted) its first.
     const PlaylistLane* headOf(uint64_t trackId) const {
         const PlaylistLane* first = nullptr;
+        const PlaylistLane* sound = nullptr;
         for (const auto& lane : m_lanes) {
-            if (lane.trackId != trackId || lane.soundUnit != 0) continue;
+            if (lane.trackId != trackId) continue;
+            if (lane.soundUnit != 0) {
+                if (!sound) sound = &lane;
+                continue;
+            }
             if (lane.playsComp) return &lane;
             if (!first) first = &lane;
         }
-        return first;
+        return first ? first : sound;
     }
     bool mutedOf(const PlaylistLane& lane) const {
         if (lane.muted || lane.soundUnit == 0 || lane.trackId == 0) return lane.muted;
