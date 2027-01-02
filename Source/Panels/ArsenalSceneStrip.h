@@ -270,7 +270,7 @@ public:
             const bool hovered = !selected && m_hover.kind == Hit::Kind::Scene && m_hover.id == scene.id; // the unit rows' hover: raised fill, faint accent line
             const auto look = AestraUI::UnitRowLook::sceneTile(theme.getCurrentTheme(), selected, hovered); // selected = the lit primary, ink label
             if (AestraUI::Skin::dark()) {
-                if (selected) AestraUI::Depth::key(renderer, r, 7.0f);
+                if (selected || scene.id == m_activeId) AestraUI::Depth::key(renderer, r, 7.0f); // raised is open: also when it was opened from the Patterns list
                 else AestraUI::Depth::bed(renderer, r, 7.0f);
             } else {
             renderer.fillRoundedRect(r, tileRadius, look.fill);
