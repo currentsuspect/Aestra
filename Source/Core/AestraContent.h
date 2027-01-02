@@ -38,6 +38,7 @@
 #include "PreviewOwnership.h"
 #include "SelectionModel.h"
 #include "Models/NotesRecorder.h"
+#include "Models/TakeLength.h"
 #include "MusicalTypingController.h"
 #include "NUILabel.h"
 #include "NUISegmentedControl.h"
@@ -779,6 +780,8 @@ private:
     void wireRecordAids(); ///< Loop record and Punch (AestraContentRecordAids.cpp)
     void releaseRecordCallbacks(); ///< the recorder's callbacks into this, before teardown
     bool canRecordNotes() const; ///< a sound is selected and the song, not a pattern, is what plays
+    void updateTakeLength(); ///< each frame: warn as a recording nears the longest take, and stop it there
+    Aestra::Audio::TakeLengthWatch m_takeLength;
     void updateNotesRecording(); ///< each frame: follow a MIDI take, and put it on the timeline when it ends
     Aestra::Audio::NotesRecorder m_notesRecorder;
     Aestra::Audio::PunchWindow m_notesPunch; ///< for the notes take now running, set when it starts

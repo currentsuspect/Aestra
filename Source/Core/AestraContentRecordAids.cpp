@@ -6,6 +6,7 @@
 #include "Commands/RecordNotesTake.h"
 #include "Core/AudioEngine.h"
 #include "Models/RecordHint.h"
+#include "Playback/PlaybackContextController.h"
 #include "TrackManager.h"
 #include "TrackManagerUI.h"
 #include "TransportBar.h"
@@ -51,6 +52,23 @@ void AestraContent::discardNotesTake() {
     if (m_audioEngine) m_notesRecorder.discard(m_audioEngine->liveNoteStamps());
     if (m_trackManager) m_trackManager->setNotesTakeRunning(false);
     m_notesPunch = {};
+}
+
+// A take past the longest WAV Aestra opens would be saved and then missing from the song for good (AUD-17).
+void AestraContent::updateTakeLength() {
+    if (!m_trackManager) return;
+    auto& tm = *m_trackManager;
+    switch (m_takeLength.update(tm.recordingFrames(), tm.longestTakeFrames(), tm.getInputSampleRate())) {
+    case TakeLengthWatch::Say::Nothing: return;
+    case TakeLengthWatch::Say::FiveMinutesLeft:
+        return showToast("Recording stops in 5 minutes. Aestra can't reopen a longer take.");
+    case TakeLengthWatch::Say::OneMinuteLeft: return showToast("Recording stops in 1 minute.");
+    case TakeLengthWatch::Say::Stop: break;
+    }
+    // As if Record had been pressed: the song plays on, and the take goes on its track.
+    if (m_playbackContext) m_playbackContext->setRecordArmed(false, getActivePatternLengthBeats());
+    else if (tm.isRecordArmed()) tm.record();
+    showToast("Recording stopped at the longest take Aestra can reopen. Press Record to start another.");
 }
 
 void AestraContent::updateNotesRecording() {

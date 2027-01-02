@@ -6,6 +6,7 @@
 
 #include "AestraLog.h"
 #include "MiniAudioDecoder.h"
+#include "Models/TakeLength.h"
 #include "OggDecoders.h"
 #include "PathUtils.h"
 
@@ -175,9 +176,8 @@ bool loadWav(const std::string& filePath, std::vector<float>& audioData, uint32_
     }
 
     size_t samplesCount = dataSize / bytesPerSample;
-    // Secondary cap: prevent allocations > 500M samples (~2 GB for float32)
-    constexpr size_t kMaxSamples = 500000000;
-    if (samplesCount > kMaxSamples) {
+    // Secondary cap: prevent allocations > 500M samples (~2 GB for float32). The recorder stops a take at the same length.
+    if (samplesCount > kMaxWavSamples) {
         return false;
     }
     audioData.resize(samplesCount);

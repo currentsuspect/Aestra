@@ -1,6 +1,8 @@
 // © 2026 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 #pragma once
 
+#include "TakeLength.h"
+
 #include <atomic>
 #include <chrono>
 #include <cstdint>
@@ -21,8 +23,9 @@ namespace Aestra::Audio {
  * rewritten on every drain and the file is synced about once a second, so after
  * a crash the partial file is a playable take up to the last drain.
  *
- * The ring only has to cover the time between drains, so the length of a take
- * is limited by memory and disk, not by the ring.
+ * The ring only has to cover the time between drains, so the ring does not limit
+ * the length of a take. kLongestTakeFrames does: the stream keeps nothing past it,
+ * because a longer file could not be opened again.
  *
  * If a drain comes too late and the audio thread has already overwritten
  * frames, those frames are written as silence and counted in lostFrames(), so
@@ -34,8 +37,10 @@ namespace Aestra::Audio {
 class RecordingTakeStream {
 public:
     /** @param partialPath where the in-progress take is written (may be empty: memory only).
-     *  @param channels samples per frame, 1 or 2 (left then right). */
-    RecordingTakeStream(std::string partialPath, uint32_t sampleRate, uint32_t channels = 1);
+     *  @param channels samples per frame, 1 or 2 (left then right).
+     *  @param longestFrames where the take ends, however long the audio thread goes on. */
+    RecordingTakeStream(std::string partialPath, uint32_t sampleRate, uint32_t channels = 1,
+                        uint64_t longestFrames = kLongestTakeFrames);
     ~RecordingTakeStream();
 
     RecordingTakeStream(const RecordingTakeStream&) = delete;
@@ -91,6 +96,7 @@ private:
     std::string m_partialPath;
     uint32_t m_sampleRate{0};
     uint32_t m_channels{1};
+    uint64_t m_longestFrames{kLongestTakeFrames};
     std::ofstream m_file;
     bool m_fileHealthy{false};
     std::vector<float> m_samples;

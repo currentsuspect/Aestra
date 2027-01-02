@@ -9,6 +9,7 @@
 #include "../Support/TestTempDirectory.h"
 #include "AestraJSON.h"
 #include "Core/MixerChannel.h"
+#include "IO/MiniAudioDecoder.h"
 #include "Models/RecordingTakeStream.h"
 #include "Models/TrackManager.h"
 
@@ -552,6 +553,55 @@ void testKillNineTakeIsRecoverable(const std::filesystem::path& home) {
 }
 #endif
 
+/** AUD-17: a take longer than Aestra can open was saved, and then the song could never load it. The real length is 2 GB,
+ *  so a short one stands in for it. */
+void testTakeEndsAtTheLongestAestraOpens() {
+    std::cout << "[longest] a take ends at the longest length Aestra can open again\n";
+    constexpr uint64_t kLongest = 2 * kSampleRate;
+    auto tm = makeRecorder();
+    tm->setLongestTakeFrames(kLongest);
+    const uint64_t mono = armTrack(*tm, "Vocal", 0);
+    const uint64_t pair = armTrack(*tm, "Keys", InputSelection::stereoPair(0));
+    check(tm->recordingFrames() == 0, "nothing is recording yet");
+    tm->record();
+    startTake(*tm);
+    feedInput(*tm, 1.0);
+    check(tm->recordingFrames() == kSampleRate, "the take's length can be followed while it records");
+    feedInput(*tm, 2.0); // the app is late to stop it: nothing past the end may be kept
+    tm->record();        // what the app does at the end
+    check(tm->recordingFrames() == 0 && !tm->isRecording(), "the take is over");
+    for (const uint64_t trackId : {mono, pair}) {
+        const auto* lane = tm->getPlaylistModel().getLane(takeLaneOf(*tm, trackId));
+        check(lane != nullptr && lane->clips.size() == 1, "the take is on its track");
+        if (!lane || lane->clips.empty()) continue;
+        const auto* pattern = tm->getPatternManager().getPattern(lane->clips.front().patternId);
+        const auto* source = pattern ? tm->getSourceManager().getSource(std::get<AudioSlicePayload>(pattern->payload).audioSourceId) : nullptr;
+        check(source && source->getNumFrames() == kLongest, "it holds everything up to the end and nothing past it");
+        std::vector<float> opened;
+        uint32_t rate = 0, channels = 0;
+        check(source && decodeAudioFile(source->getFilePath(), opened, rate, channels) &&
+                  opened.size() == kLongest * channels && channels * kLongestTakeFrames == kMaxWavSamples,
+              "the file opens again, and a full-length one holds as many samples as the reader takes");
+    }
+}
+
+void testWarningsBeforeTheEnd() {
+    std::cout << "[longest] what is said as a take nears its end\n";
+    using Say = TakeLengthWatch::Say;
+    TakeLengthWatch watch;
+    const double rate = kSampleRate;
+    const auto at = [&](double secondsLeft) {
+        return watch.update(kLongestTakeFrames - static_cast<uint64_t>(secondsLeft * rate), kLongestTakeFrames, rate);
+    };
+    check(watch.update(1, kLongestTakeFrames, rate) == Say::Nothing && at(301) == Say::Nothing, "nothing for 81 minutes");
+    check(at(299) == Say::FiveMinutesLeft && at(298) == Say::Nothing, "a warning five minutes before, once");
+    check(at(59) == Say::OneMinuteLeft && at(58) == Say::Nothing, "another one minute before, once");
+    check(at(0) == Say::Stop && at(0) == Say::Nothing, "then it stops, once");
+    check(watch.update(0, kLongestTakeFrames, rate) == Say::Nothing && at(299) == Say::FiveMinutesLeft,
+          "the next take is warned about again");
+    check(at(-5) == Say::Stop, "a late look still stops it");
+}
+
 } // namespace
 
 /** The recovery card's waveform (13 Dec 2026): a partial take's shape is read in chunks, the loud part lands in its bin,
@@ -628,6 +678,8 @@ int main(int argc, char** argv) {
     testRecoveryWithoutMatchingTrackCreatesOne(home.path());
     testTwoUnfinishedTakesRecoverIndependently(home.path());
     testPartialTakeShapeForTheRecoveryCard(home.path());
+    testTakeEndsAtTheLongestAestraOpens();
+    testWarningsBeforeTheEnd();
 #ifndef _WIN32
     testKillNineTakeIsRecoverable(home.path());
 #endif

@@ -564,6 +564,16 @@ bool TrackManager::discardUnfinishedRecording(const std::string& partialPath) {
     return false;
 }
 
+uint64_t TrackManager::recordingFrames() const {
+    // No lock: only the control thread changes the map, and the count is the audio thread's atomic.
+    uint64_t longest = 0;
+    for (const auto& [trackId, capture] : m_recordingCaptures) {
+        (void)trackId;
+        if (capture) longest = std::max(longest, capture->totalCapturedFrames.load(std::memory_order_relaxed));
+    }
+    return longest;
+}
+
 void TrackManager::drainRecordingCaptures() {
     if (reportRealtimeMisuse("TrackManager::drainRecordingCaptures")) {
         return;
