@@ -1,80 +1,52 @@
 # AestraAudio
 
-**Real-time audio engine powered by RtAudio**
+Everything that makes, plays, records, saves and hosts sound. It builds and runs without a window, which is how the tests and `AestraHeadless` use it.
 
-## Purpose
+## What is where
 
-AestraAudio provides low-latency cross-platform audio I/O:
-- Audio device management
-- Real-time audio callbacks
-- DSP processing (filters, oscillators, envelopes)
-- Mixer and routing
-- Lock-free UI ↔ Audio communication
+Headers are in `include/` and sources in `src/`, under the same names.
 
-## Structure
+| Folder | What it holds |
+| --- | --- |
+| `Core/` | `AudioEngine`, the audio graph, routing, device management and autosave |
+| `Models/` | The song: tracks, clips, patterns, units and mixer channels |
+| `Commands/` | Every edit that can be undone |
+| `Playback/` | Pattern playback, the metronome, previews and Audition |
+| `DSP/` | Resampling, oversampling, metering, dither and pan law |
+| `Plugin/` | Aestra's own effects, VST3 and CLAP hosting, and the separate process they run in |
+| `Presets/` | Preset files and the library |
+| `IO/` | Reading audio, recording and export |
+| `Midi/`, `Music/`, `Harmony/` | MIDI files, keys, scales and chords |
+| `Analysis/`, `Denoise/`, `Muse/` | Audio analysis, noise removal and Muse's ideas |
+| `Drivers/`, `src/Win32/`, `src/Linux/` | Talking to sound hardware |
+| `External/` | Code from other projects, each with its license |
 
+## Sound hardware
+
+| System | Drivers |
+| --- | --- |
+| Windows | ASIO, WASAPI exclusive, WASAPI shared, and RtAudio as a fallback |
+| Linux | RtAudio, over PulseAudio or ALSA. JACK is off unless you build with `-DRTAUDIO_API_JACK=ON`, and isn't supported yet. |
+
+A silent driver is always there as a last resort, so the app still opens on a computer with no sound device. ASIO support is described in [the ASIO page](../docs/technical/audio/MINIMAL_ASIO_STRATEGY.md).
+
+## The rules of the audio thread
+
+- It never allocates, locks, reads a file or waits.
+- Other threads talk to it through lock-free queues and published snapshots.
+- Functions it calls are marked `AESTRA_RT_NONBLOCKING`, and CI checks them (`scripts/ci/check-rt-effects.sh`).
+
+Read these before you change it:
+
+- [Engineering health](../docs/technical/engineering-health.md)
+- [Threading model](../docs/technical/THREADING_MODEL.md)
+- [Who owns an engine](../docs/technical/audio/AUDIO_ENGINE_OWNERSHIP.md)
+- [Pan law](../docs/technical/audio/PAN_LAW_POLICY.md)
+
+## Tests
+
+```bash
+ctest --test-dir build-ci -L '^contract:audio$' --output-on-failure
 ```
-AestraAudio/
-├── include/
-│   ├── AestraAudio.h
-│   ├── AudioDeviceManager.h
-│   ├── AudioDriver.h
-│   ├── Mixer.h
-│   ├── DSP/
-│   │   ├── Filters.h
-│   │   ├── Oscillator.h
-│   │   └── Envelope.h
-│   └── Utils/
-│       ├── RingBuffer.h
-│       └── AudioMath.h
-└── src/
-    ├── RtAudioBackend.cpp
-    ├── Mixer.cpp
-    └── DSP/
-```
 
-## Audio Flow
-
-```
-RtAudioCallback → AestraAudioEngine → MixerBus → OutputBuffer
-```
-
-## Supported APIs
-
-- **Windows:** WASAPI, ASIO
-- **macOS:** CoreAudio (planned / partial platform groundwork)
-- **Linux:** ALSA via RtAudio, with broader Linux audio support still maturing
-
-### Windows ASIO status
-
-- End-to-end ASIO playback has been implemented and validated with **ASIO4ALL**.
-- ASIO support is real and integrated, not just scanner/scaffolding work.
-- Broader compatibility across more third-party ASIO drivers still needs ongoing validation and hardening.
-
-## Design Principles
-
-- **<10ms latency** - Real-time performance
-- **No blocking calls** - Audio thread is sacred
-- **Lock-free communication** - Ring buffers for UI data
-- **RtAudio backend** - v1.0 uses RtAudio (MIT license)
-
-## Status
-
-✅ **RtAudio Integrated** - v1.0.0
-
-### Completed
-- ✅ RtAudio library integration (MIT license)
-- ✅ CMake build configuration
-- ✅ AudioDeviceManager implementation
-- ✅ Cross-platform audio I/O (WASAPI on Windows)
-- ✅ Basic audio test application
-
-### Next Steps
-1. Implement AudioDeviceManager device switching
-2. Create lock-free ring buffer for UI↔Audio communication
-3. Build basic mixer with gain control
-4. Add DSP modules (oscillators, filters, envelopes)
-
----
-
-*"No blocking calls in audio thread."*
+[Testing](../docs/technical/testing_ci.md) explains the build and the labels.

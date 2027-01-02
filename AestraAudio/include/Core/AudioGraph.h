@@ -11,7 +11,7 @@
 namespace Aestra {
 namespace Audio {
 
-struct AudioBuffer; // Forward declaration (defined in SamplePool.h)
+struct AudioBuffer; // Forward declaration (defined in IO/AudioBuffer.h)
 struct AudioBufferData;
 class EffectChain;  // Forward declaration
 

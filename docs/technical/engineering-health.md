@@ -263,7 +263,7 @@ old title into a new problem.
 
 - `docs/technical/command_model.md` — command, transaction and history semantics
   (principles 3, 4, 5)
-- `docs/technical/muse_state_ownership.md` — per-domain state authorities
+- `docs/technical/muse_state_ownership.md` — per-domain state authorities, as of July 2026
   (principle 1)
 - `docs/technical/THREADING_MODEL.md` — thread ownership
 - Internal status notes — weekly targets and point-in-time status; expires

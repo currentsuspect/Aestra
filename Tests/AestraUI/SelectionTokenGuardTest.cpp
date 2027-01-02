@@ -140,7 +140,6 @@ std::string slurp(const fs::path& p) {
 // Files allowed to name accent colours directly, and why.
 const std::map<std::string, std::string>& allowlist() {
     static const std::map<std::string, std::string> list = {
-        {"AestraUI/Core/NUITitleBarConfig.h", "config fallback strings for the custom title bar (the bar reads its colours from the theme)"},
         {"AestraUI/Base/NUICheckbox.h", "default member initialiser; the constructor overwrites it from the theme"},
         {"AestraUI/Base/NUIProgressBar.h", "default member initialiser; the constructor overwrites it from the theme"},
         {"AestraUI/Base/NUITextInput.h", "default member initialiser; the constructor overwrites it from the theme"},
@@ -151,7 +150,6 @@ const std::map<std::string, std::string>& allowlist() {
         {"Source/Core/VersionLanes.h", "lane identity palette data"},
         {"Source/Core/Sha256.h", "SHA-256 round constants: hash words, not colours"},
         {"Source/Panels/AuditionCover.h", "generated cover art palettes (artwork, not UI chrome)"},
-        {"AestraUI/Widgets/NUIStepSequencer.cpp", "step cell intensity is the note velocity as alpha"},
         {"Source/Settings/SettingsDialog.cpp", "the dialog's focus blink animates the focus ring's alpha"},
     };
     return list;

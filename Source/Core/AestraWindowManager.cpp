@@ -285,7 +285,7 @@ bool AestraWindowManager::initialize(const WindowConfig& config) {
     m_window->setMouseMoveCallback([this](int x, int y) {
         // Feed the FPS governor: without these signals it never leaves the
         // 30 FPS idle target (the signalActivity wiring only existed in the
-        // unused NUIApp shell, so interaction never boosted to 60).
+        // unused app shell, since removed, so interaction never boosted to 60).
         if (m_adaptiveFPS)
             m_adaptiveFPS->signalActivity(AestraUI::NUIAdaptiveFPS::ActivityType::MouseMove);
 
@@ -724,13 +724,15 @@ void AestraWindowManager::shutdown() {
         NUIThemeManager::getInstance().unsubscribeFromThemeChanges(m_themeSubscriptionId);
         m_themeSubscriptionId = 0;
     }
+    releaseViews(); // the views use the window as they go
     if (m_window) {
         m_window->destroy();
     }
     m_renderer.reset();
     m_window.reset();
+}
 
-    // Clear smart pointers
+void AestraWindowManager::releaseViews() {
     m_content.reset();
     m_rootComponent.reset();
     m_customWindow.reset();

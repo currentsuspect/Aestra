@@ -4,7 +4,7 @@ Aestra reads and writes Standard MIDI Files (`.mid` / `.midi`), so a bassline, a
 chord progression made somewhere else can become an Arsenal pattern, and a pattern can leave as a
 file another DAW will open.
 
-Both commands live in the **File** menu.
+Both commands live in the **File** menu, and you can also drag a MIDI file in.
 
 ## Import MIDI File...
 
@@ -23,6 +23,16 @@ Both commands live in the **File** menu.
 - **The file's tempo** is applied *only* when the project is empty (no notes in any pattern, nothing on
   the timeline). The tempo is part of the same undo step. When the project already has music, its
   tempo is left alone and Aestra tells you the file's tempo instead.
+
+### Dragging a file in
+
+Drag a `.mid` or `.midi` file from the file browser or your desktop:
+
+- **Onto the timeline:** the patterns are imported and placed as clips where you drop them. With more than
+  one, each goes on its own track, and Aestra adds tracks when there is no empty one.
+- **Onto an Arsenal row:** the notes go to that row, and the first new pattern opens.
+
+Either way it is one undo step, and the rules on this page still apply.
 
 ### Before you import
 
@@ -45,9 +55,9 @@ Aestra says what is wrong instead of importing half a file:
 
 Notes still sounding when a track ends are closed at the end of that track rather than dropped.
 
-## Export Selected Pattern as MIDI...
+## Export a pattern as MIDI
 
-**File → Export Selected Pattern as MIDI...** writes the active pattern.
+**File → Export → Selected pattern as MIDI...** writes the active pattern.
 
 - Select a pattern that has notes first; with none selected, the export stops and tells you.
 - The file is **format 1** at **480 ticks per quarter note**, with the project's tempo on beat 0. Beat
@@ -59,6 +69,5 @@ Notes still sounding when a track ends are closed at the end of that track rathe
 
 ## What is not there yet
 
-- Dragging a `.mid` from the file browser onto the timeline does not import it. Use the File menu.
-- Import does not create rows, and it does not pick an instrument for you.
+- Import does not create Arsenal rows, and it does not pick an instrument for you.
 - A file's time signatures are read but not applied to the project.

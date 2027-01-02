@@ -109,23 +109,6 @@ Every algorithm takes an optional `NUILayoutRecorder*`; with
 | **Render order = Z-order** | Control stacking | First added = bottom layer |
 | **Origin (0,0) = top-left** | Standard coordinates | Y increases downward |
 
-## YAML Configuration System
-
-Customize all UI dimensions and colors by editing `AestraUI/Config/Aestra_ui_config.yaml`:
-
-```yaml
-# Example: Adjust track height and colors
-layout:
-  trackHeight: 100.0        # Taller tracks
-  trackControlsWidth: 180.0 # Wider control panel
-
-colors:
-  primary: "#ff6b35"        # Orange accent
-  backgroundSecondary: "#1a1a1a" # Darker panels
-```
-
-**Changes take effect after rebuilding the application.**
-
 ## Full Documentation
 
 The complete coordinate-system guide with worked examples is maintained as an

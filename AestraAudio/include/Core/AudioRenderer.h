@@ -76,7 +76,7 @@ private:
 
 private:
     // Helper methods (Moved from AudioEngine)
-    void renderClipAudio(double* outputBuffer, TrackRTState& state, uint32_t trackIndex, const Context& ctx,
+    void renderClipAudio(double* outputBuffer, uint32_t trackIndex, const Context& ctx,
                          AudioEngine& engineRef);
 
     void processTrackEffects(const RenderTrack& track, AudioGraphState& state, uint32_t numFrames,

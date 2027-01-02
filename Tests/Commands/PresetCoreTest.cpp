@@ -20,6 +20,7 @@
 #include "Presets/PresetSession.h"
 #include "Presets/LegacyPresets.h"
 
+#include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <cstdio>
@@ -383,7 +384,7 @@ void testLegacyVerbImport() {
     std::ofstream(legacy / "broken.aeverb") << "not json";
     PresetLibrary lib(root / "Presets");
 
-    check(importLegacyVerbPresets(lib, legacy) == 1, "one .aeverb imported, the broken one skipped");
+    check(importLegacyVerbPresets(lib, {legacy}) == 1, "one .aeverb imported, the broken one skipped");
     const auto mine = lib.userPresets(kVerbPluginId);
     check(mine.size() == 1 && mine[0].name == "Big Wash", "it is in Yours under its own name");
     if (mine.size() == 1) {
@@ -400,9 +401,44 @@ void testLegacyVerbImport() {
         check(verb && apply(*verb, mine[0]) && countChanges(*verb, mine[0]) == 0, "it loads onto a Verb");
         lib.removeUser(mine[0]);
     }
-    check(importLegacyVerbPresets(lib, legacy) == 0 && lib.userPresets(kVerbPluginId).empty(),
+    check(importLegacyVerbPresets(lib, {legacy}) == 0 && lib.userPresets(kVerbPluginId).empty(),
           "the import runs once: a preset you deleted does not come back");
     check(fs::exists(legacy / "Big Wash.aeverb"), "the old files are left where they were");
+    std::error_code ec;
+    fs::remove_all(root.parent_path(), ec);
+}
+
+/// Up to v0.8.2 the Verb saved under $HOME, or under the working folder when there was none (Windows): the folder
+/// Aestra was started from. An in-app update moves that folder to "<folder>.old".
+void testLegacyVerbFolders() {
+    const fs::path root = scratchDir("legacy-folders");
+    const fs::path app = root / "Aestra";
+    const fs::path inside = fs::path("Documents") / "Aestra" / "presets" / "AestraVerb";
+    fs::create_directories(app);
+    const fs::path was = fs::current_path();
+    fs::current_path(app);
+    const auto dirs = legacyVerbPresetDirs();
+    const fs::path started = fs::current_path();
+    fs::current_path(was);
+
+    PresetLibrary lib(root / "Presets");
+    const std::vector<fs::path> none = {root / "nowhere"};
+    check(importLegacyVerbPresets(lib, none) == 0 && !fs::exists(lib.userRoot() / ".imported-aeverb"),
+          "with no old folder nothing is marked as done");
+
+    fs::path before = started;
+    before += ".old";
+    const auto has = [&](const fs::path& p) { return std::find(dirs.begin(), dirs.end(), p) != dirs.end(); };
+    check(has(started / inside), "the folder Aestra was started from is looked in");
+    check(has(before / inside), "and the version an update moved aside");
+    fs::create_directories(started / inside);
+    fs::create_directories(before / inside);
+    std::ofstream(started / inside / "Zip Hall.aeverb") << R"({"name":"Zip Hall","size":0.6})";
+    std::ofstream(before / inside / "Old Room.aeverb") << R"({"name":"Old Room","size":0.2})";
+    check(importLegacyVerbPresets(lib, {started / inside, before / inside}) == 2, "both are read in one go");
+    check(lib.userPresets(kVerbPluginId).size() == 2, "and both are in Yours");
+    check(fs::exists(started / inside / "Zip Hall.aeverb") && fs::exists(before / inside / "Old Room.aeverb"),
+          "neither old file is moved or deleted");
     std::error_code ec;
     fs::remove_all(root.parent_path(), ec);
 }
@@ -494,6 +530,7 @@ int main() {
     testCommandIsOneUndo();
     testSession();
     testLegacyVerbImport();
+    testLegacyVerbFolders();
     testKeepMixWhileBrowsing();
     testPresetsLeaveFreezeAlone();
     std::cout << "PresetCoreTest: " << (g_checks - g_failures) << "/" << g_checks << " checks passed\n";

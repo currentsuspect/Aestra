@@ -3,7 +3,7 @@
 
 #include "AudioEngine.h"
 #include "AudioGraph.h"
-#include "SamplePool.h"
+#include "AudioBuffer.h"
 
 #include <algorithm>
 #include <atomic>
@@ -216,27 +216,17 @@ int main(int argc, char** argv) {
                 const uint32_t trackIndex = trackDist(rng);
 
                 AudioQueueCommand cmd{};
-                const int which = static_cast<int>(rng() % 4u);
+                const int which = static_cast<int>(rng() % 2u);
                 switch (which) {
                 case 0:
                     cmd.type = AudioQueueCommandType::SetTrackVolume;
                     cmd.trackIndex = trackIndex;
                     cmd.value1 = volDist(rng);
                     break;
-                case 1:
+                default:
                     cmd.type = AudioQueueCommandType::SetTrackPan;
                     cmd.trackIndex = trackIndex;
                     cmd.value1 = panDist(rng);
-                    break;
-                case 2:
-                    cmd.type = AudioQueueCommandType::SetTrackMute;
-                    cmd.trackIndex = trackIndex;
-                    cmd.value1 = boolDist(rng) ? 1.0f : 0.0f;
-                    break;
-                default:
-                    cmd.type = AudioQueueCommandType::SetTrackSolo;
-                    cmd.trackIndex = trackIndex;
-                    cmd.value1 = boolDist(rng) ? 1.0f : 0.0f;
                     break;
                 }
                 engine.commandQueue().push(cmd);
@@ -254,7 +244,15 @@ int main(int argc, char** argv) {
                         continue;
                     graph.tracks[trackIndex].clips[0].gain = 0.6f + 0.4f * volDist(rng);
                 }
-
+                // Mute and solo live in the graph, so they are switched there, as the app does it.
+                const uint32_t switched = trackDist(rng);
+                if (switched < graph.tracks.size()) {
+                    graph.tracks[switched].mute = boolDist(rng) != 0;
+                    graph.tracks[trackDist(rng) % graph.tracks.size()].solo = boolDist(rng) != 0;
+                }
+                graph.anySolo = false;
+                for (const auto& track : graph.tracks)
+                    graph.anySolo = graph.anySolo || (track.solo && !track.mute);
                 engine.setGraph(graph);
             }
 

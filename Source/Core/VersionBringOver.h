@@ -180,6 +180,7 @@ public:
                     copy.audioPath = source->getFilePath();
                     copy.audioName = source->getName();
                     copy.buffer = source->getBuffer();
+                    copy.fingerprint = source->getRecordedFingerprint(); // what that version was saved with (#264)
                 }
             }
             m_patterns.push_back(std::move(copy));
@@ -219,8 +220,12 @@ public:
             PatternSource pattern = copy.pattern;
             if (pattern.isAudio()) {
                 auto& payload = std::get<AudioSlicePayload>(pattern.payload);
+                const bool known = !copy.audioPath.empty() && sources.findSourceByPath(copy.audioPath).isValid();
                 const ClipSourceID sourceId = copy.audioPath.empty() ? ClipSourceID{} : sources.getOrCreateSource(copy.audioPath, copy.audioName);
                 if (auto* source = sources.getSource(sourceId); source && !source->isReady() && copy.buffer) source->setBuffer(copy.buffer);
+                // A sample new to this project keeps the fingerprint its version had, so a file replaced since then is
+                // still reported. One the project already has keeps its own.
+                if (auto* source = sources.getSource(sourceId); source && !known) source->setRecordedFingerprint(copy.fingerprint);
                 payload.audioSourceId = sourceId;
                 pattern.setMixerChannelId(0);  // Master: mixer channels are not brought over
             }
@@ -279,6 +284,7 @@ private:
         PatternSource pattern;
         std::string audioPath, audioName;
         std::shared_ptr<AudioBufferData> buffer;
+        ClipContentFingerprint fingerprint;
     };
     struct ClipCopy { ClipInstance clip; int pattern = -1; };
     struct LaneCopy { std::string name; float volume = 1.0f, pan = 0.0f; bool muted = false; uint32_t color = 0xFFFFFFFF; std::vector<ClipCopy> clips; };
