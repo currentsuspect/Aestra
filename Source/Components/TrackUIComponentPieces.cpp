@@ -173,7 +173,7 @@ bool TrackUIComponent::drawPiecesForClip(AestraUI::NUIRenderer& renderer, const 
             std::reverse(m_waveformPeaksL.begin(), m_waveformPeaksL.end());
             std::reverse(m_waveformPeaksR.begin(), m_waveformPeaksR.end());
         }
-        drawChannelWaveform(renderer, x0, bounds.y, x1 - x0, bounds.height, m_waveformPeaksL, tint, isClipHighlighted(clip.id),
+        drawChannelWaveform(renderer, x0, bounds.y, x1 - x0, bounds.height, m_waveformPeaksL, tint, isClipLit(clip),
                             stereo && !m_waveformPeaksR.empty() ? &m_waveformPeaksR : nullptr);
         if (static_cast<double>(seg.startTime) > visStart &&
             seg.startTime > 0) // the slice: a line where a piece begins

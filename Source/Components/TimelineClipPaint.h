@@ -59,9 +59,19 @@ AestraUI::NUIRect menuSlot(const AestraUI::NUIRect& visible);
 
 /// Fills the header band across the visible part of the clip and writes the label after the menu slot, shortened to
 /// what fits: it never runs past the band, nor past @p labelRight, where a clip that overlaps this one begins.
+/// @p chained puts the chain before the name: this clip shares its pattern with others.
 void paintHeaderBand(AestraUI::NUIRenderer& renderer, const AestraUI::NUIRect& visible,
                      const AestraUI::NUIColor& identity, const std::string& label, float fontSize,
-                     float labelRight = std::numeric_limits<float>::max());
+                     float labelRight = std::numeric_limits<float>::max(), bool chained = false);
+
+/// The number that says clips lie on top of each other: a dark pill at the strip's right end, or where the overlap
+/// starts, ending at @p right. Empty when it would not fit after the menu slot.
+constexpr float kStackNumberWidth = 14.0f;
+AestraUI::NUIRect stackNumberSlot(const AestraUI::NUIRect& visible, float right);
+void paintStackNumber(AestraUI::NUIRenderer& renderer, const AestraUI::NUIRect& slot, size_t count);
+
+/// A clip that changes when the selected one is edited: a thin light edge in its own hue, quieter than the selection.
+void paintTwin(AestraUI::NUIRenderer& renderer, const AestraUI::NUIRect& visible, const AestraUI::NUIColor& identity);
 
 /// The ☰ glyph in its slot: three crisp 1 px lines in the band's dark ink, the slot shaded while pointed at.
 void paintMenuGlyph(AestraUI::NUIRenderer& renderer, const AestraUI::NUIRect& slot, bool hot, bool pointed);

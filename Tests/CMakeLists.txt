@@ -3545,6 +3545,16 @@ target_include_directories(TimelineClipGeometryTest PRIVATE
 add_test(NAME TimelineClipGeometryTest COMMAND TimelineClipGeometryTest)
 set_tests_properties(TimelineClipGeometryTest PROPERTIES LABELS "ui;timeline;geometry;regression;contract:application")
 
+# The chain (shared pattern) and the number (clips on top of each other) on a clip's name strip.
+add_executable(ClipStackTest AestraUI/ClipStackTest.cpp)
+target_link_libraries(ClipStackTest PRIVATE AestraAudioCore AestraCore)
+target_include_directories(ClipStackTest PRIVATE
+    ${CMAKE_SOURCE_DIR}/Source/Components
+    ${CMAKE_SOURCE_DIR}/AestraAudio/include
+)
+add_test(NAME ClipStackTest COMMAND ClipStackTest)
+set_tests_properties(ClipStackTest PROPERTIES LABELS "ui;timeline;regression;contract:application")
+
 # FD-50 board 8: the track header's second line (what plays the track, where it goes).
 add_executable(TrackHeaderTextTest AestraUI/TrackHeaderTextTest.cpp)
 target_include_directories(TrackHeaderTextTest PRIVATE
@@ -5711,6 +5721,7 @@ if(AESTRA_ENABLE_UI)
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentHeader.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentMute.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentPieces.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentStack.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentComp.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentAutomationRow.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TimelineClipPaint.cpp
@@ -5775,6 +5786,7 @@ if(AESTRA_ENABLE_UI)
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentHeader.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentMute.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentPieces.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentStack.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentComp.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentAutomationRow.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TimelineClipPaint.cpp
@@ -5844,6 +5856,7 @@ if(AESTRA_ENABLE_UI)
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentHeader.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentMute.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentPieces.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentStack.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentComp.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentAutomationRow.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TimelineClipPaint.cpp
@@ -5901,6 +5914,7 @@ if(AESTRA_ENABLE_UI)
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentHeader.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentMute.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentPieces.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentStack.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentComp.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentAutomationRow.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TimelineClipPaint.cpp
@@ -5969,6 +5983,7 @@ if(AESTRA_ENABLE_UI)
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentHeader.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentMute.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentPieces.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentStack.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentComp.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentAutomationRow.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TimelineClipPaint.cpp
@@ -6039,6 +6054,7 @@ if(AESTRA_ENABLE_UI)
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentHeader.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentMute.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentPieces.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentStack.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentComp.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentAutomationRow.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TimelineClipPaint.cpp
@@ -6108,6 +6124,7 @@ if(AESTRA_ENABLE_UI)
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentHeader.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentMute.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentPieces.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentStack.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentComp.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentAutomationRow.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TimelineClipPaint.cpp
@@ -6177,6 +6194,7 @@ if(AESTRA_ENABLE_UI)
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentHeader.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentMute.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentPieces.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentStack.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentComp.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentAutomationRow.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TimelineClipPaint.cpp
@@ -6248,6 +6266,7 @@ if(AESTRA_ENABLE_UI)
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentHeader.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentMute.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentPieces.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentStack.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentComp.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentAutomationRow.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TimelineClipPaint.cpp
@@ -6318,6 +6337,7 @@ if(AESTRA_ENABLE_UI)
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentHeader.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentMute.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentPieces.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentStack.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentComp.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentAutomationRow.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TimelineClipPaint.cpp
@@ -6386,6 +6406,7 @@ if(AESTRA_ENABLE_UI)
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentHeader.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentMute.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentPieces.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentStack.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentComp.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentAutomationRow.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TimelineClipPaint.cpp
@@ -6455,6 +6476,7 @@ if(AESTRA_ENABLE_UI)
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentHeader.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentMute.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentPieces.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentStack.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentComp.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentAutomationRow.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TimelineClipPaint.cpp
@@ -6516,6 +6538,7 @@ if(AESTRA_ENABLE_UI)
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentHeader.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentMute.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentPieces.cpp
+        ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentStack.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentComp.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TrackUIComponentAutomationRow.cpp
         ${CMAKE_SOURCE_DIR}/Source/Components/TimelineClipPaint.cpp

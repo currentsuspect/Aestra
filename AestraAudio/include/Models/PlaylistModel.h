@@ -580,9 +580,11 @@ public:
      * @param clipId Clip to move
      * @param newStartBeat New start position
      * @param newLaneId New lane (optional, stays in current lane if invalid)
+     * @param atIndex Where in the new lane's clips (last by default). Undo gives the old place back: of clips that
+     *                start together, the one placed last is on top.
      */
     void moveClip(const ClipInstanceID& clipId, double newStartBeat,
-                  const PlaylistLaneID& newLaneId = PlaylistLaneID()) {
+                  const PlaylistLaneID& newLaneId = PlaylistLaneID(), size_t atIndex = static_cast<size_t>(-1)) {
         std::unique_lock<std::shared_mutex> lock(m_mutex);
 
         auto* clip = getClipInternal(clipId);
@@ -609,7 +611,8 @@ public:
                 // Add to new lane
                 auto newLaneIdxIt = m_laneMap.find(newLaneId);
                 if (newLaneIdxIt != m_laneMap.end()) {
-                    m_lanes[newLaneIdxIt->second].clips.push_back(clipCopy);
+                    auto& newClips = m_lanes[newLaneIdxIt->second].clips;
+                    newClips.insert(newClips.begin() + static_cast<std::ptrdiff_t>(std::min(atIndex, newClips.size())), clipCopy);
                     m_clipLaneMap[clipId] = newLaneId;
                 }
 

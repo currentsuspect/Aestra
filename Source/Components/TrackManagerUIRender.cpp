@@ -44,6 +44,21 @@ namespace Audio {
 // SECTION: Main Render Entry
 // =============================================================================
 
+void TrackManagerUI::countLinkedClips() {
+    m_linkedClips.uses.clear();
+    m_linkedClips.picked.clear();
+    if (!m_trackManager) return;
+    m_trackManager->getPlaylistModel().withLanes([this](const std::vector<PlaylistLane>& lanes) {
+        for (const auto& lane : lanes)
+            for (const auto& clip : lane.clips) {
+                if (!clip.patternId.isValid()) continue;
+                ++m_linkedClips.uses[clip.patternId.value];
+                if (clip.id == m_selectedClipId || m_clipSelection.contains(clip.id)) m_linkedClips.picked.insert(clip.patternId.value);
+            }
+        return 0;
+    });
+}
+
 void TrackManagerUI::onRender(AestraUI::NUIRenderer& renderer) {
     AESTRA_ZONE("TrackMgrUI_Render");
     rmt_ScopedCPUSample(TrackMgrUI_Render, 0);
@@ -61,8 +76,10 @@ void TrackManagerUI::onRender(AestraUI::NUIRenderer& renderer) {
 
     const bool anyPlaylistLaneSoloed =
         m_trackManager && m_trackManager->getPlaylistModel().hasAudibleSoloLane();
+    countLinkedClips();
     for (const auto& trackUI : m_trackUIComponents) {
         if (trackUI) {
+            trackUI->setLinkedClips(&m_linkedClips);
             trackUI->setAnyPlaylistLaneSoloed(anyPlaylistLaneSoloed);
         }
     }
