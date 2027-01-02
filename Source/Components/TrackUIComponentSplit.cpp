@@ -8,7 +8,7 @@
 #include "TrackManagerUI.h"
 #include "TrackManagerUIInternal.h"
 #include "TrackUIComponent.h"
-// © 2025 Aestra Studios — All Rights Reserved. Licensed for personal #include "TrackUIComponent.h" educational use only.
+#include "../AestraUI/Widgets/TrackColorPalette.h"
 
 #include <algorithm>
 
