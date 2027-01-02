@@ -29,6 +29,8 @@ name: Beta Installer
 # screenshot at each stage. Windows clicks through the setup wizard, lets it open Aestra, closes the window and runs
 # the uninstaller; Linux runs the AppImage and the tar.gz (install.sh, then the app-menu entry). The screenshots are
 # uploaded as Aestra-<version>-windows-walkthrough and Aestra-<version>-linux-walkthrough.
+# Update (one more job): installs the Windows build, calling itself 0.0.1, and updates it to the real package from its own
+# Settings page with a real mouse, with a producer's files in the program folder (tools/ci/windows_update_check.py).
 # Display scale (one more job): the Windows build is started at 125 % and 150 % and its tabs are clicked with a real
 # mouse. The other jobs run at 100 %, where a click that lands in the wrong place at another scale still looks right.
 
@@ -38,6 +40,12 @@ on:
       - 'installer/**'
       - '.github/workflows/beta-installer.yml'
       - 'tools/ci/windows_click_check.py'
+      - 'tools/ci/windows_update_check.py'
+      - 'tools/updater/**'
+      - 'AestraLicense/**/Update*'
+      - 'AestraLicense/include/ReplacedVersionFiles.h'
+      - 'Source/App/UpdateNotifier*'
+      - 'Source/Settings/UpdatesSettingsPage*'
   push:
     branches: ['release/**']
   workflow_dispatch:
@@ -195,6 +203,8 @@ jobs:
           foreach ($p in @("Aestra", "AestraPluginHost", "AestraCrashHelper")) { Copy-Item "build\bin\$p.exe", "build\bin\$p.pdb" symbols\ -ErrorAction Stop }
           if (Get-ChildItem -Recurse $out -Filter *.pdb) { Write-Error "symbols are in the download"; exit 1 }
           Get-ChildItem -Recurse $out | Select-Object FullName, Length
+          python tools/updater/shipped_names_check.py $out
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           # "N" editions of Windows have no Media Foundation: Aestra may ask for it later, never at start.
           $needs = (dumpbin /DEPENDENTS "$out\Aestra.exe" | Out-String) -split "delay load dependencies"
           if ($needs[0] -match "(?i)mfplat|mfreadwrite") { Write-Error "Aestra.exe needs Media Foundation to start"; exit 1 }
@@ -404,6 +414,30 @@ jobs:
           if-no-files-found: error
           retention-days: 90
 
+      # For the update check alone: the same program calling itself 0.0.1, and a feed that offers it the package above.
+      # Both trust a key made here and thrown away with the runner, so nothing anyone installs would accept this feed.
+      - name: Build an earlier version for the update check
+        shell: pwsh
+        run: |
+          pip install --quiet cryptography
+          $env:AESTRA_UPDATE_SIGNING_KEY = python -c "import secrets; print(secrets.token_hex(32))"
+          $env:AESTRA_UPDATE_PUBLIC_KEY_HEX = python -c "import os, sys; sys.path.insert(0, 'tools/update'); import make_feed; print(make_feed.public_hex(os.environ['AESTRA_UPDATE_SIGNING_KEY']))"
+          cmake -B build -S . -DAESTRA_UPDATE_VERSION="0.0.1" | Select-Object -Last 3
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cmake --build build --target Aestra --parallel
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          New-Item -ItemType Directory -Force update-check | Out-Null
+          Copy-Item build\bin\Aestra.exe update-check\
+          python tools/update/make_feed.py --package "$env:APP_DIR.zip" --channel stable --platform windows-x64 --version $env:AESTRA_BUILD_VERSION --url-base https://update.aestra.studio --out update-check\feed --verify $env:AESTRA_UPDATE_PUBLIC_KEY_HEX
+          exit $LASTEXITCODE
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: windows-update-check-input
+          path: update-check
+          if-no-files-found: error
+          retention-days: 1
+
   linux:
     name: Linux package
     needs: version
@@ -450,6 +484,7 @@ jobs:
           cp LICENSE installer/linux/install.sh installer/linux/aestra-256.png installer/linux/aestra-project.xml "$out/"
           sed "s/@VERSION@/$AESTRA_BUILD_VERSION/g" "installer/READ ME FIRST.txt" > "$out/READ ME FIRST.txt"
           chmod +x "$out/install.sh"
+          python3 tools/updater/shipped_names_check.py "$out"
           mkdir -p symbols
           cp "$out/Aestra" "$out/AestraPluginHost" symbols/
           strip "$out/Aestra" "$out/AestraPluginHost" "$out/AestraUpdater"
@@ -833,6 +868,54 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
+  windows-update:
+    name: Windows update from inside Aestra
+    needs: [version, windows]
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+        with:
+          submodules: false
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: Aestra-${{ needs.version.outputs.version }}-windows-x64
+          path: dl
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: windows-update-check-input
+          path: update-check
+      # For the whole computer, as a graphics driver is: the update brings a fresh folder, without DLLs put beside Aestra.
+      - name: Software OpenGL for the runner
+        shell: pwsh
+        run: |
+          $ver = "26.2.4"
+          Invoke-WebRequest "https://github.com/pal1000/mesa-dist-win/releases/download/$ver/mesa3d-$ver-release-msvc.7z" -OutFile mesa.7z
+          # Pinned: the driver is loaded into Aestra on the runner, so only these exact bytes are used.
+          $sha = "351fc8c8b695878ffb3eaa044b3ead08672a48b1a045e3c3e3975811df0f6695"
+          if ((Get-FileHash mesa.7z -Algorithm SHA256).Hash -ne $sha) { Write-Error "mesa.7z does not match its pinned SHA-256"; exit 1 }
+          7z x mesa.7z -omesa -y | Out-Null
+          Copy-Item mesa\x64\libgallium_wgl.dll "$env:WINDIR\System32\mesadrv.dll"
+          $driver = "HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\OpenGLDrivers\MSOGL"
+          New-Item $driver -Force | Out-Null
+          Set-ItemProperty $driver DLL mesadrv.dll
+          foreach ($v in @{ DriverVersion = 1; Flags = 1; Version = 2 }.GetEnumerator()) { Set-ItemProperty $driver $v.Key $v.Value -Type DWord }
+      - name: Install, then update from Settings
+        shell: pwsh
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          $setup = (Get-ChildItem dl -Recurse -Filter "*-setup.exe" | Select-Object -First 1).FullName
+          python -X utf8 tools/ci/windows_update_check.py --setup $setup --earlier update-check\Aestra.exe --feed update-check\feed --version $env:VERSION --out update-shots
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: windows-update-check
+          path: update-shots
+          if-no-files-found: ignore
+          retention-days: 14
+
   # Linux: a fresh Ubuntu 22.04 runner (Xvfb on 24.04 offers no GLX visual Aestra can use), a virtual screen, and the
   # two ways a tester starts Aestra: the AppImage (make executable, run) and the tar.gz (install.sh, then the app-menu entry).
   windows-display-scale:
@@ -970,7 +1053,7 @@ jobs:
   # only different bytes under a published name).
   publish:
     name: Publish to the stable channel
-    needs: [version, windows, linux, linux-appimage-check, windows-walkthrough, windows-display-scale, linux-walkthrough]
+    needs: [version, windows, linux, linux-appimage-check, windows-walkthrough, windows-update, windows-display-scale, linux-walkthrough]
     if: >-
       github.event_name == 'workflow_dispatch' && inputs.publish == 'stable' &&
       (github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/release/'))
@@ -1045,7 +1128,7 @@ jobs:
 
   publish-test:
     name: Post the test build
-    needs: [version, windows, linux, linux-appimage-check, windows-walkthrough, windows-display-scale, linux-walkthrough]
+    needs: [version, windows, linux, linux-appimage-check, windows-walkthrough, windows-update, windows-display-scale, linux-walkthrough]
     if: >-
       github.event_name == 'workflow_dispatch' && inputs.publish == 'test' &&
       (github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/release/'))

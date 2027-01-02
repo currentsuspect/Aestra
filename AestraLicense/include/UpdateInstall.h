@@ -82,7 +82,9 @@ std::string updateResultFileName(const std::string& appDir);
 /// a person can act on. (No elevation is ever attempted.)
 bool installLocationWritable(const std::string& appDir, std::string* why);
 
-/// Start a program that outlives this one: its own session, no console, no inherited descriptors.
+/// Start a program that outlives this one: its own session, no console, no inherited descriptors. On Windows it works in
+/// the folder it is in, never in ours: Windows won't rename a folder that any program is working in, and Aestra works in
+/// the folder an update replaces.
 bool launchDetached(const std::string& program, const std::vector<std::string>& args, std::string* error);
 
 /// Copy the updater to a temporary folder (it must not be one of the files being replaced) and start it. It waits for

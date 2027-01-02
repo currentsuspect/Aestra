@@ -3,7 +3,7 @@
 
 #include "AestraLog.h"
 #include "AestraJSON.h"
-#include "ReplacedVersionAudio.h"
+#include "ReplacedVersionFiles.h"
 #include "UpdateInstall.h"
 
 #include <cstdlib>
@@ -140,8 +140,8 @@ void UpdateNotifier::handleLastUpdate() {
     const std::string exe = currentExecutablePath();
     const fs::path appDir = exe.empty() ? fs::path() : fs::path(exe).parent_path();
     // At every start, before any song is opened: songs look for these files where the replaced version had them.
-    const bool audioKept = appDir.empty() || ReplacedVersionAudio::bringBack(appDir, appDir.string() + ".old");
-    if (!audioKept) Log::warning("[Update] recordings or exports are still in " + appDir.string() + ".old, so that folder is kept");
+    const bool filesKept = appDir.empty() || ReplacedVersionFiles::bringBack(appDir, appDir.string() + ".old");
+    if (!filesKept) Log::warning("[Update] files Aestra did not ship are still in " + appDir.string() + ".old, so that folder is kept");
     const fs::path dir = dataDir();
     if (dir.empty()) return;
     const std::string own = updateResultFileName(appDir.string());
@@ -151,7 +151,7 @@ void UpdateNotifier::handleLastUpdate() {
     // an older note can't say which install or which update it was for. A backup left that way costs only disk space.
     std::error_code ec;
     if (fs::exists(dir / own, ec) || fs::exists(dir / ownSeen, ec)) {
-        handleUpdateNote(dir / own, dir / ownSeen, appDir, audioKept);
+        handleUpdateNote(dir / own, dir / ownSeen, appDir, filesKept);
         return;
     }
     handleUpdateNote(dir / "last-update.json", dir / "last-update.seen.json", appDir, false);
