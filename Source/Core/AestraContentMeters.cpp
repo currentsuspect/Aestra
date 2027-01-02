@@ -46,6 +46,7 @@ void AestraContent::followPatternLength() {
 // low rate: a rescan enumerates the system's MIDI ports, which is cheap but not free.
 void AestraContent::updateFrameServices(double dt) {
     updateDspLoadReadout(dt);
+    updateTakeLength();
     updateNotesRecording();
     followPatternLength();
     updateStoppedPlugins(dt);

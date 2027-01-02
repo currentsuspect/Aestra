@@ -55,9 +55,10 @@ std::array<char, kHeaderBytes> makeHeader(uint32_t sampleRate, uint32_t channels
 
 } // namespace
 
-RecordingTakeStream::RecordingTakeStream(std::string partialPath, uint32_t sampleRate, uint32_t channels)
+RecordingTakeStream::RecordingTakeStream(std::string partialPath, uint32_t sampleRate, uint32_t channels,
+                                         uint64_t longestFrames)
     : m_partialPath(std::move(partialPath)), m_sampleRate(std::max<uint32_t>(1, sampleRate)),
-      m_channels(std::clamp<uint32_t>(channels, 1, 2)) {
+      m_channels(std::clamp<uint32_t>(channels, 1, 2)), m_longestFrames(longestFrames) {
     openFile();
 }
 
@@ -96,7 +97,8 @@ void RecordingTakeStream::drain(const std::atomic<float>* ring, size_t capacity,
     if (!ring || capacity == 0) {
         return;
     }
-    const uint64_t end = published.load(std::memory_order_acquire);
+    const uint64_t written = published.load(std::memory_order_acquire);
+    const uint64_t end = std::min(written, m_longestFrames); // the take is full there, whoever is late to stop it
     if (end <= m_drainedFrames) {
         return;
     }
@@ -104,8 +106,8 @@ void RecordingTakeStream::drain(const std::atomic<float>* ring, size_t capacity,
     const size_t before = m_samples.size();
     uint64_t from = m_drainedFrames;
     // Frames older than one ring length have already been overwritten.
-    if (end - from > capacity) {
-        const uint64_t lost = (end - capacity) - from;
+    if (written - from > capacity) {
+        const uint64_t lost = std::min(end, written - capacity) - from;
         m_samples.resize(m_samples.size() + lost * m_channels, 0.0f);
         m_lostFrames += lost;
         from += lost;

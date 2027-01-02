@@ -750,6 +750,10 @@ public:
      */
     double getOutputSampleRate() const { return m_outputSampleRate; }
     double getMaxRecordingSeconds() const { return m_maxRecordingSeconds; }
+    double getInputSampleRate() const { return m_inputSampleRate; }
+    uint64_t recordingFrames() const; ///< in the longest take being recorded, 0 when there is none. Control thread.
+    uint64_t longestTakeFrames() const { return m_longestTakeFrames; }           ///< see TakeLength.h
+    void setLongestTakeFrames(uint64_t frames) { m_longestTakeFrames = frames; } ///< for tests: the real one is 2 GB
 
     /**
      * @brief Get a copy of the currently captured waveform for one armed track.
@@ -2179,16 +2183,11 @@ private:
             }
             auto capture = std::make_unique<RecordingCapture>();
             capture->allocate(requestedInput, maxSamplesPerCapture);
-            capture->headIndex.store(0, std::memory_order_relaxed);
-            capture->size.store(0, std::memory_order_relaxed);
-            capture->startBeat.store(0.0, std::memory_order_relaxed);
-            capture->totalCapturedFrames.store(0, std::memory_order_relaxed);
-            capture->hasStarted.store(false, std::memory_order_relaxed);
             capture->trackId = trackId;
             capture->stream = std::make_unique<RecordingTakeStream>(
                 buildRecordingTakePath(track.channelId) + RecordingTakeStream::kPartialExtension,
                 static_cast<uint32_t>(std::max(1.0, m_inputSampleRate > 0.0 ? m_inputSampleRate : m_outputSampleRate)),
-                capture->channels);
+                capture->channels, m_longestTakeFrames);
             m_recordingCaptures[trackId] = std::move(capture);
         }
         m_recordingSessionStartBeat = getCurrentTransportBeat();
@@ -2509,6 +2508,7 @@ private:
     std::array<std::atomic<uint32_t>, 2> m_recordingCaptureRouteCounts{};
     std::atomic<uint32_t> m_activeRecordingCaptureSnapshot{0};
     double m_maxRecordingSeconds{15.0};
+    uint64_t m_longestTakeFrames{kLongestTakeFrames};
     std::thread m_takeDrainThread;
     std::mutex m_takeDrainWakeMutex;
     std::condition_variable m_takeDrainWake;

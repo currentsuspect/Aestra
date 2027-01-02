@@ -5,7 +5,7 @@
 **Where**: `MiniAudioDecoder.cpp` lines 127-138
 **What**: Two independent guards before any allocation from file data:
 1. File size consistency check: `expectedDataEnd > fileSize` catches truncated files
-2. Absolute cap: `kMaxSamples = 500000000` prevents any single allocation from exceeding ~2 GB
+2. Absolute cap: `kMaxWavSamples = 500000000` prevents any single allocation from exceeding ~2 GB
 
 **Why it works**: Layer 1 catches structural inconsistencies (file says it has more data than the file physically contains). Layer 2 catches the edge case where the file is internally consistent but still unreasonably large. Both must fail for an allocation to proceed.
 **Session**: S001
