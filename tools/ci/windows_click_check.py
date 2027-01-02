@@ -158,21 +158,22 @@ def main_window(user, pid):
     return max(found)[1] if found and max(found)[0] > 400 * 300 else None
 
 
+def click(user, x, y):
+    user.SetCursorPos(x - 4, y)
+    time.sleep(0.15)
+    user.SetCursorPos(x, y)
+    time.sleep(0.25)
+    user.mouse_event(MOUSE_DOWN, 0, 0, 0, None)
+    time.sleep(0.09)
+    user.mouse_event(MOUSE_UP, 0, 0, 0, None)
+    time.sleep(2)
+
+
 def check(user, screen, app, hwnd, scale):
     failures = []
 
     def hit(x, y):
         return user.SendMessageW(hwnd, WM_NCHITTEST, None, (y & 0xFFFF) << 16 | (x & 0xFFFF))
-
-    def click(x, y):
-        user.SetCursorPos(x - 4, y)
-        time.sleep(0.15)
-        user.SetCursorPos(x, y)
-        time.sleep(0.25)
-        user.mouse_event(MOUSE_DOWN, 0, 0, 0, None)
-        time.sleep(0.09)
-        user.mouse_event(MOUSE_UP, 0, 0, 0, None)
-        time.sleep(2)
 
     user.SetForegroundWindow(hwnd)
     user.ShowWindow(hwnd, SW_MAXIMIZE)
@@ -184,14 +185,14 @@ def check(user, screen, app, hwnd, scale):
     user.GetWindowRect(hwnd, ctypes.byref(rect))
     cx, cy = (rect.left + rect.right) // 2, (rect.top + rect.bottom) // 2
     screen.shot("opened")
-    click(cx - 12, cy + 69)  # the welcome: "Skip, set me up with the usual"
-    click(cx + 160, cy + 130)  # then "Start"
+    click(user, cx - 12, cy + 69)  # the welcome: "Skip, set me up with the usual"
+    click(user, cx + 160, cy + 130)  # then "Start"
     screen.shot("welcomed")
     y = rect.top + 16
     for tab, name in ((2, "audition"), (1, "timeline"), (2, "audition"), (0, "arsenal"), (1, "timeline")):
         x = cx + (tab - 1) * 103
         answer = hit(x, y)
-        click(x, y)
+        click(user, x, y)
         changed = screen.shot(name)
         print(f"{name:9s} at {x},{y}: Windows says {HIT_NAMES.get(answer, answer)}, {changed:.0%} of the view changed")
         if answer != 1:
