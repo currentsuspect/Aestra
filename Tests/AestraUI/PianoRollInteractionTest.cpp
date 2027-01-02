@@ -710,14 +710,75 @@ static void test_a_note_drag_near_an_edge_never_jumps_the_view() {
     view.onMouseEvent(mouse(NUIMouseEventType::Down, NUIMouseButton::Left, grid.x + grid.width * 0.5f, midY));
     view.onMouseEvent(mouse(NUIMouseEventType::Move, NUIMouseButton::None, grid.x + grid.width * 0.7f, midY));
     view.onMouseEvent(mouse(NUIMouseEventType::Move, NUIMouseButton::None, grid.right() - 4.0f, midY));
+    view.onUpdate(1.0 / 60.0);
+    const double once = view.getViewStartBeat();
+    ASSERT(once > before, "at the right edge the view scrolls on, it was " + std::to_string(once));
+    for (int i = 0; i < 30; ++i) view.onUpdate(1.0 / 60.0); // the pointer at rest (owner, 2 Jan 2027)
     const double right = view.getViewStartBeat();
-    ASSERT(right > before, "at the right edge the view scrolls on, it was " + std::to_string(right));
+    ASSERT(right > once + 1.0, "held still there it keeps scrolling");
     view.onMouseEvent(mouse(NUIMouseEventType::Move, NUIMouseButton::None, grid.x + grid.width * 0.5f, grid.y + 3.0f));
+    view.onUpdate(1.0 / 60.0);
     ASSERT(std::abs(view.getViewStartBeat() - right) < 1e-6, "at the top edge it moves up or down only");
     view.onMouseEvent(mouse(NUIMouseEventType::Move, NUIMouseButton::None, grid.x + 4.0f, midY));
+    view.onUpdate(1.0 / 60.0);
     ASSERT(view.getViewStartBeat() < right && view.getViewStartBeat() > right - 4.0, "at the left edge it goes back a little, not to bar 1");
     view.onMouseEvent(mouse(NUIMouseEventType::Up, NUIMouseButton::Left, grid.x + grid.width * 0.5f, midY));
+    const double let = view.getViewStartBeat();
+    for (int i = 0; i < 30; ++i) view.onUpdate(1.0 / 60.0);
+    ASSERT(std::abs(view.getViewStartBeat() - let) < 1e-6, "let go, it stops");
     PASS("a note drag near an edge never jumps the view");
+}
+
+// Owner, 2 Jan 2027: hold a note still at the edge and it keeps going, as on the timeline.
+static void test_a_note_held_at_the_edge_goes_on_with_the_view() {
+    PianoRollView view;
+    view.setBounds({0.0f, 0.0f, 900.0f, 600.0f});
+    view.onResize(900, 600);
+    view.setBeatsPerBar(4);
+    view.setTotalDurationBeats(32.0);
+    std::vector<MidiNote> column(128); // one on every key, so the press lands on a note at any height
+    for (int pitch = 0; pitch < 128; ++pitch) {
+        column[pitch].pitch = pitch;
+        column[pitch].startBeat = 12.0;
+        column[pitch].durationBeats = 4.0;
+        column[pitch].velocity = 0.8f;
+    }
+    view.setNotes(column);
+    view.setViewWindow(8.0, 16.0);
+    for (int i = 0; i < 60; ++i) view.onUpdate(1.0 / 60.0);
+    const NUIRect grid = view.getGridBounds();
+    const float y = grid.y + grid.height * 0.5f;
+    const float press = grid.x + grid.width * static_cast<float>((14.0 - view.getViewStartBeat()) / view.getViewDurationBeats());
+    auto mouse = [](NUIMouseEventType type, NUIMouseButton button, float x, float at) {
+        NUIMouseEvent e;
+        e.type = type;
+        e.button = button;
+        e.position = {x, at};
+        e.pressed = type == NUIMouseEventType::Down;
+        e.released = type == NUIMouseEventType::Up;
+        return e;
+    };
+    const auto furthest = [&] {
+        double start = 0.0;
+        for (const auto& note : view.getNotes()) start = std::max(start, note.startBeat);
+        return start;
+    };
+    view.onMouseEvent(mouse(NUIMouseEventType::Down, NUIMouseButton::Left, press, y));
+    const double atPress = view.getViewStartBeat();
+    for (int i = 0; i < 30; ++i) view.onUpdate(1.0 / 60.0);
+    ASSERT(view.getViewStartBeat() == atPress, "a press alone scrolls nothing");
+    view.onMouseEvent(mouse(NUIMouseEventType::Move, NUIMouseButton::None, grid.right() - 2.0f, y));
+    const double dragged = furthest(), from = view.getViewStartBeat();
+    ASSERT(dragged > 13.0, "the note is being dragged (so the next checks are not vacuous)");
+    for (int i = 0; i < 30; ++i) view.onUpdate(1.0 / 60.0);
+    const double scrolled = view.getViewStartBeat() - from;
+    ASSERT(scrolled > 1.0, "the pointer at rest, the view goes on");
+    ASSERT(std::abs(furthest() - dragged - scrolled) <= 1.01, "and the note stays under the pointer");
+    view.onMouseEvent(mouse(NUIMouseEventType::Up, NUIMouseButton::Left, grid.right() - 2.0f, y));
+    const double dropped = furthest();
+    for (int i = 0; i < 30; ++i) view.onUpdate(1.0 / 60.0);
+    ASSERT(furthest() == dropped, "let go, it stays there");
+    PASS("a note held at the edge goes on with the view");
 }
 
 static void test_a_shorter_pattern_leaves_the_view_where_it_is() {
@@ -1787,6 +1848,7 @@ int main() {
     test_minimap_drag_released_outside_the_editor_ends();
     test_scroll_bars_stay_out_of_the_way();
     test_a_note_drag_near_an_edge_never_jumps_the_view();
+    test_a_note_held_at_the_edge_goes_on_with_the_view();
     test_a_shorter_pattern_leaves_the_view_where_it_is();
     test_ruler_draws_and_clears_a_loop_zone();
     test_pressed_notes_press_their_keys();

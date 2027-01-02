@@ -733,8 +733,9 @@ public:
     void setPatternEnd(double beat) { patternEnd_ = beat; }
     double getTotalDurationBeats() const { return totalDurationBeats_; }
 
-    /** @brief Call during drag to update edge scrolling and apply scroll offset. */
-    void updateEdgeScrolling(float mouseX, float mouseY, const NUIRect& bounds, std::function<void()> syncCallback = nullptr);
+    /// A drag held near an edge keeps the view moving, pointer at rest too, as on the timeline (owner, 2 Jan 2027).
+    void rememberDrag(const NUIMouseEvent& event);
+    void scrollAtEdge(double deltaTime);
     
     /** @brief Set the current playhead beat used for rendering. */
     void setPlayheadBeat(double beat) { const auto next = beat; if (playheadBeat_ == next) return; playheadBeat_ = next; repaint(); }
@@ -977,9 +978,8 @@ private:
 
     // Edge Scrolling During Drag
     static constexpr float kEdgeThreshold = 50.0f;
-    static constexpr float kMaxScrollSpeed = 15.0f;
-    bool isEdgeScrolling_ = false;
-    NUIPoint edgeScrollDir_; // (-1,-1) to (1,1) indicating direction
+    static constexpr float kMaxScrollSpeed = 900.0f; ///< pixels a second, right at the edge
+    std::optional<NUIMouseEvent> lastDrag_;          ///< the running gesture's last move
 
     // Helpers
     int findNoteAt(float localX, float localY);
