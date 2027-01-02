@@ -457,7 +457,7 @@ TrackUIComponent::FadeHandle TrackUIComponent::fadeHandleAt(const AestraUI::NUIR
 
 TrackUIComponent::TrimEdge TrackUIComponent::trimEdgeAt(const AestraUI::NUIRect& clipBounds,
                                                        const AestraUI::NUIPoint& position) const {
-    if (!clipBounds.contains(position)) {
+    if (!clipBounds.contains(position) || stackNumberAt(position)) { // the number is pressed, not dragged
         return TrimEdge::None;
     }
     // Full height: fades and Split do not get to take the strip (owner 2026-11-07).
@@ -470,7 +470,7 @@ TrackUIComponent::TrimEdge TrackUIComponent::trimEdgeAt(const AestraUI::NUIRect&
 }
 
 ClipInstanceID TrackUIComponent::splitTargetAt(const AestraUI::NUIPoint& point) const {
-    for (const auto& [clipId, bounds] : m_allClipBounds) {
+    for (const auto& [clipId, bounds] : clipsTopDown()) {
         if (!bounds.contains(point)) continue;
         const bool notBody = trimEdgeAt(bounds, point) != TrimEdge::None || clipMenuAt(point) == clipId ||
                              ClipPaint::inHeaderBand(bounds.width, bounds.height, point.y - bounds.y);
@@ -940,7 +940,7 @@ void TrackUIComponent::drawWaveformForClip(AestraUI::NUIRenderer& renderer, cons
             float centerY = audibleBounds.y + height * 0.5f;
             renderer.drawLine(AestraUI::NUIPoint(audibleBounds.x, centerY),
                               AestraUI::NUIPoint(audibleBounds.x + audibleBounds.width, centerY), 1.0f,
-                              deriveWaveformInk(clipTint, isClipHighlighted(clip.id)).centerLine);
+                              deriveWaveformInk(clipTint, isClipLit(clip)).centerLine);
             return;
         }
 
@@ -1048,7 +1048,7 @@ void TrackUIComponent::drawWaveformForClip(AestraUI::NUIRenderer& renderer, cons
     // threshold.
     const bool stereoLanes = numChannels > 1 && !m_waveformPeaksR.empty();
     drawChannelWaveform(renderer, audibleBounds.x, audibleBounds.y, audibleBounds.width, audibleBounds.height,
-                        m_waveformPeaksL, clipTint, isClipHighlighted(clip.id), stereoLanes ? &m_waveformPeaksR : nullptr);
+                        m_waveformPeaksL, clipTint, isClipLit(clip), stereoLanes ? &m_waveformPeaksR : nullptr);
 }
 
 void TrackUIComponent::drawChannelWaveform(AestraUI::NUIRenderer& renderer, float x, float y, float w, float h,
@@ -1251,17 +1251,7 @@ void TrackUIComponent::drawSampleClipForClip(AestraUI::NUIRenderer& renderer, co
                                             const AestraUI::NUIRect&, const ClipInstance& clip, bool, bool) {
     // One opaque body in the track's colour (FD-50); the band and name are drawn by drawSampleClipHeader() after
     // the waveform.
-    ClipPaint::paintBody(renderer, clipBounds, resolveClipDisplayColor(clip), isClipHighlighted(clip.id));
-}
-
-float TrackUIComponent::clipLabelRight(const ClipInstance& clip) const {
-    const auto full = m_allClipBounds.find(clip.id);
-    const auto* lane = m_trackManager ? m_trackManager->getPlaylistModel().getLane(m_laneId) : nullptr;
-    if (full == m_allClipBounds.end() || !lane) return std::numeric_limits<float>::max();
-    double covered = clip.endBeat();
-    for (const auto& other : lane->clips)
-        if (other.id != clip.id && other.startBeat > clip.startBeat) covered = std::min(covered, other.startBeat);
-    return full->second.x + static_cast<float>((covered - clip.startBeat) * m_pixelsPerBeat);
+    ClipPaint::paintBody(renderer, clipBounds, resolveClipDisplayColor(clip), isClipLit(clip));
 }
 
 // The header band and the file name, drawn after the waveform.
@@ -1274,7 +1264,7 @@ void TrackUIComponent::drawSampleClipHeader(AestraUI::NUIRenderer& renderer, con
     }
     const float fontSize = AestraUI::NUIThemeManager::getInstance().getFontSize("micro");
     ClipPaint::paintHeaderBand(renderer, clipBounds, resolveClipDisplayColor(clip),
-                               sampleName, fontSize, clipLabelRight(clip));
+                               sampleName, fontSize, clipLabelRight(clip, clipBounds), m_linkedClips && m_linkedClips->linked(clip));
 }
 
 void TrackUIComponent::drawSampleClip(AestraUI::NUIRenderer& renderer, const AestraUI::NUIRect& clipBounds) {
@@ -1436,6 +1426,7 @@ void TrackUIComponent::drawClipAtPosition(AestraUI::NUIRenderer& renderer, const
                 // A muted clip is silent in playback: the whole clip at 40 %. Selection draws on top, so a muted
                 // clip stays selectable.
                 if (clip.edits.muted) ClipPaint::paintMuted(renderer, insetClippedClipBounds);
+                drawClipMarks(renderer, insetClippedClipBounds, clip);
                 if (isClipHighlighted(clip.id)) ClipPaint::paintSelection(renderer, insetClippedClipBounds);
 
                 // The clip menu (☰) sits in a square slot at the band's left end; the slot is also its hit area, so
@@ -1458,7 +1449,7 @@ void TrackUIComponent::drawPatternClipForClip(AestraUI::NUIRenderer& renderer, c
     // FD-50 boards 7-8: the body and band take the track's colour; muted and selected are drawn once for every
     // clip type in drawClipAtPosition().
     const AestraUI::NUIColor identity = resolveClipDisplayColor(clip);
-    const bool isSelected = isClipHighlighted(clip.id);
+    const bool isSelected = isClipLit(clip);
     ClipPaint::paintBody(renderer, clipBounds, identity, isSelected);
 
     auto pattern = m_trackManager ? m_trackManager->getPatternManager().getPattern(clip.patternId) : nullptr;
@@ -1468,7 +1459,7 @@ void TrackUIComponent::drawPatternClipForClip(AestraUI::NUIRenderer& renderer, c
         const std::string& clipName = !clip.name.empty() ? clip.name : (pattern ? pattern->name : clip.name);
         constexpr float kClipLabelFontSize = 9.5f;
         ClipPaint::paintHeaderBand(renderer, clipBounds, identity,
-                                   clipName, kClipLabelFontSize, clipLabelRight(clip));
+                                   clipName, kClipLabelFontSize, clipLabelRight(clip, clipBounds), m_linkedClips && m_linkedClips->linked(clip));
     }
     if (!pattern || !pattern->isMidi()) return;
 
@@ -1579,8 +1570,8 @@ void TrackUIComponent::renderStatic(AestraUI::NUIRenderer& renderer) {
     m_clipMenuGlyphRects.clear();
     // Use stored modId for caching check if needed later, but here we just draw
     if (m_isAutomationRow || !lane) return; // V82-T1: automation rows draw a curve; no lane: removed before a rebuild (#994)
-    for (const auto& clip : lane->clips) {
-        drawClipAtPosition(renderer, clip, bounds, controlAreaWidth);
+    for (const ClipInstance* clip : orderClips(lane->clips)) {
+        drawClipAtPosition(renderer, *clip, bounds, controlAreaWidth);
     }
 }
 
@@ -2005,7 +1996,7 @@ bool TrackUIComponent::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
             m_playlistMode == PlaylistMode::Automation ? ClipInstanceID{} : clipMenuAt(event.position);
 
         bool overClip = false;
-        for (const auto& [clipId, clipBounds] : m_allClipBounds) {
+        for (const auto& [clipId, clipBounds] : clipsTopDown()) {
             if (!clipBounds.contains(event.position)) continue;
             
             m_hoveredClipId = clipId;
@@ -2028,11 +2019,9 @@ bool TrackUIComponent::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
             if (m_trackManager) {
                 if (const auto* clip = m_trackManager->getPlaylistModel().getClip(clipId)) {
                     newHoverFade = fadeHandleAt(clipBounds, *clip, event.position);
-                    if (newHoverFade != FadeHandle::None) {
-                        break;
-                    }
                 }
             }
+            break; // only the clip that shows there: a press takes that one, never a handle of one it covers
         }
         
         // A fade hit keeps the clip hovered: drawClipFades lights an unset
@@ -2044,7 +2033,7 @@ bool TrackUIComponent::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
 
         // Pointing hand over the menu glyph: set while over it, handed back once on leaving.
         if (m_platformBridge) {
-            if (m_hoveredClipMenuId.isValid()) {
+            if (m_hoveredClipMenuId.isValid() || stackNumberAt(event.position)) {
                 m_platformBridge->setCursorStyle(AestraUI::NUICursorStyle::Hand);
                 m_clipMenuCursorClaimed = true;
             } else if (m_clipMenuCursorClaimed) {
@@ -2063,7 +2052,7 @@ bool TrackUIComponent::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
         // highlights time, with Split it cuts. Trim, fade corners and the menu glyph keep their own.
         bool newMoveZone = false;
         if (overClip && newHoverEdge == TrimEdge::None && newHoverFade == FadeHandle::None &&
-            !m_hoveredClipMenuId.isValid() && m_playlistMode != PlaylistMode::Automation) {
+            !m_hoveredClipMenuId.isValid() && !stackNumberAt(event.position) && m_playlistMode != PlaylistMode::Automation) {
             if (auto parentMgr = dynamic_cast<TrackManagerUI*>(getParent())) {
                 const PlaylistTool tool = parentMgr->getCurrentTool();
                 newMoveZone = (tool == PlaylistTool::Select && !dragHighlightsAt(event.position)) ||
@@ -2133,6 +2122,8 @@ bool TrackUIComponent::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
             } else if (m_expandButton && m_expandButton->getBounds().contains(event.position)) {
                 AestraUI::NUIComponent::showRemoteTooltip(m_trackCollapsed ? "Expand lanes" : "Collapse lanes",
                                                           event.position, this);
+            } else if (const StackMark* mark = stackNumberAt(event.position)) {
+                AestraUI::NUIComponent::showRemoteTooltip(stackHint(*mark, true), event.position, this);
             } else {
                 AestraUI::NUIComponent::hideRemoteTooltip(this);
             }
@@ -2629,7 +2620,7 @@ bool TrackUIComponent::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
             ClipInstanceID clickedClipId = ClipInstanceID{};
             AestraUI::NUIRect clickedClipBounds;
             
-            for (const auto& [clipId, clipBounds] : m_allClipBounds) {
+            for (const auto& [clipId, clipBounds] : clipsTopDown()) {
                 if (clipBounds.contains(event.position)) {
                     clickedClipId = clipId;
                     clickedClipBounds = clipBounds;
@@ -2640,7 +2631,7 @@ bool TrackUIComponent::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
             // Handle SPLIT TOOL - click on a clip's waveform to split at that position.
             // Owner 2026-11-07: "When you select the cut tool, you cannot move the clips." The header and
             // the trim edges fall through to the Select handling below, so they still move and resize.
-            if (isSplitToolActive && splitTargetAt(event.position).isValid()) {
+            if (const ClipInstanceID target = isSplitToolActive ? splitTargetAt(event.position) : ClipInstanceID{}; target.isValid()) {
                 // Calculate beat position using same math as the visual cursor in TrackManagerUI
                 // This ensures the split occurs exactly where the preview line shows
                 double mouseBeat =
@@ -2650,7 +2641,7 @@ bool TrackUIComponent::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
                 
                 if (m_onSplitRequestedCallback) {
                     // Pass the beat position - TrackManagerUI will snap it
-                    m_onSplitRequestedCallback(this, mouseBeat);
+                    m_onSplitRequestedCallback(this, target, mouseBeat);
                 }
                 return true;
             }
@@ -2685,6 +2676,7 @@ bool TrackUIComponent::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
                 // affordance always wins inside its generous hit zone. Gated by
                 // the same visible-width condition as the rendered glyph, so
                 // narrow/partially-clipped clips keep drag + editor gestures.
+                if (pressStackNumber(event.position)) return true;
                 const TrimEdge pressEdge = trimEdgeAt(clickedClipBounds, event.position);
                 if (clickedClipBounds.width > 20.0f && pressEdge == TrimEdge::None) {
                     // The painted glyph's rect, the same one hover uses. This used the full clip
@@ -2844,7 +2836,7 @@ bool TrackUIComponent::onMouseEvent(const AestraUI::NUIMouseEvent& event) {
     // Handle right-click delete using the same clip hit path as left-click selection.
     if (event.pressed && event.button == AestraUI::NUIMouseButton::Right && isInsideBounds) {
         ClipInstanceID clickedClipId = ClipInstanceID{};
-        for (const auto& [clipId, clipBounds] : m_allClipBounds) {
+        for (const auto& [clipId, clipBounds] : clipsTopDown()) {
             if (clipBounds.contains(event.position)) {
                 clickedClipId = clipId;
                 break;
@@ -3008,15 +3000,6 @@ void TrackUIComponent::drawLiveWaveform(AestraUI::NUIRenderer& renderer, const A
             centerLine
         );
     }
-}
-
-ClipInstanceID TrackUIComponent::clipMenuAt(const AestraUI::NUIPoint& point) const {
-    for (const auto& [clipId, glyph] : m_clipMenuGlyphRects) {
-        if (clipMenuHitRect(glyph).contains(point)) {
-            return clipId;
-        }
-    }
-    return ClipInstanceID{};
 }
 
 void TrackUIComponent::releaseClipMenuHover() {
