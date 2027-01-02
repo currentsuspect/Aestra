@@ -66,7 +66,9 @@ inline int paletteMatchScore(const PluginFamily& f, const std::string& query) {
     if (q.empty())
         return 0;
     const std::string name = lower(f.name);
-    if (name.rfind(q, 0) == 0)
+    // "comp" starts Aestra Compressor too: our name in front must not put it behind another maker's Compressor.
+    const size_t own = f.maker == "Aestra" && name.rfind("aestra ", 0) == 0 ? 7 : 0;
+    if (name.rfind(q, 0) == 0 || (own && name.compare(own, q.size(), q) == 0))
         return 4;
     for (size_t i = 1; i < name.size(); ++i)
         if ((name[i - 1] == ' ' || name[i - 1] == '-') && name.compare(i, q.size(), q) == 0)
