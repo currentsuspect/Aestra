@@ -76,6 +76,35 @@ void everyOverlap() {
     check(marks.size() == 2 && !(marks[0].carrier == marks[1].carrier && marks[0].endBeat == marks[1].endBeat), "never two numbers in one place");
 }
 
+/// Clips that start a hair apart share a place in the drawing order, yet zoomed far in the hair is wider than a number.
+void hairApart() {
+    const std::vector<ClipInstance> above{clip(0, 16), clip(0, 8), clip(4.004, 4), clip(3.996, 1)};
+    auto marks = ClipStack::marks(order(above), 0.005);
+    check(!marks.empty() && marks[0].carrier == above[1].id && marks[0].endBeat == 3.996, "the number sits before the first clip that covers it");
+    const std::vector<ClipInstance> below{clip(0, 16), clip(3.996, 4), clip(4.004, 1)};
+    marks = ClipStack::marks(order(below), 0.005);
+    check(marks.size() == 1 && marks[0].carrier == below[0].id && marks[0].endBeat == 3.996, "and on the clip underneath too");
+
+    uint32_t seed = 7;
+    const auto next = [&](uint32_t n) { return (seed = seed * 1664525u + 1013904223u) / 65536u % n; };
+    int seen = 0, covered = 0;
+    for (int lane = 0; lane < 4000; ++lane) {
+        std::vector<ClipInstance> clips;
+        for (uint32_t n = 2 + next(7); n > 0; --n) clips.push_back(clip(next(6) + next(5) * 0.004, 1 + next(6)));
+        const auto painted = order(clips);
+        const double room = 0.003 + next(4) * 0.2;
+        for (const auto& mark : ClipStack::marks(painted, room)) {
+            ++seen;
+            size_t at = 0;
+            while (painted[at]->id != mark.carrier) ++at;
+            const double left = std::max(painted[at]->startBeat, mark.endBeat - room);
+            for (size_t j = at + 1; j < painted.size(); ++j)
+                if (painted[j]->startBeat < mark.endBeat - 1.0e-9 && painted[j]->endBeat() > left + 1.0e-9) ++covered;
+        }
+    }
+    check(seen > 4000 && covered == 0, "no number is ever covered: " + std::to_string(covered) + " of " + std::to_string(seen));
+}
+
 void onTop() {
     const std::vector<ClipInstance> two{clip(0, 4), clip(0, 4)};
     check(order(two).back()->id == two[1].id, "the clip placed last is on top");
@@ -120,6 +149,7 @@ void chains() {
 int main() {
     numbers();
     everyOverlap();
+    hairApart();
     onTop();
     copies();
     chains();

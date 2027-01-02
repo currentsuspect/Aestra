@@ -10,6 +10,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <numeric>
 #include <unordered_map>
 #include <unordered_set>
 #include <vector>
@@ -84,6 +85,11 @@ inline std::vector<StackMark> marks(const std::vector<const ClipInstance*>& orde
     const auto taken = [&](const ClipInstance& clip, double end) {
         return std::any_of(out.begin(), out.end(), [&](const StackMark& m) { return m.carrier == clip.id && std::abs(m.endBeat - end) < kNearBeats; });
     };
+    // drawOrder treats starts within kNearBeats as one. Zoomed far in that is wider than a number, so what hides a number
+    // is asked in the order the clips really start.
+    std::vector<size_t> byStart(order.size());
+    std::iota(byStart.begin(), byStart.end(), size_t{0});
+    std::stable_sort(byStart.begin(), byStart.end(), [&](size_t a, size_t b) { return order[a]->startBeat < order[b]->startBeat; });
     for (size_t i = 0; i < order.size(); ++i) {
         const ClipInstance& top = *order[i];
         std::vector<size_t> group;
@@ -98,40 +104,46 @@ inline std::vector<StackMark> marks(const std::vector<const ClipInstance*>& orde
         StackMark mark;
         for (const size_t j : group) mark.clips.push_back(order[j]->id);
         // Going down from the top, `cover` is where the clips above the one at hand stop hiding it. One pass over the lane.
+        // `edge` is where the first of the clips that start with the top one begins: the number ends there.
         double cover = top.startBeat - 1.0e9;
+        double edge = top.startBeat;
         size_t g = group.size();
         for (size_t j = order.size(); j-- > 0 && g > 0;) {
             const ClipInstance& under = *order[j];
             if (group[g - 1] == j) {
                 --g;
-                if (j < i && !startTogether(under, top) && top.startBeat - std::max(under.startBeat, cover) >= roomBeats && !taken(under, top.startBeat)) {
+                if (j < i && !startTogether(under, top) && edge - std::max(under.startBeat, cover) >= roomBeats && !taken(under, edge)) {
                     mark.carrier = under.id;
-                    mark.endBeat = top.startBeat;
+                    mark.endBeat = edge;
                     mark.partial = true;
                     break;
                 }
             }
             if (under.startBeat < top.startBeat - kNearBeats) cover = std::max(cover, under.endBeat());
+            else if (j < i) edge = std::min(edge, under.startBeat);
         }
         if (!mark.carrier.isValid()) {
-            // On top itself: at the right end of the first part of it that shows and has the room. The clips above it come
-            // in the order they start, so `hiddenTo` only ever grows.
+            // On top itself: at the right end of the first part of it that shows and has the room. The clips above it are
+            // taken in the order they start, so `hiddenTo` only ever grows.
             double hiddenTo = top.startBeat;
-            size_t above = i + 1; // the next one not yet counted in hiddenTo
+            size_t next = 0; // in byStart: the first not yet counted in hiddenTo
             bool alone = true;
             const auto showsBefore = [&](double end) {
-                for (; above < order.size() && order[above]->startBeat < end - kNearBeats; ++above) hiddenTo = std::max(hiddenTo, order[above]->endBeat());
+                for (; next < byStart.size() && order[byStart[next]]->startBeat < end; ++next)
+                    if (byStart[next] > i) hiddenTo = std::max(hiddenTo, order[byStart[next]]->endBeat());
                 return end - hiddenTo >= roomBeats;
             };
             const auto carry = [&](double end) {
                 mark.carrier = top.id;
                 mark.endBeat = end;
             };
-            for (size_t j = i + 1; j < order.size() && order[j]->startBeat < top.endBeat() && hiddenTo <= top.endBeat(); ++j) {
-                if (order[j]->startBeat <= top.startBeat) continue;
+            for (const size_t j : byStart) {
+                const double start = order[j]->startBeat;
+                if (start >= top.endBeat() || hiddenTo > top.endBeat()) break;
+                if (j <= i || start <= top.startBeat) continue;
                 alone = false;
-                if (!showsBefore(order[j]->startBeat)) continue;
-                carry(order[j]->startBeat);
+                if (!showsBefore(start)) continue;
+                carry(start);
                 break;
             }
             if (!mark.carrier.isValid() && (alone || showsBefore(top.endBeat()))) carry(top.endBeat());
