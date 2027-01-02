@@ -40,8 +40,9 @@ if(TARGET AestraLicense)
     target_compile_features(SecUpdaterApply PRIVATE cxx_std_17)
     add_test(NAME SecUpdaterApply COMMAND SecUpdaterApply)
     if(Python3_FOUND AND TARGET AestraUpdater)
-        add_test(NAME SecUpdaterEndToEnd COMMAND ${Python3_EXECUTABLE} ${REPO_ROOT}/tools/updater/updater_e2e_test.py $<TARGET_FILE:AestraUpdater>)
-        set_tests_properties(SecUpdaterEndToEnd PROPERTIES SKIP_RETURN_CODE 77)
+        add_executable(SecUpdaterStandIn updater_stand_in.cpp) # plays Aestra, in the test and on Windows with its file names
+        aestra_utf8_file_names(SecUpdaterStandIn)
+        add_test(NAME SecUpdaterEndToEnd COMMAND ${Python3_EXECUTABLE} ${REPO_ROOT}/tools/updater/updater_e2e_test.py $<TARGET_FILE:AestraUpdater> $<TARGET_FILE:SecUpdaterStandIn>)
     endif()
     add_executable(SecAccountApiClient account_api_client_test.cpp)
     add_test(NAME SecAccountApiClient COMMAND SecAccountApiClient)
@@ -303,6 +304,9 @@ if(TARGET AestraLicense)
         ${REPO_ROOT}/AestraCore/include
     )
     target_link_libraries(SecUpdateInstall PRIVATE AestraLicense)
+    if(TARGET SecUpdaterStandIn)
+        target_link_libraries(SecUpdaterStandIn PRIVATE AestraLicense)
+    endif()
 
     target_include_directories(SecAccountApiClient PRIVATE
         ${REPO_ROOT}/AestraLicense/include

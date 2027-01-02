@@ -387,7 +387,9 @@ bool launchDetached(const std::string& program, const std::vector<std::string>& 
     STARTUPINFOW si{};
     si.cb = sizeof(si);
     PROCESS_INFORMATION pi{};
-    if (!CreateProcessW(nullptr, wide.data(), nullptr, nullptr, FALSE, DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP | CREATE_NO_WINDOW, nullptr, nullptr, &si, &pi)) {
+    const std::wstring ownFolder = fs::path(program).parent_path().wstring();
+    if (!CreateProcessW(nullptr, wide.data(), nullptr, nullptr, FALSE, DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP | CREATE_NO_WINDOW, nullptr,
+                        ownFolder.empty() ? nullptr : ownFolder.c_str(), &si, &pi)) {
         if (error) *error = "could not start " + program;
         return false;
     }
