@@ -151,6 +151,31 @@ void lanesAreShared() {
     }
 }
 
+void severalAtOnce() {
+    Song s;
+    MidiPayload fill, hats;
+    fill.notes = {Song::note(s.kick, 0.0), Song::note(s.clap, 3.0)};
+    hats.notes = {Song::note(s.hat, 0.0), Song::note(s.hat, 2.0)};
+    const PatternID second = s.pattern("Fill", fill), alone = s.pattern("Hats only", hats);
+    s.place(s.drums, 0.0);
+    s.place(second, 4.0);
+    s.place(alone, 8.0);
+    const auto before = s.heard();
+    check(splitBySound(s.tm, {s.drums, second, alone}).isValid(), "several patterns split together");
+    check(s.heard() == before, "and the song plays the same");
+    check(s.soundLanes(s.track).size() == 3, "on one lane for each sound");
+    check(s.tm.getPlaylistModel().getLane(s.lane)->clips.empty(), "a pattern with one sound goes to that sound's lane too");
+    const size_t made = s.patterns();
+    std::vector<PatternID> parts;
+    for (const auto& id : s.tm.getTrack(s.track)->laneIds)
+        for (const auto& clip : s.tm.getPlaylistModel().getLane(id)->clips) parts.push_back(clip.patternId);
+    check(!splitBySound(s.tm, parts).isValid() && s.patterns() == made, "what is split already stays as it is");
+    s.tm.getCommandHistory().undo();
+    check(s.heard() == before && s.soundLanes(s.track).empty() && s.patterns() == 3, "one undo puts all of them back");
+    s.tm.getCommandHistory().redo();
+    check(s.heard() == before && s.soundLanes(s.track).size() == 3, "and redo splits them again");
+}
+
 void muteAndSolo() {
     Song s;
     s.place(s.drums, 0.0);
@@ -166,11 +191,14 @@ void muteAndSolo() {
     hat->muted = true;
     check(s.heard().size() == 5, "M on a sound silences that one");
     hat->muted = false;
+    const auto hatLane = hat->id;
     const auto bassLane = playlist.createLane("Bass");
     s.tm.createTrack(bassLane, "Bass");
     MidiPayload bass;
     bass.notes = {Song::note(s.clap, 0.0)};
     s.place(s.pattern("Bass", bass), 0.0, bassLane);
+    head = playlist.getLane(s.lane); // a new lane moves the others in memory
+    hat = playlist.getLane(hatLane);
     head->solo = true;
     check(s.heard().size() == 13, "S on the track plays its sounds and nothing else");
     head->solo = false;
@@ -239,6 +267,7 @@ int main() {
     everySound();
     oneSound();
     lanesAreShared();
+    severalAtOnce();
     muteAndSolo();
     beforeTheSplit();
     pickedTakes();
