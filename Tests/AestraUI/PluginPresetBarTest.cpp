@@ -276,6 +276,29 @@ void testTwoRowHeader() {
     check(bypassed, "power bypasses");
     rig.click(rig.bar->controlRect(7));
     check(!bypassed, "power again turns it back on");
+
+    // Bypassed: the word never lies over the controls. Too little room makes it BYP, and less than that leaves it out.
+    bypassed = true;
+    for (float width = 380.0f; width <= 720.0f; width += 4.0f) {
+        rig.title.width = width;
+        rig.frame();
+        const auto& tag = rig.bar->bypassTag();
+        if (tag.box.width <= 0.0f) continue;
+        if (tag.box.x < rig.bar->controlRect(6).right() + 8.0f || tag.box.right() > rig.bar->controlRect(7).x - 8.0f) {
+            check(false, "the bypass label overlaps at width " + std::to_string(width));
+            break;
+        }
+    }
+    rig.title.width = 720.0f;
+    rig.frame();
+    check(rig.bar->bypassTag().box.width > 0.0f && !rig.bar->bypassTag().isShort, "with room it says Bypassed");
+    rig.title.width = 8.0f + 388.0f + 8.0f + 40.0f + 8.0f + 32.0f;
+    rig.frame();
+    check(rig.bar->bypassTag().isShort, "with less it says BYP");
+    rig.title.width = 720.0f;
+    bypassed = false;
+    rig.frame();
+    check(rig.bar->bypassTag().box.width <= 0.0f, "and nothing when it is on");
     rig.click(rig.bar->controlRect(6));
     check(menus == 1, "the menu button asks for the menu");
     rig.click(rig.bar->controlRect(2));

@@ -8,6 +8,7 @@
 #include <filesystem>
 #include <functional>
 #include <memory>
+#include <optional>
 #include <string>
 #include <unordered_map>
 #include <unordered_set>
@@ -259,6 +260,13 @@ public:
      * change mechanism (VST3 IParameterChanges, CLAP param events).
      */
     virtual void applyAutomation(uint32_t /*id*/, float /*normalizedValue*/) noexcept {}
+
+    /// The plugin's own bypass, the one its window shows; empty when it has none. The mixer's switch moves this one, so the
+    /// two always agree (owner, 2 Jan 2027). Never waits for the plugin.
+    virtual std::optional<bool> ownBypass() const { return std::nullopt; }
+    virtual void setOwnBypass(bool /*bypassed*/) {}
+    /// Its window is open, where it can be clicked: ask the plugin itself. May wait a moment; not every frame.
+    virtual void askOwnBypass() {}
 
     /// The power button in the plugin's own window is off. The chain glides to the dry sound; see playOnWhileOff().
     virtual bool isSwitchedOff() const noexcept { return false; }

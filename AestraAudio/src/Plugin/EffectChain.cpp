@@ -537,6 +537,28 @@ bool EffectChain::isSlotBypassed(size_t slotIndex) const {
            isFaultBypassed(at(slotIndex).faultState);
 }
 
+bool EffectChain::isSlotOff(size_t slotIndex) const {
+    if (isSlotBypassed(slotIndex)) return true;
+    const auto plugin = getPlugin(slotIndex);
+    return plugin && plugin->ownBypass().value_or(false);
+}
+
+void EffectChain::switchSlot(size_t slotIndex, bool off) {
+    const auto plugin = getPlugin(slotIndex);
+    if (plugin && plugin->ownBypass()) {
+        plugin->setOwnBypass(off);
+        if (off) return;
+    }
+    setSlotBypassed(slotIndex, off);
+}
+
+void EffectChain::handOffToOwnBypass(size_t slotIndex) {
+    const auto plugin = getPlugin(slotIndex);
+    if (!plugin || !plugin->ownBypass() || !at(slotIndex).bypassed.load(std::memory_order_acquire)) return;
+    plugin->setOwnBypass(true);
+    setSlotBypassed(slotIndex, false);
+}
+
 bool EffectChain::isSlotBypassedByNonFiniteOutput(size_t slotIndex) const {
     if (slotIndex >= slotCount()) {
         return false;

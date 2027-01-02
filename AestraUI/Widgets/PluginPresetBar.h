@@ -2,6 +2,7 @@
 #pragma once
 
 #include "AestraPanelWindow.h"
+#include "EmberControls.h"
 #include "NUITypes.h"
 #include "NUISlidingIndicator.h"
 
@@ -71,6 +72,7 @@ public:
     /// Where things were drawn last frame, for tests: 0 ‹, 1 name, 2 ›, 3 Save, 4 A, 5 B, 6 ···, 7 power
     /// (the last two only in the two-row header).
     NUIRect controlRect(int which) const;
+    const EditorKit::BypassTag& bypassTag() const { return m_bypassTag; }
     NUIRect popoverRect() const { return m_popoverRect; }
     NUIRect rowRect(int visibleIndex) const { return browseRowRect(m_popoverRect, visibleIndex); }
 
@@ -122,6 +124,7 @@ private:
     bool m_twoRow = false;
     NUISlidingIndicator m_abIndicator;
     HeaderActions m_actions;
+    EditorKit::BypassTag m_bypassTag; ///< as last drawn
 };
 
 } // namespace AestraUI

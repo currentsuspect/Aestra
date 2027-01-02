@@ -266,7 +266,7 @@ std::optional<std::string> handleLibraryVerbs(const RequestContext& ctx, const R
             entry.set("slot", JSON(static_cast<double>(slot)));
             entry.set("id", JSON(plugin->getInfo().id));
             entry.set("name", JSON(plugin->getInfo().name));
-            entry.set("bypassed", JSON(chain.isSlotBypassed(slot)));
+            entry.set("bypassed", JSON(chain.isSlotOff(slot)));
             JSON params = JSON::array();
             for (const auto& param : plugin->getParameters()) {
                 JSON paramJson = JSON::object();

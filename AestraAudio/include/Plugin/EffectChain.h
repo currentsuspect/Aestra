@@ -372,6 +372,14 @@ public:
      */
     bool isSlotBypassed(size_t slotIndex) const;
 
+    /// What the producer sees and clicks: off by the slot's flag or by the plugin's own bypass.
+    bool isSlotOff(size_t slotIndex) const;
+    /// Turns the effect off or on. A plugin with a bypass of its own is switched there, so its window, the mixer and Muse
+    /// agree; the slot's flag is for the others, and for freezing.
+    void switchSlot(size_t slotIndex, bool off);
+    /// Songs from before that kept the flag only: hands it to the plugin's own bypass, which its window shows.
+    void handOffToOwnBypass(size_t slotIndex);
+
     /**
      * @brief Check if a slot was automatically bypassed after unsafe non-finite output.
      */

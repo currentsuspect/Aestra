@@ -54,6 +54,9 @@ public:
     std::string getParameterDisplay(uint32_t id) const override;
     bool supportsRealtimeAutomation() const noexcept override;
     void applyAutomation(uint32_t id, float normalizedValue) noexcept override;
+    std::optional<bool> ownBypass() const override;
+    void setOwnBypass(bool bypassed) override;
+    void askOwnBypass() override;
 
     struct ParameterEdit {
         uint32_t id{0};
@@ -211,6 +214,7 @@ private:
     static void raiseWorkerPriority();
     void wakeWorker() noexcept; // posts m_wake (WorkerWake is defined in the main .cpp)
     void readInitReply(const std::string& response); ///< what the helper says about the plugin once it is set up
+    void learnOwnBypass(); ///< asks the helper which parameter is the plugin's bypass, and where it stands
     void refreshPluginLatency(); ///< asks the helper for the plugin's own latency, and waits for it
     bool sendFromWorker(const std::string& command, std::string& response); ///< what the pipe thread answers itself
     void pollPluginLatency();    ///< audio worker: the same without waiting, unless this is an export
@@ -341,6 +345,8 @@ private:
     mutable std::atomic<bool> m_paramListStale{false};
     mutable std::mutex m_paramCacheMutex;
     mutable std::unordered_map<uint32_t, float> m_paramCache;
+    std::atomic<int64_t> m_bypassParam{-1}; ///< the plugin's bypass parameter; its value is in m_paramCache. -1: none
+    std::chrono::steady_clock::time_point m_bypassAsked{}; ///< UI thread
     std::atomic<uint64_t> m_paramDrops{0};
     // Currency counters for state capture, per queue: the worker drains automation first, so a
     // shared drained count could let capture proceed while a manual edit is still queued.

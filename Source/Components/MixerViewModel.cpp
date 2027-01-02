@@ -188,6 +188,7 @@ void MixerViewModel::syncFromEngine(const Audio::TrackManager& trackManager,
                 auto& vm = m_master->inserts[i];
                 const bool hasPlugin = (slot && !slot->isEmpty() && slot->plugin);
                 vm.stopped = hasPlugin && slot->plugin->isCrashed();
+                if (hasPlugin && slot->plugin->isEditorOpen()) slot->plugin->askOwnBypass(); // it can be clicked in its window
                 // The chain is authoritative either way: the engine either
                 // confirmed the removal (no plugin) or a plugin occupies the
                 // slot again (re-add before confirmation, or a failed
@@ -201,7 +202,7 @@ void MixerViewModel::syncFromEngine(const Audio::TrackManager& trackManager,
                     // Same optimistic-bypass contract as channel inserts: a UI
                     // bypass toggle is preserved until the engine confirms it,
                     // so the strip does not flicker for one sync cycle.
-                    const bool engineBypassed = slot->bypassed.load();
+                    const bool engineBypassed = chain.isSlotOff(i);
                     if (vm.bypassDirty) {
                         if (vm.bypassed == engineBypassed) {
                             vm.bypassDirty = false;
@@ -434,6 +435,7 @@ void MixerViewModel::syncFromEngine(const Audio::TrackManager& trackManager,
 
                     bool hasPlugin = (slot && !slot->isEmpty() && slot->plugin);
                     vm.stopped = hasPlugin && slot->plugin->isCrashed();
+                    if (hasPlugin && slot->plugin->isEditorOpen()) slot->plugin->askOwnBypass(); // it can be clicked in its window
                     
                      if (vm.pendingRemoval) {
                           if (!hasPlugin) {
@@ -452,12 +454,12 @@ void MixerViewModel::syncFromEngine(const Audio::TrackManager& trackManager,
                               vm.isEmpty = false;
                               vm.name = slot->plugin->getInfo().name;
                               if (vm.name.empty()) vm.name = "Plugin";
-                              vm.bypassed = slot->bypassed.load();
+                              vm.bypassed = chain.isSlotOff(i);
                               vm.mix = slot->dryWetMix.load();
                           }
                     } else {
                         // Normal Sync
-                        bool engineBypassed = hasPlugin ? slot->bypassed.load() : false;
+                        bool engineBypassed = hasPlugin && chain.isSlotOff(i);
                         float engineMix = hasPlugin ? slot->dryWetMix.load() : 1.0f;
 
                         if (hasPlugin) {
@@ -1249,7 +1251,7 @@ void MixerViewModel::setInsertBypass(uint32_t channelId, int slotIndex, bool byp
             m_commandHistory->pushAndExecute(std::make_shared<Audio::SetEffectBypassCommand>(
                 *m_trackManager, *mc, static_cast<size_t>(slotIndex), bypassed));
         } else {
-            mc->getEffectChain().setSlotBypassed(slotIndex, bypassed);
+            mc->getEffectChain().switchSlot(static_cast<size_t>(slotIndex), bypassed);
         }
         graphDirty.emit();
         projectModified.emit();

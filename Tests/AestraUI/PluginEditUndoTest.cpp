@@ -211,6 +211,43 @@ void testScroll() {
     check(rig.history().undo() && rig.eq->getParameter(id) == scrolled, "then the knob");
 }
 
+// Owner, 2 Jan 2027: "you can bypass over on the plugin, but the mixer doesn't know". One switch, wherever it is clicked.
+void testOneBypass() {
+    std::cout << "one bypass for the mixer and the plugin's window\n";
+    Rig rig;
+    auto& chain = rig.channel->getEffectChain();
+    const auto mixer = [&](bool off) {
+        rig.history().pushAndExecute(std::make_shared<SetEffectBypassCommand>(rig.tm, *rig.channel, 0, off));
+        rig.frame(40);
+    };
+    const size_t steps = rig.steps();
+    mixer(true);
+    check(rig.eq->ownBypass() == true && chain.isSlotOff(0), "off in the mixer is off in the plugin's window");
+    check(rig.steps() == steps + 1, "one undo step, not a second from the open window");
+    check(rig.history().undo() && rig.eq->ownBypass() == false && !chain.isSlotOff(0), "undo turns both back on");
+    check(rig.history().redo() && rig.eq->ownBypass() == true, "redo turns both off");
+
+    rig.eq->setOwnBypass(false); // the power button in the window
+    rig.frame(40);
+    check(!chain.isSlotOff(0), "on in the window is on in the mixer");
+    rig.eq->setOwnBypass(true);
+    rig.frame(40);
+    check(chain.isSlotOff(0), "off in the window is off in the mixer");
+    mixer(false);
+    check(rig.eq->ownBypass() == false && !chain.isSlotOff(0), "and the mixer turns it back on");
+
+    // A song from before: only the mixer's flag was set.
+    chain.setSlotBypassed(0, true);
+    mixer(false);
+    check(!chain.isSlotOff(0), "an old song's flag is cleared by the same click");
+    check(rig.history().undo() && chain.isSlotOff(0), "and undo brings it back");
+    rig.eq->setOwnBypass(false);
+    chain.setSlotBypassed(0, true);
+    chain.handOffToOwnBypass(0);
+    check(rig.eq->ownBypass() == true && !chain.isSlotBypassed(0) && chain.isSlotOff(0),
+          "opening its window hands the old flag to the plugin's own bypass: still off, and the window says so");
+}
+
 void testNotEdits() {
     std::cout << "what is not an edit\n";
     Rig rig;
@@ -330,6 +367,7 @@ int main() {
     testNodeDrag();
     testAddedNode();
     testScroll();
+    testOneBypass();
     testNotEdits();
     testMixerBypass();
     testOldVerbPresets();

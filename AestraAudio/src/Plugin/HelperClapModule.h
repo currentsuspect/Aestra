@@ -531,6 +531,15 @@ struct ClapModule {
         return "OK " + std::to_string(n) + out;
     }
 
+    std::string bypassReply() const {
+        double plain = 0.0;
+        for (const auto& m : paramMeta)
+            if ((m.flags & kClapParamIsBypass) && !(m.flags & kClapParamIsReadOnly) && paramsExt && paramsExt->getValue &&
+                paramsExt->getValue(plugin, m.id, &plain))
+                return "OK BYPASS " + std::to_string(m.id) + " " + std::to_string(normalize(m, plain));
+        return "OK BYPASS NONE";
+    }
+
     /// GETPARAM reply: the live normalized value and the plugin's own text for it.
     std::string getParamReply(uint32_t paramId) const {
         const ParamMeta* meta = plugin ? metaOf(paramId) : nullptr;

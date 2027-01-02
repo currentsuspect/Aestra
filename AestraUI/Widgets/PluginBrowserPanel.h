@@ -5,6 +5,7 @@
 #include "NUIDoubleClick.h"
 #include "NUITypes.h"
 #include "NUICoreWidgets.h"
+#include "EmberControls.h"
 #include <array>
 #include <functional>
 #include <optional>
@@ -470,6 +471,7 @@ private:
     int m_draggingSlotIndex = -1;
     bool m_isDraggingReorder = false;
     NUIPoint m_currentMousePos{};
+    std::array<EditorKit::BypassTag, MAX_SLOTS> m_bypassTags{}; ///< as last drawn
 
     // Context Menu State
     std::shared_ptr<NUIContextMenu> m_contextMenu;

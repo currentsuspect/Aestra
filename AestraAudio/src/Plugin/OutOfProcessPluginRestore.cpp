@@ -63,6 +63,7 @@ void OutOfProcessPluginInstance::restoreLoop(const std::vector<uint8_t>& state) 
     t_restoring = this;
     const auto started = std::chrono::steady_clock::now();
     const bool restored = sendRestoreCommand(state);
+    if (restored) learnOwnBypass(); // the song may have left it bypassed
 
     std::unique_lock<std::mutex> lock(m_restoreMutex);
     const bool cancelled = m_restoreCancel.load(std::memory_order_acquire);

@@ -45,6 +45,47 @@ std::vector<OutOfProcessPluginInstance::ParameterEdit> OutOfProcessPluginInstanc
 void OutOfProcessPluginInstance::readInitReply(const std::string& response) {
     m_pansNotesTogether.store(response == "OK INIT NOTES-PAN-TOGETHER", std::memory_order_release);
     refreshPluginLatency();
+    learnOwnBypass();
+}
+
+void OutOfProcessPluginInstance::learnOwnBypass() {
+    std::string response;
+    unsigned long id = 0;
+    float value = 0.0f;
+    if (!sendCommand("BYPASS", &response) || std::sscanf(response.c_str(), "OK BYPASS %lu %f", &id, &value) != 2) {
+        m_bypassParam.store(-1, std::memory_order_release);
+        return;
+    }
+    {
+        std::lock_guard<std::mutex> lock(m_paramCacheMutex);
+        m_paramCache[static_cast<uint32_t>(id)] = value;
+    }
+    m_bypassParam.store(static_cast<int64_t>(id), std::memory_order_release);
+}
+
+std::optional<bool> OutOfProcessPluginInstance::ownBypass() const {
+    const int64_t id = m_bypassParam.load(std::memory_order_acquire);
+    if (id < 0 || m_crashed.load(std::memory_order_acquire)) return std::nullopt;
+    std::lock_guard<std::mutex> lock(m_paramCacheMutex);
+    const auto it = m_paramCache.find(static_cast<uint32_t>(id));
+    return it != m_paramCache.end() && it->second > 0.5f;
+}
+
+void OutOfProcessPluginInstance::setOwnBypass(bool bypassed) {
+    const int64_t id = m_bypassParam.load(std::memory_order_acquire);
+    if (id < 0) return;
+    setParameter(static_cast<uint32_t>(id), bypassed ? 1.0f : 0.0f);
+    m_bypassAsked = std::chrono::steady_clock::now(); // it takes the value in its own time: the old one is no answer
+    std::lock_guard<std::mutex> lock(m_paramCacheMutex);
+    m_paramCache[static_cast<uint32_t>(id)] = bypassed ? 1.0f : 0.0f;
+}
+
+void OutOfProcessPluginInstance::askOwnBypass() {
+    const int64_t id = m_bypassParam.load(std::memory_order_acquire);
+    const auto now = std::chrono::steady_clock::now();
+    if (id < 0 || now - m_bypassAsked < std::chrono::milliseconds(250)) return;
+    m_bypassAsked = now;
+    (void)getParameterApproximate(static_cast<uint32_t>(id)); // leaves the answer in m_paramCache
 }
 
 bool OutOfProcessPluginInstance::sendBesideAudio(const std::string& command, std::string* response,

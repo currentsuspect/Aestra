@@ -1109,6 +1109,8 @@ bool OutOfProcessPluginInstance::openEditor(void* parentWindow) {
 
 void OutOfProcessPluginInstance::closeEditor() {
     if (!m_editorOpen.exchange(false, std::memory_order_acq_rel)) return;
+    m_bypassAsked = {};
+    askOwnBypass(); // a click just before its window went
     sendBesideAudio("EDITOR CLOSE", nullptr, std::chrono::seconds(5));
 }
 

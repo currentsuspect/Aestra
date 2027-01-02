@@ -880,6 +880,7 @@ void EffectChainRack::renderSlot(NUIRenderer& renderer, int index, float yOffset
 
     const auto& slot = m_slots[index];
     const bool isHovered = (index == m_hoveredSlot);
+    m_bypassTags[index] = {};
 
     // Design Spec, "Panels: inspector": a filled slot is a flat row, an empty one a quiet row; no outlines.
     const bool isBeingDragged = (m_isDraggingReorder && index == m_draggingSlotIndex);
@@ -936,14 +937,20 @@ void EffectChainRack::renderSlot(NUIRenderer& renderer, int index, float yOffset
     const bool autoFaulted = slot.bypassed && slot.nonFiniteOutputFault;
     const float knobSize = 18.0f;
     const float knobX = slotRect.right() - knobSize - 4.0f;
-    const char* status = autoFaulted ? "Output fault" : (slot.bypassed ? "Bypassed" : nullptr);
-    const float statusW = status ? renderer.measureText(status, theme.fontSizeMicro).width : 0.0f;
-    if (status) {
-        renderer.drawText(status, {knobX - 6.0f - statusW, slotMid - theme.fontSizeMicro * 0.62f}, theme.fontSizeMicro,
-                          autoFaulted ? NUIThemeManager::getInstance().getColor("warning") : muted);
-    }
     const float textX = key.right() + 8.0f;
-    const float textW = std::max(0.0f, knobX - 6.0f - (status ? statusW + 8.0f : 0.0f) - textX);
+    const float textRight = knobX - 6.0f;
+    float statusW = 0.0f;
+    if (autoFaulted) {
+        statusW = renderer.measureText("Output fault", theme.fontSizeMicro).width;
+        renderer.drawText("Output fault", {textRight - statusW, slotMid - theme.fontSizeMicro * 0.62f}, theme.fontSizeMicro,
+                          NUIThemeManager::getInstance().getColor("warning"));
+    } else if (slot.bypassed) { // the name comes first: the word is cut to BYP before the name is
+        const float room = textRight - textX;
+        const float nameW = renderer.measureText(slot.name, theme.fontSizeS).width;
+        m_bypassTags[index] = EditorKit::drawBypassTag(renderer, textRight, slotMid, room - nameW - 8.0f, room);
+        statusW = m_bypassTags[index].box.width;
+    }
+    const float textW = std::max(0.0f, textRight - (statusW > 0.0f ? statusW + 8.0f : 0.0f) - textX);
     renderer.drawText(fitText(renderer, slot.name, theme.fontSizeS, textW), {textX, slotMid - theme.fontSizeS * 0.62f},
                       theme.fontSizeS, slot.bypassed ? muted : theme.textPrimary);
 
@@ -1009,6 +1016,7 @@ bool EffectChainRack::onMouseEvent(const NUIMouseEvent& event) {
     if (!bounds.contains(event.position) && !isCapturing) {
         if (m_hoveredSlot != -1) {
             m_hoveredSlot = -1;
+            NUIComponent::hideRemoteTooltip(this);
             repaint();
         }
         return false;
@@ -1034,6 +1042,9 @@ bool EffectChainRack::onMouseEvent(const NUIMouseEvent& event) {
 
     // Update hover
     m_hoveredSlot = hitTestSlot(my);
+    const auto tag = m_hoveredSlot >= 0 && m_hoveredSlot < MAX_SLOTS ? m_bypassTags[m_hoveredSlot] : EditorKit::BypassTag{};
+    if (tag.isShort && tag.box.contains(event.position)) NUIComponent::showRemoteTooltip("Bypassed", tag.box, this);
+    else NUIComponent::hideRemoteTooltip(this);
 
     // Hit Testing Helpers
     auto isOverKnob = [&](int index) {
