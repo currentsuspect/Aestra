@@ -10,29 +10,33 @@ namespace Audio {
 
 /**
  * @brief Audio device information
+ *
+ * Every field has a default: a driver that leaves one unset (the silent driver set neither default flag) handed on
+ * whatever was in memory, and a bool read that way can be any byte. The device restore then took a webcam for the
+ * default input and opened it in place of the interface it knew by name (macOS nightly, Jan 2).
  */
 struct AudioDeviceInfo {
     /** @brief Backend-specific device identifier. */
-    uint32_t id;
+    uint32_t id = 0;
     /** @brief Human-readable device name. */
     std::string name;
     /** @brief Maximum available input channels. */
-    uint32_t maxInputChannels;
+    uint32_t maxInputChannels = 0;
     /** @brief Maximum available output channels. */
-    uint32_t maxOutputChannels;
+    uint32_t maxOutputChannels = 0;
     /** @brief Sample rates reported as supported by the backend. */
     std::vector<uint32_t> supportedSampleRates;
     /** @brief Preferred sample rate reported by the backend. */
-    uint32_t preferredSampleRate;
+    uint32_t preferredSampleRate = 0;
     /**
      * @brief The rate the system runs this device at for every app on it (PulseAudio, PipeWire, JACK); 0 when the
      *        device is not shared this way (#1618). Known from the device list alone, before any stream is open.
      */
     uint32_t systemRate = 0;
     /** @brief True when this device is the system default input. */
-    bool isDefaultInput;
+    bool isDefaultInput = false;
     /** @brief True when this device is the system default output. */
-    bool isDefaultOutput;
+    bool isDefaultOutput = false;
 };
 
 /**

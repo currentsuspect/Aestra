@@ -11,8 +11,10 @@
 #include "DummyAudioDriver.h"
 #include "OutputChannels.h"
 
+#include <cstring>
 #include <iostream>
 #include <memory>
+#include <new>
 #include <string>
 
 using namespace Aestra::Audio;
@@ -89,6 +91,22 @@ AudioStreamConfig silentConfig(AudioDeviceManager& manager) {
 
 int main() {
     const std::string cause = "RtAudio failed to start: no sound system found";
+
+    {
+        // A device a driver lists without setting every field is still a known device: each field has its default, not
+        // what was in memory before. Made over bytes that are all 0xAA, so a field left without one shows it every time.
+        alignas(AudioDeviceInfo) unsigned char memory[sizeof(AudioDeviceInfo)];
+        std::memset(memory, 0xAA, sizeof(memory));
+        auto* made = new (memory) AudioDeviceInfo;
+        unsigned char defaultInput = 0xAA, defaultOutput = 0xAA;
+        std::memcpy(&defaultInput, &made->isDefaultInput, 1); // the byte itself: a bool that is neither 0 nor 1 cannot be read as one
+        std::memcpy(&defaultOutput, &made->isDefaultOutput, 1);
+        check(defaultInput == 0 && defaultOutput == 0, "a device nobody called the default is not the default input or output");
+        check(made->id == 0 && made->maxInputChannels == 0 && made->maxOutputChannels == 0 && made->preferredSampleRate == 0 &&
+                  made->systemRate == 0,
+              "and its numbers start at 0");
+        made->~AudioDeviceInfo();
+    }
 
     {
         auto manager = managerWithOnlyTheSilentDriver();
