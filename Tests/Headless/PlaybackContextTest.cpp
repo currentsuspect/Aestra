@@ -753,7 +753,24 @@ void testTheArsenalRemembersWhereThePlayheadWasPut() {
 
     f.ctx.applyArsenalLoopLength(4.0);
     check(f.ctx.arsenalCueSeconds() == 0.0, "past the end of a shorter pattern it is the top");
+    check(at(0.0) && f.tm.getPlayStartPosition() == 0.0, "for the next Play too");
     f.ctx.applyArsenalLoopLength(8.0);
+    f.ctx.resizeArsenalLoop(4.0);
+    check(at(0.0), "a length changed in the piano roll does the same");
+    f.ctx.resizeArsenalLoop(8.0);
+
+    f.ctx.startArsenalPlayback(f.pattern, 8.0);
+    f.tm.setPosition(6.0 * beat);
+    f.tm.pauseArsenalPlayback();
+    f.ctx.enterArsenal(8.0); // the routing map opened and closed over it
+    check(at(6.0), "a paused pattern goes on from where it was paused");
+    f.ctx.applyArsenalLoopLength(8.0);
+    check(at(6.0), "also after an edit");
+    f.ctx.enterTimeline();
+    f.tm.pause();
+    f.ctx.enterArsenal(8.0);
+    check(at(5.0), "a paused song says nothing about the pattern: it opens at the cue");
+    f.tm.stopArsenalPlayback(true);
 
     f.ctx.setArsenalLoopZone(f.pattern, TrackManager::ArsenalLoopZone{{}, 4.0, 8.0}, 8.0);
     check(std::abs(f.ctx.arsenalCueSeconds() - beat) < 1e-9, "in a loop zone it counts from the zone's start");

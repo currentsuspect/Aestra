@@ -837,6 +837,15 @@ static void test_an_edge_scroll_ends_with_its_drag() {
         for (int i = 0; i < 30; ++i) view.onUpdate(1.0 / 60.0);
         ASSERT(view.getViewStartBeat() == lost, "focus lost, the view stops");
     });
+    // Pulled to the edge, then out over the top and back to the left: the view follows the pointer, not its last place inside.
+    inFreshView([](PianoRollView& view, auto mouse, float middle, float edge, float y) {
+        view.onMouseEvent(mouse(NUIMouseEventType::Down, NUIMouseButton::Left, middle, y));
+        view.onMouseEvent(mouse(NUIMouseEventType::Move, NUIMouseButton::None, edge, y));
+        view.onMouseEvent(mouse(NUIMouseEventType::Move, NUIMouseButton::None, middle, -40.0f));
+        const double at = view.getViewStartBeat();
+        for (int i = 0; i < 30; ++i) view.onUpdate(1.0 / 60.0);
+        ASSERT(view.getViewStartBeat() == at, "outside the editor, away from the side edges, nothing scrolls sideways");
+    });
     NUIComponent::resetPointerGestureState();
     PASS("an edge scroll ends with its drag");
 }

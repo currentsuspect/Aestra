@@ -622,6 +622,7 @@ bool PianoRollView::onMouseEvent(const NUIMouseEvent& event) {
     if (!getBounds().contains(event.position) && !m_isResizingPanel && !event.released) {
         for (const auto& bar : {m_vScroll, m_hScroll})
             if (bar) bar->onMouseLeave(); // straight out over the edge: it never sees the pointer go
+        if (m_notes && m_notes->midGesture() && !event.pressed && event.wheelDelta == 0.0f) return m_notes->onMouseEvent(event);
         return false;
     }
 

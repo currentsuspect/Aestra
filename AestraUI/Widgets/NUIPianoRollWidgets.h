@@ -729,6 +729,7 @@ public:
         return propNoteIndex_ >= 0 || state_ != State::None ||
                std::any_of(notes_.begin(), notes_.end(), [](const MidiNote& n) { return n.selected && !n.isDeleted; });
     }
+    bool midGesture() const { return state_ != State::None; } ///< a drag is under way: it hears every move, also outside
     /** @brief Where the pattern ends and comes round. The view shows at least two bars, so it can end before the grid does. */
     void setPatternEnd(double beat) { patternEnd_ = beat; }
     double getTotalDurationBeats() const { return totalDurationBeats_; }
