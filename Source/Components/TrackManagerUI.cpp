@@ -543,6 +543,9 @@ void TrackManagerUI::onClipDeleted(TrackUIComponent* trackComp, ClipInstanceID c
         }
     }
 
+    // While playing, its notes are scheduled already and would sound on without it.
+    m_trackManager->refreshTimelinePatternInstances();
+
     refreshTracks();
     invalidateCache();
     scheduleTimelineMinimapRebuild();
