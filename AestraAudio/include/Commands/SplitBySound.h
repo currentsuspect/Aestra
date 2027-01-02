@@ -224,7 +224,7 @@ inline bool splitOne(TrackManager& manager, Steps& steps, PatternID source, cons
                 ClipInstance clip = p.clip;
                 clip.id = ClipInstanceID::generate();
                 clip.patternId = parts[i];
-                if (clip.sourceId == source.value) clip.sourceId = parts[i].value;
+                clip.sourceId = parts[i].value;
                 clip.name.clear(); // it shows its pattern's: the sound
                 clip.edits.muted = clip.edits.muted || silent;
                 const PlaylistLaneID to = laneFor(manager, steps, target, sounds[i], clip, solo);

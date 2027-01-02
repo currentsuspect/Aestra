@@ -1,5 +1,6 @@
 // © 2027 Aestra Studios — All Rights Reserved. Licensed for personal & educational use only.
 // Split by sound (SplitBySound.h): what plays must not change, one undo takes it back, and the track's M and S cover it.
+#include "Commands/DuplicateTrackCommand.h"
 #include "Commands/RecordTakeInPlace.h"
 #include "Commands/SetCompRangeCommand.h"
 #include "Commands/SplitBySound.h"
@@ -250,6 +251,9 @@ void pickedTakes() {
     const auto all = t.heard();
     t.tm.getCommandHistory().pushAndExecute(std::make_shared<SetCompRangeCommand>(t.tm, t.track, 4.0, 8.0, a));
     check(t.heard() == all, "picking a take silences no split sound");
+    DuplicateTrackCommand copy(t.tm, a);
+    copy.execute();
+    check(t.heard().size() == all.size() * 2, "and a copy of that track plays all of it too");
 }
 
 void recordingStaysOut() {
