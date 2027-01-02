@@ -261,6 +261,13 @@ void testSearchRanks() {
     const auto eq = itemNames(fs, buildPaletteRows(fs, "eq", {}));
     check(eq == std::vector<std::string>({"Aestra EQ", "Parametric Equalizer", "RF-73 EQ"}),
           "eq: every word that starts with it, Aestra first, then by name");
+    auto withOther = fs;
+    withOther.push_back(withOther.front());
+    withOther.back().name = "Compressor";
+    withOther.back().maker = "LSP";
+    const auto both = itemNames(withOther, buildPaletteRows(withOther, "comp", {}));
+    check(both.size() > 1 && both[0] == "Aestra Compressor" && both[1] == "Compressor",
+          "another maker's plain Compressor comes after ours, and before the rest");
     // Alphabetical order is the reverse of the ranking here, so a sort that ignored the score would fail.
     std::vector<PluginFamily> three(3);
     three[0].name = "Allpass";    // contains "pass"
