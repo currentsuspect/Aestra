@@ -141,23 +141,17 @@ inline PlaylistLaneID laneFor(TrackManager& manager, Steps& steps, uint64_t trac
     return id;
 }
 
-} // namespace SplitBySoundDetail
-
-/// Splits the sounds @p only names (empty: all of them) out of a pattern, everywhere the song plays it. Split all, and
-/// the pattern stays in the Patterns list as it was, out of the song. Split some, and it keeps the others and plays on.
-/// Returns the first lane made or filled, or an invalid id when nothing changed.
-inline PlaylistLaneID splitBySound(TrackManager& manager, PatternID source, const std::vector<UnitID>& only = {}) {
-    using namespace SplitBySoundDetail;
+/// One pattern's part of splitBySound: its steps go into @p steps. False when it could not be done whole.
+inline bool splitOne(TrackManager& manager, Steps& steps, PatternID source, const std::vector<UnitID>& only, PlaylistLaneID& first) {
     auto& playlist = manager.getPlaylistModel();
     auto& patterns = manager.getPatternManager();
     std::vector<PatternSound> sounds = soundsOf(manager, source);
-    if (sounds.size() < 2) return {};
     const size_t all = sounds.size();
     if (!only.empty())
         sounds.erase(std::remove_if(sounds.begin(), sounds.end(),
                                     [&](const PatternSound& s) { return std::find(only.begin(), only.end(), s.unit) == only.end(); }),
                      sounds.end());
-    if (sounds.empty()) return {};
+    if (sounds.empty()) return true;
     const bool everySound = sounds.size() == all;
 
     struct Played {
@@ -172,10 +166,7 @@ inline PlaylistLaneID splitBySound(TrackManager& manager, PatternID source, cons
                 if (clip.patternId == source && lane.trackId != 0) played.push_back({lane.trackId, lane.id, clip});
         return 0;
     });
-    if (played.empty()) return {};
-
-    Steps steps;
-    steps.run<ReschedulePatternsCommand>(manager);
+    if (played.empty()) return true;
 
     // A pattern for each sound: the whole pattern with the other sounds' notes taken out, so length and swing stay.
     const std::vector<MidiNote> before = patterns.getPattern(source)->getMidiNotes();
@@ -202,7 +193,6 @@ inline PlaylistLaneID splitBySound(TrackManager& manager, PatternID source, cons
         steps.keep(std::make_shared<EditPatternNotesCommand>(patterns, source, before, rest, "Split Notes"));
     }
 
-    PlaylistLaneID first;
     bool failed = false;
     std::vector<uint64_t> tracks;
     for (const auto& p : played)
@@ -256,12 +246,36 @@ inline PlaylistLaneID splitBySound(TrackManager& manager, PatternID source, cons
             steps.keep(std::make_shared<CompStateCommand>(playlist, manager, trackId, compBefore, captureComp(playlist, picked)));
         }
     }
+    return !failed;
+}
+
+} // namespace SplitBySoundDetail
+
+/// Splits the sounds @p only names (empty: all of them) out of patterns, everywhere the song plays them. Split all, and
+/// a pattern stays in the Patterns list as it was, out of the song. Split some, and it keeps the others and plays on.
+/// Of several patterns, one that plays a single sound goes to that sound's lane too. One undo step for all of them.
+/// Returns the first lane made or filled, or an invalid id when nothing changed.
+inline PlaylistLaneID splitBySound(TrackManager& manager, const std::vector<PatternID>& sources, const std::vector<UnitID>& only = {}) {
+    using namespace SplitBySoundDetail;
+    if (std::none_of(sources.begin(), sources.end(), [&](PatternID id) { return soundsOf(manager, id).size() > 1; })) return {};
+    Steps steps;
     steps.run<ReschedulePatternsCommand>(manager);
-    if (failed || !first.isValid()) {
+    PlaylistLaneID first;
+    bool done = true;
+    for (const PatternID source : sources) {
+        const PatternSource* pattern = manager.getPatternManager().getPattern(source);
+        if (pattern && pattern->splitFrom.isValid() && soundsOf(manager, source).size() < 2) continue; // on its lane already
+        done = done && splitOne(manager, steps, source, only, first);
+    }
+    steps.run<ReschedulePatternsCommand>(manager);
+    if (!done || !first.isValid()) {
         steps.undo();
         return {};
     }
-    return steps.commit(manager, everySound ? "Split by Sound" : "Split One Sound Out") ? first : PlaylistLaneID{};
+    return steps.commit(manager, only.empty() ? "Split by Sound" : "Split One Sound Out") ? first : PlaylistLaneID{};
+}
+inline PlaylistLaneID splitBySound(TrackManager& manager, PatternID source, const std::vector<UnitID>& only = {}) {
+    return splitBySound(manager, std::vector<PatternID>{source}, only);
 }
 
 } // namespace Audio

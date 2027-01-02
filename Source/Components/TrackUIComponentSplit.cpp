@@ -17,16 +17,29 @@ namespace Audio {
 
 void TrackManagerUI::addSplitBySoundItems(AestraUI::NUIContextMenu& menu, PatternID pattern) {
     if (!m_trackManager) return;
-    const auto sounds = soundsOf(*m_trackManager, pattern);
-    if (sounds.size() < 2) return;
-    const auto split = [this, pattern](const std::vector<UnitID>& only) {
-        const PlaylistLaneID lane = splitBySound(*m_trackManager, pattern, only);
+    // With several clips picked, the patterns all of them play, first in the song first. Else the clicked clip's.
+    std::vector<std::pair<double, PatternID>> played;
+    m_clipSelection.forEachClip([&](const ClipInstanceID& id) {
+        const auto* clip = m_trackManager->getPlaylistModel().getClip(id);
+        if (clip) played.emplace_back(clip->startBeat, clip->patternId);
+    });
+    std::stable_sort(played.begin(), played.end(), [](const auto& a, const auto& b) { return a.first < b.first; });
+    std::vector<PatternID> patterns;
+    for (const auto& [start, id] : played)
+        if (std::find(patterns.begin(), patterns.end(), id) == patterns.end()) patterns.push_back(id);
+    if (std::find(patterns.begin(), patterns.end(), pattern) == patterns.end()) patterns = {pattern};
+
+    const auto split = [this](const std::vector<PatternID>& from, const std::vector<UnitID>& only) {
+        const PlaylistLaneID lane = splitBySound(*m_trackManager, from, only);
         if (lane.isValid()) revealLane(lane); // rebuilds the rows, the one this menu belongs to with them
     };
+    const auto sounds = soundsOf(*m_trackManager, pattern);
+    if (std::none_of(patterns.begin(), patterns.end(), [&](PatternID id) { return soundsOf(*m_trackManager, id).size() > 1; })) return;
     menu.addSeparator();
-    menu.addItem("Split by sound", [split]() { split({}); });
+    menu.addItem("Split by sound", [split, patterns]() { split(patterns, {}); });
+    if (sounds.size() < 2) return;
     auto one = std::make_shared<AestraUI::NUIContextMenu>();
-    for (const auto& sound : sounds) one->addItem(sound.name, [split, unit = sound.unit]() { split({unit}); });
+    for (const auto& sound : sounds) one->addItem(sound.name, [split, pattern, unit = sound.unit]() { split({pattern}, {unit}); });
     menu.addSubmenu("Split one sound out", one);
 }
 

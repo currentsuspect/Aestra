@@ -9,10 +9,12 @@
 #include "Commands/NewPatternClip.h"
 #include "Models/PatternPlacement.h"
 #include "../Panels/ArsenalPanel.h"
+#include "../Panels/PatternIdeas.h"
 #include "../Panels/PianoRollPanel.h"
 #include "TrackManager.h"
 #include "TrackManagerUI.h"
 
+#include <algorithm>
 #include <cmath>
 #include <string>
 #include <vector>
@@ -75,8 +77,17 @@ void AestraContent::placePatternInTimeline(PatternID pid) {
     }
 
     const double beatsPerBar = static_cast<double>(tm.getTimelineClock().getBeatsPerBar());
+    PlacementHints hints;
+    hints.versions = PatternIdeas::otherVersions(tm.getPatternManager().getAllPatterns(), pid);
+    // The grid's highlight says "here". The ruler's is the loop, which stays on while you work, so it does not.
+    if (m_trackManagerUI && m_trackManagerUI->isGridHighlight()) {
+        hints.highlightStart = m_trackManagerUI->highlightStartBeat();
+        for (const auto& id : m_trackManagerUI->highlightedLanes())
+            if (const auto it = std::find(laneIds.begin(), laneIds.end(), id); it != laneIds.end()) hints.highlightLanes.push_back(static_cast<int>(it - laneIds.begin()));
+        std::sort(hints.highlightLanes.begin(), hints.highlightLanes.end());
+    }
     const PlacementTarget target =
-        planPlacement(clips, static_cast<int>(laneIds.size()), laneEligible, pid.value, pattern->lengthBeats, beatsPerBar);
+        planPlacement(clips, static_cast<int>(laneIds.size()), laneEligible, pid.value, pattern->lengthBeats, beatsPerBar, hints);
 
     // A new lane and its clip are one undo step, like a drop (the lane is part of the edit).
     std::shared_ptr<CreateTrackWithLaneCommand> laneCommand;
