@@ -149,13 +149,5 @@ int menuRowAt(const NUIRect& menu, size_t rows, const NUIPoint& p);
 /// True when the plugin's bypass parameter @p bypassParam is on.
 bool isBypassed(const Aestra::Audio::IPluginInstance& plugin, uint32_t bypassParam);
 
-/// "Bypassed" in a small box that ends at @p right, its text centred. It never lies over what is beside it: without
-/// @p room for the word it says BYP, and a tooltip says the rest; without @p most for that either it is not drawn.
-struct BypassTag {
-    NUIRect box;          ///< empty when not drawn
-    bool isShort = false; ///< says BYP
-};
-BypassTag drawBypassTag(NUIRenderer& renderer, float right, float midY, float room, float most);
-
 } // namespace EditorKit
 } // namespace AestraUI

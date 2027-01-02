@@ -5,7 +5,7 @@
 #include "NUIDoubleClick.h"
 #include "NUITypes.h"
 #include "NUICoreWidgets.h"
-#include "EmberControls.h"
+#include "PluginEditorKit.h"
 #include <array>
 #include <functional>
 #include <optional>

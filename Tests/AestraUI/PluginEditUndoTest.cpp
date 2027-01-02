@@ -206,7 +206,7 @@ void testScroll() {
     rig.eq->setParameter(id, start);
     rig.frame();
     rig.history().pushAndExecute(std::make_shared<SetEffectBypassCommand>(rig.tm, *rig.channel, 0, true));
-    check(rig.history().undo() && !rig.channel->getEffectChain().isSlotBypassed(0) && rig.eq->getParameter(id) == start,
+    check(rig.history().undo() && !rig.channel->getEffectChain().isSlotOff(0) && rig.eq->getParameter(id) == start,
           "the later bypass is undone first");
     check(rig.history().undo() && rig.eq->getParameter(id) == scrolled, "then the knob");
 }
@@ -296,7 +296,7 @@ void testMixerBypass() {
     rig.controller.bindEffectRack(rack.get(), &rig.tm, rig.channel->getChannelId());
     const auto& chain = rig.channel->getEffectChain();
     // The bypass dot sits at the left of the row; find it rather than repeat the layout.
-    for (float x = 0; x < 240 && !chain.isSlotBypassed(0); x += 4) {
+    for (float x = 0; x < 240 && !chain.isSlotOff(0); x += 4) {
         NUIMouseEvent e;
         e.position = {x, 6.0f + EffectChainRack::rowHeight() * 0.5f};
         rack->onMouseEvent(e);
@@ -307,9 +307,9 @@ void testMixerBypass() {
         e.released = true;
         rack->onMouseEvent(e);
     }
-    check(chain.isSlotBypassed(0), "a click bypasses the insert");
-    check(rig.history().undo() && !chain.isSlotBypassed(0), "undo switches it back on");
-    check(rig.history().redo() && chain.isSlotBypassed(0), "redo bypasses it again");
+    check(chain.isSlotOff(0), "a click bypasses the insert");
+    check(rig.history().undo() && !chain.isSlotOff(0), "undo switches it back on");
+    check(rig.history().redo() && chain.isSlotOff(0), "redo bypasses it again");
     rig.controller.unbindEffectRack(rack.get());
 }
 

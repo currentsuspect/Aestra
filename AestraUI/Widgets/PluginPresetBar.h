@@ -2,7 +2,7 @@
 #pragma once
 
 #include "AestraPanelWindow.h"
-#include "EmberControls.h"
+#include "PluginEditorKit.h"
 #include "NUITypes.h"
 #include "NUISlidingIndicator.h"
 
