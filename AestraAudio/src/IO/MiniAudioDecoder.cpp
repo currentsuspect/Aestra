@@ -176,7 +176,7 @@ bool loadWav(const std::string& filePath, std::vector<float>& audioData, uint32_
     }
 
     size_t samplesCount = dataSize / bytesPerSample;
-    // Secondary cap: prevent allocations > 500M samples (~2 GB for float32). The recorder stops a take at the same length.
+    // Secondary cap: prevent allocations > 500M samples (~2 GB for float32). The recorder stops a take there.
     if (samplesCount > kMaxWavSamples) {
         return false;
     }
